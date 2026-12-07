@@ -536,6 +536,7 @@ def main():
                             for field in ("requests", "transferBytes", "frameIntervalP50Ms")}
                     for route in ("gallery", "embedded") if {route, "village"} <= report["summary"].keys()
                 }
+                assert all(all(checks.values()) for checks in report["lighterThanVillage"].values()), report["summary"]
 
             if args.only in ("all", "guards"):
                 browser = launch()
@@ -545,9 +546,11 @@ def main():
                         report["guards"][profile] = lifecycle(browser, url, device, screenshot)
                         save()
                         print(f"{profile} guard checks passed", flush=True)
-                    report["guards"]["delayedModel"] = delayed_model(browser, url)
-                    report["guards"]["staleModel"] = stale_model(browser, url)
-                    report["guards"]["embeddedNavigation"] = navigation_smoke(browser, url)
+                    for name, check in (("delayedModel", delayed_model), ("staleModel", stale_model),
+                                        ("embeddedNavigation", navigation_smoke)):
+                        print(f"Running {name} guard", flush=True)
+                        report["guards"][name] = check(browser, url)
+                        save()
                 finally:
                     browser.close()
             if args.only in ("all", "play"):
