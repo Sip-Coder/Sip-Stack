@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import { Euler, Group, MathUtils, Quaternion } from 'three';
 import { loadHero, setHumminExpression } from '../hero-gallery/models.js';
 
 const joints = ['hips', 'chest', 'head'];
@@ -6,6 +6,22 @@ for (const side of ['L', 'R']) {
   for (const segment of ['upperArm', 'forearm', 'hand', 'thigh', 'shin', 'foot']) {
     joints.push(segment + side);
   }
+}
+
+// Turn the upper arm out so the forearm can bend toward the head.
+const waveShoulder = new Quaternion().setFromEuler(new Euler(-.25, 1.12, 1.12, 'ZXY'));
+const waveElbow = new Quaternion().setFromEuler(new Euler(-1.63, 0, 0));
+
+function wave(rig, progress) {
+  const lift = MathUtils.smoothstep(progress, 0, .23) * (1 - MathUtils.smoothstep(progress, .72, 1));
+  const sweep = Math.sin(progress * 8 * Math.PI) * lift;
+  // The controller supplies a fresh locomotion pose each tick. Blend from it
+  // so the hand returns smoothly to the current gait as the gesture ends.
+  rig.upperArmL.quaternion.slerp(waveShoulder, lift);
+  rig.forearmL.quaternion.slerp(waveElbow, lift);
+  rig.forearmL.rotateX(.22 * sweep);
+  rig.handL.rotateZ(.34 * sweep);
+  rig.head.rotation.z -= .08 * lift;
 }
 
 export async function loadFreshActor(name, height) {
@@ -41,6 +57,8 @@ export async function loadFreshActor(name, height) {
     if (name === 'hummin') {
       const next = frame.emote >= 0 ? 'heart' : frame.state === 'roll' ? 'thinking' : 'happy';
       if (current !== next) setHumminExpression(scene, current = next);
+    } else if (frame.emote >= 0 && frame.state !== 'roll') {
+      wave(rig, frame.emote);
     }
   }
   if (name === 'hummin') setHumminExpression(scene);

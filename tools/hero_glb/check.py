@@ -12,7 +12,7 @@ import runpy
 from statistics import median, quantiles
 from urllib.parse import urlsplit
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 REPO = Path(__file__).resolve().parents[2]
 MOBILE = dict(viewport={"width": 412, "height": 915}, device_scale_factor=2.6,
@@ -398,17 +398,26 @@ def stale_model(browser, url):
         context.close()
 
 
-def play_smoke(browser, url):
-    context = browser.new_context(**MOBILE, service_workers="block")
+def play_smoke(browser, url, screenshots=None):
+    return {
+        "phone": play_emotes(browser, url, MOBILE, ("tap",), screenshots),
+        "desktop": play_emotes(browser, url, DESKTOP, ("key", "click"), screenshots),
+    }
+
+
+def play_emotes(browser, url, device, inputs, screenshots):
+    context = browser.new_context(**device, service_workers="block", reduced_motion="reduce")
     try:
         context.add_init_script(PROBE)
         page = context.new_page()
         paths = set()
+        controls = []
         page.on("request", lambda request: paths.add(urlsplit(request.url).path))
         errors = errors_on(page)
         page.goto(url + "/?review=heros#heros/play", wait_until="commit")
-        _, canvas = stage_ready(page, "play")
+        stage, canvas = stage_ready(page, "play")
         assert canvas.evaluate("c => c.getContext('webgl2').getContextAttributes().preserveDrawingBuffer")
+        page.evaluate("heroAudit.sample = true")
 
         def await_actor(name):
             page.wait_for_function("""name => {
@@ -416,15 +425,79 @@ def play_smoke(browser, url):
                 return shot?.firstHeroPainted && shot.visible && shot.name === name && shot.built.includes(name);
             }""", arg=name, timeout=90000)
 
-        await_actor("sippy")
-        for name in ("roma", "hummin"):
-            page.locator(f'[data-pick="{name}"]').click()
+        button = page.locator('#character-test [data-action="emote"]')
+        for name in ("sippy", "roma", "hummin"):
+            pick = page.locator(f'[data-pick="{name}"]')
+            if pick.get_attribute("aria-pressed") != "true":
+                if device.get("has_touch"):
+                    pick.tap()
+                else:
+                    pick.click()
+            stage.evaluate("stage => stage.scrollIntoView({block:'center',behavior:'instant'})")
             await_actor(name)
+            page.evaluate("document.querySelector('#character-test').characterTest.view('front')")
+            for action in inputs:
+                screenshot = screenshots / f"play-{name}-{action}.png" if screenshots else None
+                controls.append(assert_emote(page, canvas, button, name, action, screenshot))
+        stats = page.evaluate("heroAudit.stats('play')")
+        assert stats["frames"] and stats["black"] == 0 and stats["clearOnly"] == 0, stats
         assert MODELS <= paths, (MODELS - paths, paths)
         assert not errors, errors
-        return {"selected": ["sippy", "roma", "hummin"], "newGlbs": sorted(MODELS), "contextPreserved": True}
+        return {"emotes": controls, "newGlbs": sorted(MODELS), "contextPreserved": True,
+                "samples": stats, "consoleErrors": errors, "webglErrors": []}
     finally:
         context.close()
+
+
+def assert_emote(page, canvas, button, name, action, screenshot):
+    before = page.evaluate("heroAudit.stats('play').draws")
+    page.wait_for_function("before => heroAudit.stats('play').draws > before", arg=before)
+    # Sample the actual WebGL canvas at a fixed resolution. Ignoring small color
+    # shifts keeps idle breathing and antialiasing from passing as a gesture.
+    canvas.evaluate("""canvas => {
+        const thumb = document.createElement('canvas');
+        thumb.width = 192;
+        thumb.height = Math.round(192 * canvas.height / canvas.width);
+        const ctx = thumb.getContext('2d', {willReadFrequently: true});
+        function capture() {
+            ctx.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+            return ctx.getImageData(0, 0, thumb.width, thumb.height).data;
+        }
+        const idle = capture();
+        window.emotePixelDelta = () => {
+            const current = capture();
+            let count = 0;
+            for (let i = 0; i < current.length; i += 4) {
+                const delta = Math.abs(current[i] - idle[i]) + Math.abs(current[i + 1] - idle[i + 1]) +
+                    Math.abs(current[i + 2] - idle[i + 2]);
+                if (delta > 70) count++;
+            }
+            return count;
+        };
+    }""")
+    if action == "key":
+        canvas.focus()
+        page.keyboard.press("e")
+    elif action == "tap":
+        button.tap()
+    else:
+        button.click()
+    state = page.locator('#character-test [data-state]')
+    expect(state).to_have_text("Emote", timeout=30000)
+    peak = page.wait_for_function("""() => {
+        const phase = document.querySelector('#character-test').characterTest.snapshot().emote;
+        return phase >= 0.35 && phase <= 0.7 && {pixels: emotePixelDelta()};
+    }""", timeout=30000).json_value()["pixels"]
+    if screenshot:
+        canvas.screenshot(path=screenshot)
+    expect(state).to_have_text("idle", timeout=30000)
+    settled = page.evaluate("emotePixelDelta()")
+    assert peak > max(10, settled * 2), (name, action, peak, settled)
+    assert canvas.evaluate("""canvas => {
+        const gl = canvas.getContext('webgl2');
+        return !gl.isContextLost() && gl.getError() === gl.NO_ERROR;
+    }"""), (name, action)
+    return {"hero": name, "input": action, "changedPixels": peak, "settledPixels": settled}
 
 
 def navigation_smoke(browser, url):
@@ -571,7 +644,7 @@ def main():
             if args.only in ("all", "play"):
                 browser = launch()
                 try:
-                    report["guards"]["play"] = play_smoke(browser, url)
+                    report["guards"]["play"] = play_smoke(browser, url, args.screenshots)
                 finally:
                     browser.close()
     finally:
