@@ -3,6 +3,7 @@ const all = selector => document.querySelectorAll(selector);
 const seg = document.querySelector('.seg');
 const chartStatus = document.querySelector('#chart-status');
 let charts, village, villagePromise, dioramaLoad;
+let heroGallery, galleryPromise;
 let lastOutline = '01';
 let navigation = 0;
 
@@ -13,6 +14,7 @@ function setMode(mode) {
     button.setAttribute('aria-selected', String(button.dataset.mode === mode));
   }
   if (mode !== 'village') village?.hide();
+  if (mode !== 'heros') heroGallery?.stop();
   if (chartStatus) chartStatus.hidden = true;
 }
 
@@ -97,15 +99,44 @@ async function showChart(mode, id, pin, visit) {
   }
 }
 
+async function showHeros(play, visit) {
+  setMode('heros');
+  const lineup = document.querySelector('#hero-lineup');
+  const floor = document.querySelector('#hero-floor');
+  if (lineup) lineup.hidden = play;
+  if (floor) floor.hidden = !play;
+  if (play) {
+    heroGallery?.stop();
+    return;
+  }
+  const resources = ['./hero-gallery/gallery.bundle.js', './hero-gallery/gallery.css'];
+  const status = document.querySelector('#hero-lineup-status') || chartStatus;
+  try {
+    const [gallery] = await (galleryPromise ??= Promise.all([
+      import('../hero-gallery/gallery.bundle.js'), villageStyle('../hero-gallery/gallery.css'),
+    ]));
+    if (visit !== navigation) return;
+    heroGallery ??= gallery.mountGallery(document.querySelector('#hero-gallery'));
+    status.hidden = true;
+    await heroGallery.start();
+  } catch (error) {
+    galleryPromise = undefined;
+    if (visit === navigation) {
+      if (error.assetURL) resources.push(error.assetURL);
+      await loadFailed('Heros', error, resources, document.querySelector('#hero-gallery .hg-status') || status);
+    }
+  }
+}
+
 function route() {
   const visit = ++navigation;
   const hash = location.hash.slice(1);
   // The character router replaces old bookmarks in place and mounts the actor.
-  const debug = !hash && new URLSearchParams(location.search).get('debug');
-  if (hash === 'heros' || hash === 'characters' || debug === 'heros' || debug === 'characters') {
-    setMode('heros');
-    return;
-  }
+  const params = new URLSearchParams(location.search);
+  const debug = ['heros', 'characters'].includes(params.get('debug'));
+  const review = ['heros', 'characters'].includes(params.get('review'));
+  if (hash === 'heros') return showHeros(debug || review, visit);
+  if (hash === 'heros/play' || hash === 'characters' || (!hash && debug)) return showHeros(true, visit);
   const place = hash.match(/^village(?:\/([a-z-]+))?$/);
   if (place) return showVillage(place[1], visit);
   const chart = hash.match(/^(?:outline|chart)[-/](0[1-9])(?:\/[a-z0-9-]+)?$/);

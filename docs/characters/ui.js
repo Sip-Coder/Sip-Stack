@@ -40,18 +40,18 @@ export function createUI(host) {
     </div>
 
     <section class="ct-study" data-axon aria-labelledby="axon-title">
-      <header><div><h3 id="axon-title">Axon View</h3>
-        <p>Explore each character from the inside out.</p></div>
+      <header><div><h3 id="axon-title">Axon archive</h3>
+        <p>Explore the earlier anatomy and robot construction studies.</p></div>
         <button type="button" data-open-study>Inspect layers</button></header>
       <div class="ct-study-body" data-study-body></div>
     </section>
     <section class="ct-study" data-ref aria-labelledby="ref-title">
-      <header><div><h3 id="ref-title">Character Ref</h3>
-        <p>Turnarounds, expressions and material studies from the live cast.</p></div>
+      <header><div><h3 id="ref-title">Character reference archive</h3>
+        <p>Past turnarounds, expressions and material studies. <a href="#heros">Inspect the current models in the lineup.</a></p></div>
         <button type="button" data-open-study>View sheet</button></header>
       <div class="ct-study-body" data-study-body></div>
     </section>
-    <details class="ct-review"><summary>Movement films</summary><div>
+    <details class="ct-review"><summary>Archived movement films</summary><div>
     ${names.map((name, i) => `<figure><video controls playsinline preload="none" aria-label="${labels[i]} movement film" src="characters/review/${name}.mp4"></video><figcaption>${labels[i]}</figcaption></figure>`).join('')}
     </div></details>`;
   return host.querySelector('.ct-stage');

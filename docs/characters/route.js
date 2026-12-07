@@ -10,7 +10,9 @@ let loading = false;
 let failed = false;
 
 function active() {
-  return location.hash === '#heros' && !document.hidden;
+  const query = new URLSearchParams(location.search);
+  return !document.hidden && (location.hash === '#heros/play' ||
+    (location.hash === '#heros' && (query.get('debug') === 'heros' || query.get('review') === 'heros')));
 }
 
 function loadStyles() {
@@ -38,10 +40,10 @@ function rememberHero(name) {
   try { sessionStorage.setItem(selectionKey, name); } catch { /* Optional across reloads. */ }
 }
 
-function preloadFloor(hero) {
+function preloadFloor() {
   // Start the renderer and the selected model alongside the controller.
   // Native imports discover the remaining small modules from those entries.
-  const modules = ['three', './stage.js', './motion.js', './' + hero + '.js'];
+  const modules = ['three', './stage.js', './motion.js', './fresh-model.js'];
   for (const specifier of modules) {
     const link = document.createElement('link');
     link.rel = 'modulepreload';
@@ -61,7 +63,7 @@ async function syncScene() {
   const hero = initialHero();
   try {
     if (!styles) {
-      preloadFloor(hero);
+      preloadFloor();
       styles = loadStyles();
     }
     const [{ mountCharacters }] = await Promise.all([import('./main.js'), styles]);
@@ -78,7 +80,7 @@ async function syncScene() {
     // including nested imports and failed requests from an earlier deployment.
     try {
       const { recover } = await import('../assets/sip-recover.js');
-      const assets = ['./characters/route.js', './characters/main.js', './characters/characters.css'];
+      const assets = ['./characters/route.js', './characters/main.js', './characters/characters.css', './characters/fresh-model.js'];
       if (await recover('Heros', error, assets)) return;
     } catch {
       // A network outage may also make the shared recovery module unavailable.
@@ -95,12 +97,12 @@ function route() {
     if (url.searchParams.get(key) === 'characters') url.searchParams.set(key, 'heros');
   }
   if (url.hash === '#characters' || (!url.hash && url.searchParams.get('debug') === 'heros')) {
-    url.hash = 'heros';
+    url.hash = 'heros/play';
   }
   // Replace the old bookmark in place so Back and Forward visit one entry
   // for this view. Keep unrelated query parameters and the host page path.
   if (url.href !== location.href) history.replaceState(history.state, '', url);
-  const selected = location.hash === '#heros';
+  const selected = location.hash === '#heros' || location.hash === '#heros/play';
   panel.classList.toggle('active', selected);
   if (selected) {
     document.querySelector('.view.active:not(#heros)')?.classList.remove('active');
