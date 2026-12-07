@@ -439,11 +439,14 @@ def play_emotes(browser, url, device, inputs, screenshots):
             for action in inputs:
                 screenshot = screenshots / f"play-{name}-{action}.png" if screenshots else None
                 controls.append(assert_emote(page, canvas, button, name, action, screenshot))
+                assert not errors, (name, action, errors)
+                print(f"Play emote {name} via {action} passed", flush=True)
         stats = page.evaluate("heroAudit.stats('play')")
         assert stats["frames"] and stats["black"] == 0 and stats["clearOnly"] == 0, stats
         assert MODELS <= paths, (MODELS - paths, paths)
         assert not errors, errors
-        return {"emotes": controls, "newGlbs": sorted(MODELS), "contextPreserved": True,
+        return {"viewport": device["viewport"], "touch": device.get("has_touch", False),
+                "emotes": controls, "newGlbs": sorted(MODELS), "contextPreserved": True,
                 "samples": stats, "consoleErrors": errors, "webglErrors": []}
     finally:
         context.close()
@@ -452,29 +455,35 @@ def play_emotes(browser, url, device, inputs, screenshots):
 def assert_emote(page, canvas, button, name, action, screenshot):
     before = page.evaluate("heroAudit.stats('play').draws")
     page.wait_for_function("before => heroAudit.stats('play').draws > before", arg=before)
-    # Sample the actual WebGL canvas at a fixed resolution. Ignoring small color
-    # shifts keeps idle breathing and antialiasing from passing as a gesture.
-    canvas.evaluate("""canvas => {
+    # Compare the actual front-view pixels within the raised arm or visor area.
+    # Restricting the crop keeps idle breathing and floor shadows out of the check.
+    visor = name == "hummin"
+    crop = [0.41, 0.13, 0.18, 0.22] if visor else [0.56, 0.12, 0.30, 0.34]
+    canvas.evaluate("""(canvas, {crop: [left, top, width, height], visor}) => {
         const thumb = document.createElement('canvas');
-        thumb.width = 192;
-        thumb.height = Math.round(192 * canvas.height / canvas.width);
+        thumb.width = Math.round(224 * width);
+        thumb.height = Math.round(224 * height * canvas.height / canvas.width);
         const ctx = thumb.getContext('2d', {willReadFrequently: true});
         function capture() {
-            ctx.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+            ctx.drawImage(canvas, left * canvas.width, top * canvas.height,
+                width * canvas.width, height * canvas.height, 0, 0, thumb.width, thumb.height);
             return ctx.getImageData(0, 0, thumb.width, thumb.height).data;
         }
         const idle = capture();
-        window.emotePixelDelta = () => {
+        heroAudit.emotePixelDelta = () => {
             const current = capture();
             let count = 0;
             for (let i = 0; i < current.length; i += 4) {
-                const delta = Math.abs(current[i] - idle[i]) + Math.abs(current[i + 1] - idle[i + 1]) +
-                    Math.abs(current[i + 2] - idle[i + 2]);
-                if (delta > 70) count++;
+                const r = current[i], g = current[i + 1], b = current[i + 2];
+                if (visor) {
+                    // Count pink hearts directly, independent of gloss moving across the visor.
+                    if (r >= 180 && r - g >= 50 && b - g >= 12) count++;
+                } else if (Math.abs(r - idle[i]) + Math.abs(g - idle[i + 1]) +
+                    Math.abs(b - idle[i + 2]) > 70) count++;
             }
             return count;
         };
-    }""")
+    }""", {"crop": crop, "visor": visor})
     if action == "key":
         canvas.focus()
         page.keyboard.press("e")
@@ -486,18 +495,23 @@ def assert_emote(page, canvas, button, name, action, screenshot):
     expect(state).to_have_text("Emote", timeout=30000)
     peak = page.wait_for_function("""() => {
         const phase = document.querySelector('#character-test').characterTest.snapshot().emote;
-        return phase >= 0.35 && phase <= 0.7 && {pixels: emotePixelDelta()};
+        return phase >= 0.35 && phase <= 0.7 && {pixels: heroAudit.emotePixelDelta()};
     }""", timeout=30000).json_value()["pixels"]
     if screenshot:
         canvas.screenshot(path=screenshot)
     expect(state).to_have_text("idle", timeout=30000)
-    settled = page.evaluate("emotePixelDelta()")
-    assert peak > max(10, settled * 2), (name, action, peak, settled)
+    settled = page.evaluate("heroAudit.emotePixelDelta()")
+    if visor:
+        assert peak >= 4 and settled == 0, (name, action, peak, settled)
+        pixels = {"pinkHeartPixels": peak, "settledHeartPixels": settled}
+    else:
+        assert peak >= settled + 10, (name, action, peak, settled)
+        pixels = {"changedPixels": peak, "settledPixels": settled}
     assert canvas.evaluate("""canvas => {
         const gl = canvas.getContext('webgl2');
         return !gl.isContextLost() && gl.getError() === gl.NO_ERROR;
     }"""), (name, action)
-    return {"hero": name, "input": action, "changedPixels": peak, "settledPixels": settled}
+    return {"hero": name, "input": action, **pixels}
 
 
 def navigation_smoke(browser, url):
