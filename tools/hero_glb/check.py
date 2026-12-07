@@ -225,6 +225,17 @@ def phone_run(browser, url, route, frame_count, benchmark, wire_type):
         cutoff = page.evaluate("ms => performance.timeOrigin + ms + 1000", proof["ms"])
         page.wait_for_function("ms => performance.timeOrigin + performance.now() >= ms", arg=cutoff)
         wire = ledger.until(cutoff)
+        if surface == "gallery":
+            # Some Chromium runs omit Network.loadingFinished for GLBs. The
+            # first gallery draw follows all three successful loader parses.
+            # Use the benchmark's Content-Length fallback for those assets.
+            for item in wire["resources"]:
+                if item["path"] not in MODELS or item["complete"]:
+                    continue
+                alternate = ledger.until(cutoff, complete_groom=item["path"])
+                completed = next(asset for asset in alternate["resources"] if asset["path"] == item["path"])
+                wire["transferBytes"] += completed["wire"] - item["wire"]
+                item.update(completed)
         paths = [item["path"] for item in wire["resources"]]
         assert wire["transferBytes"] and (GALLERY if route == "gallery" else "/") in paths
         assert not [item for item in wire["resources"] if (item["status"] or 0) >= 400], wire
@@ -539,20 +550,24 @@ def main():
                 assert all(all(checks.values()) for checks in report["lighterThanVillage"].values()), report["summary"]
 
             if args.only in ("all", "guards"):
-                browser = launch()
-                try:
-                    for profile, device in (("phone", MOBILE), ("tablet", TABLET), ("desktop", DESKTOP)):
+                for profile, device in (("phone", MOBILE), ("tablet", TABLET), ("desktop", DESKTOP)):
+                    browser = launch()
+                    try:
                         screenshot = args.screenshots / f"heroes-{profile}.png" if args.screenshots else None
                         report["guards"][profile] = lifecycle(browser, url, device, screenshot)
                         save()
                         print(f"{profile} guard checks passed", flush=True)
-                    for name, check in (("delayedModel", delayed_model), ("staleModel", stale_model),
-                                        ("embeddedNavigation", navigation_smoke)):
+                    finally:
+                        browser.close()
+                for name, check in (("delayedModel", delayed_model), ("staleModel", stale_model),
+                                    ("embeddedNavigation", navigation_smoke)):
+                    browser = launch()
+                    try:
                         print(f"Running {name} guard", flush=True)
                         report["guards"][name] = check(browser, url)
                         save()
-                finally:
-                    browser.close()
+                    finally:
+                        browser.close()
             if args.only in ("all", "play"):
                 browser = launch()
                 try:
