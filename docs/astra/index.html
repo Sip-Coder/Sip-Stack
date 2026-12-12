@@ -3664,7 +3664,7 @@ function emitJacket(roma){
    [.921,.257,.041,.053,.056],[.915,.256,.043,.05,.051]
   ];
   const shape=rolls.concat(roma?forearm.slice(0,2):forearm),last=shape.length-1;
-  const wrist=pocket?(roma?[-.17,.925,.066]:[-.209,.92,.111]):[.253*u,.859,.059];
+  const wrist=pocket?(roma?[-.168,.93,.066]:[-.201,.921,.104]):[roma?.267:.257,.859,roma?.101:.067];
   function fabric(a,t,r=0){
    const [y,x,z,rx,rz]=on(shape,t),f=clamp(t*.25)*clamp((t-7)/9);
    const fold=.0019*sin(a*4+t*.753)+f*(.0038*cos(a*5-t*.59)+.0028*sin(a*9+t*.481)
@@ -3675,8 +3675,8 @@ function emitJacket(roma){
   }
   patch(29,last,(a,t)=>fabric(a*tau,t*last),sleeve,true);
   cord(steps(last,t=>fabric(pi+.49,t*last,.001)),.00115,edge,4);
-  const seam=a=>fabric(a,3.5+.82*sin(a+.3),.0016);
-  cord(steps(32,u=>seam(u*tau)),.00145,edge,4);
+  const seam=a=>fabric(a,2.26+.84*sin(a+.3)+.45*cos(2*a),.0008);
+  cord(steps(32,u=>seam(u*tau)),.00116,roma?edge:lining,5);
   for(let i=0;i<29;i++)tube(seam(tau*i/29),seam(tau*(i+.55)/29),.0008,.0008,thread,3);
   // Low-relief satin stitch embroidery follows the actual bent sleeve.
   // Distances on the pattern are converted to sleeve angles and heights.
@@ -3747,38 +3747,66 @@ function emitJacket(roma){
    const p=interp(elbow,wrist,t),r=lerp(roma?.043:.035,.028,t)+.003*sin(pi*t);
    return [p[0]+r*sin(a),p[1]+(pocket?.012:0)*cos(a)*sin(pi*t),p[2]+r*cos(a)]
   }
-  patch(20,7,(u,t)=>fore(u*tau,t),skin,true);
-  ball(...wrist,.029,.029,.028,skin,16,10);
   if(pocket){
-   // Thumb hooked outside the pocket. The other fingers disappear beneath the opening.
-   const x=roma?-.16:-.181,y=.892,z=roma?.054:.076;
-   const palm=[x,y,z],tip=[-.148,.852,.076];
-   cord([wrist,palm,[-.16,.878,.042]],[.03,.033,.027],skin,16);
-   ball(...palm,.032,.028,.031,skin,15,9);
-   const knuckle=[x+.021,y+.002,z+.026];
-   cord([roma?[-.167,.924,.087]:[-.199,.914,.119],knuckle,[-.146,.88,.099],tip],[.013,.014,.012,.009],skin,9);
-   ball(...tip,.009,.011,.009,skin,7,4);
-   ball(-.147,.861,.094,.006,.008,.002,nail,7,4)
+   // Continue the forearm through the wrist and into the slant pocket.
+   // The fingers disappear under the welt but the thumb hooks over it.
+   const fold=roma?[-.159,.909,.046]:[-.177,.899,.084];
+   const tuck=roma?[-.131,.872,.023]:[-.129,.872,.028];
+   patch(28,22,(u,v)=>{
+    const a=u*tau;
+    if(v<=.5)return fore(a,v*2);
+    const t=v*2-1;
+    const p=interp(interp(wrist,fold,t),interp(fold,tuck,t),t);
+    // Ease the change of direction as the wrist turns inward.
+    const slope=plus(wrist,elbow,-1);
+    const h=.012*t*(1-t)*(1-t)/max(.01,-slope[1]);
+    p[0]+=h*slope[0];p[2]+=h*slope[2];
+    const r=.028+.0025*sin(t*pi)-.016*t*t;
+    const depth=r+.006*sin(t*pi);
+    return [p[0]+r*sin(a),p[1]-.007*cos(a)*sin(t*pi),p[2]+depth*cos(a)]
+   },skin,true);
+   const thumb=roma?
+    [[-.164,.926,.08],[-.153,.906,.089],[-.14,.89,.096],[-.136,.867,.098]]:
+    [[-.191,.921,.111],[-.168,.906,.116],[-.147,.884,.117],[-.135,.859,.109]];
+   const tip=thumb[3];
+   cord(thumb,[.017,.016,.013,.0105],skin,12);
+   ball(...tip,.01,.011,.01,skin,10,7);
+   ball(tip[0]-.002,tip[1]+.006,tip[2]+.009,.006,.007,.0026,nail,9,5)
   }else{
-   // Relaxed hand with separate finger pads, nails and a tucked thumb.
-   const hand=(x,y,z)=>plus(wrist,[.885*x-.463*z,y,.885*z+.463*x]);
-   const h=hand(-.002,-.042,.014);
-   ball(...h,.028,.05,.04,skin,20,12);
-   cord([wrist,h,hand(-.002,-.07,.018)],[.03,.03,.024],skin,14);
+   // Fan the metacarpals out from the wrist and taper into the
+   // knuckles. Roll each digit farther in toward the little finger.
+   const angle=roma?.286:.481,cs=cos(angle),sn=sin(angle);
+   const hand=(x,y,z)=>plus(wrist,[cs*x-sn*z,y,cs*z+sn*x]);
+   const rows=[
+    [0,0,0,.028,.028],[-.002,-.017,.006,.026,.032],
+    [-.001,-.033,.011,.025,.037],[.002,-.049,.014,.023,.04],
+    [.004,-.061,.017,.019,.041],[.004,-.068,.018,.015,.039],
+    [.004,-.074,.018,.009,.033],[.004,-.076,.018,.002,.027]
+   ];
+   patch(24,22,(u,v)=>{
+    // Match the radial frame at the end of the forearm.
+    const a=u*tau,b=v*22;
+    if(b<=8)return fore(pi*.5-a-angle,b/8);
+    const t=(b-8)/14,[x,y,z,w,h]=on(rows,t*7);
+    const ridge=.0016*max(0,cos(a))*cos(4*pi*sin(a))*sin(t*pi);
+    return hand(x+(w+ridge)*cos(a),y-h*.117*sin(a)*t,z+h*sin(a))
+   },skin,true);
    for(let i=0;i<4;i++){
-    const z=.048-i*.0197,L=[.062,.069,.064,.052][i];
-    const p=hand(-.002,-.059+i*.002,z),q=plus(p,[.003,-.018,.001]);
-    const r=plus(p,[-.004,-L*.66,.002]),v=plus(p,[-.016,-L,.005-i*.0019]);
-    cord([p,q,r,v],[.0111,.0106,.0088,.0077],skin,9);
-    ball(...p,.012,.014,.012,skin,8,5);
-    ball(...v,.0079,.0087,.0078,skin,8,5);
-    const T=interp(r,v,.755);
-    ball(T[0]+.006,T[1]-.003,T[2],.002,.0058,.0049,nail,7,4)
+    const z=.049-i*.0205,L=[.068,.076,.071,.056][i],y=-.069+i*.0035;
+    const k=(roma?.017:.022)+.005*i,r=.0107-i*.00069;
+    const p=hand(.005,y,z),q=hand(.006,y-L*.31,z+.0015);
+    const mid=hand(.001-k*.24,y-L*.67,z+.003-i*.001);
+    const v=hand(.002-k,y-L+.0017*i,z+.005-i*.003);
+    cord([p,q,mid,v],[1.04*r,r,r*.86,r*.77],skin,10);
+    ball(...p,r*1.06,.012,r*1.02,skin,10,6);
+    ball(...v,r*.79,r*.89,r*.79,skin,10,6);
+    const pad=interp(mid,v,.76);
+    ball(pad[0]+r*.63,pad[1]-r*.49,pad[2]+r*.19,r*.29,r*.44,r*.47,nail,9,5)
    }
-   const thumb=hand(-.026,-.071,.064);
-   cord([hand(-.009,-.02,.038),hand(-.022,-.041,.057),hand(-.026,-.06,.064),thumb],[.017,.015,.0118,.01],skin,10);
-   ball(...thumb,.01,.011,.009,skin,8,4);
-   ball(thumb[0]-.002,thumb[1]+.004,thumb[2]+.009,.005,.007,.002,nail,7,4);
+   const thumb=hand(-.024,-.073,.063);
+   cord([hand(-.003,-.028,.015),hand(-.013,-.037,.042),hand(-.021,-.056,.061),thumb],[.015,.016,.012,.01],skin,12);
+   ball(...thumb,.01,.011,.009,skin,10,6);
+   ball(thumb[0]-.002,thumb[1]+.004,thumb[2]+.009,.005,.007,.002,nail,8,5);
    // Bracelets and watch band follow the actual forearm taper.
    const band=(a,h,d)=>{
     const t=clamp(1-h/(elbow[1]-wrist[1]));
@@ -3910,29 +3938,132 @@ function guideKit(roma){
    for(let j=0;j<n;j++)tube(at((j+.1)/n),at((j+.74)/n),.00069,.00069,thread,3)
   }
  }
- // Double-gusset backpack, turned edges and a padded carry handle.
- pad(0,1.13,-.198,.172,.207,.077,panel);
- pad(0,1.135,-.263,.163,.187,.028,saddle);
- pad(0,1.038,-.292,.147,.079,.019,strap);
- flap((x,y,z)=>[x,1.24+y,-.309-z+.29*x*x],.171,.089,.018,roma?panel:mat(15,'#653622'));
- flap((x,y,z)=>[x,1.073+y,-.313-z+.22*x*x],.149,.038,.014,panel);
- line([[-.063,1.311,-.199],[-.051,1.347,-.202],[-.043,1.358,-.203],[.043,1.358,-.203],[.051,1.347,-.202],[.063,1.311,-.199]],.009,saddle,8);
- line([[-.043,1.358,-.203],[.043,1.358,-.203]],.011,strap,9);
- for(let i=0;i<24;i++){
-  const x=-.129+.0109*i;
-  tube([x,.984,-.3116],[x+.006,.984,-.3116],.0008,.0008,thread,3)
+ // Rounded, load-bearing pack profiles. Stations run from the
+ // reinforced floor up to the crown of each bag.
+ const canvas=mat(17,roma?'#704127':'#48342f'),gusset=mat(15,roma?'#7e4327':'#563028');
+ const pack=roma?[
+  [.937,.002,.002],[.94,.101,.061],[.951,.139,.078],[.969,.154,.087],
+  [.987,.157,.089],[1.012,.155,.089],[1.066,.154,.088],[1.119,.151,.088],
+  [1.161,.149,.089],[1.201,.148,.09],[1.239,.146,.087],[1.262,.138,.084],
+  [1.284,.12,.076],[1.301,.096,.059],[1.312,.059,.041],[1.317,.002,.002]
+ ]:[
+  [.97,.002,.002],[.973,.132,.064],[.978,.161,.076],[.989,.174,.081],
+  [1.002,.179,.082],[1.023,.179,.082],[1.057,.179,.081],[1.137,.178,.081],
+  [1.2,.177,.082],[1.265,.177,.081],[1.295,.175,.079],[1.312,.164,.071],
+  [1.32,.136,.058],[1.322,.002,.002]
+ ];
+ const section=(j,t,d=0)=>{
+  const [y,w,h]=pack[j],k=roma?.58:.335;
+  const curve=q=>Math.sign(q)*pow(abs(q),k);
+  const fold=roma?.0021*sin(6*t+3*y)+.0025*sin(8*t-6*y):.001*sin(9*t+2*y);
+  const bump=fold*ease(clamp(w/.08));
+  return [(w+bump+d)*curve(sin(t)),y,-(roma?.216:.209)-(h+bump+d)*curve(cos(t))]
+ };
+ let row;
+ for(let j=0;j<pack.length;j++){
+  const ring=[];
+  for(let i=0;i<=48;i++){
+   const angle=i*tau/48,p=section(j,angle);
+   const a=section(j,angle-.01),b=section(j,angle+.01);
+   const c=section(max(0,j-1),angle),d=section(min(pack.length-1,j+1),angle);
+   const nx=(b[2]-a[2])*(d[1]-c[1]),nz=(a[0]-b[0])*(d[1]-c[1]);
+   const ny=(b[0]-a[0])*(d[2]-c[2])-(b[2]-a[2])*(d[0]-c[0]);
+   const q=1/hypot(nx,ny,nz),n=[nx*q,ny*q,nz*q];
+   ring.push({p,n});
+   if(j&&i){
+    const l=row[i-1],r=row[i],m=ring[i-1];
+    const material=j<5||j>pack.length-3?gusset:canvas;
+    quad(l.p,m.p,p,r.p,material,true,l.n,m.n,n,r.n)
+   }
+  }
+  if(!j||j===pack.length-1){
+   const mid=[0,pack[j][0],roma?-.216:-.209];
+   for(let i=1;i<ring.length;i++)tri(mid,ring[i].p,ring[i-1].p,gusset)
+  }
+  row=ring
+ }
+ const route=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
+ line(route(52,t=>section(4,t*tau,.0012)),.00265,saddle);
+ line([[-.063,1.293,-.184],[-.06,1.315,-.196],[-.05,1.334,-.202],
+  [-.035,1.341,-.203],[.035,1.341,-.203],[.05,1.334,-.202],
+  [.06,1.315,-.196],[.063,1.293,-.184]],.008,saddle,8);
+ line([[-.036,1.341,-.203],[.036,1.341,-.203]],.0105,strap,10);
+ if(roma){
+  // Separate bellows pocket, short keeper and a round brass catch.
+  pad(0,1.038,-.3,.119,.076,.031,panel);
+  pad(0,1.034,-.32,.114,.071,.017,saddle);
+  flap((x,y,z)=>[x,1.071+y,-.342-z+.7*x*x],.119,.037,.019,strap);
+  pad(0,1.022,-.347,.015,.041,.004,tan);
+  const clasp=(x,y,z)=>[x,1.014+y,-.352-z];
+  turned(clasp,[[0,0],[0,.014,welt],[.003,.013,brass],[.005,.01,gold],[.005,0,brass]],16);
+ }else{
+  // Stitch the reinforcing leather to the base of the satchel.
+  for(let i=0;i<26;i++){
+   const x=-.151+.0119*i;
+   tube([x,1.005,-.293],[x+.006,1.005,-.293],.0008,.0008,thread,3)
+  }
+ }
+ // Follow the curved crown with the leather flap, attachment straps
+ // and edge stitching. The coordinates run from the handle to the lip.
+ const cover=roma?[
+  [1.323,.08,-.208],[1.321,.088,-.239],[1.313,.101,-.266],
+  [1.299,.118,-.286],[1.277,.138,-.304],[1.25,.147,-.315],
+  [1.217,.148,-.318],[1.185,.145,-.318],[1.161,.142,-.317],
+  [1.148,.132,-.316],[1.139,.115,-.315],[1.126,.078,-.314]
+ ]:[
+  [1.327,.126,-.209],[1.327,.145,-.258],[1.324,.158,-.277],
+  [1.318,.166,-.29],[1.305,.174,-.299],[1.283,.176,-.302],
+  [1.244,.176,-.303],[1.196,.176,-.304],[1.174,.174,-.304],
+  [1.164,.169,-.304],[1.157,.157,-.303],[1.151,.139,-.303]
+ ];
+ const lid=(j,u,d=0)=>{
+  const [y,w,z]=cover[j],bend=u*u,curve=ease(clamp((j-7)/4));
+  const lift=(roma?.013:.005)*bend,up=1-ease(clamp(j/4));
+  return [w*u,y+(d-lift)*up+curve*(bend*(roma?.009:.003)-(roma?.009:.012)),
+    z+(lift*(roma?1.22:.92)-d)*(1-up)]
+ };
+ const end=cover.length-1;
+ for(let j=1;j<=end;j++){
+  const strip=t=>lid(j,t*2-1),front=route(26,strip);
+  for(let i=1;i<=26;i++){
+   const u=(i-1)/13-1,v=i/13-1;
+   quad(lid(j-1,u),lid(j-1,v),front[i],front[i-1],roma?saddle:panel)
+  }
+ }
+ const outline=d=>[
+  ...cover.map((_,j)=>lid(j,-1,d)),
+  ...route(28,t=>lid(end,t*2-1,d)).slice(1,-1),
+  ...cover.map((_,j)=>lid(end-j,1,d))
+ ];
+ const face=outline(0),back=outline(-.009);
+ for(let i=1;i<face.length;i++)quad(back[i-1],face[i-1],face[i],back[i],welt);
+ line(face,.0025,strap,6);
+ const stitch=(a,b)=>{
+  const n=max(1,Math.round(hypot(...b.map((v,i)=>v-a[i]))/.011));
+  const at=t=>a.map((v,i)=>lerp(v,b[i],t));
+  for(let k=0;k<n;k++)tube(at((k+.05)/n),at((k+.65)/n),.00067,.00067,thread,4)
+ };
+ for(const side of [-1,1]){
+  const edge=j=>lid(j,side*.941,.001);
+  for(let j=1;j<=end;j++)stitch(edge(j-1),edge(j))
+ }
+ for(let j=0;j<18;j++){
+  const inset=t=>{const p=lid(end,t*1.86-.93,.001);p[1]+=.006;return p};
+  stitch(inset(j/18),inset((j+1)/18))
  }
  for(const s of [-1,1]){
   // Wrap the harness from the lower gusset over the shoulder. The edge
   // piping, stitches and keepers use the same stations as the strap.
   const path=[[.17,1.005,-.166],[.19,1.009,-.061],[.187,1.019,.054],[.16,1.078,.106],
    [.136,1.144,.137],[.128,1.198,.139],[.125,1.26,.119],[.128,1.31,.094],
-   [.134,1.341,.057],[.137,1.351,.018],[.141,1.346,-.054],[.137,1.339,-.101],[.132,1.328,-.159],[.12,1.294,-.228]];
+   [.14,1.331,.065],[.146,1.34,.031],[.149,1.34,.003],
+   [.147,1.336,-.03],[.145,1.323,-.059],[.136,1.299,-.09],
+   [.129,1.277,-.111],[.118,1.238,-.131],[.106,1.207,-.165]];
   const at=(i,k,d)=>{
    const a=path[max(0,i-1)],b=path[min(path.length-1,i+1)],[x,y,z]=path[i];
    const dy=b[1]-a[1],dz=b[2]-a[2],l=hypot(dy,dz);
-   const width=i<3?.012:i<6?.018:.022,bank=i<3?.003:i<8?.013:.006;
-   return [s*(x+k*width),y-dz*d/l,z+dy*d/l-k*bank]
+   const width=i<3?.012:i<6?.018:roma?.019:.022,bank=i<3?.003:i<8?.013:i<10?.007:0;
+   return [s*(x+k*width),y-dz*d/l-.0045*k*ease(clamp((i-7)/2)),z+dy*d/l-k*bank]
   };
   for(let i=1;i<path.length;i++){
    const A=(k,d)=>at(i-1,k,d),B=(k,d)=>at(i,k,d);
@@ -3959,34 +4090,53 @@ function guideKit(roma){
    const y=1.212+.014*j;
    ball(s*.127,y,.146-.004*j,.0032,.0033,.0027,j===2?brass:welt,7,4)
   }
-  // Lid straps and their keepers stand proud of the leather.
-  pad(s*.101,1.174,-.312,.016,.151,.006,tan);
-  // Continue the lid straps over the top edge and into the pack.
-  const cap=[[1.307,-.317],[1.325,-.315],[1.335,-.294],[1.337,-.259],[1.331,-.242]];
-  for(let j=1;j<cap.length;j++){
-   const f=(i,q)=>[s*.101+q*.016,...cap[i]];
-   quad(f(j-1,-1),f(j-1,1),f(j,1),f(j,-1),tan);
-   for(let q of [-1,1])tube(f(j-1,q),f(j,q),.0015,.0015,strap,4)
+  // Each tab meets its own flap before the buckle and tongue.
+  const x=(roma?.08:.105)*s,z=roma?-.317:-.304;
+  const size=roma?.014:.017;
+  const bands=roma?[[1.127,-.318],[1.106,-.315]]:
+   [[1.13,-.307],[1.067,-.299],[1.018,-.296]];
+  const length=9+bands.length;
+  function leather(j,q,d=0){
+   const center=x+q*size;
+   if(j>8)return [center,bands[j-9][0],bands[j-9][1]-d];
+   const p=lid(j,center/cover[j][1],d+.006);
+   if(j>4)p[2]=min(p[2],z-d-.001);
+   return p
   }
-  pad(s*.101,1.102,-.319,.014,.067,.005,strap);
-  pad(s*.101,1.072,-.324,.021,.006,.004,panel);
-  buckle(s*.101,1.123,-.326,.04,.038);
-  for(let i=0;i<4;i++)ball(.101*s,1.162+i*.022,-.319,.0027,.0027,.0025,welt,6,3);
-  for(const y of [1.054,1.29])ball(s*.101,y,-(y>1.1?.32:.325),.004,.004,.0027,brass,8,4);
-  for(let u of [-1,1])for(let j=0;j<11;j++){
-   const x=.101*s+u*.012,y=1.166+.0119*j;
-   tube([x,y,-.3187],[x,y+.007,-.3187],.0006,.0006,thread,3)
+  for(let j=1;j<length;j++){
+   const f=(u,d)=>leather(j-1,u,d),g=(u,d)=>leather(j,u,d);
+   quad(f(-1,.002),f(1,.002),g(1,.002),g(-1,.002),tan);
+   for(const a of [-1,1]){
+    quad(f(a,.002),f(a,-.005),g(a,-.005),g(a,.002),strap);
+    tube(f(a,.002),g(a,.002),.0013,.0013,strap,5);
+    stitch(f(.77*a,.0028),g(.77*a,.0028))
+   }
   }
-  line([[s*.168,1.082,-.228],[s*.174,1.182,-.226],[s*.173,1.274,-.226],[s*.164,1.306,-.224]],.003,strap);
-  tube([s*.175,1.251,-.226],[s*.184,1.251,-.226],.005,.005,brass,8);
-  line([[s*.185,1.25,-.226],[s*.187,1.237,-.222],[s*.183,1.217,-.217]],.0045,tan,6);
-  pad(s*.167,1.048,-.193,.032,.076,.05,saddle);
-  flap((x,y,z)=>[s*(.203+z),1.081+y,-.193+x],.054,.034,.009,panel);
-  ball(s*.21,1.066,-.193,.004,.007,.007,brass)
+  const latch=roma?1.148:1.117;
+  pad(x,latch,z-.004,size+.002,.038,.005,strap);
+  pad(x,latch-.025,z-.01,size+.006,.005,.003,panel);
+  buckle(x,latch,z-.014,size*2+.009,.032);
+  for(let i=0;i<3;i++)ball(x,latch+.044+i*.016,z-.006,.0028,.0028,.0023,welt,7,4);
+  ball(x,roma?1.226:1.276,z-.006,.004,.004,.003,brass,8,5);
+  if(!roma)ball(x,1.033,-.299,.004,.004,.003,brass,8,5);
+  // Pipe the opening and hang the zipper pull from the side of the gusset.
+  const rail=pack.slice(4,-2).map((v,i)=>section(i+4,s*1.475,.0016));
+  line(rail,.0028,strap);
+  const [u,v,w]=rail[5];
+  tube([u,v,w],[u+s*.011,v,w],.005,.005,brass,8);
+  line([[u+s*.011,v,w],[u+s*.013,v-.014,w+.004],[u+s*.011,v-.036,w+.008]],.004,tan,6);
+  if(roma){
+   pad(s*.158,1.044,-.208,.042,.075,.057,saddle);
+   flap((x,y,z)=>[s*(.205+z),1.085+y,-.208+x],.061,.033,.008,panel);
+   ball(s*.211,1.065,-.208,.004,.007,.007,brass)
+  }else{
+   pad(s*.178,1.073,-.207,.018,.063,.055,panel);
+   line([[s*.197,1.119,-.244],[s*.197,1.119,-.168]],.0022,tan)
+  }
  }
- const label=(x,y,z)=>[x,1.231+y,-.313-z];
- turned(label,[[0,0],[0,.042,panel],[.003,.039,tan],[.004,.035,rim],[.004,0,welt]],32);
- emblem((x,y,z)=>label(x,y,z+.0047),.023,roma?brass:tan);
+ const label=(x,y,z)=>[x,(roma?1.208:1.228)+y,(roma?-.32:-.3045)-z];
+ if(roma)turned(label,[[0,0],[0,.041,panel],[.003,.038,tan],[.004,.035,rim],[.004,0,welt]],32);
+ emblem((x,y,z)=>label(x,y,z+(roma?.0047:.001)),roma?.024:.022,roma?brass:tan);
  if(roma){
   // The bail meets the cord fitted to the shirt in emitJacket.
   const enamel=mat(22,'#15232c'),shade=mat(11,'#99622b');
@@ -4007,7 +4157,7 @@ function guideKit(roma){
   ball(...dial(0,0,.009),.0036,.0036,.0025,gold);
   // A belt-mounted field case rests against her right hip. Its two
   // suspension tabs run from the belt through the rings on the flap.
-  const bag=(x,y,z)=>[-.178+.77*x-.638*z,.84+y,.109+.638*x+.77*z];
+  const bag=(x,y,z)=>[-.19+.77*x-.638*z,.821+y,.118+.638*x+.77*z];
   const layer=(y,d,w,h,c)=>flap((x,b,z)=>bag(x,y+b,z+d),w,h,.004,c,d>.014);
   layer(0,-.016,.076,.071,welt);
   layer(0,-.002,.079,.073,saddle);
@@ -4022,8 +4172,8 @@ function guideKit(roma){
    // Take the outer loop around the pocket so the wrist can slide
    // between the two suspension tabs.
    const path=[belt(0,.991,.008),belt(0,.981,.021),belt(0,.963,.023)];
-   if(side<0)path.push([-.218,.951,-.015],[-.24,.944,.022],[-.237,.938,.067]);
-   else path.push(bag(x,.108,.005),bag(x,.096,.012));
+   if(side<0)path.push([-.222,.948,-.015],[-.239,.936,.022],[-.246,.921,.073]);
+   else path.push(bag(x,.129,-.004),bag(x,.108,.003),bag(x,.096,.012));
    path.push(bag(x,.089,.014),bag(x,.076,.021),bag(x,.069,.041));
    function edge(i,u,d){
     const p=path[i],a=path[max(0,i-1)],b=path[min(path.length-1,i+1)];
@@ -4303,7 +4453,14 @@ function emitCargos(roma){
    }
   }
   // Sloping welt pockets at the waist and back.
-  const welt=(t,v=0)=>leg(.704+t*.76,.933-.114*t+v,.0038);
+  const welt=(t,v=0)=>{
+   const lift=sign<0?(roma?.01:.018)*sin(pi*t):0;
+   return leg(.704+t*.76,.933-.114*t+v,.0038+lift)
+  };
+  if(sign<0){
+   skin((u,v)=>leg(.704+u*.76,.933-.114*u-.053*v,
+     .0038+(roma?.01:.018)*sin(pi*u)*(1-ease(v))),18,6,pocket,sign)
+  }
   line(t=>welt(t),15,.005,shadow);
   line(t=>welt(t,-.006),15,.0045,pocket);
   line(t=>welt(t,-.012),16,.0011,thread,.22);
