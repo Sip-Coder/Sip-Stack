@@ -26,6 +26,11 @@
     </footer>
   </main>
   <script type="module">
+    // Inside Sip-Stack the parent tab bar provides navigation.
+    if (window.self !== window.top && new URLSearchParams(location.search).has('tab')) {
+      document.querySelector('#stage > header').remove();
+      document.querySelector('#stage').style.minHeight = '0';
+    }
     import('./flight.js').then(m => m.start()).catch(error => {
       document.querySelector('#status').textContent = 'The rooftop could not load. Check your connection and WebGL support, then refresh.';
       console.warn('Cathedral initialization', error);

@@ -4,13 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sip-Stack · Water to Wine</title>
-<meta name="description" content="Sip Studies Ai Edu — nine world scenes from vineyard to table, outline charts, and a wine-coast village. Five making styles stay separate." />
+<meta name="description" content="Sip Studies Ai Edu — nine world scenes from vineyard to table, outline charts, a cathedral flythrough, a wine-coast village, and Astra’s interactive 3D winery tour." />
 <meta name="theme-color" content="#f4ead8" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;family=Inter:wght@400;500;600&amp;display=swap" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M12 3l8 4.5v9L12 21l-8-4.5v-9z%27 fill=%27%23914C2C%27/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="assets/sip-stack.css" />
+<link rel="stylesheet" href="assets/sip-stack.css?v=astra" />
 <style>
   .seg { grid-template-columns: repeat(4, 1fr); }
   .seg .thumb { width: calc((100% - 6px) / 4); }
@@ -21,12 +21,12 @@
   #character-status { text-align: center; padding: 2rem; color: var(--teal); }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="assets/sip-app.js" onerror="import('./assets/sip-recover.js').then(m => m.recover('Site navigation', new Error('Site navigation could not load.'), ['./assets/sip-app.js']))"></script>
+<script type="module" src="assets/sip-app.js?v=astra" onerror="import('./assets/sip-recover.js').then(m => m.recover('Site navigation', new Error('Site navigation could not load.'), ['./assets/sip-app.js?v=astra']))"></script>
 <script type="module" src="characters/route.js" onerror="import('./assets/sip-recover.js').then(m => m.recover('Heros navigation', new Error('Heros navigation could not load.'), ['./characters/route.js']))"></script>
 </head>
 <body data-mode="world">
   <div class="topbar">
-    <div class="brand"><span class="mark">Sip-Stack</span><span class="sub">Sip Studios · Ai Edu · Water to Wine</span> <nav aria-label="Site demos"><a href="cathedral/" aria-label="Cathedral demo">Cathedral</a></nav></div>
+    <div class="brand"><span class="mark">Sip-Stack</span><span class="sub">Sip Studios · Ai Edu · Water to Wine</span></div>
     <div class="seg" role="tablist" aria-label="View" data-mode="world">
       <span class="thumb" aria-hidden="true"></span>
       <button type="button" role="tab" data-mode="world" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>World</button>
@@ -39,7 +39,7 @@
   <header class="hero">
     <p class="eyebrow">Experience Charts · Wine · Vineyard to Table</p>
     <h1>Sip Studies · <em>Water to Wine</em></h1>
-    <p class="lede">Nine scenes from vineyard to table, and a wine-coast village.</p>
+    <p class="lede">Explore nine wine scenes, a cathedral rooftop, a coastal village, and a Tuscan estate.</p>
     <nav class="modes" aria-label="Explore Sip-Stack">
       <a href="#world" data-mode="world"><b>World</b><span>Nine scenes. Pins and toolbar buttons change the picture.</span></a>
       <a href="#outline" data-mode="outline"><b>Outline</b><span>The journey charts. Five making styles stay apart.</span></a>
@@ -50,6 +50,24 @@
     <p class="values">Culture · Credible · Catalyze · Legacy</p>
   </header>
 
+  <template id="scene-links">
+    <button type="button" role="tab" data-mode="cathedral" id="cathedral-tab" aria-controls="cathedral" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 21h20M3 21V10l2-6 2 6v11m10 0V10l2-6 2 6v11M7 12l5-6 5 6m-7 9v-4a3 3 0 0 1 2-3 3 3 0 0 1 2 3v4"/>
+      </svg>Cathedral
+    </button>
+    <a href="#cathedral" data-mode="cathedral"><b>Cathedral</b><span>Fly among Gothic spires at blue hour or orbit the rooftop.</span></a>
+    <button type="button" role="tab" data-mode="astra" id="astra-tab" aria-controls="astra" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2Z"/>
+      </svg>Astra
+    </button>
+    <a href="#astra" data-mode="astra"><b>Astra</b><span>Tour the vines, winery and barrel cellar in 3D.</span></a>
+  </template>
+  <section id="cathedral" class="view scene-view" role="tabpanel" aria-labelledby="cathedral-tab"
+           data-src="cathedral/?tab" data-title="Blue Hour Cathedral"></section>
+  <section id="astra" class="view scene-view" role="tabpanel" aria-labelledby="astra-tab"
+           data-src="astra/" data-title="Astra · Vineyard and winery tour"></section>
   <p id="chart-status" role="status" hidden></p>
   <section id="world" class="view active" aria-label="World view">
     <div class="world-wrap">
