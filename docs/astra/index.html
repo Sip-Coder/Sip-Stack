@@ -3788,13 +3788,13 @@ function guideKit(roma){
 function emitCargos(roma){
  // Garment measurements and footwear profiles are in metres. Each leg meets
  // its opposite at a shared centre seam above the crotch.
- const twill=mat(17,roma?'#215444':'#e4c39f'),pocket=mat(17,roma?'#2a5d49':'#e8caa9'),
-       hem=mat(17,roma?'#184435':'#c9a580'),shadow=mat(2,roma?'#10291f':'#896745'),
-       thread=mat(2,roma?'#cd9850':'#b58b5d'),strap=mat(15,roma?'#6d3720':'#512d20'),
+ const twill=mat(17,roma?'#174638':'#eed3b2'),pocket=mat(17,roma?'#214f3f':'#ecd1af'),
+       hem=mat(17,roma?'#143d31':'#cfb494'),shadow=mat(2,roma?'#10291f':'#896745'),
+       thread=mat(2,roma?'#b88b4c':'#bc966a'),strap=mat(15,roma?'#6d3720':'#512d20'),
        brass=mat(11,'#e7aa51'),edge=mat(15,'#a05d2b'),buckle=mat(11,'#b77e3b'),
        dark=mat(0,'#302323'),rubber=mat(0,'#614638'),cream=mat(0,'#f0d7b1'),ivory=mat(15,'#fff0d8'),
        toe=mat(15,roma?'#47323e':'#51232a'),red=mat(15,roma?'#694456':'#792a36'),
-       lace=mat(2,roma?'#f9e2c0':'#932838'),sock=mat(2,roma?'#eddbb8':'#66323e');
+       lace=mat(2,roma?'#f9e2c0':'#932838'),sock=mat(2,roma?'#f6dfba':'#622434');
  const power=(a,p)=>Math.sign(a)*Math.pow(abs(a),p),vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
  function normal(a,b,sign=1){
   const x=a[1]*b[2]-a[2]*b[1],y=a[2]*b[0]-a[0]*b[2],z=a[0]*b[1]-a[1]*b[0],t=sign/(hypot(x,y,z)||1);
@@ -3825,7 +3825,29 @@ function emitCargos(roma){
   }
  }
  function line(fn,n,r,c,dash=0,sides=3){
-  for(let i=0;i<n;i++)tube(fn(i/n),fn((i+1-dash)/n),r,r,c,sides)
+  if(dash||n<3){
+   for(let i=0;i<n;i++)tube(fn(i/n),fn((i+1-dash)/n),r,r,c,sides);
+   return
+  }
+  // A shared sweep keeps piping and laces smooth through the bends.
+  const path=Array.from({length:n+1},(_,i)=>fn(i/n));
+  let prev,V;
+  for(let i=0;i<=n;i++){
+   const T=vsub(path[min(i+1,n)],path[max(0,i-1)]);
+   if(!i)V=abs(T[2])<.8*hypot(...T)?[0,0,1]:[1,0,0];
+   const U=normal(V,T);
+   V=normal(T,U);
+   const loop=[];
+   for(let j=0;j<sides;j++){
+    const a=tau*j/sides,D=U.map((x,k)=>x*cos(a)+V[k]*sin(a));
+    loop.push([path[i].map((x,k)=>x+r*D[k]),D])
+   }
+   if(i)for(let j=0;j<sides;j++){
+    const k=(j+1)%sides,a=prev[j],b=prev[k],g=loop[k],h=loop[j];
+    quad(a[0],b[0],g[0],h[0],c,true,a[1],b[1],g[1],h[1])
+   }
+   prev=loop
+  }
  }
  function stud(p,r,c=brass){ball(...p,r,r,r,c,6,3)}
  function sample(profile,y){
@@ -3839,7 +3861,7 @@ function emitCargos(roma){
   const [,rx,rz]=sample(seat,y);
   return [(rx+p)*sin(a),y,(rz+p)*cos(a)-.005]
  }
- // Leather belt, rolled edges, forged pin buckle and five stitched keepers.
+ // Leather belt, rolled edges, forged pin buckle and stitched keepers.
  skin((u,v)=>hip(tau*u,.948+.042*v,.006),48,3,strap,1,true);
  for(const y of [.951,.986])line(u=>hip(tau*u,y,.0069),46,.00115,edge);
  for(let j=-1;j<=1;j+=2){
@@ -3857,58 +3879,88 @@ function emitCargos(roma){
   skin(loop,4,5,twill);
   for(const h of [.08,.92])line(t=>loop(t,h,.0008),4,.0008,thread,.29);
  }
- for(let k=0;k<40;k++)tri([0,.995,0],hip(k*tau/40,.995),hip((k+1)*tau/40,.995),hem);
  const fly=t=>[.012+.016*sin(t*pi),.854+.094*t];
- line(t=>{const [x,y]=fly(t);return hip(x/.19,y,.002)},12,.00125,thread,.25);
- line(t=>hip(0,.85+t*.099,.001),8,.0015,hem);
+ skin((u,v)=>hip(fly(v)[0]/.19*u,.855+.094*v,.002+.0018*sin(u*pi)),5,9,twill);
+ line(t=>{const [x,y]=fly(t);return hip(x/.19,y,.003)},12,.00115,thread,.25);
+ line(t=>hip(0,.856+t*.093,.002),10,.00155,hem);
  for(const sign of [-1,1]){
   const lead=sign===(roma?1:-1),stance=lead?.148:.136,stepZ=lead?.039:-.041;
-  // Width, front-to-back radius, lateral offset and knee bend.
+  // Cross sections from the ankle to the waistband. The two sets of cuffs
+  // share an ankle position but have different rises and cloth construction.
+  const bottom=roma?.227:.213,edgeY=bottom+(roma?.039:.032);
   const rings=[
-   [.193,.058,.063,0,0],[.20,.066,.068,0,0],[.221,.073,.069,.001,.002],
-   [.229,.076,.076,.002,.004],[.236,.084,.083,.004,.007],
-   [.249,.101,.101,.006,.011],[.267,.104,.097,.008,.012],[.279,.091,.088,.006,.014],
-   [.292,.096,.092,.002,.016],[.316,.101,.099,0,.018],[.336,.097,.095,-.002,.019],[.352,.095,.094,-.003,.019],[.37,.095,.094,-.003,.019],[.389,.096,.095,-.004,.019],
-   [.423,.092,.089,-.009,.023],[.456,.099,.096,-.011,.031],
-   [.472,.093,.092,-.014,.033],[.483,.096,.095,-.016,.036],
-   [.508,.104,.101,-.016,.035],[.53,.096,.104,-.017,.033],
-   [.546,.099,.107,-.018,.031],[.563,.1,.109,-.019,.028],[.615,.107,.11,-.022,.021],
-   [.692,.115,.115,-.023,.012],[.75,.112,.121,-.025,.007],
-   [.788,.108,.12,-.027,.001],[.816,.104,.118,-.029,0],
-   [.838,.102,.118,-.029,0],[.856,.102,.118,-.029,0],[.89,.1,.12,-.032,0],
-   [.912,.099,.117,-.034,0],[.933,.094,.114,-.039,0],[.957,.087,.109,-.043,0],
-   [.977,.082,.106,-.048,0],[.995,.08,.104,-.05,0]
+   [bottom,.059,.06,0,0],[bottom+.004,.065,.065,0,0],
+   [edgeY-.006,.069,.07,.001,.003],[edgeY,.068,.068,.002,.004],
+   [edgeY+.004,.075,.074,.002,.004],[edgeY+.01,.084,.084,.004,.007],
+   [edgeY+.023,.093,.092,.004,.009],[edgeY+.033,.095,.093,.004,.01],
+   [edgeY+.045,.091,.088,.004,.012],[edgeY+.054,.086,.085,.004,.013],
+   [.332,.093,.092,0,.016],[.346,.094,.093,0,.018],[.361,.092,.09,-.002,.019],
+   [.375,.093,.091,-.003,.019],[.399,.097,.094,-.004,.019],[.419,.094,.091,-.008,.02],
+   [.438,.091,.089,-.009,.024],[.457,.094,.093,-.011,.028],[.471,.096,.096,-.013,.029],
+   [.484,.098,.095,-.014,.033],[.496,.099,.098,-.016,.035],[.508,.1,.101,-.016,.035],
+   [.525,.102,.102,-.017,.033],[.545,.102,.106,-.018,.031],[.56,.103,.108,-.019,.029],
+   [.586,.105,.109,-.02,.024],[.622,.109,.112,-.022,.02],[.66,.111,.115,-.023,.016],
+   [.702,.113,.116,-.024,.011],[.744,.112,.121,-.025,.008],[.771,.108,.121,-.026,.005],
+   [.784,.106,.118,-.027,.003],[.796,.105,.118,-.028,.001],[.81,.104,.118,-.029,0],
+   [.82,.102,.119,-.029,0],[.83,.102,.119,-.029,0],[.842,.102,.118,-.029,0],
+   [.855,.102,.118,-.029,0],[.871,.102,.118,-.029,0],[.89,.1,.12,-.032,0],
+   [.91,.098,.117,-.034,0],[.932,.094,.114,-.039,0],[.95,.087,.109,-.043,0],
+   [.972,.082,.106,-.048,0],[.995,.08,.104,-.05,0]
   ];
+  const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+  const n=36,phase=sign*(roma?1.31:.52),pitch=lead?1:-1;
   function leg(a,y,p=0){
    const [,rx,rz,dx,dz]=sample(rings,y);
-   const X=sin(a),Z=cos(a),phase=sign*(roma?1.2:.45),t=clamp((y-.792)/.076);
-   const cuff=1-clamp((y-.239)/.089),knee=max(0,1-abs(y-.497)/.103);
-   const pleat=.0042*cos(7*a+6*y+phase)+.0021*sin(13*a+11*y)+.0027*cos(4*a-13*y);
-   const fold=cuff*(.0048*sin(12*a+.83*cos(y*48))+.0034*cos(17*a+y*19))
-              +knee*(.005*sin(8*a+39*y+phase)+.003*sin(4*a-35*y));
-   const crease=(cy,w)=>Math.exp(-((y-cy)**2)/(w*w));
-   const bias=.028*X*sign+.012*Z;
-   const drag=.008*crease(.353+bias,.017)-.007*crease(.376+bias,.018)
-             +.009*crease(.544-.7*bias,.012)-.005*crease(.577-.7*bias,.023)
-             +.0055*cos(4*a+phase)*crease(.681+bias,.078);
-   const ripple=pleat+fold+drag+p;
-   const xx=lerp(stance+dx,.104,clamp((y-.718)/.11))+(rx+ripple)*X;
-   const zz=stepZ*clamp((.86-y)/.6)+dz+(rz+ripple)*Z;
-   const yy=y+cuff*.015*X*sin((y-.193)*23)+knee*.024*cos(a+phase);
-   const b=(a+pi/2)*.5-.316*cos(a),top=hip(b,y,p+.002*sin(7*b+phase)*sin(b));
-   return [sign*lerp(xx,top[0],t),lerp(yy,y,t),lerp(zz,top[2],t)]
+   const X=sin(a),Z=cos(a),t=ease((y-.771)/.084);
+   const cuff=1-ease((y-edgeY)/.096),hemline=ease((y-edgeY)/.037);
+   const bunch=1-ease((y-edgeY)/.182),knee=1-ease(abs(y-.484)/.126);
+   const ridge=(cy,w)=>Math.exp(-((y-cy)**2)/(w*w));
+   const gather=(roma?.0026:.0055)*cos(12*a+phase+.55*sin(y*42))+.002*cos(8*a+phase);
+   // Tension folds fan from the knee toward the inside ankle. The
+   // weight-bearing leg has a straighter front and a deeper back crease.
+   const sweep=.028*X*pitch+.012*Z;
+   const pleat=.0046*cos(5*a+8*y+phase)+.0029*sin(9*a-8*y)+.0031*cos(3*a-9*y+phase);
+   const drag=(.008*ridge(.332+sweep,.021)-.008*ridge(.359+sweep,.016))*(.65+.35*Z)
+      +(.009*ridge(.405-.9*sweep,.021)-.007*ridge(.434-.8*sweep,.017))*(.59+.41*X)
+      +(.011*ridge(.462+.52*sweep,.012)-.009*ridge(.481+.45*sweep,.01))*(.72-.28*Z)
+      +(.01*ridge(.521+.28*sweep,.017)-.006*ridge(.552+.24*sweep,.019))*(.62+.38*Z)
+      +.005*cos(4*a+phase)*ridge(.677+sweep,.081)
+      +.006*sin(6*a+y*13-phase)*ridge(.732,.081)
+      +.007*(ridge(.751+.052*X,.019)-ridge(.779+.052*X,.015))*max(0,Z);
+   const fullness=(roma?.0075:.002)*ease((y-edgeY)/.18)*(1-ease((y-.713)/.094));
+   const ripple=cuff*gather+hemline*(pleat+drag+fullness)+p;
+   const center=lerp(stance+dx,.104,ease((y-.694)/.129));
+   // Both legs close on the exact same fork seam, including the underside.
+   const inner=max(-X,0)**6,rise=ease((y-.729)/.042);
+   const xx=center+(rx+ripple)*X;
+   const join=inner*rise;
+   const side=lerp(max(.0015,xx),center*(1+X)+X*p,join);
+   const zz=stepZ*clamp((.86-y)/.6)*(1-join)+dz+(rz+ripple)*Z;
+   const yy=y+bunch*(.0038*X+.0022*Z+.021*hemline*sin(a+phase))
+      +knee*(.034*pitch*X+.009*sin(2*a+phase))+.009*(1-join)*sin(a*2-phase)*ridge(.604,.081);
+   const b=(a+pi/2)*.5-.316*cos(a),top=hip(b,y,p+.003*sin(7*b+phase)*sin(b));
+   return [sign*lerp(side,top[0],t),lerp(yy,y,t),lerp(zz,top[2],t)]
   }
-  skin((u,v)=>leg(u*tau-pi*.5,rings[Math.round(v*(rings.length-1))][0]),32,rings.length-1,
-    (_,v)=>v<3/(rings.length-1)?hem:twill,sign,v=>rings[Math.round(v*(rings.length-1))][0]<.792);
-  for(let k=0;k<32;k++){
-   const a=k*pi/16-pi*.5,b=a+pi/16;
-   quad(leg(a,.193),leg(b,.193),leg(b,.197,-.013),leg(a,.197,-.013),shadow)
+  const band=roma?mat(17,'#676746'):mat(17,'#d5b797');
+  skin((u,v)=>leg(u*tau-pi*.5,rings[Math.round(v*(rings.length-1))][0]),n,rings.length-1,
+    (_,v)=>v<4/(rings.length-1)?band:twill,sign,v=>rings[Math.round(v*(rings.length-1))][0]<.784);
+  for(let k=0;k<n;k++){
+   const a=tau*k/n-pi*.5,b=a+tau/n;
+   tri([0,.995,0],leg(a,.995),leg(b,.995),hem);
+   quad(leg(a,bottom),leg(b,bottom),leg(b,bottom+.004,-.026),leg(a,bottom+.004,-.026),shadow)
   }
-  for(const y of [.202,.221])line(t=>leg(t*tau,y,.0013),32,.0011,thread,.22);
-  for(const z of [-.033,.033])line(t=>leg(pi*.5+z,.238+.69*t,.0013),34,.0011,hem);
-  for(let i=0;i<24;i++){
-   const a=i*pi/12;
-   line(t=>leg(a,.197+t*.028,.0011),2,.0013,twill)
+  for(const y of [bottom+.006,edgeY-.006])line(t=>leg(t*tau,y,.0015),n,.00115,thread,.25);
+  // Pressed double seams ride over the same displaced folds as the cloth.
+  for(const z of [-.026,.026])line(t=>leg(pi*.5+z,rings[3+Math.round(t*(rings.length-7))][0],.0012),rings.length-7,.00114,hem,0,4);
+  if(roma){
+   for(const y of [bottom+.003,edgeY-.002])line(t=>leg(t*tau,y,.002),n,.0024,band,0,5);
+   skin((u,v)=>leg(1.27+u*.51,bottom+.036*v,.0024),6,3,hem,sign);
+   for(const a of [1.325,1.718])line(t=>leg(a,bottom+.036*t,.0033),4,.0011,thread,.27)
+  }else{
+   for(let i=0;i<28;i++){
+    const a=i*tau/28;
+    line(t=>leg(a,bottom+.003+.026*t,.001),3,.00123,twill)
+   }
   }
   // Sloping welt pockets at the waist and back.
   const welt=(t,v=0)=>leg(.704+t*.76,.933-.114*t+v,.0038);
@@ -3921,125 +3973,195 @@ function emitCargos(roma){
   for(const v of [.88,.982])line(t=>back(t,v,.001),12,.0013,hem,.18);
   line(t=>back(t,.71-.16*sin(t*pi),.001),12,.001,thread,.26);
   for(const i of [.04,.96])line(t=>back(i,t,.001),10,.001,thread,.26);
-  // Curved cargo pouch with expanding bellows, central box pleat and overhanging flap.
+  // Deep box-pleated pocket. The bellows tuck under the flap at the
+  // top, leaving the lower edge free, below the fingertips and satchel.
+  const pouchY=roma?.507:.523,pouchH=roma?.168:.164;
   function cargo(u,v,p=0){
-   const a=.418+1.39*u+.04*sin(v*pi);
-   const edge=abs(u-.5)*2,neck=clamp((v-.83)*6);
-   const y=.563+.187*v+.014*u+.009*edge**3*(1-v);
-   const depth=.011+.011*sin(v*pi)+.011*(1-edge**4)+.003*cos(u*5*pi)-.006*neck;
+   const a=.461+1.45*u+.039*sin(v*pi);
+   const edge=abs(u-.5)*2;
+   const y=pouchY+pouchH*v+.013*u+.009*edge**4*(1-v);
+   const pleat=.008*ease((.113-abs(u-.5))/.034);
+   const depth=.01+.009*sin(v*pi)+.009*(1-edge**5)+.002*cos(5*pi*u)
+        +pleat*(1-.65*v)-.007*ease((v-.76)/.24);
    return leg(a,y,p+depth)
   }
-  skin(cargo,16,10,pocket,sign);
-  for(let u of [0,1])skin((t,v)=>cargo(u,v,-t*.03),2,10,hem,sign*(u?1:-1));
-  skin((u,v)=>cargo(u,0,-v*.033),16,2,hem,-sign);
-  for(const u of [.047,.425,.57,.953])line(t=>cargo(u,.02+.92*t,.001),18,.0012,thread,.28);
-  for(const u of [.41,.59])line(t=>cargo(u,t,.001),10,.0015,hem);
-  line(t=>cargo(t,.045,.001),14,.0012,thread,.23);
+  skin(cargo,24,10,pocket,sign);
+  for(let u of [0,1])skin((t,v)=>cargo(u,v,-t*.024),2,10,hem,sign*(u?1:-1));
+  skin((u,v)=>cargo(u,0,-v*.038),24,2,hem,-sign);
+  for(const u of [.047,.433,.567,.953])line(t=>cargo(u,.035+.83*t,.0013),15,.0012,thread,.28);
+  for(const u of [.388,.612])line(t=>cargo(u,t,.0018),10,.0016,hem);
+  line(t=>cargo(t,.04,.0016),20,.00124,thread,.2);
   function flap(u,v,p=0){
-   const a=1.113+1.478*(u-.5);
-   const y=.688+.011*u+.013*abs(2*u-1)**3+v*(.073-.012*abs(2*u-1)**3);
-   return leg(a,y,.01+.03*(1-v)+.006*sin(u*pi)+p)
+   const a=1.186+1.522*(u-.5);
+   const edge=abs(2*u-1)**4;
+   const y=pouchY+pouchH-.053+.012*u+.014*edge+v*(.067-.013*edge)-.005*sin(pi*u)*(1-v);
+   return leg(a,y,.006+.019*(1-v)+(.003+.015*(1-v))*sin(u*pi)+p-.008*ease((v-.804)/.196))
   }
-  skin(flap,14,4,twill,sign);
-  skin((u,v)=>flap(u,0,-.011*v),14,2,hem,-sign);
-  for(const u of [0,1])skin((t,v)=>flap(u,v,-.014*t),2,4,hem,sign*(u?1:-1));
-  line(t=>flap(t,.105,.0013),16,.00125,thread,.26);
-  for(const u of [.05,.95])line(t=>flap(u,t,.001),8,.0011,thread,.25);
-  stud(flap(.5,.29,.001),.009,buckle);stud(flap(.5,.29,.0045),.0066);
+  skin(flap,20,6,twill,sign);
+  skin((u,v)=>flap(u,0,-.007*v),20,2,hem,-sign);
+  for(const u of [0,1])skin((t,v)=>flap(u,v,-.009*t),2,6,hem,sign*(u?1:-1));
+  line(t=>flap(t,.115,.0013),20,.0013,thread,.26);
+  for(const u of [.042,.958])line(t=>flap(u,t,.001),8,.00112,thread,.25);
+  line(t=>flap(t,.803,.0015),18,.00113,thread,.23);
+  // The pressed brass snap is shallow and follows the angle of the flap.
+  const fastener=(u,v)=>flap(.5+.054*cos(u*tau)*v,.38+.135*sin(u*tau)*v,.002+.0028*(1-v*v));
+  skin((u,v)=>fastener(u,.002+.998*v),14,4,(_,v)=>v>.72?buckle:brass,-sign,true);
   // The shoe is built around a rotated last with a flared heel, shaped
   // toe bumper and a padded collar hugging the ribbed sock.
   const yaw=lead?.149:.315,co=cos(yaw),sn=sin(yaw);
   const foot=(u,y,w)=>[sign*(stance+co*u+sn*w),y,stepZ+co*w-sn*u];
-  skin((u,v)=>foot(.044*sin(u*tau),.131+v*.091,.045*cos(u*tau)),24,2,sock,sign,true);
+  skin((u,v)=>foot(.044*sin(u*tau),.131+v*.117,.045*cos(u*tau)),24,2,sock,sign,true);
   for(let i=0;i<24;i++){
    const a=tau*i/24;
-   line(t=>foot(.044*sin(a),.146+.073*t,.045*cos(a)),1,.00143,sock)
+   line(t=>foot(.044*sin(a),.146+.098*t,.045*cos(a)),1,.00143,sock)
   }
+  // Flared toe, narrowed instep, a rolled padded collar and an inset sock.
+  const gum=mat(0,roma?'#99704c':'#3a2a29'),foam=mat(0,roma?'#f9deb3':'#ffeaca'),
+        suede=mat(17,roma?'#55374a':'#4b3135'),oxblood=mat(15,roma?'#7b515d':'#8b2d3a'),
+        wax=mat(2,roma?'#d1a779':'#e2b883');
   const last=[
-   [.004,.073,-.109,.193],[.012,.08,-.112,.205],[.019,.081,-.114,.211],
-   [.023,.081,-.114,.211],[.026,.079,-.111,.209],[.032,.08,-.115,.211],
-   [.049,.078,-.111,.208],[.053,.077,-.11,.206],[.058,.074,-.107,.203],
-   [.065,.073,-.101,.2],[.072,.072,-.099,.193],[.078,.071,-.096,.184],
-   [.085,.069,-.094,.163],[.092,.068,-.092,.145],[.105,.067,-.089,.119],
-   [.121,.064,-.088,.095],[.138,.063,-.086,.078],[.15,.062,-.082,.068],
-   [.165,.06,-.077,.061],[.171,.057,-.074,.058],[.173,.052,-.069,.052],[.167,.042,-.06,.042]
+   [.004,.071,-.104,.191],[.009,.08,-.113,.206],[.017,.081,-.114,.212],
+   [.021,.082,-.115,.213],[.024,.08,-.113,.211],[.03,.081,-.116,.212],
+   [.041,.082,-.117,.211],[.053,.079,-.114,.207],[.058,.077,-.111,.204],
+   [.062,.074,-.107,.202],[.069,.074,-.105,.197],[.076,.072,-.1,.19],
+   [.083,.071,-.098,.174],[.09,.07,-.096,.154],[.101,.068,-.093,.128],
+   [.113,.067,-.09,.105],[.126,.065,-.088,.087],[.138,.063,-.086,.076],
+   [.151,.062,-.082,.067],[.158,.064,-.082,.065],[.166,.064,-.08,.062],
+   [.173,.062,-.077,.059],[.177,.057,-.073,.056],[.178,.051,-.069,.052],
+   [.174,.046,-.061,.047],[.161,.041,-.058,.041]
   ];
   function shoeAt(a,row,p=0){
-   const [y,w,heel,tip]=row,c=power(cos(a),.79),x=power(sin(a),.77);
+   const [y,w,heel,tip]=row,c=power(cos(a),.77),x=power(sin(a),.75);
    const z=lerp(heel-p,tip+p,(1+c)*.5);
-   const arch=1-.105*Math.exp(-((z-.015)**2)/.0017)-.068*clamp((-z-.041)/.054);
-   const Y=y+.015*clamp((z-.132)/.077)**2*clamp(1-y/.08)+.011*clamp((y-.133)/.043)*max(0,c);
-   return foot(x*(w+p)*arch,Y,z)
+   const instep=Math.exp(-((z-.009)**2)/.0014);
+   const arch=1-(.118-.046*x)*instep-.086*ease((-z-.044)/.061);
+   const toeRise=.017*clamp((z-.128)/.081)**2*(1-ease(y/.09));
+   const archRise=.01*instep*(1-ease((y-.009)/.044));
+   const roll=clamp((y-.126)/.052)*(.013*max(0,c)-.004*sin(a)**2);
+   const vamp=ease((y-.055)/.024)*(1-ease((y-.107)/.054))*max(0,c);
+   const Y=y+toeRise+archRise+roll+(roma?.005:0)*ease((y-.114)/.04)+p*.71*vamp;
+   return foot(x*(w+p)*arch-.007*ease((z-.087)/.1),Y,z)
   }
-  const upper=last.slice(0,-1);
+  const upper=last.slice(0,-2);
   const shoe=(a,y,p=0)=>shoeAt(a,sample(upper,y),p);
-  skin((u,v)=>shoeAt(tau*u,last[Math.round(v*(last.length-1))]),36,last.length-1,
+  const steps=40;
+  skin((u,v)=>shoeAt(tau*u,last[Math.round(v*(last.length-1))]),steps,last.length-1,
    (u,v)=>{
     const j=Math.floor(v*(last.length-1));
-    return j<2?dark:j<3?rubber:j<5?cream:j<7?ivory:j<8?toe:j<13?ivory:j<18?red:j<20?toe:dark
+    return j<2?gum:j<3?rubber:j<4?dark:j<5?cream:j<8?foam:j<9?suede:
+       j<14?ivory:j<18?red:j<19?toe:j<22?red:j<23?oxblood:dark
    },sign,true);
-  for(let i=0;i<32;i++){
-   const a=i*tau/32,b=a+tau/32;
-   tri(foot(0,.004,.045),shoe(a,.004),shoe(b,.004),dark);
-   tri(foot(0,.167,0),shoeAt(a,last[21]),shoeAt(b,last[21]),dark)
+  for(let i=0;i<steps;i++){
+   const a=i*tau/steps,b=(i+1)*tau/steps;
+   tri(foot(0,.009,.045),shoe(a,.004),shoe(b,.004),gum);
+   tri(foot(0,.161,0),shoeAt(a,last[last.length-1]),shoeAt(b,last[last.length-1]),dark)
   }
-  // Individual outsole lugs and the inset arch color panel.
+  // Tread blocks follow the curved sole. The arch has a recessed,
+  // contrasting insert between the heel and the forefoot cushioning.
   for(let j=0;j<10;j++){
-   const z=-.083+.028*j,m=.056+.008*sin(j*.999)-.013*(j===9);
-   for(const side of [-1,1]){
-    const y=z>.135?.012:.005;
-    box(...foot(m*.51*side,y,z),m*.95,.01,.019,dark,sign*(yaw+.27*side))
+   const z=-.09+.029*j,rise=.014*clamp((z-.125)/.078)**2;
+   if(j===3)continue;
+   const width=[.045,.06,.059,0,.059,.072,.076,.073,.059,.042][j];
+   for(const d of [-1,1]){
+    const x=d*width*.49-.006*ease((z-.091)/.081);
+    box(...foot(x,.007+rise,z),width*.93,.014,.018,gum,sign*(yaw+.145*d))
    }
   }
+  line(t=>shoe(t*tau,.048,.001),steps,.0011,cream,0,4);
+  line(t=>shoe(t*tau,.058,.0007),steps,.001,ivory,0,4);
   for(const side of [-1,1]){
-   const inset=(u,v)=>shoe(side*(1.15+1.03*u),.026+.012*(v+.16*sin(u*pi)),.0015);
-   skin(inset,9,2,red,sign*side);
-   // Suede quarter, contrast slash and small eye stay.
-   const sidewall=(u,v)=>shoe(side*(.48+2.32*u),.056+(.048+.039*u)*v,.0021);
-   skin(sidewall,18,5,red,sign*side);
-   for(const j of [0,1]){
-    const band=(u,v)=>shoe(side*(.87+.51*j+.238*u+.57*v),.056+.065*v,.0041);
-    skin(band,4,6,ivory,sign*side);
-    for(const k of [0,1])line(t=>band(k,t),7,.0009,cream,.3)
+   const panel=(u,v)=>shoe(side*(1.28+.825*u),.027+.019*v+.003*sin(u*pi),.0022);
+   skin(panel,12,3,roma?cream:suede,sign*side);
+   line(t=>panel(t,.76),12,.0012,roma?rubber:red,0,4);
+   // Sculpted midsole ridges and inset heel flex channels.
+   for(const [a,b,h] of [[.46,1.25,.016],[2.135,2.84,.023]]){
+    const pad=(u,v)=>{
+     const t=sin(u*pi),k=sin(v*pi);
+     return shoe(side*lerp(a,b,u),.024+.007*t+v*(.006+h*t),.0009+t*k*.0054)
+    };
+    skin(pad,10,4,foam,sign*side);
+    line(t=>pad(t,.95),10,.00112,cream)
    }
-   const pad=(u,v)=>shoe(side*(.23+.46*u+.094*v),.084+.078*v,.0047);
-   skin(pad,5,8,toe,sign*side);
-   line(t=>pad(.88,t),10,.00104,cream,.3);
-   const plaque=(u,v)=>shoe(side*(1.03+.69*u),.128+.026*v,.0025);
-   skin(plaque,8,3,ivory,sign*side);
-   line(t=>plaque(t,.52),6,.00116,thread,.2);
+   for(const a of [.748,1.15,2.313,2.605]){
+    line(t=>shoe(side*(a-.044*t),.009+.014*t,.0012),3,.00145,dark)
+   }
+   // The side quarters overlap the toe trim and arch upward at the heel.
+   const quarter=(u,v,p=0)=>{
+    const angle=.393+2.44*u+.13*v;
+    const y=.06+(.025+.046*u+.013*sin(1.8*pi*u))*v;
+    return shoe(side*angle,y,.0022+p)
+   };
+   skin(quarter,26,8,roma?suede:red,sign*side);
+   line(t=>quarter(.43+.54*t,.94,.001),12,.00104,wax,.28);
+   // Cream leather overlays with a curved burgundy/plum backstay.
+   const saddle=(u,v,p=0)=>{
+    const a=.96+.683*u+.27*v+.139*sin(pi*v)*u;
+    return shoe(side*a,.064+(.068+.013*u)*v,.0048+p)
+   };
+   skin(saddle,10,8,ivory,sign*side);
+   for(const k of [.049,.947])line(t=>saddle(k,t,.0008),10,.001,wax,.24);
+   const arc=(u,v)=>shoe(side*(1.233+.471*u+.472*v+.051*sin(v*pi)),
+       .06+v*(.068+.014*u),.0071);
+   skin(arc,6,7,roma?red:suede,sign*side);
+   const stay=(u,v,p=0)=>shoe(side*(.239+.707*u+.094*v+.042*u*v),.078+.088*v,.0104+p);
+   skin(stay,10,12,roma?red:oxblood,sign*side);
+   for(const edge of [0,1])skin((u,v)=>stay(edge,v,-.006*u),1,10,red,sign*side);
+   line(t=>stay(.91,t,.0012),12,.00124,wax,.28);
+   // Ankle reinforcement and a stitched collar curving below the sock.
+   const ankle=(u,v)=>shoe(side*(.688+2.01*u),.14+.016*v-.017*sin(u*pi),.0085);
+   skin(ankle,20,4,roma?ivory:red,sign*side);
+   line(t=>ankle(t,.239),22,.00105,wax,.3);
+   const patch=(u,v)=>shoe(side*(1.884+.644*u-.081*v),.069+v*(.08+.02*u),.0079);
+   skin(patch,9,7,roma?red:toe,sign*side);
+   line(t=>patch(.08,t),9,.001,cream,.24);
   }
-  const guard=(u,v)=>shoe((u-.5)*2.2,.056+v*(.017+.022*abs(u*2-1)**2),.0045);
-  skin(guard,20,4,toe,sign);
-  line(t=>guard(t,.73),26,.001,cream,.3);
-  const heel=(u,v)=>shoe(pi+(u-.5)*2,.055+(.047+.048*sin(pi*u))*v,.0038);
-  skin(heel,17,6,toe,sign);
-  line(t=>heel(t,.93),18,.001,thread,.27);
-  const pull=(u,v)=>shoe(pi+(u-.5)*.33,.094+.077*v,.006+.011*sin(v*pi));
-  skin(pull,5,6,ivory,sign);
-  for(const j of [.2,.8])line(t=>pull(j,t),6,.0012,red);
-  // Raised tongue and the grape patch on the front.
-  const tongue=(u,v)=>shoe((u-.5)*.784,.081+.091*v,.0032+.003*sin(pi*v));
-  skin(tongue,12,12,roma?ivory:red,sign);
-  const crest=(u,v)=>shoe((u-.5)*.546,.143+.028*v,.0068);
-  skin(crest,8,4,roma?red:ivory,sign);
-  for(let j=0;j<3;j++)for(let k=0;k<3-j;k++)stud(crest(.5+(k-(2-j)*.5)*.133,.6-j*.148),.00234,roma?brass:red);
-  // Five alternating lace crosses sit proud of the tongue, through brass eyes.
-  const eye=(d,k,p)=>shoe(d*(.382+.018*k),.088+.0113*k,p);
+  const guard=(u,v)=>shoe((u-.5)*2.351,.057+v*(.016+.024*abs(u*2-1)**2),.0076);
+  skin(guard,24,5,roma?red:suede,sign);
+  line(t=>guard(t,.76),27,.00112,cream,.28);
+  line(t=>guard(t,.927),24,.00121,toe);
+  // Three rows of ventilation holes sit between the bumper and the laces.
+  for(let j=0;j<3;j++)for(let k=0;k<6-j;k++){
+   const x=(k-(5-j)*.5)*.088;
+   const p=shoe(x,.076+.0037*j+.002*cos(6*x),.0014);
+   stud(p,.00173,roma?rubber:toe)
+  }
+  const heel=(u,v)=>shoe(pi+(u-.5)*1.74,.059+(.056+.026*sin(pi*u))*v,.006);
+  skin(heel,18,7,roma?red:suede,sign);
+  line(t=>heel(t,.923),18,.00125,wax,.27);
+  const pull=(u,v)=>shoe(pi+(u-.5)*.37,.1+.076*v,.006*(1-v)+.001+.008*sin(v*pi));
+  skin(pull,6,8,roma?cream:oxblood,sign);
+  for(const j of [.17,.83])line(t=>pull(j,t),8,.001,roma?red:cream,.26);
+  // Raised, padded tongue with a grape crest and an edge of piping.
+  const tongue=(u,v)=>shoe((u-.5)*.818,.084+.092*v,.0038+.004*sin(v*pi));
+  skin(tongue,12,13,roma?ivory:red,sign);
+  for(const d of [0,1])line(t=>tongue(d,t),12,.00156,roma?cream:toe);
+  const crest=(u,v)=>shoe((u-.5)*.567,.144+.031*v,.0095-.0021*v+.001*sin(pi*u));
+  skin(crest,10,5,roma?suede:ivory,sign);
+  for(let j=0;j<3;j++)for(let k=0;k<3-j;k++){
+   const p=crest(.5+(k-(2-j)*.5)*.16,.671-j*.158);
+   stud(p,.00304,roma?brass:red)
+  }
+  line(t=>crest(.45+.178*t,.716+.084*sin(t*pi*.87)),5,.00128,roma?brass:red);
+  // Five alternating lace crosses, threaded through brass eyelets.
+  const eye=(d,k,p)=>shoe(d*(.422+.014*k),.088+.0113*k,p);
   for(let j=0;j<=5;j++)for(const d of [-1,1]){
-   stud(eye(d,j,.006),.0054,brass);
-   stud(eye(d,j,.009),.00395,dark);
+   stud(eye(d,j,.0124),.0063,brass);
+   stud(eye(d,j,.0153),.0042,dark);
    if(j<5){
-    const strand=t=>shoe(d*(.382+.018*(j+t))*(1-2*t),.088+.0113*(j+t),.0113+(.006+.003*d)*sin(pi*t));
-    line(strand,7,.00238,lace,0,4)
+    const strand=t=>shoe(d*(.422+.014*(j+t))*(1-2*t),.088+.0113*(j+t),
+       .0157+(.006+.0033*d)*sin(pi*t));
+    line(strand,9,.0034,lace,0,6)
    }
   }
-  const knot=shoe(0,.145,.019);
-  stud(knot,.0067,lace);
+  const knot=shoe(0,.145,.018);
+  stud(knot,.0076,lace);
   for(const d of [-1,1]){
-   const loop=t=>foot(.042*d*sin(pi*t),knot[1]+.009*sin(t*tau)+.002,.089+.022*sin(pi*t));
-   line(loop,12,.00243,lace,0,4);
-   line(t=>shoe(d*.89*t,.145-.024*t,.018),7,.00235,lace,0,4)
+   line(t=>shoe((1-t)*d*.492,.1445,.0157+.0023*t),6,.0033,lace,0,5);
+   const loop=t=>foot(.038*d*sin(pi*t),knot[1]+.0087*sin(t*tau)+.002,.09+.016*sin(pi*t));
+   line(loop,14,.0029,lace,0,6);
+   const end=t=>shoe(d*.863*t,.145-.031*t,.018-.004*t+.006*sin(t*pi));
+   line(end,9,.0028,lace,0,5);
+   tube(end(.9),end(1),.0032,.00258,brass,6)
   }
  }
 }
@@ -4208,60 +4330,107 @@ function emitHummin(part,expression=0){
    const hip=[s*.119,.516,0],knee=[s*.148,.322,.008],ankle=[s*.16,.124,-.024];
    E(hip,.075,coal,12,6);
    band(hip,knee,.06,.96,.05,tire);
+   // Bevel each plate into the darker flexible knee, keeping its rim
+   // separate from the small illuminated pivot on the outside.
    band(hip,knee,.161,.215,.073,shiny);
-   shell(hip,knee,[[.19,.062],[.22,.074],[.32,.078],[.65,.074],[.79,.069],[.84,.059],[.85,.05]],pearl);
-   band(hip,knee,.785,.809,.07,rim,16,.069);
-   E(knee,.063,coal,12,7);
-   const pivot=(d)=>A(knee,[s*d,0,0]);
-   B(pivot(-.069),pivot(.069),.045,shiny,18);
-   B(pivot(.069),pivot(.072),.041,copper,16);
-   B(pivot(.072),pivot(.074),.035,tire,16);
-   B(pivot(.074),pivot(.076),.029,blue,16);
-   B(pivot(.076),pivot(.078),.024,coal,16);
+   shell(hip,knee,[[.19,.062],[.22,.074],[.32,.078],[.65,.074],[.759,.07],
+    [.78,.069],[.793,.069],[.824,.065],[.852,.049]],i=>i===4?rim:i===5?copper:pearl,18);
+   E(knee,.061,coal,16,8);
+   const pivot=d=>A(knee,[s*d,0,0]);
+   B(pivot(-.063),pivot(.065),.047,shiny,20);
+   B(pivot(-.064),pivot(-.065),.04,tire,18);
+   B(pivot(.065),pivot(.07),.044,copper,20,.042);
+   B(pivot(.07),pivot(.073),.039,tire,20);
+   B(pivot(.073),pivot(.075),.032,deep,20);
+   B(pivot(.075),pivot(.076),.029,blue,20);
+   B(pivot(.076),pivot(.078),.025,coal,20);
    bolt(pivot(.078),.008,[s,0,0]);
    band(knee,ankle,.042,.96,.043,shiny);
-   // Shaped shin plate, narrow brass registration line and panel fasteners.
-   shell(knee,ankle,[[.13,.049],[.175,.065],[.23,.073],[.43,.077],[.73,.069],[.87,.059],[.9,.048]],cream,18);
-   band(knee,ankle,.78,.817,.067,shade,16,.065);
-   band(knee,ankle,.817,.833,.065,copper,16,.064);
-   for(const [v,r] of [[.25,.074],[.717,.069]])bolt(A(D(knee,ankle,v),[.55*s,0,.83],r),.0047,[.55*s,0,.83]);
-   const panelPoint=(t,a,r)=>{
-    const u=unit(sub(ankle,knee)),v=unit(cross(u,[0,0,1])),w=cross(v,u);
-    return A(A(D(knee,ankle,t),v,r*sin(a)),w,r*cos(a))
-   };
-   for(let j of [-1,1]){
-    const a=j*1.12;
-    cable([[.233,.073],[.43,.077],[.724,.069],[.77,.066]].map(([t,r])=>panelPoint(t,a,r)),.00142,shade,4);
+   // Shin clamshells. Fit each vent and fastener to the tapered plate.
+   const shellRows=[[.157,.048],[.182,.062],[.218,.071],[.322,.076],
+      [.453,.076],[.663,.071],[.73,.067],[.76,.065],[.777,.065],
+      [.796,.064],[.823,.057],[.841,.047]];
+   shell(knee,ankle,shellRows,i=>i===7?shade:i===8?copper:i>8?pearl:cream,22);
+   const L=unit(sub(ankle,knee)),U=unit(cross(L,[0,0,1])),V=cross(U,L);
+   const radial=a=>A(A([0,0,0],U,sin(a)),V,cos(a));
+   const atShin=(i,a,d=0)=>A(D(knee,ankle,shellRows[i][0]),radial(a),shellRows[i][1]+d);
+   for(const j of [-1,1]){
+    cable([1,2,3,4,5,6,7].map(i=>atShin(i,j*(.86+.29*sin(pi*(i-1)/7)),.0006)),.00128,shade,5);
+    for(const i of [2,6])bolt(atShin(i,j*.665,.0008),.0039,radial(j*.665));
+    // A pair of dark vent banks follows the outer calf.
     for(let k=0;k<3;k++){
-     const t=.28+.04*k,a=j*1.95;
-     B(panelPoint(t,a-.111,.075),panelPoint(t,a+.111,.075),.0022,coal,4)
+     const a=j*2.23;
+     const slit=t=>D(atShin(3,a+t),atShin(4,a+t),.172+.35*k);
+     B(slit(-.161),slit(.161),.00217,coal,5)
     }
    }
-   E(ankle,.059,tire,12,6);
-   const X=s*.16;
-   function boot(r,t){
-    const [y,w,d,shift]=r,a=t*tau;
-    const z=shift+d*pow(sin(a),.72);
-    return [X+w*pow(cos(a),.72)+z*.143*s,y,z]
+   E(ankle,.056,tire,14,7);
+   band(knee,ankle,.849,.894,.052,shiny,16);
+   band(knee,ankle,.905,.954,.052,coal,16);
+   // Rotate the entire boot and its hinge about the ankle joint.
+   const yaw=s*.142,cs=cos(yaw),sn=sin(yaw);
+   const foot=(x,y,z)=>[ankle[0]+cs*x+sn*(z+.024),y,ankle[2]+cs*(z+.024)-sn*x];
+   // Height, width radius, heel, toe. The front rolls upward above the
+   // illuminated welt. The instep narrows into a flexible ankle seal.
+   const sole=[
+    [.004,.097,-.106,.169],[.012,.106,-.12,.191],[.019,.11,-.124,.198],
+    [.024,.11,-.124,.198],[.025,.108,-.122,.196],[.028,.108,-.122,.196],
+    [.03,.108,-.122,.196],[.033,.108,-.122,.196],[.035,.11,-.124,.198],
+    [.041,.109,-.123,.196],[.045,.106,-.12,.193]
+   ];
+   const plate=[
+    [.043,.103,-.117,.19],[.046,.106,-.12,.195],[.056,.108,-.12,.195],
+    [.073,.106,-.118,.19],[.088,.102,-.114,.18],[.102,.096,-.106,.165],
+    [.115,.09,-.099,.143],[.123,.086,-.096,.118],[.128,.081,-.092,.092],
+    [.133,.076,-.089,.067],[.136,.07,-.085,.045],[.137,.065,-.081,.034],
+    [.137,.06,-.078,.03],[.135,.052,-.072,.022],[.125,.044,-.061,.013]
+   ];
+   function boot([y,w,heel,toe],t,d=0){
+    const a=t*tau,z=lerp(heel-d,toe+d,(1+pow(cos(a),.73))*.5);
+    const turnUp=.016*clamp((z-.105)/.093)**2*(1-clamp((y-.022)/.084));
+    const instep=Math.exp(-((z-.019)**2)/.00122);
+    const x=(w+d)*pow(sin(a),.75)*(1-.059*instep);
+    return foot(x,y+turnUp+.009*instep*(1-clamp(y/.048)),z)
    }
-   surface([[.003,.101,.145,.032],[.011,.112,.161,.033],[.024,.113,.162,.033],[.029,.113,.163,.033],[.034,.112,.162,.033],[.042,.11,.158,.033]],28,boot,j=>[tire,coal,blue,tire,shiny][j]);
-   surface([[.039,.105,.157,.033],[.051,.111,.158,.033],[.089,.105,.145,.03],[.115,.088,.118,.019],[.126,.079,.094,.003],[.129,.068,.07,-.011],[.133,.038,.047,-.011],[.134,.001,.002,-.012]],24,boot,j=>j===5?coal:j===4?rim:pearl);
-   for(let i=-4;i<=4;i++)box(X+s*i*.004,.005,.032+i*.032,i*i>8?.149:.181,.01,.021,tire,.143*s);
-   for(let d of [-1,1]){
-    const p=[X+d*.082,.101,-.029];
-    B(A(p,[d,0,0],-.016),A(p,[d,0,0],.014),.037,shiny,14);
-    B(A(p,[d,0,0],.014),A(p,[d,0,0],.018),.031,blue,14);
-    B(A(p,[d,0,0],.018),A(p,[d,0,0],.019),.024,tire,14);
-    bolt(A(p,[d,0,0],.019),.008,[d,0,0]);
+   surface(sole,36,(r,u)=>boot(r,u),i=>[tire,coal,tire,deep,blue,white,blue,deep,tire,shiny][i]);
+   surface(plate,36,(r,u)=>boot(r,u),i=>i===0?rim:i===9?shade:i===10?rim:i>10?coal:pearl);
+   for(let j=0;j<36;j++){
+    tri(foot(0,.011,.023),boot(sole[0],j/36),boot(sole[0],(j+1)/36),tire)
    }
-   for(let j=-1;j<=1;j++){
-    const k=.016*j;
-    box(X+.018*s,.122-k*.27,.087+k,.075,.009,.011,shade,.143*s)
+   // Segmented rubber pads meet the floor under both the forefoot and heel.
+   for(const [z,w] of [[-.086,.068],[-.055,.084],[-.024,.09],[.062,.092],[.093,.096],[.124,.085],[.154,.065]]){
+    const lift=.015*clamp((z-.1)/.095)**2;
+    for(const d of [-1,1])box(...foot(d*w*.506,.007+lift,z),.945*w,.014,.023,tire,yaw+d*.088)
    }
+   const shellAt=(i,a,d=.001)=>boot(plate[i],a/tau,d);
+   for(const d of [-1,1]){
+    // Step the toe guard back at its side seams. Fasteners are set in
+    // the side panel and the heel cup, clear of the moving hinge.
+    const path=[[1,1.42],[2,1.414],[3,1.385],[4,1.28],[5,1.159],[6,1.01],[7,.94],[8,.76],[9,.63],[10,.63]];
+    cable(path.map(([i,a])=>shellAt(i,a*d)),.00158,shade,5);
+    cable([[1,2.59],[3,2.58],[5,2.635],[8,2.758],[10,2.765]].map(([i,a])=>shellAt(i,a*d)),.0014,shade,5);
+    for(const [a,i] of [[1.52,3],[2.69,3],[1.06,5]]){
+     bolt(shellAt(i,d*a),.004,[d*cs*sin(a)+sn*cos(a),.36,cs*cos(a)-sn*d*sin(a)])
+    }
+    // A recessed cyan ring surrounds the dark drive socket.
+    const axle=x=>foot(d*x,.099,-.028);
+    // Taper the white shoulder of the housing into the boot.
+    shell(axle(.049),axle(.105),[[0,.049],[.23,.048],[.6,.046],
+     [.733,.044],[.819,.041],[.863,.0395],[.88,.038],[.921,.036],
+     [.946,.032],[.95,.029],[.975,.025],[.997,.023],[1,.022],[1,.02],
+     [.94,.015],[.997,.011],[1,.001]],i=>[pearl,pearl,cream,rim,shiny,
+      copper,coal,tire,deep,blue,white,blue,deep,coal,shiny,tire][i],24);
+    bolt(axle(.105),.0052,[d*cs,0,-d*sn]);
+   }
+   // Curved instep slots, cut across the crown of the boot.
+   for(const i of [6,7,8]){
+    const width=.454-(i-6)*.047;
+    cable(line(12,t=>A(shellAt(i,(2*t-1)*width),[0,.00045,0])),.0018,shade,5)
+   }
+   cable(line(18,t=>shellAt(2,lerp(-1.414,1.414,t))),.00129,shade,5);
   }
   return
  }
-
  if(part!=='salute'){
  // Chest housing, spine and battery plate under the removable apron.
  const axis=[0,0,0],top=[0,1,0];
@@ -4647,10 +4816,13 @@ function inspection(ar){
  const h=guideHeights[study],robot=study===2;
  const ratio=clamp((1.18-ar)/.24);
  // Leave room for the hands and field bag through a full turn in Outfit.
- const spread=[1.32+.29*ratio,.434+.099*ratio,lerp(robot?.827:.593,.685,ratio),.425+.13*ratio][crop];
- const subjectY=h*(robot?[.50,.88,.639,.159]:[.5,.866,lerp(.645,.666,ratio),.148])[crop];
+ const spread=[1.32+.29*ratio,.434+.099*ratio,lerp(robot?.827:.593,.685,ratio),lerp(robot?.474:.425,.555,ratio)][crop];
+ // Aim at the ankles in Shoes. Keep the nearer sole above the bottom
+ // controls as the feet sweep toward the lens during a full turn.
+ const ankle=lerp(robot?.094:.101,.148,ratio);
+ const subjectY=h*(robot?[.50,.88,.639,ankle]:[.5,.866,lerp(.645,.666,ratio),ankle])[crop];
  // Fit Hummin's extended thumbs-up beside the nameplate as he turns.
- const limit=(robot?[1.26,.72,lerp(1.62,1.14,ratio),.78]:[.95,.617,.772,.703])[crop];
+ const limit=(robot?[1.26,.72,lerp(1.62,1.14,ratio),lerp(.927,.78,ratio)]:[.95,.617,.772,.703])[crop];
  const span=max(spread*h,limit/ar)/zoom;
  const distance=span/(2*Math.tan(.205));
  const x=-span*min(.14*ar,.34)*(1-ratio);
