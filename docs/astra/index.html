@@ -4003,7 +4003,7 @@ function emitCargos(roma){
        brass=mat(11,'#e7aa51'),edge=mat(15,'#a05d2b'),buckle=mat(11,'#b77e3b'),
        dark=mat(0,'#302323'),rubber=mat(0,'#614638'),cream=mat(0,'#f0d7b1'),ivory=mat(15,'#fff0d8'),
        toe=mat(15,roma?'#47323e':'#51232a'),red=mat(15,roma?'#694456':'#792a36'),
-       lace=mat(2,roma?'#f9e2c0':'#932838'),sock=mat(2,roma?'#f6dfba':'#622434');
+       lace=mat(2,roma?'#f9e2c0':'#a32939'),sock=mat(2,roma?'#f6dfba':'#622434');
  const power=(a,p)=>Math.sign(a)*Math.pow(abs(a),p),vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
  function normal(a,b,sign=1){
   const x=a[1]*b[2]-a[2]*b[1],y=a[2]*b[0]-a[0]*b[2],z=a[0]*b[1]-a[1]*b[0],t=sign/(hypot(x,y,z)||1);
@@ -4270,7 +4270,11 @@ function emitCargos(roma){
    return foot(x*(w+p)*(arch+ball*(roma?.068:.111))-.008*ease((z-.074)/.115),Y,z)
   }
   const upper=last.slice(0,-2);
-  const shoe=(a,y,p=0)=>shoeAt(a,sample(upper,y),p);
+  const shoe=(a,y,p=0)=>{
+   // Skive each overlay into the welt around the bottom of the upper.
+   const blend=.22+.78*ease((y-.056)/.021);
+   return shoeAt(a,sample(upper,y),y>.053?p*blend:p)
+  };
   const steps=40;
   skin((u,v)=>shoeAt(tau*u,last[Math.round(v*(last.length-1))]),steps,last.length-1,
    (u,v)=>{
@@ -4308,111 +4312,169 @@ function emitCargos(roma){
   line(t=>shoe(t*tau,.048,.001),steps,.0011,cream,0,4);
   line(t=>shoe(t*tau,.058,.0007),steps,.001,ivory,0,4);
   for(const side of [-1,1]){
-   const panel=(u,v)=>shoe(side*(1.28+.825*u),.027+.019*v+.003*sin(u*pi),.0022);
+   const panel=(u,v)=>shoe(side*(1.255+.9*u),.027+.019*v+.003*sin(u*pi),.0022);
    skin(panel,12,3,roma?cream:suede,sign*side);
    line(t=>panel(t,.76),12,.0012,roma?rubber:red,0,4);
-   // Sculpted midsole ridges and inset heel flex channels.
-   for(const [a,b,h] of [[.46,1.25,.016],[2.135,2.84,.023]]){
+   // Cushioned pads swell out of the midsole and taper back into it.
+   for(const [a,b,h] of (roma?[[.31,1.14,.016],[2.07,2.95,.019]]:[[.37,1.46,.019],[2.02,2.87,.024]])){
     const pad=(u,v)=>{
      const t=sin(u*pi),k=sin(v*pi);
-     return shoe(side*lerp(a,b,u),.024+.007*t+v*(.006+h*t),.0009+t*k*.0054)
+     return shoe(side*lerp(a,b,u),.024+.003*t+v*(.005+h*t),.0004+t*k*(roma?.004:.0074))
     };
-    skin(pad,10,4,foam,sign*side);
-    line(t=>pad(t,.95),10,.00112,cream)
+    skin(pad,12,6,foam,sign*side);
+    line(t=>pad(t,.85),12,.00112,cream)
    }
    for(const a of [.748,1.15,2.313,2.605]){
     line(t=>shoe(side*(a-.044*t),.009+.014*t,.0012),3,.00145,dark)
    }
-   // The side quarters overlap the toe trim and arch upward at the heel.
    const quarter=(u,v,p=0)=>{
     const angle=lerp(roma?.57:.54,2.82,u)+.13*v;
     const y=.06+(.025+.046*u+.013*sin(1.8*pi*u))*v;
     return shoe(side*angle,y,.0022+p)
    };
    skin(quarter,26,8,roma?suede:red,sign*side);
-   line(t=>quarter(.43+.54*t,.94,.001),12,.00104,wax,.28);
-   // Cream leather overlays with a curved burgundy/plum backstay.
-   const saddle=(u,v,p=0)=>{
-    const a=.96+.683*u+.27*v+.139*sin(pi*v)*u;
-    return shoe(side*a,.064+(.068+.013*u)*v,.0048+p)
-   };
-   skin(saddle,10,8,ivory,sign*side);
-   for(const k of [.049,.947])line(t=>saddle(k,t,.0008),10,.001,wax,.24);
-   const arc=(u,v)=>shoe(side*(1.233+.471*u+.472*v+.051*sin(v*pi)),
-       .06+v*(.068+.014*u),.0071);
-   skin(arc,6,7,roma?red:suede,sign*side);
+   // Sippy's ivory panel turns sharply into the heel counter. Roma's
+   // high top has two independent stitched leather reinforcements.
    if(roma){
-    // Paired tan saddle straps cross the side panel below the collar.
-    for(const off of [0,.35]){
-     const band=(u,v)=>shoe(side*(1.16+off+.193*u+.526*v),.065+.058*v,.0093);
-     skin(band,4,8,wax,sign*side);
-     line(t=>band(.81,t),9,.00087,cream,.25)
+    const saddle=(u,v)=>shoe(side*(.941+.982*u+.366*v),.061+.07*v,.0046);
+    skin(saddle,12,10,red,sign*side);
+    for(const off of [0,.418]){
+     const band=(u,v,p=0)=>shoe(side*(1.04+off+.276*u+.517*v+.064*sin(pi*v)),.061+.072*v,.0084+p);
+     skin(band,6,10,wax,sign*side);
+     for(const k of [0,1]){
+      skin((u,v)=>band(k,v,-u*.0049),1,10,strap,sign*side*(k?1:-1));
+      line(t=>band(.14+.72*k,t,.00081),10,.00082,cream,.28)
+     }
     }
+   }else{
+    const saddle=(u,v,p=0)=>shoe(side*(.914+.81*u+.48*v-.054*sin(2*pi*v)),.061+(.063+.015*u)*v,.0053+p);
+    skin(saddle,10,12,ivory,sign*side);
+    for(const k of [.048,.948])line(t=>saddle(k,t,.001),12,.00093,wax,.24);
+    const arc=(u,v,p=0)=>{
+     const a=1.192+.67*u+.674*v+.064*sin(v*pi);
+     const y=.058+v*(.057+.019*u);
+     return shoe(side*a,y,.0077+p)
+    };
+    skin(arc,9,10,suede,sign*side);
+    line(t=>arc(.074,t,.00091),11,.001,thread,.31)
    }
-   const stay=(u,v,p=0)=>shoe(side*(.328+.618*u+.03*v+.042*u*v),.084+.082*v,.0104+p);
-   skin(stay,10,12,roma?red:oxblood,sign*side);
-   for(const edge of [0,1])skin((u,v)=>stay(edge,v,-.006*u),1,10,red,sign*side);
-   line(t=>stay(.91,t,.0012),12,.00124,wax,.28);
-   // Ankle reinforcement and a stitched collar curving below the sock.
-   const ankle=(u,v)=>shoe(side*(.688+2.01*u),.14+.016*v-.017*sin(u*pi),.0085);
-   skin(ankle,20,4,roma?ivory:red,sign*side);
-   line(t=>ankle(t,.239),22,.00105,wax,.3);
-   const patch=(u,v)=>shoe(side*(1.884+.644*u-.081*v),.069+v*(.08+.02*u),.0079);
-   skin(patch,9,7,roma?red:suede,sign*side);
-   line(t=>patch(.08,t),9,.001,cream,.24);
+   const stay=(u,v,p=0)=>{
+    const lip=.138*ease((v-.54)/.45);
+    const a=.319+.664*u+.066*v+.068*u*v-lip*(u-.38);
+    return shoe(side*a,.084+.082*v,.0095+.0024*sin(pi*u)+p)
+   };
+   skin(stay,11,13,roma?suede:oxblood,sign*side);
+   for(const edge of [0,1])skin((u,v)=>stay(edge,v,-.009*u),1,13,red,sign*side*(edge?1:-1));
+   // The stitched facing follows the eyelets and folds over the vamp.
+   const facing=(u,v)=>stay(.011+u*(.34+.073*sin(pi*v)),.018+v*(.789+.04*u),.001);
+   skin(facing,6,13,roma?red:cream,sign*side);
+   line(t=>facing(.92,t),14,.00092,roma?cream:thread,.28);
+   line(t=>stay(.92,t,.001),14,.0012,wax,.28);
+   // Two padded rolls sit under Roma's ankle. The burgundy sneaker
+   // has a scooped opening above a stitched charcoal counter.
+   const ankle=(u,v,p=0)=>{
+    const a=.782+2.24*u;
+    const y=.14+.016*v-(roma?.012:.022)*sin(pi*u)-.002*u;
+    return shoe(side*a,y,.0066+.0035*sin(pi*v)+p)
+   };
+   skin(ankle,22,7,roma?ivory:toe,sign*side);
+   for(const k of [0,1]){
+    skin((u,v)=>ankle(u,k,-.008*v),22,1,roma?cream:suede,sign*side*(k?1:-1))
+   }
+   line(t=>ankle(t,.186,.001),28,.001,wax,.31);
+   if(roma)line(t=>ankle(t,.93,.001),24,.0021,red,0,6);
+   const patch=(u,v,p=0)=>{
+    const a=(roma?2.06:1.979)+.68*u+.098*v-.15*sin(pi*v);
+    return shoe(side*a,.058+v*(.073+.023*u),.008+p)
+   };
+   skin(patch,9,12,roma?red:suede,sign*side);
+   line(t=>patch(.075,t,.001),11,.001,roma?cream:thread,.24)
   }
-  const guard=(u,v,p=0)=>shoe((u-.5)*(roma?2.351:2.61),.057+v*((roma?.013:.015)+.024*abs(u*2-1)**2),.0076+p);
-  skin(guard,24,5,roma?cream:toe,sign);
-  // Turn the top and bottom edges of the bumper back into the vamp.
-  for(const side of [0,1]){
-   skin((u,v)=>guard(u,side,-.009*v),24,1,roma?foam:toe,sign*(side?1:-1));
-   skin((u,v)=>guard(side,u,-.009*v),6,1,roma?foam:toe,sign*(side?-1:1))
-  }
-  line(t=>guard(t,.76),27,.00112,cream,.28);
-  line(t=>guard(t,.927),24,.00121,toe);
+  // Tuck the bumper under the quarters. Radius and height taper
+  // together at the ends so there are no pointed wings in profile.
+  const guard=(u,v,p=0)=>{
+   const t=abs(2*u-1),fade=ease((t-.61)/.39);
+   const h=(roma?.012:.015)+.023*ease(t)-.022*fade;
+   const a=(u-.5)*((roma?2.25:2.384)-.176*fade*(2*v-1)**2);
+   return shoe(a,.055+v*h+.005*fade,.008+.0016*sin(pi*v)+.0025*fade+p)
+  };
+  skin(guard,36,7,roma?cream:toe,sign);
+  for(const side of [0,1])skin((u,v)=>guard(u,side,-.011*v),36,1,roma?foam:toe,sign*(side?1:-1));
+  for(const side of [0,1])skin((u,v)=>guard(side,v,-.011*u),1,7,roma?foam:toe,sign*(side?1:-1));
+  line(t=>guard(.061+.878*t,.67,.00091),34,.001,roma?wax:cream,.29);
+  line(t=>guard(.05+.9*t,.946,.00061),30,.00111,roma?foam:suede);
   // Three rows of ventilation holes sit between the bumper and the laces.
   for(let j=0;j<3;j++)for(let k=0;k<6-j;k++){
    const x=(k-(5-j)*.5)*.088;
    const p=shoe(x,.076+.0037*j+.002*cos(6*x),.0014);
    stud(p,.00173,roma?rubber:toe)
   }
-  const heel=(u,v)=>shoe(pi+(u-.5)*1.74,.059+(.056+.026*sin(pi*u))*v,.006);
-  skin(heel,18,7,roma?red:suede,sign);
-  line(t=>heel(t,.923),18,.00125,wax,.27);
-  const pull=(u,v)=>shoe(pi+(u-.5)*.37,.1+.076*v,.006*(1-v)+.001+.008*sin(v*pi));
-  skin(pull,6,8,roma?cream:oxblood,sign);
-  for(const j of [.17,.83])line(t=>pull(j,t),8,.001,roma?red:cream,.26);
+  const heel=(u,v,p=0)=>{
+   const a=pi+(u-.5)*(1.93-.174*v);
+   return shoe(a,.057+(.047+(roma?.028:.021)*sin(pi*u))*v,.01+p)
+  };
+  skin(heel,22,9,roma?red:suede,sign);
+  for(const k of [0,1])skin((u,v)=>heel(k,v,-.01*u),1,9,suede,sign*(k?1:-1));
+  skin((u,v)=>heel(u,1,-.011*v),22,1,roma?suede:toe,sign);
+  line(t=>heel(t,.933,.001),22,.0011,wax,.28);
+  // A rolled leather heel strip on the sneaker and a taller webbing
+  // pull on the trail boot terminate over the padded collar.
+  const yTab=roma?.097:.093;
+  const pull=(u,v,p=0)=>shoe(pi+(u-.5)*(roma?.31:.45),lerp(yTab,.176,v),.011-.005*v+
+    (roma?.014:.006)*sin(v*pi)+p);
+  skin(pull,6,14,roma?cream:oxblood,sign);
+  for(const k of [0,1]){
+   skin((u,v)=>pull(k,v,-.006*u),1,14,roma?wax:toe,sign*(k?1:-1));
+   skin((u,v)=>pull(u,k,-.012*v),6,1,roma?cream:oxblood,sign*(k?1:-1))
+  }
+  for(const j of [.17,.83])line(t=>pull(j,t,.00076),12,.00097,roma?red:cream,.26);
   // Raised, padded tongue with a grape crest and an edge of piping.
-  const tongue=(u,v)=>shoe((u-.5)*.818,.084+.092*v,.0038+.004*sin(v*pi));
-  skin(tongue,12,13,roma?suede:red,sign);
+  const tongue=(u,v)=>shoe((u-.5)*.878,.084+.092*v,.006+.006*sin(v*pi));
+  skin(tongue,12,13,roma?suede:toe,sign);
   for(const d of [0,1])line(t=>tongue(d,t),12,.00156,roma?cream:toe);
-  const crest=(u,v)=>shoe((u-.5)*.567,.144+.031*v,.0095-.0021*v+.001*sin(pi*u));
+  const crest=(u,v,p=0)=>shoe((u-.5)*.577,.144+.031*v-.0028*v*(2*u-1)**2,.013-.003*v+.001*sin(pi*u)+p);
   skin(crest,10,5,roma?suede:ivory,sign);
+  for(const d of [0,1]){
+   skin((u,v)=>crest(d,v,-.005*u),1,5,roma?suede:cream,sign*(d?1:-1));
+   skin((u,v)=>crest(u,d,-.005*v),10,1,roma?suede:cream,sign*(d?1:-1))
+  }
   for(let j=0;j<3;j++)for(let k=0;k<3-j;k++){
    const p=crest(.5+(k-(2-j)*.5)*.16,.671-j*.158);
    stud(p,.00304,roma?brass:red)
   }
   line(t=>crest(.45+.178*t,.716+.084*sin(t*pi*.87)),5,.00128,roma?brass:red);
-  // Five alternating lace crosses, threaded through brass eyelets.
-  const eye=(d,k,p)=>shoe(d*(.422+.014*k),.088+.0113*k,p);
-  for(let j=0;j<=5;j++)for(const d of [-1,1]){
-   stud(eye(d,j,.0124),.0063,brass);
-   stud(eye(d,j,.0153),.0042,dark);
-   if(j<5){
-    const strand=t=>shoe(d*(.422+.014*(j+t))*(1-2*t),.088+.0113*(j+t),
-       .0157+(.006+.0033*d)*sin(pi*t));
-    line(strand,9,.0034,lace,0,6)
-   }
+  // Lace back and forth from the actual eyelets. Crossovers alternate
+  // which strand passes above the other. All offsets are shoe-local.
+  const pairs=roma?6:5,cordWidth=roma?.00265:.00321;
+  const eye=(d,k,p)=>shoe(d*(.416+.076*k),.088+.0565*k,p);
+  for(let j=0;j<=pairs;j++)for(const d of [-1,1]){
+   const f=j/pairs;
+   stud(eye(d,f,.0124),.006,roma?brass:toe);
+   stud(eye(d,f,.0153),.0041,dark);
+   if(j===pairs)continue;
+   const strand=t=>{
+    const k=(j+t)/pairs,angle=d*(.416+.076*k)*(1-2*t);
+    const lift=(.0034+(j%2?-d:d)*cordWidth)*sin(pi*t);
+    return shoe(angle,.088+.0565*k,.0157+lift)
+   };
+   line(strand,10,cordWidth,lace,0,7)
   }
-  const knot=shoe(0,.145,.018);
-  stud(knot,.0076,lace);
+  const knot=shoe(0,.1445,.022);
+  const atKnot=(x,y,z)=>[knot[0]+sign*(co*x+sn*z),knot[1]+y,knot[2]+co*z-sn*x];
+  ball(...knot,.0082,.0058,.0068,lace,9,5);
   for(const d of [-1,1]){
-   line(t=>shoe((1-t)*d*.492,.1445,.0157+.0023*t),6,.0033,lace,0,5);
-   const loop=t=>foot(.038*d*sin(pi*t),knot[1]+.0087*sin(t*tau)+.002,.09+.016*sin(pi*t));
-   line(loop,14,.0029,lace,0,6);
-   const end=t=>shoe(d*.863*t,.145-.031*t,.018-.004*t+.006*sin(t*pi));
-   line(end,9,.0028,lace,0,5);
-   tube(end(.9),end(1),.0032,.00258,brass,6)
+   line(t=>shoe((1-t)*d*.492,.1445,lerp(.0157,.022,t)),7,cordWidth,lace,0,6);
+   const loop=t=>{
+    const a=sin(pi*t),b=sin(t*tau);
+    const width=roma?.032+.006*d:.041-.004*d;
+    const droop=roma?-.003+.006*d:.004-.006*d;
+    return atKnot(d*width*a,droop*a+(roma?.011:.0081)*b,.013*a-.0026*d*b)
+   };
+   line(loop,18,cordWidth*.92,lace,0,7);
+   const end=t=>shoe(d*(roma?.942:.85)*t,.1445-(roma?.042:.028)*t+.006*d*t,
+     .022-.006*t+.008*sin(t*pi));
+   line(end,11,cordWidth*.87,lace,0,6);
+   tube(end(.882),end(1),.0031,.00245,roma?brass:toe,7)
   }
  }
 }
@@ -4652,36 +4714,47 @@ function emitHummin(part,expression=0){
     [.133,.076,-.089,.067],[.136,.07,-.085,.045],[.137,.065,-.081,.034],
     [.137,.06,-.078,.03],[.135,.052,-.072,.022],[.125,.044,-.061,.013]
    ];
-   const rollToe=z=>.016*clamp((z-.105)/.093)**2;
+   const rollToe=z=>.018*clamp((z-.099)/.099)**2;
+   const arch=z=>exp(-((z-.006)**2)/.00129);
+   const archRise=(z,y)=>.023*arch(z)*(1-ease(clamp(y/.091)));
    function boot([y,w,heel,toe],t,d=0){
     const a=t*tau,z=lerp(heel-d,toe+d,(1+pow(cos(a),.96))*.5);
     const turnUp=rollToe(z)*(1-clamp((y-.022)/.084));
-    const instep=Math.exp(-((z-.019)**2)/.00122);
+    const instep=arch(z);
     // An elliptical bumper flares into a domed ceramic shell, with
     // a shallow break at the actuator to leave the ankle free.
-    const x=(w+d)*pow(sin(a),.985)*(1-.082*instep+.066*exp(-((z-.096)**2)/.004));
-    const dome=.014*ease(clamp((y-.046)/.061))*ease(clamp((z-.025)/.09));
-    return foot(x,y+dome+turnUp+.009*instep*(1-clamp(y/.048)),z)
+    const x=(w+d)*pow(sin(a),.985)*(1-.128*instep+.068*exp(-((z-.096)**2)/.004));
+    const dome=.013*ease(clamp((y-.046)/.066))*ease(clamp((z-.025)/.084))
+     *(1-.79*ease(clamp((z-.106)/.065)));
+    return foot(x,y+dome+turnUp+archRise(z,y),z)
    }
-   surface(sole,36,(r,u)=>boot(r,u),i=>[tire,coal,tire,deep,blue,white,blue,deep,tire,shiny][i]);
-   surface(plate,36,(r,u)=>boot(r,u),i=>i===0?rim:i===9?shade:i===10?rim:i>10?coal:pearl);
+   const lip=[tire,coal,tire,deep,blue,white,blue,deep,tire,shiny];
+   // The light pipe is strongest around the toe bumper. Interrupt it
+   // at the rear service plate, where the two rubber housings meet.
+   surface(sole,52,(r,u)=>boot(r,u),(i,j)=>{
+    const a=abs(j-25.5);
+    if(i<3||i>7)return lip[i];
+    return a<4?coal:a<13?(i===5?blue:deep):lip[i]
+   });
+   surface(plate,52,(r,u)=>boot(r,u),i=>i===0?rim:i===9?shade:i===10?rim:i>10?coal:pearl);
    // Recessed chassis under the blue welt and three load-bearing pods.
    const bed=(u,r)=>{
     const [y,w,h,t]=sole[0],mid=(h+t)*.5;
     return boot([y,w*r,lerp(mid,h,r),lerp(mid,t,r)],u)
    };
-   surface(line(9,r=>1-.9*r),36,(r,u)=>bed(u,r),coal);
-   soleCentre(bed,36,1,coal);
-   const rise=z=>rollToe(z)+.00825*exp(-((z-.019)**2)/.00122);
-   solePad(foot,1,rise,0,-.057,.065,.031,0,.92,tire);
-   solePad(foot,1,rise,0,.057,.089,.036,0,.63,tire);
-   solePad(foot,1,rise,0,.121,.064,.024,0,.83,tire);
+   surface(line(9,r=>1-.9*r),52,(r,u)=>bed(u,r),coal);
+   soleCentre(bed,52,1,coal);
+   const rise=z=>rollToe(z)+archRise(z,.004);
+   solePad(foot,1,rise,0,-.062,.062,.029,0,.82,tire);
+   solePad(foot,1,rise,0,.067,.085,.03,0,.65,tire);
+   solePad(foot,1,rise,0,.125,.064,.022,0,.83,tire);
    const shellAt=(i,a,d=.001)=>boot(plate[i],a/tau,d);
    for(const d of [-1,1]){
     // Step the toe guard back at its side seams. Fasteners are set in
     // the side panel and the heel cup, clear of the moving hinge.
     const path=[[1,1.42],[2,1.414],[3,1.385],[4,1.28],[5,1.159],[6,1.01],[7,.94],[8,.76],[9,.63],[10,.63]];
-    cable(path.map(([i,a])=>shellAt(i,a*d)),.00158,shade,5);
+    cable(path.map(([i,a])=>shellAt(i,a*d,.0003)),.0021,shiny,6);
+    cable(path.map(([i,a])=>shellAt(i,(a-.032)*d,.00067)),.0016,cream,6);
     cable([[1,2.59],[3,2.58],[5,2.635],[8,2.758],[10,2.765]].map(([i,a])=>shellAt(i,a*d)),.0014,shade,5);
     for(const [a,i] of [[1.52,3],[2.69,3],[1.06,5]]){
      bolt(shellAt(i,d*a),.004,[d*cs*sin(a)+sn*cos(a),.36,cs*cos(a)-sn*d*sin(a)])
@@ -4701,7 +4774,19 @@ function emitHummin(part,expression=0){
     const width=.454-(i-6)*.047;
     cable(line(12,t=>A(shellAt(i,(2*t-1)*width),[0,.00045,0])),.0018,shade,5)
    }
-   cable(line(18,t=>shellAt(2,lerp(-1.414,1.414,t))),.00129,shade,5);
+   cable(line(24,t=>shellAt(2,lerp(-1.414,1.414,t))),.00129,shade,5);
+   // A raised horseshoe protects the back of the ankle. Recess the
+   // centre to leave a return above the dark flexible seal.
+   const counter=(u,v,off=0)=>{
+    const k=1+v*(4.86+1.27*abs(u)),j=Math.floor(k);
+    const r=plate[j].map((x,i)=>lerp(x,plate[j+1][i],k-j));
+    const lift=sin(pi*v)*.004+.004*(1-u*u);
+    return boot(r,.5+.077*u,(lift+.001)*ease(clamp(6*(1-abs(u))))+off)
+   };
+   surface(line(11,v=>v),18,(v,u)=>counter(2*u-1,v),j=>j===0?shade:j===9?rim:pearl,false);
+   cable(line(20,t=>counter(2*t-1,.872,.0008)),.0014,shiny,6);
+   for(const side of [-1,1])bolt(counter(.705*side,.68,.001),.0038,
+    [side*.27*cs-sn,0,-cs-side*.27*sn],iron)
   }
   return
  }
