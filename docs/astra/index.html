@@ -328,7 +328,7 @@ function glEngine(canvas){
    if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));
    g.attachShader(p,s);g.deleteShader(s)
   }
-  for(const [i,name] of ['pos','normal','tint'].entries())g.bindAttribLocation(p,i,name);
+  for(const [i,name] of ['pos','normal','tint','planting'].entries())g.bindAttribLocation(p,i,name);
   g.linkProgram(p);
   if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));
   const loc={};
@@ -338,17 +338,19 @@ function glEngine(canvas){
  const scene=program(`precision highp float;
 attribute vec3 pos;
 attribute vec3 normal;
-attribute vec4 tint;
+attribute vec4 tint,planting;
 uniform vec3 eye,right,up,front;
 uniform vec2 lens;
 varying mediump vec3 nrm,base;
 varying mediump float tag;
 varying highp vec3 wp;
 void main(){
- vec3 q=pos-eye;
+ vec3 world=pos+vec3(planting.x+planting.z*pos.z,0.,planting.y);
+ vec3 q=world-eye;
  float d=dot(front,q);
  gl_Position=vec4(dot(right,q)*lens.x,dot(up,q)*lens.y,1.000221*d-0.08001,d);
- nrm=normal; wp=pos; base=tint.rgb; tag=tint.a*255.0;
+ nrm=vec3(normal.xy,normal.z-planting.z*normal.x);
+ wp=world; base=tint.rgb*(1.+planting.w); tag=tint.a*255.0;
 }`,`precision highp float;
 varying mediump vec3 nrm,base;
 varying mediump float tag;
@@ -405,6 +407,22 @@ vec3 reflection(vec3 p,vec3 dir){
  vec3 bg=room>.5?vec3(.124,.078,.037):sky(dir);
  return mix(bg,sampleEnv.rgb*sampleEnv.rgb,sampleEnv.a);
 }
+// Brushed tank steel spreads the two end windows, vault, and stone floor
+// into broad bands. It cannot resolve an image of the nearby open vat.
+vec3 brushedHall(vec3 ray){
+ vec3 floorLight=vec3(.135,.137,.135);
+ vec3 walls=vec3(.47,.485,.495);
+ vec3 vault=vec3(.32,.304,.284);
+ vec3 wash=mix(floorLight,walls,smoothstep(-.57,.16,ray.y));
+ wash=mix(wash,vault,smoothstep(.16,.86,ray.y));
+ for(int i=0;i<2;i++){
+  vec3 toArch=normalize(vec3(0.,3.65,i==0?-11.86:11.86)-wp);
+  float w=pow(sat(dot(ray,toArch)),6.);
+  wash+=vec3(.39,.435,.475)*w;
+ }
+ float rib=.5+.5*cos(10.*atan(ray.x,ray.z+.00001)+.092*wp.z);
+ return wash*(.9+.16*rib);
+}
 vec3 direct(vec3 albedo,vec3 f0,float rough,vec3 n,vec3 v,vec3 l,vec3 irradiance,float metal){
  vec3 h=normalize(l+v);
  float nv=max(.03,dot(n,v)),nl=max(0.,dot(n,l)),nh=max(0.,dot(n,h)),lh=max(0.,dot(l,h));
@@ -418,6 +436,7 @@ vec3 direct(vec3 albedo,vec3 f0,float rough,vec3 n,vec3 v,vec3 l,vec3 irradiance
 }
 void main(){
  int m=int(floor(tag+.5));
+ bool tankSteel=m==6&&room>.5&&room<1.5;
  if(m==23){gl_FragColor=vec4(vec3(.018,.011,.025)*base.r,base.r);return;}
  vec3 V=normalize(eye-wp);
  vec3 N=normalize(nrm);
@@ -470,6 +489,10 @@ void main(){
  }else if(m==6||m==11||m==22){
   metal=m==22?.66:.88;rough=(m==6?.25:.32)+.065*noise;
   grain=(texture2D(atlas,uv*vec2(.03,3.6)).a-.5)*.085;bump=.025;
+  if(tankSteel){
+   rough=.53+.039*noise;metal=.81;bump=.008;
+   grain+=(texture2D(atlas,vec2(uv.x*.14,wp.y*1.37)).r-.5)*.099;
+  }
  }else if(m==7||m==19){
   grain=macro*.25+noise*.26+micro*.11;
   color.g*=1.+noise*.09;rough=.65;bump=.155;
@@ -521,7 +544,7 @@ void main(){
  float alpha=1.;
  if(metal>.0||m==21||m==10||m==12||m==9){
   vec3 dir=reflect(-V,N);
-  vec3 reflected=reflection(wp,dir);
+  vec3 reflected=tankSteel?brushedHall(dir):reflection(wp,dir);
   vec3 fresnel=f0+(1.-f0)*horizon;
   if(m==21){
    alpha=.115+.79*horizon;
@@ -545,10 +568,11 @@ void main(){
 }`);
  const depth=program(`precision highp float;
 attribute vec3 pos;
+attribute vec4 planting;
 uniform vec3 focus,sx,sy,sz;
 uniform float room;
 void main(){
- vec3 q=pos-focus;
+ vec3 q=pos+vec3(planting.x+planting.z*pos.z,0.,planting.y)-focus;
  if(room>.5){
   float d=-q.y;
   gl_Position=vec4(.56*q.x,.56*q.z,d*1.02-.24,d);
@@ -610,17 +634,55 @@ void main(){
   g.bufferData(buffer,obj.v,dynamic?g.STREAM_DRAW:g.STATIC_DRAW);
   obj.count=obj.v.length/7
  }
- function drawPart(obj,alpha=false,depthOnly=false){
-  const start=alpha?obj.opaque:0,count=alpha?obj.count-start:obj.opaque;
-  if(!count)return;
+ function bindMesh(obj,depthOnly){
   g.bindBuffer(buffer,obj.buf);
   g.vertexAttribPointer(0,3,g.FLOAT,false,28,0);
   if(!depthOnly){
    g.vertexAttribPointer(1,3,g.FLOAT,false,28,12);
    g.vertexAttribPointer(2,4,g.UNSIGNED_BYTE,true,28,24)
   }
+ }
+ function drawPart(obj,alpha=false,depthOnly=false){
+  const start=alpha?obj.opaque:0,count=alpha?obj.count-start:obj.opaque;
+  if(!count)return;
+  bindMesh(obj,depthOnly);
   g.drawArrays(g.TRIANGLES,start,count)
  }
+ // Planting offsets translate each rooted vine and shear the east block.
+ // WebGL 1 uses one draw per visible variety and detail level when possible.
+ const instances=g.getExtension('ANGLE_instanced_arrays');
+ const instanced=!!instances?.drawArraysInstancedANGLE;
+ const offsets=instanced?g.createBuffer():null;
+ g.vertexAttrib4f(3,0,0,0,0);
+ function drawVines(ax,pass,region){
+  const shadowPass=pass==='shadow';
+  if(instanced){
+   g.enableVertexAttribArray(3);
+   instances.vertexAttribDivisorANGLE(3,1)
+  }
+  for(const mesh of visibleVines(ax,pass,region)){
+   if(!mesh.used)continue;
+   upload(mesh,false);bindMesh(mesh,shadowPass);
+   const p=mesh.plants;
+   if(instanced){
+    g.bindBuffer(buffer,offsets);
+    g.bufferData(buffer,p.subarray(0,mesh.used),g.STREAM_DRAW);
+    g.vertexAttribPointer(3,4,g.FLOAT,false,16,0);
+    instances.drawArraysInstancedANGLE(g.TRIANGLES,0,mesh.opaque,mesh.used/4)
+   }else{
+    for(let i=0;i<mesh.used;i+=4){
+     g.vertexAttrib4f(3,p[i],p[i+1],p[i+2],p[i+3]);
+     g.drawArrays(g.TRIANGLES,0,mesh.opaque)
+    }
+   }
+  }
+  if(instanced){
+   instances.vertexAttribDivisorANGLE(3,0);
+   g.disableVertexAttribArray(3)
+  }
+  g.vertexAttrib4f(3,0,0,0,0)
+ }
+
  const camera=(eye,right,up,forward,w,h,f)=>{
   set3(u.eye,eye);set3(u.right,right);set3(u.up,up);set3(u.front,forward);
   g.uniform2f(u.lens,2*f/w,2*f/h)
@@ -654,6 +716,7 @@ void main(){
   g.bindFramebuffer(frame,depthMap.fb);
   g.useProgram(depth.p);g.uniform1f(depth.loc.room,inside);clear(depthMap.dim,depthMap.dim,1);matrices(depth.loc);
   drawPart(base,false,true);drawPart(dyn,false,true);
+  if(!inside)drawVines(ax,'shadow',{center,a,b,radius});
   g.bindFramebuffer(frame,null);
   g.useProgram(scene.p);matrices(u);
   g.enableVertexAttribArray(1);g.enableVertexAttribArray(2);
@@ -688,13 +751,15 @@ void main(){
    for(let i=first;i<(fresh?6:first+1);i++){
     const [dir,r,t]=directions[i];
     g.framebufferTexture2D(frame,g.COLOR_ATTACHMENT0,g.TEXTURE_CUBE_MAP_POSITIVE_X+i,tex,0);
-    clear(dim,dim);camera(origin,r,t,dir,2,2,1);drawPart(base);drawPart(dyn)
+    clear(dim,dim);camera(origin,r,t,dir,2,2,1);drawPart(base);drawPart(dyn);
+    if(!inside)drawVines({eye:origin,right:r,up:t,forward:dir,w:2,h:2,f:1},'probe')
    }
    lastProbe=key;g.bindFramebuffer(frame,null)
   }
   g.uniform1f(u.capture,0);use(2,cube,quality?environment.tex:zero);
   clear(w,h);camera(eye,right,up,forward,w,h,f);
   drawPart(base);drawPart(dyn);
+  if(!inside)drawVines(ax,'eye');
   g.enable(g.BLEND);g.depthMask(false);
   drawPart(base,true);drawPart(dyn,true);
   g.depthMask(true);g.disable(g.BLEND)
@@ -757,18 +822,27 @@ function cpuEngine(ctx){
  }
  for(let i=2;i<r.length;i++)raster(...r[0],...r[i-1],...r[i])
  }
- for(const {v} of [base,dyn]){
- for(let i=0;i<v.length;i+=21){
- const x0=v[i]-x,y0=v[i+1]-y,z0=v[i+2]-z,x1=v[i+7]-x,y1=v[i+8]-y,z1=v[i+9]-z,x2=v[i+14]-x,y2=v[i+15]-y,z2=v[i+16]-z;
+ function layer({v,opaque},alpha=false,ox=0,oz=0,slope=0,tint=0){
+ const limit=alpha?v.length:opaque*7,X=x-ox,Z=z-oz;
+ for(let i=alpha?opaque*7:0;i<limit;i+=21){
+ const x0=v[i]+slope*v[i+2]-X,y0=v[i+1]-y,z0=v[i+2]-Z,
+       x1=v[i+7]+slope*v[i+9]-X,y1=v[i+8]-y,z1=v[i+9]-Z,
+       x2=v[i+14]+slope*v[i+16]-X,y2=v[i+15]-y,z2=v[i+16]-Z;
  const d0=fx*x0+fy*y0+fz*z0,d1=fx*x1+fy*y1+fz*z1,d2=fx*x2+fy*y2+fz*z2;
  if(max(d0,d1,d2)<.04)continue;
  const a0=rx*x0+rz*z0,a1=rx*x1+rz*z1,a2=rx*x2+rz*z2;
  const b0=ux*x0+uy*y0+uz*z0,b1=ux*x1+uy*y1+uz*z1,b2=ux*x2+uy*y2+uz*z2;
- R=v[i+3];G=v[i+4];B=v[i+5];A=v[i+6];
+ R=v[i+3]*(1+tint);G=v[i+4]*(1+tint);B=v[i+5]*(1+tint);A=v[i+6];
  if(min(d0,d1,d2)<.04)clip([[a0,b0,d0],[a1,b1,d1],[a2,b2,d2]]);
  else raster(a0,b0,d0,a1,b1,d1,a2,b2,d2)
  }
  }
+ layer(base);layer(dyn);
+ if(!room)for(const mesh of visibleVines(a,'eye')){
+  const p=mesh.plants;
+  for(let i=0;i<mesh.used;i+=4)layer(mesh,false,p[i],p[i+1],p[i+2],p[i+3])
+ }
+ layer(base,true);layer(dyn,true);
  ctx.putImageData(frame,0,0)
  }
 }
@@ -1024,13 +1098,6 @@ function bunch(x,y,z,scale=1){
  const size=clamp(scale,.87,1.08),cane=mat(4,'#826328');
  tube([x-.032,y+.062,z],[x,y-.014,z],.0024,.0031,cane,5);
  const colors=['#423353','#43344d','#61456b','#534062','#372b45','#60465f'];
- if(!hero&&scale<1.025){
-  for(let j=0;j<5;j++){
-   let r=(.048-j*.008)*size;
-   ball(x+.007*sin(j*5),y-j*.031*size,z+.004*cos(j),r,.036,r*.92,mat(9,pick(colors)),5,2);
-  }
-  return
- }
  const rings=[5,10,15,16,15,14,14,13,12,10,9,8,7,5,3,1];
  for(let j=0;j<rings.length;j++){
   const n=rings[j],r=(n-1)*.00261*size;
@@ -1042,20 +1109,26 @@ function bunch(x,y,z,scale=1){
  }
 }
 // Five-lobed Sangiovese blade with a petiolar sinus and radial veins.
-function vineLeaf(x,y,z,face,span,detail){
+function vineLeaf(x,y,z,face,span,lod,horizontal=false){
  const theta=(rnd()-.5)*2.1,tilt=(rnd()-.22)*.77,turn=(rnd()-.5)*1.4,u=cos(theta),v=sin(theta);
  const C=mat(7,mix(pick(greens),rnd()<.15?'#ccc052':'#395028',rnd()*.42)),p=(a,b,depth=0)=>{
   const s=a*u-b*v,d=b*u+a*v;
+  if(horizontal)return [x+face*d*span,y-span*(.23*d+.42*s*turn+depth),z+span*s];
   return [x+face*span*(s*turn+d*tilt+.154*abs(s)+depth),y-d*span,z+span*s]
  };
- if(!detail){
-  const top=p(0,-.09),tip=p(0,.77,.18),mid=p(0,.32,-.045);
+ if(!lod){
+  const top=p(0,-.18),tip=p(0,.79,.14),L=p(-.49,.186),R=p(.49,.186);
+  tri(top,L,R,C);tri(L,tip,R,C);return
+ }
+ if(lod===1){
+  const top=p(0,-.14),tip=p(0,.79,.18),mid=p(0,.32,-.045);
   for(let s of [-1,1]){
-   const r=p(.4*s,.075),l=p(.32*s,.45,.12);
-   tri(top,r,mid,C);tri(r,l,mid,C);tri(mid,l,tip,C)
+   const a=p(.36*s,-.09),b=p(.272*s,.077),r=p(.49*s,.16),l=p(.31*s,.465,.12);
+   tri(top,a,mid,C);tri(a,b,mid,C);tri(b,r,mid,C);tri(r,l,mid,C);tri(mid,l,tip,C)
   }
   return
  }
+ const saved=seed;
  const side=[[0,0],[.095,-.182],[.225,-.134],[.384,-.138],[.33,.018],[.25,.055],[.425,.073],[.496,.165],[.427,.21],[.468,.282],[.352,.364],[.17,.34],[.282,.444],[.234,.543],[.254,.61],[.116,.645],[0,.788]];
  for(let s of [-1,1]){
   const center=p(s*.139,.18,-.035),ring=side.map(([a,b])=>p(s*a,b,(rnd()-.3)*.067));
@@ -1063,6 +1136,166 @@ function vineLeaf(x,y,z,face,span,detail){
   tri(center,ring[ring.length-1],ring[0],C);
   for(let k of [3,7,14,16])tri(p(0,0,.022),p(s*.021,.013,.023),ring[k],mat(7,'#b1ad5c'))
  }
+ seed=saved
+}
+// Each plant has the same shoots, leaves and fruit at every viewing distance.
+// Only the number of facets changes. Keep the seed independent of camera motion.
+const vineSites=[],vineMeshes=[],vineShapes=12,pergolaStart=vineShapes+1;
+function plantVine(x,z,slope,key,special){
+ const h=Math.imul(key^9127,0x45d9f3b)>>>0;
+ const variant=special??(((h^(h>>>16))>>>0)%vineShapes);
+ vineSites.push({x,z,slope,variant,height:variant>=pergolaStart?3.5:1.08,
+  tint:((h>>>8)%101-50)*.0016,lod:-1})
+}
+function grapeSpray(x,y,z,lod){
+ const saved=seed;
+ if(lod===2)bunch(x,y,z,1.046);
+ else{
+  const c=mat(9,pick(['#493250','#533f60','#493856']));
+  if(lod)tube([x-.032,y+.062,z],[x,y-.014,z],.0024,.0031,mat(4,'#826328'),3);
+  else tri([x-.035,y+.062,z],[x-.029,y+.062,z],[x,y-.015,z],mat(4,'#826328'));
+  // At distance individual berries fall below a pixel. Keep the shoulders
+  // and taper of the same 18 cm cluster on both sides of the trellis.
+  let prev;
+  const n=lod?8:4;
+  for(const [dy,r] of [[.008,.012],[-.033,.048],[-.085,.04],[-.144,.025],[-.185,.005]]){
+   const ring=[];
+   for(let k=0;k<=n;k++){
+    const a=tau*k/n;
+    const v=[x+r*cos(a),y+dy,z+r*sin(a)];
+    if(prev&&k)quad(prev[k-1],prev[k],v,ring[k-1],c);
+    ring.push(v)
+   }
+   prev=ring
+  }
+  if(lod)for(let i=0;i<28;i++){
+   const r=.047-.00085*i,a=i*2.4;
+   ball(x+cos(a)*r,y-.031-.0043*i,z+sin(a)*r,.0079,.0081,.0079,mat(9,pick(['#644a70','#423353','#564367'])),4,2)
+  }
+ }
+ seed=saved
+}
+// Train the terrace shoots horizontally above the rafters. The leaves use
+// the same lobes and veins as the vineyard and the fruit hangs below the wood.
+function pergolaVine(type,lod){
+ const wood=mat(4,'#796138');
+ for(let i=0;i<4;i++){
+  const z=-.193+.13*i,dir=i%2?1:-1;
+  const start=[0,3.544,z],top=[dir*.327,3.61+rnd()*.073,z+.029];
+  if(lod)tube(start,top,.007,.0033,wood,3);
+  else tri(start,[.006,3.54,z+.01],top,wood);
+  for(let k=0;k<8;k++){
+   const t=(k+rnd())/8,x=dir*(.032+.291*t),y=3.573+.113*rnd(),u=z+(k%2?1:-1)*(.052+.057*rnd());
+   if(lod)tri([x,lerp(start[1],top[1],t),z],[x+.009,lerp(start[1],top[1],t),z],[x,y,u],wood);
+   vineLeaf(x,y,u,dir,.137+.059*rnd(),lod,true)
+  }
+ }
+ if(type>=pergolaStart+4){
+  const x=(type%2?1:-1)*.168;
+  tube([0,3.562,0],[x-.032,3.412,0],.008,.003,wood,4);
+  grapeSpray(x,3.35,0,lod)
+ }
+}
+function makeVine(type,lod){
+ seed=77419+type*20849;
+ if(type>=pergolaStart)return pergolaVine(type,lod);
+ const picker=type===vineShapes,wood=mat(4,pick(['#6f4b2e','#745039','#5c432b'])),cane=mat(4,'#80613a');
+ const lean=type%2?1:-1;
+ const a=[.045*lean,0,0],b=[-lean*(.032+.06*rnd()),.45,-.09*lean],d=[.041*lean,.87,.034];
+ tube(a,b,.061,.045,wood,lod?5:3);tube(b,d,.046,.035,wood,lod?5:3);
+ for(const s of [-1,1]){
+  const q=[s*.043,.925,s*.61];
+  tube(d,q,.036,.014,wood,lod?5:3)
+ }
+ for(let j=0;j<7;j++){
+  const Z=-.59+(j+.14+rnd()*.66)*1.2/7,Y=1.8+.25*rnd(),arc=(j%2?1:-1)*(.115+rnd()*.14);
+  const P=(t,s)=>[t*arc+s,.912+t*(Y-.912),Z+.071*sin(j*4+t*3)];
+  const bottom=P(0,0),bend=P(.54,.02),tip=P(1,0);
+  if(lod){
+   tube(bottom,bend,.008,.005,cane,3);
+   tube(bend,tip,.005,.002,mat(7,'#8b9543'),3)
+  }else{
+   const p=P(0,.013);tri(bottom,p,tip,cane);
+   tri(bottom,[0,bottom[1],p[2]+.014],tip,cane)
+  }
+  for(let k=0;k<9;k++){
+   const t=.135+.88*(k+rnd()*.71)/9;
+   for(const s of [-1,1]){
+    const [x,y,w]=P(t,s*(.124+.132*rnd())),z=w+(rnd()-.5)*.155;
+    const span=.128+.061*rnd();
+    if(picker&&y<1.34&&abs(z-.3)<.145)continue;
+    if(lod===2||lod&&k%3===0)tri(P(t-.034,0),P(t-.022,0),[x,y,z],cane);
+    vineLeaf(x,y,z,s,span,lod)
+   }
+  }
+  if(lod===2&&(j===1||j===5)){
+   let prev=tip;
+   for(let k=1;k<=14;k++){
+    const next=[tip[0]+.023*sin(k*.63),tip[1]+.012*k,tip[2]+.023*(1-cos(k*.63))];
+    tube(prev,next,.0015,.0012,mat(7,'#9eab50'),3);prev=next
+   }
+  }
+ }
+ for(const side of [-1,1]){
+  const z=side*(.225+.165*rnd()),x=side*lean*(.306+.095*rnd()),y=1.044+rnd()*.135;
+  if(picker&&side===1)continue;
+  const stem=[x-.032,y+.062,z];
+  if(lod)tube([.087*side*lean,1.29,z-.052],stem,.005,.0026,cane,4);
+  else tri([0,1.29,z-.052],[0,1.269,z-.052],stem,cane);
+  grapeSpray(x,y,z,lod)
+ }
+}
+// A small library of reusable plants keeps the entire estate in memory.
+// The gathering vine has one gap for the bunch held by the picker.
+function prepareVines(){
+ vineMeshes.length=0;
+ const saved=seed;
+ for(let type=0;type<pergolaStart+6;type++){
+  for(let lod=0;lod<3;lod++){
+   begin(0);makeVine(type,lod);
+   const mesh=end();
+   mesh.plants=new Float32Array(vineSites.length*4);
+   mesh.used=0;
+   vineMeshes.push(mesh)
+  }
+ }
+ seed=saved
+}
+function visibleVines(ax,pass,region){
+ const {eye,right,up,forward,f,w,h}=ax;
+ const halfW=w/(2*f),halfH=h/(2*f),padX=1.69*hypot(1,halfW),padY=1.69*hypot(1,halfH);
+ // At the wider estate view the camera is elevated. Retain the lobes
+ // across the foreground rows even though the camera is above them.
+ const near=[2.95,4.25,5.5][quality];
+ const mid=eye[1]>4?[10,21,27][quality]:[6.2,12,16][quality];
+ for(const mesh of vineMeshes)mesh.used=0;
+ for(const vine of vineSites){
+  const {x,z,slope,tint,variant,height}=vine;
+  const X=x-eye[0],Y=height-eye[1],Z=z-eye[2];
+  const dot=v=>X*v[0]+Y*v[1]+Z*v[2];
+  const dist=sqrt(X*X+Y*Y+Z*Z);
+  let lod=0;
+  if(pass==='shadow'){
+   const {center,a,b,radius}=region;
+   const offset=v=>(x-center[0])*v[0]+(height-center[1])*v[1]+(z-center[2])*v[2];
+   if(abs(offset(a))>radius+1.69||abs(offset(b))>radius+1.69)continue;
+   if(dist<(quality?5:3))lod=1
+  }else{
+   const depth=dot(forward);
+   if(depth< -1.69||abs(dot(right))>depth*halfW+padX||abs(dot(up))>depth*halfH+padY)continue;
+   if(pass==='eye'){
+    // Hysteresis prevents changes each time the walking camera bobs.
+    const threshold=near+(vine.lod===2?.6:0);
+    lod=dist<threshold?2:dist<mid+(vine.lod>0?1:0)?1:0;
+    vine.lod=lod
+   }
+  }
+  const mesh=vineMeshes[3*variant+lod],out=mesh.plants;
+  let i=mesh.used;
+  out[i++]=x;out[i++]=z;out[i++]=slope;out[i++]=tint;
+  mesh.used=i
+ }
+ return vineMeshes
 }
 function landscape(){
  obstacles.length=0;seed=74;
@@ -1116,110 +1349,33 @@ function landscape(){
    tri([x,.018,p],[x+r,.018,p-r],[x-r,.025,p+r],c)
   }
  }
- // Vines are spaced 1.2 m along 2.55 m rows. Leaves are 12–20 cm across.
+ // All main blocks are 1.2 m between plants and 2.55 m between rows.
+ vineSites.length=0;
  for(let row=-13;row<=13;row++){
   const x=-4+row*2.55;
-  let last=null;
+  let connected=false;
   for(let i=0;i<=26;i++){
    const z=13+i*1.2;
-   if(abs(x-path(z))<3.08){last=null;continue}
-   const hi=(row===0||row===1)&&z<24.8;
-   const close=hi||abs(x-path(z))<6.1||abs(x-16)<9&&z>32;
-   const near=close&&quality;
+   if(abs(x-path(z))<3.08){connected=false;continue}
+   plantVine(x,z,0,(row+13)*27+i,row===0&&i===6?vineShapes:undefined);
    if(row>=-8&&row<=10)obstacles.push([x,z,.73]);
-   const wood=mat(4,pick(['#6f4b2e','#745039','#5c432b'])),stake=i%3===0;
-   if(stake){
+   if(!connected||i%3===0||i===26||abs(x-path(z+1.2))<3.08){
     box(x,1.014,z-.39,.092,2.028,.095,mat(4,'#90633e'));
-    if(close)box(x,1.82,z-.39,.244,.048,.072,mat(4,'#a47a4e'))
+    box(x,1.82,z-.39,.244,.048,.072,mat(4,'#a47a4e'))
    }
-   if(near){
-    const a=[x+.045,0,z],b=[x-.073,.45,z-.09],d=[x+.041,.84,z+.07];
-    tube(a,b,.061,.045,wood,5);tube(b,d,.047,.036,wood,5);
-    for(let j of [-1,1]){
-     const q=[x+j*.043,.925,z+j*.612];
-     tube(d,q,.036,.014,wood,4);
-     tube([q[0],.909,q[2]],[x+j*.146,1.68,z+j*.51],.012,.006,wood,4)
-    }
-    if(last)for(let h of [.93,1.63])tube([x,h,z-1.59],[x,h,z-.39],.003,.003,mat(6,'#817668'),3);
-   }else if(!stake)tube([x,0,z],[x-.08,1.07,z-.1],.049,.036,wood,3);
+   if(connected)for(let h of [.93,1.63])tube([x,h,z-1.59],[x,h,z-.39],.003,.003,mat(6,'#817668'),3);
+   connected=true;
+   if(i%2===0)shadow(x+.07,.002,z+.55,.63,1.39,.22);
    // Exposed soil and limestone fragments under each trellised row.
    const strip=(d,sign)=>[x+sign*(.46+.057*sin(d*4.74+row*3.6+sign)),.003,d];
    quad(strip(z-.6,-1),strip(z+.6,-1),strip(z+.6,1),strip(z-.6,1),mat(8,'#9b754f'));
-   if(near)for(let j=0;j<(hi?12:3);j++){
+   for(let j=0;j<(quality?8:3);j++){
     const P=x+(rnd()-.5)*1.2,Q=z+1.2*(rnd()-.5),r=.007+.032*rnd();
     const c=mat(5,pick(['#d1b795','#947353','#ad9279','#e3cda9']));
     const apex=[P+.4*r,.003+r*.66,Q];
     tri([P-r,.004,Q-r],[P+r,.004,Q-r],apex,c);
     tri([P+r,.004,Q-r],[P,.004,Q+r],apex,c);
     tri([P,.004,Q+r],[P-r,.004,Q-r],apex,c);
-   }
-   if(hi){
-    // Replace the distant canopy mesh with individual layered shoots in the picking aisle.
-    const face=row===0?1:-1,n=quality?7:5;
-    const cane=mat(4,'#80613a');
-    for(let j=0;j<n;j++){
-     const Z=z-.61+(j+rnd()*.72)*1.2/n,Y=1.82+.21*rnd(),arc=.18+rnd()*.18;
-     const P=(t,s)=>[x+face*(t*arc+s),.92+t*(Y-.92),Z+.072*sin(j*4+t*3)];
-     tube(P(0,0),P(.54,.043),.008,.005,cane,3);
-     tube(P(.54,.043),P(1,0),.005,.002,mat(7,'#8b9543'),3);
-     const nodes=quality?9:7;
-     for(let k=0;k<nodes;k++){
-      const t=.135+.88*(k+rnd()*.71)/nodes;
-      for(let direction of [-1,1]){
-       const offset=direction*(.12+.13*rnd()),[X,H,W]=P(t,offset),S=W+(rnd()-.5)*.155;
-       if(row===0&&H<1.34&&abs(S-20.5)<.115)continue;
-       const span=.128+.061*rnd();
-       const detail=direction>0&&abs(z-21.1)<(quality===2?2.5:1.8)&&k%(quality?4:6)===0;
-       if(k%3===0)tri(P(t-.034,0),P(t-.022,0),[X,H,S],cane);
-       vineLeaf(X,H,S,face*direction,span,detail)
-      }
-     }
-    }
-    for(let side of [-1,1]){
-     const Z=z+side*(.205+.22*rnd());
-     if(row===0&&abs(Z-20.5)<.29)continue;
-     const X=x+face*(.32+.15*rnd()),Y=1.045+rnd()*.166;
-     tube([x+.11*face,1.31,Z-.072],[X-.032,Y+.062,Z],.005,.0026,cane,4);
-     bunch(X,Y,Z,abs(Z-21.48)<.53?1.06:1.01)
-    }
-    last=true;
-    if(i%2===0)shadow(x+.07,.002,z+.55,.63,1.39,.22);
-    continue
-   }
-   if(last===true)last=null;
-   const cross=(Z)=>{
-    const top=1.79+.18*rnd(),mid=1.26+.092*rnd(),width=.34+.11*rnd();
-    return [[x-width*.6,.99+.107*rnd(),Z],[x-width,mid,Z],[x-.24,top-.12,Z],[x+.061,top,Z],[x+width*.86,top-.19,Z],[x+width,mid+.11,Z],[x+.29,1.02+.13*rnd(),Z]]
-   };
-   const first=last||cross(z-.6);
-   let prev=first;
-   const segments=near?3:2;
-   for(let j=1;j<=segments;j++){
-    const next=cross(z-.6+1.2*j/segments);
-    for(let k=0;k<7;k++){
-     const kk=(k+1)%7;
-     const c=k===6?mat(7,'#39512b'):pick(greens);
-     quad(prev[k],next[k],next[kk],prev[kk],c);
-    }
-    prev=next
-   }
-   if(!last||i===26||abs(x-path(z+1.2))<3.08){
-    const end=!last?first:prev;
-    for(let k=1;k<6;k++)tri(end[0],end[k],end[k+1],pick(greens));
-   }
-   last=prev;
-   if(i%2===0)shadow(x+.07,.002,z+.55,.63,1.39,.22);
-   const leaves=near?8+3*(quality-1):quality?1:0;
-   for(let j=0;j<leaves;j++){
-    const s=j%2?1:-1;
-    const span=.121+rnd()*.078,H=1.09+rnd()*.845;
-    const X=x+s*(.38+.126*rnd()-.163*clamp((H-1.6)/.24)),Z=z-.52+1.105*rnd();
-    vineLeaf(X,H,Z,s,span,near&&j===2&&quality===2)
-   }
-   if(near||rnd()<.38){
-    const s=path(z)>x?1:-1;
-    if(near&&i%2===0)bunch(x+.388*s,1.084,z,.92);
-    else ball(x+.31*s,1.025,z,.048,.09,.051,mat(9,'#503456'),4,2)
    }
   }
  }
@@ -1259,6 +1415,7 @@ function landscape(){
  if(typeof stationModels==='function')stationModels()
 }
 
+const juiceLevel=1.037;
 function room(c){
  const stone=mat(5,c?'#b29378':'#b7b0a1'),wall=mat(c?5:16,c?'#755847':'#e0d6bd'),
        silver=mat(6,'#b8c2c4'),inox=mat(6,'#86939a'),brass=mat(11,'#b48948'),
@@ -1402,8 +1559,9 @@ function room(c){
    cyl(x-s*1.619,.283,z,.036,.21,inox);
    box(x-s*1.574,.54,z,.208,.032,.032,mat(22,id%2?'#375472':'#96322b'));
    for(let y of [.69,3.97])pipe(y,.68,.041,1.183,1.416,inox);
-   cyl(x-s*1.414,.69,z+.68,.025,3.28,mat(10,'#c9d9cf'),10);
-   cyl(x-s*1.417,.7,z+.68,.026,1.23+id*.37,mat(12,'#64192e'),10);
+   // Keep the wine column inside a clear, concentric sight tube.
+   cyl(x-s*1.414,.69,z+.68,.031,3.28,mat(21,'#cadce0'),12);
+   cyl(x-s*1.414,.7,z+.68,.019,1.23+id*.37,mat(12,'#bb665b'),12);
    pipe(2.31,0,.152,1.39,1.49,metal);
    pipe(2.31,0,.137,1.488,1.495,cream);
    tube(toward(1.499,2.31),toward(1.499,2.398,-.049+.019*id),.006,.004,dark,4);
@@ -1489,17 +1647,18 @@ function room(c){
      cyl(x,.011,Z,.065,.171,metal,9);
      cyl(x,.016,Z,.112,.035,inox,12);
    }
-   cyl(0,.153,z,1.104,.941,inox,n);
+   cyl(0,.153,z,1.104,.853,inox,n);
    cyl(0,.193,z,1.106,.767,silver,n);
-   for(let y of [.18,.929,1.071])cyl(0,y,z,1.124,.022,inox,n);
+   for(let y of [.18,.929])cyl(0,y,z,1.124,.022,inox,n);
    // A hollow rolled rim keeps the juice visible.
    for(let k=0;k<n;k++){
      let a=tau*k/n,b=tau*(k+1)/n,P=(t,r,y)=>[cos(t)*r,y,z+sin(t)*r];
-     quad(P(a,1.114,1.084),P(a,1.114,1.16),P(b,1.114,1.16),P(b,1.114,1.084),silver);
+     quad(P(a,1.104,.999),P(a,1.104,1.084),P(b,1.104,1.084),P(b,1.104,.999),inox);
+     quad(P(a,1.104,1.084),P(a,1.114,1.16),P(b,1.114,1.16),P(b,1.104,1.084),silver);
      quad(P(a,1.114,1.16),P(a,1.084,1.16),P(b,1.084,1.16),P(b,1.114,1.16),silver);
-     quad(P(a,1.084,1.16),P(a,1.084,1.078),P(b,1.084,1.078),P(b,1.084,1.16),inox);
+     quad(P(a,1.084,1.16),P(a,1.084,.996),P(b,1.084,.996),P(b,1.084,1.16),inox);
    }
-   cyl(0,1.096,z,1.087,.006,mat(12,'#d77560'),n);
+   cyl(0,juiceLevel-.006,z,1.084,.006,mat(12,'#d77560'),n);
    tube([0,.427,5.444],[0,.427,5.693],.042,.042,inox,12);
    cyl(0,.346,5.7,.033,.098,silver,12);
    box(0,.494,5.597,.254,.023,.039,mat(22,'#84362c'));
@@ -1638,6 +1797,13 @@ function stationModels(){
    for(let k of [-1,1]){
      const X=19.5+s*3.28,Z=8+k*2.66;
      box(X,1.73,Z,.179,3.30,.179,oak);
+     let joint=[X+s*.229,0,Z];
+     for(let n=1;n<=8;n++){
+      const point=[X+s*(.151+.032*cos(n*2.37)),n*.44,Z+.09*sin(n*1.3)];
+      tube(joint,point,.072-.006*n,.066-.006*n,mat(4,'#634330'),6);
+      joint=point
+     }
+     tube(joint,[19.5,3.53,Z],.026,.013,mat(4,'#775333'),6);
      box(X,.292,Z,.342,.474,.342,mat(5,'#bfa989'));
      box(X,.54,Z,.386,.078,.386,mat(5,'#ddc7a3'));
      tube([X,2.42,Z],[X-s*.771,3.174,Z],.091,.09,oak,5);
@@ -1651,12 +1817,9 @@ function stationModels(){
    box(x,3.459,8,.096,.163,6.5,mat(4,'#94623e'));
    tube([x-.101,3.51,5],[x+.101,3.53,11],.025,.021,oak,6);
    for(let k=0;k<=12;k++){
-     const X=x+.253*rnd(),Z=5.08+.51*k;
-     ball(X,3.59+rnd()*.114,Z,.403,.133,.324,mat(7,pick(greens)),5,3);
-     if(k===((j+5)*7)%11){
-       tube([X,3.56,Z],[X+.08,3.404,Z],.008,.003,mat(4,'#796138'),4);
-       bunch(X+.11,3.35,Z,.83)
-     }
+     const id=(j+5)*13+k;
+     const kind=k===((j+5)*7)%11?4+(id%2):(id*7+(id>>2))%4;
+     plantVine(x,5.08+.51*k,0,2000+id,pergolaStart+kind)
    }
  }
  for(let i=-6;i<=6;i++)box(22.8,.52,8+i*.405,.091,.88,.088,oak);
@@ -1691,27 +1854,20 @@ function stationModels(){
    const r=.032+.126*rnd();
    ball(X+r,.031,Z-.2,r,.56*r,r*.8,mat(5,pick(['#ad966e','#b89b7d','#d0c0a1'])),5,3);
  }
+ // Keep the slope, support wires and planting axes aligned on the east block.
  for(let j=0;j<6;j++){
-   const x0=24.6+j*2.38;
-   let prev;
-   for(let k=0;k<13;k++){
-     const z=-5+k*1.38,x=x0+.158*z+.083*sin(z*.93);
-     const H=1.09+.12*rnd(),p=[x,H,z];
-     tube([x,.007,z],[x-.056,.53,z],.055,.032,hedgeWood,4);
-     tube([x-.056,.53,z],p,.037,.018,hedgeWood,4);
-     if(k%3===0)box(x,.858,z,.076,1.716,.078,mat(4,'#998164'));
-     if(prev)tube(prev,p,.015,.02,hedgeWood,4);
-     prev=p;
-     shadow(x,.012,z,.49,.87,.17);
-     for(let i=0;i<(quality?9:5);i++){
-       const a=2.4*i+.61*j,xx=x+.198*cos(a),zz=z+.63*sin(a),y=H+.18+.23*rnd();
-       const r=.21+.13*rnd();
-       ball(xx,y,zz,r,.81*r,r*1.19,pick(greens),5,3);
-       if(quality&&j<3)for(let l=0;l<4;l++){
-        const P=xx-.257-.09*rnd(),Q=zz+.5*(rnd()-.5),R=y+.47*(rnd()-.5);
-        tri([P+.038,R+.078,Q],[P,R-.064,Q-.07],[P-.029,R-.024,Q+.095],pick(greens));
-       }
+   const x0=24.6+j*2.38,metalWire=mat(6,'#817668');
+   for(let k=0;k<15;k++){
+     const z=-5+k*1.2,x=x0+.158*z;
+     plantVine(x,z,.158,1000+j*15+k);
+     if(k%3===0||k===14){
+      box(x,1.014,z,.09,2.028,.09,hedgeWood);
+      box(x,1.82,z,.23,.05,.081,hedgeWood)
      }
+     if(k)for(const h of [.93,1.63])tube([x-.158*1.2,h,z-1.2],[x,h,z],.003,.003,metalWire,3);
+     const P=(s,v)=>[x+.158*v+s*.445,.003,z+v];
+     quad(P(-1,-.6),P(-1,.6),P(1,.6),P(1,-.6),mat(8,'#9b754f'));
+     shadow(x,.012,z,.49,.87,.17);
    }
  }
  for(const [x,z,h] of [[26,-3,4.8],[26.4,12.8,5.3],[32,-4,4.1],[36,10,3.8]]){
@@ -1746,13 +1902,13 @@ function motion(idx,time,progress){
      const angle=tau*rnd()+p*(.47+rnd()*1.51);
      const r=i%3?1.055-rnd()*.069:sqrt(rnd())*.986;
      const R=(.002+.008*rnd())*(1+.36*sin(time*3.26+i));
-     const y=1.102+R*.176;
+     const y=juiceLevel+R*.176;
      ball(r*cos(angle),y,4.35+r*sin(angle),R,R*.85,R,mat(12,pick(['#f3b089','#ef9473','#ffe7c2','#dd9671'])),5,3);
    }
    for(let j=0;j<3;j++){
      const w=(time*.513+j*.333)%1,r=.058+.53*w;
      for(let i=0;i<22;i++){
-       const Q=(k,h)=>[-.338+cos(tau*k/22)*(r+h),1.1035,4.35+sin(tau*k/22)*(r+h)];
+       const Q=(k,h)=>[-.338+cos(tau*k/22)*(r+h),juiceLevel+.0015,4.35+sin(tau*k/22)*(r+h)];
        quad(Q(i,0),Q(i+1,0),Q(i+1,.006),Q(i,.006),mat(12,mix('#efac94','#d77560',w)));
      }
    }
@@ -2038,9 +2194,9 @@ function hands(idx,time,p,pourHand,press){
  staff(.747,.004,5.79,-1.96,4,t,0,.534+.042*b,[.071,.987,5.442],[.097*cos(pi*p),1.159,5.49-.097*sin(pi*p)])
  }else{
  const swing=sin(t*1.32+p*tau),y=1.43+.081*cos(t*1.32+p*tau)-.135*s;
- const a=[-1.33,y+.287,4.43+swing*.17],q=[-.49,1.104,4.35+swing*.58];
+ const a=[-1.33,y+.287,4.43+swing*.17],q=[-.49,juiceLevel+.002,4.35+swing*.58];
  tube(a,q,.016,.023,mat(4,'#ab713f'),9);
- cyl(q[0],1.099,q[2],.13,.023,mat(4,'#91562e'),10);
+ cyl(q[0],juiceLevel-.012,q[2],.13,.023,mat(4,'#91562e'),10);
  const hand=f=>a.map((k,j)=>lerp(k,q[j],f));
  staff(-1.61,.002,4.53,1.63,2,t,0,.218+.165*s-.07*cos(t*1.32+p*tau),hand(.348),hand(.104))
  }
@@ -2525,7 +2681,8 @@ function build(r){
  if(!models[r]){
  begin(r);seed=74;
  if(!r)landscape();else room(r===2);
- models[r]=end()
+ models[r]=end();
+ if(!r)prepareVines()
  }
 }
 // Autoplay uses visible frame time, independent of the manual transition timer.
