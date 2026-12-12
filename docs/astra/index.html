@@ -2617,8 +2617,9 @@ function wildlife(time,idx){
 }
 // Portrait surfaces use millimetres. The lids, lips and markings follow the
 // same skin surface, so the profiles stay coherent in three-quarter views.
-function portrait(roma=false,blink=0,smile=0,gaze=0){
- const r=+roma,laugh=clamp(smile),eyeOpen=1-clamp(blink),skin=r?'#e69b6b':'#e89a68';
+function portrait(roma=false,expression=0,lids=null){
+ const r=+roma,curious=expression===2,joy=expression===3,wink=expression===4,focus=expression===5;
+ const laugh=[r?.41:.16,.82,0,1,.61,0][expression],skin=r?'#e69b6b':'#e89a68';
  // Lift the cheeks and round the lower jaw as the expression opens.
  const open=clamp((laugh-.18)/.64);
  const sq=x=>x*x,fall=(x,y)=>Math.exp(-sq(x)-sq(y)),root=x=>sqrt(max(0,x));
@@ -2655,6 +2656,9 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
   return .5*(H+L)+(H-L)*.5*s+(lift+nose+10*(1-s))*s
  }
  const at=(x,y,z=0)=>P(x,y,z+depth(x,y,...section(y)));
+ // Reuse the face and hair through each blink. Only the curved eye patches
+ // change, and both eyes use the same cheek and nose profile as the face.
+ if(lids!==null){drawEye(-1);drawEye(1);return}
  const cols=[-1,-.986,-.947,-.894,-.828,-.75,-.667,-.59,-.51,-.435,-.36,-.29,-.227,-.18,-.14,-.103,-.075,-.049,-.024,0];
  cols.push(...cols.slice(0,-1).reverse().map(x=>-x));
  const rows=[-180,-177,-173,-168,-160,-151,-142,-131,-120,-111,-101,-91,-82,-73,-68,-64,-60,-57,-54,-51,-47,-43,-37,-30,-22,-14,-5,5,15,25,37,52,70,88,105,120,136,149,160,168,173,175];
@@ -2710,14 +2714,14 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
   dot(P(s*149,-34,19),8,10,5,mat(1,'#db875c'));
   dot(P(s*154,-51,8),13,13,10,skinLip);
   if(roma){
-   dot(P(s*156,-55,17),4.4,4.4,4.4,gold);
-   const hoop=t=>P(s*(157+15*sin(t)), -80+25*cos(t),17+14*sin(t));
-   for(let i=0;i<18;i++)tube(hoop(i*tau/18),hoop((i+1)*tau/18),.0023,.0023,gold,5)
+   dot(P(s*156,-55,21),4.6,4.6,4.6,gold);
+   tube(P(s*156,-55,18),P(s*156,-55,25),.002,.002,gold,8)
   }
   // Roma has a lifted arch. Sippy has a broader, straighter brow.
   const brow=(t,edge,raise=0)=>{
    const x=s*(21+84*t);
-   const y=34+6*r+(8+7*r)*sin(2.93*t)-5*t+2*s+3*laugh;
+   const arch=(curious?11+(r?6:-6)*s-7*t:focus?16*t-12-2*s:wink?-1+11*s:joy?6:0);
+   const y=34+6*r+(8+7*r)*sin(2.93*t)-5*t+2*s+3*laugh+arch;
    const taper=root(min(1,20*t,(1-t)*6));
    const w=(r?5.83:9.3)*(.94+.17*sin(pi*t)-.74*pow(t,2.6))*taper;
    return at(x,y+w*edge,1.86+1.55*(1-edge*edge)*taper+raise)
@@ -2730,14 +2734,60 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
    const edge=.52*sin(j*2.41);
    tri(brow(t,edge-.42,.46),brow(t+.012,edge-.55,.46),brow(tip,edge+.56-.4*t,.63),light)
   }
+  // Soft nostril shadows and scattered freckles over the bridge.
+  ribbon(10,t=>{
+   const x=s*(8+9*t),y=-60-1.9*t+2.4*sin(pi*t);
+   return [at(x,y,1.2),at(x,y-3.1*sin(pi*t),1.3)]
+  },mat(1,'#904431'));
+  for(let j=0;j<(r?25:17);j++){
+   const x=s*(20+81*(.5+.5*sin(1.162*j+s*.82))),y=-51+10.8*sin(2.69*j+s)+5.2*cos(j*s)+3.8*open;
+   const w=.79+1.04*sq(cos(j*7+s*.72));
+   // Keep the pigment flush with the cheeks and the curved nose.
+   const stain=mat(0,j%3?'#ad5d3a':'#bf7044'),center=at(x,y,.9);
+   let p=at(x+w,y,.9);
+   for(let i=1;i<=7;i++){
+    const a=i*tau/7,q=at(x+w*cos(a),y+w*.86*sin(a),.9);
+    tri(center,p,q,stain);p=q
+   }
+  }
+ }
+ // The lips roll around the smile. Show the centre of the upper teeth
+ // first and leave both corners dark as the mouth opens.
+ const mouth=t=>{
+  const u=2*t-1,w=1-u*u,x=(curious?(r?27:22):focus?43:49+1.6*r+9*open+4*joy)*u;
+  const seam=curious?-103+1.7*u:focus?-101-2*u*u+3*u:
+   -100+(9+3*r+4*open)*u*u+(3.3-1.5*r-(r?9:13)*wink)*u+3*open;
+  const top=seam+open*3*w+(curious?(r?8:5)*root(w):0);
+  const low=curious?seam-(r?16:12)*root(w):top-3.4*w-(24.1+10*joy)*open*pow(w,.77);
+  const cupid=(r?5.2:3.05)*w*(.69+.48*fall((abs(u)-.27)/.24,0));
+  const bottom=(r?7.16:4.8)*w;
+  const p=(y,z=0)=>at(x,y,1.08+lerp(r?.78:.47,1,open)*z*w);
+  const teeth=(top-low)*(joy?.32:.49)*clamp(1.27-1.78*u*u)*clamp(open*6);
+  return [p(top+cupid),p(top+cupid*.41,3.4),p(top,3.8),
+   p(top-teeth,3.8-1.5*clamp(teeth/2)),p(low+(top-low)*(joy?.32:.225),3.5-1.5*open),p(low,3.6),
+   p(low-.53*bottom,4.14),p(low-bottom,.12)]
+ };
+ const lips=[mat(1,r?'#bf5441':'#bf6d4c'),mat(1,r?'#a73e34':'#a54e34'),
+  mat(0,'#fff2dc'),mat(0,'#421921'),mat(1,open>.05||curious?'#bd5653':'#58271c'),
+  mat(1,r?'#ed7d66':'#dc8766'),mat(1,r?'#d5614b':'#da8060')];
+ const contour=Array.from({length:33},(_,i)=>mouth(i/32));
+ for(let k=0;k<lips.length;k++){
+  if(k===2&&!open)continue;
+  ribbon(32,t=>contour[t*32].slice(k,k+2),lips[k])
+ }
+ function drawEye(s){
+  const closed=joy||wink&&s===-1;
+  const blink=closed?1:[0,.35,.71,1,0,0][lids],eyeOpen=1-blink;
+  const gaze=curious?(r?.87:-.79):lids===4?-1:lids===5?1:0;
   // Clip the iris, warm lower rim and two reflected lights to the lids.
   // The narrowing eye meets the face at the tear ducts and during a blink.
   const wide=35.4+2.5*r,cx=s*(62+r),cy=-10+r;
-  const irisX=cx-s*1.32+clamp(gaze,-1,1)*6.1,irisY=cy+2.9;
+  const irisX=cx-s*1.32+gaze*6.6,irisY=cy+2.9+(curious?6.8:focus?-1:0);
   function limits(x){
    const u=clamp((x-cx)*s/wide,-1,1),a=root(1-u*u);
-   const line=cy+u*(1.6+r*2.2)+a*lerp(-3.5+open*8,2.4+2.7*laugh,eyeOpen);
-   return [line-(17+r*2.1)*a*eyeOpen*(1-.238*laugh),line+(21.3+r*2.2)*a*eyeOpen*(1-.136*laugh)]
+   const line=cy+u*(1.6+r*2.2+(focus?4:0))+a*lerp(closed?11:-3.5+open*8,2.4+2.7*laugh,eyeOpen);
+   const aperture=a*eyeOpen*(curious?1.16:focus?.81:1);
+   return [line-(17+r*2.1)*aperture*(1-.27*laugh),line+(21.3+r*2.2)*aperture*(1-.14*laugh)]
   }
   function eye(x,y,raise=0){
    const u=(x-cx)/wide,v=(y-cy-2)/28;
@@ -2782,7 +2832,7 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
   },mat(1,upper?'#cf835c':skin));
   for(let upper=0;upper<2;upper++)ribbon(22,t=>{
    const x=cx+s*wide*(2*t-1),y=limits(x)[upper];
-   const weight=(upper?(3.7+2.3*r):1.06)*(.16+1.07*root(t));
+   const weight=(upper?(3.7+2.3*r+1.6*blink):1.06)*(.16+1.07*root(t));
    return [eye(x,y-.41*weight,2.85),eye(x,y+.59*weight,2.85)]
   },upper?ink:mat(3,'#874a36'));
   if(r)for(let i=0;i<3;i++){
@@ -2791,47 +2841,9 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
    tri(eye(x,y-1,3.6),eye(x+s*4,y-3,3.6),eye(x+s*(8+2*i),y+7-i,3.6),ink)
   }
   ribbon(13,t=>{
-   const x=cx+s*wide*(t*1.81-.89),y=limits(x)[1]+6;
+   const x=cx+s*wide*(t*1.81-.89),y=limits(x)[1]+6+3*blink;
    return [eye(x,y,1.35),eye(x,y+sin(t*pi)*1.6,1.35)]
   },mat(1,'#bf7550'));
-  // Soft nostril shadows and scattered freckles over the bridge.
-  ribbon(10,t=>{
-   const x=s*(8+9*t),y=-60-1.9*t+2.4*sin(pi*t);
-   return [at(x,y,1.2),at(x,y-3.1*sin(pi*t),1.3)]
-  },mat(1,'#904431'));
-  for(let j=0;j<(r?25:17);j++){
-   const x=s*(20+81*(.5+.5*sin(1.162*j+s*.82))),y=-51+10.8*sin(2.69*j+s)+5.2*cos(j*s)+3.8*open;
-   const w=.79+1.04*sq(cos(j*7+s*.72));
-   // Keep the pigment flush with the cheeks and the curved nose.
-   const stain=mat(0,j%3?'#ad5d3a':'#bf7044'),center=at(x,y,.9);
-   let p=at(x+w,y,.9);
-   for(let i=1;i<=7;i++){
-    const a=i*tau/7,q=at(x+w*cos(a),y+w*.86*sin(a),.9);
-    tri(center,p,q,stain);p=q
-   }
-  }
- }
- // The lips roll around the smile. Show the centre of the upper teeth
- // first and leave both corners dark as the mouth opens.
- const mouth=t=>{
-  const u=2*t-1,w=1-u*u,x=(49+1.6*r+9*open)*u;
-  const seam=-100+(9+3*r+4*open)*u*u+(3.3-1.5*r)*u+3*open;
-  const top=seam+open*3*w,low=top-3.4*w-24.1*open*pow(w,.77);
-  const cupid=(r?5.2:2.36)*w*(.69+.48*fall((abs(u)-.27)/.24,0));
-  const bottom=(r?7.16:3.72)*w;
-  const p=(y,z=0)=>at(x,y,1.08+lerp(r?.78:.47,1,open)*z*w);
-  const teeth=(top-low)*.49*clamp(1.27-1.78*u*u)*clamp(open*6);
-  return [p(top+cupid),p(top+cupid*.41,3.4),p(top,3.8),
-   p(top-teeth,3.8-1.5*clamp(teeth/2)),p(low+(top-low)*.225,3.5-1.5*open),p(low,3.6),
-   p(low-.53*bottom,4.14),p(low-bottom,.12)]
- };
- const lips=[mat(1,r?'#bf5441':'#bf6d4c'),mat(1,r?'#a73e34':'#a54e34'),
-  mat(0,'#fff2dc'),mat(0,'#4d201d'),mat(1,open>.05?'#ae5046':'#58271c'),
-  mat(1,r?'#ed7d66':'#dc8766'),mat(1,r?'#d5614b':'#da8060')];
- const contour=Array.from({length:33},(_,i)=>mouth(i/32));
- for(let k=0;k<lips.length;k++){
-  if(k===2&&!open)continue;
-  ribbon(32,t=>contour[t*32].slice(k,k+2),lips[k])
  }
 }
 
@@ -4167,7 +4179,15 @@ function emitCargos(roma){
 }
 
 
-// Hummin • measurements in metres, with the body and the head on separate pivots.
+// Hummin • measurements in metres. Share the shoulder, elbow and wrist
+// between the castings and the three hinges of the greeting arm.
+const greeting=[[.198,.839,0],[.323,.679,.069],[.416,.878,.207]];
+const bearing=(()=>{
+ const [sh,el,wr]=greeting;
+ const [a,b,c]=el.map((x,i)=>x-sh[i]),[d,e,f]=wr.map((x,i)=>x-el[i]);
+ const n=[b*f-c*e,c*d-a*f,a*e-b*d],len=hypot(...n);
+ return n.map(x=>x/len)
+})();
 function emitHummin(part,expression=0){
  const pearl=mat(25,'#f4e6d4'),cream=mat(25,'#ffefdf'),shade=mat(25,'#c9b59f'),rim=mat(25,'#dbcebf'),
    tire=mat(0,'#191820'),coal=mat(22,'#282732'),shiny=mat(22,'#454452'),black=mat(0,'#0a0b11'),glass=mat(9,'#060d1a'),
@@ -4221,13 +4241,59 @@ function emitHummin(part,expression=0){
    return [center[0]+(r+thickness*cos(b))*cos(a),center[1]+y+thickness*sin(b),center[2]+(d+thickness*cos(b))*sin(a)]
   },col)
  }
+ // The shell stays in one mesh. Display glyphs follow the same curved
+ // surface and can switch without rebuilding the ears, bezel or casing.
+ const crown=(a,h,d=0)=>{
+  const r=Math.pow(max(0,1-Math.pow(abs(h),2.38)),1/2.38);
+  return [(.21*r+d)*sin(a),1.162+.158*h,(.181*r+d)*cos(a)]
+ };
+ if(part==='display'){
+  for(const s of [-1,1]){
+   if(expression===1){
+    const heart=(t,k)=>{
+     const a=t*tau,x=.208*sin(a)**3,y=.016*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a));
+     return crown(s*.414+x*k,.06+y*1.07*k,.0094)
+    };
+    const palette=['#ff879b','#ff627a','#ff4c73','#ff406d','#ce2859','#761941','#37142f'];
+    for(let j=0;j<36;j++)tri(heart(0,0),heart(j/36,.31),heart((j+1)/36,.31),mat(24,palette[0]));
+    surface([.31,.63,.83,.98,1.052,1.13,1.22],36,(k,t)=>heart(t,k),j=>mat(24,palette[j+1]));
+    E(crown(s*.414-.062,.172,.01),.004,mat(24,'#ffe0eb'));
+   }else{
+    // Taper the ends of each arc and roll off the light into the glass.
+    // All rings share edges, so they stay flush even at grazing angles.
+    const shut=expression===6||expression===4&&s===-1;
+    const eye=t=>{
+     const f=t*2-1;
+     if(shut)return [s*.412+.181*f,.004+.043*f*f];
+     if(expression===2)return [s*.405,.032+f*(s===1?.133:.111)];
+     if(expression===3)return [s*.418+.209*f,.224-.26*(sqrt(f*f+.029)-.17)];
+     if(expression===5)return [s*.416+.205*f,.037+s*.096*f+.027*f*f];
+     return [s*.415+.207*f,.19-.203*f*f-.022*f**4]
+    };
+    const pen=shut?.58:expression===5?.83:1;
+    const colors=['#affcff','#63f5ff','#34eaff','#13d2ff','#0d91e2','#0e5395','#0b2c56','#081831'].map(c=>mat(24,c));
+    const radii=[0,.0042,.0078,.011,.0125,.014,.0165,.02,.025];
+    const plot=(t,angle,r)=>{
+     const [a,h]=eye(t),p=eye(max(0,t-.001)),q=eye(min(1,t+.001));
+     const slope=atan2((q[1]-p[1])*.158,(q[0]-p[0])*.21);
+     const w=(.79+.21*sin(pi*t))*pen*r;
+     return crown(a+cos(angle+slope)*w/.21,h+sin(angle+slope)*w/.158,.0091)
+    };
+    for(const side of [-1,1]){
+     const phi=side*pi*.5;
+     surface(radii,20,(r,t)=>plot(t,phi,r),j=>colors[j],false);
+     const end=side===1?1:0;
+     for(let j=1;j<radii.length;j++)for(let i=0;i<12;i++){
+      const cap=(p,k)=>plot(end,pi*(p/12-.5)+(end?0:pi),radii[k]);
+      if(j===1)tri(cap(i,0),cap(i,1),cap(i+1,1),colors[0]);
+      else quad(cap(i,j-1),cap(i,j),cap(i+1,j),cap(i+1,j-1),colors[j-1])
+     }
+    }
+   }
+  }
+  return
+ }
  if(part==='head'){
-  // The visor, face graphics, speaker slit and inset panel seams all use
-  // the same domed surface. The 316 mm head is 24% of the standing height.
-  const crown=(a,h,d=0)=>{
-   const r=Math.pow(max(0,1-Math.pow(abs(h),2.38)),1/2.38);
-   return [(.21*r+d)*sin(a),1.162+.158*h,(.181*r+d)*cos(a)]
-  };
   surface(line(30,t=>sin((t-.5)*pi)*.999998),52,(h,t)=>crown(t*tau,h),pearl);
   const visor=(u,v,d,lip=0)=>{
    const f=clamp((abs(v)-.42)/.58);
@@ -4273,44 +4339,6 @@ function emitHummin(part,expression=0){
     const r=.024-.002*j*j;
     const p=y=>[s*.2423,1.149+y,-.007+.0095*j];
     B(p(-r),p(r),.0013,coal,5)
-   }
-   if(expression===3){
-    const heart=(t,k)=>{
-     const a=t*tau,x=.208*sin(a)**3,y=.016*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a));
-     return crown(s*.414+x*k,.06+y*1.07*k,.0094)
-    };
-    const palette=['#ff879b','#ff627a','#ff4c73','#ff406d','#ce2859','#761941','#37142f'];
-    for(let j=0;j<36;j++)tri(heart(0,0),heart(j/36,.31),heart((j+1)/36,.31),mat(24,palette[0]));
-    surface([.31,.63,.83,.98,1.052,1.13,1.22],36,(k,t)=>heart(t,k),j=>mat(24,palette[j+1]));
-    E(crown(s*.414-.062,.172,.01),.004,mat(24,'#ffe0eb'));
-   }else{
-    // Taper the ends of each arc and roll off the light into the glass.
-    // All rings share edges, so they stay flush even at grazing angles.
-    const eye=t=>{
-     const f=t*2-1;
-     if(expression===2)return [s*.405,.032+f*(s===1?.12:.098)];
-     if(expression===1)return [s*.412+.181*f,-.01+.034*f*f];
-     return [s*.415+.207*f,.19-.203*f*f-.022*f**4]
-    };
-    const pen=expression===1?.51:1;
-    const colors=['#affcff','#63f5ff','#34eaff','#13d2ff','#0d91e2','#0e5395','#0b2c56','#081831'].map(c=>mat(24,c));
-    const radii=[0,.0042,.0078,.011,.0125,.014,.0165,.02,.025];
-    const plot=(t,angle,r)=>{
-     const [a,h]=eye(t),p=eye(max(0,t-.001)),q=eye(min(1,t+.001));
-     const slope=atan2((q[1]-p[1])*.158,(q[0]-p[0])*.21);
-     const w=(.79+.21*sin(pi*t))*pen*r;
-     return crown(a+cos(angle+slope)*w/.21,h+sin(angle+slope)*w/.158,.0091)
-    };
-    for(const side of [-1,1]){
-     const phi=side*pi*.5;
-     surface(radii,20,(r,t)=>plot(t,phi,r),j=>colors[j],false);
-     const end=side===1?1:0;
-     for(let j=1;j<radii.length;j++)for(let i=0;i<12;i++){
-      const cap=(p,k)=>plot(end,pi*(p/12-.5)+(end?0:pi),radii[k]);
-      if(j===1)tri(cap(i,0),cap(i,1),cap(i+1,1),colors[0]);
-      else quad(cap(i,j-1),cap(i,j),cap(i+1,j),cap(i+1,j-1),colors[j-1])
-     }
-    }
    }
   }
   // Smile set into the lower chin, with a slight chamfer around the lip.
@@ -4431,7 +4459,7 @@ function emitHummin(part,expression=0){
   }
   return
  }
- if(part!=='salute'){
+ if(part==='body'){
  // Chest housing, spine and battery plate under the removable apron.
  const axis=[0,0,0],top=[0,1,0];
  shell(axis,top,[[.589,.108,.092],[.63,.127,.107],[.679,.142,.116],[.762,.17,.126],[.834,.196,.131],[.879,.177,.115],[.915,.125,.095],[.933,.068,.058]],pearl,24);
@@ -4617,10 +4645,8 @@ function emitHummin(part,expression=0){
   E(end,.0045,wool,6,4)
  }
  }
- for(const s of [part==='salute'?1:-1]){
-  const up=s>0,sh=[s*.198,.839,0],el=up?[.323,.679,.069]:[-.339,.699,.044],wr=up?[.416,.878,.207]:[-.252,.608,.13];
-  const back=unit(sub(el,sh)),front=unit(sub(wr,el));
-  E(sh,.068,coal,14,7);
+ function arm(s){
+  const [sh,el,wr]=s>0?greeting:[[-.198,.839,0],[-.339,.699,.044],[-.252,.608,.13]];
   // The armour seams follow the local frame of each joint.
   function detail(p,q,profile,angle){
    const t=unit(sub(q,p)),u=unit(cross(t,[0,0,1])),v=cross(u,t);
@@ -4629,28 +4655,32 @@ function emitHummin(part,expression=0){
    cable(track,.00114,shade,5);
    for(const k of [1,profile.length-2])bolt(track[k],.0037,ray)
   }
-  band(sh,el,.02,.94,.046,tire,16);
-  shell(sh,el,[[-.223,.011],[-.198,.041],[-.147,.062],[-.069,.075],[.051,.082],[.16,.081],[.229,.075],[.257,.066],[.25,.057]],cream,22);
-  band(sh,el,.253,.291,.068,shiny,18,.059);
-  shell(sh,el,[[.306,.047],[.348,.058],[.448,.062],[.688,.053],[.71,.047]],pearl,16);
-  band(sh,el,.374,.389,.0617,shade,16);
-  band(sh,el,.684,.70,.0538,copper,16);
-  band(sh,el,.756,.81,.046,shiny,16);
-  detail(sh,el,[[.348,.058],[.448,.062],[.592,.057],[.688,.053]],pi*.5+s*.66);
-  for(let k=-1;k<=1;k++){
-   const p=[s*(.215+k*.013),.873, .064-.004*k*k];
-   B(p,A(p,[s*.011,-.011,.004]),.0023,shade,4)
-  }
-  // Universal elbow with a bearing, retaining washer and status lamp.
-  E(el,.057,coal,16,8);
-  const axis=unit(cross(back,front));
-  const pivot=d=>A(el,axis,d);
-  B(pivot(-.06),pivot(.06),.041,shiny,16);
-  for(const d of [-1,1]){
-   B(pivot(.058*d),pivot(.063*d),.036,tire,14,.031);
-   B(pivot(.063*d),pivot(.065*d),.023,copper,14);
-   B(pivot(.065*d),pivot(.066*d),.019,coal,14);
-   B(pivot(.066*d),pivot(.068*d),.012,blue,14)
+  if(part!=='forearm'){
+   E(sh,.068,coal,14,7);
+   band(sh,el,.02,.94,.046,tire,16);
+   shell(sh,el,[[-.223,.011],[-.198,.041],[-.147,.062],[-.069,.075],[.051,.082],[.16,.081],[.229,.075],[.257,.066],[.25,.057]],cream,22);
+   band(sh,el,.253,.291,.068,shiny,18,.059);
+   shell(sh,el,[[.306,.047],[.348,.058],[.448,.062],[.688,.053],[.71,.047]],pearl,16);
+   band(sh,el,.374,.389,.0617,shade,16);
+   band(sh,el,.684,.70,.0538,copper,16);
+   band(sh,el,.756,.81,.046,shiny,16);
+   detail(sh,el,[[.348,.058],[.448,.062],[.592,.057],[.688,.053]],pi*.5+s*.66);
+   for(let k=-1;k<=1;k++){
+    const p=[s*(.215+k*.013),.873, .064-.004*k*k];
+    B(p,A(p,[s*.011,-.011,.004]),.0023,shade,4)
+   }
+   // Universal elbow with a bearing, retaining washer and status lamp.
+   E(el,.057,coal,16,8);
+   const axis=s>0?bearing:unit(cross(sub(el,sh),sub(wr,el)));
+   const pivot=d=>A(el,axis,d);
+   B(pivot(-.06),pivot(.06),.041,shiny,16);
+   for(const d of [-1,1]){
+    B(pivot(.058*d),pivot(.063*d),.036,tire,14,.031);
+    B(pivot(.063*d),pivot(.065*d),.023,copper,14);
+    B(pivot(.065*d),pivot(.066*d),.019,coal,14);
+    B(pivot(.066*d),pivot(.068*d),.012,blue,14)
+   }
+   if(part==='salute')return
   }
   band(el,wr,.03,.99,.038,tire);
   band(el,wr,.164,.242,.048,shiny,14);
@@ -4665,6 +4695,8 @@ function emitHummin(part,expression=0){
   band(el,wr,.87,.891,.042,coal,20);
   band(el,wr,.892,.906,.0418,shade,20);
  }
+ if(part!=='glove')arm(part==='body'?-1:1);
+ if(part==='salute'||part==='forearm')return;
  // Each digit has three tapered enamel shells over flexible bearings.
  // Keep a narrow dark gap at the bend and a soft black contact pad.
  function digit(points,r,thumb=false){
@@ -4677,9 +4709,9 @@ function emitHummin(part,expression=0){
   }
   E(points[3],r*.735,tire,9,5)
  }
- if(part==='salute'){
+ if(part==='glove'){
   // Rotate the four knuckles inward, with the thumb raised clear of the fist.
-  const wrist=[.416,.878,.207],knuckle=[.429,.981,.224];
+  const wrist=greeting[2],knuckle=[.429,.981,.224];
   shell(wrist,knuckle,[[0,.032,.03],[.17,.043,.034],[.33,.053,.038],[.78,.053,.04],
    [.965,.042,.031],[1.04,.022,.018]],tire,18);
   shell(wrist,knuckle,[[.04,.038,.031],[.115,.046,.036],[.205,.05,.04],[.245,.05,.04],[.282,.049,.037]],
@@ -4727,19 +4759,23 @@ const facing=.394,gate=[5.44,.021,16.35];
 const arrivals=[[-.715,-.06,.17],[.002,.021,-.057],[.759,.14,-.39]].map(([u,d,a])=>
  [gate[0]+u*cos(facing)+d*sin(facing),.021,gate[2]-u*sin(facing)+d*cos(facing),a+facing]);
 let study=-1,turn=0,tilt=0,crop=0,zoom=1,spin=false,mood=0,aerial=false;
-function guideMesh(id,part,face=0){
- const key=id+'-'+part+'-'+face;
+// Roma's hoops share a single ring, hung from the two earlobe studs.
+function earring(){
+ const gold=mat(11,'#ffbf50'),loop=t=>[.021*sin(t),.027*(cos(t)-1),0];
+ ball(0,-.003,0,.0031,.0044,.0031,gold,8,5);
+ for(let i=0;i<24;i++)tube(loop(i*tau/24),loop((i+1)*tau/24),.0025,.0025,gold,7)
+}
+function guideMesh(id,part,face=0,lid=0){
+ const key=id+'-'+part+'-'+face+'-'+lid;
  if(!gallery.has(key)){
   const saved=seed;
   begin(0);seed=4717;baking=true;
   try{
    const roma=id===1;
    if(id===2)emitHummin(part,face);
-   else if(part==='face'){
-    // Cache three lid poses for each expression, preserving smiles during blinks.
-    const moodIndex=Math.floor(face/3),lid=face%3;
-    portrait(roma,[0,.55,1][lid],moodIndex===1?.82:moodIndex===2?0:roma?.41:.16,moodIndex===2?.93:0)
-   }
+   else if(part==='face')portrait(roma,face);
+   else if(part==='eyes')portrait(roma,face,lid);
+   else if(part==='hoop')earring();
    else if(part==='hair')hairSculpt(roma);
    else if(part==='body'){emitJacket(roma);guideKit(roma)}
    else emitCargos(roma);
@@ -4760,10 +4796,92 @@ function compose(A,B){
  C[j+k]=A[k]*B[j]+A[4+k]*B[j+1]+A[8+k]*B[j+2]+A[12+k]*B[j+3];
  return C
 }
+function hinge([x,y,z],rotation){
+ return compose(joint(x,y,z),compose(rotation,joint(-x,-y,-z)))
+}
+function flexElbow(angle){
+ // Rodrigues rotation about the bearing running through the blue lamps.
+ const [x,y,z]=bearing,c=cos(angle),s=sin(angle),k=1-c;
+ return hinge(greeting[1],[
+  c+x*x*k,x*y*k+z*s,x*z*k-y*s,0,
+  x*y*k-z*s,c+y*y*k,y*z*k+x*s,0,
+  x*z*k+y*s,y*z*k-x*s,c+z*z*k,0,0,0,0,1])
+}
+// Small pauses between looks let the eye lead the neck and shoulders.
+// Timings are in seconds. Sippy glances at Roma, who looks back, then
+// notices Hummin's greeting. Hold the chosen expression in the studio.
+const faceLabels=['Smile','Grin','Curious','Laugh','Wink','Focused'];
+const displayLabels=['Happy','Heart eyes','Surprised','Excited','Wink','Focused'];
+// Yaw, pitch and roll in radians. An eye change precedes the head turn.
+const attitudes=[[0,0,0],[0,-.021,.013],[.077,-.108,-.092],[0,-.13,.046],[-.037,.012,-.139],[0,.069,.012]];
+let expressionStart=-Infinity,previousPose=attitudes[0];
+function attitude(pose,age){
+ const target=attitudes[pose];
+ if(age>=.34||slow)return target;
+ const blend=ease(clamp((age-.035)/.305));
+ return target.map((v,i)=>lerp(previousPose[i],v,blend))
+}
+function beatAt(t,start,rise,hold,fall){
+ const age=t-start;
+ return ease(clamp(age/rise))*ease(clamp((rise+hold+fall-age)/fall))
+}
+function guideMotion(id,time,view,x,y,z,yaw){
+ const studio=study>=0,bot=id===2,pose=studio?mood:0;
+ const t=slow?0:time,phase=t*(1.49+.112*id)+id*2.73,cycle=t%16;
+ const breath=slow?0:.79*sin(phase)+.21*sin(phase*2-.73);
+ const shift=slow?0:.61*sin(.39*phase)+.39*sin(.67*phase);
+ const tracking=!studio&&roam;
+ const watch=delay=>{
+  if(slow||tracking||pose!==0)return 0;
+  const q=cycle-delay;
+  if(studio)return beatAt(q,4+id,.35,.47,.42)-beatAt(q,11+id,.37,.29,.43);
+  if(id===0)return beatAt(q,2.4,.42,.75,.56)-beatAt(q,11,.41,.67,.48);
+  if(id===1)return -beatAt(q,2.98,.34,.64,.39)+beatAt(q,6,.32,.94,.51);
+  return -beatAt(q,6.42,.21,.89,.34)-beatAt(q,12.2,.24,.44,.36)
+ };
+ const glance=watch(0),turnHead=watch(.12),turnBody=watch(.24);
+ let aim=studio?0:[-.078,-.058,.16][id],nod=studio?-tilt*.1:.023,eyes=glance;
+ if(tracking&&!slow){
+  // Fade tracking outside the forward cone. Crossing behind a guide must
+  // never snap their neck from one rotation limit to the opposite one.
+  const dx=view.eye[0]-x,dz=view.eye[2]-z,distance=max(.36,hypot(dx,dz));
+  const front=dx*sin(yaw)+dz*cos(yaw),right=dx*cos(yaw)-dz*sin(yaw);
+  const weight=ease(clamp((front/distance+.27)/.91))*ease(clamp((9-distance)/4));
+  const angle=atan2(right,max(.32,front));
+  aim=lerp(aim,clamp(angle*.83,-.39,.39),weight);
+  nod=lerp(nod,clamp(atan2(y+(bot?1.16:1.55*guideScales[id])-view.eye[1],distance),-.17,.17),weight);
+  eyes=weight*(angle-aim)*2
+ }
+ // A quick close and a slower opening. Offset each guide's rhythm, and
+ // keep the wink, laughing eyes and heart display legible.
+ const clock=(cycle+id*1.39)%16;
+ const blink=slow||pose===3||pose===4||(bot&&pose!==0)?0:
+    max(beatAt(clock,1.66,.069,.045,.119),beatAt(clock,5.08,.074,.039,.12),
+        beatAt(clock,9.98,.065,.048,.129),beatAt(clock,13.91,.07,.046,.12));
+ // Open, two intermediate closures, shut, or a brief left/right glance.
+ const lid=blink>.87?3:blink>.51?2:blink>.16?1:eyes<-.28?4:eyes>.28?5:0;
+ const age=studio&&!slow?t-expressionStart:Infinity;
+ const accent=beatAt(age,0,.23,.04,.42)-.22*beatAt(age,.69,.14,0,.22);
+ const salute=lag=>slow||!bot?0:max(beatAt(cycle,.38+lag,.33,.35,.59),
+  beatAt(cycle,6.45+lag,.26,.38,.55),.62*beatAt(age,lag,.23,.04,.42));
+ const greet=salute(0);
+ const reply=slow||tracking?0:beatAt(cycle,[3.44,3.64,6.75][id],.18,.035,.29);
+ const [yawOffset,pitch,roll]=attitude(pose,age);
+ const chuckle=pose===3&&!bot?beatAt(age,.28,.103,.026,.13)+.58*beatAt(age,.56,.11,0,.144):0;
+ const swing=.22*(turnBody-turnHead)+.081*(beatAt(age,.19,.177,0,.24)-.6*beatAt(age,.59,.17,0,.22));
+ return {
+  pose:bot?(blink>.39?6:!studio&&greet>.8?3:pose):pose,
+  lid,breath:breath+.81*chuckle,shift,turnBody,swing,
+  yaw:aim+(id===0?-yawOffset:yawOffset)+(studio?.059:bot?.24:.188)*turnHead+.012*shift,
+  pitch:nod+pitch+.018*breath+.077*reply+.057*chuckle-.042*greet+accent*(pose===5?.044:-.061),
+  roll:[-.046,.057,.071][id]+roll*(id===0?.71:1)+.021*shift+.045*turnHead+accent*roll*.24,
+  lift:greet,bend:salute(.075),wave:salute(.14)
+ }
+}
 function getCast(time,view){
  const people=[];
  if(study<0&&(currentRoom||aerial&&!stop&&!roam))return people;
- const frame=(id,part,m,face=0)=>people.push({mesh:guideMesh(id,part,face),m});
+ const frame=(id,part,m,face=0,lid=0)=>people.push({mesh:guideMesh(id,part,face,lid),m});
  for(let id=0;id<3;id++){
   const studio=study>=0,bot=id===2;
   if(studio&&study!==id)continue;
@@ -4774,32 +4892,32 @@ function getCast(time,view){
    if(screen[2]<-.6||screen[2]>30||screen[0]<-reach||screen[0]>view.w+reach||
       screen[1]<-reach||screen[1]>view.h+reach)continue
   }
-  const t=slow?0:time,phase=t*1.65+id*2.73;
-  const breathe=slow?0:sin(phase),lookUp=slow?0:sin(.66*phase);
+  const {pose,lid,breath,shift,turnBody,yaw:pan,pitch,roll,lift,bend,wave,swing}=guideMotion(id,time,view,x,y,z,yaw);
   const foot=joint(x,y,z,yaw,0,0,guideScales[id]);
   const waist=bot?.587:.964;
-  const shift=slow?0:sin(phase*.49);
-  const chest=compose(foot,compose(joint(.004*shift,waist+.004*breathe,0,
-     .027*shift,.009*breathe,.014*lookUp),joint(0,-waist,0)));
-  const pause=slow?1:abs((t+id*1.34+1.1)%(3.83+id*.36)-.118);
-  const blink=pause<.046;
-  const facingVisitor=roam?clamp(Math.atan2(view.eye[0]-x,view.eye[2]-z)-yaw,-.43,.43)
-    :studio?0:bot?.14:id===1?-.061:-.08;
-  const nod=studio?-tilt*.1:.023;
-  const head=compose(chest,joint(0,bot?1.009:1.554,bot?0:.019,
-   facingVisitor+.073*lookUp,nod+.036*breathe,
-   (id===0?-.046:id===1?.057:.071)+shift*.038));
-  const expression=bot?(blink?1:studio?[0,3,2][mood]:(t+1.3)%13>11.6?2:0)
-    :(studio?3*mood:0)+(blink?2:pause<.106?1:0);
+  const chest=compose(foot,compose(joint(.0025*shift,waist+.0034*breath,0,
+     .015*shift+.019*turnBody,.007*breath,.009*shift),joint(0,-waist,0)));
+  const head=compose(chest,joint(0,bot?1.009:1.554,bot?0:.019,pan,pitch,roll));
   frame(id,'base',foot);frame(id,'body',chest);
   if(bot){
-   // Raise Hummin's greeting from the actual shoulder socket.
-   const beat=slow?0:max(0,sin(t*.96))**6;
-   const lift=compose(joint(.198,.839,0,.04*breathe,-.24*beat,.097*beat+.021*shift),joint(-.198,-.839,0));
-   frame(id,'salute',compose(chest,lift));
-   frame(id,'head',compose(head,joint(0,-1.009,0)),expression)
+   const arm=compose(chest,hinge(greeting[0],joint(0,0,0,.032*breath,-.14*lift,.047*lift+.019*shift)));
+   const elbow=compose(arm,flexElbow(.116*bend));
+   const hand=compose(elbow,hinge(greeting[2],joint(0,0,0,-.093*wave,.163*wave,-.105*wave)));
+   frame(id,'salute',arm);frame(id,'forearm',elbow);frame(id,'glove',hand);
+   const shell=compose(head,joint(0,-1.009,0));
+   frame(id,'head',shell);frame(id,'display',shell,pose)
+  }else{
+   frame(id,'face',head,pose);frame(id,'eyes',head,pose,lid);frame(id,'hair',head);
+   if(id===1){
+    // Rotate the world up vector into head space so both hoops hang down
+    // through a head tilt. A small trailing swing dies away after a turn.
+    const rx=atan2(head[9],head[5]),rz=-atan2(head[1],hypot(head[5],head[9]));
+    for(const side of [-1,1]){
+     const post=joint(side*.156,-.055,.025,0,rx+.62*swing*side,rz+swing);
+     frame(id,'hoop',compose(compose(head,post),joint(0,0,0,-side*.68)))
+    }
+   }
   }
-  else{frame(id,'face',head,expression);frame(id,'hair',head)}
  }
  return people
 }
@@ -5175,6 +5293,9 @@ setting('detail',['Light','High','Ultra'],quality,i=>{quality=i;rebuild()});
 const heroButtons=[],views=[];
 function refreshStudy(){
  $('hero-name').textContent=guideNames[study];
+ const names=study===2?displayLabels:faceLabels,next=names[(mood+1)%names.length];
+ $('mood').title=names[mood]+' → '+next;
+ $('mood').setAttribute('aria-label','Expression. '+guideNames[study]+', '+names[mood]+'. Next, '+next+'.');
  $('role').textContent=['The beverage guide','The explorer','The AI sommelier'][study];
  for(let i=0;i<3;i++)heroButtons[i].setAttribute('aria-pressed',String(study===i));
  for(let i=0;i<4;i++)views[i].setAttribute('aria-pressed',String(crop===i));
@@ -5182,6 +5303,7 @@ function refreshStudy(){
  game.setAttribute('aria-label',guideNames[study]+'. Drag or use arrow keys to rotate. Scroll to zoom. Escape returns to the tour.')
 }
 function resetStudy(){
+ expressionStart=-Infinity;
  turn=[.19,-.22,-.215][study];tilt=.048;zoom=1;spin=false;mood=0;crop=0;
  refreshStudy()
 }
@@ -5194,7 +5316,7 @@ function inspectGuide(id){
  root.classList.add('studio');$('studio').hidden=false;
  if(entering){resetStudy();$('back').focus?.()}
  else{
-  mood=0;turn=[.19,-.22,-.215][id];zoom=1;
+  expressionStart=-Infinity;mood=0;turn=[.19,-.22,-.215][id];zoom=1;
   refreshStudy()
  }
 }
@@ -5218,7 +5340,13 @@ $('visit-cast').onclick=$('cast-link').onclick=()=>inspectGuide(0);
 $('back').onclick=leaveStudy;
 $('reset').onclick=resetStudy;
 $('spin').onclick=()=>{spin=!spin;refreshStudy()};
-$('mood').onclick=()=>{mood=(mood+1)%3;crop=1;zoom=1;spin=false;turn=0;tilt=0;refreshStudy()};
+$('mood').onclick=()=>{
+ const t=(tick-start)*.001;
+ previousPose=attitude(mood,t-expressionStart);
+ mood=(mood+1)%attitudes.length;
+ expressionStart=t;
+ crop=1;zoom=1;spin=false;turn=0;tilt=0;refreshStudy()
+};
 $('aerial').onclick=()=>{
  if(changing)return;
  manual();setScene(0);aerial=true;cam=poses(0,width/height);update()
