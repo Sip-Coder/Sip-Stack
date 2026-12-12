@@ -4611,8 +4611,10 @@ function emitHummin(part,expression=0){
  // The shell stays in one mesh. Display glyphs follow the same curved
  // surface and can switch without rebuilding the ears, bezel or casing.
  const crown=(a,h,d=0)=>{
-  const r=Math.pow(max(0,1-Math.pow(abs(h),2.38)),1/2.38);
-  return [(.202*r+d)*sin(a),1.162+.158*h,(.181*r+d)*cos(a)]
+  // Rounded crown and a slightly tapered jaw below the screen.
+  const n=h<0?2.19:2.34,r=Math.pow(max(0,1-Math.pow(abs(h),n)),1/n);
+  const cheek=1-.029*max(0,-h);
+  return [(.196*r*cheek+d)*sin(a),1.162+.158*h,(.181*r+d)*cos(a)]
  };
  if(part==='display'){
   for(const s of [-1,1]){
@@ -4635,7 +4637,7 @@ function emitHummin(part,expression=0){
      if(expression===2)return [s*.405,.032+f*(s===1?.133:.111)];
      if(expression===3)return [s*.418+.209*f,.224-.26*(sqrt(f*f+.029)-.17)];
      if(expression===5)return [s*.416+.205*f,.037+s*.096*f+.027*f*f];
-     return [s*.415+.207*f,.19-.203*f*f-.022*f**4]
+     return [s*.414+.201*f,.177-.18*f*f-.019*f**4]
     };
     const pen=shut?.58:expression===5?.83:1;
     const colors=['#affcff','#63f5ff','#34eaff','#13d2ff','#0d91e2','#0e5395','#0b2c56','#081831'].map(c=>mat(24,c));
@@ -4663,9 +4665,11 @@ function emitHummin(part,expression=0){
  if(part==='head'){
   surface(line(30,t=>sin((t-.5)*pi)*.999998),52,(h,t)=>crown(t*tau,h),pearl);
   const visor=(u,v,d,lip=0)=>{
-   const f=clamp((abs(v)-.3)/.7);
-   const w=.624+(.427+lip/.202)*sqrt(1-f*f)+.026*v;
-   return crown(u*w,.083+(.603+lip/.158)*v+.04*u*u,d)
+   const f=clamp((abs(v)-.216)/.784);
+   const w=.531+(.511+lip/.196)*sqrt(1-f*f)+.034*v;
+   // Carry the curvature through the rounded corners of the bezel.
+   const a=u*w;
+   return crown(a,.07+(.558+lip/.158)*v+(.017-.111*v)*a*a,d)
   };
   const rows=line(20,t=>sin(pi*(t-.5)));
   surface(rows,36,(v,t)=>visor(2*t-1,v,.007),glass,false);
@@ -4692,7 +4696,7 @@ function emitHummin(part,expression=0){
    for(const [a,h] of [[.98,-.572],[1.18,.423],[1.838,.564],[2.6,-.482],[1.53,-.709],[2.59,.67]])
     bolt(crown(a*s,h,.001),.0042,[s*sin(a),h,cos(a)]);
    // Ear housing with a recessed transducer, ceramic lip and light pipe.
-   const ear=(x,r,a)=>[s*(x-.008),1.149+r*cos(a),-.007+r*sin(a)];
+   const ear=(x,r,a)=>[s*(x-.018),1.151+.866*r*cos(a),-.012+.866*r*sin(a)];
    const lathe=(profile,n=36)=>surface(profile,n,([x,r],t)=>ear(x,r,t*tau),j=>profile[j+1][2]);
    lathe([[.184,.073],[.202,.089,tire],[.215,.09,shiny],[.217,.091,copper],
     [.221,.094,pearl],[.226,.095,cream],[.232,.094,cream],[.237,.091,rim],
@@ -4700,17 +4704,21 @@ function emitHummin(part,expression=0){
    lathe([[.239,.07],[.24,.068,deep],[.241,.065,blue],[.242,.061,white],
     [.242,.057,blue],[.241,.055,deep],[.238,.052,coal],[.24,.048,shiny],
     [.244,.044,coal],[.246,.04,tire],[.245,.035,shiny],[.242,.032,tire]]);
-   B(ear(.238,0,0),ear(.242,0,0),.032,black,32);
+   B(ear(.238,0,0),ear(.242,0,0),.028,black,32);
    for(let j=0;j<6;j++)bolt(ear(.239,.083,j*pi/3),.0034,[s,0,0],shade);
    for(let j=-2;j<=2;j++){
     const r=.024-.002*j*j;
-    const p=y=>[s*.2343,1.149+y,-.007+.0095*j];
+    const p=y=>[s*.2243,1.151+.866*y,-.012+.0082*j];
     B(p(-r),p(r),.0013,coal,5)
    }
   }
   // Smile set into the lower chin, with a slight chamfer around the lip.
-  const mouth=(x,t)=>crown(.199*x,-.641+.041*x*x-(.103*sqrt(max(0,1-x*x))+.004)*t,.0024);
-  surface([0,.12,.48,.89,1],22,(t,u)=>mouth(2*u-1,t),j=>[coal,black,black,tire][j],false);
+  const mouth=(x,t)=>{
+   const w=max(0,1-x*x),lip=.003+.102*pow(w,.74);
+   const arc=-.613+.024*x*x+.009*x;
+   return crown(.222*x,arc-lip*t,.0025+.0009*cos(t*tau))
+  };
+  surface([-.12,0,.13,.44,.9,1,1.21],26,(t,u)=>mouth(2*u-1,t),j=>[shade,coal,black,black,tire,cream][j],false);
   cable(line(16,t=>crown(2.74+.803*t,-.2,.0008)),.0018,shade,5);
   for(let j=-3;j<=3;j++)cable(line(6,t=>crown(pi+j*.075,-.077+.263*t,.0006)),.0027,coal,6);
   return
@@ -4825,16 +4833,29 @@ function emitHummin(part,expression=0){
     for(const [a,i] of [[1.52,3],[2.69,3],[1.06,5]]){
      bolt(shellAt(i,d*a),.004,[d*cs*sin(a)+sn*cos(a),.36,cs*cos(a)-sn*d*sin(a)])
     }
-    // A recessed cyan ring surrounds the dark drive socket.
-    const axle=x=>foot(d*x,.099,-.028);
-    // Taper the white shoulder of the housing into the boot.
-    shell(axle(.049),axle(.105),[[0,.049],[.23,.048],[.6,.046],
-     [.733,.044],[.819,.041],[.863,.0395],[.88,.038],[.921,.036],
-     [.946,.032],[.95,.029],[.975,.025],[.997,.023],[1,.022],[1,.02],
-     [.94,.015],[.997,.011],[1,.001]],i=>[pearl,pearl,cream,rim,shiny,
-      copper,coal,tire,deep,blue,white,blue,deep,coal,shiny,tire][i],24);
-    bolt(axle(.105),.0052,[d*cs,0,-d*sn]);
+    // Centre the drive on the actual ankle. Flare the casting outward
+    // below the shin, leaving room for the edge of the clamshell.
+    const axle=x=>foot(d*x,ankle[1],-.024);
+    if(d===s){
+     shell(axle(.039),axle(.1),[[0,.025],[.25,.03],[.46,.042],[.57,.044],
+      [.733,.043],[.819,.041],[.863,.0395],[.88,.038],[.921,.036],
+      [.946,.032],[.95,.029],[.975,.025],[.997,.023],[1,.022],[1,.02],
+      [.94,.015],[.997,.011],[1,.001]],i=>[tire,shade,pearl,cream,rim,shiny,
+       copper,coal,tire,deep,blue,white,blue,deep,coal,shiny,tire][i],28)
+    }else{
+     // The inner bearing has a shallow ceramic dust cover.
+     shell(axle(.038),axle(.09),[[0,.024],[.3,.03],[.63,.036],[.76,.036],
+      [.81,.034],[.82,.032],[.84,.029],[.94,.026],[1,.017],[1,.001]],
+      i=>[tire,shade,pearl,rim,coal,shiny,pearl,cream,pearl][i],24)
+    }
+    bolt(axle(d===s?.1:.09),.0052,[d*cs,0,-d*sn]);
    }
+   // Concentric bellows flex above the boot. Leave a dark break
+   // between the ankle pivot and the painted lower edge of the shin.
+   shell(foot(0,.113,-.024),foot(0,.164,-.024),
+    [[0,.055,.054],[.34,.06,.059],[.42,.06,.059],[.47,.054,.053],
+     [.54,.054,.053],[.61,.057,.055],[.72,.056,.054],[.79,.05,.048],
+     [.91,.05,.048],[.98,.046,.045],[1,.042,.04]],j=>j===1?rim:j===5?coal:j===6?shiny:tire,24);
    // Curved instep slots, cut across the crown of the boot.
    for(const i of [6,7,8]){
     const width=.454-(i-6)*.047;
@@ -4860,8 +4881,8 @@ function emitHummin(part,expression=0){
  // Chest housing, spine and battery plate under the removable apron.
  const axis=[0,0,0],top=[0,1,0];
  shell(axis,top,[[.589,.108,.092],[.63,.127,.107],[.679,.142,.116],[.762,.17,.126],[.834,.196,.131],[.879,.177,.115],[.915,.125,.095],[.933,.068,.058]],pearl,24);
- cyl(0,.886,0,.078,.143,tire,18);
- for(let j=0;j<6;j++)cyl(0,.933+.013*j,0,.079,.008,shiny,18);
+ cyl(0,.886,0,.062,.143,tire,24);
+ for(let j=0;j<6;j++)cyl(0,.935+.013*j,0,.066,.008,shiny,24);
  // Soft corners and a recessed spine light on the rear battery housing.
  const caseFrom=[0,.763,-.091],caseTo=[0,.763,-.181];
  shell(caseFrom,caseTo,[[0,.087,.109,.5],[.26,.108,.123,.53],[.55,.111,.125,.51],
@@ -5008,25 +5029,33 @@ function emitHummin(part,expression=0){
   const a=u*tau+.214*v,x=sin(a),z=cos(a);
   const crease=sin(4.18*pi*v+.91*cos(2*a+v)+.26*x);
   const fold=.01*sin(v*pi)+.0068*crease+.003*cos(a*7+v*3);
-  const y=.924-.019*z+.013*x+.006*sin(2*a)-.008*cos(a-v*4)
-    +.111*(v-.5)+.006*sin(pi*v*2+x*.7);
-  const r=fold+lift-.016*v+.006*sin(a-v*6);
-  return [(.155+r)*x,y,(.157+r)*z]
+  // Gather the upper course beneath the chin. Keep the back lower
+  // than the neck bearing to allow for the tilt of the shell.
+  const drape=.023*z-.017*x-.008*sin(2*a)+.006*cos(a-v*4);
+  const y=.924-drape*(1-.65*v)+.112*(v-.5)+.006*sin(pi*v*2+x*.7)
+    +v*(.005+.006*z+.005*cos(3*a+v));
+  const roll=.014*sin(2*pi*(v+.093*x))-.008*cos(3*a-1.8*v)
+   +.009*cos((v-.21*x)*pi*4+2*z);
+  const r=fold+lift-.025*v+.006*sin(a-v*6)+roll;
+  return [(.16+r)*x,y,(.164+r)*z]
  }
  knit(collar,88,11,true);
  for(const t of [0,1]){
   // Return the rolled edges under the fold and against the neck.
-  surface([[0,0],[.004,.005],[.003,.009],[-.004,.013],[-.02,.012],[-.044,.005],[-.08,-.011]],88,
-   ([d,h],u)=>A(collar(u,t,d),[0,(t?1:-1)*h,0]),(j,i)=>j>3?wool2:i%2?wool:yarn);
+  surface([[0,0],[.004,.005],[.003,.009],[-.004,.013],[-.015,.014],[-.028,.011],[-.035,.006],[-.046,.003],[-.059,-.007],[-.105,-.022]],88,
+   ([d,h],u)=>A(collar(u,t,d),[0,(t?1:-1)*h,0]),(j,i)=>j>5?wool2:j===5?wool:i%2?wool:yarn);
   cable(line(88,u=>collar(u,t,.0017)),.0024,wool,5)
  }
  // The trailing end curves over the outer edge of the apron. Turned
  // hems, two bound edges and individually twisted tassels finish it.
  function tail(u,v,d=0){
   const k=2*u-1,t=1-v;
-  return [.116+.064*sin(t*1.99)+.04*k+.005*sin(8*t+.2*k)+d*.47,
+  // Gather the narrow end under the wrapped scarf before opening the
+  // cloth over the outside apron strap. Keep the selvedge tucked in.
+  const tucked=1-ease(clamp((t-.24)/.25)),width=1-.38*tucked;
+  return [.116+.064*sin(t*1.99)+.04*k*width+.005*sin(8*t+.2*k)+d*.47-.052*tucked,
    .96-.271*t+.011*k+.004*sin(k*5+t),
-   .065+.072*sin(t*2.13)+.014*t-.021*k+.006*cos(6*k+t*4)+d*.883]
+   .065+.072*sin(t*2.13)+.014*t-.021*k*width+.006*cos(6*k+t*4)+d*.883-.013*tucked]
  }
  knit(tail,8,22,false);
  surface(line(16,t=>t),10,(v,u)=>tail(u,v,-.009),wool2,false);
@@ -5117,7 +5146,12 @@ function emitHummin(part,expression=0){
   shell(heel,rimPoint,[[-.08,.011,.007],[.04,.039,.024],[.26,.053,.029],
    [.59,.057,.029],[.86,.051,.026],[1,.039,.022],[1.06,.022,.014],[1.09,.002,.002]],cream,20);
   for(const s of [-1,1])bolt([.436+s*.029,.96,.177],.00345,[s*.32,.19,-1]);
-  cable([[.403,.918,.179],[.436,.927,.171],[.468,.92,.178]],.00125,shade,5);
+  // Trace the rounded palm plate so the groove remains visible
+  // across its full width when the hand turns.
+  cable(line(14,t=>{
+   const a=(t-.5)*1.83,v=.25+.099*cos(a);
+   return [.433+.005*v+.054*sin(a),.9+.086*v+.0021*cos(a),.198+.006*v-.0298*cos(a)]
+  }),.00105,shade,5);
   for(let i=0;i<4;i++){
    const y=.979-.0229*i,z=.223+.002*sin(i),x=.459+.006*sin(i*1.4)-.003*i;
    const bend=.392+.003*abs(i-1.5)+.0011*i*i;
