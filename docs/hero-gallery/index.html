@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#201820">
+  <meta name="description" content="Meet Sippy, Roma, and Hummin, the 3D heroes of Sip Studies.">
+  <title>Meet the heroes · Sip Studies</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./gallery.css">
+</head>
+<body class="hg-page">
+  <header class="hg-topbar">
+    <span class="hg-brand">Sip Studies</span>
+    <nav aria-label="Sip Studies">
+      <a href="../#heros/play">Play as a hero</a>
+      <a href="../">Sip-Stack</a>
+    </nav>
+  </header>
+  <main class="hg-gallery" id="hero-gallery">
+    <p class="hg-status" role="status">Loading the heroes…</p>
+  </main>
+  <noscript><p>The 3D lineup needs JavaScript.</p></noscript>
+  <script type="module">
+    const host = document.getElementById('hero-gallery');
+    try {
+      const { mountGallery } = await import('./gallery.bundle.js');
+      await mountGallery(host).start();
+    } catch (error) {
+      const status = host.querySelector('.hg-status');
+      status.hidden = false;
+      status.textContent = 'Updating the hero gallery…';
+      status.closest('.hg-stage')?.setAttribute('aria-busy', 'false');
+      const { recover } = await import('../assets/sip-recover.js').catch(() => ({}));
+      const files = ['./gallery.bundle.js', './gallery.css', './models/sippy.glb', './models/roma.glb', './models/hummin.glb'];
+      if (!recover || !await recover('Hero gallery', error, files)) {
+        status.textContent = 'The hero gallery is unavailable. Refresh to try again.';
+      }
+    }
+  </script>
+</body>
+</html>
