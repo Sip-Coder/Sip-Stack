@@ -2797,6 +2797,8 @@ function portrait(roma=false,expression=0,lids=null){
   return .5*(H+L)+(H-L)*.5*s+(lift+nose+10*(1-s))*s
  }
  const at=(x,y,z=0)=>P(x,y,z+depth(x,y,...section(y)));
+ const tone=(x,y)=>mat(1,mix(skin,blush,
+  (.33+.072*open)*fall((x-81)/39,(y+51-4*open)/26)+.23*fall(x/28,(y+54)/15)+.09*fall((x-66)/41,(y-2)/23)));
  // Reuse the face and hair through each blink. Only the curved eye patches
  // change, and both eyes use the same cheek and nose profile as the face.
  if(lids!==null){drawEye(-1);drawEye(1);return}
@@ -2835,10 +2837,42 @@ function portrait(roma=false,expression=0,lids=null){
    const j=(k+1)%current.length;
    const a=prev[k],b=prev[j],c=current[j],d=current[k];
    const x=abs(a.p[0]+b.p[0])*500,v=(a.p[1]+d.p[1])*500;
-   const flush=k>=width-1?0:(.33+.072*open)*fall((x-81)/39,(v+51-4*open)/26)+.23*fall(x/28,(v+54)/15)+.09*fall((x-66)/41,(v-2)/23);
-   quad(a.p,b.p,c.p,d.p,mat(1,mix(skin,blush,flush)),true,a.n,b.n,c.n,d.n)
+   quad(a.p,b.p,c.p,d.p,k>=width-1?mat(1,skin):tone(x,v),true,a.n,b.n,c.n,d.n)
   }
   prev=current
+ }
+ // Smooth tangent normals keep narrow brows and lids rounded at close
+ // range. Use the neighbouring samples of the same posed surface.
+ function relief(cols,rows,point,color,blendSkin=false){
+  const grid=Array.from({length:rows+1},(_,j)=>Array.from({length:cols+1},(_,i)=>point(i/cols,j/rows)));
+  let prev;
+  for(let j=0;j<=rows;j++){
+   const line=grid[j],above=grid[min(j+1,rows)],below=grid[max(j-1,0)];
+   const normals=line.map((p,i)=>{
+    const a=line[max(0,i-1)],b=line[min(cols,i+1)],c=below[i],d=above[i];
+    const u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2],f=d[0]-c[0],g=d[1]-c[1],h=d[2]-c[2];
+    const x=v*h-w*g,y=w*f-u*h,z=u*g-v*f;
+    const r=(z<0?-1:1)/hypot(x,y,z);
+    if(!Number.isFinite(r))return [0,0,1];
+    if(!blendSkin)return [x*r,y*r,z*r];
+    // Return to the skin normal at the fold. This keeps the cheek
+    // continuous with the soft tissue beneath the lower lid.
+    const X=p[0]*1000,Y=p[1]*1000;
+    const dx=at(X-.5,Y)[2]-at(X+.5,Y)[2],dy=at(X,Y-.5)[2]-at(X,Y+.5)[2];
+    const inv=1/hypot(dx,dy,.001),t=1-.52*(1-j/rows)**2;
+    const nx=lerp(x*r,dx*inv,t),ny=lerp(y*r,dy*inv,t),nz=lerp(z*r,.001*inv,t);
+    const mag=hypot(nx,ny,nz);
+    return [nx/mag,ny/mag,nz/mag]
+   });
+   if(prev){
+    const lower=grid[j-1],paint=blendSkin?null:color(j-1);
+    for(let k=0;k<cols;k++){
+     const X=abs(line[k][0]+lower[k+1][0])*500,Y=(line[k][1]+lower[k+1][1])*500;
+     quad(lower[k],line[k],line[k+1],lower[k+1],paint||tone(X,Y),true,prev[k],normals[k],normals[k+1],prev[k+1])
+    }
+   }
+   prev=normals
+  }
  }
  // Ribbons are used for delicate sloping details instead of straight bars.
  function ribbon(steps,point,c){
@@ -2860,18 +2894,18 @@ function portrait(roma=false,expression=0,lids=null){
   }
   // Roma has a lifted arch. Sippy has a broader, straighter brow.
   const brow=(t,edge,raise=0)=>{
-   const x=s*(21+88*t);
+   const x=s*(roma?23+85*t:22+85*t);
    const arch=(curious?11+(r?6:-6)*s-7*t:focus?16*t-12-2*s:wink?-1+11*s:joy?6:0);
-   const y=(roma?43+17*sin(2.85*t)-6*t+1.4*s:38+8*sin(2.94*t)-4*t+3.7*s)+3*laugh+arch;
+   const y=(roma?39+17.5*sin(2.82*t)-4*t+1.6*s:36.7+6.4*sin(2.95*t)-2.7*t+3*s)+3*laugh+arch;
    const taper=root(min(1,20*t,(1-t)*6));
-   const w=(r?5.83:9.3)*(.94+.17*sin(pi*t)-.74*pow(t,2.6))*taper;
+   const w=(r?5.52:8.91)*(.95+.19*sin(pi*t)-.83*pow(t,roma?1.76:2.6))*taper;
    return at(x,y+w*edge,1.86+1.55*(1-edge*edge)*taper+raise)
   };
-  for(let i=0;i<4;i++)ribbon(28,t=>[brow(t,i/2-1),brow(t,(i+1)/2-1)],i===0?ink:hair);
+  relief(28,5,(t,v)=>brow(t,2*v-1),i=>i===0?ink:hair);
   // Short strokes grow up at the inner corners and follow the brow outward.
   for(let j=0;j<24;j++){
    const t=.014+j*.038,tip=min(.99,t+.055+.08*t);
-   const light=mat(3,mix(hair,'#ae6140',.11+.12*sq(sin(j*7.32))));
+   const light=mat(3,mix(hair,'#ae6140',.09+.09*sq(sin(j*7.32))));
    const edge=.52*sin(j*2.41);
    tri(brow(t,edge-.42,.46),brow(t+.012,edge-.55,.46),brow(tip,edge+.56-.4*t,.63),light)
   }
@@ -2921,25 +2955,38 @@ function portrait(roma=false,expression=0,lids=null){
   const closed=joy||wink&&s===-1;
   const blink=closed?1:[0,.35,.71,1,0,0][lids],eyeOpen=1-blink;
   const gaze=curious?(r?.87:-.79):lids===4?-1:lids===5?1:0;
-  // Clip the iris, warm lower rim and two reflected lights to the lids.
-  // The narrowing eye meets the face at the tear ducts and during a blink.
-  const wide=roma?38:35,cx=s*(roma?65:60),cy=roma?-7:0;
-  const irisX=cx-s*1.32+gaze*6.6,irisY=cy+2.9+(curious?6.8:focus?-1:0);
+  // Sippy's flatter lower lid and hooded outer corner frame the iris
+  // differently from Roma's lifted, tapered arch, even mid-blink.
+  const wide=roma?36.4:34.6,cx=s*(roma?63:60.7),cy=roma?-6:.6;
+  const irisX=cx-s*1.8+gaze*6.4,irisY=cy+1.3+(curious?6.6:focus?-1:0);
   function limits(x){
    const u=clamp((x-cx)*s/wide,-1,1),a=root(1-u*u);
-   const line=cy+u*(.8+r*5.8+(focus?4:0))+a*lerp(closed?11:-3.5+open*8,2.4+2.7*laugh,eyeOpen);
-   const aperture=a*eyeOpen*(curious?1.16:focus?.81:1);
-   return [line-(16.7+r*4.2)*aperture*(1-.27*laugh),line+(20.8+r*5.2)*aperture*(1-.14*laugh)]
+   const tilt=(roma?7.6:1.6)+(focus?3.8:0),squint=closed?10:-3.5+open*8;
+   const line=cy+tilt*u+a*lerp(squint,1.4+3.7*laugh,eyeOpen);
+   const aperture=a*eyeOpen*(curious?1.16:focus?.79:1);
+   const upper=roma?24.6*pow(a,.29)*(1-.14*u):18.95*(1+.147*u*u-.14*u);
+   const lower=roma?19.2*pow(a,.36)*(1+.16*u):15.7*(1+.288*u*u+.035*u);
+   return [line-lower*aperture*(1-.31*laugh),line+upper*aperture*(1-.13*laugh)]
   }
+  // Convex cornea fading into the margins of the socket. Both lids
+  // and the iris use the same depth field, including sideways glances.
   function eye(x,y,raise=0){
-   const u=(x-cx)/wide,v=(y-cy-2)/28;
-   return at(x,y,1.04+9.9*max(0,1-u*u-.92*v*v)*eyeOpen+raise)
+   const u=(x-cx)/wide,v=(y-cy-2-s*u*(roma?5.3:1.2))/(y<cy+2?(roma?23.6:20.6):(roma?29:26));
+   const bulge=max(0,1-u*u-v*v);
+   return at(x,y,1.17+(roma?8.8:9.6)*bulge*eyeOpen+raise)
   }
+  const across=t=>cx+s*wide*sin((t-.5)*pi);
   if(eyeOpen>.03){
-   for(let k=0;k<7;k++)ribbon(26,t=>{
-    const x=cx+wide*sin((t-.5)*pi),[lo,hi]=limits(x);
-    return [eye(x,lerp(lo,hi,k/7)),eye(x,lerp(lo,hi,(k+1)/7))]
-   },mat(0,k>5?'#efd4bd':k===5?'#f9e7cf':'#fff4e5'));
+   const whites=['#f7dcc7','#fff1e6','#fff6e9','#fff3e5','#fdebd9','#f3dac7','#dbb2a1'];
+   relief(26,7,(t,v)=>{
+    const x=across(t),[lo,hi]=limits(x);
+    return eye(x,lerp(lo,hi,v))
+   },k=>mat(0,whites[k]));
+   // Recess the tiny rose-coloured inner corner between the lids.
+   ribbon(6,t=>{
+    const x=cx-s*wide*(1-.122*t),[lo,hi]=limits(x),height=(hi-lo)*.5;
+    return [eye(x,lo,.39),eye(x,lo+height*(1.52-1.52*t),.39)]
+   },mat(1,'#d58f78'));
    function disk(X,Y,R,layer,c){
     for(let j=0;j<6;j++)ribbon(22,t=>{
      const dx=R*sin((t-.5)*pi),x=X+dx,[lo,hi]=limits(x),h=root(R*R-dx*dx);
@@ -2947,9 +2994,11 @@ function portrait(roma=false,expression=0,lids=null){
      return [f(j),f(j+1)]
     },typeof c==='string'?mat(0,c):mat(0,c[j]))
    }
-   const radius=20+3.6*r;
+   const radius=22.3+1.81*r;
    disk(irisX,irisY,radius,.58,'#351b19');
-   disk(irisX,irisY,radius-1.96,1.13,['#9f5227','#a45626','#88401e','#68301a','#502015','#3c1d18']);
+   disk(irisX,irisY,radius-1.96,1.13,roma?
+    ['#a14e28','#a65429','#87391d','#65281a','#471611','#311215']:
+    ['#a05a31','#ac5e2f','#8c4928','#662d1a','#492016','#371614']);
    // Fine amber radial flecks in the lower iris.
    for(let i=0;i<26;i++){
     const angle=pi*(1+(i+.43)/26);
@@ -2957,35 +3006,52 @@ function portrait(roma=false,expression=0,lids=null){
      const x=irisX+d*cos(a),[lo,hi]=limits(x);
      return eye(x,clamp(irisY+d*sin(a),lo,hi),1.46)
     };
-    tri(p(angle-.024,radius-2.5),p(angle+.03,radius-2.5),p(angle,radius-6.7-1.5*cos(i*8)),mat(0,i%3?'#c47837':'#7d391f'))
+    tri(p(angle-.043,radius-2.5),p(angle+.036,radius-2.5),p(angle,radius-7.2-1.9*cos(i*8)),mat(0,i%3?'#bd6a36':'#75371f'))
    }
-   disk(irisX,irisY,12.6+r,1.86,'#1a0e13');
+   disk(irisX,irisY,13.53+1.58*r,1.86,['#241216','#211013','#1d0f12','#1b0f11','#1f1519','#291e23']);
+   // Reflected skylight fades out under the upper eyelid.
+   ribbon(17,t=>{
+    const x=irisX+radius*(1.31*t-.72),[lo,hi]=limits(x),y=irisY+radius*(.42+.16*sin(t*pi));
+    return [eye(x,clamp(y,lo,hi),2.15),eye(x,clamp(y+1.86*sin(t*pi),lo,hi),2.15)]
+   },mat(0,'#52373c'));
    const gleam=mat(14,'#fffcf5');
-   for(const [dx,dy,size] of [[-5.9,6.8,3.86],[8.1,-4.4,1.64]]){
+   for(const [dx,dy,size] of [[-6.5,7.6,3.66],[7.9,-6.7,1.28]]){
     const x=irisX+dx,[lo,hi]=limits(x),y=irisY+dy;
     const rad=min(size,y-lo-1.6,hi-y-2.1);
     if(rad>.25)dot(eye(x,y,2.9),rad,rad,.96,gleam,10,5)
    }
   }
-  // Sloping eyelid rims join the eye to the skin in profile.
-  for(let upper=0;upper<2;upper++)ribbon(22,t=>{
-   const x=cx+s*wide*(2*t-1),y=limits(x)[upper];
-   return [eye(x,y,1.8),at(x,y+(upper?1:-1)*(1.55+(upper?5:2)*sin(pi*t)),-.75)]
-  },mat(1,upper?'#cf835c':skin));
-  for(let upper=0;upper<2;upper++)ribbon(22,t=>{
-   const x=cx+s*wide*(2*t-1),y=limits(x)[upper];
-   const weight=(upper?(3.7+2.3*r+1.6*blink):1.06)*(.16+1.07*root(t));
-   return [eye(x,y-.41*weight,2.85),eye(x,y+.59*weight,2.85)]
-  },upper?ink:mat(3,'#874a36'));
-  if(r)for(let i=0;i<3;i++){
-   const x=cx+s*wide*(.68+i*.116);
-   const y=limits(x)[1];
-   tri(eye(x,y-1,3.6),eye(x+s*4,y-3,3.6),eye(x+s*(8+2*i),y+7-i,3.6),ink)
+  // A rolled lid wraps over the globe, flattening as it reaches the
+  // tear duct. Tuck the outer edge into the adjacent cheek and brow.
+  for(const upper of [0,1]){
+   const rim=(t,v)=>{
+    const x=across(t),y=limits(x)[upper],w=sin(pi*t);
+    const span=1+(upper?8.5+2*blink:9.5-3*blink)*w;
+    const z=eye(x,y,upper?2.1:1.58)[2]-at(x,y)[2];
+    const pad=(upper?.9:.39)*w*sin(pi*v);
+    const drop=upper?v:v*(1.42-.42*v);
+    return at(x,y+(upper?1:-1)*span*v,lerp(z*1000,-.34,drop)+pad)
+   };
+   const palette=['#ab6046','#c67b52','#da895e','#df9464'];
+   relief(26,4,rim,i=>mat(1,palette[i]),!upper);
+   ribbon(26,t=>{
+    const x=across(t),y=limits(x)[upper];
+    const weight=(upper?(4.02+2.45*r+blink):1.02)*(.13+1.06*sin(t*2.47));
+    return [eye(x,y-.42*weight,2.93),eye(x,y+.58*weight,2.93)]
+   },upper?ink:mat(3,'#98513b'))
   }
-  ribbon(13,t=>{
-   const x=cx+s*wide*(t*1.81-.89),y=limits(x)[1]+6+3*blink;
-   return [eye(x,y,1.35),eye(x,y+sin(t*pi)*1.6,1.35)]
-  },mat(1,'#bf7550'));
+  if(r)for(let i=0;i<4;i++){
+   const x=cx+s*wide*(.57+i*.12),y=limits(x)[1];
+   const lash=(t,k)=>{
+    const dx=(7.9+i*1.66)*t,dy=(7.1-i*1.21)*t+3.38*t*t;
+    return eye(x+s*(dx+k*1.97*(1-t)),y+dy-k*(1-t)*1.54,3.56+2.57*sin(t*pi)+1.34*t)
+   };
+   ribbon(5,t=>[lash(t,-1),lash(t,1)],ink)
+  }
+  ribbon(19,t=>{
+   const x=cx+s*wide*(1.52*t-.76),y=limits(x)[1]+6.7+1.2*blink;
+   return [at(x,y,1.27),at(x,y+sin(t*pi)*1.19,1.27)]
+  },mat(1,'#bb724f'));
  }
 }
 
