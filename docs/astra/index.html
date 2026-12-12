@@ -2619,13 +2619,15 @@ function wildlife(time,idx){
 // same skin surface, so the profiles stay coherent in three-quarter views.
 function portrait(roma=false,blink=0,smile=0,gaze=0){
  const r=+roma,laugh=clamp(smile),eyeOpen=1-clamp(blink),skin=r?'#e69b6b':'#e89a68';
+ // Lift the cheeks and round the lower jaw as the expression opens.
+ const open=clamp((laugh-.18)/.64);
  const sq=x=>x*x,fall=(x,y)=>Math.exp(-sq(x)-sq(y)),root=x=>sqrt(max(0,x));
  const P=(x,y,z)=>[x*.001,y*.001,z*.001];
  const dot=(p,x,y,z,c,n=7,h=4)=>ball(...p,.001*x,.001*y,.001*z,c,n,h);
  const hair=mat(3,r?'#42201b':'#311714'),ink=mat(3,'#271419'),blush='#c84e3c';
  const profile=[
-  [-180,.3,56,55.5],[-177,23,79,23],[-169,43,97,-21],[-153,69,113,-59],
-  [-132,94,120,-82],[-108,116,126,-101],[-83,132,131,-117],[-55,142,135,-130],
+  [-180,.3,57,56.5],[-177,25,81,23],[-169,48,99,-21],[-153,74,113,-59],
+  [-132,99,121,-82],[-108,122,127,-101],[-83,137,131,-117],[-55,145,135,-130],
   [-21,150,138,-141],[8,153,143,-148],[42,151,144,-145],[77,140,135,-136],
   [104,125,118,-117],[130,104,98,-94],[153,76,72,-69],[168,44,41,-39],[175,.3,.3,-.3]
  ];
@@ -2639,15 +2641,17 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
    const m=h*(c[j]-a[j])/(c[0]-a[0]),n=h*(d[j]-b[j])/(d[0]-b[0]);
    return lerp(b[j],c[j],t*t*(3-2*t))+t*(1-t)*((1-t)*m-t*n)
   }
-  return [value(1)-r*5*fall(0,(y+122)/36),value(2),value(3)]
+  const jaw=fall(0,(y+128)/38);
+  return [value(1)-r*7.4*jaw+open*2.2*fall(0,(y+63)/24),value(2)-open*1.25*jaw,value(3)]
  }
  function depth(x,y,W,H,L){
   const u=abs(x),s=root(1-sq(x/W));
-  const lift=8*fall((u-76)/38,(y+55)/26)
-   -6.3*fall((u-61)/34,(y+10)/21)+4.1*fall((u-56)/38,(y-25)/18)
-   +3.6*fall(x/56,(y+98)/30)+2.2*fall(x/31,(y+148)/15);
-  const nose=(13-r*2)*fall(x/14,(y+22)/40)+(25-2*r)*fall(x/16,(y+51)/13)
-   +10*fall((u-15)/8,(y+56)/7)+5*fall(x/6,(y+61)/6);
+  const lift=(9.4+2*r+4*open)*fall((u-76)/43,(y+57-6*open)/29)
+   -7.9*fall((u-62)/39,(y+9)/23)+3.8*fall((u-55)/44,(y-28)/20)
+   +5.8*fall(x/59,(y+98)/32)+3.1*fall(x/34,(y+148)/17)
+   -(1.6+2.3*laugh)*fall((u-56)/10,(y+88-5*laugh)/9);
+  const nose=(10.8-r*2.1)*fall(x/17,(y+21)/42)+(23.5-r*3.6)*fall(x/18,(y+50-r*2)/15)
+   +9*fall((u-16)/9,(y+56)/8)+3.8*fall(x/7,(y+61)/7);
   return .5*(H+L)+(H-L)*.5*s+(lift+nose+10*(1-s))*s
  }
  const at=(x,y,z=0)=>P(x,y,z+depth(x,y,...section(y)));
@@ -2667,8 +2671,13 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
     return [a*v,back?(b+c-(b-c)*root(1-v*v))*.5:depth(v*a,y+k,a,b,c)]
    };
    let n;
-   if(abs(u)===1)n=[u,0,0];
-   else{
+   if(abs(u)===1){
+    // The normal at the side seam follows the jaw instead of pointing
+    // straight out where the width changes rapidly beneath the cheeks.
+    const slope=(section(y+.35)[0]-section(y-.35)[0])/.7;
+    const f=1/hypot(1,slope);
+    n=[u*f,-slope*f,0]
+   }else{
     const l=body(u-.0005,0),h=body(u+.0005,0),a=body(u,-.35),b=body(u,.35);
     const dx=(h[1]-l[1])/max(.00001,h[0]-l[0]),dy=(b[1]-a[1]-dx*(b[0]-a[0]))/.7;
     const q=(back?-1:1)/hypot(dx,dy,1);n=[-dx*q,-dy*q,q]
@@ -2681,7 +2690,7 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
    const j=(k+1)%current.length;
    const a=prev[k],b=prev[j],c=current[j],d=current[k];
    const x=abs(a.p[0]+b.p[0])*500,v=(a.p[1]+d.p[1])*500;
-   const flush=k>=width-1?0:.26*fall((x-85)/34,(v+52)/23)+.17*fall(x/24,(v+54)/12)+.09*fall((x-66)/41,(v-2)/23);
+   const flush=k>=width-1?0:(.33+.072*open)*fall((x-81)/39,(v+51-4*open)/26)+.23*fall(x/28,(v+54)/15)+.09*fall((x-66)/41,(v-2)/23);
    quad(a.p,b.p,c.p,d.p,mat(1,mix(skin,blush,flush)),true,a.n,b.n,c.n,d.n)
   }
   prev=current
@@ -2705,44 +2714,65 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
    const hoop=t=>P(s*(157+15*sin(t)), -80+25*cos(t),17+14*sin(t));
    for(let i=0;i<18;i++)tube(hoop(i*tau/18),hoop((i+1)*tau/18),.0023,.0023,gold,5)
   }
-  // The arch sits higher on Roma. Sippy has a broad tapered brow.
-  ribbon(30,t=>{
-   const x=s*(19+85*t),y=30+9*r+(11+5*r)*sin(2.83*t)-3*t+1.8*s+3*laugh;
-   const w=(r?6.3:9.3)*(.58+.58*sin(pi*(t+.096)))*(1-.5*sq(t))*root(min(1,t*25,(1-t)*12));
-   return [at(x,y-w,2),at(x,y+w,2.2)]
-  },hair);
-  // Almond-shaped opening, with the iris, pupil and catchlight clipped
-  // to the moving eyelid edges.
-  const wide=34.8+2*r,cx=s*(61+r),cy=-10+r,irisX=cx-s*2.7+clamp(gaze,-1,1)*5.2,irisY=cy+2;
+  // Roma has a lifted arch. Sippy has a broader, straighter brow.
+  const brow=(t,edge,raise=0)=>{
+   const x=s*(21+84*t);
+   const y=34+6*r+(8+7*r)*sin(2.93*t)-5*t+2*s+3*laugh;
+   const taper=root(min(1,20*t,(1-t)*6));
+   const w=(r?5.83:9.3)*(.94+.17*sin(pi*t)-.74*pow(t,2.6))*taper;
+   return at(x,y+w*edge,1.86+1.55*(1-edge*edge)*taper+raise)
+  };
+  for(let i=0;i<4;i++)ribbon(28,t=>[brow(t,i/2-1),brow(t,(i+1)/2-1)],i===0?ink:hair);
+  // Short strokes grow up at the inner corners and follow the brow outward.
+  for(let j=0;j<24;j++){
+   const t=.014+j*.038,tip=min(.99,t+.055+.08*t);
+   const light=mat(3,mix(hair,'#ae6140',.11+.12*sq(sin(j*7.32))));
+   const edge=.52*sin(j*2.41);
+   tri(brow(t,edge-.42,.46),brow(t+.012,edge-.55,.46),brow(tip,edge+.56-.4*t,.63),light)
+  }
+  // Clip the iris, warm lower rim and two reflected lights to the lids.
+  // The narrowing eye meets the face at the tear ducts and during a blink.
+  const wide=35.4+2.5*r,cx=s*(62+r),cy=-10+r;
+  const irisX=cx-s*1.32+clamp(gaze,-1,1)*6.1,irisY=cy+2.9;
   function limits(x){
-   const u=clamp((x-cx)*s/wide,-1,1),a=root(1-u*u),v=cy+u*(3+r*2)+a*(3.2+3*laugh);
-   return [v-(14.65+r*1.9)*a*eyeOpen*(1-.34*laugh),v+(18.05+r*2.3)*a*eyeOpen*(1-.18*laugh)]
+   const u=clamp((x-cx)*s/wide,-1,1),a=root(1-u*u);
+   const line=cy+u*(1.6+r*2.2)+a*lerp(-3.5+open*8,2.4+2.7*laugh,eyeOpen);
+   return [line-(17+r*2.1)*a*eyeOpen*(1-.238*laugh),line+(21.3+r*2.2)*a*eyeOpen*(1-.136*laugh)]
   }
   function eye(x,y,raise=0){
-   const u=(x-cx)/wide,v=(y-cy)/23;
-   return at(x,y,1.55+11.6*max(0,1-.83*u*u-.59*v*v)*eyeOpen+raise)
+   const u=(x-cx)/wide,v=(y-cy-2)/28;
+   return at(x,y,1.04+9.9*max(0,1-u*u-.92*v*v)*eyeOpen+raise)
   }
   if(eyeOpen>.03){
-   for(let k=0;k<4;k++)ribbon(18,t=>{
-    const x=cx+(2*t-1)*wide,[lo,hi]=limits(x);
-    return [eye(x,lerp(lo,hi,k/4)),eye(x,lerp(lo,hi,(k+1)/4))]
-   },mat(0,k===3?'#efd6bf':'#fff1dc'));
+   for(let k=0;k<7;k++)ribbon(26,t=>{
+    const x=cx+wide*sin((t-.5)*pi),[lo,hi]=limits(x);
+    return [eye(x,lerp(lo,hi,k/7)),eye(x,lerp(lo,hi,(k+1)/7))]
+   },mat(0,k>5?'#efd4bd':k===5?'#f9e7cf':'#fff4e5'));
    function disk(X,Y,R,layer,c){
-    for(let j=0;j<4;j++)ribbon(15,t=>{
-     const dx=R*sin((t-.5)*pi),x=clamp(X+dx,cx-wide,cx+wide),[lo,hi]=limits(x),h=root(R*R-dx*dx);
-     const f=k=>eye(x,clamp(Y+(k*.5-1)*h,lo,hi),layer);
+    for(let j=0;j<6;j++)ribbon(22,t=>{
+     const dx=R*sin((t-.5)*pi),x=X+dx,[lo,hi]=limits(x),h=root(R*R-dx*dx);
+     const f=k=>eye(x,clamp(Y+(k/3-1)*h,lo,hi),layer);
      return [f(j),f(j+1)]
-    },Array.isArray(c)&&typeof c[0]!=='number'?c[j]:c)
+    },typeof c==='string'?mat(0,c):mat(0,c[j]))
    }
-   const radius=18.5+r;
-   disk(irisX,irisY,radius,.72,mat(3,'#321c19'));
-   disk(irisX,irisY,radius-2.2,1.32,['#b6652c','#87411c','#562916','#472015'].map(h=>mat(9,h)));
-   disk(irisX,irisY,11.5+r,1.92,mat(9,'#1a1014'));
-   const gleam=mat(14,'#ffffff');
-   if(eyeOpen>.65){
-    const x=irisX-5,[lo,hi]=limits(x);
-    dot(eye(x,clamp(irisY+6,lo+3.3,hi-3.4),2.75),3.1,3.3,1.25,gleam,8,4);
-    dot(eye(irisX+8,irisY-4,2.69),1.22,1.22,.6,gleam,6,3)
+   const radius=20.4+r;
+   disk(irisX,irisY,radius,.58,'#351b19');
+   disk(irisX,irisY,radius-1.96,1.13,['#9f5227','#a45626','#88401e','#68301a','#502015','#3c1d18']);
+   // Fine amber radial flecks in the lower iris.
+   for(let i=0;i<26;i++){
+    const angle=pi*(1+(i+.43)/26);
+    const p=(a,d)=>{
+     const x=irisX+d*cos(a),[lo,hi]=limits(x);
+     return eye(x,clamp(irisY+d*sin(a),lo,hi),1.46)
+    };
+    tri(p(angle-.024,radius-2.5),p(angle+.03,radius-2.5),p(angle,radius-6.7-1.5*cos(i*8)),mat(0,i%3?'#c47837':'#7d391f'))
+   }
+   disk(irisX,irisY,12.6+r,1.86,'#1a0e13');
+   const gleam=mat(14,'#fffcf5');
+   for(const [dx,dy,size] of [[-5.9,6.8,3.86],[8.1,-4.4,1.64]]){
+    const x=irisX+dx,[lo,hi]=limits(x),y=irisY+dy;
+    const rad=min(size,y-lo-1.6,hi-y-2.1);
+    if(rad>.25)dot(eye(x,y,2.9),rad,rad,.96,gleam,10,5)
    }
   }
   // Sloping eyelid rims join the eye to the skin in profile.
@@ -2752,8 +2782,8 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
   },mat(1,upper?'#cf835c':skin));
   for(let upper=0;upper<2;upper++)ribbon(22,t=>{
    const x=cx+s*wide*(2*t-1),y=limits(x)[upper];
-   const weight=(upper?(3.4+2*r):1.25)*(.16+1.07*root(t));
-   return [eye(x,y-.41*weight,3.35),eye(x,y+.59*weight,3.35)]
+   const weight=(upper?(3.7+2.3*r):1.06)*(.16+1.07*root(t));
+   return [eye(x,y-.41*weight,2.85),eye(x,y+.59*weight,2.85)]
   },upper?ink:mat(3,'#874a36'));
   if(r)for(let i=0;i<3;i++){
    const x=cx+s*wide*(.68+i*.116);
@@ -2769,24 +2799,41 @@ function portrait(roma=false,blink=0,smile=0,gaze=0){
    const x=s*(8+9*t),y=-60-1.9*t+2.4*sin(pi*t);
    return [at(x,y,1.2),at(x,y-3.1*sin(pi*t),1.3)]
   },mat(1,'#904431'));
-  for(let j=0;j<(r?22:14);j++){
-   const x=s*(23+76*(.5+.5*sin(1.162*j+s*.82))),y=-48+8.4*sin(2.69*j+s)+3.5*cos(j*s),w=.59+.71*sq(cos(j*7));
-   dot(at(x,y,.7),w,w*.86,.68,mat(1,j%3?'#b46848':'#c4764f'),5,2)
+  for(let j=0;j<(r?25:17);j++){
+   const x=s*(20+81*(.5+.5*sin(1.162*j+s*.82))),y=-51+10.8*sin(2.69*j+s)+5.2*cos(j*s)+3.8*open;
+   const w=.79+1.04*sq(cos(j*7+s*.72));
+   // Keep the pigment flush with the cheeks and the curved nose.
+   const stain=mat(0,j%3?'#ad5d3a':'#bf7044'),center=at(x,y,.9);
+   let p=at(x+w,y,.9);
+   for(let i=1;i<=7;i++){
+    const a=i*tau/7,q=at(x+w*cos(a),y+w*.86*sin(a),.9);
+    tri(center,p,q,stain);p=q
+   }
   }
  }
- // The smile rolls upward at the corners; a small warm lip and teeth
- // follow the same contour even in profile.
+ // The lips roll around the smile. Show the centre of the upper teeth
+ // first and leave both corners dark as the mouth opens.
  const mouth=t=>{
-  const u=2*t-1,x=(51+7*laugh)*u,w=max(0,1-u*u),mid=-101+12*u*u+3*u+4*laugh;
-  const top=mid+2.5*laugh*w,low=mid-3.2*w-22*laugh*root(w)*w**.27;
-  const cupid=(r?5.5:3.8)*w*(.73+.64*fall((abs(u)-.26)/.21,0));
-  const p=(y,z=0)=>at(x,y,.86+z*w);
-  return [p(top+cupid,0),p(top,4.8),p(top-(top-low)*.39,3.5),p(low+(top-low)*.22,3),p(low,4.3),p(low-(r?7:5)*w,0)]
+  const u=2*t-1,w=1-u*u,x=(49+1.6*r+9*open)*u;
+  const seam=-100+(9+3*r+4*open)*u*u+(3.3-1.5*r)*u+3*open;
+  const top=seam+open*3*w,low=top-3.4*w-24.1*open*pow(w,.77);
+  const cupid=(r?5.2:2.36)*w*(.69+.48*fall((abs(u)-.27)/.24,0));
+  const bottom=(r?7.16:3.72)*w;
+  const p=(y,z=0)=>at(x,y,1.08+lerp(r?.78:.47,1,open)*z*w);
+  const teeth=(top-low)*.49*clamp(1.27-1.78*u*u)*clamp(open*6);
+  return [p(top+cupid),p(top+cupid*.41,3.4),p(top,3.8),
+   p(top-teeth,3.8-1.5*clamp(teeth/2)),p(low+(top-low)*.225,3.5-1.5*open),p(low,3.6),
+   p(low-.53*bottom,4.14),p(low-bottom,.12)]
  };
- const lips=[mat(1,r?'#ae4435':'#bd674b'),mat(0,laugh>.19?'#fff0d9':'#582622'),mat(0,'#542321'),mat(1,laugh>.19?'#b4473b':'#582622'),mat(1,r?'#e16b57':'#db8263')];
- for(let k=0;k<5;k++)ribbon(26,t=>mouth(t).slice(k,k+2),lips[k])
+ const lips=[mat(1,r?'#bf5441':'#bf6d4c'),mat(1,r?'#a73e34':'#a54e34'),
+  mat(0,'#fff2dc'),mat(0,'#4d201d'),mat(1,open>.05?'#ae5046':'#58271c'),
+  mat(1,r?'#ed7d66':'#dc8766'),mat(1,r?'#d5614b':'#da8060')];
+ const contour=Array.from({length:33},(_,i)=>mouth(i/32));
+ for(let k=0;k<lips.length;k++){
+  if(k===2&&!open)continue;
+  ribbon(32,t=>contour[t*32].slice(k,k+2),lips[k])
+ }
 }
-
 
 function hairSculpt(roma){
  // Locks are lofts through hand-set guides. Coordinates here are millimetres.
@@ -4039,7 +4086,11 @@ function guideMesh(id,part,face=0){
   try{
    const roma=id===1;
    if(id===2)emitHummin(part,face);
-   else if(part==='face')portrait(roma,face===1?1:face===4?.55:0,face===2?.82:face===3?0:roma?.41:.19,face===3?.93:0);
+   else if(part==='face'){
+    // Cache three lid poses for each expression, preserving smiles during blinks.
+    const moodIndex=Math.floor(face/3),lid=face%3;
+    portrait(roma,[0,.55,1][lid],moodIndex===1?.82:moodIndex===2?0:roma?.41:.16,moodIndex===2?.93:0)
+   }
    else if(part==='hair')hairSculpt(roma);
    else if(part==='body'){emitJacket(roma);guideKit(roma)}
    else emitCargos(roma);
@@ -4089,7 +4140,8 @@ function getCast(time,view){
   const head=compose(chest,joint(0,bot?1.009:1.554,bot?0:.019,
    facingVisitor+.073*lookUp,nod+.036*breathe,
    (id===0?-.046:id===1?.057:.071)+shift*.038));
-  const expression=blink?1:!bot&&pause<.106?4:studio?(bot?[0,3,2]:[0,2,3])[mood]:bot&&((t+1.3)%13>11.6)?2:0;
+  const expression=bot?(blink?1:studio?[0,3,2][mood]:(t+1.3)%13>11.6?2:0)
+    :(studio?3*mood:0)+(blink?2:pause<.106?1:0);
   frame(id,'base',foot);frame(id,'body',chest);
   if(bot){
    // Raise Hummin's greeting from the actual shoulder socket.
