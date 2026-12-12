@@ -1,6 +1,17 @@
 // Activate the selected view before requesting any of its scene modules.
 const all = selector => document.querySelectorAll(selector);
 const seg = document.querySelector('.seg');
+const scenes = Array.from(all('.scene-view'));
+const links = document.querySelector('#scene-links')?.content;
+if (links) {
+  // Insert each scene after the same view in both navigation menus.
+  for (const [mode, after] of [['cathedral', 'world'], ['astra', 'heros']]) {
+    seg.querySelector(`[data-mode="${after}"]`).after(links.querySelector(`button[data-mode="${mode}"]`));
+    document.querySelector(`.modes [data-mode="${after}"]`).after(links.querySelector(`a[data-mode="${mode}"]`));
+  }
+}
+const tabs = seg.querySelectorAll('[role=tab]');
+document.body.style.setProperty('--view-count', tabs.length);
 const chartStatus = document.querySelector('#chart-status');
 let charts, village, villagePromise, dioramaLoad;
 let lastOutline = '01';
@@ -8,9 +19,15 @@ let navigation = 0;
 
 function setMode(mode) {
   document.body.dataset.mode = seg.dataset.mode = mode;
+  // Release animation loops, sound and graphics contexts when leaving a scene.
+  for (const scene of scenes) {
+    if (scene.id !== mode && scene.firstElementChild) scene.replaceChildren();
+  }
   for (const view of all('section.view')) view.classList.toggle('active', view.id === mode);
-  for (const button of seg.querySelectorAll('[role=tab]')) {
-    button.setAttribute('aria-selected', String(button.dataset.mode === mode));
+  for (const [index, button] of tabs.entries()) {
+    const selected = button.dataset.mode === mode;
+    button.setAttribute('aria-selected', String(selected));
+    if (selected) seg.style.setProperty('--selected-tab', index);
   }
   if (mode !== 'village') village?.hide();
   if (chartStatus) chartStatus.hidden = true;
@@ -100,6 +117,20 @@ async function showChart(mode, id, pin, visit) {
 function route() {
   const visit = ++navigation;
   const hash = location.hash.slice(1);
+  const scene = scenes.find(view => view.id === hash);
+  if (scene) {
+    setMode(hash);
+    document.title = scene.dataset.title + ' · Sip-Stack';
+    if (!scene.firstElementChild) {
+      const frame = document.createElement('iframe');
+      frame.title = scene.dataset.title;
+      frame.allowFullscreen = true;
+      frame.src = scene.dataset.src;
+      scene.append(frame);
+    }
+    scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
   // The character router replaces old bookmarks in place and mounts the actor.
   const debug = !hash && new URLSearchParams(location.search).get('debug');
   if (hash === 'heros' || hash === 'characters' || debug === 'heros' || debug === 'characters') {
@@ -120,7 +151,7 @@ function route() {
   return showChart('world', world?.[1] || (returning ? lastOutline : null), world?.[2], visit);
 }
 
-for (const button of seg.querySelectorAll('[role=tab]')) {
+for (const button of tabs) {
   button.addEventListener('click', () => {
     const mode = button.dataset.mode;
     location.hash = mode === 'world' || mode === 'outline' ? `${mode}/${lastOutline}` : mode;
