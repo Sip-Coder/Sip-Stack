@@ -144,7 +144,15 @@
 #astra #a-studio .identity{position:absolute;left:var(--gut);top:39%;transform:translateY(-30%)}
 #astra #a-studio #a-role{color:#e9bc85;text-transform:uppercase;letter-spacing:.2em;font-size:clamp(10px,1.13cqw,14px);font-weight:600}
 #astra #a-studio #a-hero-name{font:normal min(8.5cqw,13cqh)/1.08 Georgia,serif;letter-spacing:-.047em;margin:8px 0 14px}
-#astra #a-studio #a-rotate-tip{color:#d9c6b9;font-size:14px}
+#astra #a-studio #a-rotate-tip{color:#d9c6b9;font-size:14px;max-width:23cqw}
+#astra.magnified #a-studio .identity{display:none}
+@container (max-aspect-ratio: 8/5){
+ #astra #a-studio #a-hero-name{font-size:6.25cqw}
+ #astra #a-studio .identity{max-width:24cqw}
+}
+@container (max-aspect-ratio: 13/10){
+ #astra #a-studio .identity{display:none}
+}
 #astra #a-studio .tools{position:absolute;bottom:clamp(14px,5%,50px);left:var(--gut);display:flex;gap:12px;flex-wrap:wrap}
 #astra #a-studio .tools .rail{gap:2px}
 #astra #a-studio .tools button{font-size:13px;padding:0 13px}
@@ -153,7 +161,7 @@
 @container (max-width:900px){
  #astra.home #a-choices{gap:6px}
  #astra.home #a-choices button{font-size:13px;min-height:42px;padding:0 13px}
- #astra #a-studio #a-rotate-tip{max-width:155px}
+ #astra #a-studio #a-rotate-tip{max-width:min(155px,23cqw)}
 }
 @container (max-aspect-ratio: 1/1){
  #astra.home #a-info{bottom:5%}
@@ -216,7 +224,7 @@
  </div>
  <div class="identity" aria-live="polite">
   <div id="a-role"></div><h2 id="a-hero-name"></h2>
-  <div id="a-rotate-tip">Drag to rotate · Scroll to zoom</div>
+  <div id="a-rotate-tip">Drag to rotate · Scroll or pinch to zoom</div>
  </div>
  <div class="tools">
   <div class="rail" id="a-focus" role="group" aria-label="Inspect details"></div>
@@ -594,7 +602,7 @@ void main(){
   occlusion*=.89+.11*j.a;
  }else if(m==9){
   rough=.39+.14*noise;bump=.05;grain=.15*micro;
- }else if(m==10||m==12||m==21){
+ }else if(m==10||m==12||m==21||m==26){
   rough=m==12?.16:.115;
   bump=.003;
  }else if(m==14){
@@ -603,44 +611,56 @@ void main(){
  color*=clamp(1.+grain,.44,1.46);
  vec3 tangent=normalize(cross(abs(N.y)>.91?vec3(0.,0.,1.):vec3(0.,1.,0.),N));
  vec2 slope=(f.gb-.5)*1.45+(j.gb-.5)*.67;
- if(figure>.5)bump*=m==3?.6:.42;
+ if(figure>.5)bump*=m==3?.6:m==25?.17:.42;
  if(detail>.5)N=normalize(N+bump*(slope.x*tangent+slope.y*cross(N,tangent)));
  float nv=max(.025,dot(N,V));
- // Broad portrait key, cool bounce and a thin warm edge preserve the
- // identity of the guides in backlight as well as in the inspection view.
+ // Wrap the key across cheeks. Keep a cool fill and a warm grazing
+ // light to separate dark curls and cloth from the portrait backdrop.
  if(figure>.5){
   if(m==24){gl_FragColor=vec4(base,1.);return;}
   bool studio=figure>1.5;
+  bool hair=m==3, shell=m==25, visor=m==26;
   vec3 key=studio?sun:normalize(vec3(-.31,.61,.77));
   vec3 fill=normalize(vec3(.83,.3,.51));
-  vec3 rim=normalize(vec3(.66,.56,-.65));
   float oc=visibility(wp+N*(studio?.0012:.0027),max(0.,dot(N,sun)));
-  float glow=sat(dot(N,key)*.82+.18);
+  float power=studio?.49+.51*oc:.94;
+  float glow=sat(dot(N,key)*.78+.22);
   float side=sat(dot(N,fill));
-  float hot=pow(sat(dot(N,rim)),2.);
+  float rim=pow(sat(dot(N,vec3(.64,.711,-.29))),3.);
   float edge=pow(1.-sat(nv),3.);
-  float power=studio?.42+.58*oc:.92;
-  vec3 soft=vec3(.32,.317,.368)+vec3(.78,.68,.55)*glow*power
-    +vec3(.12,.159,.232)*side+vec3(.13,.119,.11)*N.y;
+  vec3 soft=vec3(.46,.443,.48)+vec3(.585,.552,.498)*glow*power
+    +vec3(.106,.149,.211)*side+vec3(.121,.114,.094)*N.y;
   if(!studio){
-   soft+=min(vec3(1.),solar*.27)*oc*max(0.,dot(N,sun));
-   hot+=max(0.,dot(N,sun))*oc*.45;
+   float direct=oc*max(0.,dot(N,sun));
+   soft+=solar*.128*direct;
+   rim+=direct*.165;
   }
-  if(m==1){
-   soft+=vec3(.158,.076,.053)*sat(.75-.64*dot(N,key));
-   rough=.59;
+  if(m==1)soft+=vec3(.161,.068,.033)*(1.-glow);
+  if(shell)soft*=.943;
+  // Broad sheen for hair, tight highlights for hardware and soft enamel.
+  float exponent=hair?38.:shell?71.:(metal>0.)?110.:m==1?32.:m==15?52.:40.;
+  float shine=hair?.115:shell?.26:(metal>0.)?.57:m==1?.06:m==15?.09:visor?.12:m==9?.31:.026;
+  float spec=shine*pow(sat(dot(N,normalize(key+V))),exponent)*power;
+  vec3 reflected=reflect(-V,N);
+  if(metal>0.||shell||visor){
+   spec+=.59*shine*pow(sat(dot(N,normalize(fill+V))),exponent*.75);
+   if(metal>0.)spec+=.17*smoothstep(.07,.31,reflected.y);
   }
-  if(m==25){rough=.31;metal=.23;}
-  if(m==3){rough=.47;hot*=1.4;}
-  if(m==9)rough=.205;
-  float glint=pow(sat(dot(N,normalize(key+V))),mix(166.,13.,rough));
-  float strip=pow(sat(dot(N,normalize(V+fill))),mix(123.,19.,rough));
-  vec3 gloss=mix(vec3(1.),color,metal);
-  float shine=m==1?.061:m==3?.099:m==9?.52:m==25?.36:.042+.49*metal;
-  vec3 litColor=color*sqrt(max(soft,vec3(.02)))+gloss*shine*(glint*power+.62*strip);
-  litColor+=vec3(.95,.57,.29)*hot*(.13+.75*edge)+edge*vec3(.117,.089,.09);
-  if(m==11||m==22||m==6)litColor+=gloss*.18*smoothstep(.07,.31,reflect(-V,N).y);
-  if(m==9)litColor+=vec3(.06,.155,.21)*edge;
+  vec3 gloss=hair?vec3(1.,.74,.57):mix(vec3(1.),color,metal);
+  vec3 litColor=color*soft+gloss*spec;
+  litColor+=vec3(1.,.579,.291)*((hair?.61:shell?.24:.33)*rim+(hair?.51:.165)*edge);
+  litColor.b+=edge*(visor?.32:.064);
+  if(visor){
+   // An extended source reflected by the glass. The luminous glyphs
+   // above it retain their own colour, even in profile.
+   float strip=1.-smoothstep(.042,.186,abs(reflected.y+.14*reflected.x-.662));
+   strip*=1.-smoothstep(.21,.74,abs(reflected.x+.29));
+   litColor+=vec3(.6,.79,1.)*(.113*smoothstep(.23,.86,reflected.y)+.221*strip);
+  }
+  // Compress highlights gently above display level 218 to preserve the
+  // ivory shell, pale sneakers and gold thread in direct sun.
+  vec3 excess=max(litColor-vec3(218./255.),vec3(0.));
+  litColor+=excess/(1.+excess*(255./37.))-excess;
   gl_FragColor=vec4(litColor,1.);return;
  }
  vec3 albedo=color*color;
@@ -925,12 +945,89 @@ void main(){
 
 // Depth-buffered software path for browsers with WebGL disabled.
 function cpuEngine(ctx){
- let frame,zbuf,scratch=new Float32Array(0);
+ let frame,zbuf,normalBuffer;
  return (a,base,dyn,room,people)=>{
  const {eye:[x,y,z],right:[rx,,rz],up:[ux,uy,uz],forward:[fx,fy,fz],f,w,h}=a;
  if(!frame||w!==frame.width||h!==frame.height){frame=ctx.createImageData(w,h);zbuf=new Float32Array(w*h)}
  const out=frame.data;out.fill(0);zbuf.fill(0);
  let R,G,B,A;
+ // Keep the original material bytes, but interpolate each guide's smooth
+ // normals at the visible pixel. The estate still uses its baked lighting.
+ let ink=null,offset=0,normals,pose;
+ function guidePixel(i,u,v,q){
+  const k=offset,j=k*4+24,m=ink[j+3];
+  out[i]=ink[j];out[i+1]=ink[j+1];out[i+2]=ink[j+2];
+  if(m===24||m===14){out[i+3]=255;return}
+  // Until lighting resolves, alpha 1–27 identifies visible material IDs.
+  // Leave transparent background (0) and already lit pixels (255) alone.
+  out[i+3]=m+1;
+  const lx=normals[k+3]*u+normals[k+10]*v+normals[k+17]*q;
+  const ly=normals[k+4]*u+normals[k+11]*v+normals[k+18]*q;
+  const lz=normals[k+5]*u+normals[k+12]*v+normals[k+19]*q;
+  const l=i*.75;
+  normalBuffer[l]=pose[0]*lx+pose[4]*ly+pose[8]*lz;
+  normalBuffer[l+1]=pose[1]*lx+pose[5]*ly+pose[9]*lz;
+  normalBuffer[l+2]=pose[2]*lx+pose[6]*ly+pose[10]*lz
+ }
+ function lightGuides(){
+  const radius=clamp(Math.round(min(w,h)*.009),2,6);
+  const taps=[radius,-radius,radius*w,-radius*w];
+  for(let i=0;i<out.length;i+=4){
+   if(!out[i+3]||out[i+3]===255)continue;
+   const l=i*.75;
+   const x=i*.25%w,y=Math.floor(i*.25/w),m=out[i+3]-1,r=out[i],g=out[i+1],b=out[i+2];
+   out[i+3]=255;
+   let nx=normalBuffer[l],ny=normalBuffer[l+1],nz=normalBuffer[l+2];
+   const sx=(w*.5-x)/f,sy=(y-h*.5)/f,d=1/sqrt(1+sx*sx+sy*sy);
+   const vx=(sx*rx+sy*ux-fx)*d,vy=(sy*uy-fy)*d,vz=(sx*rz+sy*uz-fz)*d;
+   const n=nx*vx+ny*vy+nz*vz,inv=(n<0?-1:1)/sqrt(max(1e-9,nx*nx+ny*ny+nz*nz));
+   nx*=inv;ny*=inv;nz*=inv;
+   const nv=clamp(n*inv);
+   const skin=m===1,hair=m===3,shell=m===25,visor=m===26;
+   const metal=m===22?.66:m===11||m===6?.88:0;
+   // Unit directions match the studio key and fill. Work directly in
+   // display levels and reserve full brightness for the screen and eyes.
+   const key=-.504*nx+.663*ny+.553*nz,fill=.814*nx+.294*ny+.5*nz;
+   const soft=clamp(.78*key+.22),bounce=clamp(fill),edge=(1-nv)**3;
+   const rim=max(0,.64*nx+.711*ny-.29*nz)**3;
+   const warmth=skin?1-soft:0;
+   const factor=shell?.943:1;
+   const keyHalf=clamp((key+nv)/sqrt(max(.001,2*(1-.504*vx+.663*vy+.553*vz))));
+   const exponent=hair?38:shell?71:metal?110:skin?32:m===15?52:40;
+   const shine=hair?.115:shell?.26:metal?.57:skin?.06:m===15?.09:visor?.12:m===9?.31:.026;
+   let spec=shine*pow(keyHalf,exponent);
+   if(metal||shell||visor){
+    const fillHalf=clamp((fill+nv)/sqrt(max(.001,2*(1+.814*vx+.294*vy+.5*vz))));
+    spec+=.59*shine*pow(fillHalf,exponent*.75);
+    if(metal)spec+=.17*ease(clamp((2*nv*ny-vy-.07)/.24))
+   }
+   const reflectedX=2*nv*nx-vx,reflectedY=2*nv*ny-vy;
+   const panel=visor?ease(clamp((reflectedY-.23)/.63))*.113+
+    .221*(1-ease(clamp((abs(reflectedY+.14*reflectedX-.662)-.042)/.144)))*
+         (1-ease(clamp((abs(reflectedX+.29)-.21)/.53))):0;
+   const light=(hair?.61:shell?.24:.33)*rim+(hair?.51:.165)*edge;
+   const red=r*factor*(.46+.585*soft+.106*bounce+.121*ny+.161*warmth)+lerp(255,r,metal)*spec+255*(light+panel*.6);
+   const green=g*factor*(.443+.552*soft+.149*bounce+.114*ny+.068*warmth)+lerp(255,g,metal)*spec*(hair?.74:1)+255*(light*.579+panel*.79);
+   const blue=b*factor*(.48+.498*soft+.211*bounce+.094*ny+.033*warmth)+lerp(255,b,metal)*spec*(hair?.57:1)+255*(light*.291+panel+edge*(visor?.32:.064));
+   out[i]=red<218?red:218+(red-218)/(1+(red-218)/37);
+   out[i+1]=green<218?green:218+(green-218)/(1+(green-218)/37);
+   out[i+2]=blue<218?blue:218+(blue-218)/(1+(blue-218)/37);
+   // Soft contact darkening from nearby depth differences in the studio.
+   if(study>=0&&x>=radius&&x<w-radius&&y>=radius&&y<h-radius){
+    const p=i*.25,z=zbuf[p];
+    let shade=0;
+    for(const step of taps){
+     const sample=zbuf[p+step];
+     if(sample<=z)continue;
+     const jump=(sample-z)*f/(sample*radius);
+     shade+=.06*clamp(jump-.72)*clamp(1-jump/12)
+    }
+    out[i]*=1-shade;
+    out[i+1]*=1-shade;
+    out[i+2]*=1-shade
+   }
+  }
+ }
  function raster(x0,y0,z0,x1,y1,z1,x2,y2,z2){
  z0=1/z0;z1=1/z1;z2=1/z2;
  x0=w/2+f*x0*z0;y0=h/2-f*y0*z0;
@@ -948,7 +1045,10 @@ function cpuEngine(ctx){
  const zc=z0+(z1-z0)*s+(z2-z0)*t;
  if(zc<=zbuf[index])continue;
  const i=index*4;
- if(A<1){
+ if(ink){
+  zbuf[index]=zc;
+  guidePixel(i,(1-s-t)*z0,s*z1,t*z2)
+ }else if(A<1){
  out[i]=lerp(out[i],R,A);out[i+1]=lerp(out[i+1],G,A);out[i+2]=lerp(out[i+2],B,A)
  }else{
  zbuf[index]=zc;
@@ -992,25 +1092,49 @@ function cpuEngine(ctx){
    for(let i=0;i<mesh.used;i+=4)layer(mesh,false,p[i],p[i+1],p[i+2],p[i+3])
   }
  }
- // Transform each rigid section once, retaining a single software work buffer.
+ if(people.length&&(!normalBuffer||normalBuffer.length<3*w*h))normalBuffer=new Float32Array(3*w*h);
+ // Transform the view axes once per rigid part, leaving vertices in
+ // their original local space. Only visible pixels need lighting.
  for(const {mesh,m} of people){
-  const src=mesh.v,colors=new Uint8Array(src.buffer);
-  if(scratch.length<src.length)scratch=new Float32Array(src.length);
-  for(let i=0;i<src.length;i+=7){
-   const X=src[i],Y=src[i+1],Z=src[i+2];
-   scratch[i]=X*m[0]+Y*m[4]+Z*m[8]+m[12];
-   scratch[i+1]=X*m[1]+Y*m[5]+Z*m[9]+m[13];
-   scratch[i+2]=X*m[2]+Y*m[6]+Z*m[10]+m[14];
-   if(i%21)continue;
-   const dx=src[i+3]+src[i+10]+src[i+17],dy=src[i+4]+src[i+11]+src[i+18],dz=src[i+5]+src[i+12]+src[i+19];
-   const xx=dx*m[0]+dy*m[4]+dz*m[8],yy=dx*m[1]+dy*m[5]+dz*m[9],zz=dx*m[2]+dy*m[6]+dz*m[10];
-   const gain=(xx*fx+yy*fy+zz*fz>0?-1:1)/max(.001,sqrt(xx*xx+yy*yy+zz*zz));
-   const j=i*4+24;
-   const lum=colors[j+3]===24?1:.68+.5*max(0,(-xx*.46+yy*.62+zz*.63)*gain)+.049*yy*gain;
-   scratch[i+3]=colors[j]*lum;scratch[i+4]=colors[j+1]*lum;scratch[i+5]=colors[j+2]*lum;scratch[i+6]=1
+  const local=(a,b,c)=>[a*m[0]+b*m[1]+c*m[2],a*m[4]+b*m[5]+c*m[6],a*m[8]+b*m[9]+c*m[10]];
+  const [r0,r1,r2]=local(rx,0,rz),[u0,u1,u2]=local(ux,uy,uz),[f0,f1,f2]=local(fx,fy,fz);
+  const X=m[12]-x,Y=m[13]-y,Z=m[14]-z;
+  const ox=rx*X+rz*Z,oy=ux*X+uy*Y+uz*Z,oz=fx*X+fy*Y+fz*Z;
+  // Keep local bounds for short batches of adjacent triangles, so a
+  // close-up of the face can skip the legs and most clothing entirely.
+  const v=mesh.v;ink=new Uint8Array(v.buffer);normals=v;pose=m;
+  if(!mesh.groups){
+   mesh.groups=[];
+   const limit=mesh.opaque*7;
+   for(let start=0;start<limit;start+=192*21){
+    const end=min(limit,start+192*21);
+    let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+    for(let i=start;i<end;i+=7){
+     const x=v[i],y=v[i+1],z=v[i+2];
+     if(x<x0)x0=x;if(y<y0)y0=y;if(z<z0)z0=z;
+     if(x>x1)x1=x;if(y>y1)y1=y;if(z>z1)z1=z
+    }
+    mesh.groups.push([start,end,(x1+x0)*.5,(y1+y0)*.5,(z1+z0)*.5,(x1-x0)*.5,(y1-y0)*.5,(z1-z0)*.5])
+   }
   }
-  layer({v:scratch,opaque:mesh.opaque})
+  for(const [start,end,xc,yc,zc,ex,ey,ez] of mesh.groups){
+   const far=f0*xc+f1*yc+f2*zc+oz+abs(f0)*ex+abs(f1)*ey+abs(f2)*ez;
+   if(far<.04||abs(u0*xc+u1*yc+u2*zc+oy)>far*h/(2*f)+abs(u0)*ex+abs(u1)*ey+abs(u2)*ez||
+     abs(r0*xc+r1*yc+r2*zc+ox)>far*w/(2*f)+abs(r0)*ex+abs(r1)*ey+abs(r2)*ez)continue;
+   for(let i=start;i<end;i+=21){
+    const ax=v[i],ay=v[i+1],az=v[i+2],bx=v[i+7],by=v[i+8],bz=v[i+9],cx=v[i+14],cy=v[i+15],cz=v[i+16];
+    const aZ=f0*ax+f1*ay+f2*az+oz,bZ=f0*bx+f1*by+f2*bz+oz,cZ=f0*cx+f1*cy+f2*cz+oz;
+    if(max(aZ,bZ,cZ)<.04)continue;
+    const aX=r0*ax+r1*ay+r2*az+ox,bX=r0*bx+r1*by+r2*bz+ox,cX=r0*cx+r1*cy+r2*cz+ox;
+    const aY=u0*ax+u1*ay+u2*az+oy,bY=u0*bx+u1*by+u2*bz+oy,cY=u0*cx+u1*cy+u2*cz+oy;
+    offset=i;
+    if(min(aZ,bZ,cZ)<.04)clip([[aX,aY,aZ],[bX,bY,bZ],[cX,cY,cZ]]);
+    else raster(aX,aY,aZ,bX,bY,bZ,cX,cY,cZ)
+   }
+  }
+  ink=null
  }
+ if(people.length)lightGuides();
  if(study<0){layer(base,true);layer(dyn,true)}
  ctx.putImageData(frame,0,0)
  }
@@ -4190,7 +4314,7 @@ const bearing=(()=>{
 })();
 function emitHummin(part,expression=0){
  const pearl=mat(25,'#f4e6d4'),cream=mat(25,'#ffefdf'),shade=mat(25,'#c9b59f'),rim=mat(25,'#dbcebf'),
-   tire=mat(0,'#191820'),coal=mat(22,'#282732'),shiny=mat(22,'#454452'),black=mat(0,'#0a0b11'),glass=mat(9,'#060d1a'),
+   tire=mat(0,'#191820'),coal=mat(22,'#282732'),shiny=mat(22,'#454452'),black=mat(0,'#0a0b11'),glass=mat(26,'#060d1a'),
    copper=mat(11,'#b57235'),gold=mat(11,'#efac4c'),iron=mat(6,'#a9a6a5'),
    blue=mat(24,'#27dcff'),white=mat(24,'#bdfdff'),deep=mat(24,'#075ead'),
    cloth=mat(17,'#2c2931'),pocket=mat(17,'#40363a'),thread=mat(2,'#e5a14b'),
@@ -4930,22 +5054,32 @@ function welcome(ar){
  const y=.975-.118*span*tall;
  return look(x+distance*sin(facing),1.26,z+distance*cos(facing),x,y,z,34.61)
 }
-function inspection(ar){
+let panX=0,panY=0;
+const contacts=new Map();
+function portraitFrame(ar,pixels=Infinity){
  const h=guideHeights[study],robot=study===2;
- const ratio=clamp((1.18-ar)/.24);
+ const ratio=crop===1?clamp((1.32-ar)/.32):clamp((1.18-ar)/.24);
+ const short=ease(clamp((480-pixels)/180));
  // Leave room for the hands and field bag through a full turn in Outfit.
- const spread=[1.32+.29*ratio,.434+.099*ratio,lerp(robot?.827:.593,.685,ratio),lerp(robot?.474:.425,.555,ratio)][crop];
+ const spread=[1.32+.29*ratio+.2*short,.434+(robot?.017:.099)*ratio,lerp(robot?.827:.593,.685,ratio),lerp(robot?.474:.425,.555,ratio)][crop];
  // Aim at the ankles in Shoes. Keep the nearer sole above the bottom
  // controls as the feet sweep toward the lens during a full turn.
  const ankle=lerp(robot?.094:.101,.148,ratio);
  const subjectY=h*(robot?[.50,.88,.639,ankle]:[.5,.866,lerp(.645,.666,ratio),ankle])[crop];
- // Fit Hummin's extended thumbs-up beside the nameplate as he turns.
- const limit=(robot?[1.26,.72,lerp(1.62,1.14,ratio),lerp(.927,.78,ratio)]:[.95,.617,.772,.703])[crop];
- const span=max(spread*h,limit/ar)/zoom;
- const distance=span/(2*Math.tan(.205));
- const x=-span*min(.14*ar,.34)*(1-ratio);
- const y=subjectY+span*(.021-.063*ratio);
- return look(x,y+distance*sin(tilt),distance*cos(tilt),x,y,0,.41*180/pi)
+ // Frame the quiff, curls and ear housings separately in portrait orientation.
+ const portrait=robot?lerp(.87,.596,ratio):study===1?.617:.504;
+ const limit=(robot?[1.26,portrait,lerp(1.62,1.14,ratio),lerp(.927,.78,ratio)]:[.95,portrait,.772,.703])[crop];
+ const span=max(spread*h,limit/ar);
+ // Leave space for the earpiece, keeping the hand outside a front portrait.
+ const base=min(.14*ar,.34);
+ const bias=robot&&crop===1?min(ar*.23,max(0,clamp(base,ar*.5-.36/span,ar*.5-.322/span))):base;
+ return {span,subjectY,bias:bias*(1-ratio),rise:.021-.063*ratio}
+}
+function inspection(ar,pixels){
+ const frame=portraitFrame(ar,pixels),span=frame.span/zoom;
+ const distance=span/(2*Math.tan(.205)),offset=span*(frame.rise+panY);
+ const x=-span*(frame.bias+panX),y=frame.subjectY+offset*cos(tilt),z=-offset*sin(tilt);
+ return look(x,y+distance*sin(tilt),z+distance*cos(tilt),x,y,z,.41*180/pi)
 }
 function studioSky(view){
  const {w,h}=view;
@@ -5300,11 +5434,50 @@ function refreshStudy(){
  for(let i=0;i<3;i++)heroButtons[i].setAttribute('aria-pressed',String(study===i));
  for(let i=0;i<4;i++)views[i].setAttribute('aria-pressed',String(crop===i));
  $('spin').setAttribute('aria-pressed',String(spin));
- game.setAttribute('aria-label',guideNames[study]+'. Drag or use arrow keys to rotate. Scroll to zoom. Escape returns to the tour.')
+ game.setAttribute('aria-label',guideNames[study]+'. Drag or use arrow keys to rotate. Pinch, scroll or use plus and minus to zoom. Drag with two fingers or hold Shift and drag to pan when zoomed in. Escape returns to the tour.')
+}
+function resetZoom(){
+ contacts.clear();zoom=1;panX=panY=0;root.classList.remove('magnified')
+}
+// Anchor the point under the pointer on the selected detail's focus
+// plane. A two-finger drag can also reframe a zoomed-in view.
+function zoomAt(next,x,y,dx=0,dy=0){
+ const box=game.getBoundingClientRect(),h=max(1,box.height),ar=box.width/h;
+ const {bias,rise}=portraitFrame(ar,h);
+ next=clamp(next,.65,1.81);
+ const scale=next/zoom;
+ const u=Number.isFinite(x)?(x-box.left)/h-ar*.5-bias:0;
+ const v=Number.isFinite(y)?(y-box.top)/h-.5-rise:0;
+ const range=max(0,next-1)*.49;
+ panX=clamp(panX*scale+u*(1-scale)+dx/h,-ar*range,min(ar*range,.46*ar-bias));
+ panY=clamp(panY*scale+v*(1-scale)+dy/h,-range,range);
+ zoom=next;root.classList.toggle('magnified',zoom>1.03)
+}
+function dragGuide(e){
+ const p=contacts.get(e.pointerId);
+ if(!p)return;
+ const [x,y]=p,dx=e.clientX-x,dy=e.clientY-y;
+ if(contacts.size===2){
+  const [a,b]=[...contacts.values()].find(other=>other!==p);
+  const length=max(8,hypot(x-a,y-b)),next=max(8,hypot(x+dx-a,y+dy-b));
+  zoomAt(zoom*next/length,(x+a)*.5,(y+b)*.5,dx*.5,dy*.5)
+ }else if(e.shiftKey&&zoom>1){
+  zoomAt(zoom,x,y,dx,dy)
+ }else{
+  const factor=4.84/max(200,min(root.clientWidth,root.clientHeight));
+  turn+=dx*factor;tilt=clamp(tilt+.42*dy*factor,-.47,.56)
+ }
+ p[0]+=dx;p[1]+=dy;
+ if(spin){spin=false;$('spin').setAttribute('aria-pressed','false')}
+}
+// Start Hummin's portrait straight on so the raised glove stays
+// outside the frame. Keep the user's rotation when changing focus.
+function openingAngle(id,view){
+ return id===2&&view===1?0:[.19,-.22,-.215][id]
 }
 function resetStudy(){
  expressionStart=-Infinity;
- turn=[.19,-.22,-.215][study];tilt=.048;zoom=1;spin=false;mood=0;crop=0;
+ turn=openingAngle(study,0);tilt=.048;resetZoom();spin=false;mood=0;crop=0;
  refreshStudy()
 }
 function inspectGuide(id){
@@ -5316,13 +5489,13 @@ function inspectGuide(id){
  root.classList.add('studio');$('studio').hidden=false;
  if(entering){resetStudy();$('back').focus?.()}
  else{
-  expressionStart=-Infinity;mood=0;turn=[.19,-.22,-.215][id];zoom=1;
+  expressionStart=-Infinity;mood=0;turn=openingAngle(id,crop);resetZoom();
   refreshStudy()
  }
 }
 function leaveStudy(){
  if(study<0)return;
- study=-1;spin=false;resetInput();lastSky=null;
+ study=-1;spin=false;resetInput();resetZoom();lastSky=null;
  root.classList.remove('studio');$('studio').hidden=true;
  game.setAttribute('aria-label','Villa Solara. Drag to look around, use WASD to move and E to interact.');
  if(!stop&&!roam)$('visit-cast').focus?.();else $('map').focus?.()
@@ -5333,7 +5506,10 @@ for(const [i,name] of guideNames.entries()){
 }
 for(const [i,name] of ['Full body','Face','Outfit','Shoes'].entries()){
  const btn=document.createElement('button');btn.textContent=name;
- btn.onclick=()=>{crop=i;zoom=1;tilt=i===3?.104:.026;refreshStudy()};
+ btn.onclick=()=>{
+  if(turn===openingAngle(study,crop))turn=openingAngle(study,i);
+  crop=i;resetZoom();tilt=i===3?.104:.026;refreshStudy()
+ };
  $('focus').appendChild(btn);views.push(btn)
 }
 $('visit-cast').onclick=$('cast-link').onclick=()=>inspectGuide(0);
@@ -5345,7 +5521,7 @@ $('mood').onclick=()=>{
  previousPose=attitude(mood,t-expressionStart);
  mood=(mood+1)%attitudes.length;
  expressionStart=t;
- crop=1;zoom=1;spin=false;turn=0;tilt=0;refreshStudy()
+ crop=1;resetZoom();spin=false;turn=0;tilt=0;refreshStudy()
 };
 $('aerial').onclick=()=>{
  if(changing)return;
@@ -5353,13 +5529,13 @@ $('aerial').onclick=()=>{
 };
 game.addEventListener?.('wheel',e=>{
  if(study<0)return;
- e.preventDefault();zoom=clamp(zoom*exp(-clamp(e.deltaY,-220,220)*.00145),.65,1.81)
+ e.preventDefault();zoomAt(zoom*exp(-clamp(e.deltaY,-220,220)*.00145),e.clientX,e.clientY)
 },{passive:false});
 function studioKey(e,k){
  if(k==='escape'||k==='g')leaveStudy();
  else if(k==='arrowleft'||k==='arrowright'){turn+=k==='arrowleft'?-.113:.113;spin=false;refreshStudy()}
  else if(k==='arrowup'||k==='arrowdown')tilt=clamp(tilt+(k==='arrowup'?.055:-.055),-.47,.56);
- else if(k==='+'||k==='='||k==='-')zoom=clamp(zoom*(k==='-'?.91:1.1),.65,1.81);
+ else if(k==='+'||k==='='||k==='-')zoomAt(zoom*(k==='-'?.91:1.1));
  else if(k==='r')resetStudy();
  else if(/^[1-3]$/.test(k))inspectGuide(+k-1);
  else return;
@@ -5405,7 +5581,7 @@ function update(){
  }
 }
 function resetInput(){
- panning=null;stick=null;keys.clear();joy[0]=joy[1]=0;
+ contacts.clear();panning=null;stick=null;keys.clear();joy[0]=joy[1]=0;
  $('stick').firstElementChild.style.transform=''
 }
 function setScene(i,free=false){
@@ -5506,18 +5682,20 @@ game.onpointerdown=e=>{
  if(!$('menu').hidden||!$('settings').hidden){menu(false);settings(false);return}
  if(acting||changing||panning)return;
  if(autoMode==='running'){setAuto('paused');return}
- capture(game,e);panning={id:e.pointerId,x:e.clientX,y:e.clientY,a:study>=0?turn:cam[3],b:study>=0?tilt:cam[4],d:0}
+ if(study>=0){
+  if(contacts.size<2){
+   capture(game,e);contacts.set(e.pointerId,[e.clientX,e.clientY])
+  }
+  return
+ }
+ capture(game,e);panning={id:e.pointerId,x:e.clientX,y:e.clientY,a:cam[3],b:cam[4],d:0}
 };
 game.onpointermove=e=>{
+ if(study>=0)return dragGuide(e);
  if(!panning||e.pointerId!==panning.id)return;
  const dx=e.clientX-panning.x,dy=e.clientY-panning.y;
  panning.d=max(panning.d,hypot(dx,dy));
  if(panning.d>4){
- if(study>=0){
-  const factor=4.84/max(200,min(root.clientWidth,root.clientHeight));
-  turn=panning.a+dx*factor;tilt=clamp(panning.b+.42*dy*factor,-.47,.56);spin=false;
-  $('spin').setAttribute('aria-pressed','false');return
- }
  manual();
  const speed=1.8/max(260,min(root.clientWidth,root.clientHeight));
  cam[3]=panning.a-dx*speed;cam[4]=clamp(panning.b+dy*speed,-1.27,1.27);
@@ -5525,13 +5703,17 @@ game.onpointermove=e=>{
  }
 };
 game.onpointerup=e=>{
+ if(study>=0){contacts.delete(e.pointerId);return}
  if(!panning||e.pointerId!==panning.id)return;
  if(panning.d<5&&study<0){
   if(stop&&!roam)act();else pickGuide(e)
  }
  panning=null
 };
-game.onpointercancel=game.onlostpointercapture=()=>panning=null;
+game.onpointercancel=game.onlostpointercapture=e=>{
+ if(study>=0)contacts.delete(e.pointerId);
+ else panning=null
+};
 game.ondblclick=()=>{if(study<0&&!stop&&!roam)act()};
 const pad=$('stick');
 function joyMove(e){
@@ -5553,7 +5735,7 @@ function paint(now){
  const time=slow?0:(now-start)*.001;
  if(study>=0){
   if(spin)turn+=dt*.55;
-  const ax=axes(inspection(width/height),width,height);
+  const ax=axes(inspection(width/height,root.clientHeight),width,height);
   studioSky(ax);draw(ax,null,null,0,getCast(time,ax));return
  }
  autoFrame(now);
