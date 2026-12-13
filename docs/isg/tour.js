@@ -75,6 +75,14 @@ function studyViews(m){
    views.feet=['Curved legs',0,.335,.446,.144,.1]
   }
  }
+ if(m.k==='10.2.15'){
+  views.drawers=['Painted drawers',0,.026,.71,0,.03];
+  views.cloth=['Floral cover',0,-.236,.69,-.14,.91]
+ }
+ if(['10.1.5','10.1.11','10.2.22','10.3.4'].includes(m.k)){
+  views.flowers=[/lacquer/i.test(m.e[3])?'Pearl inlay':'Flower spray',0,-.108,.68,0,.24];
+  views.tripod=['Tripod feet',0,.324,.46,.1,.08]
+ }
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
   '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
