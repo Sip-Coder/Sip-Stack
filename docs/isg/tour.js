@@ -97,12 +97,62 @@ function studyViews(m){
   }
  }
  if(m.k==='10.2.15')views.gifts=['Rose jar and dog',.192,-.34,.258,.146,.287];
- if(['9.2.6','9.2.7','9.2.8','9.2.9'].includes(m.k))views.face=['Face',0,-.198,.332,0,.067];
+ if(['9.1.25','9.2.6','9.2.7','9.2.8','9.2.9'].includes(m.k))views.face=['Face',0,-.198,.332,0,.067];
  if(["5.1.13","10.0.8","12.0.10","18.2.19","18.1.12","18.1.10","0.1.9","10.0.13","23.0.13","23.1.4","8.0.29","8.1.9","18.0.11","4.0.15","4.2.17","12.1.7","10.0.15","8.0.23","8.1.2"].includes(m.k)){
   views.surface=['Tabletop',0,-.296,.736,0,.726];
   views.tools=['From above',0,-.018,.713,0,1.493];
   if(m.k==='0.1.9')views.keys=['Tray and keys',-.35,-.232,.308,0,1.33];
   if(m.k==='5.1.13')views.beads=['Strings of beads',-.07,-.023,.446,0,1.464]
+ }
+ if(CARVINGS[m.k]){
+  const kind=CARVINGS[m.k][2];
+  views.whole[4]=kind==='horse'?-.22:.164;
+  views.whole[5]=.074;
+  if(kind==='prayer'){
+   views.whole[4]=m.k==='1.0.13'?.715:.163;
+   if(m.k==='9.0.13')views.child=['Reclining child',.114,.254,.453,.066,.449];
+   else if(m.k==='2.0.6')views.family=['Family group',0,.043,.694,0,.112];
+   else views.knees=['Folded knees',0,.22,.572,1.163,.226]
+  }else if(kind==='putti'){
+   views.whole[4]=m.k==='21.1.6'?-1.07:.185;
+   if(m.k==='21.1.6')views.horn=['Horn and lips',.101,-.212,.528,-.785,.039];
+   else views.bowls=['Silver bowls',0,.007,.746,0,.713]
+  }else if(kind==='cast'){
+   views.whole[4]=0;
+   if(m.k==='0.0.15'){
+    views.crest=['Plumes and crests',0,-.207,.45,.08,0];
+    views.feathers=['Tail feathers',.179,.19,.447,.186,.032]
+   }else views.horns=['Horns and beard',-.087,-.175,.485,-.14,.038]
+  }else if(kind==='moulds'){
+   views.cat=['Cat’s head',-.254,0,.508,.126,0];
+   views.gourd=['Gourd',.258,0,.508,-.253,0]
+  }else if(kind==='chapel'){
+   if(m.k==='16.0.11')views.capitals=['Six capitals',0,-.396,.752,0,.097];
+   if(m.k==='16.0.6')views.mitre=['Mitre and crozier',-.024,-.31,.398,-.036,.08];
+   if(m.k==='7.0.11')views.silver=['Silver plaques',0,-.153,.69,0,.611];
+   if(m.k==='7.2.15')views.gable=['Gable and finials',0,-.276,.494,0,.065]
+  }else if(kind==='column'){
+   views.lions=[m.k==='4.0.12'?'Lion bases':'Animal bases',0,.361,.401,0,.047];
+   views.capital=['Carved capitals',0,-.422,.39,0,-.031]
+  }else if(kind==='horse'){
+   views.rider=['Rider and reins',.025,-.264,.537,.186,.058];
+   views.horse=['Mane and bridle',.296,-.184,.374,.368,.011]
+  }else if(kind==='angel'){
+   views.gabriel=['Gabriel',-.214,-.154,.64,.357,.09];
+   views.virgin=['The Virgin',.232,-.192,.615,-.41,.05]
+  }else if(kind==='grief'){
+   views.mourners=['Mourners',0,-.139,.575,0,.045];
+   views.bier=['Recumbent figure',0,.212,.729,-.18,.368]
+  }else if(kind==='magus')views.gift=['The gift',0,-.149,.29,0,.281];
+  else if(kind==='martin')views.cloak=['Shared cloak',0,0,.671,0,.187];
+  else if(kind==='nativity')views.manger=['Manger',0,.235,.389,0,.278];
+  else if(kind==='throne'){
+   views.friar=['Bearded friar',-.348,-.136,.347,.187,0];
+   views.anne=['Saint Anne and family',.315,-.115,.412,-.229,0]
+  }else{
+   views.faces=['Faces',0,-.202,.567,0,.04];
+   if(m.k==='7.0.12'||m.k==='9.2.17')views.bishop=['Bishop',.293,-.102,.412,-.31,.014]
+  }
  }
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
@@ -461,7 +511,7 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=9#neroccio');
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=10#neroccio');
   if(MUSEUM_PHOTOS[m.k])museumImage(m,false,museumPhotoURL(m.k),true);
   if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
