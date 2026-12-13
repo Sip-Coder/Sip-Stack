@@ -158,6 +158,27 @@ function ui(){
  $('motion').textContent=paused?'Animate visitors':'Pause visitors';
  $('hide').setAttribute('aria-label',document.body.classList.contains('clear')?'Show labels':'Hide labels')
 }
+// Keep the fast first view. Load larger plates only for the active gallery.
+const artGroups={"12.1.14":"12a","4.0.4":"4a","21.1.1":"21a","23.ceiling":"23a","17.0.1":"17a","7.3.1":"7a","5.1.11":"5a","9.0.8":"9a","0.2.16":"0a","7.3.7":"7a","25.0.2":"25a","4.0.8":"4a","4.1.2":"4a","12.1.1":"12a","4.2.15":"4a","0.2.3":"0a","23.3.17":"23a","9.4.22":"9a","9.3.7":"9a","5.2.5":"5a","9.0.17":"9a","4.0.5":"4a","21.3.9":"21a","21.1.14":"21a","25.0.8":"25a","12.1.15":"12a","4.1.3":"4a","5.3.17":"5a","4.2.10":"4a","15.0.12":"15a","21.1.11":"21b","0.1.8":"0a","4.2.1":"4a","9.1.16":"9a","5.1.8":"5a","21.3.10":"21b","5.3.7":"5a","10.1.8":"10a","0.1.6":"0a","5.0.2":"5a","5.0.1":"5a","15.0.16":"15a","9.2.14":"9a","5.3.19":"5b","12.1.4":"12a","23.1.9":"23a","23.3.14":"23b","12.3.9":"12a","5.0.10":"5b","5.0.11":"5b","10.1.7":"10a","21.0.4":"21b","0.0.13":"0a","4.0.1":"4a","25.1.19":"25a","25.0.1":"25a","25.1.6":"25a","18.3.4":"18a","10.1.15":"10a","4.2.11":"4a","18.1.11":"18a","10.2.12":"10a","0.0.22":"0a","25.1.17":"25a","0.3.24":"0a","0.3.25":"0a","0.2.26":"0a","0.0.3":"0a","0.3.22":"0b","0.3.23":"0b","10.3.11":"10a","8.0.5":"8a","23.3.13":"23b","10.0.11":"10a","15.1.3":"15a","15.1.2":"15a","15.0.23":"15a","0.3.9":"0b","5.2.4":"5b","5.2.6":"5b","5.1.10":"5b","5.2.2":"5b","5.3.6":"5b","0.1.12":"0b","10.1.14":"10a","5.1.4":"5b","9.3.9":"9a","0.0.2":"0b","0.0.5":"0b","21.0.11":"21a","5.1.7":"5c","0.1.3":"0b","12.1.9":"12a","0.0.19":"0b","12.3.2":"12b","0.3.13":"0b","0.2.9":"0b","0.3.15":"0c","15.1.14":"15a","12.3.3":"12a","0.0.21":"0c","0.0.11":"0c","5.1.1":"5c","0.2.20":"0c","0.2.5":"0c","7.0.1":"7a","7.1.5":"7a","12.3.11":"12b","0.3.14":"0c","5.3.2":"5c","5.0.5":"5b","5.1.5":"5c","5.1.12":"5c","0.0.8":"0c","0.0.7":"0c","10.3.24":"10a","0.2.10":"0d","0.0.1":"0d","0.2.24":"0d","0.2.29":"0d","25.1.16":"25a","21.1.18":"21b","25.0.3":"25a","4.2.13":"4a","0.2.13":"0d","25.1.18":"25a","5.0.12":"5c","7.0.3":"7a","21.2.6":"21b"};
+const fetched=new Set();
+function refineArt(id){
+ if(!quality||study||typeof fetch!=='function')return;
+ const groups=new Set(plates.filter(([k])=>+k.split('.')[0]===id).map(([k])=>artGroups[k]));
+ for(const group of groups){
+  if(!group||fetched.has(group))continue;
+  fetched.add(group);
+  fetch('art/'+group+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(tiles=>{
+   for(const [k,m] of plates){
+    if(!tiles[k]||!m.map)continue;
+    const loader=new T.TextureLoader();
+    loader.load('data:image/webp;base64,'+tiles[k],t=>{
+     t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+     m.map.dispose();m.map=t;m.needsUpdate=true;dirty=true
+    })
+   }
+  }).catch(()=>fetched.delete(group))
+ }
+}
 function apply(){
  const show=visibility();
  sections.forEach((obj,id)=>obj.visible=show.has(id));
@@ -167,6 +188,7 @@ function apply(){
   t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
   m.map=t;m.color.setHex(0xffffff);m.needsUpdate=true
  }
+ if(renderer)refineArt(current);
  lighting.set(current,study,sun,quality,key,fill,bounce,point,renderer);
  ambience();ui();dirty=true
 }

@@ -32,6 +32,14 @@ assert.equal(model.markers.size,1006);
 assert.equal(paints.length,129);
 assert.equal(stops.length,45);
 console.log("Testing",stops.length,"viewpoints",paints.length,"artwork images");
+for(const f of fs.readdirSync('docs/isg/art')){
+ const tiles=JSON.parse(src('art/'+f));
+ for(const [k,v] of Object.entries(tiles)){
+  const data=await loadImage(Buffer.from(v,'base64'));
+  assert.ok(data.width>0&&data.height>0);
+  PLATES[k]={b:v,w:data.width,h:data.height}
+ }
+}
 for(const [k,m] of paints){
  const data=await loadImage(Buffer.from(PLATES[k].b,'base64'));
  assert.equal(data.width,PLATES[k].w);assert.equal(data.height,PLATES[k].h);
@@ -65,4 +73,4 @@ for(const id of stops.concat(['10.3.18'])){
 }
 `;
 const main=new Function("T","document","renderer","assert","loadImage","createCanvas","fs","gl","W","H","return (async()=>{"+code+"\n"+tests+"})();");
-main(T,{createElement:()=>createCanvas(1,1)},renderer,assert,loadImage,createCanvas,fs,gl,W,H).then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1)});
+main(T,{createElement:()=>createCanvas(1,1)},renderer,assert,loadImage,createCanvas,fs,gl,W,H).then(()=>process.stdout.write("All frames complete.\\n",()=>process.exit(0))).catch(e=>{console.error(e);process.exit(1)});
