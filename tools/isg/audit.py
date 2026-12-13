@@ -26,21 +26,8 @@ def fetch(url):
     return read(url)
 def show(name,obj):
     print(name,json.dumps(obj,ensure_ascii=False,separators=(',',':')),flush=True)
-for room,path in enumerate(["https://www.gardnermuseum.org/isgm_rooms/modals/room/44/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/45/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/46/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/49/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/50/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/52/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/53/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/54/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/55/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/56/guide/nojs","","","https://www.gardnermuseum.org/isgm_rooms/modals/room/58/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/14/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/59/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/60/guide/nojs","","","https://www.gardnermuseum.org/isgm_rooms/modals/room/62/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/64/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/66/guide/nojs"]):
-    if not path: continue
-    try:
-        soup=BeautifulSoup(fetch(path),'html.parser')
-        for section in soup.select('div.wall-guide-content[data-modal-wall-index]'):
-            index=int(section['data-modal-wall-index'])-1
-            for h in section.select('h4'):
-                raw=h.get_text(" ",strip=True)
-                m=re.match(r'^\s*(\d+)\s*[\.\)]\s*(.+)',raw)
-                if m:
-                    no,title=m.groups()
-                    if not raw.partition(". ")[0].isdigit():
-                        p=h.find_next_sibling()
-                        info=p.get_text(" ",strip=True)[:160] if p and p.name=='p' else ''
-                        show('Extra',[room,index,no,title[:100],info])
-                    show("Number",[room,index,no])
-                else: show('Alt',[room,index,raw[:130]])
-    except Exception as e: print('Unavailable',room,str(e))
+
+page=BeautifulSoup(fetch('/isgm-rooms/modals/art-object/506/nojs'),'html.parser')
+for i in page.select('div.art-object__notes, img[alt], [aria-label]'):
+    tx=i.get('alt') or i.get('aria-label') or i.get_text(" ",strip=True)
+    if tx and len(tx)>25: show('Reference',tx[:1260])
