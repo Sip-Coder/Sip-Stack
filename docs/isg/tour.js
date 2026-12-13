@@ -63,6 +63,47 @@ function studyViews(m){
    views.back=['Reverse',0,0,1,Math.PI,.08]
   }
  }
+ if(m.kind==='seat'){
+  const note=m.e[1]+' '+m.e[3],woven=/cane|caning|rush/i.test(note);
+  if(woven){
+   const rush=/rush/i.test(note);
+   views.weave=[rush?'Rush wrapping':'Cane weave',0,.035,.38,.18,.993];
+   if(!/day bed/i.test(note))views.rail=[rush?'Ladder back':'Crest and cane',0,-.258,.477,0,.027]
+  }
+  if(/Chippendale/i.test(note)){
+   views.splat=['Pierced back',0,-.234,.491,0,0];
+   views.feet=['Curved legs',0,.335,.446,.144,.1]
+  }
+ }
+ if(m.k==='10.2.15'){
+  views.drawers=['Painted drawers',0,.026,.71,0,.03];
+  views.cloth=['Floral cover',0,-.236,.69,-.14,.91]
+ }
+ if(['10.1.5','10.1.11','10.2.22','10.3.4'].includes(m.k)){
+  views.flowers=[/lacquer/i.test(m.e[3])?'Pearl inlay':'Flower spray',0,-.108,.68,0,.24];
+  views.tripod=['Tripod feet',0,.324,.46,.1,.08]
+ }
+ if(m.kind==='case'&&/vitrine|\bcases?\b/i.test(m.e[1])){
+  const level=/tall case/i.test(m.e[1])?-.084:['25.0.9','5.3.5','23.0.6'].includes(m.k)?-.203:-.295;
+  const low=/lace|book|musicians|actors|dante|authors|autographs|painters|memorabilia|napoleon/i.test(m.e[1]+' '+m.e[3]);
+  views.items=['Inside the case',0,low?-.011:level,low?.544:.66,0,low?1.54:.09];
+  if(m.k==='25.0.9'){
+   views.viola=['Viola d’amore',-.146,-.174,.481,0,.037];
+   views.mandolin=['Miniature mandolin',.213,-.087,.319,.067,.069]
+  }
+  if(m.k==='5.3.5'){
+   views.jar=['Canopic jar',-.334,-.31,.224,0,.037];
+   views.censers=['Incense burners',.21,-.007,.34,.153,.422]
+  }
+ }
+ if(m.k==='10.2.15')views.gifts=['Rose jar and dog',.192,-.34,.258,.146,.287];
+ if(['9.2.6','9.2.7','9.2.8','9.2.9'].includes(m.k))views.face=['Face',0,-.198,.332,0,.067];
+ if(["5.1.13","10.0.8","12.0.10","18.2.19","18.1.12","18.1.10","0.1.9","10.0.13","23.0.13","23.1.4","8.0.29","8.1.9","18.0.11","4.0.15","4.2.17","12.1.7","10.0.15","8.0.23","8.1.2"].includes(m.k)){
+  views.surface=['Tabletop',0,-.296,.736,0,.726];
+  views.tools=['From above',0,-.018,.713,0,1.493];
+  if(m.k==='0.1.9')views.keys=['Tray and keys',-.35,-.232,.308,0,1.33];
+  if(m.k==='5.1.13')views.beads=['Strings of beads',-.07,-.023,.446,0,1.464]
+ }
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
   '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
@@ -257,6 +298,34 @@ function link(label,href){
 }
 // The original museum link remains available for new tabs and for browsers
 // without modal support. No image is requested until the visitor opens it.
+const guideList=$('guideList');
+$('listClose').onclick=()=>guideList.close();
+guideList.onclose=()=>{dirty=true};
+// Match a group listing to the separately catalogued highlight where known.
+// Numbering is one-based within each list, after the location label.
+const GUIDE_LINKS={
+ '5.3.5':{8:'5.h.15370'},'7.0.18':{6:'7.h.14831'},'12.1.13':{2:'12.h.11789'},
+ '16.0.7':{7:'16.h.11315'},'17.0.15':{1:'17.h.11327'},
+ '18.3.22':{1:'18.h.13426',2:'18.h.13425'},'23.0.14':{1:'23.h.12188',2:'23.ceiling'}
+};
+function openList(m){
+ const [place,...entries]=GUIDE_GROUPS[m.k];
+ manual();clearMotion();
+ $('listRoom').textContent=m.r.name+' · '+itemLabel(m);
+ $('listTitle').textContent=m.e[1];$('listPlace').textContent=place;
+ $('listWorks').replaceChildren(...entries.map((t,i)=>{
+  const li=dom('li',t),k=GUIDE_LINKS[m.k]?.[i+1];
+  if(k){
+   const buttons=dom('div'),a=dom('a','Explore object details ↗');
+   a.href=museum+'/experience/collection/'+HIGHLIGHTS[k][0];a.target='_blank';a.rel='noopener';
+   btn('Open in ISG',()=>{guideList.close();openEntry(k)},'',buttons);
+   buttons.append(a);li.append(buttons)
+  }
+  return li
+ }));
+ $('listSource').href=m.r.guide.guide||museum+m.r.guide.path;
+ guideList.showModal();guideList.scrollTop=0
+}
 const sourceView=$('sourceView'),mount=$('sourceMount'),matView=$('sourceMat');
 let scalePhoto=1,pan=null;
 function zoomPhoto(value){
@@ -321,6 +390,7 @@ matView.onpointermove=e=>{
 matView.onlostpointercapture=matView.onpointercancel=matView.onpointerup=()=>{pan=null;mount.classList.remove('moving')};
 mount.onclick=()=>{if(scalePhoto===1)zoomPhoto(2)};
 function sketch(m){
+ if(m.kind==='case'&&/vitrine|\bcases?\b/i.test(m.e[1]))return '3D interpretation · Contents illustrative';
  if(m.series)return 'Frieze · Browse the panels in inventory order';
  if(m.frieze)return m.inspect?'Painted panel · Estimated placement':'Museum record only · Image unverified';
  if(m.kind==='bronze')return 'Sculptural study';
@@ -385,12 +455,13 @@ function ui(){
    }
   }
 
+  if(GUIDE_GROUPS[m.k])btn('Guide list · '+(GUIDE_GROUPS[m.k].length-1),()=>openList(m));
   const objectId=OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)];
   if(objectId)link('Explore object details',museum+'/experience/collection/'+objectId);
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=8#neroccio');
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=9#neroccio');
   if(MUSEUM_PHOTOS[m.k])museumImage(m,false,museumPhotoURL(m.k),true);
   if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
@@ -628,6 +699,7 @@ function search(){
  const q=norm($('query').value).trim().split(/\s+/),id=$('roomFilter').value;
  const mode=$('kindFilter').value;
  const include=m=>{
+  if(mode==='groups')return !!GUIDE_GROUPS[m.k];
   if(mode==='frieze')return !!m.frieze;
   if(mode==='reference')return m.kind==='source'||m.kind==='label'&&!m.comparison;
   if(mode==='compare')return !!m.comparison;
@@ -638,7 +710,7 @@ function search(){
   if(mode==='records')return !!(OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]);
   return true
  };
- const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&include(m)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' '),COMPARISONS[m.k]?.slice(0,3).join(' ')||'',MUSEUM_PHOTOS[m.k]?.[3]||'',HIGHLIGHTS[m.k]?.slice(1).join(' ')||'',OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]||''].join(' ')).includes(word)));
+ const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&include(m)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' '),GUIDE_GROUPS[m.k]?.join(' ')||'',COMPARISONS[m.k]?.slice(0,3).join(' ')||'',MUSEUM_PHOTOS[m.k]?.[3]||'',HIGHLIGHTS[m.k]?.slice(1).join(' ')||'',OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]||''].join(' ')).includes(word)));
  if(mode==='frieze')matches.sort((a,b)=>FRIEZE.indexOf(a.k)-FRIEZE.indexOf(b.k));
  if(mode==='highlights'){
   const order=new Map(Object.keys(LOOK_CLOSER).map((k,i)=>[k,i]));
@@ -652,7 +724,13 @@ function search(){
    const m=matches[index++],b=btn(null,()=>{selection={m,list:matches,index:matches.indexOf(m),scroll:drawer.scrollTop};look(m,m.kind==='bronze'||!!m.inspect)},'row',$('hits'));
    if(PLATES[imageKey(m)]){const img=dom('img');img.loading='lazy';img.src='data:image/webp;base64,'+PLATES[imageKey(m)].b;img.alt='';b.append(img)}
    else b.append(dom('span',m.inspect?'3D':m.kind==='bronze'?'✧':m.e[0]||'—'));
-   const t=dom('b',HIGHLIGHTS[m.k]?.[1]||m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',HIGHLIGHTS[m.k]?.[2]||m.e[3]||''),dom('em',sketch(m)));b.append(t)
+   const t=dom('b',HIGHLIGHTS[m.k]?.[1]||m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',HIGHLIGHTS[m.k]?.[2]||m.e[3]||''),dom('em',sketch(m)));
+   if(GUIDE_GROUPS[m.k]){
+    const [where,...items]=GUIDE_GROUPS[m.k];
+    const found=items.find(a=>q.some(word=>word&&norm(a).includes(word)));
+    t.append(dom('em',found||where+' · '+items.length+(items.length===1?' listing':' listings')))
+   }
+   b.append(t)
   }
   if(index<matches.length){const next=btn('Show more',()=>{next.remove();more()},'',$('hits'))}
  }
@@ -689,7 +767,7 @@ function choose(clientX,clientY){
 }
 function rotate(dx,dy){
  manual();
- if(study){orbit-=dx;tilt=limit(tilt+dy,-.34,1.27)}
+ if(study){orbit-=dx;tilt=limit(tilt+dy,-.34,detail.kind==='bronze'?1.27:1.55)}
  else{eye.yaw-=dx;eye.pitch=limit(eye.pitch+dy,-1.34,1.568)}
  dirty=true
 }
@@ -719,7 +797,7 @@ function input(){
  window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches?.('input,textarea,select'))return;
-  if(sourceView.open)return;
+  if(sourceView.open||guideList.open)return;
   if(drawer.open){if(k==='m')drawer.close();return}
   if(['arrowleft','arrowright','arrowdown','arrowup','w','a','s','d','shift'].includes(k)){
    if(k!=='shift'){manual();e.preventDefault()}keys.add(k);return
@@ -800,7 +878,7 @@ function update(dt){
 let last=0;
 function loop(now){
  requestAnimationFrame(loop);
- if(document.hidden||drawer.open||sourceView.open){last=now;return}
+ if(document.hidden||drawer.open||sourceView.open||guideList.open){last=now;return}
  const dt=limit((now-last)/1000,0,.086);last=now;
  advance(now);update(dt);
  if(!paused&&!study){elapsed+=dt;dirty=true}

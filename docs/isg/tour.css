@@ -254,3 +254,19 @@ body.bronze #veil{background:linear-gradient(180deg,#0917154a,transparent 20%,tr
  #sourceView nav{gap:3px}
  #sourceView nav a{padding:3px}
 }
+
+#guideList{padding:0 clamp(18px,4vw,36px) 24px;border:0;border-radius:18px;max-height:86dvh;width:min(520px,94vw);overflow:auto;overscroll-behavior:contain;background:var(--paper);color:var(--ink)}
+#guideList::backdrop{background:#041a19ac}
+#guideList header{display:flex;justify-content:space-between;align-items:center;gap:16px;position:sticky;top:0;padding:15px 0;background:var(--paper)}
+#guideList .kicker{color:#89522d;letter-spacing:.1em}
+#guideList .kicker:before{display:none}
+#guideList h2{margin:0;font:clamp(25px,4vw,34px)/1.08 var(--serif)}
+#listPlace{margin:.65em 0 0;font-weight:600}
+#listWorks{list-style:none;margin:12px 0;padding:0;font-size:15px}
+#listWorks li{border-block-start:1px solid #cfd1bf;padding:10px 0}
+#guideList footer{font-size:13px}
+#guideList footer a{display:inline-block;margin-top:6px;color:inherit;text-underline-offset:3px}
+#guideList button{background:var(--ink);min-height:40px;color:white;font-size:14px}
+#guideList :focus-visible{outline:3px solid #bf6626;outline-offset:3px}
+#listWorks div{display:flex;align-items:center;flex-wrap:wrap;gap:8px 13px;margin-top:8px}
+#listWorks a{color:var(--ink);font-weight:600;font-size:13px;text-underline-offset:3px}
