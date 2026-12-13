@@ -39,32 +39,34 @@ def page(path):
             if re.search('permission|public domain|reuse|image|license|commercial',g.get_text(),re.I):
                 show('Terms',' '.join(g.stripped_strings)[:650])
     return ref
-for path in ['/experience/collection','/isgm_rooms/modals/room/54/guide/nojs','/sitemap.xml','/experience/rooms/long-gallery']:
+
+def api(**args):
+    time.sleep(1.1)
+    params=urllib.parse.urlencode(dict(format='json',action='query',**args))
+    return json.loads(read('https://commons.wikimedia.org/w/api.php?'+params))['query']
+def commons():
+    q='''SELECT DISTINCT ?item ?itemLabel ?acc ?img ?src ?candidate WHERE { ?item wdt:P195 wd:Q49135; wdt:P217 ?acc. OPTIONAL {?item wdt:P18 ?img} OPTIONAL {?item wdt:P973 ?src} OPTIONAL {?item wdt:P4765 ?candidate} SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }'''
     try:
-        if 'xml' in path:
-            paths=[i.text for i in ET.fromstring(fetch(path)).iter() if i.tag.endswith('loc')]
-            show('Index',[len(paths),paths[:2],sum('/collection/' in p for p in paths)])
-            for p in paths:
-                if re.search('martyrdom|neri-di-bicci|open-access|reproduction|/terms|copyright|/sitemap|access-and-use|licensing',p,re.I):show('Selected',p)
-        else:
-            refs=page(path)
-            if path.endswith('collection'):
-                for v in refs:
-                    if re.search('terms|reproduction|open-access|rights',v):page(v)
-            if path.endswith('long-gallery'):
-                for v in refs:
-                    if re.search('/collection/[a-z0-9_-]+',v):
-                        doc=BeautifulSoup(fetch(v),'html.parser')
-                        show('Object',[v,links(doc)[:12],[i.get('src','') for i in doc.find_all('img')][:8],[' '.join(i.stripped_strings)[:340] for i in doc.select('main p, main li, main div') if i.string and re.search('copyright|permission|public domain|download|license',i.string,re.I)][:4]])
-                        break
-    except Exception as e:show('Miss',[str(e),path])
-import urllib.parse as url
-for cat in ['Paintings in the Isabella Stewart Gardner Museum','Isabella Stewart Gardner Museum','Paintings in the Isabella Stewart Gardner Museum by room','Long Gallery of the Isabella Stewart Gardner Museum']:
+        dat=json.loads(read('https://query.wikidata.org/sparql?'+urllib.parse.urlencode(dict(query=q,format='json'))))
+        for r in dat['results']['bindings']:show('Item',[urllib.parse.unquote(r.get(i,{}).get('value','')).replace('http://commons.wikimedia.org/wiki/Special:FilePath/','') for i in ['itemLabel','acc','img','src','candidate']])
+    except Exception as e:show('Miss',['wikidata',str(e)])
+    for needle in ['intitle:"Isabella Stewart Gardner Museum" filetype:bitmap','intitle:"Isabella Stewart Gardner Museum" intitle:P27','"Isabella Stewart Gardner" "adoration"','"Isabella Stewart Gardner" "Luini"']:
+        try:
+            for o in api(list='search',srsearch=needle,srnamespace=6,srlimit=500,srprop='')['search']:show('Found',o['title'][5:])
+        except Exception as e:show('Miss',[needle,str(e)])
+    for sub in ['Collections of the Isabella Stewart Gardner Museum','Paintings in the Isabella Stewart Gardner Museum by genre','Paintings in the Isabella Stewart Gardner Museum by artist','Watercolours in the Isabella Stewart Gardner Museum','Drawings in the Isabella Stewart Gardner Museum']:
+        try:
+            for o in api(list='categorymembers',cmtitle='Category:'+sub,cmlimit=500)['categorymembers']:show('Found',o['title'])
+        except Exception as e:show('Miss',[sub,str(e)])
+
+for path in ['/organization/rights-reproductions','/organization/terms-use']:
+    try: page(path)
+    except Exception as e:show('Miss',[path,str(e)])
+commons()
+for n in range(1,11):
     try:
-        target='https://commons.wikimedia.org/w/api.php?'+url.urlencode(dict(action='query',list='categorymembers',cmtitle='Category:'+cat,cmlimit=500,format='json'))
-        data=json.loads(read(target))
-        items=[i['title'] for i in data['query']['categorymembers']]
-        show('Count',[cat,len(items)])
-        for i in items:show('File',i)
-        time.sleep(2)
-    except Exception as e:show('Miss',[str(e),cat])
+        paths=[i.text for i in ET.fromstring(fetch('/sitemap.xml?page='+str(n))).iter() if i.tag.endswith('loc')]
+        show("Idx",[n,len(paths),paths[0],paths[-1]])
+        for u in paths:
+            if '/experience/collection/' in u and re.search('adoration|martyrdom|procura|luini|virgin-child|jerome-mary|kings|sargent|mac.?knight',u,re.I):show('Art',u)
+    except Exception as e:show('Miss',[n,str(e)])
