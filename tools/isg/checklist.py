@@ -42,19 +42,20 @@ def study(path):
         show('Page',[path,title,refs[:60],facts[:22]])
     except Exception as e: print('Unavailable',path,str(e))
 
-for name in ['/visit','/visit/know-before-you-go','/experience/rooms','/experience/rooms/macknight-room','/experience/rooms/courtyard','/experience/courtyard/nasturtiums','/about/building-isabellas-museum','/experience/architecture','https://www.rpbw.com/project/isabella-stewart-gardner-museum']:
-    study(name)
-guide=BeautifulSoup(fetch('/isgm_rooms/modals/room/55/guide/nojs'),'html.parser')
-d=next(x for x in guide.select('h4') if 'Diana' in x.get_text())
-show("Bronze",[str(d.parent)[:1300],str(d.find_next_sibling("p"))[:400]])
-for name in ['/visit','/experience/rooms','/experience/collection?search=Diana','/sitemap.xml']:
+for url in ['/isgm_rooms/floor/1/map/modal/nojs','/isgm_rooms/floor/2/map/modal/nojs','/isgm_rooms/floor/3/map/modal/nojs','/isgm_rooms/modals/room/55/guide/nojs','/rooms/55/map/modal/nojs']:
     try:
-        data=fetch(name).decode()
-        if name.endswith('xml'):
-            show('Site',re.findall(r'<loc>([^<]*(?:diana|building|architecture|visit|map|museum-plan|piano|manship)[^<]*)</loc>',data,re.I)[:80])
-            continue
-        doc=BeautifulSoup(data,'html.parser')
-        show("Index",[name,sorted({a.get('href','') for a in doc.select('a') if re.search(r'diana|plan|visit|tour|guide|map|architect|museum|PDF|download|accessibility',str(a.get('href','')),re.I)})[:120]])
-        if name=='/visit':
-            show("Nav",[(a.get('href'),a.get_text(strip=True)[:50]) for a in doc.select('main a')][:90])
-    except Exception as e: print('Unavailable',name,str(e))
+        soup=BeautifulSoup(fetch(url),'html.parser')
+        m=soup.find('main') or soup
+        show('Map',[url,[(tag.name,str(tag.attrs)[:340]) for tag in m.select('img, svg, area, g, image, object')[:60]],[(a.get('href'),a.get_text(' ',strip=True)[:55]) for a in m.select('a[href]')[:60]]])
+        if url.startswith('/isgm_rooms/floor/'):
+            show('Vectors',[url,[(tag.name,str(tag.attrs)[:600]) for tag in m.select('rect,path,polygon,polyline')[:100]]])
+        if 'guide' in url or 'floor/1/' in url: show('Layout',[url,str(m)[:2600]])
+    except Exception as e: print('Unavailable',url,str(e))
+for url in ['/visit/accessibility','/visit/while-youre-here','/experience/courtyard','/about','/experience/rooms/blue-room']:
+    study(url)
+for j in [1,2,3]:
+    try:
+        data=fetch('/sitemap.xml?page='+str(j)).decode()
+        urls=re.findall(r'<loc>([^<]+)</loc>',data)
+        show('Site',[urls[:2],sorted(a for a in urls if re.search('diana|manship|architecture|building|museum-map|piano|construc',a,re.I))[:50]])
+    except Exception as e: print('Unavailable',str(e))
