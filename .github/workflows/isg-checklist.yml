@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m pip install Pillow
+      - run: python -m pip install beautifulsoup4==4.13.4 pymupdf==1.25.5 opencv-python-headless Pillow
       - run: python tools/isg/checklist.py
       - uses: actions/upload-artifact@v4
         with:

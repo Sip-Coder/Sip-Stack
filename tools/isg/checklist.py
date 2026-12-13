@@ -1,23 +1,86 @@
-import urllib.request,urllib.parse,hashlib,base64,time,json
-from PIL import Image
-from io import BytesIO
-files={"0.1.8":"George Hawley Hallowell - The Nativity - P3e9 - Isabella Stewart Gardner Museum.jpg","4.2.1":"Justus Sustermans - Portrait of Alfonso IV d'Este.jpg","9.1.16":"Piero della Francesca - Battista Sforza, Countess of Urbino - P27e21 - Isabella Stewart Gardner Museum.jpg","5.1.8":"Lorenzo di Credi - Boy in Scarlet Cap.jpg","21.3.10":"Paris Bordone - Christ Child Disputing in Temple.jpg","5.3.7":"Giovanni di Paolo - Infant Christ Disputing in the Temple.jpg","10.1.8":"Dodge MacKnight - The Basin, Shelburne - P11e8 - Isabella Stewart Gardner Museum.jpg","0.1.6":"John Singer Sargent - Yoho Falls.jpg","5.0.2":"Andrea Vanni - The Crucifixion, with Saints - P15n2 - Isabella Stewart Gardner Museum.jpg","5.0.1":"Lorenzo Veneziano - The Virgin and Child and the Crucifixion with Six Saints - P15n1 - Isabella Stewart Gardner Museum.jpg","15.0.16":"Anders Zorn - Isabella Stewart Gardner in Venice - P17e10 - Isabella Stewart Gardner Museum.jpg","9.2.14":"Giuliano da Rimini - Virgin and Child Enthroned with Saints - P27e46 - Isabella Stewart Gardner Museum.jpg","5.3.19":"Bicci di Lorenzo - Virgin and Child with Saints Matthew and Francis - P15w36 - Isabella Stewart Gardner Museum.jpg","12.1.4":"Rafael - Tommaso Inghirami, Boston.jpg","23.1.9":"Tiepolo - The Wedding of Frederick Barbarossa to Beatrice of Burgundy, about 1752.jpg","23.3.14":"Italian, Venice - The Birth of Caterina Cornaro - P25w41 - Isabella Stewart Gardner Museum.jpg","12.3.9":"Italian, Venice - The Adoration of the Statue of Nebuchadnezzar - P16w10 - Isabella Stewart Gardner Museum.jpg","5.0.10":"Ambrogio Lorenzetti - Saint Elizabeth of Hungary - P15n10 - Isabella Stewart Gardner Museum.jpg","5.0.11":"Gentile da Fabriano - Virgin and Child before a Rose Hedge - P15n12 - Isabella Stewart Gardner Museum.jpg","10.1.7":"MacKnight, Dodge — Towering Castles, Grand Canyon — 1914 — WD item Q103838732 (official museum pic).jpg","21.0.4":"Bonifazio de' Pitati - The Continence of Scipio - P26n5 - Isabella Stewart Gardner Museum.jpg","0.0.13":"Anders Zorn - The Omnibus - P3e1 - Isabella Stewart Gardner Museum.jpg","4.0.1":"Frans Pourbus the Younger - Isabella Clara Eugenia, Archduchess of Austria - P21n1 - Isabella Stewart Gardner Museum.jpg","25.1.19":"Dante Gabriel Rossetti - Love's Greeting - P1w8 - Isabella Stewart Gardner Museum.jpg","25.0.1":"James McNeill Whistler - Nocturne, Blue and Silver, Battersea Reach - P1e1 - Isabella Stewart Gardner Museum.jpg","25.1.6":"John Singer Sargent - Mrs. Gardner at Fenway Court - P1s4 - Isabella Stewart Gardner Museum.jpg","18.3.4":"Russian, Novgorod - The Ascension of Christ - P19w23 - Isabella Stewart Gardner Museum.jpg","10.1.15":"John Singer Sargent - Rio di San Salvatore, Venice - P11e14 - Isabella Stewart Gardner Museum.jpg","4.2.11":"Rogier van der Weyden - Virgin and Child - P21s19 - Isabella Stewart Gardner Museum.jpg","18.1.11":"Diego Velázquez - Pope Innocent X - P19e26 - Isabella Stewart Gardner Museum.jpg","10.2.12":"Dodge MacKnight - A Lane Through an Orange Grove, Orihuela - P11s8 - Isabella Stewart Gardner Museum.jpg","0.0.22":"John La Farge - Siva Dance at Night - P3n12 - Isabella Stewart Gardner Museum.jpg","25.1.17":"John Singer Sargent - Charles Martin Loeffler 1903.jpg","0.3.24":"John La Farge - The Recording Angel - P3n2 - Isabella Stewart Gardner Museum.jpg","0.3.25":"John La Farge - The Spirit of the Water Lily - P3n3 - Isabella Stewart Gardner Museum.jpg","0.2.26":"John La Farge - The Old Barn Under Snow, Newport - P3s26 - Isabella Stewart Gardner Museum.jpg","0.0.3":"John Singer Sargent - Incensing the Veil - P3w33 - Isabella Stewart Gardner Museum.jpg","0.3.22":"Rodolfo Amedeo Lanciani - A Snow-Capped Mountain - P3w29 - Isabella Stewart Gardner Museum.jpg","0.3.23":"Ralph Wormeley Curtis - Return from the Lido - P3n1 - Isabella Stewart Gardner Museum.jpg","10.3.11":"Pietro Fragiacomo - A Venetian Lagoon - P11n2 - Isabella Stewart Gardner Museum.jpg","8.0.5":"French - Cupids at Work - P18w5 - Isabella Stewart Gardner Museum.jpg","23.3.13":"Herri met de Bles - Story of David and Bathsheba.jpg","10.0.11":"Ralph Wormeley Curtis - A Japanese Tea-House - P11n16 - Isabella Stewart Gardner Museum.jpg","15.1.3":"Giuseppe Zais - At the Fountain - P17e41 - Isabella Stewart Gardner Museum.jpg","15.1.2":"Giuseppe Zais - By the Stream - P17e40 - Isabella Stewart Gardner Museum.jpg","15.0.23":"John Ruskin - The Casa Loredan, Venice - P17e32 - Isabella Stewart Gardner Museum.jpg","0.3.9":"Anders Zorn - Mrs. Grover Cleveland - P3w12 - Isabella Stewart Gardner Museum.jpg","5.2.4":"Cosmè Tura - Saint Lucy and Saint Eutychia at the Shrine of Saint Agatha - P15s4 - Isabella Stewart Gardner Museum.jpg","5.2.6":"Giovanni di Francesco - The Dormition of the Virgin - P15s6 - Isabella Stewart Gardner Museum.jpg","5.1.10":"Bacchiacca - A Lady with a Nosegay - P15e13 - Isabella Stewart Gardner Museum.jpg","5.2.2":"Bicci di Lorenzo - The Annunciation - P15s2 - Isabella Stewart Gardner Museum.jpg","5.3.6":"Italian, Milan - Three Women - P15w20 - Isabella Stewart Gardner Museum.jpg","0.1.12":"John Singer Sargent - Astarte - P3e17 - Isabella Stewart Gardner Museum.jpg","10.1.14":"Mrs. Gardner in White (1922) by John Singer Sargent.jpg","5.1.4":"Simone Martini - Virgin and Child with Saints - P15e4.1-5 - Isabella Stewart Gardner Museum.jpg","9.3.9":"John Singer Sargent - A Spanish Madonna - P27w2 - Isabella Stewart Gardner Museum.jpg","0.0.2":"John Singer Sargent - Bus Horses in Jerusalem - P3w32 - Isabella Stewart Gardner Museum.jpg","0.0.5":"John Singer Sargent - Miss Violet Sargent - P3w35 - Isabella Stewart Gardner Museum.jpg","21.0.11":"Giovanni Bellini - Christ Carrying the Cross - P26n17 - Isabella Stewart Gardner Museum.jpg","5.1.7":"Gentile Bellini 009.jpg","0.1.3":"Camille Corot - Noonday - Isabella Stewart Gardner museum.jpg","12.1.9":"Carlo Crivelli - Saint George Slaying the Dragon - P16e13 - Isabella Stewart Gardner Museum.jpg","0.0.19":"Madame Gautreau Drinking a Toast.jpg","12.3.2":"Piermatteo d'Amelia - Annunciation, c. 1487.jpg","0.3.13":"Courbet - A View Across the River, about 1855.jpg","0.2.9":"Charles Émile Jacque - Sheep in the Shelter of the Oaks - P3w2 - Isabella Stewart Gardner Museum.jpg","0.3.15":"Howard Gardiner Cushing - Among the Rocks - P3w18 - Isabella Stewart Gardner Museum.jpg","15.1.14":"Joseph Blackburn - A Lady of the Russell Family - P17w31 - Isabella Stewart Gardner Museum.jpg","12.3.3":"Piero del Pollaiuolo - A Woman in Green and Crimson - P16w7 - Isabella Stewart Gardner Museum.jpg","0.0.21":"Andreas Martin Andersen - George Proctor - P3n11 - Isabella Stewart Gardner Museum.jpg","0.0.11":"Dennis Miller Bunker - Marble Torso of a Woman - P3n5 - Isabella Stewart Gardner Museum.jpg","5.1.1":"Michele Giambono - A Bishop Saint - P15e1 - Isabella Stewart Gardner Museum.jpg","0.2.20":"The Brook at Medfield (1889) by Dennis Miller Bunker.jpg","0.2.5":"Andreas Martin Andersen - Surge of the Sea - P3s11 - Isabella Stewart Gardner Museum.jpg","7.0.1":"Italian, Liguria - Saint Thomas Receives the Virgin's Girdle - P30n1 - Isabella Stewart Gardner Museum.jpg","7.1.5":"Italian, Northern Italy - The Virgin and Child with an Apple - P30e8 - Isabella Stewart Gardner Museum.jpg","12.3.11":"Italian, Northern Italy - The Virgin and Child in the Clouds - P16w15 - Isabella Stewart Gardner Museum.jpg","0.3.14":"John Singer Sargent - A Tent in the Rockies.jpg","5.3.2":"Gentile da Fabriano - The Virgin of Humility, with a Donor - P15w5 - Isabella Stewart Gardner Museum.jpg","5.0.5":"Bartolommeo Bulgarini - The Virgin Enthroned with Saints and Angels - P15n8 - Isabella Stewart Gardner Museum.jpg","5.1.5":"Francesco Pesellino - The Triumphs of Love, Chastity, and Death.JPG","5.1.12":"Francesco Pesellino - The Triumphs of Fame, Time and Eternity - P15e5.2 - Isabella Stewart Gardner Museum.jpg","0.0.8":"George Hawley Hallowell - The Marriage at Cana - P3w37 - Isabella Stewart Gardner Museum.jpg","0.0.7":"George Hawley Hallowell - The Assumption of the Virgin - P3w39 - Isabella Stewart Gardner Museum.jpg","10.3.24":"John Singer Sargent - Santa Maria dei Gesuati, Venice - P11s35 - Isabella Stewart Gardner Museum.jpg","0.2.10":"John Singer Sargent - Ponte della Canonica - P3w3 - Isabella Stewart Gardner Museum.jpg","0.0.1":"John Singer Sargent - Santa Maria della Salute, Venice - P3w31 - Isabella Stewart Gardner Museum.jpg","0.2.24":"Sargent - The Terrace at La Granja, 1903-1904 (or 1912), P3s21.jpg","0.2.29":"Denman Waldo Ross - Study of John Feeney - P3s28 - Isabella Stewart Gardner Museum.jpg","25.1.16":"Narcisse Virgile Diaz de la Peña - On a Terrace - P1w5 - Isabella Stewart Gardner Museum.jpg","21.1.18":"Baccio Bandinelli - Self-Portrait - P26e22 - Isabella Stewart Gardner Museum.jpg","25.0.3":"James McNeill Whistler - Harmony in Blue and Silver, Trouville - P1e6 - Isabella Stewart Gardner Museum.jpg","4.2.13":"Corneille de Lyon - The Dauphin François D'Angouleme - P21s23 - Isabella Stewart Gardner Museum.jpg","0.2.13":"Rosa Bonheur - A she-goat - Isabella Stewart Gardner museum.jpg","25.1.18":"Félix Ziem - Lowland pastures - Isabella Stewart Gardner museum.jpg","5.0.12":"Alesso di Benozzo - The Crucifixion - P15n13 - Isabella Stewart Gardner Museum.jpg","7.0.3":"Lucas Cranach the Elder - Adam and Eve - P30n4 - Isabella Stewart Gardner Museum.jpg","21.2.6":"Liberale da Verona - The Nativity - P26s8 - Isabella Stewart Gardner Museum.jpg","7.3.1":"John Singer Sargent - Isabella Stewart Gardner, 1888.jpg"}
-def publish(key,file):
-    name=file.replace(' ','_')
-    digest=hashlib.md5(name.encode()).hexdigest()
-    esc=urllib.parse.quote(name)
-    src='https://upload.wikimedia.org/wikipedia/commons/thumb/'+digest[:1]+'/'+digest[:2]+'/'+esc+'/500px-'+esc
-    req=urllib.request.Request(src,headers={'User-Agent':'SipStackISG/1.0 (https://github.com/Sip-Coder/Sip-Stack)'})
-    with urllib.request.urlopen(req,timeout=12) as r:
-        img=Image.open(BytesIO(r.read(3500000))).convert('RGB')
-    img.thumbnail((470,470) if key in ['17.0.1','12.1.14','21.1.1','23.ceiling','4.0.4','7.3.1'] else (188,188))
-    out=BytesIO()
-    img.save(out,format="WEBP",quality=72)
-    enc=base64.b64encode(out.getvalue()).decode()
-    print('Artwork',key,img.width,img.height,len(enc),flush=True)
-    for i in range(0,len(enc),5500):
-        print('Tile',key,enc[i:i+5500])
-for key,path in files.items():
-    try: publish(key,path)
-    except Exception as e: print('Unavailable',key,str(e))
-    time.sleep(1.6)
+import json, re, time, urllib.request, urllib.robotparser
+from urllib.parse import urljoin,urlsplit
+from bs4 import BeautifulSoup
+import pymupdf as pdf
+ROOT = 'https://www.gardnermuseum.org'
+UA = 'SipStackISG/1.0 (+https://github.com/Sip-Coder/Sip-Stack)'
+def read(url):
+    req = urllib.request.Request(url, headers={'User-Agent':UA})
+    with urllib.request.urlopen(req, timeout=16) as res:
+        return res.read(35000000)
+policies={}
+def fetch(url):
+    url=urljoin(ROOT,url)
+    base=urljoin(url,'/robots.txt')
+    if base not in policies:
+        try:
+            rules=urllib.robotparser.RobotFileParser()
+            rules.parse(read(base).decode().splitlines())
+            policies[base]=rules
+        except urllib.error.HTTPError as e:
+            if e.code!=404: raise
+            policies[base]=None
+    if policies[base] and not policies[base].can_fetch(UA,url):
+        raise ValueError('Source policy')
+    time.sleep(1.3)
+    return read(url)
+def show(name,obj):
+    print(name,json.dumps(obj,ensure_ascii=False,separators=(',',':')),flush=True)
+def labels(path):
+    doc=pdf.open(stream=fetch(path),filetype='pdf')
+    for i,p in enumerate(doc):
+        a=p.get_text('words')
+        show('Labels',[path,i,round(p.rect.width),round(p.rect.height),[[round(w[0]),round(w[1]),w[4]] for w in a[:950]]])
+def study(path):
+    try:
+        doc=BeautifulSoup(fetch(path),'html.parser')
+        refs=sorted({a['href'] for a in doc.select('a[href]') if re.search(r'architecture|construction|mann?ship|diana|courtyard|[Mm]ap|floor|building|piano|\.pdf',a['href'],re.I)})
+        for n in doc.select('nav,script,header,footer,style,form'): n.decompose()
+        title=doc.title.get_text(' ',strip=True) if doc.title else ''
+        text=' '.join(doc.stripped_strings)
+        facts=re.findall(r"[^.!?]{0,140}(?:Diana|architect|hanging|arcade|city|pavilion|Fern|gardeners|ceiling|Manship|marble|balcony|tapestry|staircase|fresco|corbels|plaster|twelve|cloister|window|plants|palm|[0-9]{1,2} feet|gallery|courtyard|\\S+\\.pdf)[^.!?]{0,120}",text,re.I)
+        show('Page',[path,title,refs[:60],facts[:22]])
+    except Exception as e: print('Unavailable',path,str(e))
+
+import numpy as np,cv2,math
+from PIL import ImageFont,Image,ImageDraw
+import subprocess
+cv2.setNumThreads(1)
+models=[]
+def crop(p):
+    x,y,w,h=cv2.boundingRect(p)
+    if not w*h:return np.zeros((30,25),dtype=np.uint8)
+    return cv2.resize(p[y:y+h,x:x+w],(25,30),interpolation=cv2.INTER_AREA)
+for font in ['DejaVu Sans','Liberation Sans','Liberation Sans:style=Bold','DejaVu Sans:style=Bold']:
+    path=subprocess.check_output(['fc-match',font,'-f','%{file}']).decode()
+    face=ImageFont.truetype(path,52)
+    for i in range(1,60):
+        img=Image.new('L',(125,90))
+        ImageDraw.Draw(img).text((3,2),str(i),255,font=face)
+        models.append((i,crop(np.asarray(img))))
+def locate(num,img):
+    _,mask=cv2.threshold(img,84,255,cv2.THRESH_BINARY_INV)
+    circles=[]
+    for contour in cv2.findContours(mask,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)[0]:
+        x,y,w,h=cv2.boundingRect(contour)
+        if w<17 or w>180 or abs(w-h)>.15*w:continue
+        area=cv2.contourArea(contour)
+        if not .69<area/(w*h)<.84 or cv2.arcLength(contour,True)>3.76*w:continue
+        circles.append((x,y,w,h))
+    if not circles:return []
+    median=np.median([c[2] for c in circles])
+    result={}
+    for x,y,w,h in circles:
+        if abs(w-median)>.23*median:continue
+        p=img[y:y+h,x:x+w]
+        mask=np.zeros_like(p)
+        cv2.circle(mask,(w//2,h//2),round(w*.41),255,-1)
+        mark=crop(cv2.threshold(p&mask,140,255,cv2.THRESH_BINARY)[1])
+        dist,i=min((float(np.abs(mark.astype('float')-q).mean()),i) for i,q in models if i<=num)
+        if i not in result or result[i][2]>dist:result[i]=[round(1000*(x+w/2)/img.shape[1]),round(1000*(y+h/2)/img.shape[0]),round(dist)]
+    return result
+for i,j,path,n in [[0,0,"/sites/default/files/2020-07/Blue_North_v2.jpg",28],[0,1,"/sites/default/files/2020-07/Blue_East_v2.jpg",16],[0,2,"/sites/default/files/2020-07/Blue_South_v2.jpg",34],[0,3,"/sites/default/files/2020-07/Blue_West_v2.jpg",26],[1,0,"/sites/default/files/2020-07/LongGallery_South_v2.jpg",26],[2,0,"/sites/default/files/2020-07/ChineseLoggia_v2.jpg",13],[4,0,"/sites/default/files/2020-06/Dutch_North_0.jpg",15],[4,1,"/sites/default/files/2020-07/Dutch_East_v2.jpg",20],[4,2,"/sites/default/files/2020-06/Dutch_South.jpg",17],[4,3,"/sites/default/files/2020-07/Dutch_West_v2.jpg",11],[5,0,"/sites/default/files/2020-07/EarlyItalian_North_v2.jpg",12],[5,1,"/sites/default/files/2020-06/EarlyItalian_East.jpg",14],[5,2,"/sites/default/files/2020-07/EarlyItalian_South_v2.jpg",9],[5,3,"/sites/default/files/2020-07/EarlyItalian_West_v2.jpg",20],[7,0,"/sites/default/files/2020-07/Gothic_North_v2.jpg",21],[7,1,"/sites/default/files/2020-07/Gothic_East_v2.jpg",17],[7,2,"/sites/default/files/2020-07/Gothic_South_v2.jpg",21],[7,3,"/sites/default/files/2020-07/Gothic_West_v2.jpg",18],[8,0,"/sites/default/files/2020-07/LittleSalon_West_North_v2.jpg",33],[8,1,"/sites/default/files/2020-07/LittleSalon_East_South_v2.jpg",26],[9,0,"/sites/default/files/2020-07/LongGallery_North.jpg",22],[9,1,"/sites/default/files/2020-07/LongGallery_East_Left_v2.jpg",26],[9,2,"/sites/default/files/2020-07/LongGallery_East_Right_v2.jpg",24],[9,3,"/sites/default/files/2020-07/LongGallery_West_Left_v2.jpg",33],[9,4,"/sites/default/files/2020-07/LongGallery_West_Right_v2.jpg",29],[10,0,"/sites/default/files/2020-07/Macknight_North_v2.jpg",21],[10,1,"/sites/default/files/2020-07/Macknight_East_v2.jpg",25],[10,2,"/sites/default/files/2020-07/Macknight_South_v2.jpg",27],[10,3,"/sites/default/files/2020-07/Macknight_West_v2.jpg",34],[12,0,"/sites/default/files/2020-07/Raphael_North_v2.jpg",12],[12,1,"/sites/default/files/2020-07/Raphael_East_v2.jpg",17],[12,2,"/sites/default/files/2020-06/Raphael_South.jpg",12],[12,3,"/sites/default/files/2020-07/Raphael_West_v2.jpg",14],[15,0,"/sites/default/files/2020-06/ShortGallery_North.jpg",24],[15,1,"/sites/default/files/2020-07/ShortGallery_South_v2.jpg",16],[16,0,"/sites/default/files/2020-07/SpanishChapel_v2.jpg",11],[17,0,"/sites/default/files/2020-06/SpanishCloister.jpg",15],[18,0,"/sites/default/files/2020-07/Tapestry_North_v2.jpg",14],[18,1,"/sites/default/files/2020-06/Tapestry_East.jpg",21],[18,2,"/sites/default/files/2020-06/Tapestry_South.jpg",36],[18,3,"/sites/default/files/2020-07/Tapestry_West_v2.jpg",26],[21,0,"/sites/default/files/2020-07/Titian_North.jpg",15],[21,1,"/sites/default/files/2020-07/Titian_East_v2.jpg",18],[21,2,"/sites/default/files/2020-07/Titian_South_v2.jpg",7],[21,3,"/sites/default/files/2020-07/Titian_West_v2.jpg",17],[23,0,"/sites/default/files/2020-06/Veronese_North.jpg",14],[23,1,"/sites/default/files/2020-07/Veronese_East_v2.jpg",19],[23,2,"/sites/default/files/2020-07/Veronese_South_v2.jpg",16],[23,3,"/sites/default/files/2020-07/Veronese_West_v2.jpg",19],[25,0,"/sites/default/files/2020-07/Yellow_North_East_v2.jpg",9],[25,1,"/sites/default/files/2020-06/Yellow_South_West.jpg",22]]:
+    try:
+        mat=cv2.imdecode(np.frombuffer(fetch(path.replace(' ','%20')),np.uint8),cv2.IMREAD_GRAYSCALE)
+        show('Markers',[i,j,n,locate(n,mat)])
+    except Exception as e:print('Unavailable',i,j,str(e))
