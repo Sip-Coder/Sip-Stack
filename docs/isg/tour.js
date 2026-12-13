@@ -173,6 +173,37 @@ function studyViews(m){
   }
  }
  if(m.k==='8.0.9')views.birds=['Meissen birds',0,.339,.694,0,.145];
+ const joineryViews={
+  '8.0.20':['Painted crest',0,-.384,.315],
+  '8.1.20':['Gilt crest',0,-.384,.315],
+  '8.0.6':['Panel mouldings',.206,-.215,.471],
+  '8.0.7':['Painted frame',.386,-.36,.381],
+  '5.2.8':['Walnut and inlay',0,.026,.301],
+  '15.1.8':['Bronze knobs',0,.042,.234],
+  '18.0.5':['Rails and stiles',.239,.177,.445],
+  '18.2.30':['Doorway head',-.181,-.39,.352]
+ };
+ if(joineryViews[m.k]){
+  const [label,x,y,r,tilt=0]=joineryViews[m.k];
+  views.whole[4]=m.k==='8.0.20'||m.k==='8.1.20'?.386:.112;
+  views.detail=[label,x,y,r,.043,tilt];
+  if(m.k==='8.0.20'||m.k==='8.1.20'){
+   views.profile=['Concave profile',0,0,.806,0,1.443];
+   views.back=['Reverse',0,0,1,Math.PI+.22,.091]
+  }
+ }
+ if(m.k==='5.0.6'){
+  views.head=['Iron dragon',-.141,-.225,.354,.069,.084];
+  views.scroll=['Curled tail',.411,.202,.404,-.167,.102]
+ }
+ if(m.k==='5.2.1'){
+  views.wing=['Flight feathers',-.111,.095,.553,-.284,.11];
+  views.head=['Beak and eye',.164,-.154,.374,.193,.115]
+ }
+ if(m.k==='12.3.6'){
+  views.cats=['Leopards',.003,0,.418,0,.113];
+  views.tail=['Curling tail',.386,-.092,.257,.185,.114]
+ }
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
   '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
@@ -593,7 +624,7 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=13#neroccio');
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=14#neroccio');
   if(MUSEUM_PHOTOS[m.k])museumImage(m,false,museumPhotoURL(m.k),true);
   if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{

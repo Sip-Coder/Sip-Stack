@@ -2282,7 +2282,245 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    bob(.043,-.097,.22,.072,.216,.092,marble,-.387);bob(.136,.063,.217,.152,.077,.09,marble,-.29)
   }
  }
+ // The wall guides distinguish concave, painted, painted-and-gilded,
+ // inlaid and plain wood. Proportions and ornament are study reconstructions.
+ const joinery={
+  '8.0.20':[.48,'curve'],'8.1.20':[.48,'gilded'],'8.0.6':[1.52,'panelling'],
+  '8.0.7':[.58,'paint'],'5.2.8':[.614,'inlay'],'15.1.8':[.81,'bronze'],
+  '18.0.5':[.894,'oak'],'18.2.30':[.776,'portal']
+ };
+ const palePaint=mat(0xc1d2be,{map:timber,roughness:.56}),olivePaint=mat(0x638378,{map:timber,roughness:.53}),
+  lightPaint=mat(0xf0dbb6,{map:timber,roughness:.49}),walnut=mat(0x52301f,{map:timber,roughness:.48});
+ function woodwork(k,w,h){
+  const [ratio,style]=joinery[k],curve=style==='curve'||style==='gilded',painting=k.startsWith('8.');
+  const wall=style==='panelling',inlay=style==='inlay',portal=style==='portal',pair=style==='bronze'||style==='oak';
+  const frame=painting?olivePaint:walnut,field=painting?palePaint:oak,high=style==='gilded'?gilt:painting?lightPaint:inlay?flax:wood;
+  // Bend every face, panel and rail about the same vertical axis.
+  const depth=x=>curve?.54*x*x:0;
+  function board(x,y,z,a,b,c,m){
+   if(!curve){box(x,y,z,a,b,c,m);return}
+   const g=new T.BoxGeometry(a,b,c,Math.max(1,Math.ceil(30*a)),1,1);
+   const p=g.attributes.position;
+   for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+depth(p.getX(i)+x));
+   g.computeVertexNormals();
+   if(!assembly.has(m))assembly.set(m,[]);
+   assembly.get(m).push(g.translate(x,y,z))
+  }
+  function beadLine(x,y,z,a,b,q,m){
+   for(const s of each){
+    board(x,y+s*b/2,z,a+q,q,q,m);
+    board(x+s*a/2,y,z,q,b,q,m)
+   }
+  }
+  function carving(x,y,u,d){
+   // Pear-shaped reserves and crests follow the same curvature as the stiles.
+   const f=(a,b,r)=>[x+a*u,y+b*d,.059+depth(x+a*u),r*u,.009];
+   for(const s of each){
+    sweep([f(0,-.46,.012),f(s*.34,-.456,.012),f(s*.47,-.348,.014),f(s*.44,-.22,.014),
+     f(s*.435,.196,.012),f(s*.49,.337,.014),f(s*.335,.4,.015),f(s*.156,.398,.015),f(0,.472,.015)],high,[0,0,1],4,8);
+    sweep([f(0,.367,.018),f(s*.144,.31,.012),f(s*.195,.343,.018),f(s*.137,.357,.009)],frame);
+    for(let j=0;j<3;j++){
+     const v=x+s*(.066+.076*j)*u;
+     sphere(v,y+d*(.427-.023*j),.071+depth(v),.025*u,.046*u,.012,high,s*(1.055+j*.16))
+    }
+   }
+   for(let j=-3;j<=3;j++)sphere(x+j*.025*u,y+.461*d,.067+depth(x),.022*u,(.101-.013*abs(j))*u,.016,high,-j*.242)
+  }
+  function panel(x,y,a,b){
+   board(x,y,.037,a,b,.026,field);
+   beadLine(x,y,.052,a,b,.017,frame);
+   beadLine(x,y,.055,a-.036,b-.036,.009,high);
+   board(x,y,.047,a-.066,b-.068,.019,painting?field:wood);
+   if(painting)carving(x,y,a-.085,b-.086);
+   else if(inlay){
+    const l=min(a,b)*.219;
+    for(const s of each){
+     board(x+s*(a/2-.057),y,.058,.008,b-.11,.006,flax);
+     board(x,y+s*(b/2-.057),.058,a-.11,.008,.006,flax)
+    }
+    for(let j=0;j<8;j++){
+     const t=tau*j/8;
+     box(x+.5*l*cos(t),y+.5*l*sin(t),.061,l*.617,l*.237,.004,j%2?walnut:flax,0,t);
+     box(x+l*cos(t),y+l*sin(t),.061,.044,.044,.005,walnut,0,PI/4)
+    }
+    box(x,y,.066,.063,.063,.006,high,0,PI/4)
+   }else{
+    beadLine(x,y,.061,a-.098,b-.103,.018,frame);
+    board(x,y,.058,a-.112,b-.119,.024,field)
+   }
+  }
+  local(0,0,0,0,()=>{
+   assembly=new Map();
+   const W=ratio*2,F=wall?.048:pair?.085:curve?.02:.126,U=W-2*F;
+   for(const s of each){
+    board(s*(W-F)/2,0,.003,F,1.985,.119,frame);
+    board(s*(W-F*1.38)/2,0,.062,F*.154,1.967,.019,high);
+    if(portal){
+     for(let j=0;j<3;j++)spindle(s*(W*.5-F*.5+(j-1)*.034),-.008,.055,.019,1.696,oak);
+     for(const j of each)box(s*(W-F)/2,j*.855,.048,F+.058,.107,.131,wood)
+    }
+   }
+   for(const s of each)board(0,s*.978,.016,W,.044,.121,frame);
+   if(!curve){
+    for(const [y,a,b,z,m] of [[.91,.98,.098,.02,field],[.961,1,.028,.083,frame],[.989,1.014,.022,.092,high],[.87,.978,.013,.083,high]])board(0,y,z,W*a,b,.102,m)
+   }
+   if(portal){
+    for(const s of each){
+     sweep([[0,.892,.104,.031],[.14*s,.836,.104,.024],[.466*s,.78,.104,.029],[.58*s,.692,.104,.03],[.634*s,.552,.104,.023],[.634*s,.389,.104,.014]],oak);
+     for(let i=0;i<4;i++)sphere(s*(.126+.115*i),.842,.109,.042,.02,.01,wood,-s*.175)
+    }
+    box(0,.877,.116,.073,.073,.033,wood,0,PI/4)
+   }else{
+    const count=wall?3:pair?2:1,L=U/count;
+    for(let i=0;i<count;i++){
+     const x=(i-(count-1)/2)*L;
+     board(x,curve?0:-.052,0,L-.005,curve?1.911:1.8,.065,frame);
+     board(x,curve?0:-.052,-.035,L-.083,curve?1.779:1.666,.019,field);
+     beadLine(x,curve?0:-.052,-.041,L-.1,curve?1.75:1.64,.016,frame);
+     if(painting){
+      panel(x,curve?.329:.273,L-.104,curve?1.099:.998);
+      panel(x,-.58,L-.104,.575)
+     }else{
+      for(let p=-1;p<=1;p++)panel(x,p*.574-.053,L-.094,.506)
+     }
+     if(!wall){
+      const s=pair?(i?-1:1):k==='8.1.20'?-1:1;
+      const u=x+s*(L*.5-.036),z=depth(u);
+      bob(u,-.084,z+.053,.027,.085,.012,bronze);
+      bob(u,-.122,z+.066,.006,.012,.004,black);
+      bob(u,-.053,z+.085,.018,.018,.03,brass);
+      bob(u,-.053,z+.117,.038,.039,.026,style==='bronze'?bronze:brass);
+      for(const v of [-.71,0,.664]){
+       const b=x-s*L*.495;
+       spindle(b,v,.055+depth(b),.013,.119,bronze);
+       for(const j of each)sphere(b,v+.061*j,.055+depth(b),.016,.016,.016,high)
+      }
+     }
+    }
+   }
+   finishAssembly()
+  },min(h*.5,w/(2*ratio)))
+ }
+ // The animal subjects are documented. Poses, paint and tooling are conjectural.
+ function wroughtDragons(w,h){
+  local(0,0,0,0,()=>{
+   assembly=new Map();
+   for(const s of each){
+    const x=(u)=>s*(.918-u);
+    const curl=(points,r=.022,z=.091)=>sweep(points.map(([u,y,f=1])=>[x(u),y,z,r*f]),iron);
+    box(x(0),0,.016,.084,.978,.074,iron);
+    box(x(.402),.484,.061,.876,.048,.216,iron);
+    for(const y of [-.344,.052,.41]){
+     box(x(0),y,.047,.111,.108,.06,iron);
+     bob(x(0),y,.083,.022,.024,.012,bronze)
+    }
+    // Continuous diagonal arm, with a recurved tail and an open scroll.
+    curl([[.096,-.137,.33],[.159,-.225,.96],[.087,-.28,.76],[.012,-.22,.82],[.064,-.127,.93],[.374,-.003,1.45],[.537,.204,1.3],[.672,.364,1],[.775,.477]],.038);
+    curl([[.039,.413],[.167,.339],[.296,.226],[.24,.137],[.163,.19],[.196,.243,.25]],.021);
+    curl([[.038,.084],[.166,.026],[.259,.061],[.312,.146],[.223,.342],[.047,.469]],.014);
+    curl([[.171,-.073],[.109,-.33],[.005,-.391]],.017);
+    for(let j=0;j<3;j++){
+     const u=.196-j*.048;
+     curl([[.467,.101],[.405,.284-j*.048],[u,.456-j*.061,.2],[u-.017,.394-j*.059,.75],[.311,.111-j*.028],[.385,.057]],.018);
+    }
+    curl([[.495,.14,1.8],[.624,.102,1.25],[.622,.055],[.67,.049,.53]],.018);
+    for(let j=0;j<4;j++){
+     const u=.586+j*.041,y=.187+j*.049;
+     curl([[u-.072,y],[u-.048,y+.089],[u-.127,y+.144,.09]],.021)
+    }
+    bob(x(.63),.241,.106,.11,.071,.042,iron,.571*s);
+    bob(x(.737),.224,.105,.103,.044,.04,iron,.291*s);
+    curl([[.63,.212,1.6],[.698,.152],[.785,.124,.36]],.021,.112);
+    bob(x(.669),.269,.146,.019,.016,.009,brass);
+    bob(x(.675),.268,.154,.007,.009,.004,black);
+    bob(x(.792),.231,.14,.016,.008,.005,black);
+    for(let j=0;j<3;j++)put(cone,iron,x(.709+.029*j),.18-j*.006,.127,.009,.028,.009,PI);
+    curl([[.807,.15,.1],[.839,.161],[.859,.135],[.91,.154,.06]],.008);
+    for(const y of [-.498,.392])bob(x(0),y,.025,.046,.049,.058,iron)
+   }
+   finishAssembly()
+  },min(w/1.976,h/1.123))
+ }
+ function doveTile(w,h){
+  local(0,0,0,0,()=>{
+   const chalk=mat(0xe3d8be,{map:timber,roughness:.69}),plume=mat(0x889d9f,{roughness:.54}),slate=mat(0x34495a);
+   const arch=[];
+   for(let i=0;i<=40;i++)arch.push([cos(i*PI/40),.79*sin(i*PI/40)-.245]);
+   arch.push([-1,-.532],[1,-.532]);
+   shape(arch,slate,0,0,-.062,.097);
+   shape(arch.map(([u,v])=>[u*.931,v*.91]),plume,0,0,.034,.028);
+   shape(arch.map(([u,v])=>[u*.884,v*.859]),slate,0,0,.061,.021);
+   box(0,-.529,0,2.071,.065,.187,slate);
+   box(0,-.489,.096,2.08,.019,.019,pine);
+   for(const s of each)bob(.94*s,-.403,.096,.026,.026,.014,bronze);
+   assembly=new Map();
+   for(const x of [-.077,.102]){
+    sweep([[x,-.196,.152,.019],[x-.041,-.361,.146,.014],[x+.062,-.394,.141,.012],[x+.117,-.395,.138,.002]],clay);
+    for(let j=0;j<2;j++)sweep([[x-.04,-.36,.152,.011],[x+.021,-.407-j*.016,.157,.01],[x+.056,-.408-j*.023,.147,.001]],clay)
+   }
+   for(let j=0;j<5;j++)bob(-.488,-.115+.029*j,.132,.304-.022*j,.039,.024,j%2?plume:chalk,.353-.073*j);
+   sweep([[-.597,-.102,.125,.014],[-.322,-.107,.145,.106,.046],[-.014,-.103,.15,.189,.079],[.205,-.028,.159,.151,.078],[.278,.158,.154,.113,.079],[.343,.211,.154,.068,.063]],chalk);
+   bob(.333,.17,.165,.153,.137,.083,chalk,-.126);
+   for(let j=0;j<3;j++)bob(.208-j*.031,.08-j*.034,.213,.069,.019,.013,j===0?jade:plume,.471);
+   bob(.398,.201,.234,.026,.026,.009,slate);
+   bob(.402,.205,.241,.009,.009,.004,cream);
+   shape([[.459,.19],[.598,.144],[.463,.133]],pine,0,0,.143,.037);
+   bob(.01,-.075,.21,.204,.131,.044,plume,-.131);
+   for(let j=0;j<6;j++)bob(-.247+j*.033,.016-j*.032,.226+j*.002,.307-j*.027,.043,.02,j%2?chalk:ivory,-.043+j*.077);
+   for(let row=0;row<2;row++)for(let i=0;i<5;i++)bob(.102-i*.053,-.014-row*.063-i*.011,.259-row*.006,.052,.029,.013,row?plume:chalk,.374);
+   finishAssembly()
+  },min(w/2.097,h/1.142))
+ }
+ function cassoneLeopards(w,h){
+  local(0,0,0,0,()=>{
+   const gesso=mat(0xe2c895,{map:stone,roughness:.72});
+   box(0,0,0,3.11,1,.087,oak);
+   box(0,0,.051,3.01,.896,.025,gesso);
+   edge(0,0,.067,3.084,.967,.044,.041,antique);
+   edge(0,0,.068,2.968,.858,.019,.039,gilt);
+   for(const side of each){
+    for(let j=-17;j<=17;j++)sphere(j*.081,side*.452,.094,.016,.014,.011,gilt);
+    for(let j=-5;j<=5;j++)sphere(1.521*side,j*.076,.094,.014,.016,.011,gilt)
+   }
+   box(0,0,.079,.176,.176,.031,antique,0,PI/4);
+   box(0,0,.094,.133,.133,.014,gilt,0,PI/4);
+   assembly=new Map();
+   for(const s of each){
+    const path=(points,z=.104,m=antique)=>sweep(points.map(([x,y,r])=>[s*x,y,z,r,r*.38]),m);
+    path([[.988,.031,.032],[1.235,-.036,.022],[1.341,.143,.021],[1.237,.269,.019],[1.158,.24,.019],[1.131,.139,.031],[1.175,.154,.003]]);
+    path([[.572,-.037,.071],[.513,-.157,.054],[.368,-.254,.026],[.288,-.289,.023],[.27,-.3,.002]]);
+    path([[.929,.009,.092],[.873,-.124,.057],[.951,-.189,.041],[.81,-.314,.024],[.732,-.322,.021],[.706,-.331,.003]]);
+    path([[1.162,.057,.001],[1.092,.034,.07],[1.02,.026,.132],[.79,.02,.079],[.594,-.016,.114],[.485,.032,.117],[.377,.161,.089]],.121,gilt);
+    path([[.498,.064,.084],[.423,-.033,.059],[.291,-.069,.038],[.194,.004,.034],[.17,.072,.026],[.156,.091,.001]],.144,gilt);
+    path([[1.016,.053,.107],[1.041,-.096,.082],[1.186,-.177,.046],[1.232,-.305,.026],[1.166,-.321,.022],[1.123,-.328,.002]],.135,gilt);
+    for(const j of each){
+     bob((.356+j*.098)*s,.25,.136,.045,.05,.022,gilt,-j*s*.24);
+     bob((.356+j*.101)*s,.247,.157,.023,.024,.006,umber)
+    }
+    bob(.356*s,.174,.155,.137,.117,.052,gilt);
+    for(const j of each){
+     bob((.356+j*.061)*s,.193,.202,.027,.01,.006,umber,j*s*.21);
+     bob((.356+j*.034)*s,.131,.207,.042,.028,.016,gesso)
+    }
+    bob(.356*s,.152,.226,.019,.013,.008,umber);
+    for(let i=0;i<=10;i++)for(let j=-1;j<=1;j++){
+     const x=.516+.053*i,y=.012+j*(.039+.026*cos(i*.665))+.008*sin(3*i+j);
+     if(j&&i%3===0)continue;
+     for(let a=0;a<3;a++)sphere(s*(x+.009*cos(tau*a/3)),y+.009*sin(tau*a/3),.142,.006,.006,.043,umber)
+    }
+    for(let j=0;j<=2;j++){
+     const x=s*(1.32+.04*j);
+     bob(x,-.244,.079,.034,.063,.016,antique,-s*.37*j)
+    }
+   }
+   finishAssembly()
+  },min(w/3.124,h/1.012))
+ }
  function relief(k,t,w,h){
+  if(joinery[k]){woodwork(k,w,h);return}
+  if(k==='5.0.6'){wroughtDragons(w,h);return}
+  if(k==='5.2.1'){doveTile(w,h);return}
+  if(k==='12.3.6'){cassoneLeopards(w,h);return}
   if(['6.h.13434','23.h.12188','17.0.13','17.0.14','17.h.11327','17.h.11360','17.h.11359'].includes(k)){workedPanel(k,w,h);return}
   const tiles=/tile/i.test(t),doors=/door|shutter/i.test(t),vines=k==='6.h.13434',retable=k==='6.h.11431',lacquer=k==='24.h.14857';
   const base=tiles?cream:lacquer?black:doors?wood:vines?royal:marble,accent=tiles?blue:doors?gilt:vines?celadon:worn;
@@ -2847,6 +3085,10 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
  // These motifs are illustrative, never used as image matches.
  const shields=['4.1.10','7.1.8','7.2.1','9.4.18','18.2.31'];
  function fabricAspect(k,t){
+  if(joinery[k])return joinery[k][0];
+  if(k==='5.0.6')return 1.76;
+  if(k==='5.2.1')return 1.836;
+  if(k==='12.3.6')return 3.09;
   if(PLATES[k])return 0;
   if(shields.includes(k))return .816;
   if(k==='10.1.20')return .352;
