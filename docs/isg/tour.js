@@ -270,8 +270,11 @@ function zoomPhoto(value){
  $('sourceLess').disabled=next===1;$('sourceMore').disabled=next===4;
  $('sourceReset').textContent=next===1?'Fit':next*100+'%';
 }
-function museumImage(m,wall,href){
- const a=dom('a',wall?'Wall view':'Gallery photo');
+function museumPhotoURL(k){
+ return museum+'/sites/default/files/images/art/'+MUSEUM_PHOTOS[k][0]
+}
+function museumImage(m,wall,href,large=false){
+ const a=dom('a',wall?'Wall view':large?'Large photo':'Gallery photo');
  a.href=href;a.rel='noopener';a.target='_blank';a.setAttribute('aria-haspopup','dialog');
  a.onclick=e=>{
   if(!sourceView.showModal||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
@@ -286,7 +289,7 @@ function museumImage(m,wall,href){
   const record=$('sourceRecord');
   record.href=reference?museum+'/experience/collection/'+reference:museum+(m.r.guide?.path||'/experience/rooms');
   record.textContent=reference?'Explore object details ↗':'Room guide ↗';
-  $('sourceCaption').textContent=wall?'Museum wall guide · Look for number '+m.e[0]+'.':'Museum gallery preview · The photograph may show a detail.';
+  $('sourceCaption').textContent=wall?'Museum wall guide · Look for number '+m.e[0]+'.':large?'Gardner photograph · '+MUSEUM_PHOTOS[m.k][3]+' · '+MUSEUM_PHOTOS[m.k][1]+' × '+MUSEUM_PHOTOS[m.k][2]:'Museum gallery preview · The photograph may show a detail.';
   const msg=$('sourceStatus'),photo=dom('img');
   msg.hidden=false;msg.textContent='Loading museum image…';
   photo.alt=wall?caption+' in the Gardner wall guide':title+' in the Gardner gallery photograph';
@@ -325,7 +328,8 @@ function sketch(m){
  if(m.kind==='plant')return 'Seasonal plant · 3D interpretation';
  if(m.paper)return 'Illustrated study · See gallery photo for the original';
  if(m.kind==='source')return 'Museum record only · See gallery photo';
- if(m.kind==='label')return 'Catalogue entry';
+ if(m.comparison)return 'Related work · '+COMPARISONS[m.k][2];
+ if(m.kind==='label')return MUSEUM_PHOTOS[m.k]?'Catalogue entry · See large photo':'Catalogue entry';
  if(PLATES[imageKey(m)])return m.e[2]==='facsimile'?'Image study · facsimile on display':'Image study';
  return m.kind==='picture'||m.kind==='hanging'?'Illustrative reconstruction':'3D interpretation'
 }
@@ -344,6 +348,13 @@ function ui(){
   $('place').textContent=(browsing()?(selection.index+1)+' / '+selection.list.length+' · ':'')+r.name+' · '+itemLabel(m);
   $('name').textContent=HIGHLIGHTS[m.k]?.[1]||m.e[1];
   $('note').textContent=m.kind==='bronze'?'Paul Manship · 1921 · Bronze. Interpretive model. '+(study?'Drag to turn or choose a detail.':'Select Rotate to inspect the sculpture.'):[HIGHLIGHTS[m.k]?.[2]||m.e[3],sketch(m)].filter(Boolean).join(' · ');
+  if(study&&m.comparison){
+   const [name,artist,institution,license,question]=COMPARISONS[m.k];
+   $('place').textContent='Comparison · '+r.name+' · '+itemLabel(m);
+   $('name').textContent=name;
+   $('note').textContent=artist+' · '+institution+' · '+license;
+   $('closer').textContent=question
+  }
   if(m.kind==='bronze'){
    btn(study?'In the room':'Rotate',()=>look(m,!study),'accent');
    if(study){
@@ -359,7 +370,7 @@ function ui(){
    if(selection?.m===m)btn('Collection',()=>panel(1,current,true))
   }else{
    if(m.series)btn('Browse panels',()=>openFrieze(),'accent');
-   if(m.inspect)btn(study?(m.kind==='plant'?'Courtyard':m.paper?'Room view':'In the room'):'Inspect in 3D',()=>m.kind==='plant'&&study?go(3):look(m,!study),'accent');
+   if(m.inspect)btn(study?(m.kind==='plant'?'Courtyard':m.paper?'Room view':m.comparison?'Gardner label':'In the room'):m.comparison?'Compare in 3D':'Inspect in 3D',()=>m.kind==='plant'&&study?go(3):look(m,!study),'accent');
    if(!study)btn('Back to room',()=>go(current),m.inspect?'':'accent');
    btn('Collection',()=>panel(1,current,true))
    if(study){
@@ -379,7 +390,8 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=7#neroccio');
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=8#neroccio');
+  if(MUSEUM_PHOTOS[m.k])museumImage(m,false,museumPhotoURL(m.k),true);
   if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
   $('place').textContent=labelFor(r)+'   /   '+String(index+1).padStart(2,'0')+' of '+stops.length;
@@ -617,14 +629,16 @@ function search(){
  const mode=$('kindFilter').value;
  const include=m=>{
   if(mode==='frieze')return !!m.frieze;
-  if(mode==='reference')return m.kind==='source'||m.kind==='label';
+  if(mode==='reference')return m.kind==='source'||m.kind==='label'&&!m.comparison;
+  if(mode==='compare')return !!m.comparison;
+  if(mode==='photos')return !!(MUSEUM_PHOTOS[m.k]||GUIDE_PHOTOS[m.k]);
   if(mode==='highlights')return !!HIGHLIGHTS[m.k];
   if(mode==='studies')return !!m.inspect||m.kind==='bronze';
-  if(mode==='images')return !!PLATES[imageKey(m)];
+  if(mode==='images')return !m.comparison&&!!PLATES[imageKey(m)];
   if(mode==='records')return !!(OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]);
   return true
  };
- const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&include(m)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' '),HIGHLIGHTS[m.k]?.slice(1).join(' ')||'',OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]||''].join(' ')).includes(word)));
+ const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&include(m)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' '),COMPARISONS[m.k]?.slice(0,3).join(' ')||'',MUSEUM_PHOTOS[m.k]?.[3]||'',HIGHLIGHTS[m.k]?.slice(1).join(' ')||'',OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]||''].join(' ')).includes(word)));
  if(mode==='frieze')matches.sort((a,b)=>FRIEZE.indexOf(a.k)-FRIEZE.indexOf(b.k));
  if(mode==='highlights'){
   const order=new Map(Object.keys(LOOK_CLOSER).map((k,i)=>[k,i]));

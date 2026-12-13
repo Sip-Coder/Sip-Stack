@@ -36,7 +36,7 @@ for(const [k,v] of Object.entries(STUDY_GROUPS)){
 }
 console.log('Total entries',model.markers.size,paints.length);
 assert.equal(model.markers.size,1160);
-assert.equal(new Set(paints.map(([k])=>k)).size,315);
+assert.equal(new Set(paints.map(([k])=>k)).size,320);
 for (const m of model.exhibits) {
  if(m.kind==='hanging'&&m.k.startsWith('18.')&&/tapestry/i.test(m.e[1])){
   const ratio=PLATES[m.k]?PLATES[m.k].w/PLATES[m.k].h:544/392;
@@ -46,7 +46,7 @@ for (const m of model.exhibits) {
  if(![54,57].includes(m.r.id))continue;
  for(const p of m.r.doors[m.j])assert.ok(Math.abs(p.c-(m.j%2?m.x:m.z))>(p.w+m.w)*.5,m.k+' touches a door')
 }
-assert.equal(paints.length,315);
+assert.equal(paints.length,320);
 assert.equal(stops.length,45);
 console.log("Testing",stops.length,"viewpoints",paints.length,"artwork images");
 for(const f of fs.readdirSync('docs/isg/art')){
@@ -70,7 +70,12 @@ for(const m of model.exhibits.filter(m=>m.kind==='label')){
  focus(m,cam.aspect);
  assert.ok(eye.y>=m.r.y && eye.y<=m.r.y+5 && Math.abs(eye.y-m.panel.y)<.001,'panel '+m.k)
 }
-for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"13.h.11833","14.h.11655","18.h.13425","18.h.13426","19.h.11862","15.h.10775","7.P30c1.12","6.h.11436","10.3.18","portrait","portraitLion","18.2.27","10.3.20","7.3.3","23.2.15","14.h.11655:panel4","13.h.11833:folds","6.h.11436:mane","6.h.11436:base","19.h.11862:foot","8.0.22:top","18.2.27:left","13.h.11833:sages","14.h.11655:race","14.h.11655:folds","14.h.11655:panel1","14.h.11655:panel7","19.h.11862:detail2","10.3.20:detail1","10.3.7:detail1","25.h.11005:detail1","12.h.11789:detail1","12.h.11789:detail2","12.h.11789","8.1.7","narrow-12.h.11789:detail1","8.1.7:detail1","8.1.7:detail2","8.0.22:detail2","6.h.11436:paws","3.h.11270:detail1","18.h.13426:detail3","narrow-13.h.11833:sages","narrow-14.h.11655:panel3","narrow-19.h.11862:detail2","narrow-6.h.11436:mane"]){
+for(const k of Object.keys(COMPARISONS)){
+ const e=model.markers.get(k);
+ assert.equal(e.kind,'label');assert.ok(e.comparison&&e.inspect);
+ assert.ok(e.panel);
+}
+for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"13.h.11833","14.h.11655","18.h.13425","18.h.13426","19.h.11862","15.h.10775","7.P30c1.12","6.h.11436","10.3.18","portrait","portraitLion","18.2.27","10.3.20","7.3.3","23.2.15","14.h.11655:panel4","13.h.11833:folds","6.h.11436:mane","6.h.11436:base","19.h.11862:foot","8.0.22:top","18.2.27:left","13.h.11833:sages","14.h.11655:race","14.h.11655:folds","14.h.11655:panel1","14.h.11655:panel7","19.h.11862:detail2","10.3.20:detail1","10.3.7:detail1","25.h.11005:detail1","12.h.11789:detail1","12.h.11789:detail2","12.h.11789","8.1.7","narrow-12.h.11789:detail1","8.1.7:detail1","8.1.7:detail2","8.0.22:detail2","6.h.11436:paws","3.h.11270:detail1","18.h.13426:detail3","narrow-13.h.11833:sages","narrow-14.h.11655:panel3","narrow-19.h.11862:detail2","narrow-6.h.11436:mane","25.1.3","25.1.13","10.2.8","15.0.21","15.0.11","narrow-15.0.11:top","25.1.3:center","25.1.13:top"]){
  const narrow=typeof id==='string'&&id.startsWith('narrow-');
  renderer.setViewport(0,0,narrow?284:W,H);cam.aspect=(narrow?284:W)/H;
  if(typeof id==='string'&&id.includes(':')){const [key,name]=id.replace('narrow-','').split(':');focus(model.markers.get(key),cam.aspect,true);setStudyView(name)}else if(id==='band'){focus(model.markers.get('7.P30c1.8'),cam.aspect,false)}else if(id==='lion-profile'||id==='lion-rear'||id==='lion-room'||id==='lion-face'){focus(model.markers.get(LION_KEY),cam.aspect,id!=='lion-room');if(id==='lion-profile')orbit=0;if(id==='lion-rear')orbit=3.18;if(id==='lion-face')orbit=1.33;}else if(id.startsWith?.('portrait')){
@@ -109,7 +114,7 @@ for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if(["13.h.11833","14.h.11655","18.h.13425","18.h.13426","19.h.11862","15.h.10775","7.P30c1.12","6.h.11436","10.3.18","portrait","portraitLion","18.2.27","10.3.20","7.3.3","23.2.15","14.h.11655:panel4","13.h.11833:folds","6.h.11436:mane","6.h.11436:base","19.h.11862:foot","8.0.22:top","18.2.27:left","13.h.11833:sages","14.h.11655:race","14.h.11655:folds","14.h.11655:panel1","14.h.11655:panel7","19.h.11862:detail2","10.3.20:detail1","10.3.7:detail1","25.h.11005:detail1","12.h.11789:detail1","12.h.11789:detail2","12.h.11789","8.1.7","narrow-12.h.11789:detail1","8.1.7:detail1","8.1.7:detail2","8.0.22:detail2","6.h.11436:paws","3.h.11270:detail1","18.h.13426:detail3","narrow-13.h.11833:sages","narrow-14.h.11655:panel3","narrow-19.h.11862:detail2","narrow-6.h.11436:mane"].includes(id)){
+ if(["13.h.11833","14.h.11655","18.h.13425","18.h.13426","19.h.11862","15.h.10775","7.P30c1.12","6.h.11436","10.3.18","portrait","portraitLion","18.2.27","10.3.20","7.3.3","23.2.15","14.h.11655:panel4","13.h.11833:folds","6.h.11436:mane","6.h.11436:base","19.h.11862:foot","8.0.22:top","18.2.27:left","13.h.11833:sages","14.h.11655:race","14.h.11655:folds","14.h.11655:panel1","14.h.11655:panel7","19.h.11862:detail2","10.3.20:detail1","10.3.7:detail1","25.h.11005:detail1","12.h.11789:detail1","12.h.11789:detail2","12.h.11789","8.1.7","narrow-12.h.11789:detail1","8.1.7:detail1","8.1.7:detail2","8.0.22:detail2","6.h.11436:paws","3.h.11270:detail1","18.h.13426:detail3","narrow-13.h.11833:sages","narrow-14.h.11655:panel3","narrow-19.h.11862:detail2","narrow-6.h.11436:mane","25.1.3","25.1.13","10.2.8","15.0.21","15.0.11","narrow-15.0.11:top","25.1.3:center","25.1.13:top"].includes(id)){
   const canvas=createCanvas(narrow?284:id.startsWith?.('portrait')?378:W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+String(id).replace(':','_')+'.jpg',canvas.toBuffer('image/jpeg',78))
