@@ -102,15 +102,16 @@ function galleryLight(T,world,at,model){
    #ifdef MANSHIP
     // The cast is darker than the gilt mirror. Subdue the gallery reflections in the recesses.
     vec3 rr=reflect(-v,n);
-    vec3 bronzeTint=vec3(.94,.76,.54);
-    float windowLobe=pow(max(dot(rr,normalize(vec3(-.62,.61,.42))),0.),13.);
+    float worn=smoothstep(-.25,.23,age+.12*grain.b);
+    float side=pow(max(dot(rr,normalize(vec3(-.74,.24,.6))),0.),28.);
+    float above=pow(max(dot(rr,normalize(vec3(.24,.68,.61))),0.),18.);
+    float below=pow(max(dot(rr,normalize(vec3(.1,-.73,.62))),0.),6.);
     float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    float worn=smoothstep(.16,.44,age);
-    glint=glint*.099+bronzeTint*(windowLobe*.14+rim*.051);
-    glint+=vec3(.014,.026,.019)*worn;
-    light*=.64+.19*age+.074*grain.r;
-    if(mode>2.5)light*=mix(vec3(.63,.65,.76),vec3(1.15,1.24,1.35),smoothstep(-.35,.48,n.y));
-    if(metal<.3){glint*=.22;light*=.76+.65*age;}
+    vec3 warm=mix(vec3(.72,.73,.74),vec3(.97,.77,.52),worn*max(0.,n.y+.13));
+    glint=warm*(.024+.058*max(rr.y,0.)+.203*side+.185*above+.072*below+.052*rim);
+    glint*=.77+.2*grain.r+.17*fleck.b+.18*worn;
+    light*=vec3(.72,.86,1.)*(.72+.25*age+.074*grain.r);
+    if(metal<.3){glint*=.14;light*=.9+.45*age;}light*=.76+.65*age;}
    #endif
    vec3 lit=rgb*light+glint;
    // Highlight roll-off retains relief on pale marble and gilding.
@@ -167,8 +168,8 @@ function galleryLight(T,world,at,model){
  // A quiet museum sweep behind the isolated cast, with no artificial horizon.
  const sweep=document.createElement('canvas');sweep.width=sweep.height=512;
  const ctx=sweep.getContext('2d'),gradient=ctx.createRadialGradient(259,253,10,259,253,367);
- gradient.addColorStop(0,'#706e5e');gradient.addColorStop(.42,'#474e45');
- gradient.addColorStop(.76,'#1d302e');gradient.addColorStop(1,'#0c1b1a');
+ gradient.addColorStop(0,'#aea898');gradient.addColorStop(.42,'#69716c');
+ gradient.addColorStop(.76,'#233633');gradient.addColorStop(1,'#0c1b1a');
  ctx.fillStyle=gradient;ctx.fillRect(0,0,512,512);
  const studio=new T.CanvasTexture(sweep);studio.colorSpace=T.SRGBColorSpace;
  function set(id,study,sun,quality,key,fill,bounce,point,renderer){

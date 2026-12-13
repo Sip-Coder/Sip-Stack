@@ -59,7 +59,7 @@ for(const m of model.exhibits.filter(m=>m.kind==='label')){
  focus(m,cam.aspect);
  assert.ok(eye.y>=m.r.y && eye.y<=m.r.y+5 && Math.abs(eye.y-m.panel.y)<.001,'panel '+m.k)
 }
-for(const id of [10,'10.3.18','front','study','face','dog','right','back','room','cloth','plinth']){
+for(const id of [10,'10.3.18','front','study','face','dog','right','profile','back','room','cloth','plinth']){
  if(id==='mosaic'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.59,pitch:-1.27})}
  else if(id==='rear'){locate(40);Object.assign(eye,{x:-29,z:-24,yaw:2.72,pitch:.38})}
  else if(id==='highwalk'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.78,pitch:.516})}
@@ -67,14 +67,14 @@ for(const id of [10,'10.3.18','front','study','face','dog','right','back','room'
  else if(id==='park'||id==='visitor'||id==='light'){locate(40);if(id==='visitor'){Object.assign(eye,{x:-52.91,y:1.37,z:31.66,pitch:-.102,yaw:Math.PI})}}
  else if(id==='evening')locate(3);
  else if(id==='room'){focus(model.markers.get('10.3.18'),cam.aspect,false)}
- else if(['front','right','back','face','dog','cloth','crown','plinth'].includes(id)){
+ else if(['front','right','profile','back','face','dog','cloth','crown','plinth'].includes(id)){
   focus(model.markers.get('10.3.18'),cam.aspect,true);
   if(id==='front')orbit=0;
-  if(id==='right')orbit=1.56;
+  if(id==='right')orbit=1.56;if(id==='profile')orbit=-.87;
   if(id==='back')orbit=3.36;
   if(['face','dog','cloth','crown','plinth'].includes(id))inspectBronze(id);
  }
- else if(id==='study'){focus(model.markers.get('10.3.18'),cam.aspect,true);orbit=.82;tilt=.12;zoom=.945}
+ else if(id==='study'){focus(model.markers.get('10.3.18'),cam.aspect,true);orbit=.676;tilt=.068;zoom=.965}
  else 
  if(typeof id==='number')locate(id);else focus(model.markers.get(id),cam.aspect,true);
  const show=visibility();model.sections.forEach((g,k)=>g.visible=show.has(k));
@@ -92,7 +92,7 @@ for(const id of [10,'10.3.18','front','study','face','dog','right','back','room'
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if([10,'10.3.18','front','study','face','crown','cloth','dog','plinth','right','back','room'].includes(id)){
+ if([10,'10.3.18','front','study','face','crown','cloth','dog','plinth','right','profile','back','room'].includes(id)){
   const canvas=createCanvas(W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))

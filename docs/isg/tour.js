@@ -11,11 +11,11 @@ const eye={x:0,y:0,z:0,yaw:0,pitch:0};
 let current=40,detail=null,study=false,overlook=false,orbit=0,tilt=.085,zoom=1;
 // Target, visible spans, orbit and tilt for the bronze inspection camera.
 const studies={
- whole:['Full sculpture',-.045,1.115,0,1.94,2.91,.065,.057],
- face:['Face & hand',-.191,1.405,.025,.498,.437,.65,.075],
- cloth:['Drapery',.021,1.069,-.083,1.15,1.173,2.78,.14],
- dog:['Hound',-.327,.488,.012,.914,.767,.36,.053],
- plinth:['Base & scroll',.02,.338,0,1.3,1.035,-.34,.135]
+ whole:['Full sculpture',-.045,1.115,0,2.01,3.03,.015,.039],
+ face:['Face & hand',-.224,1.49,.012,.524,.451,.765,.075],
+ cloth:['Quiver & folds',-.046,1.26,-.159,1.05,.97,3.46,.14],
+ dog:['Hound',-.363,.536,.058,.902,.78,.38,.053],
+ plinth:['Base & scroll',.02,.338,0,1.312,1.035,-.34,.135]
 };
 let bronzeView='whole';
 function inspectBronze(id){
