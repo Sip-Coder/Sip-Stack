@@ -871,6 +871,7 @@ function glassPanel(x,y,w,h){
 }
 const bright=new Map();function basicColor(c){if(!bright.has(c))bright.set(c,basic(c));return bright.get(c)}
 function objectType(k,[n,t,status,medium]){
+ if(COMPARISONS[k])return 'label';
  if(['4.1.7','4.1.13','10.1.12'].includes(k))return 'relief';
  if(PLATES[k]&&/^tapestry/i.test(t))return 'hanging';
  if(PLATES[k]||status==='absent')return 'picture';
@@ -961,7 +962,7 @@ function specimen(k,draw,studioOnly=false){
   turntable.position.copy(c).multiplyScalar(-scale);turntable.position.y+=1.1;
   const flat=item.kind==='mosaic'||item.kind==='picture'||item.kind==='hanging'||item.kind==='relief'||item.kind==='altar'||item.kind==='ceiling'||item.kind==='mosaic'||k==='10.3.16';
   const span=Math.hypot(s.z,s.x)*scale;
-  return {width:span*1.23,height:max(1.04,s.y*scale*1.6,span*.83),wide:s.x*scale,tall:s.y*scale,flat:flat||!!item.paper}
+  return {width:span*1.23,height:max(1.04,s.y*scale*1.6,span*.83),wide:s.x*scale,tall:s.y*scale,flat:flat||!!item.paper||!!item.comparison}
  }
 }
 function plinth(...args){
@@ -1505,6 +1506,37 @@ for(const keys of Object.values(ISG_EXTRAS))for(const k of keys){
   m.kind='paper';m.paper=true;m.screen=id===11833?2:id===11655?8:0;
   specimen(k,()=>arts.onPaper(id,m.screen),true)
  }
+}
+// A related print or painting can illustrate a reproduction or another
+// impression. Keep the actual Gardner label in the room and show the related
+// work only on a separate study mount, with the lending collection named.
+for(const k of Object.keys(COMPARISONS)){
+ const m=markers.get(k);
+ if(!m||m.kind!=='label')continue;
+ m.comparison=true;
+ specimen(k,()=>{
+  const art=PLATES[k],s=1.32/max(art.w,art.h),w=art.w*s,h=art.h*s,W=w+.238,H=h+.238;
+  const face=mat(0xece1cf,{roughness:.99});
+  paintings.push([k,face]);
+  box(0,0,-.022,W,H,.044,oak);
+  box(0,0,.008,W-.018,H-.018,.014,ivory);
+  edge(0,0,.017,w+.025,h+.025,.004,.003,umber);
+  edge(0,0,.017,w+.041,h+.041,.002,.002,brass);
+  put(plane,face,0,0,.018,w,h,1);
+  edge(0,0,.016,W,H,.039,.078,umber);
+  edge(0,0,.051,W-.028,H-.028,.007,.012,brass);
+  edge(0,0,.053,W+.014,H+.014,.008,.018,oak);
+  // Recessed backing, retainers and suspension wire.
+  box(0,0,-.046,W-.029,H-.029,.006,mat(0x796048,{map:linen}));
+  for(const sign of [-1,1]){
+   for(const at of [-.31,0,.31]){
+    box(sign*(W*.5-.031),at*H,-.052,.053,.018,.005,iron);
+    box(at*W,sign*(H*.5-.031),-.052,.018,.053,.005,iron)
+   }
+   sphere(sign*W*.398,H*.18,-.051,.016,.016,.008,brass);
+   rod([sign*W*.398,H*.18,-.062],[0,H*.28,-.082],.002,brass)
+  }
+ },true)
 }
 // A single physical display can have two published sightlines. Both guide
 // numbers remain addressable from the collection and use the same camera.
