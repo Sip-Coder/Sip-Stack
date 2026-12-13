@@ -762,7 +762,185 @@ function studyType(k,cloth){
  if(cloth&&(/tapestry|abimelech|hunt/i.test(t)||k.startsWith('landing')))return 'cloth';
  return 'brocade'
 }
+// An image is drawn once, on the front. Its backing, margin, support
+// and rails are separate solids, so the reverse never repeats the picture.
+// Keep the linen support separate from the floral silk on the walls.
+// Use deterministic warp, weft and growth lines without consuming room RNG.
+function workshopTexture(weave){
+ const n=512,data=new Uint8Array(n*n*4);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const offset=(n*y+x)*4,noise=sin(x*133.461+y*19.484)*4738.453;
+  const grain=(noise-Math.floor(noise))-.5;
+  let value;
+  if(weave){
+   const warp=cos(tau*x/4+.12*sin(tau*y/32)),weft=cos(tau*y/4+.12*cos(tau*x/128));
+   const high=sin((x+.5)*PI/4)*sin((y+.5)*PI/4)>0;
+   value=229+grain*16+(high?warp:weft)*14-(high?weft:warp)*4+3*cos(tau*(x+y)/256)
+  }else{
+   const u=x/n,v=y/n;
+   const lines=tau*35*u+2.57*sin(v*6.28+u*9)+.526*sin(14*v+2.3*u);
+   value=225+grain*15+9*sin(lines)+6*cos(2.46*lines)+3*sin(lines*5.04)+4*cos(7*u)
+  }
+  const byte=min(255,Math.round(value));
+  data[offset]=byte;data[offset+1]=byte;data[offset+2]=byte;data[offset+3]=255
+ }
+ const tex=new T.DataTexture(data,n,n);
+ tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=true;
+ tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=4;tex.needsUpdate=true;
+ return tex
+}
+const groundWeave=workshopTexture(true),boardGrain=workshopTexture(false);
+const backTimber=mat(0xa47448,{map:boardGrain,roughness:.736});
+const oakFrame=mat(0x583620,{map:plaster,roughness:.548}),ebony=mat(0x221a18,{roughness:.414}),
+ bole=mat(0x702f1f,{map:plaster,roughness:.543}),leafGold=mat(0xd9a658,{metalness:.621,roughness:.427}),
+ oldGold=mat(0x997340,{metalness:.469,roughness:.594}),chalk=mat(0xe7d6b0,{map:plaster,roughness:.882}),
+ paperWhite=mat(0xf4efdd,{roughness:.961}),flaxCloth=mat(0xb3a38a,{map:groundWeave,bumpMap:groundWeave,bumpScale:.00064,roughness:.966}),
+ pineRail=mat(0xba8a5b,{map:boardGrain,roughness:.76}),blueSilk=mat(0x53614e,{map:groundWeave,roughness:.734}),
+ redCopper=mat(0x9b5737,{metalness:.684,roughness:.433});
+function imageSupport(k,entry){
+ const medium=entry?.e[3]||'';
+ if(k==='23.ceiling')return 'ceiling';
+ if(/hanging scroll/i.test(medium))return 'scroll';
+ if(/fresco/i.test(medium))return 'plaster';
+ if(/copper/i.test(medium))return 'copper';
+ if(/soapstone/i.test(medium))return 'stone';
+ if(/reproduction|photograph/i.test(medium))return 'print';
+ if(/paper|card\b|pastel|watercolou?r/i.test(medium))return 'paper';
+ if(/canvas/i.test(medium))return 'canvas';
+ if(/(panel|wood)/i.test(medium))return /gold|gilded/i.test(medium)?'gold':'panel';
+ return 'mount'
+}
+// Preview and detail files sometimes have slightly different dimensions.
+// The room and the turntable share this face. Resize it within the opening
+// when the detail image arrives, keeping the entire photograph visible.
+function artFace(m,w,h,geometry=plane.clone()){
+ const p=geometry.attributes.position,source=p.array.slice();
+ m.fitArtwork=(image)=>{
+  if(!(image?.width>0&&image?.height>0))return;
+  const ratio=image.width*h/(image.height*w);
+  const sx=min(1,ratio),sy=min(1,1/ratio);
+  for(let i=0;i<p.count;i++){
+   p.setX(i,source[i*3]*sx);
+   p.setY(i,source[i*3+1]*sy)
+  }
+  p.needsUpdate=true;
+  geometry.computeBoundingBox();geometry.computeBoundingSphere()
+ };
+ return geometry
+}
+function mountedPicture(k,width,height){
+ const entry=markers.get(k),support=imageSupport(k,entry);
+ if(entry)entry.support=support;
+ const paper=support==='paper'||support==='print',canvas=support==='canvas',gold=support==='gold',
+ panel=gold||support==='panel',mineral=support==='plaster'||support==='stone',copper=support==='copper';
+ const dutch=entry?.r.id===4,scroll=support==='scroll',ceiling=support==='ceiling';
+ const image=PLATES[k],ratio=image.w/image.h;
+ const short=min(width,height);
+ const a=min(.163,short*(scroll?.084:paper?.047:mineral?.033:dutch?.077:gold?.076:.069));
+ const matHeight=paper?.786:scroll?.734:1;
+ const w=min(width*(paper?.786:scroll?.873:1),height*matHeight*ratio),h=w/ratio;
+ const lip=paper||scroll?0:.971*a,W=(paper||scroll?width:w)+lip,H=(paper||scroll?height:h)+lip;
+ const edgeMat=paper?paperWhite:mineral?chalk:scroll?blueSilk:canvas?flaxCloth:copper?redCopper:oakFrame;
+ // The Macknight installation includes ebonized, ivory, and gold fillets.
+ const darkMat=k==='10.1.1'||k==='10.0.11',offWhite=k==='10.1.2'||k==='10.1.9';
+ const frameMat=paper?(darkMat?ebony:offWhite?paperWhite:oakFrame):mineral?chalk:dutch?ebony:gold?bole:oakFrame;
+ const depth=min(.054,a*.54);
+ box(0,0,-depth*.55,W,H,depth,darkMat?ebony:edgeMat);
+ if(!paper&&!scroll&&!mineral)edge(0,0,-.036*a,W-.85*a,H-.85*a,a*.096,a*.049,gold?oldGold:umber);
+ const paint=mat(0xffffff,{roughness:paper||mineral?.982:canvas?.874:.769});
+ paintings.push([k,paint]);
+ put(artFace(paint,w,h),paint,0,0,0,w,h,1);
+ if(scroll){
+  for(const s of [-1,1]){
+   const R=a*(s>0?.123:.201);
+   cyl(0,s*H*.5,0,R,W+.472*a,ebony,0,PI/2);
+   cyl(s*(W*.5+.213*a),-H*.5,0,R*1.174,a*.242,ivory,0,PI/2);
+   box(0,s*(h*.5+a*.132),a*.037,W*.988,a*.13,a*.054,oldGold);
+   for(let i=1;i<=4;i++)box(s*(w*.5+i*a*.122),0,a*.011,a*.021,h,a*.029,i%2?oldGold:flaxCloth)
+  }
+  for(let j=0;j<2;j++)for(let i=-4;i<=4;i++){
+   const x=i*W*.099;
+   put(orbGeo,oldGold,x,H*(.409+.044*j),.029*a,.04*a,.041*a,.019*a);
+   for(let v of [-1,1])put(orbGeo,oldGold,x+.064*a*v,H*(.406+.044*j),.013*a,.079*a,.032*a,.014*a,0,0,v*.534)
+  }
+  return
+ }
+ if(paper){
+  // Small clearances around the sheet keep the ruled lines outside the picture.
+  edge(0,0,.038*a,w+.387*a,h+.387*a,a*.043,.029*a,darkMat?oldGold:umber);
+  edge(0,0,.039*a,w+.53*a,h+.53*a,a*.022,.027*a,oldGold);
+  edge(0,0,.026*a,w+.086*a,h+.086*a,a*.072,.034*a,darkMat?paperWhite:chalk);
+ }
+ const rear=-depth*1.107;
+ if(canvas){
+  const bar=min(short*.073,.094);
+  edge(0,0,rear*.996,W-bar,H-bar,bar,.524*depth,pineRail);
+  if(W>1.53||W>H*1.55)box(0,0,rear,W*.041,H-2*bar,depth*.396,pineRail);
+  if(H>1.53||H>W*1.55)box(0,0,rear,W-2*bar,H*.036,depth*.414,pineRail);
+  for(const s of [-1,1])for(let t of [-1,1]){
+   box(s*(W*.5-bar*.68),t*(H*.5-bar*1.296),rear-.311*depth,.48*bar,1.053*bar,depth*.148,oakFrame,0,s*t*.531);
+   put(low,iron,s*(W*.5-bar*.39),t*(H*.5-bar*.504),rear-.267*depth,bar*.081,bar*.081,bar*.031)
+  }
+ }else if(panel){
+  const boards=Math.max(2,Math.min(6,Math.ceil(W/(short*.438))));
+  for(let i=0;i<boards;i++)box(W*((i+.5)/boards-.5),0,rear,W/boards-a*.026,H,.181*depth,i%2?pineRail:backTimber);
+  for(const s of [-1,1])box(0,s*H*.316,rear-.194*depth,W-a*.293,.564*a,.27*depth,oakFrame)
+ }else if(!mineral&&!ceiling){
+  box(0,0,rear,W*.996,H*.996,.148*depth,copper?redCopper:flaxCloth);
+  for(let s of [-1,1])for(let t of [-1,1]){
+   box(s*W*.236,t*(H*.5-a*.274),rear-.143*depth,.281*a,.571*a,.15*depth,iron);
+   put(low,brass,s*W*.236,t*(H*.5-a*.35),rear-.229*depth,.067*a,.067*a,.029*a)
+  }
+ }
+ // Outside-to-inside mouldings share the same rectangular opening.
+ const trim=(offset,thick,z,d,material)=>edge(0,0,a*z,W+offset*a,H+offset*a,thick*a,a*d,material);
+ trim(.084,1.009,-.22,.797,frameMat);
+ trim(-.614,.202,.199,.197,dutch?oldGold:gold?leafGold:mineral?oakFrame:brass);
+ trim(.642,.401,.222,.395,frameMat);
+ if(paper||mineral){
+  trim(.211,.093,.233,.132,mineral?chalk:darkMat?ebony:leafGold);
+  trim(.802,.098,.318,.242,frameMat);
+  return
+ }
+ trim(-.303,.369,.213,.133,dutch?ebony:oldGold);
+ trim(-.449,.112,.303,.162,leafGold);
+ trim(.138,.53,.277,.217,dutch?ebony:gold?bole:oldGold);
+ trim(.43,.114,.418,.154,dutch?ebony:leafGold);
+ trim(.802,.158,.434,.203,dutch?oakFrame:brass);
+ if(dutch){
+  for(let i=-2;i<=2;i++)trim(.119*i+.036,.063,.399,.077,i%2?ebony:oakFrame)
+ }else if(gold||canvas||copper||ceiling){
+  for(const sx of [-1,1])for(const sy of [-1,1]){
+   const x=sx*(W*.5+.068*a),y=sy*(H*.5+.068*a);
+   if(gold){
+    for(let q=0;q<6;q++){
+     const u=q*PI/3;
+     put(orbGeo,leafGold,x+.179*a*cos(u),y+.179*a*sin(u),.452*a,.158*a,.074*a,.058*a,0,0,u)
+    }
+    put(orbGeo,oldGold,x,y,.469*a,.092*a,.092*a,.11*a)
+   }else{
+    for(let i=0;i<3;i++){
+     const v=(.388+i*.413)*a;
+     put(orbGeo,leafGold,x-sx*v,y,.438*a,.327*a,.105*a,.104*a,0,0,sx*sy*.451);
+     put(orbGeo,leafGold,x,y-sy*v,.438*a,.105*a,.327*a,.104*a,0,0,-sx*sy*.451)
+    }
+    put(orbGeo,brass,x,y,.441*a,.241*a,.241*a,.122*a)
+   }
+  }
+  if(gold)for(const side of [-1,1])for(let vertical=0;vertical<2;vertical++){
+   const length=vertical?H:W,n=Math.min(36,Math.floor(length/(a*.499)));
+   for(let i=1;i<n;i++){
+    const d=(i/n-.5)*length;
+    put(low,leafGold,vertical?side*(W*.5+.026*a):d,vertical?d:side*(H*.5+.026*a),.414*a,.069*a,.069*a,.058*a)
+   }
+  }
+ }else{
+  trim(.092,.064,.409,.078,brass);
+  trim(-.104,.056,.389,.059,brass)
+ }
+}
 function picture(k,w,h,absent=false,cloth=false){
+ if(PLATES[k]&&!cloth&&!absent)return mountedPicture(k,w,h);
  const a=min(.137,(absent?.114:.082)*min(w,h)),f=cloth?oak:gilt;
  const version=k.split('').reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0);
  const matted=!cloth&&(k.startsWith('10.')||k.startsWith('25.')||k.startsWith('0.'));
@@ -778,7 +956,9 @@ function picture(k,w,h,absent=false,cloth=false){
   }else if(cloth){
    const mesh=new T.PlaneGeometry(w,h,32,6),v=mesh.attributes.position;
    for(let i=0;i<v.count;i++)v.setZ(i,.028+.024*sin(17*v.getX(i))+.014*cos(5*v.getX(i)-v.getY(i)));
-   mesh.computeVertexNormals();put(mesh,m,0,0,0,1,1,1);
+   mesh.computeVertexNormals();
+   if(PLATES[k])artFace(m,w,h,mesh);
+   put(mesh,m,0,0,0,1,1,1);
    rod([-w*.51,h*.5+.024,.04],[w*.51,h*.5+.024,.04],.039,brass);
    for(let i=0;i<28;i++)cyl(w*((i+.5)/28-.5),-h*.5-.052,.024,.009,.093,gilt)
   }else box(0,0,0,w,h,.044,m);
@@ -1110,8 +1290,8 @@ function frieze(r,j,H,span){
    const paint=mat(0xece1cf,{roughness:.83});
    paintings.push([k,paint]);
    box(0,0,-.023,w+.044,h+.038,.066,wood);
-   put(plane,paint,0,0,.011,w,h,1);
-   edge(0,0,.018,w+.006,h+.006,.013,.025,brass);
+   put(artFace(paint,w,h),paint,0,0,.011,w,h,1);
+   edge(0,0,.018,w+.014,h+.014,.012,.025,brass);
    edge(0,0,.009,w+.029,h+.025,.017,.038,umber);
    for(let s of [-1,1])for(let t of [-1,1])sphere(s*(w/2+.012),t*(h/2+.012),.032,.006,.006,.004,brass)
   }))
@@ -1158,7 +1338,7 @@ function hang(r,j,wall,items,H){
    });
    arc(0,4.97,.19,1.107,.51,0,PI,ivory,.089)
   }else{
-   local(0,2.34,.209,0,()=>specimen('16.0.1',()=>picture('16.0.1',1.72,1.946,false,true)));
+   local(0,2.34,.209,0,()=>specimen('16.0.1',()=>picture('16.0.1',1.72,1.946)));
    for(let i=-7;i<=7;i++)if(abs(i)>2){
     cyl(i*.258,1.59,1.36,.017,3.18,iron);donut(i*.258,2.51,1.36,.129,gilt)
    }
@@ -1179,7 +1359,7 @@ function hang(r,j,wall,items,H){
   if(key||o.type==='hearth'){
    const [u,w]=claim(key||2.58,o.x==null?0:(o.x*.001-.5)*span);
    if(key){
-    const h=min(H-.54,o.k==='21.1.1'?1.822:w*PLATES[o.k].h/PLATES[o.k].w);
+    const h=min(H-.54,w*PLATES[o.k].h/PLATES[o.k].w);
     displayAt(o,u,max(.295+h*.5,min(H-h*.5-.38,o.k==='17.0.1'?1.887:2.144)),.235,w,h)
    }else{
     displayAt(o,u,1.025,.419,w,2.05);
@@ -1524,7 +1704,7 @@ for(const k of Object.keys(COMPARISONS)){
   box(0,0,.008,W-.018,H-.018,.014,ivory);
   edge(0,0,.017,w+.025,h+.025,.004,.003,umber);
   edge(0,0,.017,w+.041,h+.041,.002,.002,brass);
-  put(plane,face,0,0,.018,w,h,1);
+  put(artFace(face,w,h),face,0,0,.018,w,h,1);
   edge(0,0,.016,W,H,.039,.078,umber);
   edge(0,0,.051,W-.028,H-.028,.007,.012,brass);
   edge(0,0,.053,W+.014,H+.014,.008,.018,oak);

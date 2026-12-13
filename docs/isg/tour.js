@@ -154,6 +154,13 @@ function studyViews(m){
    if(m.k==='7.0.12'||m.k==='9.2.17')views.bishop=['Bishop',.293,-.102,.412,-.31,.014]
   }
  }
+ if(m.support){
+  const profiles={paper:'Window mat',print:'Print mount',scroll:'Silk border',canvas:'Frame profile',panel:'Panel edge',gold:'Gilt corner',copper:'Copper edge',plaster:'Plaster edge',stone:'Stone edge',ceiling:'Ceiling surround',mount:'Mount detail'};
+  const backs={canvas:'Stretcher study',gold:'Panel construction',panel:'Panel construction',paper:'Backboard',print:'Backboard',scroll:'Scroll reverse',copper:'Copper support'};
+  views.profile=[profiles[m.support],-.373,-.371,.32,-.418,.183];
+  if(m.support==='scroll')views.roller=['Lower roller',.237,.429,.264,.225,-.033];
+  if(m.support!=='ceiling')views.reverse=[backs[m.support]||'Reverse',0,0,.978,Math.PI,.067]
+ }
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
   '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
@@ -450,6 +457,7 @@ function sketch(m){
  if(m.kind==='source')return 'Museum record only · See gallery photo';
  if(m.comparison)return 'Related work · '+COMPARISONS[m.k][2];
  if(m.kind==='label')return MUSEUM_PHOTOS[m.k]?'Catalogue entry · See large photo':'Catalogue entry';
+ if(m.support)return m.e[2]==='facsimile'?'Image study · facsimile on display · Illustrative mount':'Image study · Illustrative mount';
  if(PLATES[imageKey(m)])return m.e[2]==='facsimile'?'Image study · facsimile on display':'Image study';
  return m.kind==='picture'||m.kind==='hanging'?'Illustrative reconstruction':'3D interpretation'
 }
@@ -511,7 +519,7 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=10#neroccio');
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=11#neroccio');
   if(MUSEUM_PHOTOS[m.k])museumImage(m,false,museumPhotoURL(m.k),true);
   if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
@@ -558,7 +566,7 @@ function refineArt(id){
     const loader=new T.TextureLoader();
     loader.load('data:image/webp;base64,'+tiles[source],t=>{
      t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-     m.map?.dispose();m.map=t;m.color.setHex(0xffffff);m.needsUpdate=true;dirty=true
+     m.fitArtwork?.(t.image);m.map?.dispose();m.map=t;m.color.setHex(0xffffff);m.needsUpdate=true;dirty=true
     })
    }
   }).catch(()=>fetched.delete(group))
