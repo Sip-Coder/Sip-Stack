@@ -399,6 +399,69 @@ function zoomPhoto(value){
 function museumPhotoURL(k){
  return museum+'/sites/default/files/images/art/'+MUSEUM_PHOTOS[k][0]
 }
+// Printed numbers refer to the current guide image, including alternate
+// sightlines. Never substitute a coordinate from another wall.
+function wallPosition(entry){
+ return LABELS[entry.k]||LABELS[entry.k.split('.').slice(0,3).join('.')]
+}
+function centerNumber(photo,xy){
+ if(!xy||photo.hidden||!photo.naturalWidth||!photo.naturalHeight)return;
+ zoomPhoto(4);
+ // object-fit: contain can add letterboxing in either dimension.
+ const w=photo.clientWidth,h=photo.clientHeight;
+ const scale=Math.min(w/photo.naturalWidth,h/photo.naturalHeight);
+ const dx=(xy[0]/1000-.5)*photo.naturalWidth*scale;
+ const dy=(xy[1]/1000-.5)*photo.naturalHeight*scale;
+ matView.scrollLeft=limit((w-matView.clientWidth)/2+dx,0,Math.max(0,w-matView.clientWidth));
+ matView.scrollTop=limit((h-matView.clientHeight)/2+dy,0,Math.max(0,h-matView.clientHeight))
+}
+function sourceCredit(entry){
+ const reference=OBJECT_PAGES[entry.k]||OBJECT_PAGES[imageKey(entry)];
+ const title=HIGHLIGHTS[entry.k]?.[1]||entry.e[1],caption=entry.r.name+' · '+itemLabel(entry);
+ $('sourceLocation').textContent=caption;
+ $('sourceTitle').textContent=title;
+ const record=$('sourceRecord');
+ record.href=reference?museum+'/experience/collection/'+reference:museum+(entry.r.guide?.path||'/experience/rooms');
+ record.textContent=reference?'Explore object details ↗':'Room guide ↗';
+ return {title,caption}
+}
+function wallControls(first,photo){
+ const list=$('sourceWorks'),find=$('findNumber'),visit=$('sourceVisit');
+ const wallId=first.k.split('.')[1];
+ const works=exhibits.filter(e=>e.r.id===first.r.id&&e.k.split('.')[1]===wallId&&e.e[0]&&!e.frieze);
+ works.sort((a,b)=>Number(a.e[0])-Number(b.e[0]));
+ list.replaceChildren();
+ for(const item of works){
+  const option=dom('option',item.e[0]+' · '+(HIGHLIGHTS[item.k]?.[1]||item.e[1]));
+  option.value=item.k;list.append(option)
+ }
+ list.value=first.k;
+ let selected=first;
+ function select(entry){
+  selected=entry;
+  const {caption}=sourceCredit(entry);
+  photo.alt=caption+' in the Gardner wall guide';
+  const pos=wallPosition(entry);
+  $('sourceCaption').textContent='Museum wall guide · Look for number '+entry.e[0]+'.'+(pos?' Zoom position estimated.':'');
+  find.hidden=!pos;
+  find.textContent='Find '+entry.e[0];
+  find.disabled=photo.hidden;
+  find.setAttribute('aria-label','Zoom to approximate location of number '+entry.e[0]);
+  visit.textContent=entry.comparison?'Compare':entry.inspect||entry.kind==='bronze'?'See in 3D':'See entry'
+ }
+ select(first);
+ list.onchange=()=>{
+  const entry=works.find(e=>e.k===list.value);
+  if(!entry)return;
+  select(entry);zoomPhoto(1);
+  centerNumber(photo,wallPosition(entry))
+ };
+ find.onclick=()=>centerNumber(photo,wallPosition(selected));
+ visit.onclick=()=>{
+  sourceView.close();
+  openEntry(selected.k)
+ }
+}
 function museumImage(m,wall,href,large=false){
  const a=dom('a',wall?'Wall view':large?'Large photo':'Gallery photo');
  a.href=href;a.rel='noopener';a.target='_blank';a.setAttribute('aria-haspopup','dialog');
@@ -407,20 +470,18 @@ function museumImage(m,wall,href,large=false){
   e.preventDefault();
   if(autoMode==='running')setAuto('paused');
   clearMotion();
-  const reference=OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)];
-  const title=HIGHLIGHTS[m.k]?.[1]||m.e[1],caption=m.r.name+' · '+itemLabel(m);
-  $('sourceLocation').textContent=caption;
-  $('sourceTitle').textContent=title;
+  const {title}=wall?{}:sourceCredit(m);
   $('sourceOriginal').href=href;
-  const record=$('sourceRecord');
-  record.href=reference?museum+'/experience/collection/'+reference:museum+(m.r.guide?.path||'/experience/rooms');
-  record.textContent=reference?'Explore object details ↗':'Room guide ↗';
-  $('sourceCaption').textContent=wall?'Museum wall guide · Look for number '+m.e[0]+'.':large?'Gardner photograph · '+MUSEUM_PHOTOS[m.k][3]+' · '+MUSEUM_PHOTOS[m.k][1]+' × '+MUSEUM_PHOTOS[m.k][2]:'Museum gallery preview · The photograph may show a detail.';
+  $('sourceTitle').hidden=wall;
+  $('sourceWorks').hidden=$('sourceVisit').hidden=!wall;
+  $('findNumber').hidden=true;
+  if(!wall)$('sourceCaption').textContent=large?'Gardner photograph · '+MUSEUM_PHOTOS[m.k][3]+' · '+MUSEUM_PHOTOS[m.k][1]+' × '+MUSEUM_PHOTOS[m.k][2]:'Museum gallery preview · The photograph may show a detail.';
   const msg=$('sourceStatus'),photo=dom('img');
   msg.hidden=false;msg.textContent='Loading museum image…';
-  photo.alt=wall?caption+' in the Gardner wall guide':title+' in the Gardner gallery photograph';
+  if(!wall)photo.alt=title+' in the Gardner gallery photograph';
   photo.draggable=false;photo.hidden=true;
-  photo.onload=()=>{if(mount.firstElementChild!==photo)return;photo.hidden=false;msg.hidden=true};
+  if(wall)wallControls(m,photo);
+  photo.onload=()=>{if(mount.firstElementChild!==photo)return;photo.hidden=false;msg.hidden=true;if(wall)$('findNumber').disabled=false};
   photo.onerror=()=>{if(mount.firstElementChild!==photo)return;msg.hidden=false;msg.textContent='The museum image could not load here. Open the image or follow the museum link below.'};
   mount.replaceChildren(photo);sourceView.showModal();zoomPhoto(1);photo.src=href
  };
@@ -430,8 +491,9 @@ $('sourceClose').onclick=()=>sourceView.close();
 $('sourceMore').onclick=()=>zoomPhoto(scalePhoto*2);
 $('sourceLess').onclick=()=>zoomPhoto(scalePhoto*.5);
 $('sourceReset').onclick=()=>zoomPhoto(1);
-sourceView.onclose=()=>{if(sourceView.open)return;pan=null;mount.classList.remove('moving');mount.replaceChildren();dirty=true};
+sourceView.onclose=()=>{if(sourceView.open)return;$('sourceWorks').onchange=$('sourceVisit').onclick=$('findNumber').onclick=null;$('sourceWorks').replaceChildren();pan=null;mount.classList.remove('moving');mount.replaceChildren();dirty=true};
 sourceView.onkeydown=e=>{
+ if(e.target===$('sourceWorks'))return;
  if(!['+','=','-','0'].includes(e.key)||e.metaKey||e.ctrlKey||e.altKey)return;
  e.preventDefault();zoomPhoto(e.key==='0'?1:e.key==='-'?scalePhoto/2:scalePhoto*2)
 };
@@ -519,7 +581,7 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=11#neroccio');
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=12#neroccio');
   if(MUSEUM_PHOTOS[m.k])museumImage(m,false,museumPhotoURL(m.k),true);
   if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
