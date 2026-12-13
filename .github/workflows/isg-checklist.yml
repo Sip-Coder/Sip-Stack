@@ -1,16 +1,24 @@
-name: Verify ISG object boundaries in public wall guides
+name: ISG offscreen WebGL validation
 on:
   push:
     branches: [isg-public-guide-catalogue]
 permissions:
   contents: read
 jobs:
-  guides:
+  render:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m pip install --quiet beautifulsoup4
-      - run: python tools/isg/audit.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-audit gl@8.1.6 @napi-rs/canvas@0.1.68
+      - run: xvfb-run -a node check-isg.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isg-render-check
+          path: frame-*.jpg
+          retention-days: 3
