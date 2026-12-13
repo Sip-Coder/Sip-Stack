@@ -173,6 +173,7 @@ function build(T,world,paintings){
  const cache=new Map(),batches=new Map(),temp=new T.Object3D(),axis=V(0,1,0),frame=new T.Object3D(),exhibits=[],nodes=[],sections=new Map();
  const worldXf=new T.Matrix4(),I=new T.Matrix4();let xf=I,layer='outside',direct=null;
  function section(id){layer=id;if(!sections.has(id)){const group=new T.Group();group.name=String(id);sections.set(id,group);world.add(group)}}
+ let recording=null;
  section('outside');
  function local(x,y,z,a,fn,scale=1,rx=0,rz=0){
   const old=xf;frame.position.set(x,y,z);frame.rotation.set(rx,a,rz,'YXZ');frame.scale.setScalar(scale);frame.updateMatrix();
@@ -186,7 +187,9 @@ function build(T,world,paintings){
   if(direct){const mesh=new T.Mesh(geo,m);mesh.matrix.copy(worldXf);mesh.matrixAutoUpdate=false;direct.add(mesh);return}
   const id=layer+'/'+geo.id+'/'+m.id;
   if(!batches.has(id))batches.set(id,{geo,m,layer,transforms:[]});
-  batches.get(id).transforms.push(worldXf.clone())
+  const transform=worldXf.clone();
+  if(recording&&m!==shade)recording.push([geo,m,transform]);
+  batches.get(id).transforms.push(transform)
  }
  function flush(){
   batches.forEach(({geo,m,layer,transforms})=>{
@@ -503,7 +506,7 @@ function gorgon(){
  return mat(0xfff6e5,{map,bumpMap:map,bumpScale:.002})
 }
 tiled(0,.068,0,5.65,.2,5.65,0xe4d8bd,stone,.48);
-put(plane,gorgon(),0,.171,0,5.61,5.61,1,-PI/2);
+const mosaicTile=gorgon();put(plane,mosaicTile,0,.171,0,5.61,5.61,1,-PI/2);
 box(-3.24,.39,0,.72,.77,2.27,ivory);for(let i=-1;i<=1;i++)local(-3.62,.55,i*.63,-PI/2,()=>arc(0,0,0,.28,.23,PI,tau,sand,.044,9));
 
 // April bedding around the four ferns.
@@ -858,12 +861,19 @@ function glassPanel(x,y,w,h){
 const bright=new Map();function basicColor(c){if(!bright.has(c))bright.set(c,basic(c));return bright.get(c)}
 function objectType(k,[n,t,status,medium]){
  if(PLATES[k]||status==='absent')return 'picture';
+ if(/^tapestry|tapestry:|^textile|table cover|^pair of mamluk shutters/i.test(t))return 'hanging';
+ if(/^(hanging (flower basket|lamp)|chandelier|ostrich egg|candle stand|cinerary urn|cinerarium|fisherman.s float)/i.test(t))return 'vessel';
+ if(/^sarcophagus|^grave altar|^lions supporting|^columns with animal/i.test(t))return 'sculpture';
+ if(/^(?:clock$|window$|glass panels|.*stained.glass|wheel window|altar frontal.*glass)/i.test(t))return 'picture';
+ if(/^(?:carved panel|cassone front|inscription panel|overdoor|paneling|concave door|frieze|pair of dragon brackets)/i.test(t))return 'relief';
+ if(/oil on canvas|watercolou?r on|tempera on|oil on panel/i.test(medium)&&!/cabinet|chair|chest|frame|fan design/i.test(t))return 'label';
+ if(/^(0\.0\.15|0\.2\.8|2\.0\.7|7\.0\.12|7\.1\.16|8\.0\.14|12\.2\.12)$/.test(k))return 'sculpture';
  // Distinguish freestanding objects, fabric and furnishings from painted surfaces.
  if(/^(?:stall|stalls)$/i.test(t))return 'seat';
  if(/^(?:helmet|virgin’s crown|fisherman’s float|gong |food molds|standing bishop|saints$|saint michael$|st\. margaret|pair of cupids|wood carving|plaque|wall bracket)/i.test(t))return 'sculpture';
  if(/^(?:garment fabric|cope|dalmatic|canopy and dossal|leather panel|frame$|standard |pair of mamluk shutters)/i.test(t))return 'hanging';
  if(/spinet|monocorde/i.test(t))return 'case';
- if(/frieze|decorative molding|doorway|^doors?$|door and frame|tile\b/i.test(t))return 'relief';
+ if(/frieze|decorative molding|doorway|^doors?$|door and frame|\btile\b/i.test(t))return 'relief';
 
  if(/mirror|looking glass|wall clock|pendulum clock|pedal harp|aeolian harp|crucifix|cross$|stained.glass|wheel window|^window:/i.test(t))return 'picture';
  if(/fireplace/i.test(t))return 'hearth';
@@ -900,7 +910,44 @@ function register(r,j,u,z,w,entries,y){
  put(plane,mat(0xffffff,{map:t}),u,y,z+.033,w,h,1);
  edge(u,y,z+.033,w+.007,h+.007,.014,.023,brass)
 }
+// Reuse the actual batched museum geometry and materials for the turntable.
+// Retain references into the room batches only for the selected object, not
+// the plinth, cast shadow or architectural backdrop.
+
+const turntable=new T.Group();
+section('object');sections.get('object').add(turntable);
+function specimen(k,draw){
+ const item=markers.get(k);
+ if(!item||item.e[2]==='absent'){draw();return}
+ const previous=recording,inv=xf.clone().invert(),parts=[];
+ recording=parts;
+ try{draw()}finally{recording=previous}
+ if(!parts.length)return;
+ item.inspect=()=>{
+  turntable.clear();
+  turntable.position.set(0,0,0);turntable.scale.setScalar(1);
+  for(const [geo,m,transform] of parts){
+   const child=new T.Mesh(geo,m);
+   child.matrix.multiplyMatrices(inv,transform);child.matrixAutoUpdate=false;
+   turntable.add(child)
+  }
+  const b=new T.Box3().setFromObject(turntable,true);
+  const c=b.getCenter(V()),s=b.getSize(V());
+  const scale=1.94/max(s.x,s.y,s.z,.001);
+  turntable.scale.setScalar(scale);
+  turntable.position.copy(c).multiplyScalar(-scale);turntable.position.y+=1.1;
+  const flat=item.kind==='picture'||item.kind==='hanging'||item.kind==='relief';
+  const span=Math.hypot(s.z,s.x)*scale;
+  return {width:span*1.23,height:max(1.04,s.y*scale*1.6,span*.83),flat}
+ }
+}
+function plinth(...args){
+ const tmp=recording;recording=null;pedestal(...args);recording=tmp
+}
+
+const arts=collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,donut,shape,plinth,shadow,cone,ring,ball,disc,plane,stone,linen,timber,ivory,white,oak,wood,iron,brass,bronze,green,gilt,umber,sand,dark,red,royal,drape,amber,glass,lamp});
 function display(k,e,type,w,h){
+ if(arts.draw(k,e,type,w,h))return;
  const t=e[1],m=/bronze/i.test(e[3])?bronze:/wood/i.test(e[3])?oak:ivory;
  if(type==='relief'){
   const tile=/tile/i.test(t),rows=tile?4:2,cols=tile?4:6;
@@ -928,7 +975,7 @@ function display(k,e,type,w,h){
   return
  }
  if(type==='vessel'){
-  pedestal(0,0,.826,min(.29,w*.424),wood);
+  plinth(0,0,.826,min(.29,w*.424),wood);
   if(/box/i.test(t)){box(0,.957,0,w*.76,.25,.31,oak);box(0,1.041,0,w*.787,.02,.315,gilt)}
   else if(/candl|candel|lantern|torchère|lamp/i.test(t)){vase(0,.82,0,.104,brass);cyl(0,1.179,0,.027,.386,brass);cyl(0,1.461,0,.036,.218,ivory)}
   else{const r=min(w*.33,.211);vase(0,.826,0,r,/porcelain/i.test(e[3])?white:pick([bronze,m,mist,royal]));
@@ -936,7 +983,7 @@ function display(k,e,type,w,h){
   return
  }
  if(type==='sculpture'){
-  const r=min(.334,w*.416);pedestal(0,0,.739,r);
+  const r=min(.334,w*.416);plinth(0,0,.739,r);
   if(/helmet/i.test(t)){
    cyl(0,.963,0,.027,.45,iron);sphere(0,1.204,0,r*.82,r*.89,r*.87,steel);
    cyl(0,1.187,0,r*.954,.033,brass);put(cone,brass,0,1.504,0,.053,.174,.054)
@@ -998,6 +1045,24 @@ function stock(r){
   const [id,j]=k.split('.');
   if(+id===r.id)lists[j].push({k,e,type:'picture'})
  }
+ // Highlights with no printed wall number. Keep placement estimates separate
+ // from the historical numbering and keep the atrium arcades clear.
+ for(const k of ISG_EXTRAS[r.id]||[]){
+  const [id,title,notes]=HIGHLIGHTS[k];
+  if(k===LION_KEY)continue;
+  const special={
+   11431:'relief',13386:'sculpture',13434:'relief',11363:'sculpture',
+   13077:'vessel',11701:'table',15370:'sculpture',12888:'case',
+   12995:'seat',13419:'vessel',11506:'vessel',14908:'seat',11789:'case',
+   11835:'hanging',12252:'vessel',12155:'sculpture',11315:'picture',
+   11327:'relief',11360:'relief',11359:'relief',12002:'sculpture',
+   17445:'hanging',13483:'sculpture',12188:'relief',14857:'relief',14877:'case',11005:'case',13304:'vessel'
+  };
+  const type=PLATES[k]?'picture':special[id];
+  if(!type)continue;
+  const j=({2:3,4:3,5:3,6:1,7:1,8:1,10:2,11:3,12:0,13:1,14:3,15:1,16:0,17:3,18:1,19:1,20:3,22:1,23:2,24:3,25:0})[r.id];
+  lists[j].push({k,e:[0,title,'highlight',notes],type})
+ }
  return lists
 }
 function split(spans,u,w){
@@ -1013,7 +1078,7 @@ function hang(r,j,wall,items,H){
  for(const [u,w] of cuts)available=split(available,u,w+.51);
  const displayAt=(o,u,y,z,w,h,kind=o.type)=>{
   record(r,o.k,o.e,j,u,y,z,w,h,kind);
-  local(u,kind==='picture'||kind==='hanging'||kind==='relief'?y:0,z,0,()=>display(o.k,o.e,kind,w,h))
+  local(u,kind==='picture'||kind==='hanging'||kind==='relief'?y:0,z,0,()=>specimen(o.k,()=>display(o.k,o.e,kind,w,h)))
  };
  function claim(w,x=0){
   const [l,h]=available.slice().sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0]||[-span*.5,span*.5];
@@ -1078,7 +1143,7 @@ function hang(r,j,wall,items,H){
   // Soft horizontal hints from the wall keys, with a stable order for unlabelled pieces
   let n=0;const rows=floor||r.id===18?1:min(4,max(1,Math.ceil(list.length/(total/(H>5?1.21:.91)))));
   const Y0=floor?0:([54,57].includes(r.id)?.6:ground.length?1.547:.71),rowH=min((H-.467-Y0)/rows,rows===1?2.41:1.65);
-  const size=(o)=>o.type==='hanging'&&r.id===18?4.45:PLATES[o.k]?1.75:o.type==='hanging'||o.e[2]==='absent'?1.58:o.type==='vessel'?.592:1;
+  const size=(o)=>o.type==='hanging'&&r.id===18?4.45:PLATES[o.k]?1.75:o.type==='hanging'||o.e[2]==='absent'?1.58:o.type==='vessel'?.592:o.k==='6.h.13386'?2.9:1;
   const rowList=Array.from({length:rows},()=>[]);
   for(const o of list)rowList[n++%rows].push(o);
   rowList.forEach((row,index)=>{
@@ -1090,11 +1155,11 @@ function hang(r,j,wall,items,H){
     for(const o of chunk){
      const unit=(h-l)*size(o)/weight,x=u+unit/2;u+=unit;
      if(floor){
-      const w=min(unit*.862,({case:1.37,seat:/settee|sofa|bench/i.test(o.e[1])?1.38:.656,vessel:.57,table:1.643,sculpture:1.024})[o.type]||1);
+      const w=min(unit*.862,({case:1.37,seat:/settee|sofa|bench/i.test(o.e[1])?1.38:.656,vessel:.57,table:1.643,sculpture:o.k==='6.h.13386'?3.39:1.024})[o.type]||1);
       const height=({case:1.342,seat:1.23,vessel:1.282,table:.85,sculpture:1.843})[o.type]||1;
       const f=min(1,w/(o.type==='seat'?.55:.524));
       record(r,o.k,o.e,j,x,height*f*.5,.493,w,height*f,o.type);
-      local(x,0,.493,0,()=>display(o.k,o.e,o.type,w/f,height),f)
+      local(x,0,.493,0,()=>specimen(o.k,()=>display(o.k,o.e,o.type,w/f,height)),f)
      }else{
       if(o.type==='register'){register(r,j,x,.206,min(.837,unit*.83,rowH*.873/(.302+.196*o.entries.length)),o.entries,Y0+rowH*(index+.5));continue}
       const ratio=PLATES[o.k]?PLATES[o.k].w/PLATES[o.k].h:(o.type==='hanging'?1.394:o.type==='relief'?1.48:pick([.74,.945,1.256]));
@@ -1102,7 +1167,7 @@ function hang(r,j,wall,items,H){
       const height=tapestry?min(H-.96,unit*1.19):min(rowH*.864,unit*.846/ratio);
       const w=tapestry?min(unit*.911,height*1.26):height*ratio;
       const y=tapestry?H-.48-height/2:Y0+rowH*(index+.5);
-      displayAt(o,x,y,.211,w,height,o.type==='hanging'?'hanging':'picture')
+      displayAt(o,x,y,.211,w,height,o.type)
      }
     }
    }
@@ -1237,7 +1302,7 @@ function furnishings(r,H){
    if(id===13){
     const k=s<0?'13.0.1':'13.0.2',u=3.54*s,w=3.73,h=w*PLATES[k].h/PLATES[k].w;
     record(r,k,PANELS[k],3,u,1.882,.293,w,h,'picture');
-    local(u,1.882,-r.d*.5+.293,0,()=>picture(k,w,h))
+    local(u,1.882,-r.d*.5+.293,0,()=>specimen(k,()=>picture(k,w,h)))
    }else foldingScreen(3.69*s,-r.d*.5+.362,0);
    foldingScreen(3.61*s,r.d*.5-.362,PI)
   }
@@ -1249,7 +1314,7 @@ function furnishings(r,H){
    }
   })
  }
- if([6,50,51,52,14,20,24,11,49,53,22].includes(id)){
+ if([6,50,51,52,14,20,24,11,49,53,22].includes(id)&&!ISG_EXTRAS[id]){
   for(let j=0;j<4;j++){
    const sideInfo=side(r,j);if(courtWall(id,j))continue;
    const {span,cuts,yaw}=sideInfo;
@@ -1335,6 +1400,49 @@ for(const r of places){
 }
 
 
+// Keep the lion in the cloister, facing the garden-side walk at the base of
+// a shaft. Only the carved base and collars go on the inspection turntable.
+function entry(k){
+ const [,title,notes]=HIGHLIGHTS[k];return [0,title,'highlight',notes]
+}
+section(6);
+{
+ const r=at(6),u=-4.83;
+ const m=record(r,LION_KEY,entry(LION_KEY),3,u,.598,.581,1.91,1.148,'sculpture');
+ m.lion=true;
+ local(m.x,.029,m.z,0,()=>{
+  shadow(0,0,2.316,1.124);
+  specimen(m.k,arts.lion);
+  cyl(-.203,1.657,0,.183,1.387,arts.marble);
+  for(let i=0;i<3;i++)cyl(-.203,2.247+i*.09,0,.219+.041*i,.093,arts.marble);
+  box(-.203,2.508,0,.662,.108,.618,arts.marble)
+ })
+}
+section('court');
+{
+ const r=at(3);
+ function placeArt(id,x,y,z,w,h,angle,draw){
+  const k='3.h.'+id,mark=record(r,k,entry(k),3,x,y,0,w,h,'sculpture');
+  mark.angle=angle;mark.z=z;
+  local(x,0,z,angle,()=>specimen(k,draw))
+ }
+ const mosaic='3.h.11270';
+ const floor=record(r,mosaic,entry(mosaic),3,0,.171,0,5.61,5.61,'mosaic');
+ floor.z=0;
+ local(0,0,0,0,()=>specimen(mosaic,()=>put(plane,mosaicTile,0,0,0,5.61,5.61,1)));
+ if(arts.court){
+  placeArt(11261,-3.24,.419,0,2.27,.838,-PI/2,()=>arts.court(11261));
+  placeArt(11258,.23,1.66,4.4,1.05,1.58,PI,()=>arts.court(11258));
+  placeArt(11234,8.504,1.781,0,1.21,1.825,-PI/2,()=>arts.court(11234))
+ }
+}
+// Exact records with no confirmed display image or position still belong in
+// Collection. These have no 3D hit target or invented catalogue number.
+for(const keys of Object.values(ISG_EXTRAS))for(const k of keys){
+ if(markers.has(k))continue;
+ const r=at(+k.split('.')[0]),m={r,k,e:entry(k),kind:'source',j:0,x:r.x,y:r.y+1.6,z:r.z,w:0,h:0,angle:0};
+ r.references=true;markers.set(k,m);exhibits.push(m)
+}
 // A single physical display can have two published sightlines. Both guide
 // numbers remain addressable from the collection and use the same camera.
 for(const [key,original] of Object.entries(SAME_WORK)){

@@ -1,6 +1,6 @@
 // Run the actual local Three.js build on a CPU WebGL context; print test metrics.
 const fs=require('node:fs'), assert=require('node:assert/strict'),{createCanvas,loadImage}=require('@napi-rs/canvas'),createGL=require('gl');
-const W=960,H=788;
+const W=756,H=774;
 const T=require('./docs/isg/three.min.js');
 // Adapt the non-DOM node canvas to typed pixels on headless-gl.
 T.CanvasTexture=class extends T.DataTexture {
@@ -16,7 +16,7 @@ const canvas={width:W,height:H,addEventListener(){},removeEventListener(){},getC
 const renderer=new T.WebGLRenderer({canvas,context:gl});
 renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
 const src=f=>fs.readFileSync('docs/isg/'+f,'utf8');
-const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','plates-3.js','light.js','diana.js','architecture.js'].map(src).join('\n');
+const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','plates-3.js','light.js','diana.js','plates-4.js','objects.js','architecture.js'].map(src).join('\n');
 const tour=src('tour.js').split('(function(T){')[1].split('function start(){')[0];
 const tests=`
 const {at,stops,places,build,titles}=gardnerSite();
@@ -29,14 +29,14 @@ key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.00022;key.shadow.normalBias=
 renderer.debug.onShaderError=(gl,pg,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
 `+tour.slice(tour.indexOf('const limit='),tour.indexOf('let renderer;'))+`
 console.log('Total entries',model.markers.size,paints.length);
-assert.equal(model.markers.size,1032);
-assert.equal(new Set(paints.map(([k])=>k)).size,232);
+assert.equal(model.markers.size,1091);
+assert.equal(new Set(paints.map(([k])=>k)).size,238);
 for (const m of model.exhibits) {
  assert.ok(m?.r&&m.e&&Number.isFinite(m.x+m.y+m.z),m?.k);
  if(![54,57].includes(m.r.id))continue;
  for(const p of m.r.doors[m.j])assert.ok(Math.abs(p.c-(m.j%2?m.x:m.z))>(p.w+m.w)*.5,m.k+' touches a door')
 }
-assert.equal(paints.length,232);
+assert.equal(paints.length,238);
 assert.equal(stops.length,45);
 console.log("Testing",stops.length,"viewpoints",paints.length,"artwork images");
 for(const f of fs.readdirSync('docs/isg/art')){
@@ -59,10 +59,10 @@ for(const m of model.exhibits.filter(m=>m.kind==='label')){
  focus(m,cam.aspect);
  assert.ok(eye.y>=m.r.y && eye.y<=m.r.y+5 && Math.abs(eye.y-m.panel.y)<.001,'panel '+m.k)
 }
-for(const id of stops.concat(['10.3.18','front','study','face','dog','right','profile','back','room','cloth','plinth','mosaic','rear','balcony','park','evening','visitor','light','portrait','portraitFace','portraitDog'])){
- if(id.startsWith?.('portrait')){
+for(const id of ["6.h.11436","lion-face","lion-room","lion-rear","6.h.10781","0.0.25","0.2.34","10.1.7",6,3,"portraitLion"]){
+ if(id==='lion-profile'||id==='lion-rear'||id==='lion-room'||id==='lion-face'){focus(model.markers.get(LION_KEY),cam.aspect,id!=='lion-room');if(id==='lion-profile')orbit=0;if(id==='lion-rear')orbit=3.18;if(id==='lion-face')orbit=1.33;}else if(id.startsWith?.('portrait')){
     renderer.setViewport(0,0,378,H);
-    cam.aspect=378/H;focus(model.markers.get('10.3.18'),cam.aspect,true);
+    cam.aspect=378/H;focus(model.markers.get(id==='portraitLion'?LION_KEY:'10.3.18'),cam.aspect,true);
     if(id==='portraitFace')inspectBronze('face');if(id==='portraitDog')inspectBronze('dog');
  }else if(id==='mosaic'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.59,pitch:-1.27})}
  else if(id==='rear'){locate(40);Object.assign(eye,{x:-29,z:-24,yaw:2.72,pitch:.38})}
@@ -96,7 +96,7 @@ for(const id of stops.concat(['10.3.18','front','study','face','dog','right','pr
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if(['portrait',10,'10.3.18','face','cloth','dog','back','room'].includes(id)){
+ if(["6.h.11436","lion-face","lion-room","lion-rear","6.h.10781","0.0.25","0.2.34","10.1.7",6,3,"portraitLion"].includes(id)){
   const canvas=createCanvas(id.startsWith?.('portrait')?378:W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
