@@ -871,6 +871,8 @@ function glassPanel(x,y,w,h){
 }
 const bright=new Map();function basicColor(c){if(!bright.has(c))bright.set(c,basic(c));return bright.get(c)}
 function objectType(k,[n,t,status,medium]){
+ if(['4.1.7','4.1.13','10.1.12'].includes(k))return 'relief';
+ if(PLATES[k]&&/^tapestry/i.test(t))return 'hanging';
  if(PLATES[k]||status==='absent')return 'picture';
  if(/^tapestry|tapestry:|^textile|table cover|^pair of mamluk shutters/i.test(t))return 'hanging';
  if(/^(hanging (flower basket|lamp)|chandelier|ostrich egg|candle stand|cinerary urn|cinerarium|fisherman.s float)/i.test(t))return 'vessel';
@@ -1017,26 +1019,7 @@ function display(k,e,type,w,h){
   else statue(0,.75,0,min(.848,w*.99),m);
   return
  }
- if(!PLATES[k]&&e[2]!=='absent'&&/mirror|looking glass|clock|pedal harp|aeolian harp|crucifix|cross$/i.test(t)){
-  const radius=min(w,h)*.427;
-  if(/clock/i.test(t)){
-   box(0,0,0,w*.87,h,.106,wood);edge(0,0,.065,w*.83,h*.95,.049,.04,brass);
-   put(disc,ivory,0,0,.114,radius,radius,1);donut(0,0,.124,radius,brass);
-   for(let j=0;j<12;j++)box(cos(j*PI/6)*radius*.78,sin(j*PI/6)*radius*.78,.128,radius*.108,radius*.062,.009,umber,0,j*PI/6);
-   rod([0,0,.133],[radius*.36,radius*.44,.133],.009,iron);rod([0,0,.135],[-radius*.71,0,.135],.012,iron)
-  }else if(/cross|crucifix/i.test(t)){
-   box(0,0,.07,w*.119,h,.079,gilt);box(0,h*.22,.07,w*.834,h*.084,.09,gilt);donut(0,h*.22,.122,radius*.486,brass)
-  }else if(/harp/i.test(t)){
-   rod([-w*.38,-h*.48,.08],[w*.33,h*.23,.08],.05,wood);
-   rod([-w*.38,-h*.48,.08],[-w*.38,h*.48,.08],.044,gilt);
-   rod([w*.33,h*.23,.08],[-w*.38,h*.48,.08],.031,oak);
-   for(let i=0;i<20;i++){const a=i/21;box(w*(a*.71-.38),h*.23*a,.08,.005,h*.94*(1-a),.007,gilt)}
-  }else{
-   box(0,0,.021,w,h,.065,mirrorSilver);edge(0,0,.09,w,h,.069,.123,gilt);
-   arc(0,h*.49,.09,w*.433,h*.103,0,PI,brass,.027)
-  }
-  return
- }
+
  picture(k,w,h,e[2]==='absent',type==='hanging')
 }
 
@@ -1049,13 +1032,14 @@ function stock(r){
   const sides=({1:[[3,1]],2:[[3]],8:[[3,0],[1,2]],9:[[1,0,3],[1],[1],[3],[3]],15:[[0,3],[2,1]],16:[[2,0]],17:[[1,3]],25:[[0,1],[2,3]]})[r.id]?.[wi]||[wi];
   rows.forEach((e,i)=>{
    const k=r.id+'.'+wi+'.'+e[0];
-   if(SAME_WORK[k])return;
+   if(SAME_WORK[k]||k==='7.3.18')return;
    const type=objectType(k,e);
    let j=sides[Math.floor(i*sides.length/rows.length)];
    if(k==='17.0.1')j=2;
    if(k==='1.0.22')j=2;
    if(k==='16.0.1')j=1;
    lists[j].push({k,e:PANELS[k]||e,type,x:LABELS[k]?.[0],v:LABELS[k]?.[1]});
+   if(k==='12.2.4')lists[j].push({k:'12.hero2',e:PANELS['12.hero2'],type:'picture',x:(LABELS[k]?.[0]??500)+32});
    if(PANELS[k])for(const key of Object.keys(PANELS).filter(a=>a.startsWith(k+'.'))){
     lists[j].push({k:key,e:PANELS[key],type:'picture'})
    }
@@ -1090,7 +1074,49 @@ function split(spans,u,w){
  const a=u-w*.5,b=u+w*.5;
  return spans.flatMap(([l,h])=>[[l,min(a,h)],[max(b,l),h]]).filter(([l,h])=>h-l>.421)
 }
+// The two numbered series total 30 Crema and 38 Cassano Magnago panels.
+// Split each series between opposite walls. The order within each half
+// follows inventory numbers and is not a surveyed mounting sequence.
+function frieze(r,j,H,span){
+ const start=j===3?0:j===0?30:j===1?15:49,n=j%2?15:19;
+ const y=H-.872,unit=(span-.686)/n;
+ box(0,y,.163,span-.646,.892,.138,oak);
+ for(const side of [-1,1]){
+  box(0,y+side*.449,.209,span-.502,.065,.159,wood);
+  box(0,y+side*.42,.268,span-.524,.016,.035,brass);
+  box(0,y+side*.475,.24,span-.52,.031,.104,umber)
+ }
+ if(j===3){
+  const main=record(r,'7.3.18',Object.values(r.guide.walls)[3].find(v=>v[0]===18),j,0,y,.217,span-.85,.99,'frieze');
+  main.series=true
+ }
+ for(let i=0;i<n;i++){
+  const k=FRIEZE[start+i];
+  const x=(i-(n-1)/2)*unit;
+  if(!PLATES[k]){
+   // Keep the accession searchable without supplying a different portrait.
+   const missing=record(r,k,PANELS[k],j,x,y,.271,unit,.78,'source');
+   missing.frieze=true;
+   continue
+  }
+  const interval=unit*.918,ratio=PLATES[k].w/PLATES[k].h;
+  const w=min(interval,.789*ratio),h=w/ratio;
+  const item=record(r,k,PANELS[k],j,x,y,.271,w,h,'picture');
+  item.frieze=true;
+  local(x,y,.27,0,()=>specimen(k,()=>{
+   const paint=mat(0xece1cf,{roughness:.83});
+   paintings.push([k,paint]);
+   box(0,0,-.023,w+.044,h+.038,.066,wood);
+   put(plane,paint,0,0,.011,w,h,1);
+   edge(0,0,.018,w+.006,h+.006,.013,.025,brass);
+   edge(0,0,.009,w+.029,h+.025,.017,.038,umber);
+   for(let s of [-1,1])for(let t of [-1,1])sphere(s*(w/2+.012),t*(h/2+.012),.032,.006,.006,.004,brass)
+  }))
+ }
+}
+
 function hang(r,j,wall,items,H){
+ if(r.id===7)frieze(r,j,H,wall.span);
  const {span,cuts}=wall,ground=[],pictures=[];
  const labels=items.filter(o=>o.type==='label');
  items=items.filter(o=>o.type!=='label');
@@ -1167,7 +1193,7 @@ function hang(r,j,wall,items,H){
   let total=slots.reduce((n,[l,h])=>n+h-l,0);
   // Soft horizontal hints from the wall keys, with a stable order for unlabelled pieces
   let n=0;const rows=floor||r.id===18?1:min(4,max(1,Math.ceil(list.length/(total/(H>5?1.21:.91)))));
-  const Y0=floor?0:([54,57].includes(r.id)?.6:ground.length?1.547:.71),rowH=min((H-.467-Y0)/rows,rows===1?2.41:1.65);
+  const Y0=floor?0:([54,57].includes(r.id)?.6:ground.length?1.547:.71),rowH=min((H-(r.id===7?1.436:.467)-Y0)/rows,rows===1?2.41:1.65);
   const size=(o)=>o.type==='hanging'&&r.id===18?4.45:PLATES[o.k]?1.75:o.type==='hanging'||o.e[2]==='absent'?1.58:o.type==='vessel'?.592:o.k==='6.h.13386'?2.9:1;
   const rowList=Array.from({length:rows},()=>[]);
   for(const o of list)rowList[n++%rows].push(o);
@@ -1187,11 +1213,12 @@ function hang(r,j,wall,items,H){
       local(x,0,.493,0,()=>specimen(o.k,()=>display(o.k,o.e,o.type,w/f,height)),f)
      }else{
       if(o.type==='register'){register(r,j,x,.206,min(.837,unit*.83,rowH*.873/(.302+.196*o.entries.length)),o.entries,Y0+rowH*(index+.5));continue}
-      const ratio=PLATES[o.k]?PLATES[o.k].w/PLATES[o.k].h:(o.type==='hanging'?1.394:o.type==='relief'?1.48:pick([.74,.945,1.256]));
-      const tapestry=r.id===18&&o.type==='hanging'&&rows===1;
-      const height=tapestry?min(H-.96,unit*1.19):min(rowH*.864,unit*.846/ratio);
-      const w=tapestry?min(unit*.911,height*1.26):height*ratio;
-      const y=tapestry?H-.48-height/2:Y0+rowH*(index+.5);
+      const format={'1.0.9':.71,'1.0.10':.71,'7.2.6':.71,'7.2.7':1,'16.h.11315':.71,'18.2.10':.662,'16.0.7':.88,'10.0.19':1.753,'10.1.23':1.753,'23.2.13':1.753,'5.2.9':2,'7.1.2':.807,'8.0.10':.595,'17.0.3':.872,'23.2.12':.807,'10.3.7':2.72,'10.3.20':.363,'8.0.8':.82,'4.1.7':.665,'4.1.13':.665,'10.1.12':.668,'8.1.3':.683,'8.0.22':.683}[o.k];
+      const ratio=format||arts.fabricAspect(o.k,o.e[1])||(/^(?:processional cross|crucifix|cross)$/i.test(o.e[1])?.672:0)||(PLATES[o.k]?PLATES[o.k].w/PLATES[o.k].h:(o.type==='hanging'?1.394:o.type==='relief'?1.48:pick([.74,.945,1.256])));
+      const tapestry=r.id===18&&o.type==='hanging'&&/tapestry/i.test(o.e[1])&&rows===1;
+      const height=tapestry?min(H-.96,unit*.911/ratio):min(rowH*.864,unit*.846/ratio);
+      const w=height*ratio;
+      const y=tapestry?min(H-.48-height/2,max(1.97,height/2+.65)):Y0+rowH*(index+.5);
       displayAt(o,x,y,.211,w,height,o.type)
      }
     }

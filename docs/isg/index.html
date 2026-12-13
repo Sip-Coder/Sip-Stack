@@ -15,9 +15,11 @@
 <script defer src="light.js?v=4"></script>
 <script defer src="diana.js?v=4"></script>
 <script defer src="plates-4.js?v=5"></script>
-<script defer src="objects.js?v=5"></script>
-<script defer src="architecture.js?v=5"></script>
-<script defer src="tour.js?v=5"></script>
+<script defer src="objects.js?v=6"></script>
+<script defer src="studies.js?v=6"></script>
+<script defer src="plates-5.js?v=6"></script>
+<script defer src="architecture.js?v=6"></script>
+<script defer src="tour.js?v=6"></script>
 </head><body>
 <canvas id="view" tabindex="0" aria-label="Museum walk. Drag to look around. Use W A S D to move, or use Tour stops. Press H for controls."></canvas>
 <div id="loading" role="status">Preparing Evans Way…</div>
@@ -65,9 +67,11 @@
   <select id="kindFilter" aria-label="Filter collection by view">
    <option value="">All entries</option>
    <option value="highlights">Room highlights</option>
+   <option value="frieze">Gothic frieze</option>
    <option value="studies">Inspect in 3D</option>
    <option value="images">Sourced images</option>
    <option value="records">Museum records</option>
+   <option value="reference">Catalogue only</option>
   </select></div>
   <p id="count" role="status"></p><div id="hits"></div>
  </section>
@@ -85,10 +89,11 @@
   <button id="motion">Pause visitors</button>
   <h3>Reading the model</h3>
   <p>This independent reconstruction starts at Evans Way. The Palace courtyard shows April flowers. The route, scale, room fittings and sculpture are interpretations based on public sources. Some exhibits appear in multiple wall views.</p>
-  <p>In <b>Collection</b>, select <b>Room highlights</b> to browse the museum’s featured objects and plants. <b>Explore object details</b> opens the Gardner record. <b>Gallery photo</b> opens the museum’s own image. Use the side arrows or the [ and ] keys to step through your results. Rotate a 3D study by dragging, or use <b>V</b> for a clear view. The labels distinguish sourced images, 3D interpretations and catalogue entries. Open <b>Wall view</b> to check an object on the museum’s published guide. Empty frames in the Dutch Room mark missing paintings.</p>
+  <p>In <b>Collection</b>, select <b>Room highlights</b> to browse the museum’s featured objects and plants. Select <b>Gothic frieze</b> for the painted portraits and coats of arms. <b>Explore object details</b> opens the Gardner record. <b>Gallery photo</b> opens the museum’s own image. Use the side arrows or the [ and ] keys to step through your results. Rotate a 3D study by dragging, or use <b>V</b> for a clear view. The labels distinguish sourced images, 3D interpretations and catalogue entries. Open <b>Wall view</b> to check an object on the museum’s published guide. Empty frames in the Dutch Room mark missing paintings.</p>
   <p>The 3D reconstruction and original score were created for Sip-Stack. The collection and room guides are from the Isabella Stewart Gardner Museum, Boston. See the credits for individual image sources.</p>
   <a href="https://www.gardnermuseum.org/organization/rights-reproductions" target="_blank" rel="noopener">Museum rights and reproductions ↗</a>
-  <a href="notes.html?v=5" target="_blank" rel="noopener">Research, credits and limitations ↗</a>
+  <a href="notes.html?v=6#inventory" target="_blank" rel="noopener">Room-by-room index ↗</a>
+  <a href="notes.html?v=6" target="_blank" rel="noopener">Research, credits and limitations ↗</a>
   <a href="https://www.gardnermuseum.org/experience/rooms" target="_blank" rel="noopener">Museum room guides ↗</a>
  </section>
 </dialog>
