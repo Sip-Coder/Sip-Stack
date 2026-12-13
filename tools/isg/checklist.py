@@ -49,16 +49,16 @@ def look(path):
         t=str(a)[:720]
         if re.search(r'macknight|manship|diana|S11w|images/art/|sites/default/files/.*jpg',t,re.I):show('Ref',t[:550])
 
-for n in [1,2,3]:
+for path in ['/sites/default/files/images/rooms/hero/art_rooms_MacknightRoom.jpg','/sites/default/files/styles/max_1300x1300/public/images/rooms/hero/art_rooms_MacknightRoom.jpg']:
  try:
-    src=list(api(titles='File:Paul Manship - Diana (1921) 0%d.jpg'%n,prop='imageinfo',iiprop='url|extmetadata|size')['pages'].values())[0]['imageinfo'][0]
-    show('Source',[src['url'],src['width'],src['height'],{k:v['value'][:900] for k,v in src['extmetadata'].items() if k in ['ImageDescription','Categories','LicenseShortName','Artist']}])
-    im=Image.open(io.BytesIO(fetch(src['url'])))
-    preview('bronze%d'%n,im,1350)
+    im=Image.open(io.BytesIO(fetch(path)))
+    preview('inroom',im,1650)
+    break
+ except Exception as e:show('Miss',str(e))
+for term in ['"Macknight Room" Gardner','"Manship" "Isabella Stewart Gardner"','"Diana" "Manship" "Gardner"']:
+ try:
+    show('Photos',[m['title'] for m in api(list='search',srnamespace=6,srsearch=term,srlimit=30)['search']])
  except Exception as e:show('Miss',str(e))
 try:
-    doc=BeautifulSoup(fetch('/experience/rooms/macknight-room'),'html.parser')
-    for tag in re.findall(r'.{0,90}(?:macknight|Diana|Manship).{0,120}',str(doc),flags=re.I): show('Tag',tag)
-    doc=BeautifulSoup(fetch('/isgm_rooms/modals/room/55/guide/nojs'),'html.parser')
-    for tag in re.findall(r'.{0,210}(?:Diana|Manship).{0,210}',str(doc),flags=re.I): show('Tag',tag)
+    for a in api(list="categorymembers",cmtitle='Category:Diana by Paul Manship',cmlimit=90)['categorymembers']:show('Title',a['title'])
 except Exception as e:show('Miss',str(e))
