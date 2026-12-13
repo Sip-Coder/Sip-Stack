@@ -87,4 +87,11 @@ for u in [rooms[7],'/isgm_rooms/modals/room/52/guide/nojs']:
         d=doc(u);content=clean(d.select_one('main') or d)
         show('Gothic',[u,re.findall(r'.{0,65}(?:ceiling|[Ff]rieze|roofs?|portraits|beams|Cassano|Crema|coats of arms|panel series).{0,130}',content,re.I)[:12]])
     except Exception as e:show("Miss",[u,str(e)])
-prepare({"7.P30c1.16":"Italian, Crema - Young Woman - P30c1.16 - Isabella Stewart Gardner Museum.jpg"},176,500)
+for query in ['"P30c1.16"', '"Italian, Crema" "Young Woman" Gardner', '"Young Woman" "19085" "Gardner"','"P30c1" Isabella']:
+    hits=api(list='search',srsearch=query,srnamespace=6,srlimit=80,srprop='')['search']
+    for e in hits:
+        title=e['title'][5:]
+        show('Reference',[query,title])
+        if 'P30c1.16 ' in title:
+            prepare({"7.P30c1.16":title},176,500)
+            raise SystemExit
