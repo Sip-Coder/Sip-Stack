@@ -48,6 +48,7 @@ console.log("Testing",stops.length,"viewpoints",paints.length,"artwork images");
 for(const f of fs.readdirSync('docs/isg/art')){
  const tiles=JSON.parse(fs.readFileSync('docs/isg/art/'+f,'utf8'));
  for(const [k,v] of Object.entries(tiles)){
+  if(STUDY_GROUPS[k])assert.equal(f,STUDY_GROUPS[k]+'.json');
   const data=await loadImage(Buffer.from(v,'base64'));
   assert.ok(data.width>0&&data.height>0);
   PLATES[k]={b:v,w:data.width,h:data.height}

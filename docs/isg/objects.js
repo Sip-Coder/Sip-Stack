@@ -2244,7 +2244,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     }
     path(ink,0,102,161,216,161,196,184,132,184);rect(straw,126,144,72,16);path(earth,0,118,144,163,119,202,144)
    }
-   if(!noah){
+   if(!noah&&!court){
     const x=landscape?201:177+roll()*142;
     for(let j=-3;j<=3;j++){
      const a=x+32*j,b=(landscape?137:121)-roll()*38;
@@ -2252,6 +2252,35 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      path(rome?red:pine,0,a-5,b,a+16,b-(j%2?23:11),a+37,b);
      for(let i=0;i<3;i++)for(let p=0;p<2;p++)rect(ink,a+6+p*14,b+7+i*18,5,10);
      if(rome)for(let i=0;i<5;i++)oval(i%2?red:gold,a+i*6,b-27+roll()*21,6,9+roll()*23,roll())
+    }
+   }
+   const palace=['18.0.1','18.2.11','18.2.22','18.2.25','7.3.11'].includes(k);
+   if(palace){
+    for(let j=0;j<3;j++){
+     const x=50+149*j;
+     rect(earth,x,93,149,154);rect(ink,x+10,104,129,138);
+     oval(straw,x+74,108,76,68);oval(moss,x+74,108,62,51);rect(moss,x+12,108,124,125);
+     for(let i=0;i<12;i++){
+      const a=i*PI/12;
+      path(earth,2,x+74+64*cos(a),108-51*sin(a),x+74+75*cos(a),108-67*sin(a))
+     }
+     for(let s of each){
+      const sx=x+71+s*66;
+      rect(straw,sx,104,13,135);rect(gold,sx,104,4,135);rect(salt,sx-5,98,23,10);
+      rect(salt,sx-5,225,23,10)
+     }
+    }
+    for(let i=0;i<6;i++){
+     const y=220+i*i*3.9;
+     rect(i%2?earth:gold,30,y,486,3+i*5);
+     for(let j=0;j<12;j++)path(ink,1,271+(j-6)*(27+i*6),y,271+(j-6)*(33+i*6),y+4+i*5)
+    }
+   }else if(court){
+    for(let i=0;i<4;i++){
+     const x=149+75*i,y=135+sin(seed+i)*16;
+     path(earth,0,x-44,y+63,x,y-24,x+44,y+63);
+     path(straw,0,x-37,y+60,x,y-21,x-4,y+60);path(ink,0,x-8,y+60,x,y+31,x+8,y+60);
+     path(ink,1,x,y-24,x,y-50);path(red,0,x,y-50,x+28,y-44,x,y-37)
     }
    }
    if(landscape||noah||k==='18.3.20'){
@@ -2275,7 +2304,15 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      }
     }
    }
-   tree(56,263,176+roll()*44,1);tree(494,273,194+roll()*46,-1);
+   if(!palace){
+    if(k!=='8.0.3'&&k!=='18.3.8')tree(56,263,176+roll()*44,1);
+    if((seed%2||landscape)&&!rome)tree(494,273,194+roll()*46,-1)
+   }else if(k!=='18.2.22'){
+    const x=k==='7.3.11'?261:142;
+    path(red,0,x-83,86,x-83,194,x+83,194,x+83,86,x,38);
+    path(straw,4,x-83,194,x-83,87,x,38,x+83,87,x+83,194);
+    for(let i=-4;i<=4;i++){oval(gold,x+18*i,86,10,18);oval(red,x+18*i,82,9,17)}
+   }
    if(k==='8.0.24')tree(329,262,171,-1);
    if(k==='18.3.20'){
     rect(earth,191,262,140,58);oval(ink,261,260,73,17);oval(straw,261,257,71,16);oval(pine,261,257,57,11);
@@ -2311,9 +2348,17 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      for(let i=-1;i<=1;i++)oval(salt,11*i,-160,2.5,2.5)
     }
     const high=role==='trumpet'||noah;
+    if(rome||k==='18.3.8')path(lining,0,-17,-116,-72,-122,-90,-94,-61,-101,-36,-71,-14,-76);
+    if(role==='seated')path(earth,6,-36,-51,-62,-45,-57,0);
     path(ink,14,-15,-117,-4,-86,35,high?-134:-102);path(lining,11,-15,-117,-4,-86,35,high?-134:-102);
     path(straw,2,-19,-114,-6,-80,33,high?-129:-97);
     oval(skin,39,high?-136:-105,8,4,-.445);
+    if(role!=='trumpet'&&!noah){
+     const Y=k==='18.3.20'?-83:role==='lady'?-73:role==='king'||role==='queen'?-129:-102;
+     const X=k==='18.3.20'?65:role==='lady'?12:65;
+     path(ink,12,12,-115,31,-93,X,Y);path(wear,9,12,-115,31,-93,X,Y);
+     oval(skin,X+4,Y,7,4,-.61)
+    }
     if(role==='trumpet'){
      path(gold,5,15,-137,90,-148);path(straw,0,78,-146,111,-163,116,-134);
      oval(ink,113,-149,4,15,-.141)
@@ -2325,10 +2370,10 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    }
    gallery.forEach((p,i)=>guest(...p,i));
    if(k==='18.1.1'){
-    oval(earth,291,248,37,15);oval(straw,260,238,12,10);oval(earth,264,226,4,15,.48);oval(ink,257,236,2,2);oval(salt,325,244,6,5)
+    g.save();g.translate(12,8);oval(earth,291,248,37,15);oval(straw,260,238,12,10);oval(earth,264,226,4,15,.48);oval(ink,257,236,2,2);oval(salt,325,244,6,5);g.restore()
    }
    if(k==='18.1.1'||k==='18.2.11'||k==='7.3.11'){
-    const x=k==='7.3.11'?226:250;rect(salt,x,198,48,32);path(earth,1,x,198,x+22,218,x+48,198);oval(red,x+22,217,4,4)
+    const x=k==='7.3.11'?226:k==='18.1.1'?292:250;rect(salt,x,197,39,25);path(earth,1,x,197,x+19,211,x+39,197);oval(red,x+19,211,4,4)
    }
    if(k==='18.2.8')for(let j=0;j<17;j++)oval(salt,204+j*5.1,220+34*sin(j*.19),3,3);
    if(k==='18.3.20'){
@@ -2337,7 +2382,16 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    for(let j=0;j<4;j++){
     const L=j%2?392:544;
     rect(pine,0,0,L,31);rect(ink,0,0,L,4);rect(gold,0,5,L,2);rect(straw,0,27,L,3);
-    for(let i=13;i<L;i+=19){
+    if(court){
+     rect(earth,0,0,L,5);
+     for(let i=20;i<L;i+=46){
+      oval(gold,i,15,17,11);oval(red,i,15,14,9);flower(i,15,4.3,salt);
+      oval(moss,i+18,12,7,3,.66);oval(sage,i+23,18,7,3,-.66)
+     }
+    }else if(room===9||room===7){
+     rect(ink,0,4,L,22);
+     for(let i=10;i<L;i+=20){path(straw,2,i-10,14,i,6,i+10,14,i,22,i-10,14);oval(red,i,14,4,4)}
+    }else for(let i=13;i<L;i+=19){
      oval(sage,i-6,16,7,3,.8);flower(i,16,4.42,i%3?salt:red)
     }
     g.translate(L,0);g.rotate(PI/2)

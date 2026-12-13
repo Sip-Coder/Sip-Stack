@@ -441,6 +441,16 @@ let selection=null;
 function browsing(){
  return detail&&selection?.m===detail&&selection.list.length>1
 }
+function openEntry(key){
+ const entry=markers.get(key);
+ if(!entry)return;
+ if(entry.frieze){openFrieze(FRIEZE.indexOf(key));return}
+ $('query').value='';$('roomFilter').value=String(entry.r.id);$('kindFilter').value='';
+ const list=search(),index=list.indexOf(entry);
+ if(index<0)return;
+ selection={list,m:entry,index,scroll:0};
+ look(entry,entry.kind==='bronze'||!!entry.inspect)
+}
 function openFrieze(index=0){
  $('query').value='';$('roomFilter').value='7';$('kindFilter').value='frieze';
  const list=search(),m=list[index];
@@ -461,6 +471,7 @@ function search(){
  const mode=$('kindFilter').value;
  const include=m=>{
   if(mode==='frieze')return !!m.frieze;
+  if(mode==='reference')return m.kind==='source'||m.kind==='label';
   if(mode==='highlights')return !!HIGHLIGHTS[m.k];
   if(mode==='studies')return !!m.inspect||m.kind==='bronze';
   if(mode==='images')return !!PLATES[imageKey(m)];
@@ -644,14 +655,20 @@ function start(){
   key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.00022;key.shadow.normalBias=.023;
  }
  resize();go(40);
+ const requestedKey=window.location?.search?.match(/[?&]work=([a-z0-9.]+)(?:&|$)/i)?.[1];
  if(!renderer){
-  $('auto').hidden=true;$('loading').hidden=true;$('note').textContent='WebGL is unavailable. Use Tour stops to explore the map, collection and linked museum views.';panel(0);return
+  $('auto').hidden=true;$('loading').hidden=true;$('note').textContent='WebGL is unavailable. Use Tour stops to explore the map, collection and linked museum views.';
+  const ref=markers.get(requestedKey);
+  if(ref){panel(1,ref.r.id);$('query').value=FRIEZE_DATA[ref.k]?.[0]||ref.e[1];search()}else panel(0);
+  return
  }
- // Only resolve the numeric IDs in the local highlights index.
+ // Resolve links only against the local catalogue.
  const panelNumber=Number(window.location?.search?.match(/[?&]frieze=(\d+)(?:&|$)/)?.[1]);
- if(panelNumber>0&&panelNumber<=FRIEZE.length)openFrieze(panelNumber-1);
  const requested=window.location?.search?.match(/[?&]highlight=(\d+)(?:&|$)/)?.[1];
- if(requested&&Object.values(HIGHLIGHTS).some(v=>String(v[0])===requested)){
+ const jump=requestedKey;
+ if(jump&&markers.has(jump))openEntry(jump);
+ else if(panelNumber>0&&panelNumber<=FRIEZE.length)openFrieze(panelNumber-1);
+ else if(requested&&Object.values(HIGHLIGHTS).some(v=>String(v[0])===requested)){
   $('kindFilter').value='highlights';
   const list=search(),index=list.findIndex(m=>String(HIGHLIGHTS[m.k][0])===requested);
   if(index>=0){
