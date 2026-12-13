@@ -1213,7 +1213,7 @@ function hang(r,j,wall,items,H){
       local(x,0,.493,0,()=>specimen(o.k,()=>display(o.k,o.e,o.type,w/f,height)),f)
      }else{
       if(o.type==='register'){register(r,j,x,.206,min(.837,unit*.83,rowH*.873/(.302+.196*o.entries.length)),o.entries,Y0+rowH*(index+.5));continue}
-      const format={'10.3.7':2.72,'10.3.20':.363,'8.0.8':.82,'4.1.7':.665,'4.1.13':.665,'10.1.12':.668,'8.1.3':.683,'8.0.22':.683}[o.k];
+      const format={'1.0.9':.71,'1.0.10':.71,'7.2.6':.71,'7.2.7':1,'16.h.11315':.71,'18.2.10':.662,'16.0.7':.88,'10.0.19':1.753,'10.1.23':1.753,'23.2.13':1.753,'5.2.9':2,'7.1.2':.807,'8.0.10':.595,'17.0.3':.872,'23.2.12':.807,'10.3.7':2.72,'10.3.20':.363,'8.0.8':.82,'4.1.7':.665,'4.1.13':.665,'10.1.12':.668,'8.1.3':.683,'8.0.22':.683}[o.k];
       const ratio=format||(/^(?:processional cross|crucifix|cross)$/i.test(o.e[1])?.672:0)||(PLATES[o.k]?PLATES[o.k].w/PLATES[o.k].h:(o.type==='hanging'?1.394:o.type==='relief'?1.48:pick([.74,.945,1.256])));
       const tapestry=r.id===18&&o.type==='hanging'&&rows===1;
       const height=tapestry?min(H-.96,PLATES[o.k]?unit*.911/ratio:unit*1.19):min(rowH*.864,unit*.846/ratio);
