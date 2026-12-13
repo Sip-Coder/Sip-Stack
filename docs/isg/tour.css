@@ -187,3 +187,70 @@ p#note{font-size:15px;max-width:540px;margin:0 0 21px;text-wrap:pretty}
 #drawer header .kicker a{font:inherit;letter-spacing:.115em}
 body.bronze #veil{background:linear-gradient(180deg,#0917154a,transparent 20%,transparent 70%,#0a201fa8),radial-gradient(ellipse 50% 32% at bottom left,#0b1817,transparent)}
 @media(max-width:680px),(max-height:510px){.inspect #credit{margin-bottom:6px}#credit a{font-size:11px}#drawer header .kicker a{letter-spacing:.065em}}
+
+/* Artwork inspection keeps controls below the object on a phone. */
+.object-study #caption{width:min(820px,calc(100% - var(--edge)*2));max-height:38vh;overflow:auto}
+.object-study #caption #note{max-width:60ch}
+.inspect #actions{gap:6px}
+.inspect #actions a,.inspect #actions button{padding:0 14px;min-height:40px}
+@media(max-width:680px),(max-height:530px){
+ .object-study #caption{width:calc(100% - 2 * var(--edge));bottom:14px;max-height:42vh}
+ .inspect #caption #actions{padding-right:0}
+ .inspect #caption #actions>*{padding:0 9px;min-height:36px;font-size:12px}
+ .object-study #caption h1{font-size:22px;line-height:1.02;margin:5px 0}
+ .object-study #caption #note{font-size:12px;line-height:1.24;max-height:3.75em;overflow:auto}
+}
+
+.filters{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:7px}
+#artPage .filters select{padding:11px 7px;min-width:0;text-overflow:ellipsis;font-size:14px}
+#closer:empty,.autoplay #closer{display:none}
+#closer{margin:4px 0 2px;max-width:54ch;color:#fff2d5;font:italic 16px/1.32 Georgia,serif;text-wrap:pretty}
+.inspect #caption{pointer-events:auto;overflow-y:auto;max-height:43vh;scrollbar-width:thin;overscroll-behavior:contain}
+.inspect #caption h1{line-height:1.04}
+@media(max-width:680px),(max-height:620px){
+ #closer{font-size:14px;max-width:50ch}
+ .inspect #caption{max-height:42vh}
+}
+@media(max-width:365px){.filters{grid-template-columns:100%}}
+@media(max-height:510px){#closer{display:none}}
+
+#browse{position:fixed;left:var(--edge);right:var(--edge);top:42%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none}
+.clear #browse,.autoplay #browse{display:none}
+#browse button{pointer-events:auto;font:30px/1 Georgia,serif;padding:0 0 5px;color:#fff5df}
+@media(max-width:680px){#browse{left:7px;right:7px}#browse button{opacity:.85}}
+
+/* Gallery images and numbered walls stay on the Gardner’s servers. */
+#sourceView{width:min(1190px,96vw);height:min(920px,94vh);height:min(920px,94dvh);max-width:none;max-height:none;border:1px solid #ffffff30;color:var(--paper);background:#102a28;border-radius:18px;overflow:hidden;padding:0;box-shadow:0 18px 68px #00151275}
+#sourceView[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#sourceView::backdrop{background:#001111bf}
+#sourceView header,#sourceView footer,#sourceView nav{display:flex;align-items:center;gap:12px}
+#sourceView header,#sourceView footer{padding:14px 21px;justify-content:space-between}
+#sourceView footer{font-size:13px;line-height:1.4}
+#sourceView h2{font:normal clamp(20px,2.7vw,34px)/1.16 var(--serif);letter-spacing:-.02em;margin:.15em 0 0;overflow-wrap:anywhere;max-height:14vh;overflow:auto}
+#sourceView small{display:block;font-size:12px}
+#sourceLocation{letter-spacing:.1em;text-transform:uppercase;color:var(--butter)}
+#sourceView nav{flex-wrap:wrap;justify-content:flex-end;gap:6px}
+#sourceView a{color:var(--butter);text-underline-offset:3px}
+#sourceView nav a{padding:7px}
+#sourceView button{min-width:40px;min-height:39px;padding:0 12px;font-size:14px;font-weight:600}
+#sourceView button:disabled{opacity:.4;cursor:default}
+#sourceMat{background:#071916;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom;position:relative;scrollbar-color:#aa9e80 #061714}
+#sourceMat:focus-visible{outline-offset:-4px}
+#sourceStatus{position:absolute;inset:25% 10% auto;text-align:center}
+#sourceMount{width:100%;height:100%;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center}
+#sourceMount img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;display:block;user-select:none;cursor:zoom-in}
+#sourceMount.enlarged img{cursor:grab}
+#sourceMount.moving img{cursor:grabbing}
+@media(max-width:760px){
+ #sourceView header,#sourceView footer{padding:12px 15px}
+ #sourceView footer{align-items:flex-start;flex-direction:column;font-size:12px;gap:7px}
+ #sourceView nav{justify-content:flex-start}
+ #sourceView nav a{padding:5px 3px}
+ #sourceView small{font-size:11px}
+}
+@media(max-height:465px){
+ #sourceView header,#sourceView footer{padding:6px 12px;flex-direction:row;font-size:11px}
+ #sourceView h2{font-size:18px}
+ #sourceView nav{gap:3px}
+ #sourceView nav a{padding:3px}
+}

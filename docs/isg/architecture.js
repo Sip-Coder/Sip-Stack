@@ -961,7 +961,7 @@ function specimen(k,draw,studioOnly=false){
   turntable.position.copy(c).multiplyScalar(-scale);turntable.position.y+=1.1;
   const flat=item.kind==='mosaic'||item.kind==='picture'||item.kind==='hanging'||item.kind==='relief'||item.kind==='altar'||item.kind==='ceiling'||item.kind==='mosaic'||k==='10.3.16';
   const span=Math.hypot(s.z,s.x)*scale;
-  return {width:span*1.23,height:max(1.04,s.y*scale*1.6,span*.83),flat}
+  return {width:span*1.23,height:max(1.04,s.y*scale*1.6,span*.83),wide:s.x*scale,tall:s.y*scale,flat:flat||!!item.paper}
  }
 }
 function plinth(...args){
@@ -1500,6 +1500,11 @@ for(const keys of Object.values(ISG_EXTRAS))for(const k of keys){
  }
  const r=at(+k.split('.')[0]),m={r,k,e:entry(k),kind:'source',j:0,x:r.x,y:r.y+1.6,z:r.z,w:0,h:0,angle:0};
  r.references=true;markers.set(k,m);exhibits.push(m)
+ const id=HIGHLIGHTS[k][0];
+ if([11833,11655,11862,13425,13426].includes(id)){
+  m.kind='paper';m.paper=true;m.screen=id===11833?2:id===11655?8:0;
+  specimen(k,()=>arts.onPaper(id,m.screen),true)
+ }
 }
 // A single physical display can have two published sightlines. Both guide
 // numbers remain addressable from the collection and use the same camera.

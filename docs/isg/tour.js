@@ -21,6 +21,52 @@ let bronzeView='whole',studySize;
 function inspectBronze(id){
  bronzeView=id;orbit=studies[id][6];tilt=studies[id][7];zoom=1
 }
+// Study coordinates use the measured bounds after fitting the object to the
+// turntable. Move the image plane for details, keeping the lens outside the mesh.
+let lensX=0,lensY=0,viewName='whole';
+function studyViews(m){
+ const {flat,wide,tall}=studySize;
+ const sides=wide>tall*1.12,heading=flat?0:m.lion?.26:-.46;
+ const angle=flat?0:m.lion?.093:m.k==='8.1.7'?.51:m.k==='4.h.13077'?.69:.205;
+ const views={whole:['Full view',0,0,1,heading,angle]};
+ if(m.screen){
+  for(let i=0;i<m.screen;i++){
+   views['panel'+i]=['Panel '+(i+1)+' from left',(i+.5)/m.screen-.5,0,.95/m.screen,0,0]
+  }
+  views.folds=['Folds from above',0,0,1,.23,.98]
+ }else if(m.lion){
+  views.mane=['Head and mane',.27,.05,.46,.17,.08];
+  views.base=['Column base',-.12,-.23,.44,0,.24];
+  views.profile=['Other side',0,0,1,Math.PI,.08]
+ }else{
+  views.center=['Center',0,0,.44,0,0];
+  if(sides||flat){
+   views.left=['Left detail',-.29,0,.48,0,0];
+   views.right=['Right detail',.29,0,.48,0,0]
+  }
+  if(!sides||flat){
+   views.top=['Upper detail',0,-.285,.48,0,0];
+   views.foot=['Lower detail',0,.285,.48,0,0]
+  }
+  if(!flat){
+   views.over=['From above',0,0,.96,.25,.98];
+   views.back=['Reverse',0,0,1,Math.PI,.08]
+  }
+ }
+ return views
+}
+function setStudyView(id){
+ const [,x,y,z,a,b]=studyViews(detail)[id];
+ viewName=id;lensX=x*studySize.wide;lensY=y*studySize.tall;zoom=z;orbit=a;tilt=b
+}
+function panStudy(dx,dy){
+ if(!study||detail.kind==='bronze')return;
+ manual();
+ const perPixel=zoom*Math.max(studySize.height/innerHeight,studySize.width/innerWidth);
+ const w=studySize.width*.48,h=Math.max(studySize.height*.37,w*.66);
+ lensX=limit(lensX-dx*perPixel,-w,w);
+ lensY=limit(lensY-dy*perPixel,-h,h);dirty=true
+}
 const PARK=[40,48,55];
 function locate(id){
  const r=at(id),long=r.w>r.d;
@@ -41,7 +87,7 @@ function locate(id){
 }
 function focus(item,aspect,spin=false){
  const {r,x,y,z,angle,w,h}={...item,...item.panel};current=r.id;overlook=false;detail=item;
- if(item.kind==='source'||item.kind==='plant'&&!spin){locate(r.id);detail=item;return}
+ if(item.kind==='source'||(item.kind==='plant'||item.paper)&&!spin){locate(r.id);detail=item;return}
  const roomDepth=item.j%2?r.d:r.w;
  const dist=item.frieze||item.series?3.57:limit(Math.max(w/Math.max(.44,aspect),h)*1.374,.89,roomDepth-1.21);
  Object.assign(eye,{x:x+Math.sin(angle)*dist,y:item.frieze||item.series?r.y+1.755:limit(y,r.y+1.214,r.y+2.447),z:z+Math.cos(angle)*dist,yaw:-angle});
@@ -52,7 +98,7 @@ function focus(item,aspect,spin=false){
  inspectBronze('whole');study=spin&&(item.kind==='bronze'||!!item.inspect);
  if(study&&item.kind!=='bronze'){
   studySize=item.inspect();
-  orbit=studySize.flat?0:item.lion?.26:-.46;tilt=studySize.flat?0:item.lion?.093:item.k==='8.1.7'?.51:item.k==='4.h.13077'?.69:.205
+  setStudyView("whole")
  }
 }
 function placeCamera(cam){
@@ -62,11 +108,11 @@ function placeCamera(cam){
  if(study){
   const [,cx,cy,cz,w,h]=detail.kind==='bronze'?studies[bronzeView]:[null,0,1.1,0,studySize.width,studySize.height];
   const span=Math.max(h,w/cam.aspect);
-  const d=span*zoom/(2*Math.tan(Math.PI/10));
+  const viewSpan=span*zoom,d=Math.max(detail.kind==="bronze"?0:2.65,viewSpan/(2*Math.tan(Math.PI/10)));
   cam.position.set(cx+d*Math.sin(orbit)*Math.cos(tilt),cy+d*Math.sin(tilt),cz+d*Math.cos(orbit)*Math.cos(tilt));
-  cam.lookAt(cx,cy,cz);cam.fov=36;
+  cam.lookAt(cx,cy,cz);cam.fov=360/Math.PI*Math.atan(viewSpan/(2*d));
   // In portrait layout leave space for the caption and the view selector.
-  if(detail.kind!=='bronze')cam.setViewOffset(cam.aspect,1,0,cam.aspect<1?.097:.066,cam.aspect,1);
+  if(detail.kind!=='bronze')cam.setViewOffset(cam.aspect,1,lensX/viewSpan,lensY/viewSpan+(cam.aspect<1?.097:.066),cam.aspect,1);
   else if(cam.aspect<1)cam.setViewOffset(cam.aspect,1,0,Math.min(.078,(1-cam.aspect)*.2),cam.aspect,1)
   else cam.clearViewOffset()
  }else{
@@ -182,12 +228,75 @@ function btn(label,action,cls='',target=$('actions')){
 function link(label,href){
  const a=dom('a',label+' ↗');a.href=href;a.rel='noopener';a.target='_blank';$('actions').append(a)
 }
+// The original museum link remains available for new tabs and for browsers
+// without modal support. No image is requested until the visitor opens it.
+const sourceView=$('sourceView'),mount=$('sourceMount'),matView=$('sourceMat');
+let scalePhoto=1,pan=null;
+function zoomPhoto(value){
+ const prior=scalePhoto,next=limit(value,1,4);
+ const halfX=matView.clientWidth/2,halfY=matView.clientHeight/2;
+ scalePhoto=next;
+ mount.style.width=mount.style.height=next*100+'%';
+ mount.classList.toggle('enlarged',next>1);
+ matView.scrollLeft=next===1?0:(matView.scrollLeft+halfX)*next/prior-halfX;
+ matView.scrollTop=next===1?0:(matView.scrollTop+halfY)*next/prior-halfY;
+ $('sourceLess').disabled=next===1;$('sourceMore').disabled=next===4;
+ $('sourceReset').textContent=next===1?'Fit':next*100+'%';
+}
+function museumImage(m,wall,href){
+ const a=dom('a',wall?'Wall view':'Gallery photo');
+ a.href=href;a.rel='noopener';a.target='_blank';a.setAttribute('aria-haspopup','dialog');
+ a.onclick=e=>{
+  if(!sourceView.showModal||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+  if(autoMode==='running')setAuto('paused');
+  clearMotion();
+  const reference=OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)];
+  const title=HIGHLIGHTS[m.k]?.[1]||m.e[1],caption=m.r.name+' · '+itemLabel(m);
+  $('sourceLocation').textContent=caption;
+  $('sourceTitle').textContent=title;
+  $('sourceOriginal').href=href;
+  const record=$('sourceRecord');
+  record.href=reference?museum+'/experience/collection/'+reference:museum+(m.r.guide?.path||'/experience/rooms');
+  record.textContent=reference?'Explore object details ↗':'Room guide ↗';
+  $('sourceCaption').textContent=wall?'Museum wall guide · Look for number '+m.e[0]+'.':'Museum gallery preview · The photograph may show a detail.';
+  const msg=$('sourceStatus'),photo=dom('img');
+  msg.hidden=false;msg.textContent='Loading museum image…';
+  photo.alt=wall?caption+' in the Gardner wall guide':title+' in the Gardner gallery photograph';
+  photo.draggable=false;photo.hidden=true;
+  photo.onload=()=>{if(mount.firstElementChild!==photo)return;photo.hidden=false;msg.hidden=true};
+  photo.onerror=()=>{if(mount.firstElementChild!==photo)return;msg.hidden=false;msg.textContent='The museum image could not load here. Open the image or follow the museum link below.'};
+  mount.replaceChildren(photo);sourceView.showModal();zoomPhoto(1);photo.src=href
+ };
+ $('actions').append(a)
+}
+$('sourceClose').onclick=()=>sourceView.close();
+$('sourceMore').onclick=()=>zoomPhoto(scalePhoto*2);
+$('sourceLess').onclick=()=>zoomPhoto(scalePhoto*.5);
+$('sourceReset').onclick=()=>zoomPhoto(1);
+sourceView.onclose=()=>{pan=null;mount.classList.remove('moving');mount.replaceChildren();dirty=true};
+sourceView.onkeydown=e=>{
+ if(!['+','=','-','0'].includes(e.key)||e.metaKey||e.ctrlKey||e.altKey)return;
+ e.preventDefault();zoomPhoto(e.key==='0'?1:e.key==='-'?scalePhoto/2:scalePhoto*2)
+};
+matView.onpointerdown=e=>{
+ if(e.pointerType==='touch'||e.button!==0||scalePhoto===1)return;
+ pan=[e.pointerId,e.clientX,e.clientY,matView.scrollLeft,matView.scrollTop];
+ matView.setPointerCapture(e.pointerId);mount.classList.add('moving')
+};
+matView.onpointermove=e=>{
+ if(!pan||e.pointerId!==pan[0])return;
+ matView.scrollLeft=pan[3]+pan[1]-e.clientX;matView.scrollTop=pan[4]+pan[2]-e.clientY
+};
+matView.onlostpointercapture=matView.onpointercancel=matView.onpointerup=()=>{pan=null;mount.classList.remove('moving')};
+mount.onclick=()=>{if(scalePhoto===1)zoomPhoto(2)};
 function sketch(m){
  if(m.series)return 'Frieze · Browse the panels in inventory order';
  if(m.frieze)return m.inspect?'Painted panel · Estimated placement':'Museum record only · Image unverified';
  if(m.kind==='bronze')return 'Sculptural study';
  if(m.e[2]==='absent')return 'Missing work · empty frame';
  if(m.kind==='plant')return 'Seasonal plant · 3D interpretation';
+ if(m.paper)return 'Illustrated study · See gallery photo for the original';
  if(m.kind==='source')return 'Museum record only · See gallery photo';
  if(m.kind==='label')return 'Catalogue entry';
  if(PLATES[imageKey(m)])return m.e[2]==='facsimile'?'Image study · facsimile on display':'Image study';
@@ -202,7 +311,7 @@ function ui(){
  $('actions').replaceChildren();
  $('browse').hidden=!browsing();$('caption').scrollTop=0;
  $('closer').textContent=detail&&LOOK_CLOSER[detail.k]||'';
- $('hint').textContent=study?'Drag to rotate · Scroll to zoom · Esc to return':detail?'Scroll to zoom · Esc to return':'WASD to walk · E to interact · N for next stop';
+ $('hint').textContent=study?(detail.kind==='bronze'?'Drag to rotate · Scroll to zoom · Esc to return':'Shift + drag to pan · 0 to reset · Esc to return'):detail?'Scroll to zoom · Esc to return':'WASD to walk · E to interact · N for next stop';
  if(detail){
   const m=detail,wall=+m.k.split('.')[1];
   $('place').textContent=(browsing()?(selection.index+1)+' / '+selection.list.length+' · ':'')+r.name+' · '+itemLabel(m);
@@ -223,18 +332,28 @@ function ui(){
    if(selection?.m===m)btn('Collection',()=>panel(1,current,true))
   }else{
    if(m.series)btn('Browse panels',()=>openFrieze(),'accent');
-   if(m.inspect)btn(study?(m.kind==='plant'?'Courtyard':'In the room'):'Inspect in 3D',()=>m.kind==='plant'&&study?go(3):look(m,!study),'accent');
+   if(m.inspect)btn(study?(m.kind==='plant'?'Courtyard':m.paper?'Room view':'In the room'):'Inspect in 3D',()=>m.kind==='plant'&&study?go(3):look(m,!study),'accent');
    if(!study)btn('Back to room',()=>go(current),m.inspect?'':'accent');
    btn('Collection',()=>panel(1,current,true))
+   if(study){
+    const selector=dom('select');
+    selector.setAttribute('aria-label','Detail views of '+(HIGHLIGHTS[m.k]?.[1]||m.e[1]));
+    for(const [id,[label]] of Object.entries(studyViews(m))){
+     const option=dom('option',label);option.value=id;selector.append(option)
+    }
+    selector.value=viewName;
+    selector.onchange=()=>{manual();setStudyView(selector.value);dirty=true;canvas.focus({preventScroll:true})};
+    $('actions').append(selector)
+   }
   }
 
   const objectId=OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)];
   if(objectId)link('Explore object details',museum+'/experience/collection/'+objectId);
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
-  if((!study||!objectId)&&WALLS[r.id]?.[wall])link('Wall view',museum+WALLS[r.id][wall]);
+  if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=6#neroccio');
-  if(GUIDE_PHOTOS[m.k])link('Gallery photo',museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=7#neroccio');
+  if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
   $('place').textContent=labelFor(r)+'   /   '+String(index+1).padStart(2,'0')+' of '+stops.length;
   $('name').textContent=current===40?'Isabella Stewart Gardner Museum':r.name;
@@ -517,7 +636,7 @@ function choose(clientX,clientY){
  let pickItem=null,nearest=Infinity;
  for(const m of at(current).items){
   const wide=m.j%2||m.kind==='ceiling',d=['picture','hanging','relief','label'].includes(m.kind)?.163:.508;
-  if(m.kind==='mosaic'||m.series||m.kind==='source')continue;
+  if(m.kind==='mosaic'||m.series||m.kind==='source'||m.paper)continue;
   const shape=new T.Box3().setFromCenterAndSize(new T.Vector3(m.x,m.y,m.z),new T.Vector3(wide?m.w:d,m.kind==='ceiling'?.202:m.h,m.kind==='ceiling'?m.h:wide?d:m.w));
   const p=ray.ray.intersectBox(shape,new T.Vector3());
   if(!p)continue;
@@ -533,7 +652,7 @@ function rotate(dx,dy){
  else{eye.yaw-=dx;eye.pitch=limit(eye.pitch+dy,-1.34,1.568)}
  dirty=true
 }
-function changeZoom(delta){manual();zoom=limit(zoom*delta,study?.41:.365,study?1.7:1.33);dirty=true}
+function changeZoom(delta){manual();zoom=limit(zoom*delta,study?(detail.kind==='bronze'?.41:.105):.365,study?1.7:1.33);dirty=true}
 function input(){
  $('prevWork').onclick=()=>browse(-1);$('nextWork').onclick=()=>browse(1);
  for(const r of places.filter(r=>r.items.length||r.references).sort((a,b)=>a.name.localeCompare(b.name))){
@@ -559,6 +678,7 @@ function input(){
  window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches?.('input,textarea,select'))return;
+  if(sourceView.open)return;
   if(drawer.open){if(k==='m')drawer.close();return}
   if(['arrowleft','arrowright','arrowdown','arrowup','w','a','s','d','shift'].includes(k)){
    if(k!=='shift'){manual();e.preventDefault()}keys.add(k);return
@@ -567,6 +687,7 @@ function input(){
   if(k==='['||k===']')browse(k==='['?-1:1);
   if(k==='p')toggleAuto();
   if(k==='n')step(1);if(k==='b')step(-1);if(k==='m')panel(0);if(k==='h')panel(2);if(k==='v')uncover();
+  if(k==='0'&&study){manual();if(detail.kind==='bronze')inspectBronze('whole');else setStudyView('whole');dirty=true;ui()}
   if(k==='r')go(current);if(/^[1-9]$/.test(k))go(stops[+k]);
   if(k==='e'){
    manual();if(study||detail||current===40||current===10||current===3)$('actions').firstElementChild?.click();
@@ -600,8 +721,10 @@ function input(){
   if(Math.hypot(e.clientX-p[2],e.clientY-p[3])>4)moved=true;
   if(touches.size===2){
    const [a,b]=[...touches.values()],gap=Math.hypot(a[0]-b[0],a[1]-b[1]);
+   panStudy(dx*.5,dy*.5);
    if(lastGap&&gap>1)changeZoom(lastGap/gap);lastGap=gap;moved=true
-  }else if(moved){const speed=1.8/Math.max(260,Math.min(innerWidth,innerHeight));rotate(dx*speed,dy*speed)}
+  }else if(moved&&e.shiftKey&&study&&detail.kind!=='bronze')panStudy(dx,dy);
+  else if(moved){const speed=1.8/Math.max(260,Math.min(innerWidth,innerHeight));rotate(dx*speed,dy*speed)}
  };
  canvas.onpointerup=e=>{
   if(touches.has(e.pointerId)&&!moved)choose(e.clientX,e.clientY);
@@ -620,6 +743,7 @@ function resize(){
 function update(dt){
  const key=(...kk)=>Number(kk.some(k=>keys.has(k)));
  const f=key('w')-key('s')+joy[1],s=key('d')-key('a')+joy[0],r=key('arrowleft')-key('arrowright'),u=key('arrowup')-key('arrowdown');
+ if(study&&detail.kind!=='bronze'&&key('shift')){panStudy(r*dt*320,u*dt*320);return}
  if(study){if(f)changeZoom(Math.exp(-f*dt));if(r||s||u)rotate((r-s)*dt*1.5,u*dt*1.3);return}
  if(r||u)rotate(r*dt*1.7,u*dt*1.7);
  if(!f&&!s)return;
@@ -635,7 +759,7 @@ function update(dt){
 let last=0;
 function loop(now){
  requestAnimationFrame(loop);
- if(document.hidden||drawer.open){last=now;return}
+ if(document.hidden||drawer.open||sourceView.open){last=now;return}
  const dt=limit((now-last)/1000,0,.086);last=now;
  advance(now);update(dt);
  if(!paused&&!study){elapsed+=dt;dirty=true}

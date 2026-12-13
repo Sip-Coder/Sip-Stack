@@ -70,8 +70,8 @@ for(const m of model.exhibits.filter(m=>m.kind==='label')){
  focus(m,cam.aspect);
  assert.ok(eye.y>=m.r.y && eye.y<=m.r.y+5 && Math.abs(eye.y-m.panel.y)<.001,'panel '+m.k)
 }
-for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"18.0.1","18.1.1","18.2.8","18.3.20","18.2.22","7.3.3","8.0.21","8.1.24","9.1.24","9.3.19","9.3.11","7.0.8","23.2.13","8.0.22","10.3.20","7.2.7","12.0.7","12.2.1","9.1.8","band","7.P30c1.1","18.2.27","portrait","portraitLion","15.h.10775","10.3.18","0.2.23","23.2.15"]){
- if(id==='band'){focus(model.markers.get('7.P30c1.8'),cam.aspect,false)}else if(id==='lion-profile'||id==='lion-rear'||id==='lion-room'||id==='lion-face'){focus(model.markers.get(LION_KEY),cam.aspect,id!=='lion-room');if(id==='lion-profile')orbit=0;if(id==='lion-rear')orbit=3.18;if(id==='lion-face')orbit=1.33;}else if(id.startsWith?.('portrait')){
+for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"13.h.11833","14.h.11655","18.h.13425","18.h.13426","19.h.11862","15.h.10775","7.P30c1.12","6.h.11436","10.3.18","portrait","portraitLion","18.2.27","10.3.20","7.3.3","23.2.15","14.h.11655:panel4","13.h.11833:folds","6.h.11436:mane","6.h.11436:base","19.h.11862:foot","8.0.22:top","18.2.27:left","3.h.11270:center"]){
+ if(typeof id==='string'&&id.includes(':')){const [key,name]=id.split(':');focus(model.markers.get(key),cam.aspect,true);setStudyView(name)}else if(id==='band'){focus(model.markers.get('7.P30c1.8'),cam.aspect,false)}else if(id==='lion-profile'||id==='lion-rear'||id==='lion-room'||id==='lion-face'){focus(model.markers.get(LION_KEY),cam.aspect,id!=='lion-room');if(id==='lion-profile')orbit=0;if(id==='lion-rear')orbit=3.18;if(id==='lion-face')orbit=1.33;}else if(id.startsWith?.('portrait')){
     renderer.setViewport(0,0,378,H);
     cam.aspect=378/H;focus(model.markers.get(id==='portraitLion'?LION_KEY:'10.3.18'),cam.aspect,true);
     if(id==='portraitFace')inspectBronze('face');if(id==='portraitDog')inspectBronze('dog');
@@ -107,10 +107,10 @@ for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if(["18.0.1","18.1.1","18.2.8","18.3.20","18.2.22","7.3.3","8.0.21","8.1.24","9.1.24","9.3.19","9.3.11","7.0.8","23.2.13","8.0.22","10.3.20","7.2.7","12.0.7","12.2.1","9.1.8","band","7.P30c1.1","18.2.27","portrait","portraitLion","15.h.10775","10.3.18","0.2.23","23.2.15"].includes(id)){
+ if(["13.h.11833","14.h.11655","18.h.13425","18.h.13426","19.h.11862","15.h.10775","7.P30c1.12","6.h.11436","10.3.18","portrait","portraitLion","18.2.27","10.3.20","7.3.3","23.2.15","14.h.11655:panel4","13.h.11833:folds","6.h.11436:mane","6.h.11436:base","19.h.11862:foot","8.0.22:top","18.2.27:left","3.h.11270:center"].includes(id)){
   const canvas=createCanvas(id.startsWith?.('portrait')?378:W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
-  g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
+  g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+String(id).replace(':','_')+'.jpg',canvas.toBuffer('image/jpeg',78))
  }
 }
 `;
