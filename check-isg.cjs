@@ -90,7 +90,7 @@ for(const k of Object.keys(COMPARISONS)){
  assert.ok(e.panel);
 }
 console.log("Validated aspect ratio after loading all detail images",paints.length);console.log("Maximum change with detail tiles",worst,"over 1 percent",high);
-for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"21.1.1","21.1.1:profile","21.1.1:reverse","narrow-21.1.1:whole","10.1.1","10.1.1:profile","10.1.2","10.0.11","0.0.2","5.0.5","5.0.5:profile","5.0.5:reverse","5.1.11","narrow-5.0.11:whole","4.0.4","4.0.4:profile","4.0.4:reverse","4.2.14","16.0.1","16.0.1:reverse","19.h.11863","19.h.11863:roller","23.0.12","23.0.12:reverse","23.ceiling","7.P30c1.8","18.1.16","17.0.1","54.0.1","57.0.2","9.4.25","7.1.14","front","6.h.11436:mane","10.1.1:reverse","17.0.1:reverse","narrow-5.0.5:profile"]){
+for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"12.0.1","12.0.1:inscription","4.1.12","4.1.12:tiles","18.2.23","18.2.23:iron","18.2.23:fireback","7.1.9","7.1.9:arch","8.0.9","8.0.9:birds","narrow-12.0.1:inscription","narrow-18.2.23:iron","17.0.1","6.h.11436:mane","front"]){
  const narrow=typeof id==='string'&&id.startsWith('narrow-');
  renderer.setViewport(0,0,narrow?284:W,H);cam.aspect=(narrow?284:W)/H;
  if(typeof id==='string'&&id.includes(':')){const [key,name]=id.replace('narrow-','').split(':');focus(model.markers.get(key),cam.aspect,true);setStudyView(name)}else if(id==='band'){focus(model.markers.get('7.P30c1.8'),cam.aspect,false)}else if(id==='lion-profile'||id==='lion-rear'||id==='lion-room'||id==='lion-face'){focus(model.markers.get(LION_KEY),cam.aspect,id!=='lion-room');if(id==='lion-profile')orbit=0;if(id==='lion-rear')orbit=3.18;if(id==='lion-face')orbit=1.33;}else if(id.startsWith?.('portrait')){
@@ -129,7 +129,7 @@ for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if(["21.1.1","21.1.1:profile","21.1.1:reverse","narrow-21.1.1:whole","10.1.1","10.1.1:profile","10.1.2","10.0.11","0.0.2","5.0.5","5.0.5:profile","5.0.5:reverse","5.1.11","narrow-5.0.11:whole","4.0.4","4.0.4:profile","4.0.4:reverse","4.2.14","16.0.1","16.0.1:reverse","19.h.11863","19.h.11863:roller","23.0.12","23.0.12:reverse","23.ceiling","7.P30c1.8","18.1.16","17.0.1","54.0.1","57.0.2","9.4.25","7.1.14","front","6.h.11436:mane","10.1.1:reverse","17.0.1:reverse","narrow-5.0.5:profile"].includes(id)){
+ if(["12.0.1","12.0.1:inscription","4.1.12","4.1.12:tiles","18.2.23","18.2.23:iron","18.2.23:fireback","7.1.9","7.1.9:arch","8.0.9","8.0.9:birds","narrow-12.0.1:inscription","narrow-18.2.23:iron","17.0.1","6.h.11436:mane","front"].includes(id)){
   const canvas=createCanvas(narrow?284:id.startsWith?.('portrait')?378:W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+String(id).replace(':','_')+'.jpg',canvas.toBuffer('image/jpeg',78))

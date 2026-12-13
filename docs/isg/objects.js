@@ -3703,6 +3703,34 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    else for(let j=0;j<3;j++)oval(319,228,79+j*8,79+j*8)
   })
  }
+ // The Little Salon guide groups four Meissen birds with the mirror.
+ // Species and painted markings are illustrative.
+ function mantelBirds(){
+  box(0,-.49,.078,.795,.057,.318,verdure);
+  box(0,-.472,.096,.815,.018,.331,agedGilt);
+  for(let i=0;i<4;i++){
+   const sign=i<2?1:-1;
+   local((i-1.5)*.185,-.46,.174,sign*(.529+(i%2)*.31),()=>{
+    const feather=[blue,celadon,clay,green][i];
+    spindle(0,.012,0,.073,.024,cream);
+    band(0,.019,0,.069,antique);
+    sweep([[0,.022,0,.036],[-.011,.069,-.019,.02],[.014,.095,.027,.012]],cream);
+    bob(0,.131,-.009,.059,.063,.091,cream,0,-.42);
+    for(let s of each){
+     bob(s*.048,.131,-.021,.023,.044,.079,feather,0,-.516);
+     for(let n=0;n<4;n++)bob(s*(.059-n*.004),.126+n*.007,-.054,.009,.008,.054,n%2?cream:feather,0,-.344-.145*n);
+     sweep([[s*.012,.118,-.062,.022],[s*.016,.092,-.127,.019],[s*.013,.063,-.19,.002]],feather);
+     bob(s*.028,.08,.024,.018,.011,.029,antique)
+    }
+    local(0,.198,.043,i%2?-.511:.244,()=>{
+     bob(0,0,0,.043,.041,.045,cream);
+     bob(0,.027,-.008,.036,.021,.039,feather);
+     for(let s of each)bob(.036*s,.004,.021,.006,.006,.005,black);
+     put(cone,antique,0,-.006,.056,.014,.048,.009,1.699,0,0)
+    })
+   },[.797,.915,.758,.859][i])
+  }
+ }
  function lookingGlass(k,t,w,h){
   const tabletop=k==='23.2.7',coat=k==='8.0.13',etch=k==='23.2.6'||k.startsWith('12.');
   const copies=/pair|mirrors etched/i.test(t)?2:1;
@@ -3752,7 +3780,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      rod([.228*s,.05,.015],[.313*s,.05,.043],.014,gilt);
      for(let p of each)sphere(.297*s,-.534,.084+.117*p,.046,.038,.061,wood)
     }
-   }else frame()
+   }else{frame();if(k==='8.0.9')mantelBirds()}
   },min(h/1.159,w/copies/(tabletop?.812:.797)))
  }
  function crossStudy(k,t,w,h){
@@ -4385,10 +4413,162 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    }
   })
  }
+ // The four numbered surrounds, with separate material and grate studies.
+ // Depths, decorative motifs and uncertain paint colours are illustrative.
+ function hearth(k,w,h){
+  const raphael=k==='12.0.1',mercer=k==='4.1.12',tapestry=k==='18.2.23',venice=k==='7.1.9';
+  const apron=mercer?marble:tapestry?worn:venice?stoneGrey:marble;
+  const trim=tapestry?mat(0x5f6c60,{map:stone}):mercer?stoneGrey:venice?worn:antique;
+  const ash=mat(0x352f2b,{map:stone,roughness:1}),shadow=mat(0x1b1715,{roughness:1});
+  const soot=mat(0x453d37,{map:stone,roughness:.849});
+  const r=w/2,L=.357*w;
+  // Brick reveals and recess behind the ironwork.
+  box(0,.766,-.316,w*.876,1.504,.068,shadow);
+  for(let j=0;j<12;j++){
+   const count=j%2?8:7,d=2*L/7;
+   for(let i=0;i<count;i++){
+    const a=max(-L,-L+(i-(j%2)*.5)*d),b=min(L,a+((i===0&&count===8)?.5:1)*d);
+    box((a+b)/2,.168+j*.114,-.27,b-a-.008,.106,.044,((i*7+j*13)%5)?ash:soot)
+   }
+  }
+  box(0,.052,.016,w+.123,.104,.761,apron);
+  box(0,.111,.003,2*L,.035,.612,ash);
+  box(0,.036,.411,w+.143,.041,.047,trim);
+  for(const s of each){
+   const x=(r-.222)*s;
+   box(x,.834,-.082,.374,1.461,.494,apron);
+   box(x,.197,.031,.443,.192,.546,apron);
+   box(x,.304,.015,.42,.044,.534,trim);
+   box(x,1.479,.055,.436,.137,.545,apron);
+   box(x,1.406,.061,.39,.037,.487,trim);
+   if(raphael){
+    spindle(x,.867,.181,.131,1.13,apron);
+    for(let j=-4;j<=4;j++){
+     const a=j*.353;
+     spindle(x+.127*sin(a),.86,.181+.127*cos(a),.012,.993,worn)
+    }
+    for(const y of [.356,.401,1.372])spindle(x,y,.181,.152,.031,trim);
+    for(const d of each){
+     medallion(x+d*.092,1.454,.341,.054,trim);
+     bob(x+d*.092,1.454,.342,.032,.032,.017,worn)
+    }
+   }else if(venice){
+    for(let j=-1;j<=1;j++){
+     const X=x+.089*j;
+     spindle(X,.841,.177,j?.056:.076,1.074,apron);
+     for(const y of [.344,1.344])spindle(X,y,.177,j?.069:.089,.064,trim)
+    }
+    for(let q of each)for(let n=0;n<4;n++)bob(x+.042*q*(n+1),1.423,.316,.043,.089,.026,trim,-.207*q)
+   }else if(tapestry){
+    box(x,.856,.166,.297,1.076,.211,apron);
+    box(x,.853,.278,.182,1.022,.018,trim);
+    for(const d of each)spindle(x+d*.124,.854,.274,.034,1.071,apron);
+    for(let i=0;i<5;i++){
+     const y=.445+i*.205;
+     box(x,y,.296,.131,.131,.022,oxblood,0,PI/4);
+     foliate(x,y,.316,.069,apron,6)
+    }
+   }else{
+    for(const d of each)box(x+d*.153,.852,.244,.039,1.105,.156,marble);
+    for(let i=0;i<5;i++)tile(x,.43+.211*i,.204,2*i+(s===1?0:3))
+   }
+  }
+  function tile(x,y,a,j){
+   const glaze=[green,blue,clay,celadon][j%4];
+   box(x,y,.256,a,a,.106,cream);
+   box(x,y,.311,a*.888,a*.888,.017,glaze);
+   edge(x,y,.328,a*.782,a*.782,a*.042,.012,cream);
+   if(j%3){
+    for(let n=0;n<4;n++){
+     const angle=n*PI*.5+j*.739;
+     bob(x+.033*sin(angle),y+.033*cos(angle),.332,.019,.031,.011,cream,-angle)
+    }
+    bob(x,y,.344,.018,.018,.009,amber)
+   }else{
+    box(x,y,.332,a*.44,a*.44,.021,cream,0,PI/4);
+    box(x,y,.349,a*.231,a*.231,.015,glaze,0,PI/4)
+   }
+  }
+  if(venice){
+   for(let j=0;j<17;j++){
+    const path=[],u=j*PI/17,v=u+PI/17-.006;
+    for(const a of [u,v])path.push([L*cos(a),.212*sin(a)]);
+    for(const a of [v,u])path.push([(L+.101)*cos(a),.323*sin(a)]);
+    shape(path,j%2?worn:stoneGrey,0,1.213,-.161,.433)
+   }
+   shape([[-.086,0],[-.124,.211],[.124,.211],[.086,0]],apron,0,1.367,-.162,.477)
+  }
+  // Shelf, bed moulding and carved lintel.
+  box(0,1.684,-.012,w-.058,.321,.568,apron);
+  for(const [y,length,a,d,m] of [[1.551,w-.026,.054,.615,trim],[1.834,w,.051,.632,trim],[1.913,w+.047,.089,.65,apron],[1.997,w+.126,.099,.719,apron]])
+   box(0,y,0,length,a,d,m);
+  for(let j=-14;j<=14;j++)box(j*w/31,1.868,.308,.043,.052,.056,apron);
+  if(raphael){
+   const inscription=incised(1536,144,g=>{
+    g.fillStyle='#452d1b';g.textAlign='center';g.textBaseline='middle';
+    g.font='bold 91px Georgia,serif';
+    g.fillText('M O T U   E T   L U M I N E',768,75,1424)
+   });
+   box(0,1.69,.272,w*.712,.196,.019,marble);
+   put(plane,inscription,0,1.69,.285,w*.667,.169,1);
+   edge(0,1.69,.287,w*.701,.192,.011,.012,trim);
+   for(const s of each)foliate(s*w*.422,1.689,.291,.098,trim,9)
+  }else if(mercer){
+   for(let i=-5;i<=5;i++)tile(i*.218,1.696,.209,i+7)
+  }else{
+   for(let j=-4;j<=4;j++){
+    const x=w*j*.103;
+    if(tapestry){
+     box(x,1.693,.278,.181,.181,.029,trim,0,PI/4);
+     foliate(x,1.691,.307,.081,apron,7)
+    }else{
+     medallion(x,1.692,.291,.09,worn);
+     for(let i=0;i<4;i++){
+      const a=i*PI/2;
+      bob(x+.042*sin(a),1.692+.042*cos(a),.301,.027,.048,.024,apron,-a)
+     }
+    }
+   }
+  }
+  if(tapestry){
+   box(0,.721,-.201,1.422,1.134,.088,iron);
+   edge(0,.721,-.149,1.366,1.089,.041,.026,soot);
+   medallion(0,.778,-.132,.43,soot);
+   foliate(0,.778,-.116,.347,soot,12);
+   for(let j=-7;j<=7;j++)box(j*.081,.335,.098,.034,.043,.446,iron);
+   for(const s of each){
+    const x=.657*s;
+    for(let d of each)rod([x,.334,.168],[x+.128*d,.133,.292],.023,iron);
+    box(x,.335,.069,.057,.076,.492,iron);
+    turned(foot,x,.272,.247,.091,.463,iron);
+    bob(x,.751,.247,.054,.08,.056,soot);
+    arc(x+.059*s,.637,.254,.086,.131,-PI/2,PI,soot,.014);
+    spindle(s*.486,.56,.347,.019,.862,iron);
+    bob(.486*s,1.014,.347,.034,.048,.034,soot);
+    for(let i=0;i<3;i++){
+     const y=.313+.255*i;
+     arc(.247*s,y,.346,.196,.109,0,PI*1.875,soot,.012);
+     box(.241*s,y,.342,.46,.011,.025,iron);
+     bob(.247*s,y,.353,.023,.021,.021,iron)
+    }
+   }
+   for(let j=-5;j<=5;j++)spindle(.078*j,.569,.338,.006,.764,iron);
+   for(let y of [.183,.952])box(0,y,.348,.99,.036,.033,iron);
+   arc(0,.949,.343,.482,.177,0,PI,iron,.019,34)
+  }else{
+   for(let j=-5;j<=5;j++)box(.124*j,.263,.037,.034,.046,.42,iron);
+   for(let y of [.239,.355])box(0,y,.237,1.374,.035,.052,iron);
+   for(const d of each)for(let s of each){
+    const x=.648*s,z=d*.195+.034;
+    spindle(x,.263,z,.023,.273,iron);bob(x,.412,z,.038,.035,.038,iron)
+   }
+  }
+ }
  function draw(k,e,type,w,h){
   const t=e[1],notes=e[3]||'',seed=[...k].reduce((u,c)=>(Math.imul(u,31)+c.charCodeAt(0))>>>0,2);
   const m=material(notes,/porcelain|plate|jug|pot|bowl|dish|vase/i.test(t)?cream:/lamp|candl|torchère/i.test(t)?brass:marble);
-  if(PLATES[k]||e[2]==='absent'||type==='hearth')return false;
+  if(PLATES[k]||e[2]==='absent')return false;
+  if(type==='hearth'){hearth(k,w,h);return true}
   if(CARVINGS[k]){
    const [width,,kind]=CARVINGS[k];
    local(0,0,0,0,()=>{
