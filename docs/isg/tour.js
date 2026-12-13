@@ -66,9 +66,9 @@ function studyViews(m){
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
   '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
-  '8.1.7':[['Keyboard',0,.096,.55,0,.58],['Lid and soundboard',0,-.124,.67,.045,.79]],
+  '8.1.7':[['Keyboard',0,-.156,.64,0,.79],['Rose and strings',-.156,-.276,.42,0,1.19]],
   '10.3.7':[['Strings and rosettes',0,0,.53],['Right bridge',.377,0,.31]],
-  '12.h.11789':[['Strings and rose',0,.205,.34],['Tuning pegs',0,-.399,.26]],
+  '12.h.11789':[['Strings and rose',-.034,.182,.273],['Tuning pegs',.058,-.398,.259],['Soundboard',-.036,.226,.51]],
   '25.h.11005':[['Pipes',0,-.19,.53,.16,.31],['Mouthpiece',.17,.29,.42,.18,.15]],
   '3.h.11270':[['Medusa',0,0,.28],['Interlocking border',0,.34,.3]],
   '18.h.13425':[['Left specimen',-.213,.01,.612],['Right specimen',.214,.036,.612],['Roots',0,.233,.446]],

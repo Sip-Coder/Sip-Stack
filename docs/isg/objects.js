@@ -961,14 +961,35 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   for(const s of each)for(const v of each)turned(foot,s*w*.415,0,.202*v,.069,.74,oak);
   if(spinet){
    // The narrow treble end of the case tapers behind the keyboard.
-   local(0,.833,0,0,()=>shape([[-.5*w,-.284],[.5*w,-.284],[.5*w,.009],[.267*w,.182],[-.346*w,.41],[-.5*w,.41]],wood,0,0,0,.142),1,-PI/2);
-   box(0,.741,0,w,.065,.557,oak);
-   for(let i=0;i<count;i++){
-    const x=(i-count*.5)*u;
-    rod([x,.99,.016],[x,.99,-.357+i*.0092],.0019,brass)
+   const soundboard=mat(0xa87545,{roughness:.53}),rail=mat(0x452615,{roughness:.44});
+   const body=[[-.5*w,-.284],[.5*w,-.284],[.5*w,.009],[.267*w,.182],[-.346*w,.41],[-.5*w,.41]];
+   local(0,.797,0,0,()=>shape(body,rail,0,0,0,.16),1,-PI/2);
+   local(0,.957,0,0,()=>shape(body,soundboard,0,0,0,.014),1,-PI/2);
+   box(0,.764,0,w,.091,.567,rail);
+   for(let i=1;i<5;i++){
+    const [x,z]=body[i], [X,Z]=body[(i+1)%body.length];
+    rod([x,.98,-z],[X,.98,-Z],.012,rail);
+    rod([x,.992,-z],[X,.992,-Z],.002,brass)
    }
-   box(0,.997,.013,w,.028,.029,umber);
-   medallion(-w*.208,1,.08,.053,brass)
+   // Vary string length with the bent side. The rose lies in the soundboard.
+   const back=x=>x<-.346?.375:x<.267?.375-(x+.346)*.372:.147-(x-.267)*.742;
+   for(let i=0;i<count;i++){
+    const x=(i+.5-count*.5)*u,b=back(x/w);
+    spindle(x,.981,-b,.004,.024,brass);
+    rod([x,.989,.018],[x,.99,-b],.00092,brass);
+    if(i){
+     const edge=back((x-u)/w);
+     rod([x-u,.98,-edge+.015],[x,.98,-b+.015],.007,rail)
+    }
+   }
+   box(0,.992,.018,w,.036,.022,rail);
+   box(0,1.008,.029,w,.003,.004,brass);
+   for(const s of each)box(w*.471*s,.988,.161,w*.058,.047,.27,rail);
+   local(-w*.226,.973,-.154,0,()=>{
+    put(disc,umber,0,0,0,.067,.067,1);
+    for(let i=0;i<9;i++)medallion(.029*cos(i*tau/9),.029*sin(i*tau/9),.001,.026,brass);
+    medallion(0,0,.001,.062,brass)
+   },1,-PI/2);
   }else{
    box(0,.82,0,w,.133,.522,wood);box(0,.913,0,w*.917,.065,.345,oak);
    for(let i of each)bob(i*w*.345,.975,0,.14,.089,.137,wood);
@@ -1610,16 +1631,60 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    }
    if(k==='12.h.11789'){
     local(0,.573,0,0,()=>{
-     for(const [y,r] of [[-.229,.175],[-.039,.132]]){
-      bob(0,y,0,r,r,.067,wood);
-      put(disc,sand,0,y,.059,r*.982,r*.982,1);medallion(0,y,.064,r*.95,umber)
+     // One continuous waisted outline. The soundboard, ribs, binding and back
+     // share that outline and meet along its edge.
+     const outline=new T.Shape();
+     outline.moveTo(0,.108);
+     outline.bezierCurveTo(.075,.108,.154,.109,.135,-.039);
+     outline.bezierCurveTo(.127,-.104,.076,-.112,.119,-.171);
+     outline.bezierCurveTo(.214,-.284,.153,-.419,0,-.419);
+     outline.bezierCurveTo(-.153,-.419,-.214,-.284,-.119,-.171);
+     outline.bezierCurveTo(-.076,-.112,-.127,-.104,-.135,-.039);
+     outline.bezierCurveTo(-.154,.109,-.075,.108,0,.108);
+     outline.closePath();
+     const body=new T.ExtrudeGeometry(outline,{depth:.118,bevelEnabled:true,bevelSegments:3,bevelSize:.004,bevelThickness:.005,curveSegments:28});
+     const board=new T.ShapeGeometry(outline,32);
+     const spruce=mat(0xc89152,{roughness:.48}),walnut=mat(0x4a251a,{roughness:.38});
+     put(body,walnut,0,0,-.066,1,1,1);
+     for(const [s,z,m] of [[1,.058,ivory],[.98,.059,umber],[.955,.06,ivory],[.94,.061,spruce],[.989,-.072,spruce],[.969,-.073,walnut]])
+      put(board,m,0,-.148*(1-s),z,s,s,1,0,z<0?PI:0);
+     for(let i=0;i<16;i++){
+      const a=i*PI/8,c=cos(a),d=sin(a);
+      box(c*.065,-.084+d*.065,.063,.006,.006,.001,ivory,0,a+PI/4)
      }
-     put(disc,umber,0,-.096,.066,.055,.055,1);medallion(0,-.096,.068,.055,brass);
-     box(0,.253,.013,.074,.522,.084,oak);box(0,.253,.059,.072,.526,.013,black);
-     box(0,.512,0,.103,.179,.051,oak);box(0,-.278,.066,.143,.029,.022,black);
-     for(let i=0;i<13;i++)box(0,.026+.029*i,.068,.072,.003,.008,sand);
-     for(let i=-4;i<=4;i++)rod([i*.009,-.274,.081],[i*.006,.513,.071],.0011,ivory);
-     for(let s of each)for(let j=0;j<5;j++)sphere(s*.061,.445+j*.034,0,.023,.011,.01,black)
+     put(disc,black,0,-.084,.062,.061,.061,1);
+     for(const [r,m] of [[.071,walnut],[.059,ivory],[.054,walnut],[.051,ivory],[.045,ivory],[.011,ivory]])
+      medallion(0,-.084,.064,r,m);
+     for(let j=0;j<12;j++){
+      const a=tau*j/12;
+      medallion(.023*cos(a),-.084+.023*sin(a),.065,.0217,ivory)
+     }
+     box(0,.249,.017,.073,.482,.078,walnut);
+     box(0,.211,.063,.076,.43,.008,black);
+     for(const s of each)box(.036*s,.211,.068,.0023,.43,.003,ivory);
+     // Peg head and tuning pins. Pairs run independently to the saddle.
+     box(0,.509,.027,.101,.186,.058,walnut);
+     box(0,.509,.058,.096,.17,.005,black);
+     edge(0,.51,.062,.082,.155,.003,.003,ivory);
+     for(let i=0;i<4;i++)box(0,.466+.03*i,.065,.013,.013,.003,ivory,0,PI/4);
+     box(0,-.278,.067,.149,.024,.015,walnut);
+     box(0,-.273,.078,.092,.004,.008,ivory);
+     box(0,.424,.072,.078,.007,.012,ivory);
+     for(const s of each){
+      bob(.088*s,-.278,.068,.021,.009,.006,walnut);
+      medallion(.087*s,-.278,.076,.009,ivory)
+     }
+     for(let i=1;i<16;i++){
+      const y=.419-.689*(1-pow(2,-i/12));
+      box(0,y,.069,.071,.0025,.003,sand)
+     }
+     for(let j=0;j<5;j++)for(let s of each){
+      const y=.45+j*.031,dx=s*((2-Math.floor(j/2))*.013+(j===4?.0019:j%2?-.002:.002));
+      rod([s*.025,y,.043],[s*.065,y,.043],.0048,brass);
+      bob(.067*s,y,.043,.013,.011,.006,walnut);
+      bob(.027*s,y,.066,.007,.007,.005,ivory);
+      line([[dx*1.44,-.278,.082],[dx,.424,.079],[.027*s,y,.072]],.00082,silver)
+     }
     },.882,0,-.168);return
    }
    if(k==='7.h.12888'){
