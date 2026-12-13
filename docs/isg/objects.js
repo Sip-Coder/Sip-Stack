@@ -1854,7 +1854,17 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      box(-.014,v,.101,j%3?.045:.071,.004,.005,ivory);
      sphere(.076,v,.097,.006,.007,.004,brass)
     }
-    box(0,-.303,.094,.214,.023,.037,brass);
+    box(0,-.303,.117,.214,.023,.016,brass);
+    for(let i=0;i<6;i++)box(.074,-.549+i*.121,.102,.014,.014,.011,gold,0,.785);
+    for(const s of each){
+     foliate(.165*s,.28,.142,.028,gold);
+     foliate(.165*s,.608,.142,.028,gold);
+     for(let j=0;j<5;j++){
+      const y=-.527+j*.159;
+      sphere(.094*s,y,.084,.008,.024,.004,gold,-.76*s);
+      sphere(.094*s,y+.024,.084,.014,.008,.004,gold,.52*s)
+     }
+    }
     for(let s of each)rod([.122*s,.337,.089],[.122*s,-.561,.089],.004,gold);
     box(0,.448,.007,.441,.449,.218,shell);edge(0,.451,.123,.404,.414,.014,.018,gold);
     for(let i=0;i<3;i++)box(0,.669+.025*i,.003,.48-.047*i,.023,.254-.029*i,i%2?brass:shell);
@@ -1870,17 +1880,41 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      for(let j=0;j<8;j++)sphere(s*(.055+.03*j),.43-.0029*j*j,.111,.024,.069,.012,gold,s*(j*.21-.91))
     }
     spindle(0,.466,0,.068,.119,gold);bob(0,.557,0,.055,.081,.053,bronze);
-    for(let j=0;j<6;j++)sphere((j-2.5)*.059,-.265,.131,.024,.052,.017,gilt,j*.31)
+    edge(0,-.454,.156,.706,.093,.009,.016,gold);
+    for(let j=-10;j<=10;j++)sphere(j*.032,-.455,.166,.008,.016,.007,gold,.42);
+    for(let s of each){
+     arc(.131*s,-.244,.129,.099,.061,0,tau,gold,.006,30);
+     for(let j=0;j<8;j++){
+      const x=s*(.05+j*.026),y=-.233-.064*sin(j*.435);
+      sphere(x,y,.136,.012,.037,.011,agedGilt,-.65*s*cos(j*.435));
+      sphere(x,y+.021,.141,.007,.01,.01,gilt)
+     }
+     for(let j=0;j<4;j++)bob(.29*s,-.357+j*.119,.142,.038,.013,.033,gold)
+    }
+    foliate(0,-.251,.148,.071,gold,12)
    }
    put(roundPost,bronze,0,y,.134,R*1.088,.062,R*1.088,PI/2);
    put(disc,japan?brass:cream,0,y,.168,R,R,1);
    medallion(0,y,.169,R,gold);medallion(0,y,.171,R*.675,japan?iron:brass);
+   if(!japan){
+    const numbers=incised(512,512,g=>{
+     g.translate(256,256);g.fillStyle='#251e18';g.font='bold 39px serif';g.textAlign='center';g.textBaseline='middle';
+     for(const label of ['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI']){
+      g.fillText(label,0,-196,77);g.rotate(PI/6)
+     }
+    });
+    put(plane,numbers,0,y,.175,2*R,2*R,1);
+    for(let s of each){
+     put(disc,black,s*R*.31,y-R*.23,.173,.011,.011,1);
+     medallion(s*R*.31,y-R*.23,.174,.012,gold)
+    }
+   }
    for(let j=0;j<60;j++){
     const a=tau*j/60;
     box(R*.91*sin(a),y+R*.91*cos(a),.175,.003,j%5?.011:.021,.003,iron,0,-a);
-    if(j%5===0){
-     if(japan)sphere(R*.782*sin(a),y+R*.782*cos(a),.174,.009,.013,.004,iron,-a);
-     else for(let s of each)box(R*.794*sin(a)+s*.006*cos(a),y+R*.794*cos(a)-s*.006*sin(a),.176,.003,.039,.004,black,0,-a+(j%15===0?.249*s:0))
+    if(j%5===0&&japan){
+     sphere(R*.782*sin(a),y+R*.782*cos(a),.174,.009,.013,.004,iron,-a);
+
     }
    }
    for(const a of [-.931,1.117]){
@@ -1901,6 +1935,78 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   }
   sphere(x,y,z+r*.112,.236*r,.236*r,r*.17,gilt)
  }
+ // Fine frosted strokes in a shallow layer over the mirror silver.
+ // The allegorical motifs vary within the two pairs. They are illustrative.
+ function incised(width,height,draw){
+  const c=document.createElement('canvas');c.width=width;c.height=height;
+  const g=c.getContext('2d');draw(g);
+  const map=new T.CanvasTexture(c);map.anisotropy=4;map.colorSpace=T.SRGBColorSpace;
+  return mat(0xffffff,{map,roughness:.62,alphaTest:.21,side:T.DoubleSide})
+ }
+ function allegory(variant){
+  return incised(640,896,g=>{
+   const stroke=(d,w=2,fill=false)=>{
+    g.beginPath();g.moveTo(d[0],d[1]);
+    for(let i=2;i+5<d.length;i+=6)g.bezierCurveTo(...d.slice(i,i+6));
+    if(fill){g.fillStyle='rgba(249,246,222,.33)';g.fill()}
+    g.lineWidth=w;g.strokeStyle='#eee3c6';g.stroke()
+   };
+   const oval=(x,y,a,b,rot=0)=>{
+    g.beginPath();g.ellipse(x,y,a,b,rot,0,tau);g.stroke()
+   };
+   g.lineCap='round';g.lineJoin='round';
+   for(let s of each){
+    g.save();g.translate(320,0);g.scale(s,1);
+    stroke([0,835,90,837,99,765,192,755,304,743,256,630,203,675,162,708,258,727,235,689],3);
+    stroke([46,813,199,745,115,693,185,675,229,662,165,633,160,663]);
+    stroke([244,754,267,648,279,573,257,523,205,402,300,254,216,161,174,112,125,141,127,164,132,193,166,165,148,160],3);
+    for(let j=0;j<13;j++){
+     const x=254+7*sin(j*.812),y=603-j*31;
+     const sign=j%2?-1:1;
+     stroke([x,y,x+35*sign,y-24,x+23*sign,y-32,x+20*sign,y-48,x+8*sign,y-29,x+2*sign,y-38,x,y],1.8,true)
+    }
+    stroke([0,87,115,21,222,173,248,80,269,10,175,58,210,77,219,84,225,77,221,71],3);
+    for(let j=0;j<9;j++)oval(192+j*8,178+j*9,3.2,3.2);
+    if(variant===0||variant===3){
+     for(let i=0;i<9;i++){
+      const x=233-i*13,y=228+22*i;
+      stroke([40,359,x*.71,347,x,y+72,x,y,x-45,y+69,34,246,40,359],2.5,true)
+     }
+    }
+    for(let j=0;j<5;j++)oval(22+j*16,840-8*j,5,18,.53);
+    g.restore()
+   }
+   // Profile and a coil of hair.
+   if(variant%2){g.translate(640,0);g.scale(-1,1)}
+   g.save();g.translate(317,238);g.rotate(.11*(variant-2));
+   stroke([-46,-11,-45,-76,52,-82,51,-15,57,7,24,21,32,56,11,101,-36,60,-12,28,-43,43,-33,25,-45,22,-42,18,-40,16,-45,13,-55,12,-54,12,-46,-11],3,true);
+   stroke([-46,-17,-13,-16,-14,-46,21,3,57,36,61,-41,31,-48],4);
+   for(let i=0;i<6;i++)stroke([-30,-21-i*4,9,-63-i*3,38,53-i*8,55,-21-i*4],1.9);
+   oval(-29,-4,6,2.2);oval(53,-39,14,18);oval(54,-38,8,11);
+   for(let j=0;j<4;j++)stroke([28+j*7,-4,20+j*7,42,92,28,70+j*6,90,60,111,52,68,71,78],1.9);
+   g.restore();
+   stroke([309,272,249,274,244,314,253,337,267,367,253,412,216,454,191,482,245,567,191,626,247,602,235,646,310,630,371,656,424,581,446,573,382,545,437,475,361,404,341,377,359,348,378,308,391,268,351,274,345,271],3,true);
+   for(let j=0;j<7;j++){
+    stroke([260+j*9,296,261+j*11,338,333+j*7,364,344+j*3,336],2.5);
+    stroke([267+11*j,396,212+j*37,429,320+j*9,513,202+j*36,621-j*6],2.5)
+   }
+   stroke([260,379,291,403,330,389,351,375,329,411,291,417,253,391],4);
+   stroke([270,284,223,282,209,359,178,365,156,374,151,312,141,308,118,308,116,324,135,329,155,382,154,407,199,388,236,378,270,331,270,312],3,true);
+   stroke([367,279,418,282,411,376,433,393,464,405,470,441,484,470,492,507,481,515,472,480,443,421,409,435,398,400,379,373,349,321,367,279],3,true);
+   stroke([265,634,259,717,177,686,221,723,275,735,266,704,301,630],3,true);
+   stroke([335,636,324,666,368,694,328,714,313,723,264,754,343,738,394,730,366,701,373,618],3,true);
+   for(let j=0;j<3;j++)oval(312,748+j*10,124-j*14,7);
+   if(variant===1||variant===4){
+    stroke([129,300,48,162,215,161,134,295,94,253,138,206,155,256],4);
+    for(let j=0;j<5;j++)oval(105+j*12,303,8,4)
+   }else{
+    stroke([128,308,136,273,109,246,167,183],3);
+    for(let j=0;j<7;j++)oval(141+17*cos(tau*j/7),221+17*sin(tau*j/7),7,18,tau*j/7-PI/2)
+   }
+   if(variant===2||variant===4)for(let j=0;j<5;j++)oval(311+18*j,149+2*j*j,8,30,.26*j-.64)
+   else for(let j=0;j<3;j++)oval(319,228,79+j*8,79+j*8)
+  })
+ }
  function lookingGlass(k,t,w,h){
   const tabletop=k==='23.2.7',coat=k==='8.0.13',etch=k==='23.2.6'||k.startsWith('12.');
   const copies=/pair|mirrors etched/i.test(t)?2:1;
@@ -1918,14 +2024,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      edge(0,0,.051,.626,.856,.071,.078,edgeColor);
      for(let j of [-1,1])edge(0,0,.098,.626+.034*j,.856+.036*j,.012,.018,etch?silver:gilt)
     }
-    if(etch)for(let s of each){
-     const x=s*.193;
-     arc(x,.146,.055,.043,.071,0,tau,silver,.003,20);
-     line([[x,.076,.055],[x+s*.045,-.151,.055],[x-s*.059,-.146,.055],[x,.076,.055]],.003,silver);
-     line([[x+s*.058,-.024,.055],[x,.036,.055],[x-s*.078,.006,.055]],.003,silver);
-     for(let p of each)rod([x+.021*p,-.146,.055],[x+.036*p,-.232,.055],.003,silver);
-     for(let j=0;j<3;j++)arc(x+s*.032,-.248-.051*j,.055,.038,.028,0,PI*1.72,silver,.003)
-    }
+    if(etch)put(plane,allegory(k==='23.2.6'?4:k==='12.0.7'?i:i+2),0,0,.055,.54,.772,1);
     for(const s of each){
      for(let j=0;j<15;j++){
       const a=(j+1)*PI/16,x=s*(oval?.333*sin(a):.321),y=oval?.446*cos(a):.382-.054*j;
@@ -1961,6 +2060,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   },min(h/1.159,w/copies/(tabletop?.812:.797)))
  }
  function crossStudy(k,t,w,h){
+  const enamel=k==='9.1.8',pierced=k==='7.3.14',alloy=k==='9.3.26'||k==='9.4.6';
   const processional=/processional/i.test(t),corpus=/crucifix/i.test(t),pearl=k==='16.0.10',iv=k==='1.0.23';
   const m=pearl||iv||k==='16.0.4'?oak:k==='18.3.18'?silver:k==='9.3.26'||k==='9.4.6'?bronze:gilt;
   local(0,processional?.09*h:iv?.041*h:0,0,0,()=>{
@@ -1989,16 +2089,63 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     band(0,-.551,.036,.148,gilt)
    }else for(const [x,y] of [[0,.485],[.317,.21],[-.317,.21],[0,-.465]])foliate(x,y,.079,.046,agedGilt,5);
    if(corpus||processional){
-    const body=iv?ivory:k==='16.0.4'?maplePatina:m===gilt?agedGilt:gilt;
+    const fillet=enamel?blue:k==='18.3.18'?silver:iv?wood:alloy?bronze:agedGilt;
+    if(!iv&&k!=='16.0.4'){
+     for(const s of each){
+      box(.037*s,.5*(top+bottom),.073,.006,top-bottom,.008,fillet);
+      box(0,.211+.035*s,.074,.739,.006,.008,fillet);
+      if(processional){
+       for(let j=0;j<6;j++){
+        const a=.059+j*.038;
+        box(s*a,.211,.074,.021,.021,.006,fillet,0,.785);
+        box(0,.262+a*.707,.074,.021,.021,.006,fillet,0,.785)
+       }
+       for(let j=0;j<5;j++)sphere(.053*s,-.498+j*.006,.046,.013,.009,.052,m)
+      }else{
+       arc(s*.085,.287,.074,.047,.039,s>0?PI:1.5*PI,s>0?1.5*PI:tau,fillet,.009,12)
+      }
+     }
+     if(pierced||k==='9.4.14')for(let j=0;j<16;j++){
+      const a=tau*j/16;
+      rod([.057*cos(a),.211+.057*sin(a),.055],[.108*cos(a),.211+.108*sin(a),.055],.004,fillet)
+     }
+     if(alloy||enamel)medallion(0,.213,.073,alloy?.089:.11,fillet)
+    }
+    box(0,.374,.082,.154,.044,.02,iv?ivory:fillet);
+    for(let j=0;j<4;j++){
+     const x=(j-1.5)*.031;
+     box(x,.373,.095,.003,.026,.003,umber);
+     for(let p of each)box(x,.373+p*.012,.095,.016,.002,.002,umber)
+    }
+    const body=iv?ivory:k==='16.0.4'?maplePatina:alloy?bronze:m===gilt?agedGilt:gilt;
     local(0,.19,.109,-.077,()=>{
      sweep([[.014,-.286,0,.047,.039],[.011,-.194,0,.063,.037],[.025,-.116,0,.051,.029],[.017,-.053,0,.084,.039],[.007,.006,0,.087,.036],[0,.036,0,.025,.019]],body);
-     local(-.018,.081,.011,.174,()=>portrait(body,true),.389,.28,.355);
+     local(-.018,.081,.019,.174,()=>portrait(body,true),.411,.28,.355);
+     medallion(-.018,.09,-.018,.066,iv?ivory:gilt);
+     for(let s of each){
+      bob(.006+s*.039,-.016,.025,.043,.025,.014,body,-.119*s);
+      for(let j=0;j<3;j++)sphere(.009+s*(.04-.003*j),-.057-j*.018,.023,.026-j*.002,.006,.007,body,s*.487);
+      for(let j=0;j<4;j++){
+       const y=.045+(j-1.5)*.006;
+       rod([.308*s,y,.005],[(.325-.002*j*j)*s,y+.006,.011],.0031,body)
+      }
+      rod([.298*s,.048,.005],[.315*s,.065,.012],.0048,body);
+      sphere(.303*s,.041,.014,.004,.005,.004,iron);
+      sphere(s*.041,-.344,.056,.021,.027,.018,body)
+     }
+     const linen=iv?ivory:enamel?blue:k==='18.3.18'?silver:alloy?agedGilt:gilt;
+     sweep([[.012,-.166,0,.058,.033],[.011,-.181,0,.071,.043],[.014,-.223,0,.078,.049],[.02,-.248,.003,.07,.037]],linen);
+     for(let j=0;j<5;j++)sphere(.017,-.186-j*.012,.042,.069-.002*j,.006,.012,linen,.117+.029*j);
+     for(let j=0;j<3;j++){
+      const x=.074-.009*j;
+      sweep([[x,-.188,.027,.008],[x+.012,-.228,.038,.012],[x+.006,-.264+j*.012,.043,.01],[x+.031,-.298+j*.012,.044,.001]],linen)
+     }
      for(let s of each){
       limb([.011+s*.069,0,0],[s*.174,.019,0],[s*.288,.041,.002],body,.023);
       bob(s*.298,.043,.002,.023,.016,.011,body,.37*s);
       limb([.011+s*.033,-.223,0],[s*.041,-.347,.041],[.011*s,-.478,.015],body,.032);
       sphere(s*.009,-.495,.031,.015,.034,.024,body,-.8*s);
-      for(let j=0;j<5;j++)sphere(.012,-.187-j*.013,.026,.072,.012,.016,iv?ivory:agedGilt,.22*s)
+
      }
     },1)
    }else if(!pearl)foliate(0,.211,.091,.076,agedGilt)
