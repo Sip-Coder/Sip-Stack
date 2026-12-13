@@ -1044,6 +1044,7 @@ const bright=new Map();function basicColor(c){if(!bright.has(c))bright.set(c,bas
 function objectType(k,[n,t,status,medium]){
  if(k==='0.3.7'||k==='0.3.8')return 'label';
  if(['9.1.25','9.2.6','9.2.7','9.2.8','9.2.9'].includes(k))return 'relief';
+ if(ROOM_PAPERS[k])return 'relief';
  if(COMPARISONS[k])return 'label';
  if(['4.1.7','4.1.13','10.1.12'].includes(k))return 'relief';
  if(PLATES[k]&&/^tapestry/i.test(t))return 'hanging';
