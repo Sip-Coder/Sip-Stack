@@ -7,7 +7,9 @@ UA = 'SipStackISG/1.0 (+https://github.com/Sip-Coder/Sip-Stack)'
 def read(url):
     req = urllib.request.Request(url, headers={'User-Agent':UA})
     with urllib.request.urlopen(req, timeout=16) as res:
-        return res.read(35000000)
+        if url.endswith('/robots.txt'):return res.read(35000000)
+        with Image.open(res) as im:
+            return [im.size,im.format,res.headers.get('access-control-allow-origin'),res.headers.get('cross-origin-resource-policy'),res.headers.get('content-length')]
 policies={}
 def fetch(url):
     url=urljoin(ROOT,url)
@@ -33,9 +35,8 @@ def api(**args):
     return json.loads(read('https://commons.wikimedia.org/w/api.php?'+params))['query']
 
 
-queries=["\"Thomas Whittemore\" Sargent","\"Cherubini\" Ingres","Twachtman \"Lagoon\"","\"William James\" \"Henry James\" portrait oil","\"Isabella\" \"de jode\" Titian","\"King John\" \"Vertue\"","\"William Ward\" \"Mary\" Fulton","\"Bartolozzi\" \"Mary\" \"Westall\"","\"Bartolozzi\" \"Mary\" Queen Scots","\"Flax Spinner\" Millet etching","\"La Fileuse\" Millet etching","\"The Spinner\" Millet etching","\"Ragioni di Stato\"","\"David Edwin\" Washington engraving","\"Bartolozzi\" Nessus","\"Margaret Butts\" Bartolozzi","\"Three captives\" Rubens Mantegna","\"Whistler\" \"Violet note\"","\"Whistler\" \"Lapis Lazuli\"","\"A Little Girl\" Macknight","\"Dennis Miller Bunker\" Moonrise","\"Mower\" \"The Meet\" pastel","\"Poppies\" \"Appleton Brown\"","\"Kronberg\" \"Dressing\"","\"Hunt\" \"William Amory Gardner\"","\"Mary Queen of Scots\" confinement print","\"A Lady With a Rose\" Besnard","\"James\" Sargent portrait Alexander 1922"]
-for i,q in enumerate(queries):
-    try:
-        t=api(list='search',srsearch=q,srnamespace=6,srlimit=45,srprop='')['search']
-        for v in t:show('Reference',[i,v['title'][5:]])
-    except Exception as e:show('Miss',[i,str(e)])
+
+from PIL import Image
+for k,href in {"10755":"https://www.gardnermuseum.org/sites/default/files/images/art/007486.jpg","10768":"https://www.gardnermuseum.org/sites/default/files/images/art/P25n2_001.jpg","10817":"https://www.gardnermuseum.org/sites/default/files/images/art/20/04/104272.jpg","10841":"https://www.gardnermuseum.org/sites/default/files/images/art/108089.jpg","10842":"https://www.gardnermuseum.org/sites/default/files/images/art/107542.jpg","10844":"https://www.gardnermuseum.org/sites/default/files/images/art/015543.jpg","10850":"https://www.gardnermuseum.org/sites/default/files/images/art/106181.jpg","10851":"https://www.gardnermuseum.org/sites/default/files/images/art/104819.jpg","10876":"https://www.gardnermuseum.org/sites/default/files/images/art/014838.jpg","10892":"https://www.gardnermuseum.org/sites/default/files/images/art/008956.jpg","10897":"https://www.gardnermuseum.org/sites/default/files/images/art/009434.jpg","10930":"https://www.gardnermuseum.org/sites/default/files/images/art/007512.jpg","10948":"https://www.gardnermuseum.org/sites/default/files/images/art/106240.jpg","10960":"https://www.gardnermuseum.org/sites/default/files/images/art/012192.jpg","10961":"https://www.gardnermuseum.org/sites/default/files/images/art/012039.jpg","10962":"https://www.gardnermuseum.org/sites/default/files/images/art/012038.jpg","11655":"https://www.gardnermuseum.org/sites/default/files/images/art/19/08/P22e2_c1_001.jpg","11833":"https://www.gardnermuseum.org/sites/default/files/images/art/19/08/P20e2_c1_001.jpg","11862":"https://www.gardnermuseum.org/sites/default/files/images/art/19/08/P29w5_001.JPG","11918":"https://www.gardnermuseum.org/sites/default/files/images/art/015557.jpg","12492":"https://www.gardnermuseum.org/sites/default/files/images/art/104833.jpg"}.items():
+    try:show('Reference',[k,fetch(href)])
+    except Exception as e:show('Miss',[k,str(e)[:100]])
