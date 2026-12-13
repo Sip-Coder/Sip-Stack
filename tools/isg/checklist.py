@@ -47,17 +47,28 @@ def doc(path):
     return BeautifulSoup(fetch(path),'html.parser')
 def clean(n):
     return ' '.join(' '.join(n.stripped_strings).split()) if n else ''
-for p in ['/experience/collection/11436',rooms[6],'/isgm-rooms/modals/art-object/911/nojs','/experience/collection/13386','/experience/collection/11261','/experience/collection/11370','/experience/collection/11431']:
+
+need=[[2,"The Virgin and Child Enthroned","Giovanni di Francia - The Virgin and Child Enthroned - P12w20 - Isabella Stewart Gardner Museum.jpg","6.h.10781"],[67,"The Chariot of Venus","François Boucher - The Chariot of Venus - Isabella Stewart Gardner museum.jpg","8.h.10725"],[85,"Musicians","Giorgio Vasari - Musicians - P22e1 - Isabella Stewart Gardner Museum.jpg","14.h.10754"],[93,"Procession of Pope Sylvester I","Sedia-rafael.jpg","15.h.10777"]]
+for j,title,name,k in need:
     try:
-        d=doc(p)
-        show("Title",[p,clean(d.title)])
-        if 'collection/' in p:
-            show("Object",[p, clean(d.select_one('main'))[:2350]])
-            show("Rights",[p,[clean(e)[:200] for e in d.select('[class*=rights],[class*=credit],[class*=copyr]')][:5]])
-        if 'rooms/' in p:show("Source",[p,[(e.name,e.get('class'),str(e.get('style') or '')[:280]) for e in d.select('[style*=background]')][:9]])
-        show('Images',[p,[(e.get('alt'),e.get('src')) for e in d.select('main img')][:16]])
-    except Exception as e:show("Miss",[p,str(e)])
-for word in ['Stylobate lion','Farnese sarcophagus','Gardner museum carpet','Isabella Stewart Gardner museum tapestries','Gardner museum art Chinese','Gardner museum sculpture Cloister','Gardner Museum - Stone','Isabella Stewart Gardner museum bronze','Gardner museum Medusa mosaic']:
+        data=next(iter(api(prop='imageinfo',titles='File:'+name,iiprop='url|extmetadata',iiurlwidth=960)['pages'].values()))['imageinfo'][0]
+        meta=data.get('extmetadata',{})
+        license=meta.get('LicenseShortName',{}).get('value','')
+        show('File',[j,name,license,meta.get('ImageDescription',{}).get('value','')[:230],meta.get('Artist',{}).get('value','')[:130]])
+        if not ('public domain' in license.lower() or license.lower().startswith(('pd-','cc0'))): continue
+        im=Image.open(io.BytesIO(fetch(data['url']))).convert('RGB')
+        preview('public'+str(j),im,310)
+        im.thumbnail((890,890),Image.Resampling.LANCZOS)
+        f=io.BytesIO();im.save(f,format='WEBP',quality=86)
+        s=base64.b64encode(f.getvalue()).decode()
+        for i in range(0,len(s),4900):show('Pixels',[k,im.width,im.height,s[i:i+4900]])
+    except Exception as e:show('Miss',[name,str(e)])
+for i,path in enumerate(rooms):
     try:
-        for o in api(list='search',srsearch=word,srnamespace=6,srlimit=100,srprop='')['search']:show("Found",o['title'][5:])
-    except Exception as e:show('Miss',[word,str(e)])
+        d=doc(path)
+        a=d.select('a[href*="/modals/art-object/"]')
+        for e in a:
+            img=e.select_one("img")
+            if img: show("Photo",[e['href'],img['src']])
+        if i==6:show("Node",str(a[0].parent)[:580])
+    except Exception as e:show("Miss",[path,str(e)])
