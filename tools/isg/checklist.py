@@ -42,22 +42,25 @@ def study(path):
         show('Page',[path,title,refs[:60],facts[:22]])
     except Exception as e: print('Unavailable',path,str(e))
 
+from PIL import Image
+from io import BytesIO
+import urllib.parse
 try:
-    url='/sites/default/files/2025-10/ISGM_Map_English%209.30.26.pdf'
-    doc=pdf.open(stream=fetch(url),filetype='pdf')
-    for j in [3,4]:
-        for d in doc[j].get_drawings():
-            if max(d['rect'].height,d['rect'].width)<8 or len(d['items'])>50:continue
-            q=[]
-            for kind,*values in d['items']:
-                if kind=='l':q.append([round(v) for p in values for v in p])
-                if kind=='re':q.append([round(v) for v in values[0]])
-            if q: show('Line',[j,round(d['width'] or 0,2),q])
-except Exception as e:print('Unavailable',str(e))
-for link in ['https://www.archdaily.com/207688/isabella-stewart-gardner-museum-renzo-piano-building-workshop','https://www.rpbw.com/project/isabella-stewart-gardner-museum','https://www.fondazionerenzopiano.org/en/project/isabella-stewart-gardner-museum/','https://www.gardnermuseum.org/visit/while-youre-here','https://www.gardnermuseum.org/experience/courtyard/nasturtiums','https://www.gardnermuseum.org/about/building-isabellas-museum']:
+    query='SELECT DISTINCT ?item ?itemLabel ?id ?file WHERE {?item wdt:P195 wd:Q49135; wdt:P18 ?file; wdt:P217 ?id . FILTER(STRSTARTS(STR(?id),"P")) SERVICE wikibase:label {bd:serviceParam wikibase:language "en".}} LIMIT 900'
+    q='https://query.wikidata.org/sparql?format=json&query='+urllib.parse.quote(query)
+    for row in json.loads(read(q))['results']['bindings']:
+        show('ArtworkSource',[row[k]['value'].split('/')[-1] for k in ('item','id','file','itemLabel')])
+except Exception as e: print('Unavailable',str(e))
+for i,link in enumerate(["https://www.gardnermuseum.org/isgm_rooms/modals/room/44/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/45/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/46/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/49/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/50/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/52/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/53/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/54/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/55/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/56/guide/nojs","","","https://www.gardnermuseum.org/isgm_rooms/modals/room/58/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/14/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/59/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/60/guide/nojs","","","https://www.gardnermuseum.org/isgm_rooms/modals/room/62/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/64/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/66/guide/nojs"]):
+    if not link: continue
     try:
-        html=fetch(link).decode()
-        s=BeautifulSoup(html,'html.parser')
-        show('Detail',[link,s.title.get_text(strip=True),[a.get('alt') for a in s.select('img[alt]')][:25],re.findall(r"[^.<>]{0,80}(?:project|elevation|section|drawings|plan|window|tower|fern|balcon|feet long|flowers|chimney|tiers|dimensions|high|columns|roofs|palms|clivia)[^.<>]{0,80}",' '.join(s.stripped_strings),re.I)[:20]])
-        if 'rpbw' in link: show('Project',re.findall(r'[^" ]{0,50}(?:assets/|/api/|gardner|uploads/)[^" ]{0,85}',html,re.I)[:24])
+        doc=BeautifulSoup(fetch(link),'html.parser')
+        walls=[p['src'] for p in doc.select('main img[src]')]
+        show('Reference',[i,walls])
+        if i==10:
+            # Examine contrast at the console table on the Macknight west elevation.
+            img=Image.open(BytesIO(fetch(walls[-1]))).convert('L')
+            img.thumbnail((194,78))
+            for y in range(img.height):
+                show('Elevation',''.join('W@%+;:.  '[int(img.getpixel((x,y))/29)] for x in range(img.width)))
     except Exception as e:print('Unavailable',link,str(e))
