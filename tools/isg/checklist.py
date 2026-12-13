@@ -7,9 +7,7 @@ UA = 'SipStackISG/1.0 (+https://github.com/Sip-Coder/Sip-Stack)'
 def read(url):
     req = urllib.request.Request(url, headers={'User-Agent':UA})
     with urllib.request.urlopen(req, timeout=16) as res:
-        if url.endswith('/robots.txt'):return res.read(35000000)
-        with Image.open(res) as im:
-            return [im.size,im.format,res.headers.get('access-control-allow-origin'),res.headers.get('cross-origin-resource-policy'),res.headers.get('content-length')]
+        return res.read(35000000)
 policies={}
 def fetch(url):
     url=urljoin(ROOT,url)
@@ -36,7 +34,12 @@ def api(**args):
 
 
 
-from PIL import Image
-for k,href in {"10755":"https://www.gardnermuseum.org/sites/default/files/images/art/007486.jpg","10768":"https://www.gardnermuseum.org/sites/default/files/images/art/P25n2_001.jpg","10817":"https://www.gardnermuseum.org/sites/default/files/images/art/20/04/104272.jpg","10841":"https://www.gardnermuseum.org/sites/default/files/images/art/108089.jpg","10842":"https://www.gardnermuseum.org/sites/default/files/images/art/107542.jpg","10844":"https://www.gardnermuseum.org/sites/default/files/images/art/015543.jpg","10850":"https://www.gardnermuseum.org/sites/default/files/images/art/106181.jpg","10851":"https://www.gardnermuseum.org/sites/default/files/images/art/104819.jpg","10876":"https://www.gardnermuseum.org/sites/default/files/images/art/014838.jpg","10892":"https://www.gardnermuseum.org/sites/default/files/images/art/008956.jpg","10897":"https://www.gardnermuseum.org/sites/default/files/images/art/009434.jpg","10930":"https://www.gardnermuseum.org/sites/default/files/images/art/007512.jpg","10948":"https://www.gardnermuseum.org/sites/default/files/images/art/106240.jpg","10960":"https://www.gardnermuseum.org/sites/default/files/images/art/012192.jpg","10961":"https://www.gardnermuseum.org/sites/default/files/images/art/012039.jpg","10962":"https://www.gardnermuseum.org/sites/default/files/images/art/012038.jpg","11655":"https://www.gardnermuseum.org/sites/default/files/images/art/19/08/P22e2_c1_001.jpg","11833":"https://www.gardnermuseum.org/sites/default/files/images/art/19/08/P20e2_c1_001.jpg","11862":"https://www.gardnermuseum.org/sites/default/files/images/art/19/08/P29w5_001.JPG","11918":"https://www.gardnermuseum.org/sites/default/files/images/art/015557.jpg","12492":"https://www.gardnermuseum.org/sites/default/files/images/art/104833.jpg"}.items():
-    try:show('Reference',[k,fetch(href)])
-    except Exception as e:show('Miss',[k,str(e)[:100]])
+names=["Jean-Auguste-Dominique Ingres - Luigi Cherubini - Google Art Project.jpg","Portret van Isabella Lusitana, koningin van Spanje Theatrum pontificum, imperatorum, regum, ducum (serietitel), RP-P-1908-1222.jpg","Isabella Lusitana imperatrix regina Hispaniarum et Indiarum uxor Caroli V Mater Philippi II.jpg","Mary, Queen of Scots MET DP847449.jpg","Francesco Bartolozzi after Federico Zuccaro, Mary, Queen of Scots, published 1779, NGA 39744.jpg","The Flight of Mary Queen of Scots to England Met DP890177.jpg","Francesco Bartolozzi - Mary Queen of Scots - B1977.14.19607 - Yale Center for British Art.jpg","Francesco Bartolozzi - Mary Stuart, Queen of Scotland - B1977.14.19596 - Yale Center for British Art.jpg","Millet - The Spinner, 1944.87.jpg","Francesco Bartolozzi - Hercules, Deianeira and Nessus - B1977.14.19746 - Yale Center for British Art.jpg","Francesco Bartolozzi - Hercules, Deianeira and Nessus - B1977.14.19759 - Yale Center for British Art.jpg","The centaur Nessus carrying off Deianeira. Etching with aqua Wellcome V0048213.jpg","Mary, Queen of Scots Under Confinement Met DP890207.jpg"]
+def clean(value):
+ return ' '.join(BeautifulSoup(str(value),'html.parser').stripped_strings)
+pages=api(prop='imageinfo',titles='|'.join('File:'+x for x in names),iiprop='url|size|extmetadata',redirects='1')['pages']
+for p in pages.values():
+ if 'imageinfo' not in p:continue
+ i=p['imageinfo'][0]
+ fields={k:clean(v['value'])[:690] for k,v in i['extmetadata'].items() if k in ['Artist','ImageDescription','DateTimeOriginal','LicenseShortName','UsageTerms','Credit','Copyrighted','ObjectName']}
+ show('Reference',[p['title'][5:],i['width'],i['height'],fields,i['url']])
