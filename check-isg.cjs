@@ -1,6 +1,6 @@
 // Run the actual local Three.js build on a CPU WebGL context; print test metrics.
 const fs=require('node:fs'), assert=require('node:assert/strict'),{createCanvas,loadImage}=require('@napi-rs/canvas'),createGL=require('gl');
-const W=756,H=774;
+const W=556,H=588;
 const T=require('./docs/isg/three.min.js');
 // Adapt the non-DOM node canvas to typed pixels on headless-gl.
 T.CanvasTexture=class extends T.DataTexture {
@@ -59,7 +59,7 @@ for(const m of model.exhibits.filter(m=>m.kind==='label')){
  focus(m,cam.aspect);
  assert.ok(eye.y>=m.r.y && eye.y<=m.r.y+5 && Math.abs(eye.y-m.panel.y)<.001,'panel '+m.k)
 }
-for(const id of ["6.h.11436","lion-face","lion-room","lion-rear","6.h.10781","0.0.25","0.2.34","10.1.7",6,3,"portraitLion"]){
+for(const id of ["6.h.11436","lion-room","6.h.13386","6.h.11431","6.h.13434","3.h.11258","3.h.11261","3.h.11270","3.h.29197000","21.1.17","8.1.7","8.0.28","22.h.13483","12.h.11789","5.h.15370","2.0.1","10.1.7","7.3.8","18.0.9","3.h.29200000",3,6,14,24,22,19,25,10,"portraitLion"]){
  if(id==='lion-profile'||id==='lion-rear'||id==='lion-room'||id==='lion-face'){focus(model.markers.get(LION_KEY),cam.aspect,id!=='lion-room');if(id==='lion-profile')orbit=0;if(id==='lion-rear')orbit=3.18;if(id==='lion-face')orbit=1.33;}else if(id.startsWith?.('portrait')){
     renderer.setViewport(0,0,378,H);
     cam.aspect=378/H;focus(model.markers.get(id==='portraitLion'?LION_KEY:'10.3.18'),cam.aspect,true);
@@ -86,7 +86,7 @@ for(const id of ["6.h.11436","lion-face","lion-room","lion-rear","6.h.10781","0.
  placeCamera(cam);
  if(study)point.position.set(-2,2.75,1.85);
  else point.position.copy(cam.position).add(new T.Vector3(0,.612,0));
- model.animate(3,eye);lighting.follow(cam);lighting.reflect(renderer,cam,id==='light'?0:2);renderer.render(world,cam);
+ model.animate(3,eye,detail);lighting.follow(cam);lighting.reflect(renderer,cam,id==='light'?0:2);renderer.render(world,cam);
  const raw=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,raw);
  assert.equal(gl.getError(),gl.NO_ERROR);
  let ysum=0,whites=0,blacks=0;
@@ -96,7 +96,7 @@ for(const id of ["6.h.11436","lion-face","lion-room","lion-rear","6.h.10781","0.
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if(["6.h.11436","lion-face","lion-room","lion-rear","6.h.10781","0.0.25","0.2.34","10.1.7",6,3,"portraitLion"].includes(id)){
+ if(["6.h.11436","lion-room","6.h.13386","6.h.11431","6.h.13434","3.h.11258","3.h.11261","3.h.11270","3.h.29197000","21.1.17","8.1.7","8.0.28","22.h.13483","12.h.11789","5.h.15370","2.0.1","10.1.7","7.3.8","18.0.9","3.h.29200000",3,6,14,24,22,19,25,10,"portraitLion"].includes(id)){
   const canvas=createCanvas(id.startsWith?.('portrait')?378:W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))

@@ -41,7 +41,7 @@ function locate(id){
 }
 function focus(item,aspect,spin=false){
  const {r,x,y,z,angle,w,h}={...item,...item.panel};current=r.id;overlook=false;detail=item;
- if(item.kind==='source'){locate(r.id);detail=item;return}
+ if(item.kind==='source'||item.kind==='plant'&&!spin){locate(r.id);detail=item;return}
  const roomDepth=item.j%2?r.d:r.w;
  const dist=limit(Math.max(w/Math.max(.44,aspect),h)*1.374,.89,roomDepth-1.21);
  Object.assign(eye,{x:x+Math.sin(angle)*dist,y:limit(y,r.y+1.214,r.y+2.447),z:z+Math.cos(angle)*dist,yaw:-angle});
@@ -184,6 +184,7 @@ function link(label,href){
 function sketch(m){
  if(m.kind==='bronze')return 'Sculptural study';
  if(m.e[2]==='absent')return 'Missing work · empty frame';
+ if(m.kind==='plant')return 'Seasonal plant · 3D interpretation';
  if(m.kind==='source')return 'Museum record only · See gallery photo';
  if(m.kind==='label')return 'Catalogue entry';
  if(PLATES[imageKey(m)])return m.e[2]==='facsimile'?'Image study · facsimile on display':'Image study';
@@ -214,7 +215,7 @@ function ui(){
     $('actions').append(selector)
    }else btn('Back',()=>go(10))
   }else{
-   if(m.inspect)btn(study?'In the room':'Inspect in 3D',()=>look(m,!study),'accent');
+   if(m.inspect)btn(study?(m.kind==='plant'?'Courtyard':'In the room'):'Inspect in 3D',()=>m.kind==='plant'&&study?go(3):look(m,!study),'accent');
    if(!study)btn('Back to room',()=>go(current),m.inspect?'':'accent');
    btn('Collection',()=>panel(1,current))
   }
@@ -583,7 +584,7 @@ function loop(now){
  placeCamera(cam);
  if(study)point.position.set(-2,2.75,1.85);
  else point.position.copy(cam.position).add(new T.Vector3(0,.612,0));
- scene.animate(elapsed,eye);lighting.follow(cam);lighting.reflect(renderer,cam,quality);renderer.render(world,cam);dirty=false
+ scene.animate(elapsed,eye,detail);lighting.follow(cam);lighting.reflect(renderer,cam,quality);renderer.render(world,cam);dirty=false
 }
 function start(){
  input();

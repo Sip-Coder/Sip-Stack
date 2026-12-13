@@ -185,6 +185,7 @@ function build(T,world,paintings){
   temp.scale.set(sx,sy,sz);temp.updateMatrix();
   worldXf.multiplyMatrices(xf,temp.matrix);
   if(direct){const mesh=new T.Mesh(geo,m);mesh.matrix.copy(worldXf);mesh.matrixAutoUpdate=false;direct.add(mesh);return}
+  if(recording?.studioOnly){recording.push([geo,m,worldXf.clone()]);return}
   const id=layer+'/'+geo.id+'/'+m.id;
   if(!batches.has(id))batches.set(id,{geo,m,layer,transforms:[]});
   const transform=worldXf.clone();
@@ -380,7 +381,7 @@ function arcade(len,end,side){
    shape([[r*cos(a),r*sin(a)],[r*cos(b),r*sin(b)],[r*cos(b),2.18],[r*cos(a),2.18]],rose,x,cornice,-.23,.46);
    for(let s of [-1,1])box(x+(r+.085)*cos((a+b)/2),cornice+(r+.085)*sin((a+b)/2),s*.238,.19,(r+.125)*.287,.078,clay,0,(a+b)/2)
   }
-  if(i)for(let s of [-1,1]){column(x-r,.18*s,cornice,.123,i%2?ivory:sand);cyl(x-r,3.59,.275,.231,.13,ivory,PI/2);donut(x-r,3.59,.35,.14,sand)}
+  if(i)for(let s of [-1,1]){if(!end&&side===1&&i===5&&s===-1)continue;column(x-r,.18*s,cornice,.123,i%2?ivory:sand);cyl(x-r,3.59,.275,.231,.13,ivory,PI/2);donut(x-r,3.59,.35,.14,sand)}
  }
  for(let k=0;k<3;k++){
   const b=[4.5,10.55,16.45][k],h=[6.05,5.9,5.06][k];
@@ -445,7 +446,7 @@ for(const s of [-1,1]){
   for(let i=0;i<8;i++)cluster((1.26+i*1.27)*s,t*6.7,.59,pick([white,amber,orange]));
   vase(s*3.02,0,t*1.7,.35,ivory);cluster(s*3.02,t*1.7,.58,orange,.69)
  }
- pedestal(.23,4.4*s,1.03,.45);if(s===1)statue(.23,1.03,4.4,1.08);else{bench(.23,1.06,-4.4,1,ivory);box(.23,1.84,-4.67,1.06,.9,.1,ivory)}
+ if(s===1)pedestal(.23,4.4,1.03,.45);
  column(2.95,s*2.61,2.65,.109,white);
  for(let j=0;j<21;j++)sphere(2.95+.095*cos(j*.75),.235+.109*j,s*2.61+.095*sin(j*.75),.061,.083,.061,sand);
  for(let i=0;i<14;i++)box(10.21,.149*(i+1),s*(6.55-i*.348),2.23,.298*(i+1),.356,ivory);
@@ -507,7 +508,7 @@ function gorgon(){
 }
 tiled(0,.068,0,5.65,.2,5.65,0xe4d8bd,stone,.48);
 const mosaicTile=gorgon();put(plane,mosaicTile,0,.171,0,5.61,5.61,1,-PI/2);
-box(-3.24,.39,0,.72,.77,2.27,ivory);for(let i=-1;i<=1;i++)local(-3.62,.55,i*.63,-PI/2,()=>arc(0,0,0,.28,.23,PI,tau,sand,.044,9));
+
 
 // April bedding around the four ferns.
 for(const s of [-1,1])for(let k of [-1,1]){
@@ -916,11 +917,11 @@ function register(r,j,u,z,w,entries,y){
 
 const turntable=new T.Group();
 section('object');sections.get('object').add(turntable);
-function specimen(k,draw){
+function specimen(k,draw,studioOnly=false){
  const item=markers.get(k);
  if(!item||item.e[2]==='absent'){draw();return}
  const previous=recording,inv=xf.clone().invert(),parts=[];
- recording=parts;
+ recording=parts;parts.studioOnly=studioOnly;
  try{draw()}finally{recording=previous}
  if(!parts.length)return;
  item.inspect=()=>{
@@ -936,7 +937,7 @@ function specimen(k,draw){
   const scale=1.94/max(s.x,s.y,s.z,.001);
   turntable.scale.setScalar(scale);
   turntable.position.copy(c).multiplyScalar(-scale);turntable.position.y+=1.1;
-  const flat=item.kind==='picture'||item.kind==='hanging'||item.kind==='relief';
+  const flat=item.kind==='mosaic'||item.kind==='picture'||item.kind==='hanging'||item.kind==='relief';
   const span=Math.hypot(s.z,s.x)*scale;
   return {width:span*1.23,height:max(1.04,s.y*scale*1.6,span*.83),flat}
  }
@@ -945,7 +946,7 @@ function plinth(...args){
  const tmp=recording;recording=null;pedestal(...args);recording=tmp
 }
 
-const arts=collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,donut,shape,plinth,shadow,cone,ring,ball,disc,plane,stone,linen,timber,ivory,white,oak,wood,iron,brass,bronze,green,gilt,umber,sand,dark,red,royal,drape,amber,glass,lamp});
+const arts=collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,donut,shape,plinth,shadow,cone,ring,ball,disc,plane,stone:plaster,linen,timber,ivory,white,oak,wood,iron,brass,bronze,green,gilt,umber,sand,dark,red,royal,drape,amber,glass,lamp});
 function display(k,e,type,w,h){
  if(arts.draw(k,e,type,w,h))return;
  const t=e[1],m=/bronze/i.test(e[3])?bronze:/wood/i.test(e[3])?oak:ivory;
@@ -1304,7 +1305,7 @@ function furnishings(r,H){
     record(r,k,PANELS[k],3,u,1.882,.293,w,h,'picture');
     local(u,1.882,-r.d*.5+.293,0,()=>specimen(k,()=>picture(k,w,h)))
    }else foldingScreen(3.69*s,-r.d*.5+.362,0);
-   foldingScreen(3.61*s,r.d*.5-.362,PI)
+   if(!ISG_EXTRAS[id])foldingScreen(3.61*s,r.d*.5-.362,PI)
   }
   for(let s of [-1,1])local(s*(r.w/2-.314),0,0,-s*PI/2,()=>{
    for(let t of [-1,1]){
@@ -1407,9 +1408,9 @@ function entry(k){
 }
 section(6);
 {
- const r=at(6),u=-4.83;
- const m=record(r,LION_KEY,entry(LION_KEY),3,u,.598,.581,1.91,1.148,'sculpture');
- m.lion=true;
+ const r=at(6),u=-22.8*1.5/7+.203;
+ const m=record(r,LION_KEY,entry(LION_KEY),3,u,.598,.22,1.91,1.148,'sculpture');
+ m.lion=true;r.solids.push([m.x,m.z,.914,.337]);
  local(m.x,.029,m.z,0,()=>{
   shadow(0,0,2.316,1.124);
   specimen(m.k,arts.lion);
@@ -1429,7 +1430,7 @@ section('court');
  const mosaic='3.h.11270';
  const floor=record(r,mosaic,entry(mosaic),3,0,.171,0,5.61,5.61,'mosaic');
  floor.z=0;
- local(0,0,0,0,()=>specimen(mosaic,()=>put(plane,mosaicTile,0,0,0,5.61,5.61,1)));
+ local(0,0,0,0,()=>specimen(mosaic,()=>put(plane,mosaicTile,0,0,0,5.61,5.61,1),true));
  if(arts.court){
   placeArt(11261,-3.24,.419,0,2.27,.838,-PI/2,()=>arts.court(11261));
   placeArt(11258,.23,1.66,4.4,1.05,1.58,PI,()=>arts.court(11258));
@@ -1440,6 +1441,11 @@ section('court');
 // Collection. These have no 3D hit target or invented catalogue number.
 for(const keys of Object.values(ISG_EXTRAS))for(const k of keys){
  if(markers.has(k))continue;
+ if(k.startsWith('3.h.29')){
+  const r=at(3),m={r,k,e:entry(k),kind:'plant',j:0,x:r.x,y:r.y+1.6,z:r.z,w:0,h:0,angle:0};
+  markers.set(k,m);exhibits.push(m);
+  specimen(k,()=>arts.botany(HIGHLIGHTS[k][0]),true);continue
+ }
  const r=at(+k.split('.')[0]),m={r,k,e:entry(k),kind:'source',j:0,x:r.x,y:r.y+1.6,z:r.z,w:0,h:0,angle:0};
  r.references=true;markers.set(k,m);exhibits.push(m)
 }
@@ -1718,7 +1724,7 @@ function visitor(id,p,q,phase){
  [40,[-52.91,38.1],[-52.91,27.37]],[40,[-61,30.25],[-49,30.25]],[40,[-45,29.5],[-38.71,29.5]],[40,[-65,42.5],[-39.5,42.5]],[40,[-55,45.4],[-62,47.1]],
  [55,[-.14,22.488],[-.14,24.817]],[48,[-35,17.444],[-23.54,17.444]],
  [41,[-52.39,24.933],[-52.39,18.25]],[41,[-62,23.61],[-56,23.61]],[44,[-49.2,9],[-49.2,15]],
- [47,[-37.04,9.42],[-26.75,9.42]],[6,[-10.04,8.84],[-3.55,8.84]],[6,[3.11,9.06],[9.72,9.06]],
+ [47,[-37.04,9.42],[-26.75,9.42]],[6,[-10.04,9.34],[-3.55,9.34]],[6,[3.11,9.06],[9.72,9.06]],
  [50,[12.97,-6.015],[12.97,7.88]],[51,[-9,-9.33],[7,-9.33]],[10,[16.89,-4.332],[22.784,-4.332]],[0,[17.36,2.37],[17.36,10.32]],
  [17,[-7.372,16.67],[13.86,16.67]],[2,[-9.1,19.558],[9.14,19.558]],[25,[16.847,19.8],[22.57,19.8]],
  [14,[7,-9.47],[-7,-9.47]],[5,[13.5,-10.474],[22.668,-10.474]],[12,[17.37,-2.796],[17.37,6.336]],[12,[22.381,5.656],[13.41,5.656]],
@@ -1727,14 +1733,14 @@ function visitor(id,p,q,phase){
  [23,[13.822,-10.702],[21.452,-10.702]],[21,[16.901,-3.231],[16.901,5.929]],[9,[21.41,9.858],[-13.61,9.858]],
  [9,[-11.94,11.232],[12.079,11.232]],[7,[-15.21,1.828],[-21.944,1.828]],[57,[-52.112,11.977],[-42.25,11.977]]
 ].forEach(([id,p,q],i)=>visitor(id,p,q,i*3.15+.81));
-function animate(t,eye){
+function animate(t,eye,detail){
  for(const {style,r,actor,head,body,p,q,phase,limbs,len,yaw} of people){
   if(!actor.parent.visible)continue;
   const walk=len/(.762+.081*cos(phase)),half=walk+3.33,s=(t+phase)%(half*2),back=s>=half,f=s%half;
   const moved=min(1,f/walk),k=back?1-moved:moved,swing=min(1,max(0,(walk-f)*3.63),f*3.63),step=f*5.417;
   const turn=max(0,min(1,(f-walk-1.7)/1.54)),a=turn*turn*(3-2*turn);
   actor.position.set(p[0]+(q[0]-p[0])*k,r.y+.012,p[1]+(q[1]-p[1])*k);
-  actor.visible=Math.hypot(eye.x-actor.position.x,eye.z-actor.position.z)>.894;
+  actor.visible=(!detail||detail.r!==r)&&Math.hypot(eye.x-actor.position.x,eye.z-actor.position.z)>.894;
   actor.rotation.y=yaw+PI*((back?1:0)+a);
   const studyArt=(1-swing)*sin(PI*min(1,max(0,(f-walk)/3.33)));
   head.rotation.y=.106*sin(t+phase)+studyArt*.851*(style%2?-1:1);
