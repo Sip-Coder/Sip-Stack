@@ -1161,3 +1161,87 @@ Object.assign(PICTURES,{
  "4.3.3": "Copie de la Vierge au buisson de roses Schongauer.jpg"
 });
 Object.values(GUIDES[0].walls)[2].find(e=>e[0]===23)[1]='Standard Bearer of the Harvest Festival';
+
+// Documentary photographs are served by the Gardner on explicit request.
+const MUSEUM_PHOTOS={
+ "10.2.19": [
+  "20/04/104272.jpg",
+  2000,
+  2992,
+  "P11s25",
+  "Q103829667"
+ ],
+ "14.h.11655": [
+  "19/08/P22e2_c1_001.jpg",
+  3000,
+  937,
+  "P22e2",
+  "Q103838800"
+ ],
+ "13.h.11833": [
+  "19/08/P20e2_c1_001.jpg",
+  3000,
+  2689,
+  "P20e2",
+  "Q103838756"
+ ],
+ "19.h.11862": [
+  "19/08/P29w5_001.JPG",
+  1258,
+  1135,
+  "P29w5",
+  "Q103838708"
+ ]
+};
+// Separate editions and source compositions are studio comparisons only.
+const COMPARISONS={
+ "25.1.3": [
+  "Isabella of Portugal",
+  "Pieter de Jode II after Titian, 1652",
+  "Bibliothèque multimédia intercommunale d’Épinal via Limédia",
+  "CC0",
+  "Trace the highlights on the sleeves from the hand on the book to the flowers in the sitter’s lap."
+ ],
+ "25.1.13": [
+  "Mary, Queen of Scots",
+  "Francesco Bartolozzi after Federico Zuccari, published 1779",
+  "National Gallery of Art, Washington",
+  "CC0",
+  "Compare the patterning on the child’s skirt with the sharp folds of the queen’s darker dress."
+ ],
+ "10.2.8": [
+  "Luigi Cherubini",
+  "Jean-Auguste-Dominique Ingres, 1841, oil on canvas",
+  "Cincinnati Art Museum via Google Arts & Culture",
+  "Public domain",
+  "The Gardner lists a carbon print. In this painted portrait, the light on the composer’s hand leads your eye to his face."
+ ],
+ "15.0.11": [
+  "The Spinner",
+  "Jean-François Millet, 1869, etching and drypoint",
+  "Art Institute of Chicago, 1944.87",
+  "Public domain",
+  "The Gardner shows a photographic reproduction. Look at the fine diagonal line that crosses the figure from hand to hand in this print."
+ ],
+ "15.0.21": [
+  "Hercules, Deianeira and Nessus",
+  "Francesco Bartolozzi, 1787, engraving",
+  "Yale Center for British Art, B1977.14.19759",
+  "CC0",
+  "Follow the lifted arm and the curve of the drapery. Where does the action lead your eye next?"
+ ]
+};
+Object.assign(STUDY_GROUPS,{
+ "25.1.3": "print-25-1-3",
+ "25.1.13": "print-25-1-13",
+ "10.2.8": "print-10-2-8",
+ "15.0.11": "print-15-0-11",
+ "15.0.21": "print-15-0-21"
+});
+Object.assign(PICTURES,{
+ "25.1.3": "Isabella Lusitana imperatrix regina Hispaniarum et Indiarum uxor Caroli V Mater Philippi II.jpg",
+ "25.1.13": "Francesco Bartolozzi after Federico Zuccaro, Mary, Queen of Scots, published 1779, NGA 39744.jpg",
+ "10.2.8": "Jean-Auguste-Dominique Ingres - Luigi Cherubini - Google Art Project.jpg",
+ "15.0.11": "Millet - The Spinner, 1944.87.jpg",
+ "15.0.21": "Francesco Bartolozzi - Hercules, Deianeira and Nessus - B1977.14.19759 - Yale Center for British Art.jpg"
+});
