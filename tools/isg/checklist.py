@@ -48,19 +48,17 @@ def doc(path):
 def clean(n):
     return ' '.join(' '.join(n.stripped_strings).split()) if n else ''
 
-refs={"13.h.11833":"images/art/24/06/137857_0.jpg?h=b5e0a458","14.h.11655":"images/art/26/08/135223_0.jpg?h=a0221615","15.h.12418":"images/art/23/06/126419.jpg?h=b1c0ab0d","15.h.10773":"images/art/23/06/128483.jpg?h=16f197f3","18.h.13425":"images/art/23/06/P19w53_c9_001.jpg?h=4ac34487","18.h.13426":"images/art/23/06/015559.jpg?h=3e1dca1e","19.h.11862":"images/art/25/04/140511_0.jpg?h=2df4f2c9"}
-for i in [13,14,15,18,19]:
+from urllib.parse import urlparse
+for k,path in [["13.h.11833","/isgm-rooms/modals/art-object/751/nojs"],["14.h.11655","/isgm-rooms/modals/art-object/53046/nojs"],["15.h.12418","/isgm-rooms/modals/art-object/492/nojs"],["15.h.10773","/isgm-rooms/modals/art-object/1319/nojs"],["18.h.13425","/isgm-rooms/modals/art-object/1433/nojs"],["18.h.13426","/isgm-rooms/modals/art-object/1434/nojs"],["19.h.11862","/isgm-rooms/modals/art-object/740/nojs"]]:
     try:
-        d=doc(rooms[i])
-        for a in d.select('a[href*="/modals/art-object/"]'):
-            img=a.select_one('img')
-            if not img:continue
-            src=img.get('src','')
-            key=next((k for k,v in refs.items() if v.split('?')[0] in src),None)
-            if not key:continue
-            show('Reference',[key,img.get('alt'),img.get('width'),img.get('height'),src,a['href']])
-            try:
-                with Image.open(io.BytesIO(fetch(src))) as im:
-                    show('File',[key,im.size,im.format,im.info.get('copyright')])
-            except Exception as e:show("Miss",[key,str(e)])
-    except Exception as e: show('Miss',[i,str(e)])
+        dom=doc(path)
+        parent=dom.select_one('.art-object__wrap') or dom
+        show('Reference',[k,clean(parent)[:1140], [i.get('src') for i in parent.select('img')][:2]])
+    except Exception as e:show('Miss',[k,str(e)])
+wall={"0":["/sites/default/files/2020-07/Blue_North_v2.jpg","/sites/default/files/2020-07/Blue_East_v2.jpg","/sites/default/files/2020-07/Blue_South_v2.jpg","/sites/default/files/2020-07/Blue_West_v2.jpg"],"1":["/sites/default/files/2020-07/LongGallery_South_v2.jpg"],"2":["/sites/default/files/2020-07/ChineseLoggia_v2.jpg"],"4":["/sites/default/files/2020-06/Dutch_North_0.jpg","/sites/default/files/2020-07/Dutch_East_v2.jpg","/sites/default/files/2020-06/Dutch_South.jpg","/sites/default/files/2020-07/Dutch_West_v2.jpg"],"5":["/sites/default/files/2020-07/EarlyItalian_North_v2.jpg","/sites/default/files/2020-06/EarlyItalian_East.jpg","/sites/default/files/2020-07/EarlyItalian_South_v2.jpg","/sites/default/files/2020-07/EarlyItalian_West_v2.jpg"],"7":["/sites/default/files/2020-07/Gothic_North_v2.jpg","/sites/default/files/2020-07/Gothic_East_v2.jpg","/sites/default/files/2020-07/Gothic_South_v2.jpg","/sites/default/files/2020-07/Gothic_West_v2.jpg"],"8":["/sites/default/files/2020-07/LittleSalon_West_North_v2.jpg","/sites/default/files/2020-07/LittleSalon_East_South_v2.jpg"],"9":["/sites/default/files/2020-07/LongGallery_North.jpg","/sites/default/files/2020-07/LongGallery_East_Left_v2.jpg","/sites/default/files/2020-07/LongGallery_East_Right_v2.jpg","/sites/default/files/2020-07/LongGallery_West_Left_v2.jpg","/sites/default/files/2020-07/LongGallery_West_Right_v2.jpg"],"10":["/sites/default/files/2020-07/Macknight_North_v2.jpg","/sites/default/files/2020-07/Macknight_East_v2.jpg","/sites/default/files/2020-07/Macknight_South_v2.jpg","/sites/default/files/2020-07/Macknight_West_v2.jpg"],"12":["/sites/default/files/2020-07/Raphael_North_v2.jpg","/sites/default/files/2020-07/Raphael_East_v2.jpg","/sites/default/files/2020-06/Raphael_South.jpg","/sites/default/files/2020-07/Raphael_West_v2.jpg"],"15":["/sites/default/files/2020-06/ShortGallery_North.jpg","/sites/default/files/2020-07/ShortGallery_South_v2.jpg"],"16":["/sites/default/files/2020-07/SpanishChapel_v2.jpg"],"17":["/sites/default/files/2020-06/SpanishCloister.jpg"],"18":["/sites/default/files/2020-07/Tapestry_North_v2.jpg","/sites/default/files/2020-06/Tapestry_East.jpg","/sites/default/files/2020-06/Tapestry_South.jpg","/sites/default/files/2020-07/Tapestry_West_v2.jpg"],"21":["/sites/default/files/2020-07/Titian_North.jpg","/sites/default/files/2020-07/Titian_East_v2.jpg","/sites/default/files/2020-07/Titian_South_v2.jpg","/sites/default/files/2020-07/Titian_West_v2.jpg"],"23":["/sites/default/files/2020-06/Veronese_North.jpg","/sites/default/files/2020-07/Veronese_East_v2.jpg","/sites/default/files/2020-07/Veronese_South_v2.jpg","/sites/default/files/2020-07/Veronese_West_v2.jpg"],"25":["/sites/default/files/2020-07/Yellow_North_East_v2.jpg","/sites/default/files/2020-06/Yellow_South_West.jpg"]}
+for i,paths in wall.items():
+    for n,path in enumerate(paths):
+        if not path:continue
+        try:
+            with Image.open(io.BytesIO(fetch(path))) as im:show('File',[i,n,im.size,im.format])
+        except Exception as e:show("Miss",[i,n,str(e)])
