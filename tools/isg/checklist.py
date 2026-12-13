@@ -82,10 +82,15 @@ def prepare(works,small=180,full=500):
                 payload=base64.b64encode(dest.getvalue()).decode()
                 for j in range(0,len(payload),4800):show(label,[k,im.width,im.height,payload[j:j+4800]])
         except Exception as e:show("Miss",[k,str(e)])
-prepare({"18.3.1":"King Astyages places Harpagos in command of his army, by Jan Moy (1535-1550).jpg","18.2.27":"King Astyages commands Harpagos to take the infant Cyrus and slay him, Jan Moy 1535-1550.jpg","18.1.16":"Queen Tomyris learns that her son Spargapises has been taken alive by Cyrus, by Jan Moy (1535-1550).jpg","15.h.10775":"Michelangelo, Study for the Colonna Pietà.jpg","23.1.7":"The Little Note in Yellow and Gold (1886) by James McNeill Whistler.jpg","23.2.15":"Veronese - Mystic Marriage of Saint Catherine, about 1575, P25w39.jpg","0.2.23":"Antonio Mancini - Standard Bearer of the Harvest Festival.jpg","12.hero1":"Neroccio di Bartolomeo de' Landi, A Hero of Antiquity, about 1500.jpg","12.hero2":"Neroccio di Bartolomeo de' Landi, A Hero of Antiquity (2), about 1500.jpg","23.3.16":"Francesco Guardi - View of the Riva degli Schiavoni and the Piazzetta - P25w47 - Isabella Stewart Gardner Museum.jpg","10.3.23":"Pietro Fragiacomo - A Venetian Lagoon - P11n2 - Isabella Stewart Gardner Museum.jpg"},250,960)
-for name in ["Neroccio di Bartolomeo de' Landi, A Hero of Antiquity, about 1500.jpg","Neroccio di Bartolomeo de' Landi, A Hero of Antiquity (2), about 1500.jpg","Pietro Fragiacomo - A Venetian Lagoon - P11n2 - Isabella Stewart Gardner Museum.jpg","Antonio Mancini - Standard Bearer of the Harvest Festival.jpg",null,"Francesco Guardi - View of the Riva degli Schiavoni and the Piazzetta - P25w47 - Isabella Stewart Gardner Museum.jpg","Michelangelo, Study for the Colonna Pietà.jpg","The Little Note in Yellow and Gold (1886) by James McNeill Whistler.jpg","Veronese - Mystic Marriage of Saint Catherine, about 1575, P25w39.jpg"]:
+prepare({"4.3.3":"Copie de la Vierge au buisson de roses Schongauer.jpg"},250,960)
+for name in ["Neroccio di Bartolomeo de' Landi, A Hero of Antiquity, about 1500.jpg","Neroccio di Bartolomeo de' Landi, A Hero of Antiquity (2), about 1500.jpg","Pietro Fragiacomo - A Venetian Lagoon - P11n2 - Isabella Stewart Gardner Museum.jpg","Antonio Mancini - Standard Bearer of the Harvest Festival.jpg","Copie de la Vierge au buisson de roses Schongauer.jpg","Francesco Guardi - View of the Riva degli Schiavoni and the Piazzetta - P25w47 - Isabella Stewart Gardner Museum.jpg","Michelangelo, Study for the Colonna Pietà.jpg","The Little Note in Yellow and Gold (1886) by James McNeill Whistler.jpg","Veronese - Mystic Marriage of Saint Catherine, about 1575, P25w39.jpg"]:
     try:
         data=next(iter(api(prop='revisions',titles='File:'+name,rvprop='content',rvslots='main')['pages'].values()))
         desc=data["revisions"][0]["slots"]["main"]["*"]
         show('Reference',[urllib.parse.quote(name),desc[:1422]])
     except Exception as e:show("Miss",[name,str(e)])
+
+for term in ['"P25w46"','"Torre dell" "Gardner"','"The Little Note" "Gardner"', '"P1s" "Mary Queen" Isabella','"ISGM" "Pirouette"','"Gardner" "Decorating a Shrine" Alexander','"Tapestries in the Isabella Stewart Gardner Museum"', '"Diana" Macknight "Isabella Stewart Gardner"']:
+    try:
+        for v in api(list='search',srsearch=term,srnamespace=6,srlimit=60,srprop='')['search']:show('Study',v['title'][5:])
+    except Exception as e:show('Miss',[term,str(e)])
