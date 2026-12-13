@@ -404,6 +404,152 @@ const GUIDE_PHOTOS={
  "25.h.13304": "images/art/24/06/138499_0.jpg?h=d73728dc"
 };
 
+const LOOK_CLOSER={
+ "6.h.11436": "Look for the holes left by a drill along the muzzle and between the locks of the mane.",
+ "6.h.11431": "Start at the central Crucifixion. Compare the carved strands of hair with the crisp folds of clothing.",
+ "6.h.10781": "Mary raises both hands in prayer as the child reclines before her.",
+ "6.h.13386": "Follow the dancers along the marble frieze. Where does one gesture lead into another?",
+ "6.h.13434": "Can you pick out the peonies and lotus flowers among the curling vines?",
+ "3.h.11270": "Follow a twisting band of glass and stone around the head of Medusa.",
+ "3.h.11261": "Trace the sag of a garland on this child’s sarcophagus. What makes the marble seem to hang so loosely?",
+ "3.h.11258": "How might the position of the goddess’s missing left arm change the balance of her pose?",
+ "3.h.11234": "Find the dancer above the fountain and imagine seven more circling the same round base.",
+ "3.h.29198000": "The two palms grow directly in the courtyard soil. Follow a frond out to its tapered tip.",
+ "3.h.29195000": "Find the tiny leaves creeping over the edge of the central mosaic.",
+ "3.h.29197000": "Four tree ferns mark the corners of the mosaic. Which shapes give a frond the appearance of lace?",
+ "3.h.29196000": "Gardner planted ivy here in 1903. Follow the climbing stems up a column.",
+ "3.h.29226000": "Look for thick, rounded leaves. In late fall, tiny star-shaped flowers appear on the mature plants.",
+ "3.h.29227000": "Look for purple speckles against green on the petals.",
+ "3.h.29228000": "Notice how the crimson petals overlap. These flowers rise from nests of evergreens in the holiday display.",
+ "3.h.29223000": "Follow the petals out from the center of a bloom. The museum grows a buttery yellow variety called Gloria.",
+ "3.h.29200000": "Which part of the orchid gives the flower the shape of a slipper?",
+ "10.h.11506": "Follow the lobed edge of the silver box. A metalsmith pushed the ornament out from the back.",
+ "10.3.18": "Diana and her hound race left. How does the movement change when both heads turn right?",
+ "10.0.18": "How does the line of the canal lead your eye into the distance?",
+ "10.1.7": "Where does the watercolor let the paper show through to suggest sunlight?",
+ "10.1.17": "Turn the bronze portrait. Which features of Maria’s face catch the light first?",
+ "0.0.24": "Find the slit in the wooden drum. How does it fit into the shape of the fish?",
+ "0.3.23": "How does Curtis convey the movement of the boat on its way back from the Lido?",
+ "0.0.19": "Watch the angle of the glass in Madame Gautreau’s hand as she raises a toast.",
+ "0.0.3": "Trace the edge of the veil. Where does it disappear into the light?",
+ "0.3.1": "Pick one chrysanthemum and count the different brush marks in the bloom.",
+ "0.0.17": "Where do pencil and red chalk meet in Zorn’s sketch of Gardner?",
+ "0.2.13": "Trace the outline of the goat. Which part of the silhouette conveys its stance?",
+ "0.0.13": "Look at the space between the passengers. How closely do their glances connect?",
+ "0.2.3": "Trace the dark shape of the widow’s dress around the face of Manet’s mother.",
+ "1.0.22": "Imagine the scale of this stained glass in its first setting, Soissons Cathedral in France.",
+ "1.0.26": "Look for the rhythm of fifteen carved seats framing the French cathedral glass.",
+ "2.0.12": "Follow the line from the hip out to the supporting vine stump.",
+ "2.0.1": "Look beneath the figures for the lotus petals. The Buddha stands between attendants.",
+ "2.h.11363": "The name Guanyin evokes listening to others’ cries. Look for traces of gilding on the wood.",
+ "4.h.13077": "Look for the change from silver to gold where the inside of the box is visible.",
+ "4.2.3": "Look for a bearded mask on the jug. A salt glaze made the stoneware watertight.",
+ "4.1.17": "Trace the painted edges of the sitter’s clothing around her face. Mary was Henry VIII’s daughter.",
+ "4.0.8": "Follow the line of her crossed arms to the loose grip on the rose.",
+ "4.2.15": "Look at the way Zurbarán uses light to separate the figure from his clothes.",
+ "4.2.10": "Where does Rubens place the sharpest edges in this portrait of the English earl?",
+ "4.0.4": "Compare the soft edges of Rembrandt’s hair with the shadows around his eyes.",
+ "5.1.3": "Look for tiny painted figures on the narrow wooden slats.",
+ "5.2.3": "Tura overlaps the figures so tightly that the space between them almost disappears.",
+ "5.1.11": "Piero della Francesca painted this fresco for his own house in Borgo Sansepolcro.",
+ "5.h.11701": "Gardner paired Elsie de Wolfe’s modern beech table with paintings several centuries older.",
+ "5.3.17": "Follow Fra Angelico’s figures from the gathering below to the event in the sky.",
+ "5.3.7": "Look for the young Christ among the adults and trace where their gestures point.",
+ "5.1.4": "Look at how Simone Martini unites separate figures through their gazes and the surrounding gold.",
+ "5.2.5": "Count the six women gathered around the Virgin, then find the infant John the Baptist.",
+ "5.1.7": "Notice how the seated man bends into his work. Bellini travelled to the Ottoman court in 1479.",
+ "5.0.10": "Elizabeth was a king’s daughter who chose a life of service to the poor.",
+ "5.h.15370": "Check the tucked hind legs of the seated bears. Their weight once kept mats in place.",
+ "7.3.6": "Look for the change in scale between the saints and the figures above them.",
+ "7.3.7": "Look to the right for the prophetess Anna and follow her gaze toward the child.",
+ "7.h.12888": "Imagine singing from these pages. This book contains music for the hours of daily prayer.",
+ "7.1.16": "Find the orb supporting Gabriel. Traces of green paint survive on the lily.",
+ "7.1.2": "The woodland scenes may once have enclosed a stair. Look for the joins between panels.",
+ "7.0.3": "This was among Gardner’s early purchases of European old master paintings. How do the figures share the space?",
+ "7.3.1": "Follow the line of Sargent’s dark silhouette against the pattern that frames Gardner’s head.",
+ "7.h.14831": "Look for the glint of gold and silver inlaid against dark iron.",
+ "8.0.13": "Imagine this mirror as part of the wall. Gardner acquired the Venetian palace paneling in 1897.",
+ "8.h.12995": "Compare the changing sheen of the blue satin with the curves of painted walnut.",
+ "8.0.24": "Look for the hidden garden trick. A figure on the left triggers jets of water on the right.",
+ "8.h.13419": "This small lacquer case hung at the waist. Notice the bead and carved toggle.",
+ "8.h.10725": "Follow Boucher’s sweep of clouds up through the flying figures.",
+ "9.0.8": "Compare the angel’s gaze with the directions the mother and child face.",
+ "9.4.26": "Sargent looked to this velvet for a portrait background. Notice the play of light on the gilt threads.",
+ "9.4.25": "Watch how light pools on the glazed surfaces of Giovanni della Robbia’s terracotta figures.",
+ "9.4.22": "Which catches your eye first, the sitter’s expression or the ornaments on her clothing?",
+ "9.0.6": "Look for the inscription from the Qur’an across the enamelled glass.",
+ "9.2.14": "The artist made this altarpiece for a community of nuns. Which saints surround the throne?",
+ "11.h.14908": "Imagine the room where clergy prepared for services. See how high the walnut back rises above the seat.",
+ "12.h.11789": "Compare the pale bone inlay with the darker wood around the sound hole of this strumming guitar.",
+ "12.1.4": "Follow Inghirami’s upward glance. How much of the room is left outside the frame?",
+ "12.1.1": "See how Raphael fits several grieving figures into a small poplar panel.",
+ "12.3.10": "Follow the curve of the child’s body into the supporting hands.",
+ "12.1.14": "Find Lucretia more than once in Botticelli’s painting. How do the buildings separate the episodes?",
+ "12.2.4": "Imagine this panel beside other heroes in a room. Which lines give this figure a monumental presence?",
+ "12.3.2": "Trace the intervening space between Gabriel and Mary.",
+ "12.1.9": "Look for changes from colored paint to gold and silver as you follow the figure of Saint George.",
+ "13.h.11835": "Follow a line of silk chain stitch around the embroidered arch. The makers worked in Bengal.",
+ "13.h.11833": "Three men taste the same vinegar. Compare their expressions in the museum photograph.",
+ "14.h.10754": "Imagine standing in the salon below these musicians. Which figures seem to notice you?",
+ "14.h.11655": "Follow the river across the eight panels. Where does the action cross a fold?",
+ "15.h.12418": "Watch how the pressure of Matisse’s pencil changes along the contour of the seated figure.",
+ "15.h.12252": "Notice how a cylinder balances on a narrow handle. A written prayer fits inside.",
+ "15.h.12155": "Count the four arms. Two rise toward the shoulders, giving the small bronze a broad silhouette.",
+ "15.1.12": "Where does the arrangement of flowers draw your eye within Alexander’s scene?",
+ "15.0.16": "Compare Zorn’s long strokes in Gardner’s dress with the quick touches in her face.",
+ "15.0.13": "Look at the edges of Jack Gardner’s coat. Where does Mancini break up the outline?",
+ "15.h.10777": "Find the raised chair that carries the pope. How does Raphael suggest the crowd beneath it?",
+ "15.h.10775": "Which passages did Michelangelo build up with repeated layers of black chalk?",
+ "15.h.10773": "See if you can follow the chalk under the final strokes of brown ink.",
+ "16.0.8": "Imagine looking down at this alabaster figure on a tomb. Where does light catch the folds?",
+ "16.h.11315": "Compare the dark painted lines with the translucent areas of silver stain.",
+ "17.0.13": "Find the three horizontal bands. Where does the cobalt glaze interrupt the luster?",
+ "17.0.14": "Compare the curves of the İznik ornament with the straighter bands of the neighboring Kashan tile.",
+ "17.h.11327": "Imagine these glazed tiles repeated across the walls of a church in Puebla.",
+ "17.0.1": "Compare the dancer’s bright skirt with the enormous shadow on the wall behind her.",
+ "17.h.11360": "Notice how the two elders share a single piece of limestone.",
+ "17.h.11359": "Follow the procession toward Jerusalem. Which carved features are still easy to read?",
+ "18.1.8": "Look for the sharp contrast between the ermine trim and Saint Engracia’s gold brocade.",
+ "18.1.1": "Search the woven scene for the hare that concealed a message for Cyrus.",
+ "18.0.8": "Start at the right edge and follow Abraham’s outstretched hand toward Rebecca.",
+ "18.h.13425": "Compare the two verbena plants in the manuscript. What distinguishes the stems and leaves?",
+ "18.h.13426": "In the museum image, trace the path from the candle down through the clock.",
+ "18.3.11": "Look where gold decoration draws your eye away from the lines of text.",
+ "18.2.24": "Look for the tiny studs on Michael’s armor and compare them with the ornament behind his throne.",
+ "18.0.9": "Follow the curved walnut frame from the armrest to the foot of a chair.",
+ "19.h.11863": "Find the two ducks beneath the hibiscus. Which brush marks suggest the movement of water?",
+ "19.h.11862": "Compare the marks in the calligraphy with the strokes describing the geese.",
+ "20.h.12002": "Look for the surviving color in the beard of this carved walnut figure.",
+ "21.3.17": "Follow one strand of ornament across the wool pile. Where does the design repeat?",
+ "21.1.1": "Find Europa’s hand clasping the bull’s horn. Where does the red fabric lead your eye?",
+ "21.1.2": "Gardner hung this dress fabric near Europa. Look for the glint of silver threads against the satin.",
+ "21.3.15": "Follow the gold along a carved edge. How does it change the outline of the painted chair?",
+ "21.1.17": "Compare the ridges of Altoviti’s beard with the broad, smooth planes of his forehead.",
+ "21.1.14": "Where does Velázquez allow the king’s dark clothing to merge with the background?",
+ "21.0.11": "Notice how closely Bellini brings the face of Christ to the edge of the panel.",
+ "21.3.14": "Compare the two figures’ hands. Where does Anguissola bring them closest together?",
+ "22.h.10910": "Follow the lines of the pergola into the Gardners’ summer garden at Green Hill.",
+ "22.h.35655": "Compare the sheen of lacquer with the texture of the silk cord in the museum image.",
+ "22.h.17445": "Which parts of the printed pattern extend all the way to the flag’s edge?",
+ "22.h.13483": "Trace the line from the jaguar’s balancing tail to its extended paw.",
+ "22.h.19744": "In the museum photograph, compare the surface patterns of the different leathers.",
+ "23.h.12188": "Look for silver under the paint. How does the tooling break up the reflection?",
+ "23.ceiling": "Imagine viewing the scene from directly below. Which figure seems closest to you?",
+ "23.1.18": "Compare the short strokes of light in the water with those along the figure.",
+ "23.0.14": "Picture this painted seat in a small two-wheeled carriage. What makes the silhouette feel light?",
+ "23.3.13": "Find a second episode in the landscape. How does the painter guide you from one to another?",
+ "24.h.14857": "Follow a line of gold across the six lacquered doors. Where do the panels divide the pattern?",
+ "24.h.14877": "Compare the width of the handle with the gathering end of this garden tool.",
+ "25.h.11005": "Follow the rise and fall of the bamboo pipes. What might have suggested a phoenix to the maker?",
+ "25.1.9": "Compare the scale of the head with the body. They may originally have belonged to separate figures.",
+ "25.0.3": "How few changes in blue and silver does Whistler need to separate the sea from the sky?",
+ "25.1.17": "Which brushstrokes make this portrait of the composer feel spontaneous?",
+ "25.1.15": "Compare the precise edges of the face and arms with the softer yellow of the dress.",
+ "25.1.2": "Find the artist’s wife against the boathouse. Her kimono almost disappears among the colors.",
+ "25.0.2": "Study the angle of Gaujelin’s shoulders and the direction of her gaze.",
+ "25.h.13304": "Watch the reflection move across the dark glaze known as mirror black."
+};
+
 
 // The workshop uses object types and media in the wall keys. Dimensions and
 // decorative details are approximations. Named studies have their own builders.
@@ -858,7 +1004,87 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   shadow(0,0,w*1.22,.914)
  }
 
-
+ // Small objects from the Macknight, Dutch, Little Salon and Yellow rooms.
+ // These studies use the media and decorative features in the room entries.
+ function cabinetStudy(k,w){
+  plinth(0,0,.82,min(.288,w*.43),oak);
+  local(0,.823,0,0,()=>{
+   if(k==='4.2.3'){
+    const salt=mat(0x714a35,{roughness:.32,bumpMap:stone,bumpScale:.0026}),light=mat(0x926343,{roughness:.36}),cut=mat(0x462c1f);
+    turned([[0,0],[.61,0],[.688,.035],[.632,.087],[.845,.182],[1,.359],[.964,.473],[.865,.576],[.515,.716],[.319,.78],[.296,.912],[.352,.931],[.359,.98],[.32,1],[.241,.98],[.223,.823],[0,.8]],0,0,0,.17,.493,salt);
+    for(const [y,r] of [[.02,.114],[.448,.054],[.459,.061],[.472,.062]])band(0,y,0,r,light);
+    sweep([[0,.437,-.042,.019],[0,.426,-.119,.026],[0,.356,-.168,.026],[0,.302,-.161,.021],[0,.25,-.135,.009]],salt,[1,0,0],7,18);
+    // Pressed mask on the neck and applied roundel on the belly.
+    bob(0,.372,.059,.066,.073,.034,light);
+    for(let s of each){
+     bob(.025*s,.39,.089,.017,.009,.005,cut);sphere(.025*s,.391,.093,.009,.006,.003,light);
+     sphere(.025*s,.406,.087,.029,.007,.008,salt,.176*s);
+     bob(.024*s,.35,.094,.03,.009,.011,salt,-.376*s);
+     for(let i=0;i<4;i++){
+      const x=(.007+i*.014)*s;
+      sweep([[x,.351,.088,.01],[x*1.237,.319,.125,.009],[x*.539,.272+i*.009,.153,.004]],light,[1,0,0])
+     }
+    }
+    sphere(0,.373,.093,.011,.023,.011,salt);
+    sphere(0,.361,.098,.015,.009,.01,light);
+    for(let j=0;j<2;j++)medallion(0,.18,.16,.065+j*.009,light);
+    for(let i=0;i<9;i++)sphere(.033*sin(i*tau/9),.179+.033*cos(i*tau/9),.17,.01,.028,.007,light,-i*tau/9);
+    return
+   }
+   if(k==='25.h.13304'){
+    const glaze=mat(0x101416,{roughness:.123,metalness:.16});
+    turned([[0,0],[.51,0],[.555,.04],[.547,.083],[.79,.241],[.931,.39],[1,.523],[.972,.638],[.887,.708],[.568,.765],[.417,.818],[.392,.945],[.463,.987],[.465,1],[.414,1],[.333,.944],[.315,.833],[0,.744]],0,0,0,.172,.532,glaze);
+    band(0,.529,0,.08,bronze);band(0,.015,0,.094,glaze);return
+   }
+   if(k==='8.h.13419'){
+    const lacquer=mat(0x7b4119,{roughness:.26,metalness:.27});
+    // Five nested cases with paired cords, sliding bead and toggle.
+    for(let i=0;i<5;i++){
+     const y=.032+i*.06;
+     box(0,y,0,.148,.058,.07,lacquer);
+     for(const s of each){spindle(.074*s,y,0,.035,.059,lacquer);spindle(.112*s,y,0,.004,.062,red)}
+     box(0,y+.027,.035,.161,.002,.002,brass)
+    }
+    line([[-.112,.301,0],[0,.426,0],[.112,.301,0]],.005,red);
+    spindle(0,.449,0,.006,.104,red);bob(0,.417,0,.021,.028,.021,jade);
+    bob(-.009,.503,0,.059,.024,.028,ivory,.45);sphere(-.043,.512,.004,.025,.021,.021,ivory);
+    line([[-.086,.029,.037],[-.022,.127,.037],[.046,.167,.037],[.056,.282,.037]],.004,brass);
+    for(let j=0;j<4;j++){
+     const x=-.053+j*.035,y=.082+j*.058;
+     for(let i=0;i<5;i++)sphere(x+.015*cos(i*tau/5),y+.015*sin(i*tau/5),.04,.012,.006,.003,j%2?gilt:ivory,i*tau/5)
+    }
+    return
+   }
+   if(k==='10.h.11506'){
+    spindle(0,.051,0,.116,.102,silver);
+    for(let i=0;i<12;i++)local(0,0,0,i*tau/12,()=>{
+     bob(.109,.052,0,.036,.05,.038,silver);bob(.107,.106,0,.038,.018,.036,silver);
+     for(let j=-2;j<=2;j++)sphere(.144,.054+.018*sin(j*1.26),.018*cos(j*1.26),.003,.008,.006,j%2?gilt:silver)
+    });
+    spindle(0,.109,0,.103,.033,silver);band(0,.126,0,.093,gilt);
+    for(let i=0;i<14;i++)sphere(.055*cos(i*tau/14),.128,.055*sin(i*tau/14),.042,.007,.012,silver,0,0,-i*tau/14);
+    turned(foot,0,.126,0,.027,.04,gilt);return
+   }
+   if(k==='4.h.13077'){
+    const profile=[[0,0],[.8,0],[.973,.184],[1,.831],[1,1],[.944,1],[.925,.22],[0,.211]];
+    turned(profile,0,0,0,.116,.088,silver);
+    spindle(0,.021,0,.103,.005,gilt);band(0,.085,0,.114,gilt);
+    local(.146,.039,-.066,0,()=>{
+     turned([[0,0],[1,0],[1,.23],[.862,.574],[0,1]],0,0,0,.119,.039,silver);
+     for(let j=0;j<7;j++)sphere(.057*cos(j*tau/7),.027,.057*sin(j*tau/7),.05,.009,.013,silver,0,0,-j*tau/7)
+    },1,-.808);return
+   }
+   // Open fragment of enameled glass. Leave the lost inscription to the museum photograph.
+   const profile=[[.093,0],[.125,.06],[.211,.271],[.215,.29],[.205,.29],[.199,.27],[.116,.061],[.084,0]];
+   const piece=new T.LatheGeometry(profile.map(([a,b])=>new T.Vector2(a,b)),46,-1.218,2.436);
+   put(piece,mat(0xa49473,{roughness:.219,metalness:.213,side:T.DoubleSide}),0,0,0,1,1,1);
+   for(const y of [.037,.062,.229,.263,.281]){
+    const r=.1+.402*y;
+    line(Array.from({length:35},(_,j)=>[r*sin((j-17)*.071),y,r*cos((j-17)*.071)]),.004,y===.263?blue:gilt)
+   }
+   for(let j=-5;j<=5;j++)local(0,0,0,j*.213,()=>sphere(0,.149,.162,.011,.056,.005,blue,.16*j,.384));
+  },k==='4.h.13077'?.898:min(1,w/.398))
+ }
  function portrait(m,beard=false,veil=false,diadem=false){
   const shadow=m===marble?worn:umber;
   bob(0,.018,-.016,.117,.149,.12,m);
@@ -949,7 +1175,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      sphere(.19*s,.787+.029*s,0,.073,.091,.093,m);
      bob(.114*s,.259,-.009,.089,.141,.09,m,.25*s)
     }
-    if(/Dionysos/i.test(t))cyl(.259,.248,0,.062,.492,m);
+    if(/Dionys[uo]s/i.test(t))cyl(.259,.248,0,.062,.492,m);
     cyl(0,.898,0,.072,.099,m,.22);return
    }
    if(!head){
@@ -961,10 +1187,103 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     }
    }
    cyl(0,head?.315:.541,0,.088,.191,m);
-   local(0,head?.543:.761,.001,beard?-.344:.237,()=>portrait(m,beard,/virgin/i.test(t),/crown/i.test(t)),1.381,.018,-.057)
+   local(0,head?.543:.761,.001,beard?-.344:.237,()=>{
+    portrait(m,beard,/virgin/i.test(t),/crown/i.test(t));
+    if(k==='21.1.17'){
+     for(let j=-6;j<=6;j++){
+      const a=.016*j,h=.315-.0018*j*j,z=.079-.001*j*j;
+      sweep([[a,-.069,z,.009],[a*.922,-.14,z+.042,.018],[a*.843,-.18,z+.055,.014],[a*.824+.009*sin(j),-.23,z+.073,.017],[a*.603,-h,z+.081,.003]],m,[1,0,0],5,9)
+     }
+    }
+   },1.381,.018,-.057)
   },min(1,w/.689))
  }
+ function workedPanel(k,w,h){
+  const rock=mat(0x787570,{map:stone,bumpMap:stone,bumpScale:.003,roughness:.86});
+  const schist=mat(0xaaa69e,{map:stone,roughness:.733}),skin=mat(0x70371f,{roughness:.521}),tooled=mat(0xb87945,{metalness:.274,roughness:.42});
+  const cobalt=mat(0x203d60,{roughness:.282}),turquoise=mat(0x137e86,{roughness:.242});
+  const slab=k==='6.h.13434',leather=k==='23.h.12188',kashan=k==='17.0.13',iznik=k==='17.0.14',talavera=k==='17.h.11327';
+  function blossom(x,y,z,n,d,m,accent,a=0){
+   for(let j=0;j<n;j++){
+    const u=j*tau/n+a;
+    sphere(x+.563*d*cos(u),y+.563*d*sin(u),z,d*.47,d*1.29/n,d*.118,m,u);
+    sphere(x+.298*d*cos(u+.29),y+.298*d*sin(u+.29),z+.049*d,d*.292,d*.873/n,d*.124,accent,u+.29)
+   }
+   sphere(x,y,z+d*.107,d*.176,d*.176,d*.079,m)
+  }
+  function tendril(x,y,rx,ry,side,m,r){
+   const path=[];
+   for(let j=0;j<=21;j++){
+    const a=1.5*PI+j*.358,d=1-j*.041;
+    path.push([x+side*d*rx*cos(a),y+d*ry*sin(a),.089+.006*sin(a*2)]);
+    if(j%4===2)sphere(x+side*d*rx*cos(a),y+d*ry*sin(a),.095,rx*.255,ry*.101,.02,m,side*(a+.93))
+   }
+   line(path,r,m)
+  }
+  if(slab||leather){
+   const hi=slab?schist:tooled,low=slab?rock:skin;
+   box(0,0,0,w,h,.113,low);
+   for(let i=0;i<3;i++)edge(0,0,.069,w*(.978-.034*i),h*(.972-.045*i),min(.024,w*.011),.034,i===1?low:hi);
+   for(let i=-2;i<=2;i++){
+    const x=i*w*.166;
+    for(let s of each){
+     const y=s*h*.223;
+     tendril(x,y,w*.092,h*.178,i%2?s:-s,hi,min(w,h)*.006);
+     blossom(x-.009*w*s,y,.107,8,h*.072,hi,low,i);
+     const path=[];
+     for(let j=0;j<=12;j++)path.push([x+w*.166*(j/12-.5),s*h*(.278+.066*cos(j*PI/6)),.089]);
+     line(path,.009*h,hi)
+    }
+    blossom(x,0,.1,i%2?11:8,h*(i%2?.108:.133),hi,low,i*.71)
+   }
+   return
+  }
+  if(iznik||talavera||kashan){
+   const glint=kashan?cobalt:talavera?mat(0xbe8938,{roughness:.296}):turquoise;
+   box(0,0,0,w,h,.098,cream);
+   edge(0,0,.051,w*.974,h*.967,.032,.018,glint);
+   if(kashan){
+    for(const y of [-.281,-.244,.237,.281])box(0,h*y,.052,w*.953,.023,.025,cobalt);
+    for(let j=-3;j<=3;j++){
+     const x=w*.133*j;
+     tendril(x,0,w*.065,h*.201,j%2?-1:1,cobalt,.011);
+     for(const s of each)blossom(x,s*h*.372,.055,7,h*.067,cobalt,worn,.49*j)
+    }
+   }else if(iznik){
+    for(const s of each){
+     tendril(s*w*.235,h*.06,w*.224,h*.394,s,cobalt,.014);
+     blossom(s*w*.263,h*.06,.08,11,h*.172,turquoise,cobalt,.49*s);
+     for(const t of each)blossom(s*w*.394,t*h*.369,.06,6,h*.081,cobalt,cream)
+    }
+    blossom(0,0,.076,12,h*.216,cobalt,turquoise)
+   }else{
+    for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+     const x=.191*i*w,y=.308*j*h;
+     edge(x,y,.057,w*.188,h*.304,.009,.013,worn);
+     blossom(x,y,.062,4,.143*h,(i+j)%2?glint:jade,cream,PI*.25)
+    }
+   }
+   return
+  }
+  const elders=k==='17.h.11360';
+  box(0,0,0,w,h,.164,worn);
+  for(let s of each)box(0,s*h*.446,.118,w,.155,.192,marble);
+  if(elders){
+   for(let s of each){
+    const x=w*.224*s;
+    arc(x,.149,.172,.437,.49,0,PI,marble,.057,18);
+    local(x,-h*.386,.148,-s*.39,()=>figure(marble,{beard:true,diadem:true},-.247*s),.689)
+   }
+  }else{
+   local(-.235,-.362,.23,.3,()=>figure(marble,{halo:true,beard:true}),.604);
+   for(let i=0;i<3;i++)local(.29+i*.236,-.478,.159,-.48,()=>figure(marble,{veil:i===1},-.216),.532);
+   bob(-.321,-.268,.253,.464,.159,.116,marble);
+   for(let s of each)rod([-.287+s*.277,-.317,.299],[-.246+s*.361,-.612,.223],.038,marble);
+   bob(.043,-.097,.22,.072,.216,.092,marble,-.387);bob(.136,.063,.217,.152,.077,.09,marble,-.29)
+  }
+ }
  function relief(k,t,w,h){
+  if(['6.h.13434','23.h.12188','17.0.13','17.0.14','17.h.11327','17.h.11360','17.h.11359'].includes(k)){workedPanel(k,w,h);return}
   const tiles=/tile/i.test(t),doors=/door|shutter/i.test(t),vines=k==='6.h.13434',retable=k==='6.h.11431',lacquer=k==='24.h.14857';
   const base=tiles?cream:lacquer?black:doors?wood:vines?royal:marble,accent=tiles?blue:doors?gilt:vines?celadon:worn;
   box(0,0,0,w,h,.095,base);
@@ -1100,6 +1419,31 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     for(let j=0;j<4;j++)band(0,.377+.056*j,0,.127,brass);
     for(let i=0;i<12;i++)sphere(.128*cos(i*PI/6),.46,.128*sin(i*PI/6),.012,.034,.012,celadon);
     put(cone,brass,0,.598,0,.055,.081,.055);line([[.109,.457,0],[.164,.419,0],[.173,.297,0]],.004,brass);sphere(.173,.287,0,.019,.028,.019,bronze);return
+   }
+   if(k==='15.h.12155'){
+    // Angkor fragment. A narrow display mount supports the two incomplete legs.
+    const aged=mat(0x584533,{roughness:.47,metalness:.44});
+    box(0,.022,0,.393,.043,.279,black);cyl(0,.154,-.052,.015,.251,black);
+    for(let s of each){
+     bob(.073*s,s<0?.19:.225,0,.057,s<0?.147:.104,.066,aged);
+     const p=[.133*s,.516,0];
+     for(let upper of [true,false]){
+      const q=[s*(upper?.271:.208),upper?.379:.332,upper?-.035:.068],r=[s*(upper?.289:.164),upper?.583:.391,upper?-.021:.204];
+      rod(p,q,.034,aged);rod(q,r,.029,aged);sphere(...q,.035,.035,.036,aged);
+      bob(...r,.034,.044,.036,aged);
+      band(r[0],r[1]-.019,r[2],.031,bronze)
+     }
+    }
+    bob(0,.421,0,.136,.141,.084,aged);bob(0,.508,0,.166,.079,.083,aged);
+    turned([[0,0],[1,0],[.96,.416],[.843,.877],[.695,1],[0,1]],0,.157,0,.142,.176,aged);
+    for(let i=-6;i<=6;i++)rod([.129*sin(i*.242),.166,.128*cos(i*.242)],[.104*sin(i*.242),.317,.104*cos(i*.242)],.009,aged);
+    band(0,.317,0,.111,bronze);
+    box(0,.233,.136,.052,.161,.023,aged);
+    spindle(0,.588,0,.046,.089,aged);
+    local(0,.685,0,0,()=>portrait(aged),.729);
+    turned([[0,0],[1,0],[1,.109],[.71,.217],[.668,.492],[.461,.96],[0,1]],0,.742,0,.096,.141,aged);
+    for(let j=0;j<4;j++)band(0,.783+.021*j,0,.072-.007*j,bronze);
+    return
    }
    if(standing){
     box(0,.073,0,.823,.145,.294,worn);
@@ -1309,10 +1653,25 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   const t=e[1],notes=e[3]||'',seed=[...k].reduce((u,c)=>(Math.imul(u,31)+c.charCodeAt(0))>>>0,2);
   const m=material(notes,/porcelain|plate|jug|pot|bowl|dish|vase/i.test(t)?cream:/lamp|candl|torchère/i.test(t)?brass:marble);
   if(PLATES[k]||e[2]==='absent'||type==='hearth')return false;
+  if(k==='7.1.16'){
+   plinth(0,0,.621,min(.26,w*.45),oak);
+   turned(foot,0,.619,0,.129,.121,gilt);
+   bob(0,.847,0,.129,.129,.129,gilt);
+   band(0,.844,0,.13,bronze);
+   local(.048,.954,0,-.136,()=>{
+    figure(gilt,{dance:true,wing:true},-.156);
+    rod([-.429,.436,.173],[-.429,1.064,.173],.011,green);
+    for(let s of each){
+     sphere(-.429+.045*s,.921,.173,.091,.017,.018,green,s*.753);
+     sphere(-.429+.041*s,1.101,.173,.027,.084,.031,gilt,-s*.45)
+    }
+   },.451);return true
+  }
   if(k==='6.h.13386'){sarcophagus(w);return true}
   if(k==='7.h.12888'||k==='12.h.11789'||k==='25.h.11005'||k==='24.h.14877'){music(k,w);return true}
   if(['2.h.11363','2.0.1','25.1.9','15.h.12155','15.h.12252'].includes(k)){eastern(k,m,w);return true}
   if(['5.h.15370','0.0.24','22.h.13483'].includes(k)||/tomb figurine/i.test(t)){animal(k,t,m,w);return true}
+  if(['4.2.3','4.h.13077','25.h.13304','10.h.11506','8.h.13419','9.0.6'].includes(k)){cabinetStudy(k,w);return true}
   if(type==='vessel'){vessels(t,notes,w,k==='25.h.13304'?black:m,seed);return true}
   if(type==='seat'){seating(t,notes,w,k,seed);return true}
   if(type==='table'){tables(t,notes,w);return true}

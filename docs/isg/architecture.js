@@ -556,6 +556,7 @@ function consoleGroup(){
  // Pale green Venetian console with gilt molding, carved knees and marble slab.
  const sage=mat(0x666b4e,{roughness:.51}),verde=mat(0x404634),oldGold=mat(0x94723f,{roughness:.41,metalness:.56});
  const trim=mat(0x73562d,{roughness:.48,metalness:.43});
+ specimen("10.3.17",()=>{
  for(const s of [-1,1])for(const t of [-1,1]){
   const z=.5+t*.277;
   const leg=[[s*.76,.036,z,.029],[s*.738,.089,z,.031],[s*.736,.28,z,.026],[s*.806,.605,z,.039],[s*.782,.782,z,.055],[s*.743,.881,z,.065]];
@@ -576,6 +577,8 @@ function consoleGroup(){
   for(let i=0;i<37;i++)sphere(s*(.012+.022*i),.921,.832,.017,.009,.009,oldGold,s*.52)
  }
  sphere(0,.761,.826,.042,.061,.021,trim);donut(0,.761,.843,.04,oldGold);
+ });
+ specimen("10.3.16",()=>{
  // Carved foliage on the looking glass, paired wall brackets and the hanging egg.
  edge(0,2.014,.195,1.663,1.811,.091,.078,verde);
  edge(0,2.014,.25,1.623,1.749,.022,.045,oldGold);
@@ -594,17 +597,24 @@ function consoleGroup(){
    for(let j=0;j<6;j++)sphere(k*(.11+i*.181+j*.026),2.97+.018*j,.26,.019,.049,.014,oldGold,k*(.2+j*.53))
   }
   for(let i=0;i<4;i++)arc(k*(.086+i*.016),3.044,.23,.117,.141,0,tau,trim,.009,24);
+ }
+ arc(0,3.083,.266,.137,.17,0,tau,oldGold,.024,34);
+ sphere(0,3.082,.237,.129,.166,.019,verde);
+ for(let i=0;i<14;i++)sphere(.095*cos(i*tau/14),3.083+.122*sin(i*tau/14),.271,.018,.043,.009,trim,i*tau/14);
+ });
+ specimen("10.3.15",()=>{
+ for(const k of [-1,1]){
   const x=1.027*k;
   for(const [y,r] of [[1.525,.021],[1.568,.036],[1.614,.051],[1.655,.074],[1.69,.112]])sphere(x,y,.197,r,.048,r,trim);
   cyl(x,1.727,.197,.122,.021,oldGold);
   vase(x,1.739,.197,.043,0x779999);cyl(x,1.928,.197,.015,.188,ivory)
  }
- arc(0,3.083,.266,.137,.17,0,tau,oldGold,.024,34);
- sphere(0,3.082,.237,.129,.166,.019,verde);
- for(let i=0;i<14;i++)sphere(.095*cos(i*tau/14),3.083+.122*sin(i*tau/14),.271,.018,.043,.009,trim,i*tau/14);
+ });
+ specimen("10.3.19",()=>{
  arc(1.156,2.637,.18,.061,.067,0,PI,umberCast,.009,10);
  cyl(1.217,2.58,.18,.004,.131,umberCast);
  sphere(1.217,2.445,.18,.066,.085,.066,ivory,-.11);
+ });
  shadow(0,.575,.81,.49,.973);local(0,.971,.568,0,diana,.53);
  shadow(0,.48,2.24,1.15)
 }
@@ -925,19 +935,29 @@ function specimen(k,draw,studioOnly=false){
  try{draw()}finally{recording=previous}
  if(!parts.length)return;
  item.inspect=()=>{
+  for(const child of turntable.children)if(child.isInstancedMesh)child.dispose();
   turntable.clear();
-  turntable.position.set(0,0,0);turntable.scale.setScalar(1);
+  const b=new T.Box3(),bounds=new T.Box3(),groups=new Map();
   for(const [geo,m,transform] of parts){
-   const child=new T.Mesh(geo,m);
-   child.matrix.multiplyMatrices(inv,transform);child.matrixAutoUpdate=false;
+   const key=geo.id+'/'+m.id;
+   if(!groups.has(key))groups.set(key,{geo,m,poses:[]});
+   const pose=new T.Matrix4().multiplyMatrices(inv,transform);
+   groups.get(key).poses.push(pose);
+   if(!geo.boundingBox)geo.computeBoundingBox();
+   b.union(bounds.copy(geo.boundingBox).applyMatrix4(pose))
+  }
+  for(const {geo,m,poses} of groups.values()){
+   const child=poses.length===1?new T.Mesh(geo,m):new T.InstancedMesh(geo,m,poses.length);
+   if(poses.length===1)child.matrix.copy(poses[0]);
+   else poses.forEach((pose,i)=>child.setMatrixAt(i,pose));
+   child.matrixAutoUpdate=false;
    turntable.add(child)
   }
-  const b=new T.Box3().setFromObject(turntable,true);
   const c=b.getCenter(V()),s=b.getSize(V());
   const scale=1.94/max(s.x,s.y,s.z,.001);
   turntable.scale.setScalar(scale);
   turntable.position.copy(c).multiplyScalar(-scale);turntable.position.y+=1.1;
-  const flat=item.kind==='mosaic'||item.kind==='picture'||item.kind==='hanging'||item.kind==='relief';
+  const flat=item.kind==='mosaic'||item.kind==='picture'||item.kind==='hanging'||item.kind==='relief'||item.kind==='altar'||item.kind==='ceiling'||item.kind==='mosaic'||k==='10.3.16';
   const span=Math.hypot(s.z,s.x)*scale;
   return {width:span*1.23,height:max(1.04,s.y*scale*1.6,span*.83),flat}
  }
@@ -1088,30 +1108,34 @@ function hang(r,j,wall,items,H){
   available=split(available,u,w+.235);return [u,w]
  }
  if(r.id===10&&j===3){
-  const [u]=claim(2.55,-.118*span);local(u,0,0,0,consoleGroup);
+  const [u]=claim(2.55,-.118*span);
   r.solids.push([r.x+u,r.z1+.52,1,.42]);
   const table=[[0,1.745,.21,2.26,.52],[0,2.084,.228,1.7,1.79],[0,.508,.537,1.91,.946],[0,1.56,.568,.862,1.207],[1.217,2.445,.18,.18,.27]];
   for(const o of items.filter(o=>o.e[0]>=15&&o.e[0]<=19)){
    const [dx,y,d,w,h]=table[o.e[0]-15];record(r,o.k,o.e,j,u+dx,y,d,w,h,o.e[0]===18?'bronze':'console')
   }
+  local(u,0,0,0,consoleGroup);
   items=items.filter(o=>o.e[0]<15||o.e[0]>19)
  }
  if(r.id===1&&j===2||r.id===16&&j===1){
   const chapel=r.id===1;
   box(0,.528,.61,2.01,1.055,.842,ivory);box(0,.59,1.043,1.83,.957,.033,drape);box(0,1.078,.636,2.2,.104,.922,white);
   for(let s of [-1,1])for(let k=0;k<3;k++){const x=(.57+.16*k)*s;vase(x,1.14,.544,.082,brass);cyl(x,1.535,.544,.034,.465,ivory);sphere(x,1.788,.544,.028,.061,.027,lamp)}
+  if(items.length)record(r,items[0].k,items[0].e,j,0,chapel?3.422:2.34,.21,2,chapel?3.44:2,'altar');
   if(chapel){
+   specimen('1.0.22',()=>{
    glassPanel(0,3.422,1.818,3.44);
    for(const s of [-1,1])glassPanel(s*1.331,3.053,.627,2.658);
+   });
    arc(0,4.97,.19,1.107,.51,0,PI,ivory,.089)
   }else{
-   local(0,2.34,.209,0,()=>picture('16.0.1',1.72,1.946,false,true));
+   local(0,2.34,.209,0,()=>specimen('16.0.1',()=>picture('16.0.1',1.72,1.946,false,true)));
    for(let i=-7;i<=7;i++)if(abs(i)>2){
     cyl(i*.258,1.59,1.36,.017,3.18,iron);donut(i*.258,2.51,1.36,.129,gilt)
    }
   }
   box(0,1.663,.658,.05,.983,.056,gilt);box(0,1.849,.663,.517,.05,.061,gilt);
-  if(items.length)record(r,items[0].k,items[0].e,j,0,chapel?3.422:2.34,.21,2,chapel?3.44:2,'altar');
+  
   return
  }
  if(r.id===2&&j===1){
@@ -1283,9 +1307,10 @@ function ceiling(r,H,modern){
  }
  if(end){
   const q=PLATES['23.ceiling'],a=3.282,b=a*q.h/q.w;
-  local(0,H-.344,0,0,()=>picture('23.ceiling',a,b),1,PI/2);
+  
   const item=record(r,'23.ceiling',[0,'The Coronation of Hebe','','Paolo Veronese · painted ceiling'],3,0,H-.34,r.d*.5,a,b,'ceiling');
-  item.angle=0
+  item.angle=0;
+  local(0,H-.344,0,0,()=>specimen('23.ceiling',()=>picture('23.ceiling',a,b)),1,PI/2);
  }
  if(r.id!==17&&r.id!==1&&r.id!==16){
   let count=max(1,Math.floor(max(w,d)/6));

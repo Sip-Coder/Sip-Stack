@@ -52,7 +52,7 @@ function focus(item,aspect,spin=false){
  inspectBronze('whole');study=spin&&(item.kind==='bronze'||!!item.inspect);
  if(study&&item.kind!=='bronze'){
   studySize=item.inspect();
-  orbit=studySize.flat?0:item.lion?.26:-.46;tilt=studySize.flat?0:item.lion?.093:.205
+  orbit=studySize.flat?0:item.lion?.26:-.46;tilt=studySize.flat?0:item.lion?.093:item.k==='8.1.7'?.51:.205
  }
 }
 function placeCamera(cam){
@@ -66,7 +66,8 @@ function placeCamera(cam){
   cam.position.set(cx+d*Math.sin(orbit)*Math.cos(tilt),cy+d*Math.sin(tilt),cz+d*Math.cos(orbit)*Math.cos(tilt));
   cam.lookAt(cx,cy,cz);cam.fov=36;
   // In portrait layout leave space for the caption and the view selector.
-  if(cam.aspect<1)cam.setViewOffset(cam.aspect,1,0,Math.min(.078,(1-cam.aspect)*.2),cam.aspect,1)
+  if(detail.kind!=='bronze')cam.setViewOffset(cam.aspect,1,0,cam.aspect<1?.097:.066,cam.aspect,1);
+  else if(cam.aspect<1)cam.setViewOffset(cam.aspect,1,0,Math.min(.078,(1-cam.aspect)*.2),cam.aspect,1)
   else cam.clearViewOffset()
  }else{
   cam.position.set(x,y,z);cam.lookAt(x+Math.sin(yaw),y+Math.tan(pitch),z-Math.cos(yaw));cam.fov=limit((cam.aspect<.845?74:64)*zoom,24,88)
@@ -196,6 +197,7 @@ function ui(){
  document.body.classList.toggle('bronze',study);
  document.body.classList.toggle('object-study',study&&detail.kind!=='bronze');
  $('actions').replaceChildren();
+ $('closer').textContent=detail&&LOOK_CLOSER[detail.k]||'';
  $('hint').textContent=study?'Drag to rotate · Scroll to zoom · Esc to return':detail?'Scroll to zoom · Esc to return':'WASD to walk · E to interact · N for next stop';
  if(detail){
   const m=detail,wall=+m.k.split('.')[1];
@@ -217,7 +219,7 @@ function ui(){
   }else{
    if(m.inspect)btn(study?(m.kind==='plant'?'Courtyard':'In the room'):'Inspect in 3D',()=>m.kind==='plant'&&study?go(3):look(m,!study),'accent');
    if(!study)btn('Back to room',()=>go(current),m.inspect?'':'accent');
-   btn('Collection',()=>panel(1,current))
+   btn('Collection',()=>panel(1,current,true))
   }
 
   const objectId=OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)];
@@ -225,7 +227,7 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(!study&&WALLS[r.id]?.[wall])link('Wall view',museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  else if(GUIDE_PHOTOS[m.k])link('Gallery photo',museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
+  if(GUIDE_PHOTOS[m.k])link('Gallery photo',museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
   $('place').textContent=labelFor(r)+'   /   '+String(index+1).padStart(2,'0')+' of '+stops.length;
   $('name').textContent=current===40?'Isabella Stewart Gardner Museum':r.name;
@@ -425,34 +427,44 @@ function level(l){
   b.setAttribute('aria-current',String(id===current));b.append(dom('span',String(stops.indexOf(id)+1).padStart(2,'0')),dom('b',r.name),dom('span',id===current?'●':'→'))
  }
 }
+let selection=null;
 function search(){
  const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const q=norm($('query').value).trim().split(/\s+/),id=$('roomFilter').value;
- const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' '),HIGHLIGHTS[m.k]?.[1]||'',OBJECT_PAGES[m.k]||''].join(' ')).includes(word)));
- $('hits').replaceChildren();$('count').textContent=matches.length+' entries · A work can appear in more than one wall view.';
+ const mode=$('kindFilter').value;
+ const include=m=>{
+  if(mode==='highlights')return !!HIGHLIGHTS[m.k];
+  if(mode==='studies')return !!m.inspect||m.kind==='bronze';
+  if(mode==='images')return !!PLATES[imageKey(m)];
+  if(mode==='records')return !!(OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]);
+  return true
+ };
+ const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&include(m)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' '),HIGHLIGHTS[m.k]?.slice(1).join(' ')||'',OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]||''].join(' ')).includes(word)));
+ $('hits').replaceChildren();$('count').textContent=matches.length?(matches.length+(matches.length===1?' entry':' entries')+(mode==='highlights'?' · Selected by the Gardner':' · A work can appear in more than one wall view.')):'No matches. Try All galleries or clear your search.';
  let index=0;
  function more(){
   const stop=Math.min(index+45,matches.length);
   while(index<stop){
-   const m=matches[index++],b=btn(null,()=>look(m,m.kind==='bronze'||!!m.inspect),'row',$('hits'));
+   const m=matches[index++],b=btn(null,()=>{selection={m,scroll:drawer.scrollTop};look(m,m.kind==='bronze'||!!m.inspect)},'row',$('hits'));
    if(PLATES[imageKey(m)]){const img=dom('img');img.loading='lazy';img.src='data:image/webp;base64,'+PLATES[imageKey(m)].b;img.alt='';b.append(img)}
    else b.append(dom('span',m.inspect?'3D':m.kind==='bronze'?'✧':m.e[0]||'—'));
-   const t=dom('b',m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',m.e[3]||''),dom('em',sketch(m)));b.append(t)
+   const t=dom('b',m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',HIGHLIGHTS[m.k]?.[2]||m.e[3]||''),dom('em',sketch(m)));b.append(t)
   }
   if(index<matches.length){const next=btn('Show more',()=>{next.remove();more()},'',$('hits'))}
  }
  more()
 }
-function panel(p,room){
+function panel(p,room,back=false){
+ const resume=p===1&&back&&selection?.m===detail;
  if(autoMode==='running')setAuto('paused');
  $('explore').setAttribute('aria-expanded',String(p<2));$('help').setAttribute('aria-expanded',String(p===2));
  clearMotion();page=p;
  ['rooms','art','about'].forEach((k,i)=>{$(k+'Page').hidden=i!==page;$(k+'Tab').classList.toggle('active',page===i)});
  $('panelTitle').textContent=['Tour stops','Collection','Scene settings'][p];
  if(p===0)level(at(current).l);
- if(p===1){$('query').value='';$('roomFilter').value=room==null?'':String(room);search()}
- if(!drawer.open)drawer.showModal();drawer.scrollTop=0;
- if(p===1&&innerWidth>680)$('query').focus()
+ if(p===1&&!resume){selection=null;$('kindFilter').value='';$('query').value='';$('roomFilter').value=room==null?'':String(room);search()}
+ if(!drawer.open)drawer.showModal();drawer.scrollTop=resume?selection.scroll:0;
+ if(p===1&&innerWidth>680&&!resume)$('query').focus()
 }
 function choose(clientX,clientY){
  if(study)return;
@@ -485,7 +497,7 @@ function input(){
  $('explore').onclick=()=>panel(0);$('help').onclick=()=>panel(2);$('hide').onclick=uncover;
  $('dismiss').onclick=()=>drawer.close();drawer.onclick=e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()};
  $('motion').onclick=()=>{paused=!paused;ui();dirty=true};
- $('query').oninput=search;$('roomFilter').onchange=search;
+ $('query').oninput=search;$('roomFilter').onchange=search;$('kindFilter').onchange=search;
  ['roomsTab','artTab','aboutTab'].forEach((k,i)=>$(k).onclick=()=>panel(i));
  $('full').hidden=!document.fullscreenEnabled;
  $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
