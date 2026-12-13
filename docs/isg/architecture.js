@@ -871,6 +871,8 @@ function glassPanel(x,y,w,h){
 }
 const bright=new Map();function basicColor(c){if(!bright.has(c))bright.set(c,basic(c));return bright.get(c)}
 function objectType(k,[n,t,status,medium]){
+ if(k==='0.3.7'||k==='0.3.8')return 'label';
+ if(['9.2.6','9.2.7','9.2.8','9.2.9'].includes(k))return 'relief';
  if(COMPARISONS[k])return 'label';
  if(['4.1.7','4.1.13','10.1.12'].includes(k))return 'relief';
  if(PLATES[k]&&/^tapestry/i.test(t))return 'hanging';
@@ -1208,8 +1210,8 @@ function hang(r,j,wall,items,H){
      const unit=(h-l)*size(o)/weight,x=u+unit/2;u+=unit;
      if(floor){
       const w=min(unit*.862,({case:1.37,seat:/settee|sofa|bench/i.test(o.e[1])?1.38:.656,vessel:.57,table:1.643,sculpture:o.k==='6.h.13386'?3.39:1.024})[o.type]||1);
-      const height=o.k==='10.2.15'?.82:o.type==='table'&&/tip-top table/i.test(o.e[1])?1.05:({case:1.342,seat:1.23,vessel:1.282,table:.85,sculpture:1.843})[o.type]||1;
-      const f=min(1,w/(o.k==='10.3.25'||o.k==='7.1.4'?1.28:o.k==='10.2.15'?1.116:o.type==='table'&&/tip-top table/i.test(o.e[1])?.753:o.type==='seat'?.55:.524));
+      const height=/^Tall Case/i.test(o.e[1])?1.677:o.type==='case'&&/vitrine|\bcases?\b/i.test(o.e[1])?1.189:o.k==='10.2.15'?.82:o.type==='table'&&/tip-top table/i.test(o.e[1])?1.05:({case:1.342,seat:1.23,vessel:1.282,table:.85,sculpture:1.843})[o.type]||1;
+      const f=min(1,w/(o.k==='10.3.25'||o.k==='7.1.4'?1.28:o.type==='case'&&/vitrine|\bcases?\b/i.test(o.e[1])?.912:o.k==='10.2.15'?1.116:o.type==='table'&&/tip-top table/i.test(o.e[1])?.753:o.type==='seat'?.55:.524));
       record(r,o.k,o.e,j,x,height*f*.5,.493,w,height*f,o.type);
       local(x,0,.493,0,()=>specimen(o.k,()=>display(o.k,o.e,o.type,w/f,height)),f)
      }else{

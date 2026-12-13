@@ -4,9 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#142f2c">
 <title>ISG · Isabella Stewart Gardner Museum</title>
-<link rel="stylesheet" href="tour.css?v=7">
+<link rel="stylesheet" href="tour.css?v=9">
 <script defer src="three.min.js"></script>
-<script defer src="catalogue.js?v=4"></script>
+<script defer src="catalogue.js?v=9"></script>
 <script defer src="plates-0.js"></script>
 <script defer src="plates-1.js"></script>
 <script defer src="plates-2.js"></script>
@@ -53,6 +53,15 @@
 <div id="stick" role="group" aria-label="Hold and drag to walk"><div></div></div>
 <div id="hint">Drag to look · WASD to walk · N for next stop</div>
 <button id="hide" class="round" aria-label="Hide labels" title="Show or hide labels · V">◉</button>
+<dialog id="guideList" aria-labelledby="listTitle">
+ <header><div class="kicker" id="listRoom"></div><button type="button" id="listClose" autofocus>Close</button></header>
+ <h2 id="listTitle"></h2>
+ <p id="listPlace"></p>
+ <ol id="listWorks"></ol>
+ <footer>Some entries describe groups or nearby works. The model shows selected details.<br>
+  <a id="listSource" target="_blank" rel="noopener">Isabella Stewart Gardner Museum, Boston ↗</a>
+ </footer>
+</dialog>
 <dialog id="sourceView" aria-labelledby="sourceTitle">
  <header>
   <div><small id="sourceLocation"></small><h2 id="sourceTitle"></h2></div>
@@ -95,6 +104,7 @@
    <option value="compare">Related works</option>
    <option value="images">Sourced images</option>
    <option value="records">Museum records</option>
+   <option value="groups">Guide lists</option>
    <option value="reference">Catalogue only</option>
   </select></div>
   <p id="count" role="status"></p><div id="hits"></div>

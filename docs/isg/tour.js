@@ -83,6 +83,21 @@ function studyViews(m){
   views.flowers=[/lacquer/i.test(m.e[3])?'Pearl inlay':'Flower spray',0,-.108,.68,0,.24];
   views.tripod=['Tripod feet',0,.324,.46,.1,.08]
  }
+ if(m.kind==='case'&&/vitrine|\bcases?\b/i.test(m.e[1])){
+  const level=/tall case/i.test(m.e[1])?-.084:['25.0.9','5.3.5','23.0.6'].includes(m.k)?-.203:-.295;
+  const low=/lace|book|musicians|actors|dante|authors|autographs|painters|memorabilia|napoleon/i.test(m.e[1]+' '+m.e[3]);
+  views.items=['Inside the case',0,low?-.106:level,low?.59:.66,0,low?1.089:.09];
+  if(m.k==='25.0.9'){
+   views.viola=['Viola d’amore',-.146,-.174,.481,0,.037];
+   views.mandolin=['Miniature mandolin',.213,-.087,.319,.067,.069]
+  }
+  if(m.k==='5.3.5'){
+   views.jar=['Canopic jar',-.334,-.31,.224,0,.037];
+   views.censers=['Incense burners',.21,-.007,.34,.153,.422]
+  }
+ }
+ if(m.k==='10.2.15')views.gifts=['Rose jar and dog',.192,-.34,.258,.146,.287];
+ if(['9.2.6','9.2.7','9.2.8','9.2.9'].includes(m.k))views.face=['Face',0,-.198,.332,0,.067];
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
   '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
@@ -277,6 +292,18 @@ function link(label,href){
 }
 // The original museum link remains available for new tabs and for browsers
 // without modal support. No image is requested until the visitor opens it.
+const guideList=$('guideList');
+$('listClose').onclick=()=>guideList.close();
+guideList.onclose=()=>{dirty=true};
+function openList(m){
+ const [place,...entries]=GUIDE_GROUPS[m.k];
+ manual();clearMotion();
+ $('listRoom').textContent=m.r.name+' · '+itemLabel(m);
+ $('listTitle').textContent=m.e[1];$('listPlace').textContent=place;
+ $('listWorks').replaceChildren(...entries.map(t=>dom('li',t)));
+ $('listSource').href=m.r.guide.guide||museum+m.r.guide.path;
+ guideList.showModal();guideList.scrollTop=0
+}
 const sourceView=$('sourceView'),mount=$('sourceMount'),matView=$('sourceMat');
 let scalePhoto=1,pan=null;
 function zoomPhoto(value){
@@ -341,6 +368,7 @@ matView.onpointermove=e=>{
 matView.onlostpointercapture=matView.onpointercancel=matView.onpointerup=()=>{pan=null;mount.classList.remove('moving')};
 mount.onclick=()=>{if(scalePhoto===1)zoomPhoto(2)};
 function sketch(m){
+ if(m.kind==='case'&&/vitrine|\bcases?\b/i.test(m.e[1]))return '3D interpretation · Contents illustrative';
  if(m.series)return 'Frieze · Browse the panels in inventory order';
  if(m.frieze)return m.inspect?'Painted panel · Estimated placement':'Museum record only · Image unverified';
  if(m.kind==='bronze')return 'Sculptural study';
@@ -405,6 +433,7 @@ function ui(){
    }
   }
 
+  if(GUIDE_GROUPS[m.k])btn('Guide list · '+(GUIDE_GROUPS[m.k].length-1),()=>openList(m));
   const objectId=OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)];
   if(objectId)link('Explore object details',museum+'/experience/collection/'+objectId);
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
@@ -648,6 +677,7 @@ function search(){
  const q=norm($('query').value).trim().split(/\s+/),id=$('roomFilter').value;
  const mode=$('kindFilter').value;
  const include=m=>{
+  if(mode==='groups')return !!GUIDE_GROUPS[m.k];
   if(mode==='frieze')return !!m.frieze;
   if(mode==='reference')return m.kind==='source'||m.kind==='label'&&!m.comparison;
   if(mode==='compare')return !!m.comparison;
@@ -658,7 +688,7 @@ function search(){
   if(mode==='records')return !!(OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]);
   return true
  };
- const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&include(m)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' '),COMPARISONS[m.k]?.slice(0,3).join(' ')||'',MUSEUM_PHOTOS[m.k]?.[3]||'',HIGHLIGHTS[m.k]?.slice(1).join(' ')||'',OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]||''].join(' ')).includes(word)));
+ const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&include(m)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' '),GUIDE_GROUPS[m.k]?.join(' ')||'',COMPARISONS[m.k]?.slice(0,3).join(' ')||'',MUSEUM_PHOTOS[m.k]?.[3]||'',HIGHLIGHTS[m.k]?.slice(1).join(' ')||'',OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]||''].join(' ')).includes(word)));
  if(mode==='frieze')matches.sort((a,b)=>FRIEZE.indexOf(a.k)-FRIEZE.indexOf(b.k));
  if(mode==='highlights'){
   const order=new Map(Object.keys(LOOK_CLOSER).map((k,i)=>[k,i]));
@@ -672,7 +702,13 @@ function search(){
    const m=matches[index++],b=btn(null,()=>{selection={m,list:matches,index:matches.indexOf(m),scroll:drawer.scrollTop};look(m,m.kind==='bronze'||!!m.inspect)},'row',$('hits'));
    if(PLATES[imageKey(m)]){const img=dom('img');img.loading='lazy';img.src='data:image/webp;base64,'+PLATES[imageKey(m)].b;img.alt='';b.append(img)}
    else b.append(dom('span',m.inspect?'3D':m.kind==='bronze'?'✧':m.e[0]||'—'));
-   const t=dom('b',HIGHLIGHTS[m.k]?.[1]||m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',HIGHLIGHTS[m.k]?.[2]||m.e[3]||''),dom('em',sketch(m)));b.append(t)
+   const t=dom('b',HIGHLIGHTS[m.k]?.[1]||m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',HIGHLIGHTS[m.k]?.[2]||m.e[3]||''),dom('em',sketch(m)));
+   if(GUIDE_GROUPS[m.k]){
+    const [where,...items]=GUIDE_GROUPS[m.k];
+    const found=items.find(a=>q.some(word=>word&&norm(a).includes(word)));
+    t.append(dom('em',found||where+' · '+items.length+(items.length===1?' listing':' listings')))
+   }
+   b.append(t)
   }
   if(index<matches.length){const next=btn('Show more',()=>{next.remove();more()},'',$('hits'))}
  }
@@ -739,7 +775,7 @@ function input(){
  window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches?.('input,textarea,select'))return;
-  if(sourceView.open)return;
+  if(sourceView.open||guideList.open)return;
   if(drawer.open){if(k==='m')drawer.close();return}
   if(['arrowleft','arrowright','arrowdown','arrowup','w','a','s','d','shift'].includes(k)){
    if(k!=='shift'){manual();e.preventDefault()}keys.add(k);return
@@ -820,7 +856,7 @@ function update(dt){
 let last=0;
 function loop(now){
  requestAnimationFrame(loop);
- if(document.hidden||drawer.open||sourceView.open){last=now;return}
+ if(document.hidden||drawer.open||sourceView.open||guideList.open){last=now;return}
  const dt=limit((now-last)/1000,0,.086);last=now;
  advance(now);update(dt);
  if(!paused&&!study){elapsed+=dt;dirty=true}
