@@ -115,7 +115,7 @@ function arrange(id){
 // Acoustic samples from VSCO 2 CE (CC0), loaded locally only after the listener
 // opts in. Plucked-string and bell colours use short, shaped harmonic spectra.
 function museumScore(audio,output){
- const banks=new Map(),loading=new Set(),waves=new Map(),voices=new Set();
+ const banks=new Map(),loading=new Set(),waves=new Map();
  const harmonics={bell:[1,.19,.03,.26,.008,.025,.075],lute:[1,.62,.43,.2,.09,.057,.041,.032,.006],
   clave:[.85,.58,.5,.31,.16,.28,.072,.08,.094,.07,.02,.047],guitar:[1,.72,.26,.12,.035,.06,.012,.016,.03],
   zither:[1,.6,.62,.24,.1,.16,.22,.033,.074],soft:[1,.19,.055,.027]};
@@ -171,11 +171,11 @@ function museumScore(audio,output){
   }
   const fade=amp.gain;
   fade.setValueAtTime(0,t);fade.linearRampToValueAtTime(volume,t+attack);
-  if(percussive)fade.exponentialRampToValueAtTime(volume*.197,t+Math.min(hold*.93,(end-t)*.69));
+  if(percussive)fade.linearRampToValueAtTime(volume*.177,t+Math.min(hold*.93,(end-t)*.69));
   else fade.setValueAtTime(volume*.91,Math.max(t+attack,end-release));
-  fade.exponentialRampToValueAtTime(.00001,end);
+  fade.linearRampToValueAtTime(0,end);
   node.connect(amp);amp.connect(bus[pan<0?'left':pan>.1?'right':'center']);
-  voices.add(node);node.onended=()=>{voices.delete(node);node.disconnect();amp.disconnect()};
+  node.onended=()=>{node.disconnect();amp.disconnect()};
   node.start(t);node.stop(end+.012)
  }
  // Schedule on the audio clock, independently of the WebGL frame rate.
@@ -195,21 +195,21 @@ function museumScore(audio,output){
   const t=audio.currentTime;
   if(live){
    const old=live;
-   old.center.gain.cancelScheduledValues(t);
-   old.center.gain.setTargetAtTime(0,t,id==null?.026:.238);
-   setTimeout(()=>old.center.disconnect(),1450);
+   old.exit.gain.setValueAtTime(1,t);
+   old.exit.gain.linearRampToValueAtTime(0,t+(id==null?.06:.754));
+   setTimeout(()=>{old.center.disconnect();old.exit.disconnect()},1200);
    clearInterval(timer);live=null
   }
   if(id==null)return;
   for(const voice of suites[id][1].split(' '))preload(voice);
-  const center=audio.createGain();
-  center.connect(output);center.connect(room);
-  center.gain.setValueAtTime(0,t);center.gain.setTargetAtTime(1,t,.142);
+  const center=audio.createGain(),exit=audio.createGain();
+  center.connect(exit);exit.connect(output);exit.connect(room);
+  center.gain.setValueAtTime(0,t);center.gain.linearRampToValueAtTime(.78,t+.193);
   function channel(pan){
    if(!audio.createStereoPanner)return center;
    const p=audio.createStereoPanner();p.pan.value=pan;p.connect(center);return p
   }
-  live={...arrange(id),id,center,left:channel(-.159),right:channel(.235),cursor:0,start:t+.052};
+  live={...arrange(id),id,exit,center,left:channel(-.159),right:channel(.235),cursor:0,start:t+.052};
   schedule();timer=setInterval(schedule,78)
  }
  return select
