@@ -34,12 +34,22 @@ def api(**args):
 
 
 
-names=["Jean-Auguste-Dominique Ingres - Luigi Cherubini - Google Art Project.jpg","Portret van Isabella Lusitana, koningin van Spanje Theatrum pontificum, imperatorum, regum, ducum (serietitel), RP-P-1908-1222.jpg","Isabella Lusitana imperatrix regina Hispaniarum et Indiarum uxor Caroli V Mater Philippi II.jpg","Mary, Queen of Scots MET DP847449.jpg","Francesco Bartolozzi after Federico Zuccaro, Mary, Queen of Scots, published 1779, NGA 39744.jpg","The Flight of Mary Queen of Scots to England Met DP890177.jpg","Francesco Bartolozzi - Mary Queen of Scots - B1977.14.19607 - Yale Center for British Art.jpg","Francesco Bartolozzi - Mary Stuart, Queen of Scotland - B1977.14.19596 - Yale Center for British Art.jpg","Millet - The Spinner, 1944.87.jpg","Francesco Bartolozzi - Hercules, Deianeira and Nessus - B1977.14.19746 - Yale Center for British Art.jpg","Francesco Bartolozzi - Hercules, Deianeira and Nessus - B1977.14.19759 - Yale Center for British Art.jpg","The centaur Nessus carrying off Deianeira. Etching with aqua Wellcome V0048213.jpg","Mary, Queen of Scots Under Confinement Met DP890207.jpg"]
-def clean(value):
- return ' '.join(BeautifulSoup(str(value),'html.parser').stripped_strings)
-pages=api(prop='imageinfo',titles='|'.join('File:'+x for x in names),iiprop='url|size|extmetadata',redirects='1')['pages']
-for p in pages.values():
- if 'imageinfo' not in p:continue
- i=p['imageinfo'][0]
- fields={k:clean(v['value'])[:690] for k,v in i['extmetadata'].items() if k in ['Artist','ImageDescription','DateTimeOriginal','LicenseShortName','UsageTerms','Credit','Copyrighted','ObjectName']}
- show('Reference',[p['title'][5:],i['width'],i['height'],fields,i['url']])
+from PIL import Image
+import io,base64
+for i,name,url in [[2,"Isabella Lusitana imperatrix regina Hispaniarum et Indiarum uxor Caroli V Mater Philippi II.jpg","https://upload.wikimedia.org/wikipedia/commons/b/b6/Isabella_Lusitana_imperatrix_regina_Hispaniarum_et_Indiarum_uxor_Caroli_V_Mater_Philippi_II.jpg"],[4,"Francesco Bartolozzi after Federico Zuccaro, Mary, Queen of Scots, published 1779, NGA 39744.jpg","https://upload.wikimedia.org/wikipedia/commons/2/22/Francesco_Bartolozzi_after_Federico_Zuccaro%2C_Mary%2C_Queen_of_Scots%2C_published_1779%2C_NGA_39744.jpg"],[0,"Jean-Auguste-Dominique Ingres - Luigi Cherubini - Google Art Project.jpg","https://upload.wikimedia.org/wikipedia/commons/6/61/Jean-Auguste-Dominique_Ingres_-_Luigi_Cherubini_-_Google_Art_Project.jpg"],[8,"Millet - The Spinner, 1944.87.jpg","https://upload.wikimedia.org/wikipedia/commons/8/83/Millet_-_The_Spinner%2C_1944.87.jpg"],[10,"Francesco Bartolozzi - Hercules, Deianeira and Nessus - B1977.14.19759 - Yale Center for British Art.jpg","https://upload.wikimedia.org/wikipedia/commons/9/9c/Francesco_Bartolozzi_-_Hercules%2C_Deianeira_and_Nessus_-_B1977.14.19759_-_Yale_Center_for_British_Art.jpg"],[12,"Mary, Queen of Scots Under Confinement Met DP890207.jpg","https://upload.wikimedia.org/wikipedia/commons/6/6b/Mary%2C_Queen_of_Scots_Under_Confinement_Met_DP890207.jpg"],[5,"The Flight of Mary Queen of Scots to England Met DP890177.jpg","https://upload.wikimedia.org/wikipedia/commons/d/d2/The_Flight_of_Mary_Queen_of_Scots_to_England_Met_DP890177.jpg"]]:
+    try:
+        item=api(prop='revisions',titles='File:'+name,rvprop='content',rvslots='main')['pages']
+        src=list(item.values())[0]['revisions'][0]['slots']['main']['*']
+        show('Reference',[i,src[:1240]])
+        if i in [12,5]:continue
+        with Image.open(io.BytesIO(fetch(url))) as im:
+            show('File',[i,im.size])
+            image=im.convert('RGB')
+            for kind,dim in [('Detail',1340),('Texture',254)]:
+                a=image.copy()
+                a.thumbnail((dim,dim),Image.Resampling.LANCZOS)
+                f=io.BytesIO()
+                a.save(f,format='WEBP',method=6,quality=85 if kind=='Detail' else 86)
+                out=base64.b64encode(f.getvalue()).decode()
+                for n in range(0,len(out),5100):show(kind,[i,*a.size,out[n:n+5100]])
+    except Exception as e:show('Miss',[i,str(e)[:140]])
