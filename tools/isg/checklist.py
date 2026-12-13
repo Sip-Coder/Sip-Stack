@@ -82,15 +82,9 @@ def prepare(works,small=180,full=500):
                 payload=base64.b64encode(dest.getvalue()).decode()
                 for j in range(0,len(payload),4800):show(label,[k,im.width,im.height,payload[j:j+4800]])
         except Exception as e:show("Miss",[k,str(e)])
-prepare({"4.3.3":"Copie de la Vierge au buisson de roses Schongauer.jpg"},250,960)
-for name in ["Neroccio di Bartolomeo de' Landi, A Hero of Antiquity, about 1500.jpg","Neroccio di Bartolomeo de' Landi, A Hero of Antiquity (2), about 1500.jpg","Pietro Fragiacomo - A Venetian Lagoon - P11n2 - Isabella Stewart Gardner Museum.jpg","Antonio Mancini - Standard Bearer of the Harvest Festival.jpg","Copie de la Vierge au buisson de roses Schongauer.jpg","Francesco Guardi - View of the Riva degli Schiavoni and the Piazzetta - P25w47 - Isabella Stewart Gardner Museum.jpg","Michelangelo, Study for the Colonna Pietà.jpg","The Little Note in Yellow and Gold (1886) by James McNeill Whistler.jpg","Veronese - Mystic Marriage of Saint Catherine, about 1575, P25w39.jpg"]:
+for u in [rooms[7],'/isgm_rooms/modals/room/52/guide/nojs']:
     try:
-        data=next(iter(api(prop='revisions',titles='File:'+name,rvprop='content',rvslots='main')['pages'].values()))
-        desc=data["revisions"][0]["slots"]["main"]["*"]
-        show('Reference',[urllib.parse.quote(name),desc[:1422]])
-    except Exception as e:show("Miss",[name,str(e)])
-
-for term in ['"P25w46"','"Torre dell" "Gardner"','"The Little Note" "Gardner"', '"P1s" "Mary Queen" Isabella','"ISGM" "Pirouette"','"Gardner" "Decorating a Shrine" Alexander','"Tapestries in the Isabella Stewart Gardner Museum"', '"Diana" Macknight "Isabella Stewart Gardner"']:
-    try:
-        for v in api(list='search',srsearch=term,srnamespace=6,srlimit=60,srprop='')['search']:show('Study',v['title'][5:])
-    except Exception as e:show('Miss',[term,str(e)])
+        d=doc(u);content=clean(d.select_one('main') or d)
+        show('Gothic',[u,re.findall(r'.{0,65}(?:ceiling|[Ff]rieze|roofs?|portraits|beams|Cassano|Crema|coats of arms|panel series).{0,130}',content,re.I)[:12]])
+    except Exception as e:show("Miss",[u,str(e)])
+prepare({"7.P30c1.16":"Italian, Crema - Young Woman - P30c1.16 - Isabella Stewart Gardner Museum.jpg"},176,500)
