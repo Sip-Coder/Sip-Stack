@@ -2392,17 +2392,17 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      board(x,curve?0:-.052,-.035,L-.083,curve?1.779:1.666,.019,field);
      beadLine(x,curve?0:-.052,-.041,L-.1,curve?1.75:1.64,.016,frame);
      if(painting){
-      panel(x,curve?.329:.273,L-.104,curve?1.099:.998);
-      panel(x,-.58,L-.104,.575)
+      panel(x,curve?.329:.273,L-.154,curve?1.099:.998);
+      panel(x,-.58,L-.154,.575)
      }else{
-      for(let p=-1;p<=1;p++)panel(x,p*.574-.053,L-.094,.506)
+      for(let p=-1;p<=1;p++)panel(x,p*.574-.053,L-.191,.506)
      }
      if(!wall){
       const s=pair?(i?-1:1):k==='8.1.20'?-1:1;
-      const u=x+s*(L*.5-.036),z=depth(u);
-      bob(u,-.084,z+.053,.027,.085,.012,bronze);
-      bob(u,-.122,z+.066,.006,.012,.004,black);
-      bob(u,-.053,z+.085,.018,.018,.03,brass);
+      const u=x+s*(L*.5-(painting?.039:.055)),z=depth(u);
+      bob(u,-.084,z+.039,.026,.085,.016,bronze);
+      bob(u,-.122,z+.054,.006,.012,.004,black);
+      bob(u,-.053,z+.068,.018,.018,.033,brass);
       bob(u,-.053,z+.117,.038,.039,.026,style==='bronze'?bronze:brass);
       for(const v of [-.71,0,.664]){
        const b=x-s*L*.495;
