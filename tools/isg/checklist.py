@@ -42,20 +42,19 @@ def study(path):
         show('Page',[path,title,refs[:60],facts[:22]])
     except Exception as e: print('Unavailable',path,str(e))
 
-for url in ['/isgm_rooms/floor/1/map/modal/nojs','/isgm_rooms/floor/2/map/modal/nojs','/isgm_rooms/floor/3/map/modal/nojs','/isgm_rooms/modals/room/55/guide/nojs','/rooms/55/map/modal/nojs']:
+for room,path in enumerate(["https://www.gardnermuseum.org/isgm_rooms/modals/room/44/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/45/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/46/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/49/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/50/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/52/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/53/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/54/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/55/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/56/guide/nojs","","","https://www.gardnermuseum.org/isgm_rooms/modals/room/58/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/14/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/59/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/60/guide/nojs","","","https://www.gardnermuseum.org/isgm_rooms/modals/room/62/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/64/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/66/guide/nojs"]):
+    if not path: continue
     try:
-        soup=BeautifulSoup(fetch(url),'html.parser')
-        m=soup.find('main') or soup
-        show('Map',[url,[(tag.name,str(tag.attrs)[:340]) for tag in m.select('img, svg, area, g, image, object')[:60]],[(a.get('href'),a.get_text(' ',strip=True)[:55]) for a in m.select('a[href]')[:60]]])
-        if url.startswith('/isgm_rooms/floor/'):
-            show('Vectors',[url,[(tag.name,str(tag.attrs)[:600]) for tag in m.select('rect,path,polygon,polyline')[:100]]])
-        if 'guide' in url or 'floor/1/' in url: show('Layout',[url,str(m)[:2600]])
-    except Exception as e: print('Unavailable',url,str(e))
-for url in ['/visit/accessibility','/visit/while-youre-here','/experience/courtyard','/about','/experience/rooms/blue-room']:
-    study(url)
-for j in [1,2,3]:
-    try:
-        data=fetch('/sitemap.xml?page='+str(j)).decode()
-        urls=re.findall(r'<loc>([^<]+)</loc>',data)
-        show('Site',[urls[:2],sorted(a for a in urls if re.search('diana|manship|architecture|building|museum-map|piano|construc',a,re.I))[:50]])
-    except Exception as e: print('Unavailable',str(e))
+        soup=BeautifulSoup(fetch(path),'html.parser')
+        for section in soup.select('div.wall-guide-content[data-modal-wall-index]'):
+            media=[]
+            for h in section.select('h4'):
+                number,_,title=h.get_text(' ',strip=True).partition('. ')
+                if not number.isdigit(): continue
+                p=h.find_next_sibling('p')
+                desc=' '.join(p.stripped_strings) if p else ''
+                # Technical description, separating guide commentary.
+                fact=desc.split('Purchased')[0].split('Gift of')[0].split('This ')[0].strip()
+                media.append([int(number),fact[:160]])
+            show('Materials',[room,section['data-modal-wall-index'],media])
+    except Exception as e: print('Unavailable',path,str(e))
