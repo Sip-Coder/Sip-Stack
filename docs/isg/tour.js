@@ -9,6 +9,18 @@ const {at,stops,places,build,titles}=gardnerSite();
 const limit=(v,l,h)=>Math.max(l,Math.min(h,v));
 const eye={x:0,y:0,z:0,yaw:0,pitch:0};
 let current=40,detail=null,study=false,overlook=false,orbit=0,tilt=.085,zoom=1;
+// Target, visible spans, orbit and tilt for the bronze inspection camera.
+const studies={
+ whole:['Full sculpture',-.045,1.115,0,2.01,3.18,.015,.039],
+ face:['Face & hand',-.224,1.49,.012,.524,.451,.765,.075],
+ cloth:['Quiver & folds',-.046,1.26,-.159,1.05,.97,3.46,.14],
+ dog:['Hound',-.363,.536,.058,.902,.78,.38,.053],
+ plinth:['Base & scroll',.02,.338,0,1.312,1.035,-.34,.135]
+};
+let bronzeView='whole';
+function inspectBronze(id){
+ bronzeView=id;orbit=studies[id][6];tilt=studies[id][7];zoom=1
+}
 const PARK=[40,48,55];
 function locate(id){
  const r=at(id),long=r.w>r.d;
@@ -35,15 +47,21 @@ function focus(item,aspect,spin=false){
  eye.pitch=Math.atan2(y-eye.y,dist);
  if(item.kind==='label'){eye.y=y;eye.pitch=0}
  if(item.kind==='ceiling'){eye.z=z;eye.y=r.y+1.64;eye.pitch=1.569}
- orbit=-.13;tilt=.079;zoom=1;study=spin&&item.kind==='bronze'
+ inspectBronze('whole');study=spin&&item.kind==='bronze'
 }
 function placeCamera(cam){
  const {x,y,z,yaw,pitch}=eye;
  cam.up.set(0,1,0);
+ if(cam.view?.enabled)cam.clearViewOffset();
  if(study){
-  const d=Math.max(3.73,3.03/cam.aspect)*zoom;
-  cam.position.set(.111+d*Math.sin(orbit)*Math.cos(tilt),1.125+d*Math.sin(tilt),d*Math.cos(orbit)*Math.cos(tilt));
-  cam.lookAt(.111,1.125,0);cam.fov=46
+  const [,cx,cy,cz,w,h]=studies[bronzeView];
+  const span=Math.max(h,w/cam.aspect);
+  const d=span*zoom/(2*Math.tan(Math.PI/10));
+  cam.position.set(cx+d*Math.sin(orbit)*Math.cos(tilt),cy+d*Math.sin(tilt),cz+d*Math.cos(orbit)*Math.cos(tilt));
+  cam.lookAt(cx,cy,cz);cam.fov=36;
+  // In portrait layout leave space for the caption and the view selector.
+  if(cam.aspect<1)cam.setViewOffset(cam.aspect,1,0,Math.min(.078,(1-cam.aspect)*.2),cam.aspect,1)
+  else cam.clearViewOffset()
  }else{
   cam.position.set(x,y,z);cam.lookAt(x+Math.sin(yaw),y+Math.tan(pitch),z-Math.cos(yaw));cam.fov=limit((cam.aspect<.845?74:64)*zoom,24,88)
  }
@@ -167,20 +185,31 @@ function sketch(m){
 function ui(){
  const r=at(current),index=stops.indexOf(current);
  document.body.classList.toggle('inspect',!!detail);
+ document.body.classList.toggle('bronze',study);
  $('actions').replaceChildren();
  $('hint').textContent=study?'Drag to rotate · Scroll to zoom · Esc to return':detail?'Scroll to zoom · Esc to return':'WASD to walk · E to interact · N for next stop';
  if(detail){
   const m=detail,wall=+m.k.split('.')[1];
   $('place').textContent=r.name+' · '+itemLabel(m);
   $('name').textContent=m.e[1];
-  $('note').textContent=m.kind==='bronze'?'Paul Manship · 1921 · Bronze. Interpretive model. '+(study?'Drag to rotate.':'Select Rotate to inspect the sculpture.'):[m.e[3],sketch(m)].filter(Boolean).join(' · ');
+  $('note').textContent=m.kind==='bronze'?'Paul Manship · 1921 · Bronze. Interpretive model. '+(study?'Drag to turn or choose a detail.':'Select Rotate to inspect the sculpture.'):[m.e[3],sketch(m)].filter(Boolean).join(' · ');
   if(m.kind==='bronze'){
    btn(study?'In the room':'Rotate',()=>look(m,!study),'accent');
-   btn('Back',()=>go(10))
+   if(study){
+    const selector=dom('select');
+    selector.setAttribute('aria-label','Inspect a detail of Diana');
+    for(const [key,[title]] of Object.entries(studies)){
+     const option=dom('option',title);option.value=key;selector.append(option)
+    }
+    selector.value=bronzeView;
+    selector.onchange=()=>{manual();inspectBronze(selector.value);dirty=true;canvas.focus({preventScroll:true})};
+    $('actions').append(selector)
+   }else btn('Back',()=>go(10))
   }else{
    btn('Back to room',()=>go(current),'accent');btn('Collection',()=>panel(1,current))
   }
-  if(WALLS[r.id]?.[wall])link('Wall view',museum+WALLS[r.id][wall]);
+  if(m.kind==='bronze')link('Museum record',museum+'/experience/collection/11491');
+  if(WALLS[r.id]?.[wall]&&!study)link('Wall view',museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image',sourceFor(imageKey(m)));
   else if(OBJECT_PAGES[imageKey(m)])link('Museum record',museum+'/experience/collection/'+OBJECT_PAGES[imageKey(m)])
  }else{
@@ -247,7 +276,7 @@ let sun=0,quality=innerWidth<750?1:2;
 function showProgress(){
  $('progress').style.transform='scaleX('+clock/sceneMs+')'
 }
-function setAuto(mode){
+function setAuto(mode,refreshSound=true){
  const run=mode==='running';
  autoMode=mode;stamp=run?performance.now():null;
  if(mode==='off')clock=0;
@@ -256,7 +285,8 @@ function setAuto(mode){
  $('play-label').textContent=text;$('auto').title=text+' · 3 seconds per scene (P)';
  $('auto').setAttribute('aria-pressed',String(run));
  $('play-icon').setAttribute('d',run?'M3 2h4v12H3zM9 2h4v12H9z':'M3 1l11 7-11 7Z');
- showProgress();canvas.style.opacity=1
+ showProgress();canvas.style.opacity=1;
+ if(refreshSound)ambience()
 }
 function manual(){if(autoMode!=='off')setAuto('off')}
 function playStop(index){
@@ -269,15 +299,17 @@ function toggleAuto(){
  if(autoMode==='running'){setAuto('paused');return}
  if(drawer.open)drawer.close();
  clearMotion();document.body.classList.remove('clear');
- if(autoMode==='off')playStop(route.indexOf(study?DIANA:current));
- setAuto('running')
+ if(autoMode==='off'){
+  setAuto('running',false);
+  playStop(route.indexOf(study?DIANA:current))
+ }else setAuto('running')
 }
 function advance(now){
  if(autoMode!=='running')return;
  if(stamp!==null)clock+=Math.max(0,now-stamp);
  stamp=now;
  if(clock>=sceneMs){
-  if(entry===route.length-1){setAuto('off');go(40);return}
+  if(entry===route.length-1){setAuto('off',false);go(40);return}
   clock%=sceneMs;playStop(entry+1)
  }
  const t=clock/sceneMs;
@@ -302,7 +334,7 @@ function sceneOptions(node,labels,index,fn){
   b.setAttribute('aria-pressed',String(i===index))
  })
 }
-// Opt in once. Navigation, autoplay and walking all select the same room cue.
+// One uninterrupted promenade for Autoplay. Room cues return on manual takeover.
 let audio,gain,selectCue,sounding=false,beat=0;
 function listen(){
  const Audio=window.AudioContext||window.webkitAudioContext;
@@ -317,7 +349,7 @@ function listen(){
  ambience()
 }
 function ambience(){
- const id=study?'diana':current,[title,parts]=ISGMusic.suites[id];
+ const id=autoMode!=='off'?'tour':study?'diana':current,[title,parts]=ISGMusic.suites[id];
  const desc=parts.split(' ').map(k=>({clave:'harpsichord',bell:'bells',pizz:'plucked cello'}[k]||k)).join(' · ');
  $('music-title').textContent=title+' — '+desc;
  for(const b of [$('sound'),$('music-toggle')])b.setAttribute('aria-pressed',String(sounding));
@@ -325,9 +357,9 @@ function ambience(){
  $('music-toggle').textContent=sounding?'Mute sound':'Play music';
  $('audio-path').setAttribute('d',sounding?'M15 8q4 4 0 8m3-11q7 7 0 14':'M16 10l5 5m0-5l-5 5');
  if(!audio)return;
- const active=sounding&&!document.hidden;
+ const active=sounding&&!document.hidden&&autoMode!=='paused';
  gain.gain.setTargetAtTime(active?Number($('volume').value)/100:0,audio.currentTime,.029);
- selectCue(active?id:null)
+ selectCue(active?id:null,id==='tour'?(entry*sceneMs+clock)/1000:0)
 }
 function footfall(dt){
  if(!sounding)return;
