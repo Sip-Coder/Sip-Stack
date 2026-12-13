@@ -35,11 +35,16 @@ for room,path in enumerate(["https://www.gardnermuseum.org/isgm_rooms/modals/roo
             for h in section.select('h4'):
                 no,_,title=h.get_text(' ',strip=True).partition('. ')
                 if not no.isdigit(): continue
-                blocks=[]
+                entries=[];key='%s.%s.%s'%(room,index,no)
                 for nxt in h.find_next_siblings():
                     if nxt.name in ['h4','h3']: break
-                    t=' '.join(nxt.stripped_strings)
-                    if t: blocks.append([nxt.name,t[:130]])
-                if not blocks or not any(a=='p' for a,b in blocks) or re.search('vitrine|case\\b|glass panels|ostrich|on the table|desk|lace case|cane|rush|commode|tip-top',title,re.I):
-                    show("Review",[room,index,no,title[:55],blocks[:3]])
+                    if nxt.name in ('ul','ol'):
+                        for li in nxt.find_all('li',recursive=False):
+                            text=' '.join(li.stripped_strings)
+                            show('Item',[key,text[:275],[a.get('href') for a in li.select('a[href]')]])
+                    else:
+                        text=' '.join(nxt.stripped_strings)
+                        entries.append([nxt.name,text[:360]])
+                if key in ('0.0.14','25.1.10','12.2.6','15.1.5') or len(entries)>1:
+                    show('Locator',[key,title[:75],entries[:6]])
     except Exception as e: print('Unavailable',room,str(e))
