@@ -5,7 +5,7 @@ const scenes = Array.from(all('.scene-view'));
 const links = document.querySelector('#scene-links')?.content;
 if (links) {
   // Insert each scene after the same view in both navigation menus.
-  for (const [mode, after] of [['cathedral', 'world'], ['astra', 'heros']]) {
+  for (const [mode, after] of [['cathedral', 'world'], ['astra', 'heros'], ['isg', 'astra']]) {
     seg.querySelector(`[data-mode="${after}"]`).after(links.querySelector(`button[data-mode="${mode}"]`));
     document.querySelector(`.modes [data-mode="${after}"]`).after(links.querySelector(`a[data-mode="${mode}"]`));
   }

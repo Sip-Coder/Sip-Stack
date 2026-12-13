@@ -1,0 +1,366 @@
+// ISG · local WebGL gallery viewer
+(function(T){
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('view'),drawer=$('drawer'),dom=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e};
+const museum='https://www.gardnermuseum.org',DIANA='10.3.18';
+const {at,stops,places,build,titles}=gardnerSite();
+
+// Eye height and portal-based motion in plan coordinates. The planted square is viewed from its walks.
+const limit=(v,l,h)=>Math.max(l,Math.min(h,v));
+const eye={x:0,y:0,z:0,yaw:0,pitch:0};
+let current=40,detail=null,study=false,overlook=false,orbit=0,tilt=.085,zoom=1;
+const PARK=[40,48,55];
+function locate(id){
+ const r=at(id),long=r.w>r.d;
+ let x=r.x,z=r.z,yaw=r.heading,pitch=.032;
+ if([40,41,44,47,48,49,50,51,52,3,6,10,17,16,55,1,21,7,23,58,18,4].includes(id)){
+  [x,z,yaw,pitch]=({
+   40:[-51.85,44.147,-.008,.18],41:[-52,24.74,.29,.033],44:[-49,15,-.443,.326],
+   47:[-37.55,10,1.571,.084],48:[-23.171,20.2,-.999,.211],49:[-22.437,10,1.571,.033],
+   6:[-6.278,10.804,.433,.215],3:[-3.247,8.256,.273,.356],50:[14.089,5.205,-1.131,.227],51:[1.498,-11.326,-2.978,.251],52:[-14.37,-1.09,1.533,.198],
+   10:[18.392,-4.469,-.017,-.024],17:[-4.789,15.038,-1.571,.078],16:[13.398,18.78,3.142,.2],
+   55:[-2,24.003,-2.32,.117],1:[-18.523,10.348,-1.571,.252],21:[14.704,3.07,3.131,.075],
+   7:[-17.821,-6.82,0,.081],23:[18.41,-6.658,-.102,.65],58:[-47.24,3.114,-.04,.244],18:[7.17,15.81,-1.634,.144],4:[-20.732,-2.421,1.356,.113]
+  })[id]
+ }else if(long&&Math.abs(yaw)<.1&&r.d<6){yaw=Math.PI/2;x=r.x1+1.95}
+ else if(x===r.x&&z===r.z){x-=Math.sin(yaw)*r.w*.201;z+=Math.cos(yaw)*r.d*.201}
+ Object.assign(eye,{x,z,y:r.y+1.599,yaw,pitch});
+ current=id;detail=null;study=false;overlook=false;zoom=1
+}
+function focus(item,aspect,spin=false){
+ const {r,x,y,z,angle,w,h}=item;current=r.id;overlook=false;detail=item;
+ const roomDepth=item.j%2?r.d:r.w;
+ const dist=limit(Math.max(w/Math.max(.44,aspect),h)*1.374,.89,roomDepth-1.21);
+ Object.assign(eye,{x:x+Math.sin(angle)*dist,y:limit(y,r.y+1.214,r.y+2.447),z:z+Math.cos(angle)*dist,yaw:-angle});
+ eye.pitch=Math.atan2(y-eye.y,dist);
+ if(item.kind==='ceiling'){eye.z=z;eye.y=r.y+1.64;eye.pitch=1.569}
+ orbit=-.13;tilt=.079;zoom=1;study=spin&&item.kind==='bronze'
+}
+function placeCamera(cam){
+ const {x,y,z,yaw,pitch}=eye;
+ cam.up.set(0,1,0);
+ if(study){
+  const d=Math.max(3.73,3.03/cam.aspect)*zoom;
+  cam.position.set(.111+d*Math.sin(orbit)*Math.cos(tilt),1.125+d*Math.sin(tilt),d*Math.cos(orbit)*Math.cos(tilt));
+  cam.lookAt(.111,1.125,0);cam.fov=46
+ }else{
+  cam.position.set(x,y,z);cam.lookAt(x+Math.sin(yaw),y+Math.tan(pitch),z-Math.cos(yaw));cam.fov=limit((cam.aspect<.845?74:64)*zoom,24,88)
+ }
+ cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
+}
+function visibility(){
+ const id=current===3?6:current,r=at(id);
+ const set=new Set([id,...r.next]);
+ if(study)return new Set(['study']);
+ if([40,41,42,43,44,46,47,48,49,55,2].includes(id)){
+  set.add('outside');
+  for(const k of [41,43,47,49,2])set.add(k)
+ }
+ if([3,6,50,51,52,11,17,49,53,24,10,0,22].includes(id)){
+  for(const k of [6,50,51,52,'court'])set.add(k)
+ }
+ if(id===40||id===41){set.add(44);set.add(42);set.add(46)}
+ return set
+}
+function moveStep(dx,dz){
+ const id=current===3?6:current,r=at(id);
+ const x=eye.x+dx,z=eye.z+dz;
+ const inside=(s,margin)=>x>=s.x1+margin&&x<=s.x2-margin&&z>=s.z1+margin&&z<=s.z2-margin;
+ let next=id;
+ if(!inside(r,.239)){
+  let valid=false;
+  for(let j=0;j<4;j++)for(const p of r.doors[j]){
+   const near=Math.abs(j%2?z-p.z:x-p.x)<.354,aligned=Math.abs((j%2?x:z)-p.c)<p.w*.5-.165;
+   if(!near||!aligned)continue;
+   const s=at(p.a===id?p.b:p.a);
+   if(inside(s,0))next=s.id;
+   valid=inside(r,0)||inside(s,0)
+  }
+  if(!valid)return false
+ }
+ if(at(next).solids.some(([a,b,w,d])=>Math.abs(x-a)<w+.17&&Math.abs(z-b)<d+.17))return false;
+ if(next===40&&z<37.83&&x>-13.16&&x<16.69)return false;
+ if(next===41&&Math.abs(z-21.5)<.777&&Math.abs(Math.abs(x+52)-6.4)<2.496)return false;
+ if(next===58&&Math.abs(z+2)<1.477&&Math.abs(x+47)<1.13)return false;
+ eye.x=x;eye.z=z;current=next;eye.y=at(next).y+1.599;return true
+}
+function walk(dx,dz){
+ const n=Math.ceil(Math.hypot(dx,dz)/.115);
+ for(let i=0;i<n;i++){
+  if(dx)moveStep(dx/n,0);if(dz)moveStep(0,dz/n)
+ }
+}
+
+let renderer;
+const world=new T.Scene(),cam=new T.PerspectiveCamera(64,1,.023,214),plates=[];
+const scene=build(T,world,plates),{sections,markers,exhibits}=scene;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let paused=reduced.matches,elapsed=.84,dirty=true,keys=new Set(),touches=new Map(),moved=false,lastGap=0,page=0;
+const key=new T.DirectionalLight(0xffe5bf,2.19),fill=new T.HemisphereLight(0xfff6e8,0xd7b58e,1.91),bounce=new T.DirectionalLight(0xb3d7ff,.81),point=new T.PointLight(0xffddaa,3.9,8,1.52);
+world.add(fill,key,bounce,point);
+bounce.position.set(4,3,-5);
+key.position.set(-37,44,21);
+const fog=new T.FogExp2(0xd9e6e1,.0087),blue=new T.Color(0xc5dfe7),smoke=new T.Color(0x142826);
+const labelFor=r=>PARK.includes(r.id)?'Fenway · Boston':r.l<0?'New Wing · Upper level':r.id>=41&&r.id<=47?'New Wing · Ground':titles[r.l]+' · Palace';
+const sourceFor=k=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(PICTURES[k].replaceAll(' ','_'));
+const wallOf=m=>Object.keys(m.r.guide.walls)[+m.k.split('.')[1]]||'Ceiling';
+const itemLabel=m=>m.e[0]?wallOf(m)+' · '+m.e[0]:'Ceiling';
+function btn(label,action,cls='',target=$('actions')){
+ const b=dom('button',label);b.type='button';b.className=cls;b.onclick=action;target.append(b);return b
+}
+function link(label,href){
+ const a=dom('a',label+' ↗');a.href=href;a.rel='noopener';a.target='_blank';$('actions').append(a)
+}
+function sketch(m){
+ if(m.kind==='bronze')return 'Sculptural study';
+ if(m.e[2]==='absent')return 'Missing work · empty frame';
+ if(PLATES[m.k])return m.e[2]==='facsimile'?'Image study · facsimile on display':'Image study';
+ return m.kind==='picture'||m.kind==='hanging'?'Diagram':'3D interpretation'
+}
+function ui(){
+ const r=at(current),index=stops.indexOf(current);
+ document.body.classList.toggle('inspect',!!detail);
+ $('actions').replaceChildren();
+ $('hint').textContent=study?'Drag to rotate · Scroll to zoom · Esc to return':detail?'Scroll to zoom · Esc to return':'Drag to look · WASD to walk · N for next stop';
+ if(detail){
+  const m=detail,wall=+m.k.split('.')[1];
+  $('place').textContent=r.name+' · '+itemLabel(m);
+  $('name').textContent=m.e[1];
+  $('note').textContent=m.kind==='bronze'?'Paul Manship · 1921 · Bronze. Interpretive model. '+(study?'Drag to rotate.':'Select Rotate to inspect the sculpture.'):[m.e[3],sketch(m)].filter(Boolean).join(' · ');
+  if(m.kind==='bronze'){
+   btn(study?'In the room':'Rotate',()=>look(m,!study),'accent');
+   btn('Back',()=>go(10))
+  }else{
+   btn('Back to room',()=>go(current),'accent');btn('Collection',()=>panel(1,current))
+  }
+  if(WALLS[r.id]?.[wall])link('Wall view',museum+WALLS[r.id][wall]);
+  if(PLATES[m.k])link('Image',sourceFor(m.k))
+ }else{
+  $('place').textContent=labelFor(r)+'   /   '+String(index+1).padStart(2,'0')+' of '+stops.length;
+  $('name').textContent=current===40?'Isabella Stewart Gardner Museum':r.name;
+  $('note').textContent=r.note;
+  if(current===3){
+   btn(overlook?'Cloister view':'Balcony view',()=>{
+    if(overlook){go(3);return}
+    overlook=true;Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614});visit()
+   },'accent');btn('Macknight Room',()=>go(10));btn('Next stop  →',()=>step(1))
+  }else if(current===40){
+   btn('Enter museum  →',()=>go(41),'accent');btn('Courtyard',()=>go(3))
+  }else{
+   const to={41:47,44:56,56:44,51:14,14:20,20:14,3:10,10:DIANA}[current];
+   if(to!=null)btn(({41:'Glass Walkway',44:'Go upstairs',56:'Go downstairs',51:'Second floor',14:'Third floor',20:'Second floor',3:'Macknight Room',10:'View Diana'})[current],()=>to===DIANA?look(markers.get(DIANA),true):go(to),'accent');
+   if(r.items.length)btn('Collection',()=>panel(1,current),to==null?'accent':'');
+   if(!r.items.length&&r.guide&&current!==3)link('Room guide',museum+r.guide.path);
+   btn(index===stops.length-1?'Back outside':'Next stop  →',()=>step(1),to==null&&!r.items.length?'accent':'')
+  }
+ }
+ $('bronze').title='Inspect Diana by Paul Manship, Macknight Room';
+ $('motion').textContent=paused?'Animate visitors':'Pause visitors';
+ $('hide').setAttribute('aria-label',document.body.classList.contains('clear')?'Show labels':'Hide labels')
+}
+function apply(){
+ const show=visibility();
+ sections.forEach((obj,id)=>obj.visible=show.has(id));
+ if(renderer)for(const [k,m] of plates){
+  if(m.map||!show.has(+k.split('.')[0]))continue;
+  const t=new T.TextureLoader().load('data:image/webp;base64,'+PLATES[k].b,()=>{dirty=true});
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
+  m.map=t;m.color.setHex(0xffffff);m.needsUpdate=true
+ }
+ const exterior=PARK.includes(current),garden=[3,6,50,51,52,47].includes(current);
+ world.background=study?smoke:blue;world.fog=study?null:fog;
+ key.intensity=study?3.76:exterior?2.04:garden?1.86:1.24;
+ fill.intensity=study?1.94:exterior?1.64:garden?1.96:2.36;
+ bounce.intensity=study?2.35:exterior?.678:.47;point.intensity=study?8.85:exterior?.25:garden?1.862:4.18;
+ if(study){key.position.set(2.6,4.1,2.3);bounce.position.set(-2.6,2,-2)}
+ else{key.position.set(-37,44,21);bounce.position.set(4,3,-5)}
+ if(renderer?.shadowMap.enabled){key.castShadow=exterior;renderer.shadowMap.needsUpdate=true}
+ ui();dirty=true
+}
+function clearMotion(){keys.clear();touches.clear();lastGap=0}
+function visit(){
+ if(drawer.open)drawer.close();
+ clearMotion();document.body.classList.remove('clear');apply();canvas.focus({preventScroll:true})
+}
+function go(id){locate(id);visit()}
+function step(n){go(stops[(stops.indexOf(current)+stops.length+n)%stops.length])}
+function look(m,spin=false){focus(m,cam.aspect,spin);visit()}
+function uncover(){document.body.classList.toggle('clear');$('hide').setAttribute('aria-label',document.body.classList.contains('clear')?'Show labels':'Hide labels')}
+function level(l){
+ const area=places.filter(r=>r.l===l);
+ $('levels').replaceChildren();$('roomList').replaceChildren();
+ for(const i of [0,1,2,-1])btn(i<0?'New Wing':titles[i].split(' ')[0],()=>level(i),i===l?'active':'',$('levels'));
+ const svg=$('plan');svg.replaceChildren();
+ svg.setAttribute('viewBox',l===0?'-68 -16 96 61':l<0?'-68 -13 32 38':'-26 -15 52 39');
+ const make=(parent,tag,props)=>{
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const k in props)e.setAttribute(k,props[k]);parent.append(e);return e
+ };
+ for(const r of area){
+  const id=r.id,num=stops.indexOf(id)+1;
+  const g=make(svg,'g',{role:'button',tabindex:'0','aria-label':r.name});
+  const color=id===current?'#a64b2a':PARK.includes(id)||id===3?'#597851':id>=41&&id<=47||id>=56?'#527879':'#264f4d';
+  const x=id===40?-65:r.x1,z=id===40?39:r.z1,w=id===40?89:r.w,h=id===40?4:r.d;
+  make(g,'rect',{x,y:z,width:w,height:h,fill:color,stroke:'#f5efdb','stroke-width':'.33'});
+  make(g,'title',{}).textContent=r.name;make(g,'text',{x:x+w/2,y:z+h/2+.677}).textContent=num;
+  g.onclick=()=>go(id);g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();go(id)}}
+ }
+ if(l>0){
+  make(svg,'rect',{x:-11.4,y:-8,width:22.8,height:15.9,fill:'#9aab85'});
+  make(svg,'text',{x:0,y:0}).textContent='Courtyard'
+ }
+ for(const id of stops){
+  const r=at(id);if(r.l!==l)continue;
+  const b=btn(null,()=>go(id),'row',$('roomList'));
+  b.append(dom('span',String(stops.indexOf(id)+1).padStart(2,'0')),dom('b',r.name),dom('span',id===current?'●':'→'))
+ }
+}
+function search(){
+ const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const q=norm($('query').value).trim().split(/\s+/),id=$('roomFilter').value;
+ const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' ')].join(' ')).includes(word)));
+ $('hits').replaceChildren();$('count').textContent=matches.length+' entries · A work can appear in more than one wall view.';
+ let index=0;
+ function more(){
+  const stop=Math.min(index+45,matches.length);
+  while(index<stop){
+   const m=matches[index++],b=btn(null,()=>look(m,m.kind==='bronze'),'row',$('hits'));
+   if(PLATES[m.k]){const img=dom('img');img.loading='lazy';img.src='data:image/webp;base64,'+PLATES[m.k].b;img.alt='';b.append(img)}
+   else b.append(dom('span',m.kind==='bronze'?'✧':m.e[0]||'—'));
+   const t=dom('b',m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',m.e[3]||''),dom('em',sketch(m)));b.append(t)
+  }
+  if(index<matches.length){const next=btn('Show more',()=>{next.remove();more()},'',$('hits'))}
+ }
+ more()
+}
+function panel(p,room){
+ clearMotion();page=p;
+ ['rooms','art','about'].forEach((k,i)=>{$(k+'Page').hidden=i!==page;$(k+'Tab').classList.toggle('active',page===i)});
+ $('panelTitle').textContent=['Explore','Collection','Visit notes'][p];
+ if(p===0)level(at(current).l);
+ if(p===1){$('query').value='';$('roomFilter').value=room==null?'':String(room);search()}
+ if(!drawer.open)drawer.showModal();drawer.scrollTop=0;
+ if(p===1&&innerWidth>680)$('query').focus()
+}
+function choose(clientX,clientY){
+ if(study)return;
+ const rect=canvas.getBoundingClientRect(),px=(clientX-rect.left)*2/rect.width-1,py=1-(clientY-rect.top)*2/rect.height;
+ const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(px,py),cam);
+ let pickItem=null,nearest=Infinity;
+ for(const m of at(current).items){
+  const wide=m.j%2||m.kind==='ceiling',d=m.kind==='picture'||m.kind==='hanging'?.163:.508;
+  const shape=new T.Box3().setFromCenterAndSize(new T.Vector3(m.x,m.y,m.z),new T.Vector3(wide?m.w:d,m.kind==='ceiling'?.202:m.h,m.kind==='ceiling'?m.h:wide?d:m.w));
+  const p=ray.ray.intersectBox(shape,new T.Vector3());
+  if(!p)continue;
+  const dist=cam.position.distanceTo(p);
+  if(dist<nearest){nearest=dist;pickItem=m}
+ }
+ if(pickItem)look(pickItem,pickItem.kind==='bronze')
+}
+function rotate(dx,dy){
+ if(study){orbit-=dx;tilt=limit(tilt+dy,-.34,1.27)}
+ else{eye.yaw-=dx;eye.pitch=limit(eye.pitch+dy,-1.34,1.568)}
+ dirty=true
+}
+function changeZoom(delta){zoom=limit(zoom*delta,study?.41:.365,study?1.7:1.33);dirty=true}
+function input(){
+ for(const r of places.filter(r=>r.items.length).sort((a,b)=>a.name.localeCompare(b.name))){
+  const opt=dom('option',r.name);opt.value=r.id;$('roomFilter').append(opt)
+ }
+ $('bronze').onclick=()=>look(markers.get(DIANA),true);
+ $('explore').onclick=()=>panel(0);$('help').onclick=()=>panel(2);$('hide').onclick=uncover;
+ $('dismiss').onclick=()=>drawer.close();drawer.onclick=e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()};
+ $('motion').onclick=()=>{paused=!paused;ui();dirty=true};
+ $('query').oninput=search;$('roomFilter').onchange=search;
+ ['roomsTab','artTab','aboutTab'].forEach((k,i)=>$(k).onclick=()=>panel(i));
+ $('full').hidden=!document.fullscreenEnabled;
+ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
+ window.addEventListener('keydown',e=>{
+  if(drawer.open||e.altKey||e.metaKey||e.ctrlKey)return;
+  const k=e.key.toLowerCase();
+  if(['arrowleft','arrowright','arrowdown','arrowup','w','a','s','d','shift'].includes(k)){keys.add(k);e.preventDefault();return}
+  if(e.repeat)return;
+  if(k==='n')step(1);if(k==='p')step(-1);if(k==='m')panel(0);if(k==='h')panel(2);if(k==='v')uncover();
+  if(k==='escape'){if(detail||overlook)go(current);else document.body.classList.remove('clear')}
+  if(k==='+'||k==='=')changeZoom(.875);if(k==='-')changeZoom(1.143)
+ });
+ window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',clearMotion);
+ for(const b of document.querySelectorAll('[data-step]')){
+  const code='arrow'+({forward:'up',back:'down'}[b.dataset.step]||b.dataset.step);
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(code);e.preventDefault()};
+  b.onpointercancel=b.onlostpointercapture=b.onpointerup=()=>keys.delete(code);
+  b.onclick=e=>{if(e.detail===0){keys.add(code);setTimeout(()=>keys.delete(code),255)}}
+ }
+ canvas.onpointerdown=e=>{
+  canvas.focus();canvas.setPointerCapture(e.pointerId);
+  moved=touches.size>0;touches.set(e.pointerId,[e.clientX,e.clientY,e.clientX,e.clientY])
+ };
+ canvas.onpointermove=e=>{
+  const p=touches.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
+  if(Math.hypot(e.clientX-p[2],e.clientY-p[3])>4)moved=true;
+  if(touches.size===2){
+   const [a,b]=[...touches.values()],gap=Math.hypot(a[0]-b[0],a[1]-b[1]);
+   if(lastGap&&gap>1)changeZoom(lastGap/gap);lastGap=gap;moved=true
+  }else if(moved)rotate(dx*.00435,dy*.00435)
+ };
+ canvas.onpointerup=e=>{
+  if(touches.has(e.pointerId)&&!moved)choose(e.clientX,e.clientY);
+  touches.delete(e.pointerId);lastGap=0
+ };
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{touches.delete(e.pointerId);lastGap=0};
+ canvas.addEventListener('wheel',e=>{e.preventDefault();changeZoom(Math.exp(limit(e.deltaY*.0011,-.29,.29)))},{passive:false});
+ window.addEventListener('resize',resize);document.addEventListener('visibilitychange',clearMotion)
+}
+function resize(){
+ const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
+ cam.aspect=w/h;cam.updateProjectionMatrix();
+ if(renderer){renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75,Math.sqrt(2280000/(w*h))));renderer.setSize(w,h,false)}
+ dirty=true
+}
+function update(dt){
+ const key=(...kk)=>Number(kk.some(k=>keys.has(k)));
+ const f=key('arrowup','w')-key('arrowdown','s'),s=key('d')-key('a'),r=key('arrowleft')-key('arrowright');
+ if(study){if(f)changeZoom(Math.exp(-f*dt));if(r||s)rotate((r-s)*dt*1.5,0);return}
+ if(r)rotate(r*dt*1.75,0);
+ if(!f&&!s)return;
+ if(overlook){go(3);return}
+ const before=current,inspecting=detail;
+ if(inspecting){detail=null;zoom=1;eye.pitch=limit(eye.pitch,-.54,.55)}
+ const speed=dt*(key('shift')?4.77:2.308)/Math.hypot(f,s);
+ walk(speed*(f*Math.sin(eye.yaw)+s*Math.cos(eye.yaw)),speed*(-f*Math.cos(eye.yaw)+s*Math.sin(eye.yaw)));
+ if(before!==current||inspecting)apply();dirty=true
+}
+let last=0;
+function loop(now){
+ requestAnimationFrame(loop);
+ if(document.hidden||drawer.open){last=now;return}
+ const dt=limit((now-last)/1000,0,.086);last=now;
+ update(dt);
+ if(!paused&&!study){elapsed+=dt;dirty=true}
+ if(!dirty||!renderer)return;
+ placeCamera(cam);
+ if(study)point.position.set(-2,2.75,1.85);
+ else point.position.copy(cam.position).add(new T.Vector3(0,.612,0));
+ scene.animate(elapsed,eye);renderer.render(world,cam);dirty=false
+}
+function start(){
+ input();
+ try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})}
+ catch(e){console.error(e)}
+ resize();go(40);
+ if(!renderer){
+  $('loading').hidden=true;$('note').textContent='WebGL is unavailable. Use Rooms to explore the map, collection and linked museum views.';panel(0);return
+ }
+ renderer.outputColorSpace=T.SRGBColorSpace;
+ renderer.shadowMap.enabled=innerWidth>=840;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+ Object.assign(key.shadow.camera,{left:-71,right:71,top:71,bottom:-71,near:.1,far:168});key.shadow.camera.updateProjectionMatrix();
+ key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.00035;key.shadow.normalBias=.036;
+ key.castShadow=renderer.shadowMap.enabled;renderer.shadowMap.needsUpdate=true;
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('loading').textContent='Restoring the museum…';$('loading').hidden=false});
+ canvas.addEventListener('webglcontextrestored',()=>{dirty=true;$('loading').hidden=true});
+ loop(0);$('loading').hidden=true
+}
+
+start();
+})(window.THREE);
