@@ -193,15 +193,17 @@ function sketch(m){
 }
 function ui(){
  const r=at(current),index=stops.indexOf(current);
+ if(!detail||selection?.m!==detail)selection=null;
  document.body.classList.toggle('inspect',!!detail);
  document.body.classList.toggle('bronze',study);
  document.body.classList.toggle('object-study',study&&detail.kind!=='bronze');
  $('actions').replaceChildren();
+ $('browse').hidden=!browsing();$('caption').scrollTop=0;
  $('closer').textContent=detail&&LOOK_CLOSER[detail.k]||'';
  $('hint').textContent=study?'Drag to rotate · Scroll to zoom · Esc to return':detail?'Scroll to zoom · Esc to return':'WASD to walk · E to interact · N for next stop';
  if(detail){
   const m=detail,wall=+m.k.split('.')[1];
-  $('place').textContent=r.name+' · '+itemLabel(m);
+  $('place').textContent=(browsing()?(selection.index+1)+' / '+selection.list.length+' · ':'')+r.name+' · '+itemLabel(m);
   $('name').textContent=m.e[1];
   $('note').textContent=m.kind==='bronze'?'Paul Manship · 1921 · Bronze. Interpretive model. '+(study?'Drag to turn or choose a detail.':'Select Rotate to inspect the sculpture.'):[HIGHLIGHTS[m.k]?.[2]||m.e[3],sketch(m)].filter(Boolean).join(' · ');
   if(m.kind==='bronze'){
@@ -215,7 +217,8 @@ function ui(){
     selector.value=bronzeView;
     selector.onchange=()=>{manual();inspectBronze(selector.value);dirty=true;canvas.focus({preventScroll:true})};
     $('actions').append(selector)
-   }else btn('Back',()=>go(10))
+   }else btn('Back',()=>go(10));
+   if(selection?.m===m)btn('Collection',()=>panel(1,current,true))
   }else{
    if(m.inspect)btn(study?(m.kind==='plant'?'Courtyard':'In the room'):'Inspect in 3D',()=>m.kind==='plant'&&study?go(3):look(m,!study),'accent');
    if(!study)btn('Back to room',()=>go(current),m.inspect?'':'accent');
@@ -428,6 +431,16 @@ function level(l){
  }
 }
 let selection=null;
+function browsing(){
+ return detail&&selection?.m===detail&&selection.list.length>1
+}
+function browse(delta){
+ if(!browsing()||autoMode==='running')return;
+ const list=selection.list;
+ selection.index=(selection.index+delta+list.length)%list.length;
+ const m=selection.m=list[selection.index];
+ look(m,m.kind==='bronze'||!!m.inspect)
+}
 function search(){
  const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const q=norm($('query').value).trim().split(/\s+/),id=$('roomFilter').value;
@@ -445,7 +458,7 @@ function search(){
  function more(){
   const stop=Math.min(index+45,matches.length);
   while(index<stop){
-   const m=matches[index++],b=btn(null,()=>{selection={m,scroll:drawer.scrollTop};look(m,m.kind==='bronze'||!!m.inspect)},'row',$('hits'));
+   const m=matches[index++],b=btn(null,()=>{selection={m,list:matches,index:matches.indexOf(m),scroll:drawer.scrollTop};look(m,m.kind==='bronze'||!!m.inspect)},'row',$('hits'));
    if(PLATES[imageKey(m)]){const img=dom('img');img.loading='lazy';img.src='data:image/webp;base64,'+PLATES[imageKey(m)].b;img.alt='';b.append(img)}
    else b.append(dom('span',m.inspect?'3D':m.kind==='bronze'?'✧':m.e[0]||'—'));
    const t=dom('b',m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',HIGHLIGHTS[m.k]?.[2]||m.e[3]||''),dom('em',sketch(m)));b.append(t)
@@ -490,6 +503,7 @@ function rotate(dx,dy){
 }
 function changeZoom(delta){manual();zoom=limit(zoom*delta,study?.41:.365,study?1.7:1.33);dirty=true}
 function input(){
+ $('prevWork').onclick=()=>browse(-1);$('nextWork').onclick=()=>browse(1);
  for(const r of places.filter(r=>r.items.length||r.references).sort((a,b)=>a.name.localeCompare(b.name))){
   const opt=dom('option',r.name);opt.value=r.id;$('roomFilter').append(opt)
  }
@@ -518,6 +532,7 @@ function input(){
    if(k!=='shift'){manual();e.preventDefault()}keys.add(k);return
   }
   if(e.repeat)return;
+  if(k==='['||k===']')browse(k==='['?-1:1);
   if(k==='p')toggleAuto();
   if(k==='n')step(1);if(k==='b')step(-1);if(k==='m')panel(0);if(k==='h')panel(2);if(k==='v')uncover();
   if(k==='r')go(current);if(/^[1-9]$/.test(k))go(stops[+k]);

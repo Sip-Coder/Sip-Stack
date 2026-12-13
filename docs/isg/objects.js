@@ -1069,10 +1069,10 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     const profile=[[0,0],[.8,0],[.973,.184],[1,.831],[1,1],[.944,1],[.925,.22],[0,.211]];
     turned(profile,0,0,0,.116,.088,silver);
     spindle(0,.021,0,.103,.005,gilt);band(0,.085,0,.114,gilt);
-    local(.146,.039,-.066,0,()=>{
+    local(.165,.093,-.011,0,()=>{
      turned([[0,0],[1,0],[1,.23],[.862,.574],[0,1]],0,0,0,.119,.039,silver);
      for(let j=0;j<7;j++)sphere(.057*cos(j*tau/7),.027,.057*sin(j*tau/7),.05,.009,.013,silver,0,0,-j*tau/7)
-    },1,-.808);return
+    },1,0,-.83);return
    }
    // Open fragment of enameled glass. Leave the lost inscription to the museum photograph.
    const profile=[[.093,0],[.125,.06],[.211,.271],[.215,.29],[.205,.29],[.199,.27],[.116,.061],[.084,0]];
@@ -1085,43 +1085,121 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    for(let j=-5;j<=5;j++)local(0,0,0,j*.213,()=>sphere(0,.149,.162,.011,.056,.005,blue,.16*j,.384));
   },k==='4.h.13077'?.898:min(1,w/.398))
  }
- function portrait(m,beard=false,veil=false,diadem=false){
-  const shadow=m===marble?worn:umber;
-  bob(0,.018,-.016,.117,.149,.12,m);
-  bob(0,-.026,.038,.106,.113,.086,m);
-  bob(0,-.095,.07,.06,.047,.049,m);
-  for(const s of each){
-   bob(s*.047,-.003,.112,.031,.011,.011,shadow,s*.087);
-   bob(s*.047,-.004,.119,.024,.007,.008,m,s*.087);
-   bob(s*.044,-.004,.126,.005,.005,.003,shadow);
-   bob(s*.045,.024,.108,.046,.012,.016,m,-s*.142);
-   bob(s*.057,-.036,.096,.031,.026,.014,m);
-   bob(s*.113,-.009,-.005,.024,.042,.019,m,.165*s);
-   sphere(s*.119,-.008,.009,.01,.026,.007,shadow);
-   sphere(s*.008,-.073,.122,.024,.005,.009,m,.05*s)
-  }
-  bob(0,-.025,.12,.015,.041,.019,m,0,-.302);
-  sphere(0,-.049,.137,.022,.013,.015,m);
-  sphere(0,-.081,.12,.031,.003,.008,shadow);
-  sphere(0,-.086,.117,.024,.006,.01,m);
-  if(veil){
-   bob(0,.096,-.042,.143,.105,.151,m);
-   for(let s of each)for(let j=0;j<3;j++)bob(s*(.125+j*.014),-.081,-.066+j*.056,.041,.226,.051,m,.151*s)
-  }else{
-   for(let j=0;j<12;j++){
-    const a=j*tau/12;
-    sphere(.095*sin(a),.072+.032*cos(a),.097*cos(a)-.022,.039,.071,.04,m,.34*cos(a),.37)
+ // Shape the jaw, sockets, nose and mouth together so their profiles read in
+ // raking light. Share the index buffers across the smaller relief figures.
+ const casts=new Map();
+ const bell=x=>Math.exp(-x*x);
+ function surface(id,m,fn,n=64,steps=48){
+  if(!casts.has(id)){
+   const coords=[],uv=[],ix=[];
+   for(let i=0;i<=steps;i++)for(let j=0;j<n;j++){
+    const a=j*tau/n,p=fn(a,i/steps);
+    coords.push(...p);uv.push(j/n,i/steps);
+    const u=i*n+j,v=i*n+(j+1)%n;
+    if(i<steps)ix.push(u,v,u+n,v,v+n,u+n)
    }
-   bob(0,.116,-.029,.089,.069,.099,m)
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+   casts.set(id,g)
   }
-  if(beard){
-   for(let i=-4;i<=4;i++)sphere(i*.021,-.132+.002*i*i,.089-.0022*i*i,.023,.08-.001*i*i,.027,m,-i*.081);
-   for(let s of each)sphere(s*.039,-.071,.123,.041,.014,.013,m,-s*.41)
+  put(casts.get(id),m,0,0,0,1,1,1)
+ }
+ const jaw=new T.CatmullRomCurve3([
+  [0,-.14,.002],[.034,-.134,.041],[.057,-.111,.069],
+  [.081,-.076,.092],[.099,-.036,.108],[.105,.003,.116],[.107,.045,.114],
+  [.103,.079,.106],[.081,.116,.09],[.048,.137,.06],[0,.144,.002]
+ ].map(p=>V(...p)),false,'catmullrom',.44);
+ function portrait(m,beard=false,veil=false,diadem=false,style=''){
+  const elder=style==='cellini',sitter=style==='ladd',hero=elder||sitter;
+  const shadow=m===marble?worn:hero?patina:umber;
+  surface('face-'+(hero?style:'relief'),m,(a,t)=>{
+   const p=jaw.getPoint(t),y=p.y,x=p.x*sin(a)*(elder?1.046:1),u=abs(x);
+   const f=max(0,cos(a)),center=-.009+.082*bell((y+.14)/.072);
+   let z=center+p.z*cos(a);
+   z+=f*(.011*bell((u-.05)/.032)*bell((y+.037)/.024)
+    -.012*bell((u-.043)/.026)*bell((y+.003)/.013)
+    +.01*bell((u-.043)/.033)*bell((y-.019)/.012));
+   z+=f*(bell(x/(elder?.014:.011))*(.014*bell(y/.032)+.023*bell((y+.035)/.024)+.018*bell((y+.049)/.011))
+    +.014*bell((u-.014)/.01)*bell((y+.051)/.008)
+    +.006*bell(u/.038)*bell((y+.076)/.02));
+   const lip=y+.078-.003*bell((u-.024)/.008);
+   z+=f*bell(u/.024)*(.007*bell((lip-.004+.002*bell(x/.006))/.004)
+    +.006*bell((lip+.006)/.005)-.002*bell(lip/.002));
+   z+=f*(.008*bell((y+.117)/.014)*bell(x/.022)-.006*bell((y+.098)/.006)*bell(x/.024));
+   return [x,y,z]
+  },hero?108:44,hero?88:32);
+  for(let s of each){
+   local(s*.043,-.003,.091,s*.385,()=>{
+    sphere(0,0,0,.026,.011,.009,m);
+    sphere(0,.001,.008,.006,.006,.0015,shadow);
+    sphere(0,.001,.009,.003,.003,.001,m);
+    if(hero){
+     sweep([[-.028,-.001,0,.0002],[-.014,.008,.007,.003],[0,.009,.009,.003],[.018,.006,.006,.002],[.028,-.001,0,.0002]],m);
+     sweep([[-.027,0,0,.0004],[-.014,-.006,.007,.002],[.003,-.008,.009,.002],[.02,-.005,.005,.0015],[.027,0,0,.0002]],m);
+     sweep([[-.033*s,.016,.005,.001],[-s*.014,.022,.011,.004],[s*.011,.024,.011,.004],[.038*s,.013,.001,.0006]],m)
+    }
+   });
+   sphere(.102*s,-.024,-.011,.017,.034,.024,m,s*.09);
+   sphere(.117*s,-.022,-.01,.004,.02,.012,shadow);
+   sphere(.116*s,-.021,-.007,.006,.014,.006,m);
+   if(hero)sphere(s*.012,-.055,.124,.005,.002,.003,shadow)
+  }
+  if(hero)sweep([[-.028,-.076,.107,.0002],[-.015,-.078,.112,.0011],[0,-.079,.115,.001],[.017,-.077,.112,.001],[.028,-.076,.107,.0002]],shadow);
+  if(veil){
+   bob(0,.086,-.048,.131,.093,.146,m);
+   for(let s of each)for(let j=0;j<3;j++)bob(s*(.114+j*.012),-.081,-.066+j*.056,.035,.216,.049,m,.151*s)
+  }else{
+   surface('locks-'+(hero?style:'relief'),m,(a,t)=>{
+    const f=cos(a),part=1.87-.806*f-.146*f*f+(elder?-.278:sitter?.149*bell(sin(a)/.23):0);
+    const v=part*(1-t),u=a-.56*t-.122*sin(a*3+v*6),l=(1+.042*sin(27*u)+.012*cos(54*u))*(sitter?1.107:1);
+    return [.118*l*sin(v)*sin(a),.022+.142*l*cos(v),-.014+.133*l*sin(v)*f]
+   },hero?120:42,hero?44:16);
+   if(sitter){
+    bob(.003,.009,-.135,.087,.092,.074,m);
+    for(let i=0;i<11;i++)sphere(.063*sin(i*.571),.016+.071*cos(i*.571),-.167,.032,.049,.046,m,-i*.571)
+   }
+  }
+  if(beard&&!elder){
+   for(let i=-4;i<=4;i++)sphere(i*.02,-.126+.0017*i*i,.079-.002*i*i,.019,.072-.001*i*i,.025,m,-i*.08);
+   for(let s of each)sphere(s*.036,-.074,.107,.035,.011,.011,m,-s*.37)
   }
   if(diadem){
-   spindle(0,.162,0,.121,.035,gilt);
-   for(let i=0;i<8;i++)put(cone,brass,.11*cos(i*PI/4),.211,.11*sin(i*PI/4),.028,.085,.023)
+   spindle(0,.151,0,.096,.03,gilt);
+   for(let i=0;i<8;i++)put(cone,brass,.087*cos(i*PI/4),.187,.087*sin(i*PI/4),.023,.075,.023)
   }
+ }
+ const patina=mat(0x281f19,{metalness:.49,roughness:.44});
+ function portraitBust(k,w){
+  const elder=k==='21.1.17',m=mat(elder?0x493d34:0x414341,{metalness:.58,roughness:.38});
+  plinth(0,0,.73,min(.328,w*.419),oak);
+  local(0,.735,0,0,()=>{
+   spindle(0,.026,0,.19,.052,patina);
+   turned([[0,0],[1,0],[.97,.11],[.681,.183],[.484,.327],[.463,.678],[.714,.886],[.821,1],[0,1]],0,.047,0,.158,.164,m);
+   const outline=new T.CatmullRomCurve3([
+    [.091,.192,.078],[.172,.227,.117],[.247,.298,.144],[.311,.387,.136],[.323,.424,.122],
+    [.291,.454,.107],[.166,.506,.101],[.112,.548,.085],[.089,.605,.084],[.094,.708,.091]
+   ].map(p=>V(...p)));
+   surface('bust-'+k,m,(a,t)=>{
+    const p=outline.getPoint(t),fold=bell((t-.332)/.221)*(.008*cos((a+t*.254)*18)+.004*sin(a*33+2*t));
+    return [(p.x+fold)*sin(a),p.y+.062*t*t*max(0,-cos(a)),(p.z+fold)*cos(a)]
+   },104,46);
+   if(elder){
+    for(let i=0;i<5;i++)band(0,.524+.008*i,0,.151-i*.004,m,.73);
+   }else{
+    for(let s of each)sweep([[.248*s,.46,0,.003],[.213*s,.463,.081,.026],[.157*s,.409,.122,.016],[.062*s,.298,.15,.012],[0,.262,.135,.002]],m)
+   }
+   local(0,.758,.019,elder?-.394:.248,()=>{
+    portrait(m,elder,false,false,elder?'cellini':'ladd');
+    if(elder){
+     for(let j=-7;j<=7;j++){
+      const a=.013*j,h=.328-.0014*j*j,z=.078-.001*j*j;
+      sweep([[a,-.057,z,.003],[a*.96,-.121,z+.039,.018],[a*.84+.006*sin(j),-.177,z+.056,.016],[a*.812+.009*sin(j),-.211,z+.065,.017],[a*.577-.007*cos(j),-h+.021,z+.078,.009],[a*.624,-h,z+.094,.001]],m,[1,0,0],6,12)
+     }
+     for(let s of each)sweep([[0,-.067,.116,.002],[.025*s,-.072,.128,.01],[.044*s,-.092,.127,.012],[.062*s,-.125,.116,.005],[.072*s,-.118,.124,.001]],m)
+    }
+   },1.323,.044,-.053)
+  },min(1,w/.678))
  }
  function figure(m,style,tilt=0){
   const {dance,child,halo,beard,missing,veil,diadem,wing}=style;
@@ -1163,6 +1241,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   })
  }
  function bust(t,notes,w,m,k){
+  if(k==='21.1.17'||k==='10.1.17'){portraitBust(k,w);return}
   const torso=/torso/i.test(t),head=/\bhead\b/i.test(t),herm=/herm/i.test(t),beard=/bindo|bishop|man\b|greek scholar|senator|christ/i.test(t)&&!/woman/i.test(t);
   plinth(0,0,.73,min(.328,w*.419),oak);
   local(0,.74,0,0,()=>{
@@ -1189,12 +1268,6 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    cyl(0,head?.315:.541,0,.088,.191,m);
    local(0,head?.543:.761,.001,beard?-.344:.237,()=>{
     portrait(m,beard,/virgin/i.test(t),/crown/i.test(t));
-    if(k==='21.1.17'){
-     for(let j=-6;j<=6;j++){
-      const a=.016*j,h=.315-.0018*j*j,z=.079-.001*j*j;
-      sweep([[a,-.069,z,.009],[a*.922,-.14,z+.042,.018],[a*.843,-.18,z+.055,.014],[a*.824+.009*sin(j),-.23,z+.073,.017],[a*.603,-h,z+.081,.003]],m,[1,0,0],5,9)
-     }
-    }
    },1.381,.018,-.057)
   },min(1,w/.689))
  }
@@ -1658,7 +1731,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    turned(foot,0,.619,0,.129,.121,gilt);
    bob(0,.847,0,.129,.129,.129,gilt);
    band(0,.844,0,.13,bronze);
-   local(.048,.954,0,-.136,()=>{
+   local(.045,.902,-.021,-.136,()=>{
     figure(gilt,{dance:true,wing:true},-.156);
     rod([-.429,.436,.173],[-.429,1.064,.173],.011,green);
     for(let s of each){
