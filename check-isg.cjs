@@ -1,6 +1,6 @@
 // Run the actual local Three.js build on a CPU WebGL context; print test metrics.
 const fs=require('node:fs'), assert=require('node:assert/strict'),{createCanvas,loadImage}=require('@napi-rs/canvas'),createGL=require('gl');
-const W=920,H=910;
+const W=756,H=774;
 const T=require('./docs/isg/three.min.js');
 // Adapt the non-DOM node canvas to typed pixels on headless-gl.
 T.CanvasTexture=class extends T.DataTexture {
@@ -59,8 +59,12 @@ for(const m of model.exhibits.filter(m=>m.kind==='label')){
  focus(m,cam.aspect);
  assert.ok(eye.y>=m.r.y && eye.y<=m.r.y+5 && Math.abs(eye.y-m.panel.y)<.001,'panel '+m.k)
 }
-for(const id of [10,'10.3.18','front','study','face','dog','right','profile','back','room','cloth','plinth']){
- if(id==='mosaic'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.59,pitch:-1.27})}
+for(const id of [10,'10.3.18','front','study','face','dog','right','profile','back','room','cloth','plinth','portrait','portraitFace','portraitDog']){
+ if(id.startsWith?.('portrait')){
+    renderer.setViewport(0,0,378,H);
+    cam.aspect=378/H;focus(model.markers.get('10.3.18'),cam.aspect,true);
+    if(id==='portraitFace')inspectBronze('face');if(id==='portraitDog')inspectBronze('dog');
+ }else if(id==='mosaic'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.59,pitch:-1.27})}
  else if(id==='rear'){locate(40);Object.assign(eye,{x:-29,z:-24,yaw:2.72,pitch:.38})}
  else if(id==='highwalk'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.78,pitch:.516})}
  else if(id==='balcony'){locate(3);Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614})}
@@ -92,8 +96,8 @@ for(const id of [10,'10.3.18','front','study','face','dog','right','profile','ba
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if([10,'10.3.18','front','study','face','crown','cloth','dog','plinth','right','profile','back','room'].includes(id)){
-  const canvas=createCanvas(W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
+ if(['portrait','portraitFace','portraitDog',10,'10.3.18','front','study','face','crown','cloth','dog','plinth','right','profile','back','room'].includes(id)){
+  const canvas=createCanvas(id.startsWith?.('portrait')?378:W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
  }

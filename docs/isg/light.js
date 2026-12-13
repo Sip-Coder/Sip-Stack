@@ -191,7 +191,7 @@ function galleryLight(T,world,at,model){
   if(study)bounce.position.set(-2.3,1.1,-2.4);else bounce.position.set(4,3,-5);
   key.target.position.set(...(outside?[-33,2,32]:[0,0,0]));key.target.updateMatrixWorld();
   key.position.copy(key.target.position).addScaledVector(direction.value,72);
-  if(panel){panel.color.setHex(quality?0xffefd9:0x918979);if(!quality&&panel.map){panel.map=null;panel.needsUpdate=true;target.dispose();target=null}}
+  if(panel){panel.color.setHex(quality?0xb6ae94:0x817f71);if(!quality&&panel.map){panel.map=null;panel.needsUpdate=true;target.dispose();target=null}}
   if(!renderer)return;
   const size=outside?50:court?17:3;
   Object.assign(key.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.1,far:168});key.shadow.camera.updateProjectionMatrix();

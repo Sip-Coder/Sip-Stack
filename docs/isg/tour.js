@@ -276,7 +276,7 @@ let sun=0,quality=innerWidth<750?1:2;
 function showProgress(){
  $('progress').style.transform='scaleX('+clock/sceneMs+')'
 }
-function setAuto(mode){
+function setAuto(mode,refreshSound=true){
  const run=mode==='running';
  autoMode=mode;stamp=run?performance.now():null;
  if(mode==='off')clock=0;
@@ -285,7 +285,8 @@ function setAuto(mode){
  $('play-label').textContent=text;$('auto').title=text+' · 3 seconds per scene (P)';
  $('auto').setAttribute('aria-pressed',String(run));
  $('play-icon').setAttribute('d',run?'M3 2h4v12H3zM9 2h4v12H9z':'M3 1l11 7-11 7Z');
- showProgress();canvas.style.opacity=1
+ showProgress();canvas.style.opacity=1;
+ if(refreshSound)ambience()
 }
 function manual(){if(autoMode!=='off')setAuto('off')}
 function playStop(index){
@@ -298,15 +299,17 @@ function toggleAuto(){
  if(autoMode==='running'){setAuto('paused');return}
  if(drawer.open)drawer.close();
  clearMotion();document.body.classList.remove('clear');
- if(autoMode==='off')playStop(route.indexOf(study?DIANA:current));
- setAuto('running')
+ if(autoMode==='off'){
+  setAuto('running',false);
+  playStop(route.indexOf(study?DIANA:current))
+ }else setAuto('running')
 }
 function advance(now){
  if(autoMode!=='running')return;
  if(stamp!==null)clock+=Math.max(0,now-stamp);
  stamp=now;
  if(clock>=sceneMs){
-  if(entry===route.length-1){setAuto('off');go(40);return}
+  if(entry===route.length-1){setAuto('off',false);go(40);return}
   clock%=sceneMs;playStop(entry+1)
  }
  const t=clock/sceneMs;
@@ -331,7 +334,7 @@ function sceneOptions(node,labels,index,fn){
   b.setAttribute('aria-pressed',String(i===index))
  })
 }
-// Opt in once. Navigation, autoplay and walking all select the same room cue.
+// One uninterrupted promenade for Autoplay. Room cues return on manual takeover.
 let audio,gain,selectCue,sounding=false,beat=0;
 function listen(){
  const Audio=window.AudioContext||window.webkitAudioContext;
@@ -346,7 +349,7 @@ function listen(){
  ambience()
 }
 function ambience(){
- const id=study?'diana':current,[title,parts]=ISGMusic.suites[id];
+ const id=autoMode!=='off'?'tour':study?'diana':current,[title,parts]=ISGMusic.suites[id];
  const desc=parts.split(' ').map(k=>({clave:'harpsichord',bell:'bells',pizz:'plucked cello'}[k]||k)).join(' · ');
  $('music-title').textContent=title+' — '+desc;
  for(const b of [$('sound'),$('music-toggle')])b.setAttribute('aria-pressed',String(sounding));
@@ -354,9 +357,9 @@ function ambience(){
  $('music-toggle').textContent=sounding?'Mute sound':'Play music';
  $('audio-path').setAttribute('d',sounding?'M15 8q4 4 0 8m3-11q7 7 0 14':'M16 10l5 5m0-5l-5 5');
  if(!audio)return;
- const active=sounding&&!document.hidden;
+ const active=sounding&&!document.hidden&&autoMode!=='paused';
  gain.gain.setTargetAtTime(active?Number($('volume').value)/100:0,audio.currentTime,.029);
- selectCue(active?id:null)
+ selectCue(active?id:null,id==='tour'?(entry*sceneMs+clock)/1000:0)
 }
 function footfall(dt){
  if(!sounding)return;

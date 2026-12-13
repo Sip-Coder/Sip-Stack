@@ -550,34 +550,61 @@ function diana(){
 const mirrorSilver=mat(0xaec0bb,{metalness:.45,roughness:.17});
 const mirror=basic(0xffefd9);
 function consoleGroup(){
- const w=1.82;
+ // Pale green Venetian console with gilt molding, carved knees and marble slab.
+ const sage=mat(0x666b4e,{roughness:.51}),verde=mat(0x404634),oldGold=mat(0x94723f,{roughness:.41,metalness:.56});
+ const trim=mat(0x73562d,{roughness:.48,metalness:.43});
  for(const s of [-1,1])for(const t of [-1,1]){
   const z=.5+t*.277;
-  cast([[s*.73,.038,z,.039],[s*.695,.201,z,.029],[s*.684,.495,z,.043],[s*.785,.722,z,.059],[s*.781,.891,z,.074]],gilt,18,10);
-  sphere(s*.73,.062,z,.059,.071,.059,gilt)
+  const leg=[[s*.76,.036,z,.029],[s*.738,.089,z,.031],[s*.736,.28,z,.026],[s*.806,.605,z,.039],[s*.782,.782,z,.055],[s*.743,.881,z,.065]];
+  cast(leg,sage,24,14);
+  cast(leg.map(([x,y,z,r])=>[x,y,z+r,.008]),oldGold,24,7);
+  sphere(s*.76,.043,z,.041,.042,.044,trim);
+  for(let i=0;i<5;i++)sphere(s*(.784-.008*i),.76+i*.025,z+.052,.018,.033,.007,oldGold,s*(i%2?.64:-.64))
  }
- box(0,.857,.51,w-.15,.154,.59,gilt);
- box(0,.94,.51,w,.06,.697,ivory);
- for(let i=-6;i<=6;i++)sphere(i*.113,.863,.822,.04,.047,.012,brass);
- edge(0,2.014,.235,1.63,1.756,.09,.1,gilt);
+ box(0,.859,.51,1.596,.126,.569,sage);
+ box(0,.907,.51,1.66,.02,.636,oldGold);
+ box(0,.942,.51,1.733,.056,.665,0xb7aa91);
+ for(const s of [-1,1]){
+  box(s*.837,.938,.51,.073,.046,.633,0xaaa287);
+  box(s*.74,.828,.774,.167,.153,.108,sage);
+  donut(s*.74,.837,.835,.045,oldGold);
+  for(let i=0;i<8;i++)sphere(s*(.039+.044*i),.789+.007*i,.817,.052,.011,.014,oldGold,s*.57);
+  for(let i=0;i<5;i++)sphere(s*(.028+.031*i),.765+i*.012,.809,.017,.041,.012,oldGold,s*.97);
+  for(let i=0;i<37;i++)sphere(s*(.012+.022*i),.921,.832,.017,.009,.009,oldGold,s*.52)
+ }
+ sphere(0,.761,.826,.042,.061,.021,trim);donut(0,.761,.843,.04,oldGold);
+ // Carved foliage on the looking glass, paired wall brackets and the hanging egg.
+ edge(0,2.014,.195,1.663,1.811,.091,.078,verde);
+ edge(0,2.014,.25,1.623,1.749,.022,.045,oldGold);
+ edge(0,2.014,.238,1.746,1.864,.021,.061,trim);
  put(plane,mirror,0,2.013,.244,1.605,1.724,1);
- arc(0,2.881,.231,.534,.189,0,PI,gilt,.043);
- for(let k of [-1,1]){
-  for(let i=0;i<8;i++){
-   const y=1.298+i*.202;
-   for(let j=0;j<3;j++)sphere(k*(.811+.041*j),y+j*.029,.283,.039,.084,.028,j===0?brass:gilt,k*.73);
-   sphere(k*.79,y-.055,.299,.021,.021,.018,umberCast)
+ for(const k of [-1,1]){
+  for(let i=0;i<13;i++){
+   const y=1.147+i*.147;
+   arc(k*.898,y+.057,.236,.045,.071,-PI*.57,PI*.635,trim,.012,10);
+   for(let j=0;j<5;j++)sphere(k*(.867+.026*sin(j*.92)+j*.006),y+j*.025,.265,.014,.038,.011,j%2?oldGold:trim,k*(.5+j*.38));
+   for(let j=0;j<4;j++)sphere(k*.848,y+.035*j,.254,.011,.014,.009,oldGold,k*.58)
   }
-  for(let i=0;i<4;i++)arc(k*(.082+i*.173),2.932,.255,.095,.082,0,PI,gilt,.026,12);
-  donut(k*.097,3.048,.271,.081,gilt);sphere(0,3.086,.262,.042,.104,.061,brass);
-  vase(k*.737,.974,.358,.06,gilt);cyl(k*.737,1.201,.358,.018,.237,ivory);
+  for(let i=0;i<37;i++)for(let s of [-1,1])sphere(k*(.011+i*.0225),2.013+s*.904,.251,.016,.009,.007,oldGold,s*.591);
+  for(let i=0;i<4;i++){
+   arc(k*(.132+i*.18),2.936,.245,.1,.07,0,PI,trim,.012,12);
+   for(let j=0;j<6;j++)sphere(k*(.11+i*.181+j*.026),2.97+.018*j,.26,.019,.049,.014,oldGold,k*(.2+j*.53))
+  }
+  for(let i=0;i<4;i++)arc(k*(.086+i*.016),3.044,.23,.117,.141,0,tau,trim,.009,24);
+  const x=1.027*k;
+  for(const [y,r] of [[1.525,.021],[1.568,.036],[1.614,.051],[1.655,.074],[1.69,.112]])sphere(x,y,.197,r,.048,r,trim);
+  cyl(x,1.727,.197,.122,.021,oldGold);
+  vase(x,1.739,.197,.043,0x779999);cyl(x,1.928,.197,.015,.188,ivory)
  }
- cyl(.528,1.019,.637,.073,.093,brass);sphere(.528,1.141,.637,.069,.099,.069,ivory,-.17);
+ arc(0,3.083,.266,.137,.17,0,tau,oldGold,.024,34);
+ sphere(0,3.082,.237,.129,.166,.019,verde);
+ for(let i=0;i<14;i++)sphere(.095*cos(i*tau/14),3.083+.122*sin(i*tau/14),.271,.018,.043,.009,trim,i*tau/14);
+ arc(1.156,2.637,.18,.061,.067,0,PI,umberCast,.009,10);
+ cyl(1.217,2.58,.18,.004,.131,umberCast);
+ sphere(1.217,2.445,.18,.066,.085,.066,ivory,-.11);
  shadow(0,.575,.81,.49,.973);local(0,.971,.568,0,diana,.53);
  shadow(0,.48,2.24,1.15)
 }
-
-
 // Museum guide keys are room, wall index, and the actual printed object number.
 const markers=new Map();
 function record(r,k,e,j,u,y,d,w,h,kind){
@@ -998,7 +1025,7 @@ function hang(r,j,wall,items,H){
  if(r.id===10&&j===3){
   const [u]=claim(2.55,-.118*span);local(u,0,0,0,consoleGroup);
   r.solids.push([r.x+u,r.z1+.52,1,.42]);
-  const table=[[0,1.32,.37,1.65,.39],[0,2.084,.228,1.7,1.79],[0,.508,.537,1.91,.946],[0,1.56,.568,.862,1.207],[.528,1.101,.637,.17,.27]];
+  const table=[[0,1.745,.21,2.26,.52],[0,2.084,.228,1.7,1.79],[0,.508,.537,1.91,.946],[0,1.56,.568,.862,1.207],[1.217,2.445,.18,.18,.27]];
   for(const o of items.filter(o=>o.e[0]>=15&&o.e[0]<=19)){
    const [dx,y,d,w,h]=table[o.e[0]-15];record(r,o.k,o.e,j,u+dx,y,d,w,h,o.e[0]===18?'bronze':'console')
   }
