@@ -4438,7 +4438,11 @@ function emitCargos(roma){
  line(t=>{const [x,y]=fly(t);return hip(x/.19,y,.003)},12,.00115,thread,.25);
  line(t=>hip(0,.856+t*.093,.002),10,.00155,hem);
  for(const sign of [-1,1]){
-  const lead=sign===(roma?1:-1),stance=lead?.148:.136,stepZ=lead?.039:-.041;
+  // Sippy plants his left foot and steps forward on the right. Roma’s
+  // weight stays over her straighter leg, with the other toe turned out.
+  const lead=sign===(roma?1:-1);
+  const [stance,stepZ,yaw]=roma?(lead?[.132,.051,.347]:[.126,-.038,.105]):
+    (lead?[.159,.057,.106]:[.139,-.057,.388]);
   // Cross sections from the ankle to the waistband. The two sets of cuffs
   // share an ankle position but have different rises and cloth construction.
   const bottom=roma?.246:.213,edgeY=bottom+(roma?.039:.032);
@@ -4483,13 +4487,16 @@ function emitCargos(roma){
       +.007*(ridge(.751+.052*X,.019)-ridge(.779+.052*X,.015))*max(0,Z);
    const fullness=(roma?.0075:.002)*ease((y-edgeY)/.18)*(1-ease((y-.713)/.094));
    const ripple=cuff*gather+hemline*(pleat+drag+fullness)+p;
-   const center=lerp(stance+dx,.104,ease((y-.694)/.129));
+   // Blend the new ankle positions back into the fitted thigh panels.
+   const support=lerp(stance,lead?.148:.136,ease((y-.285)/.34));
+   const center=lerp(support+dx,.104,ease((y-.694)/.129));
    // Both legs close on the exact same fork seam, including the underside.
    const inner=max(-X,0)**6,rise=ease((y-.729)/.042);
    const xx=center+(rx+ripple)*X;
    const join=inner*rise;
    const side=lerp(max(.0015,xx),center*(1+X)+X*p,join);
-   const zz=stepZ*clamp((.86-y)/.6)*(1-join)+dz+(rz+ripple)*Z;
+   const advance=lerp(stepZ,lead?.039:-.041,ease((y-.32)/.35));
+   const zz=advance*clamp((.86-y)/.6)*(1-join)+dz+(rz+ripple)*Z;
    const yy=y+bunch*(.0038*X+.0022*Z+.021*hemline*sin(a+phase))
       +knee*(.034*pitch*X+.009*sin(2*a+phase))+.009*(1-join)*sin(a*2-phase)*ridge(.604,.081);
    const b=(a+pi/2)*.5-.316*cos(a),top=hip(b,y,p+.003*sin(7*b+phase)*sin(b));
@@ -4569,7 +4576,7 @@ function emitCargos(roma){
   skin((u,v)=>fastener(u,.002+.998*v),14,4,(_,v)=>v>.72?buckle:brass,-sign,true);
   // The shoe is built around a rotated last with a flared heel, shaped
   // toe bumper and a padded collar hugging the ribbed sock.
-  const yaw=lead?.149:.315,co=cos(yaw),sn=sin(yaw);
+  const co=cos(yaw),sn=sin(yaw);
   const foot=(u,y,w)=>[sign*(stance+co*u+sn*w),y,stepZ+co*w-sn*u];
   skin((u,v)=>foot(.044*sin(u*tau),.131+v*(roma?.136:.117),.045*cos(u*tau)),24,2,sock,sign,true);
   for(let i=0;i<24;i++){
@@ -5011,20 +5018,38 @@ function emitHummin(part,expression=0){
  }
 
  if(part==='base'){
-  // Floating waist collar over a two-piece hip casting.
-  ball(0,.547,0,.173,.083,.12,pearl,20,9);
-  cyl(0,.575,0,.119,.053,coal,20);
-  for(let j=0;j<3;j++)cyl(0,.583+.009*j,0,.128,.004,shiny,16);
+  // An inset waist bearing turns above the paired hip fairings.
+  // Wrap each panel around its socket and return the bevel into the seam.
+  ball(0,.524,0,.149,.062,.102,coal,24,10);
+  cyl(0,.573,0,.119,.059,coal,28);
+  for(let j=0;j<3;j++)cyl(0,.572+.008*j,0,.124,.004,shiny,32);
+  const hipShell=(s,a,b,d=0)=>{
+   const k=sin(b),r=cos(b);
+   const seam=.004+.006*max(0,k)**2;
+   return [s*(seam+(.168+d)*r*sin(a)),.532+(.066+d)*k,
+           (.119+d)*r*cos(a)]
+  };
+  for(const s of [-1,1]){
+   const at=(a,b,d)=>hipShell(s,a,b,d);
+   surface(line(14,t=>-1.39+2.04*t),24,(b,u)=>at(pi*u,b),j=>j===13?rim:pearl,false);
+   surface([0,-.003,-.012,-.029],24,(d,u)=>at(pi*u,.65,d),j=>j===1?shade:rim,false);
+   for(const a of [0,pi]){
+    surface([0,-.003,-.014],14,(d,t)=>A(at(a,-1.39+2.04*t,d),[s*d*.34,0,0]),shade,false)
+   }
+   const notch=t=>at(pi-.58-.38*t,.615-.93*t,.0008);
+   cable(line(11,notch),.0012,shade,5);
+   for(const b of [.36,-.32])bolt(at(pi-.49,b,.0006),.0046,[s*.35,b,-.9])
+  }
   for(const s of [-1,1]){
    const hip=[s*.119,.516,0],knee=[s*.148,.322,.008],ankle=[s*.16,.124,-.024];
-   E(hip,.075,coal,12,6);
+   E(hip,.075,coal,24,12);
    band(hip,knee,.06,.96,.05,tire);
    // Bevel each plate into the darker flexible knee, keeping its rim
    // separate from the small illuminated pivot on the outside.
-   band(hip,knee,.161,.215,.073,shiny);
+   band(hip,knee,.161,.215,.073,shiny,24);
    shell(hip,knee,[[.19,.062],[.22,.074],[.32,.078],[.65,.074],[.759,.07],
-    [.78,.069],[.793,.069],[.824,.065],[.852,.049]],i=>i===4?rim:i===5?copper:pearl,18);
-   E(knee,.061,coal,16,8);
+    [.78,.069],[.793,.069],[.824,.065],[.852,.049]],i=>i===4?rim:i===5?copper:pearl,24);
+   E(knee,.061,coal,22,10);
    const pivot=d=>A(knee,[s*d,0,0]);
    B(pivot(-.063),pivot(.065),.047,shiny,20);
    B(pivot(-.064),pivot(-.065),.04,tire,18);
@@ -5261,7 +5286,21 @@ function emitHummin(part,expression=0){
  cable([[-.002,.744,.168],[.009,.759,.167],[.006,.77,.166],[.025,.774,.166],[.035,.766,.16]],.0029,gold);
  for(const s of [-1,1])quad([0,.757,.167],[.019*s,.755,.165],[.04*s,.768,.159],[.012*s,.766,.166],gold);
  // Wrapped leather waist strap with keeper, pin, rivets and belt holes.
- shell(axis,top,[[.592,.174,.139],[.598,.185,.146],[.63,.184,.146],[.635,.171,.138]],hide,22);
+ shell(axis,top,[[.592,.174,.139],[.598,.185,.146],[.63,.184,.146],[.635,.171,.138]],hide,52);
+ // Follow the waist casting around to the back. Stitch the returned
+ // strap and fold both apron braces over it, below the battery.
+ const strap=(a,y,d=0)=>[(.185+d)*sin(a),y,-(.146+d)*cos(a)];
+ for(const y of [.599,.628]){
+  cable(line(42,t=>strap(pi*(t-.5),y)),.0012,edge,4);
+  for(let j=-24;j<24;j++)B(strap(j*pi/48,y,.0012),strap((j+.61)*pi/48,y,.0012),.00086,thread,4)
+ }
+ for(const s of [-1,1]){
+  const a=s*.601;
+  surface([[.641,-.008],[.636,.003],[.632,.007],[.602,.007],[.595,.005],[.589,-.002],[.589,-.012]],
+   6,([y,d],u)=>strap(a+.168*(u-.5),y,d),j=>j===1||j===3?saddle:hide,false);
+  for(const dir of [-1,1])cable(line(6,t=>strap(a+.066*dir,.601+.03*t,.0076)),.001,thread,4);
+  bolt(strap(a,.616,.0073),.0059,[s*.48,0,-.87],gold)
+ }
  panel(-1.055,1.055,.59,.635,.009,hide);
  for(const y of [.596,.629])seam([-1.05,y],[1.05,y],.0105,.0011,thread,24);
  for(const s of [-1,1]){
@@ -5299,6 +5338,7 @@ function emitHummin(part,expression=0){
   B(bag(x,.022,.04),bag(x+.006,.022,.04),.0008,thread,4)
  }
  stud(bag(0,.011,.047),.0074,gold);
+ }
  // A single folded collar closes against the neck, with a linked row
  // of chevrons running across each course of knitted wool.
  function knit(fn,n,m,wrap){
@@ -5325,6 +5365,38 @@ function emitHummin(part,expression=0){
   const r=fold+lift-.025*v+.006*sin(a-v*6)+roll;
   return [(.16+r)*x,y,(.164+r)*z]
  }
+ function finishEnd(tail,n,rows,back=false){
+  knit(tail,n,rows,false);
+  surface(line(rows,t=>t),n,(v,u)=>tail(u,v,-.009),wool2,false);
+  for(const s of [0,1]){
+   surface(line(rows,t=>t),2,(v,t)=>tail(s,v,-.009*t),wool,false);
+   cable(line(rows,t=>tail(s,t,.001)),.0031,yarn,5);
+   surface(line(n,t=>t),2,(u,t)=>tail(u,s,-.009*t),wool,false)
+  }
+  for(let i=0;i<n;i++){
+   const p=tail((i+.5)/n,0,-.0025),h=.045+.009*cos(i*2.8);
+   const end=A(p,[.009+.006*sin(i),-h,(back?-.008:.004)-.007*cos(i)]);
+   for(let s of [-1,1])cable(line(8,t=>A(D(p,end,t),[s*.0019*cos(t*10),0,s*.0019*sin(t*10)])),.0021,s<0?wool:yarn,4);
+   E(end,.0045,wool,6,4)
+  }
+ }
+ if(part==='drape'){
+  // The long end crosses behind the shoulder and hangs beside the
+  // battery. Open out the folds as the wool drops past the waist.
+  function fall(u,v,d=0){
+   const t=1-v,k=2*u-1,spread=1-(1-clamp(t*3))**3;
+   const w=k*(.025+.023*spread),crease=.007*sin(k*5+4*t)+.004*sin(k*8-7*t);
+   const x=.071+.09*spread+.023*t+.008*sin(9*t);
+   const z=-.079-.084*spread+.038*t+.004*cos(t*11);
+   const turn=.28*spread*(1-ease(clamp((t-.4)/.48)));
+   const edge=.009*k*t-.006*sin(k*4+t);
+   return [x+(.91-.8*turn)*w+(.45+turn)*(d+crease),.96-.405*t+edge,
+           z+(.415+turn)*w-(.9-.75*turn)*(d+crease)]
+  }
+  finishEnd(fall,9,34,true);
+  return
+ }
+ if(part==='body'){
  knit(collar,88,11,true);
  for(const t of [0,1]){
   // Return the rolled edges under the fold and against the neck.
@@ -5343,19 +5415,7 @@ function emitHummin(part,expression=0){
    .96-.271*t+.011*k+.004*sin(k*5+t),
    .065+.072*sin(t*2.13)+.014*t-.021*k*width+.006*cos(6*k+t*4)+d*.883-.013*tucked]
  }
- knit(tail,8,22,false);
- surface(line(16,t=>t),10,(v,u)=>tail(u,v,-.009),wool2,false);
- for(const s of [0,1]){
-  surface(line(20,t=>t),2,(v,t)=>tail(s,v,-.009*t),wool,false);
-  cable(line(20,t=>tail(s,t,.001)),.0031,yarn,5);
-  surface(line(10,t=>t),2,(u,t)=>tail(u,s,-.009*t),wool,false)
- }
- for(let i=0;i<8;i++){
-  const p=tail((i+.5)/8,0,-.0025),h=.045+.009*cos(i*2.8);
-  const end=A(p,[.009+.006*sin(i),-h,.004-.007*cos(i)]);
-  for(let s of [-1,1])cable(line(8,t=>A(D(p,end,t),[s*.0019*cos(t*10),0,s*.0019*sin(t*10)])),.0021,s<0?wool:yarn,4);
-  E(end,.0045,wool,6,4)
- }
+ finishEnd(tail,8,22)
  }
  function arm(s){
   const [sh,el,wr]=s>0?greeting:[[-.198,.839,0],[-.339,.699,.044],[-.252,.608,.13]];
@@ -5649,7 +5709,10 @@ function getCast(time,view){
    const hand=compose(elbow,hinge(greeting[2],joint(0,0,0,-.093*wave,.163*wave,-.105*wave)));
    frame(id,'salute',arm);frame(id,'forearm',elbow);frame(id,'glove',hand);
    const shell=compose(head,joint(0,-headPivot[id],0));
-   frame(id,'head',shell);frame(id,'display',shell,pose)
+   frame(id,'head',shell);frame(id,'display',shell,pose);
+   // Let the hanging end trail the shoulder without moving the collar.
+   const flow=joint(0,0,0,.18*swing,.024*shift-.008*bend,.023*breath+.17*swing);
+   frame(id,'drape',compose(chest,hinge([.103,.934,-.12],flow)))
   }else{
    frame(id,'face',head,pose);frame(id,'eyes',head,pose,lid);frame(id,'hair',head);
    if(id===1){
