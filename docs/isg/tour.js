@@ -30,12 +30,22 @@ function studyViews(m){
  const angle=flat?0:m.lion?.093:m.k==='8.1.7'?.51:m.k==='4.h.13077'?.69:.205;
  const views={whole:['Full view',0,0,1,heading,angle]};
  if(m.screen){
+  views.whole[5]=.09;
+  if(m.screen===8){
+   views.race=['River crossing',-.089,.086,.312,0,0];
+   views.bridge=['Bridge',.273,.018,.26,0,.06]
+  }else{
+   views.sages=['Three sages',0,-.14,.73,0,0];
+   views.barrel=['Barrel',0,.245,.43,0,.07]
+  }
   for(let i=0;i<m.screen;i++){
    views['panel'+i]=['Panel '+(i+1)+' from left',(i+.5)/m.screen-.5,0,.95/m.screen,0,0]
   }
-  views.folds=['Folds from above',0,0,1,.23,.98]
+  views.folds=['Folds from above',0,0,1,.23,.98];
+  views.reverse=['Reverse',0,0,1,Math.PI,.16]
  }else if(m.lion){
-  views.mane=['Head and mane',.27,.05,.46,.17,.08];
+  views.mane=['Head and mane',.27,-.09,.46,.17,.08];
+  views.paws=['Paws and figure',.15,.281,.56,-.065,.075];
   views.base=['Column base',-.12,-.23,.44,0,.24];
   views.profile=['Other side',0,0,1,Math.PI,.08]
  }else{
@@ -52,6 +62,23 @@ function studyViews(m){
    views.over=['From above',0,0,.96,.25,.98];
    views.back=['Reverse',0,0,1,Math.PI,.08]
   }
+ }
+ const landmarks={
+  '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
+  '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
+  '8.1.7':[['Keyboard',0,.096,.55,0,.58],['Lid and soundboard',0,-.124,.67,.045,.79]],
+  '10.3.7':[['Strings and rosettes',0,0,.53],['Right bridge',.377,0,.31]],
+  '12.h.11789':[['Strings and rose',0,.205,.34],['Tuning pegs',0,-.399,.26]],
+  '25.h.11005':[['Pipes',0,-.19,.53,.16,.31],['Mouthpiece',.17,.29,.42,.18,.15]],
+  '3.h.11270':[['Medusa',0,0,.28],['Interlocking border',0,.34,.3]],
+  '18.h.13425':[['Left specimen',-.213,.01,.612],['Right specimen',.214,.036,.612],['Roots',0,.233,.446]],
+  '18.h.13426':[['Candle',.09,-.2,.39],['Red sling',-.049,-.057,.332],['Falcon',.295,.155,.336]],
+  '19.h.11862':[['Moon',.101,-.242,.34],['Geese and reeds',0,.114,.42],['Lower roller',0,.403,.38]]
+ }[m.k];
+ if(landmarks){
+  const named={whole:views.whole};
+  landmarks.forEach(([label,x,y,z,a=0,b=0],i)=>named['detail'+(i+1)]=[label,x,y,z,a,b]);
+  return {...named,...views}
  }
  return views
 }
@@ -274,7 +301,7 @@ $('sourceClose').onclick=()=>sourceView.close();
 $('sourceMore').onclick=()=>zoomPhoto(scalePhoto*2);
 $('sourceLess').onclick=()=>zoomPhoto(scalePhoto*.5);
 $('sourceReset').onclick=()=>zoomPhoto(1);
-sourceView.onclose=()=>{pan=null;mount.classList.remove('moving');mount.replaceChildren();dirty=true};
+sourceView.onclose=()=>{if(sourceView.open)return;pan=null;mount.classList.remove('moving');mount.replaceChildren();dirty=true};
 sourceView.onkeydown=e=>{
  if(!['+','=','-','0'].includes(e.key)||e.metaKey||e.ctrlKey||e.altKey)return;
  e.preventDefault();zoomPhoto(e.key==='0'?1:e.key==='-'?scalePhoto/2:scalePhoto*2)
@@ -798,6 +825,14 @@ function start(){
   if(index>=0){
    const m=list[index];selection={m,list,index,scroll:0};
    look(m,m.kind==='bronze'||!!m.inspect)
+  }
+ }
+ const requestedView=window.location?.search?.match(/[?&]view=([a-z0-9]+)(?:&|$)/i)?.[1];
+ if(study&&requestedView){
+  const bronze=detail.kind==='bronze',views=bronze?studies:studyViews(detail);
+  if(Object.prototype.hasOwnProperty.call(views,requestedView)){
+   if(bronze)inspectBronze(requestedView);else setStudyView(requestedView);
+   ui();dirty=true
   }
  }
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('loading').textContent='Restoring the museum…';$('loading').hidden=false});

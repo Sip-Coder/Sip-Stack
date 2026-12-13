@@ -3100,7 +3100,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      draw([[-74,175],[9,197,89,127]],null,cream,5);draw([[-71,200],[-18,239,73,166]],null,'#251c26ac',3)
     })
    }
-   sage(412,254,.93,.05,1,'#b4542d');sage(158,324,.92,.188,0,'#405262');sage(672,300,.96,-.24,2,'#778467');
+   sage(486,237,.91,.05,1,'#b4542d');sage(158,324,.92,.188,0,'#405262');sage(679,305,.94,-.24,2,'#778467');
    const wood=tone(535,787,'#c08943','#764421');
    draw([[267,562],[285,750],[415,814,548,750],[569,562]],wood,ink,4);
    for(let x=-6;x<=6;x++)draw([[418+24*x,566],[418+21*x,779-32*pow(x/6,2)]],null,'#472f2299',2.5);
@@ -3213,17 +3213,14 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     g.strokeStyle=d<46?'#97502d':'#302622';g.lineWidth=2;
     g.strokeRect(d,d,W-d*2,H-d*2)
    }
-   // Suggest the rhythm of manuscript lines without inventing a transcription.
+   // Ruled bands indicate text areas. Do not simulate an Arabic transcription.
    for(let n=0;n<6;n++){
-    const y=n<3?108+n*42:912+(n-3)*41;
-    for(let x=677;x>95;){
-     const l=16+rand()*41;
-     const c=rand()<.14?vermilion:'#5c3e2d';
-     for(let j=0;j<l;j+=10){
-      const t=rand()*20;
-      draw([[x-j,y-t],[x-j+4,y+2,x-j-13,y]],null,c,2.6)
-     }
-     x-=l+17
+    const y=n<3?83+n*35:915+(n-3)*36;
+    if(clock&&n===2)continue;
+    draw([[88,y],[W-90,y]],null,'#9c623cad',1.25);
+    for(const x of [71,W-71]){
+     dot(x,y,8,8,vermilion);dot(x,y,6,6,ochre);
+     for(let j=0;j<6;j++)dot(x+4*cos(j*PI/3),y+4*sin(j*PI/3),1.5,1.5,cream)
     }
    }
   }
@@ -3302,14 +3299,15 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   const brocade=mat(geese?0x54615a:0x4a372c,{map:linen,roughness:.8});
   const reverse=mat(0x968768,{map:linen});
   if(folds){
-   const a=.368,w=420/862,step=w*cos(a);
+   const a=.403,w=420/862,step=w*cos(a);
+   const shadowed=mat(0xe5d8ba,{map:tex,roughness:.65,metalness:.1});
    for(let i=0;i<folds;i++){
     // Shared sheet UVs keep the river continuous across the accordion folds.
     const geo=new T.PlaneGeometry(1,1),uv=geo.attributes.uv;
     for(let j=0;j<uv.count;j++)uv.setX(j,(uv.getX(j)+i)/folds);
     local((i+.5-folds/2)*step,0,0,i%2?a:-a,()=>{
-     box(0,0,0,w,1,.014,reverse);
-     put(geo,front,0,0,.0075,w,1,1);
+     box(0,0,-.0078,w-.003,1,.014,reverse);
+     put(geo,i%2?shadowed:front,0,0,0,w,1,1);
      for(const d of each){
       box(0,.514*d,0,w+.002,.028,.018,brocade);
       box(0,.532*d,0,w+.004,.011,.022,black);
@@ -3319,7 +3317,14 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
        for(const t of each)box(d*(w*.5-.01),t*.499,.014,.021,.058,.004,brass)
       }
      }
-     if(i)for(let j=0;j<7;j++)box(-w/2,j*.154-.462,0,.005,.121,.015,brocade)
+     for(const d of each){
+      for(let j=0;j<16;j++){
+       const x=w*((j+.5)/16-.5);
+       box(x,d*.516,.01,.009,.009,.002,brass,0,PI/4)
+      }
+     }
+     edge(0,0,-.0155,w-.038,.966,.006,.002,brocade);
+     if(i)for(let j=0;j<7;j++)box(-w/2,j*.154-.462,-.003,.004,.121,.008,brocade)
     })
    }
   }else if(geese){
