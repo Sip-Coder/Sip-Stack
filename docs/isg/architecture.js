@@ -147,8 +147,8 @@ function build(T,world,paintings){
   batches.forEach(({geo,m,layer,transforms})=>{
    const mesh=transforms.length===1?new T.Mesh(geo,m):new T.InstancedMesh(geo,m,transforms.length);
    if(mesh.isInstancedMesh)transforms.forEach((a,i)=>mesh.setMatrixAt(i,a));else{mesh.matrix.copy(transforms[0]);mesh.matrixAutoUpdate=false}
-   mesh.castShadow=layer==='outside'&&!m.transparent&&transforms.length<550;
-   mesh.receiveShadow=true;sections.get(layer).add(mesh)
+   mesh.castShadow=(layer==='outside'||layer==='court')&&!m.transparent&&transforms.length<1250;
+   mesh.receiveShadow=layer==='outside'||layer==='court'||typeof layer==='number';sections.get(layer).add(mesh)
   });batches.clear()
  }
  const box=(x,y,z,w,h,d,m,ry=0,rz=0,rx=0)=>put(cube,m,x,y,z,w,h,d,rx,ry,rz);
@@ -424,6 +424,7 @@ function diana(){
   arc(0,.144,.034,.097,.098,PI*1.1,PI*1.9,polish,.008)
  },1,-.09,.22)
 }
+const mirror=basic(0xffefd9);
 function consoleGroup(){
  const w=1.82;
  for(const s of [-1,1])for(const t of [-1,1]){
@@ -435,7 +436,7 @@ function consoleGroup(){
  box(0,.94,.51,w,.06,.697,ivory);
  for(let i=-6;i<=6;i++)sphere(i*.113,.863,.822,.04,.047,.012,brass);
  edge(0,2.014,.235,1.63,1.756,.09,.1,gilt);
- box(0,2.013,.206,1.605,1.724,.07,mat(0x838477,{metalness:.18,roughness:.31}));
+ put(plane,mirror,0,2.013,.244,1.605,1.724,1);
  arc(0,2.881,.231,.534,.189,0,PI,gilt,.043);
  for(let k of [-1,1]){
   for(let i=0;i<7;i++)sphere(k*.813,1.301+i*.229,.273,.077,.119,.045,brass,k*.51);
@@ -1132,7 +1133,7 @@ function animate(t,eye){
 }
 
 flush();
-return {sections,exhibits,markers,animate,people}
+return {sections,exhibits,markers,animate,people,mirror}
 }
 
 return {at,stops,places,build,titles}
