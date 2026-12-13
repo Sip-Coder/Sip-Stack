@@ -97,7 +97,7 @@ function studyViews(m){
   }
  }
  if(m.k==='10.2.15')views.gifts=['Rose jar and dog',.192,-.34,.258,.146,.287];
- if(['9.2.6','9.2.7','9.2.8','9.2.9'].includes(m.k))views.face=['Face',0,-.198,.332,0,.067];
+ if(['9.1.25','9.2.6','9.2.7','9.2.8','9.2.9'].includes(m.k))views.face=['Face',0,-.198,.332,0,.067];
  if(["5.1.13","10.0.8","12.0.10","18.2.19","18.1.12","18.1.10","0.1.9","10.0.13","23.0.13","23.1.4","8.0.29","8.1.9","18.0.11","4.0.15","4.2.17","12.1.7","10.0.15","8.0.23","8.1.2"].includes(m.k)){
   views.surface=['Tabletop',0,-.296,.736,0,.726];
   views.tools=['From above',0,-.018,.713,0,1.493];
@@ -108,7 +108,21 @@ function studyViews(m){
   const kind=CARVINGS[m.k][2];
   views.whole[4]=kind==='horse'?-.22:.164;
   views.whole[5]=.074;
-  if(kind==='column'){
+  if(kind==='cast'){
+   views.whole[4]=0;
+   if(m.k==='0.0.15'){
+    views.crest=['Plumes and crests',0,-.207,.45,.08,0];
+    views.feathers=['Tail feathers',.179,.19,.447,.186,.032]
+   }else views.horns=['Horns and beard',-.087,-.175,.485,-.14,.038]
+  }else if(kind==='moulds'){
+   views.cat=['Cat’s head',-.254,0,.508,.126,0];
+   views.gourd=['Gourd',.258,0,.508,-.253,0]
+  }else if(kind==='chapel'){
+   if(m.k==='16.0.11')views.capitals=['Six capitals',0,-.396,.752,0,.097];
+   if(m.k==='16.0.6')views.mitre=['Mitre and crozier',-.024,-.31,.398,-.036,.08];
+   if(m.k==='7.0.11')views.silver=['Silver plaques',0,-.153,.69,0,.611];
+   if(m.k==='7.2.15')views.gable=['Gable and finials',0,-.276,.494,0,.065]
+  }else if(kind==='column'){
    views.lions=[m.k==='4.0.12'?'Lion bases':'Animal bases',0,.361,.401,0,.047];
    views.capital=['Carved capitals',0,-.422,.39,0,-.031]
   }else if(kind==='horse'){
