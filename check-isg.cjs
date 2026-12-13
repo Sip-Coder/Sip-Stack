@@ -42,9 +42,9 @@ for(const id of stops.concat(['10.3.18'])){
  const show=visibility();model.sections.forEach((g,k)=>g.visible=show.has(k));
  const exterior=PARK.includes(current),garden=[3,6,50,51,52,47].includes(current);
  world.background=study?smoke:blue;world.fog=study?null:fog;
- key.intensity=study?3.76:exterior?2.04:garden?1.86:1.02;
- fill.intensity=study?1.94:exterior?1.64:garden?1.74:1.61;
- bounce.intensity=study?2.35:exterior?.678:.47;point.intensity=study?8.85:exterior?.25:garden?1.862:3.805;
+ key.intensity=study?3.76:exterior?2.04:garden?1.86:1.24;
+ fill.intensity=study?1.94:exterior?1.64:garden?1.96:2.36;
+ bounce.intensity=study?2.35:exterior?.678:.47;point.intensity=study?8.85:exterior?.25:garden?1.862:4.18;
  if(study){key.position.set(2.6,4.1,2.3);bounce.position.set(-2.6,2,-2)}
  else{key.position.set(-37,44,21);bounce.position.set(4,3,-5)}
  placeCamera(cam);
@@ -60,10 +60,10 @@ for(const id of stops.concat(['10.3.18'])){
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if([3,40,17,10,23,1,58,'10.3.18'].includes(id)){
+ if([3,40,17,10,23,1,58,21,7,'10.3.18'].includes(id)){
   const canvas=createCanvas(W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
-  g.putImageData(im,0,0);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
+  g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',80).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
  }
 }
 `;

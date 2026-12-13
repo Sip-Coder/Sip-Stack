@@ -169,9 +169,9 @@ function apply(){
  }
  const exterior=PARK.includes(current),garden=[3,6,50,51,52,47].includes(current);
  world.background=study?smoke:blue;world.fog=study?null:fog;
- key.intensity=study?3.76:exterior?2.04:garden?1.86:1.02;
- fill.intensity=study?1.94:exterior?1.64:garden?1.74:1.61;
- bounce.intensity=study?2.35:exterior?.678:.47;point.intensity=study?8.85:exterior?.25:garden?1.862:3.805;
+ key.intensity=study?3.76:exterior?2.04:garden?1.86:1.24;
+ fill.intensity=study?1.94:exterior?1.64:garden?1.96:2.36;
+ bounce.intensity=study?2.35:exterior?.678:.47;point.intensity=study?8.85:exterior?.25:garden?1.862:4.18;
  if(study){key.position.set(2.6,4.1,2.3);bounce.position.set(-2.6,2,-2)}
  else{key.position.set(-37,44,21);bounce.position.set(4,3,-5)}
  if(renderer?.shadowMap.enabled){key.castShadow=exterior;renderer.shadowMap.needsUpdate=true}
