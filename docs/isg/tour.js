@@ -115,7 +115,7 @@ function sketch(m){
  if(m.kind==='bronze')return 'Sculptural study';
  if(m.e[2]==='absent')return 'Missing work · empty frame';
  if(PLATES[m.k])return m.e[2]==='facsimile'?'Image study · facsimile on display':'Image study';
- return m.kind==='picture'||m.kind==='hanging'?'Illustrative study':'3D interpretation'
+ return m.kind==='picture'||m.kind==='hanging'?'Illustrative reconstruction':'3D interpretation'
 }
 function ui(){
  const r=at(current),index=stops.indexOf(current);
@@ -293,7 +293,7 @@ function visit(){
 function go(id){locate(id);visit()}
 function step(n){go(stops[(stops.indexOf(current)+stops.length+n)%stops.length])}
 function look(m,spin=false){focus(m,cam.aspect,spin);visit()}
-function uncover(){document.body.classList.toggle('clear');$('hide').setAttribute('aria-label',document.body.classList.contains('clear')?'Show labels':'Hide labels')}
+function uncover(){if(autoMode==='running')setAuto('paused');document.body.classList.toggle('clear');$('hide').setAttribute('aria-label',document.body.classList.contains('clear')?'Show labels':'Hide labels')}
 function level(l){
  const area=places.filter(r=>r.l===l);
  $('levels').replaceChildren();$('roomList').replaceChildren();
@@ -405,7 +405,7 @@ function input(){
   if(k==='r')go(current);if(/^[1-9]$/.test(k))go(stops[+k]);
   if(k==='e'){
    manual();if(study||detail||current===40||current===10||current===3)$('actions').firstElementChild?.click();
-   else if(!choose(innerWidth/2,innerHeight/2))$('actions').firstElementChild?.click()
+   else if(!choose(innerWidth/2,innerHeight/2)){const el=$('actions').children[0];if(el?.tagName==='A')step(1);else el?.click()}
   }
   if(k==='escape'){
    if(autoMode==='running')setAuto('paused');
@@ -491,7 +491,7 @@ function start(){
  }
  resize();go(40);
  if(!renderer){
-  $('loading').hidden=true;$('note').textContent='WebGL is unavailable. Use Tour stops to explore the map, collection and linked museum views.';panel(0);return
+  $('auto').hidden=true;$('loading').hidden=true;$('note').textContent='WebGL is unavailable. Use Tour stops to explore the map, collection and linked museum views.';panel(0);return
  }
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('loading').textContent='Restoring the museum…';$('loading').hidden=false});
  canvas.addEventListener('webglcontextrestored',()=>{dirty=true;$('loading').hidden=true});

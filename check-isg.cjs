@@ -48,14 +48,19 @@ for(const [k,m] of paints){
  const tex=new T.DataTexture(new Uint8Array(c.getContext('2d').getImageData(0,0,width,height).data),width,height);
  tex.flipY=true;tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;m.map=tex;m.color.setHex(0xffffff);m.needsUpdate=true
 }
-for(const id of stops.concat(['10.3.18'])){
+for(const id of stops.concat(['10.3.18','balcony','park','evening','visitor','study','light'])){
+ if(id==='balcony'){locate(3);Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614})}
+ else if(id==='park'||id==='visitor'||id==='light'){locate(40);if(id==='visitor'){Object.assign(eye,{x:-52.91,y:1.37,z:31.66,pitch:-.102,yaw:Math.PI})}}
+ else if(id==='evening')locate(3);
+ else if(id==='study'){focus(model.markers.get('10.3.18'),cam.aspect,true);orbit=.82;tilt=.12;zoom=.78}
+ else 
  if(typeof id==='number')locate(id);else focus(model.markers.get(id),cam.aspect,true);
  const show=visibility();model.sections.forEach((g,k)=>g.visible=show.has(k));
- lighting.set(current,study,0,2,key,fill,bounce,point,renderer);
+ lighting.set(current,study,id==='evening'?2:id==='park'?1:0,id==='light'?0:2,key,fill,bounce,point,renderer);
  placeCamera(cam);
  if(study)point.position.set(-2,2.75,1.85);
  else point.position.copy(cam.position).add(new T.Vector3(0,.612,0));
- model.animate(3,eye);lighting.follow(cam);lighting.reflect(renderer,cam,2);renderer.render(world,cam);
+ model.animate(3,eye);lighting.follow(cam);lighting.reflect(renderer,cam,id==='light'?0:2);renderer.render(world,cam);
  const raw=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,raw);
  assert.equal(gl.getError(),gl.NO_ERROR);
  let ysum=0,whites=0,blacks=0;
@@ -65,7 +70,7 @@ for(const id of stops.concat(['10.3.18'])){
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if([3,40,17,10,23,1,4,18,21,7,'10.3.18'].includes(id)){
+ if([3,40,17,10,23,1,4,18,21,7,'10.3.18','balcony','park','evening','visitor','study','light'].includes(id)){
   const canvas=createCanvas(W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',80).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
