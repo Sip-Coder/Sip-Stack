@@ -1,24 +1,16 @@
-name: ISG offscreen WebGL validation
+name: ISG high-resolution gallery textures
 on:
   push:
     branches: [isg-public-guide-catalogue]
 permissions:
   contents: read
 jobs:
-  render:
+  art:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm install --no-save --no-audit gl@8.1.6 @napi-rs/canvas@0.1.68
-      - run: xvfb-run -a node check-isg.cjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: isg-render-check
-          path: frame-*.jpg
-          retention-days: 3
+      - run: pip install Pillow
+      - run: python tools/isg/plates.py
