@@ -173,6 +173,7 @@ function build(T,world,paintings){
  const cache=new Map(),batches=new Map(),temp=new T.Object3D(),axis=V(0,1,0),frame=new T.Object3D(),exhibits=[],nodes=[],sections=new Map();
  const worldXf=new T.Matrix4(),I=new T.Matrix4();let xf=I,layer='outside',direct=null;
  function section(id){layer=id;if(!sections.has(id)){const group=new T.Group();group.name=String(id);sections.set(id,group);world.add(group)}}
+ let recording=null;
  section('outside');
  function local(x,y,z,a,fn,scale=1,rx=0,rz=0){
   const old=xf;frame.position.set(x,y,z);frame.rotation.set(rx,a,rz,'YXZ');frame.scale.setScalar(scale);frame.updateMatrix();
@@ -184,9 +185,12 @@ function build(T,world,paintings){
   temp.scale.set(sx,sy,sz);temp.updateMatrix();
   worldXf.multiplyMatrices(xf,temp.matrix);
   if(direct){const mesh=new T.Mesh(geo,m);mesh.matrix.copy(worldXf);mesh.matrixAutoUpdate=false;direct.add(mesh);return}
+  if(recording?.studioOnly){recording.push([geo,m,worldXf.clone()]);return}
   const id=layer+'/'+geo.id+'/'+m.id;
   if(!batches.has(id))batches.set(id,{geo,m,layer,transforms:[]});
-  batches.get(id).transforms.push(worldXf.clone())
+  const transform=worldXf.clone();
+  if(recording&&m!==shade)recording.push([geo,m,transform]);
+  batches.get(id).transforms.push(transform)
  }
  function flush(){
   batches.forEach(({geo,m,layer,transforms})=>{
@@ -377,7 +381,7 @@ function arcade(len,end,side){
    shape([[r*cos(a),r*sin(a)],[r*cos(b),r*sin(b)],[r*cos(b),2.18],[r*cos(a),2.18]],rose,x,cornice,-.23,.46);
    for(let s of [-1,1])box(x+(r+.085)*cos((a+b)/2),cornice+(r+.085)*sin((a+b)/2),s*.238,.19,(r+.125)*.287,.078,clay,0,(a+b)/2)
   }
-  if(i)for(let s of [-1,1]){column(x-r,.18*s,cornice,.123,i%2?ivory:sand);cyl(x-r,3.59,.275,.231,.13,ivory,PI/2);donut(x-r,3.59,.35,.14,sand)}
+  if(i)for(let s of [-1,1]){if(!end&&side===1&&i===5&&s===-1)continue;column(x-r,.18*s,cornice,.123,i%2?ivory:sand);cyl(x-r,3.59,.275,.231,.13,ivory,PI/2);donut(x-r,3.59,.35,.14,sand)}
  }
  for(let k=0;k<3;k++){
   const b=[4.5,10.55,16.45][k],h=[6.05,5.9,5.06][k];
@@ -442,7 +446,7 @@ for(const s of [-1,1]){
   for(let i=0;i<8;i++)cluster((1.26+i*1.27)*s,t*6.7,.59,pick([white,amber,orange]));
   vase(s*3.02,0,t*1.7,.35,ivory);cluster(s*3.02,t*1.7,.58,orange,.69)
  }
- pedestal(.23,4.4*s,1.03,.45);if(s===1)statue(.23,1.03,4.4,1.08);else{bench(.23,1.06,-4.4,1,ivory);box(.23,1.84,-4.67,1.06,.9,.1,ivory)}
+ if(s===1)pedestal(.23,4.4,1.03,.45);
  column(2.95,s*2.61,2.65,.109,white);
  for(let j=0;j<21;j++)sphere(2.95+.095*cos(j*.75),.235+.109*j,s*2.61+.095*sin(j*.75),.061,.083,.061,sand);
  for(let i=0;i<14;i++)box(10.21,.149*(i+1),s*(6.55-i*.348),2.23,.298*(i+1),.356,ivory);
@@ -503,8 +507,8 @@ function gorgon(){
  return mat(0xfff6e5,{map,bumpMap:map,bumpScale:.002})
 }
 tiled(0,.068,0,5.65,.2,5.65,0xe4d8bd,stone,.48);
-put(plane,gorgon(),0,.171,0,5.61,5.61,1,-PI/2);
-box(-3.24,.39,0,.72,.77,2.27,ivory);for(let i=-1;i<=1;i++)local(-3.62,.55,i*.63,-PI/2,()=>arc(0,0,0,.28,.23,PI,tau,sand,.044,9));
+const mosaicTile=gorgon();put(plane,mosaicTile,0,.171,0,5.61,5.61,1,-PI/2);
+
 
 // April bedding around the four ferns.
 for(const s of [-1,1])for(let k of [-1,1]){
@@ -552,6 +556,7 @@ function consoleGroup(){
  // Pale green Venetian console with gilt molding, carved knees and marble slab.
  const sage=mat(0x666b4e,{roughness:.51}),verde=mat(0x404634),oldGold=mat(0x94723f,{roughness:.41,metalness:.56});
  const trim=mat(0x73562d,{roughness:.48,metalness:.43});
+ specimen("10.3.17",()=>{
  for(const s of [-1,1])for(const t of [-1,1]){
   const z=.5+t*.277;
   const leg=[[s*.76,.036,z,.029],[s*.738,.089,z,.031],[s*.736,.28,z,.026],[s*.806,.605,z,.039],[s*.782,.782,z,.055],[s*.743,.881,z,.065]];
@@ -572,6 +577,8 @@ function consoleGroup(){
   for(let i=0;i<37;i++)sphere(s*(.012+.022*i),.921,.832,.017,.009,.009,oldGold,s*.52)
  }
  sphere(0,.761,.826,.042,.061,.021,trim);donut(0,.761,.843,.04,oldGold);
+ });
+ specimen("10.3.16",()=>{
  // Carved foliage on the looking glass, paired wall brackets and the hanging egg.
  edge(0,2.014,.195,1.663,1.811,.091,.078,verde);
  edge(0,2.014,.25,1.623,1.749,.022,.045,oldGold);
@@ -590,17 +597,24 @@ function consoleGroup(){
    for(let j=0;j<6;j++)sphere(k*(.11+i*.181+j*.026),2.97+.018*j,.26,.019,.049,.014,oldGold,k*(.2+j*.53))
   }
   for(let i=0;i<4;i++)arc(k*(.086+i*.016),3.044,.23,.117,.141,0,tau,trim,.009,24);
+ }
+ arc(0,3.083,.266,.137,.17,0,tau,oldGold,.024,34);
+ sphere(0,3.082,.237,.129,.166,.019,verde);
+ for(let i=0;i<14;i++)sphere(.095*cos(i*tau/14),3.083+.122*sin(i*tau/14),.271,.018,.043,.009,trim,i*tau/14);
+ });
+ specimen("10.3.15",()=>{
+ for(const k of [-1,1]){
   const x=1.027*k;
   for(const [y,r] of [[1.525,.021],[1.568,.036],[1.614,.051],[1.655,.074],[1.69,.112]])sphere(x,y,.197,r,.048,r,trim);
   cyl(x,1.727,.197,.122,.021,oldGold);
   vase(x,1.739,.197,.043,0x779999);cyl(x,1.928,.197,.015,.188,ivory)
  }
- arc(0,3.083,.266,.137,.17,0,tau,oldGold,.024,34);
- sphere(0,3.082,.237,.129,.166,.019,verde);
- for(let i=0;i<14;i++)sphere(.095*cos(i*tau/14),3.083+.122*sin(i*tau/14),.271,.018,.043,.009,trim,i*tau/14);
+ });
+ specimen("10.3.19",()=>{
  arc(1.156,2.637,.18,.061,.067,0,PI,umberCast,.009,10);
  cyl(1.217,2.58,.18,.004,.131,umberCast);
  sphere(1.217,2.445,.18,.066,.085,.066,ivory,-.11);
+ });
  shadow(0,.575,.81,.49,.973);local(0,.971,.568,0,diana,.53);
  shadow(0,.48,2.24,1.15)
 }
@@ -858,12 +872,19 @@ function glassPanel(x,y,w,h){
 const bright=new Map();function basicColor(c){if(!bright.has(c))bright.set(c,basic(c));return bright.get(c)}
 function objectType(k,[n,t,status,medium]){
  if(PLATES[k]||status==='absent')return 'picture';
+ if(/^tapestry|tapestry:|^textile|table cover|^pair of mamluk shutters/i.test(t))return 'hanging';
+ if(/^(hanging (flower basket|lamp)|chandelier|ostrich egg|candle stand|cinerary urn|cinerarium|fisherman.s float)/i.test(t))return 'vessel';
+ if(/^sarcophagus|^grave altar|^lions supporting|^columns with animal/i.test(t))return 'sculpture';
+ if(/^(?:clock$|window$|glass panels|.*stained.glass|wheel window|altar frontal.*glass)/i.test(t))return 'picture';
+ if(/^(?:carved panel|cassone front|inscription panel|overdoor|paneling|concave door|frieze|pair of dragon brackets)/i.test(t))return 'relief';
+ if(/oil on canvas|watercolou?r on|tempera on|oil on panel/i.test(medium)&&!/cabinet|chair|chest|frame|fan design/i.test(t))return 'label';
+ if(/^(0\.0\.15|0\.2\.8|2\.0\.7|7\.0\.12|7\.1\.16|8\.0\.14|12\.2\.12)$/.test(k))return 'sculpture';
  // Distinguish freestanding objects, fabric and furnishings from painted surfaces.
  if(/^(?:stall|stalls)$/i.test(t))return 'seat';
  if(/^(?:helmet|virgin’s crown|fisherman’s float|gong |food molds|standing bishop|saints$|saint michael$|st\. margaret|pair of cupids|wood carving|plaque|wall bracket)/i.test(t))return 'sculpture';
  if(/^(?:garment fabric|cope|dalmatic|canopy and dossal|leather panel|frame$|standard |pair of mamluk shutters)/i.test(t))return 'hanging';
  if(/spinet|monocorde/i.test(t))return 'case';
- if(/frieze|decorative molding|doorway|^doors?$|door and frame|tile\b/i.test(t))return 'relief';
+ if(/frieze|decorative molding|doorway|^doors?$|door and frame|\btile\b/i.test(t))return 'relief';
 
  if(/mirror|looking glass|wall clock|pendulum clock|pedal harp|aeolian harp|crucifix|cross$|stained.glass|wheel window|^window:/i.test(t))return 'picture';
  if(/fireplace/i.test(t))return 'hearth';
@@ -900,7 +921,54 @@ function register(r,j,u,z,w,entries,y){
  put(plane,mat(0xffffff,{map:t}),u,y,z+.033,w,h,1);
  edge(u,y,z+.033,w+.007,h+.007,.014,.023,brass)
 }
+// Reuse the actual batched museum geometry and materials for the turntable.
+// Retain references into the room batches only for the selected object, not
+// the plinth, cast shadow or architectural backdrop.
+
+const turntable=new T.Group();
+section('object');sections.get('object').add(turntable);
+function specimen(k,draw,studioOnly=false){
+ const item=markers.get(k);
+ if(!item||item.e[2]==='absent'){draw();return}
+ const previous=recording,inv=xf.clone().invert(),parts=[];
+ recording=parts;parts.studioOnly=studioOnly;
+ try{draw()}finally{recording=previous}
+ if(!parts.length)return;
+ item.inspect=()=>{
+  for(const child of turntable.children)if(child.isInstancedMesh)child.dispose();
+  turntable.clear();
+  const b=new T.Box3(),bounds=new T.Box3(),groups=new Map();
+  for(const [geo,m,transform] of parts){
+   const key=geo.id+'/'+m.id;
+   if(!groups.has(key))groups.set(key,{geo,m,poses:[]});
+   const pose=new T.Matrix4().multiplyMatrices(inv,transform);
+   groups.get(key).poses.push(pose);
+   if(!geo.boundingBox)geo.computeBoundingBox();
+   b.union(bounds.copy(geo.boundingBox).applyMatrix4(pose))
+  }
+  for(const {geo,m,poses} of groups.values()){
+   const child=poses.length===1?new T.Mesh(geo,m):new T.InstancedMesh(geo,m,poses.length);
+   if(poses.length===1)child.matrix.copy(poses[0]);
+   else poses.forEach((pose,i)=>child.setMatrixAt(i,pose));
+   child.matrixAutoUpdate=false;
+   turntable.add(child)
+  }
+  const c=b.getCenter(V()),s=b.getSize(V());
+  const scale=1.94/max(s.x,s.y,s.z,.001);
+  turntable.scale.setScalar(scale);
+  turntable.position.copy(c).multiplyScalar(-scale);turntable.position.y+=1.1;
+  const flat=item.kind==='mosaic'||item.kind==='picture'||item.kind==='hanging'||item.kind==='relief'||item.kind==='altar'||item.kind==='ceiling'||item.kind==='mosaic'||k==='10.3.16';
+  const span=Math.hypot(s.z,s.x)*scale;
+  return {width:span*1.23,height:max(1.04,s.y*scale*1.6,span*.83),flat}
+ }
+}
+function plinth(...args){
+ const tmp=recording;recording=null;pedestal(...args);recording=tmp
+}
+
+const arts=collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,donut,shape,plinth,shadow,cone,ring,ball,disc,plane,stone:plaster,linen,timber,ivory,white,oak,wood,iron,brass,bronze,green,gilt,umber,sand,dark,red,royal,drape,amber,glass,lamp});
 function display(k,e,type,w,h){
+ if(arts.draw(k,e,type,w,h))return;
  const t=e[1],m=/bronze/i.test(e[3])?bronze:/wood/i.test(e[3])?oak:ivory;
  if(type==='relief'){
   const tile=/tile/i.test(t),rows=tile?4:2,cols=tile?4:6;
@@ -928,7 +996,7 @@ function display(k,e,type,w,h){
   return
  }
  if(type==='vessel'){
-  pedestal(0,0,.826,min(.29,w*.424),wood);
+  plinth(0,0,.826,min(.29,w*.424),wood);
   if(/box/i.test(t)){box(0,.957,0,w*.76,.25,.31,oak);box(0,1.041,0,w*.787,.02,.315,gilt)}
   else if(/candl|candel|lantern|torchère|lamp/i.test(t)){vase(0,.82,0,.104,brass);cyl(0,1.179,0,.027,.386,brass);cyl(0,1.461,0,.036,.218,ivory)}
   else{const r=min(w*.33,.211);vase(0,.826,0,r,/porcelain/i.test(e[3])?white:pick([bronze,m,mist,royal]));
@@ -936,7 +1004,7 @@ function display(k,e,type,w,h){
   return
  }
  if(type==='sculpture'){
-  const r=min(.334,w*.416);pedestal(0,0,.739,r);
+  const r=min(.334,w*.416);plinth(0,0,.739,r);
   if(/helmet/i.test(t)){
    cyl(0,.963,0,.027,.45,iron);sphere(0,1.204,0,r*.82,r*.89,r*.87,steel);
    cyl(0,1.187,0,r*.954,.033,brass);put(cone,brass,0,1.504,0,.053,.174,.054)
@@ -998,6 +1066,24 @@ function stock(r){
   const [id,j]=k.split('.');
   if(+id===r.id)lists[j].push({k,e,type:'picture'})
  }
+ // Highlights with no printed wall number. Keep placement estimates separate
+ // from the historical numbering and keep the atrium arcades clear.
+ for(const k of ISG_EXTRAS[r.id]||[]){
+  const [id,title,notes]=HIGHLIGHTS[k];
+  if(k===LION_KEY)continue;
+  const special={
+   11431:'relief',13386:'sculpture',13434:'relief',11363:'sculpture',
+   13077:'vessel',11701:'table',15370:'sculpture',12888:'case',
+   12995:'seat',13419:'vessel',11506:'vessel',14908:'seat',11789:'case',
+   11835:'hanging',12252:'vessel',12155:'sculpture',11315:'picture',
+   11327:'relief',11360:'relief',11359:'relief',12002:'sculpture',
+   17445:'hanging',13483:'sculpture',12188:'relief',14857:'relief',14877:'case',11005:'case',13304:'vessel'
+  };
+  const type=PLATES[k]?'picture':special[id];
+  if(!type)continue;
+  const j=({2:3,4:3,5:3,6:1,7:1,8:1,10:2,11:3,12:0,13:1,14:3,15:1,16:0,17:3,18:1,19:1,20:3,22:1,23:2,24:3,25:0})[r.id];
+  lists[j].push({k,e:[0,title,'highlight',notes],type})
+ }
  return lists
 }
 function split(spans,u,w){
@@ -1013,7 +1099,7 @@ function hang(r,j,wall,items,H){
  for(const [u,w] of cuts)available=split(available,u,w+.51);
  const displayAt=(o,u,y,z,w,h,kind=o.type)=>{
   record(r,o.k,o.e,j,u,y,z,w,h,kind);
-  local(u,kind==='picture'||kind==='hanging'||kind==='relief'?y:0,z,0,()=>display(o.k,o.e,kind,w,h))
+  local(u,kind==='picture'||kind==='hanging'||kind==='relief'?y:0,z,0,()=>specimen(o.k,()=>display(o.k,o.e,kind,w,h)))
  };
  function claim(w,x=0){
   const [l,h]=available.slice().sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0]||[-span*.5,span*.5];
@@ -1022,30 +1108,34 @@ function hang(r,j,wall,items,H){
   available=split(available,u,w+.235);return [u,w]
  }
  if(r.id===10&&j===3){
-  const [u]=claim(2.55,-.118*span);local(u,0,0,0,consoleGroup);
+  const [u]=claim(2.55,-.118*span);
   r.solids.push([r.x+u,r.z1+.52,1,.42]);
   const table=[[0,1.745,.21,2.26,.52],[0,2.084,.228,1.7,1.79],[0,.508,.537,1.91,.946],[0,1.56,.568,.862,1.207],[1.217,2.445,.18,.18,.27]];
   for(const o of items.filter(o=>o.e[0]>=15&&o.e[0]<=19)){
    const [dx,y,d,w,h]=table[o.e[0]-15];record(r,o.k,o.e,j,u+dx,y,d,w,h,o.e[0]===18?'bronze':'console')
   }
+  local(u,0,0,0,consoleGroup);
   items=items.filter(o=>o.e[0]<15||o.e[0]>19)
  }
  if(r.id===1&&j===2||r.id===16&&j===1){
   const chapel=r.id===1;
   box(0,.528,.61,2.01,1.055,.842,ivory);box(0,.59,1.043,1.83,.957,.033,drape);box(0,1.078,.636,2.2,.104,.922,white);
   for(let s of [-1,1])for(let k=0;k<3;k++){const x=(.57+.16*k)*s;vase(x,1.14,.544,.082,brass);cyl(x,1.535,.544,.034,.465,ivory);sphere(x,1.788,.544,.028,.061,.027,lamp)}
+  if(items.length)record(r,items[0].k,items[0].e,j,0,chapel?3.422:2.34,.21,2,chapel?3.44:2,'altar');
   if(chapel){
+   specimen('1.0.22',()=>{
    glassPanel(0,3.422,1.818,3.44);
    for(const s of [-1,1])glassPanel(s*1.331,3.053,.627,2.658);
+   });
    arc(0,4.97,.19,1.107,.51,0,PI,ivory,.089)
   }else{
-   local(0,2.34,.209,0,()=>picture('16.0.1',1.72,1.946,false,true));
+   local(0,2.34,.209,0,()=>specimen('16.0.1',()=>picture('16.0.1',1.72,1.946,false,true)));
    for(let i=-7;i<=7;i++)if(abs(i)>2){
     cyl(i*.258,1.59,1.36,.017,3.18,iron);donut(i*.258,2.51,1.36,.129,gilt)
    }
   }
   box(0,1.663,.658,.05,.983,.056,gilt);box(0,1.849,.663,.517,.05,.061,gilt);
-  if(items.length)record(r,items[0].k,items[0].e,j,0,chapel?3.422:2.34,.21,2,chapel?3.44:2,'altar');
+  
   return
  }
  if(r.id===2&&j===1){
@@ -1078,7 +1168,7 @@ function hang(r,j,wall,items,H){
   // Soft horizontal hints from the wall keys, with a stable order for unlabelled pieces
   let n=0;const rows=floor||r.id===18?1:min(4,max(1,Math.ceil(list.length/(total/(H>5?1.21:.91)))));
   const Y0=floor?0:([54,57].includes(r.id)?.6:ground.length?1.547:.71),rowH=min((H-.467-Y0)/rows,rows===1?2.41:1.65);
-  const size=(o)=>o.type==='hanging'&&r.id===18?4.45:PLATES[o.k]?1.75:o.type==='hanging'||o.e[2]==='absent'?1.58:o.type==='vessel'?.592:1;
+  const size=(o)=>o.type==='hanging'&&r.id===18?4.45:PLATES[o.k]?1.75:o.type==='hanging'||o.e[2]==='absent'?1.58:o.type==='vessel'?.592:o.k==='6.h.13386'?2.9:1;
   const rowList=Array.from({length:rows},()=>[]);
   for(const o of list)rowList[n++%rows].push(o);
   rowList.forEach((row,index)=>{
@@ -1090,11 +1180,11 @@ function hang(r,j,wall,items,H){
     for(const o of chunk){
      const unit=(h-l)*size(o)/weight,x=u+unit/2;u+=unit;
      if(floor){
-      const w=min(unit*.862,({case:1.37,seat:/settee|sofa|bench/i.test(o.e[1])?1.38:.656,vessel:.57,table:1.643,sculpture:1.024})[o.type]||1);
+      const w=min(unit*.862,({case:1.37,seat:/settee|sofa|bench/i.test(o.e[1])?1.38:.656,vessel:.57,table:1.643,sculpture:o.k==='6.h.13386'?3.39:1.024})[o.type]||1);
       const height=({case:1.342,seat:1.23,vessel:1.282,table:.85,sculpture:1.843})[o.type]||1;
       const f=min(1,w/(o.type==='seat'?.55:.524));
       record(r,o.k,o.e,j,x,height*f*.5,.493,w,height*f,o.type);
-      local(x,0,.493,0,()=>display(o.k,o.e,o.type,w/f,height),f)
+      local(x,0,.493,0,()=>specimen(o.k,()=>display(o.k,o.e,o.type,w/f,height)),f)
      }else{
       if(o.type==='register'){register(r,j,x,.206,min(.837,unit*.83,rowH*.873/(.302+.196*o.entries.length)),o.entries,Y0+rowH*(index+.5));continue}
       const ratio=PLATES[o.k]?PLATES[o.k].w/PLATES[o.k].h:(o.type==='hanging'?1.394:o.type==='relief'?1.48:pick([.74,.945,1.256]));
@@ -1102,7 +1192,7 @@ function hang(r,j,wall,items,H){
       const height=tapestry?min(H-.96,unit*1.19):min(rowH*.864,unit*.846/ratio);
       const w=tapestry?min(unit*.911,height*1.26):height*ratio;
       const y=tapestry?H-.48-height/2:Y0+rowH*(index+.5);
-      displayAt(o,x,y,.211,w,height,o.type==='hanging'?'hanging':'picture')
+      displayAt(o,x,y,.211,w,height,o.type)
      }
     }
    }
@@ -1217,9 +1307,10 @@ function ceiling(r,H,modern){
  }
  if(end){
   const q=PLATES['23.ceiling'],a=3.282,b=a*q.h/q.w;
-  local(0,H-.344,0,0,()=>picture('23.ceiling',a,b),1,PI/2);
+  
   const item=record(r,'23.ceiling',[0,'The Coronation of Hebe','','Paolo Veronese · painted ceiling'],3,0,H-.34,r.d*.5,a,b,'ceiling');
-  item.angle=0
+  item.angle=0;
+  local(0,H-.344,0,0,()=>specimen('23.ceiling',()=>picture('23.ceiling',a,b)),1,PI/2);
  }
  if(r.id!==17&&r.id!==1&&r.id!==16){
   let count=max(1,Math.floor(max(w,d)/6));
@@ -1237,9 +1328,9 @@ function furnishings(r,H){
    if(id===13){
     const k=s<0?'13.0.1':'13.0.2',u=3.54*s,w=3.73,h=w*PLATES[k].h/PLATES[k].w;
     record(r,k,PANELS[k],3,u,1.882,.293,w,h,'picture');
-    local(u,1.882,-r.d*.5+.293,0,()=>picture(k,w,h))
+    local(u,1.882,-r.d*.5+.293,0,()=>specimen(k,()=>picture(k,w,h)))
    }else foldingScreen(3.69*s,-r.d*.5+.362,0);
-   foldingScreen(3.61*s,r.d*.5-.362,PI)
+   if(!ISG_EXTRAS[id])foldingScreen(3.61*s,r.d*.5-.362,PI)
   }
   for(let s of [-1,1])local(s*(r.w/2-.314),0,0,-s*PI/2,()=>{
    for(let t of [-1,1]){
@@ -1249,7 +1340,7 @@ function furnishings(r,H){
    }
   })
  }
- if([6,50,51,52,14,20,24,11,49,53,22].includes(id)){
+ if([6,50,51,52,14,20,24,11,49,53,22].includes(id)&&!ISG_EXTRAS[id]){
   for(let j=0;j<4;j++){
    const sideInfo=side(r,j);if(courtWall(id,j))continue;
    const {span,cuts,yaw}=sideInfo;
@@ -1335,6 +1426,54 @@ for(const r of places){
 }
 
 
+// Keep the lion in the cloister, facing the garden-side walk at the base of
+// a shaft. Only the carved base and collars go on the inspection turntable.
+function entry(k){
+ const [,title,notes]=HIGHLIGHTS[k];return [0,title,'highlight',notes]
+}
+section(6);
+{
+ const r=at(6),u=-22.8*1.5/7+.203;
+ const m=record(r,LION_KEY,entry(LION_KEY),3,u,.598,.22,1.91,1.148,'sculpture');
+ m.lion=true;r.solids.push([m.x,m.z,.914,.337]);
+ local(m.x,.029,m.z,0,()=>{
+  shadow(0,0,2.316,1.124);
+  specimen(m.k,arts.lion);
+  cyl(-.203,1.657,0,.183,1.387,arts.marble);
+  for(let i=0;i<3;i++)cyl(-.203,2.247+i*.09,0,.219+.041*i,.093,arts.marble);
+  box(-.203,2.508,0,.662,.108,.618,arts.marble)
+ })
+}
+section('court');
+{
+ const r=at(3);
+ function placeArt(id,x,y,z,w,h,angle,draw){
+  const k='3.h.'+id,mark=record(r,k,entry(k),3,x,y,0,w,h,'sculpture');
+  mark.angle=angle;mark.z=z;
+  local(x,0,z,angle,()=>specimen(k,draw))
+ }
+ const mosaic='3.h.11270';
+ const floor=record(r,mosaic,entry(mosaic),3,0,.171,0,5.61,5.61,'mosaic');
+ floor.z=0;
+ local(0,0,0,0,()=>specimen(mosaic,()=>put(plane,mosaicTile,0,0,0,5.61,5.61,1),true));
+ if(arts.court){
+  placeArt(11261,-3.24,.419,0,2.27,.838,-PI/2,()=>arts.court(11261));
+  placeArt(11258,.23,1.66,4.4,1.05,1.58,PI,()=>arts.court(11258));
+  placeArt(11234,8.504,1.781,0,1.21,1.825,-PI/2,()=>arts.court(11234))
+ }
+}
+// Exact records with no confirmed display image or position still belong in
+// Collection. These have no 3D hit target or invented catalogue number.
+for(const keys of Object.values(ISG_EXTRAS))for(const k of keys){
+ if(markers.has(k))continue;
+ if(k.startsWith('3.h.29')){
+  const r=at(3),m={r,k,e:entry(k),kind:'plant',j:0,x:r.x,y:r.y+1.6,z:r.z,w:0,h:0,angle:0};
+  markers.set(k,m);exhibits.push(m);
+  specimen(k,()=>arts.botany(HIGHLIGHTS[k][0]),true);continue
+ }
+ const r=at(+k.split('.')[0]),m={r,k,e:entry(k),kind:'source',j:0,x:r.x,y:r.y+1.6,z:r.z,w:0,h:0,angle:0};
+ r.references=true;markers.set(k,m);exhibits.push(m)
+}
 // A single physical display can have two published sightlines. Both guide
 // numbers remain addressable from the collection and use the same camera.
 for(const [key,original] of Object.entries(SAME_WORK)){
@@ -1610,7 +1749,7 @@ function visitor(id,p,q,phase){
  [40,[-52.91,38.1],[-52.91,27.37]],[40,[-61,30.25],[-49,30.25]],[40,[-45,29.5],[-38.71,29.5]],[40,[-65,42.5],[-39.5,42.5]],[40,[-55,45.4],[-62,47.1]],
  [55,[-.14,22.488],[-.14,24.817]],[48,[-35,17.444],[-23.54,17.444]],
  [41,[-52.39,24.933],[-52.39,18.25]],[41,[-62,23.61],[-56,23.61]],[44,[-49.2,9],[-49.2,15]],
- [47,[-37.04,9.42],[-26.75,9.42]],[6,[-10.04,8.84],[-3.55,8.84]],[6,[3.11,9.06],[9.72,9.06]],
+ [47,[-37.04,9.42],[-26.75,9.42]],[6,[-10.04,9.34],[-3.55,9.34]],[6,[3.11,9.06],[9.72,9.06]],
  [50,[12.97,-6.015],[12.97,7.88]],[51,[-9,-9.33],[7,-9.33]],[10,[16.89,-4.332],[22.784,-4.332]],[0,[17.36,2.37],[17.36,10.32]],
  [17,[-7.372,16.67],[13.86,16.67]],[2,[-9.1,19.558],[9.14,19.558]],[25,[16.847,19.8],[22.57,19.8]],
  [14,[7,-9.47],[-7,-9.47]],[5,[13.5,-10.474],[22.668,-10.474]],[12,[17.37,-2.796],[17.37,6.336]],[12,[22.381,5.656],[13.41,5.656]],
@@ -1619,14 +1758,14 @@ function visitor(id,p,q,phase){
  [23,[13.822,-10.702],[21.452,-10.702]],[21,[16.901,-3.231],[16.901,5.929]],[9,[21.41,9.858],[-13.61,9.858]],
  [9,[-11.94,11.232],[12.079,11.232]],[7,[-15.21,1.828],[-21.944,1.828]],[57,[-52.112,11.977],[-42.25,11.977]]
 ].forEach(([id,p,q],i)=>visitor(id,p,q,i*3.15+.81));
-function animate(t,eye){
+function animate(t,eye,detail){
  for(const {style,r,actor,head,body,p,q,phase,limbs,len,yaw} of people){
   if(!actor.parent.visible)continue;
   const walk=len/(.762+.081*cos(phase)),half=walk+3.33,s=(t+phase)%(half*2),back=s>=half,f=s%half;
   const moved=min(1,f/walk),k=back?1-moved:moved,swing=min(1,max(0,(walk-f)*3.63),f*3.63),step=f*5.417;
   const turn=max(0,min(1,(f-walk-1.7)/1.54)),a=turn*turn*(3-2*turn);
   actor.position.set(p[0]+(q[0]-p[0])*k,r.y+.012,p[1]+(q[1]-p[1])*k);
-  actor.visible=Math.hypot(eye.x-actor.position.x,eye.z-actor.position.z)>.894;
+  actor.visible=(!detail||detail.r!==r)&&Math.hypot(eye.x-actor.position.x,eye.z-actor.position.z)>.894;
   actor.rotation.y=yaw+PI*((back?1:0)+a);
   const studyArt=(1-swing)*sin(PI*min(1,max(0,(f-walk)/3.33)));
   head.rotation.y=.106*sin(t+phase)+studyArt*.851*(style%2?-1:1);

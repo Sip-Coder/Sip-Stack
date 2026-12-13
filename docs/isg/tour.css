@@ -187,3 +187,34 @@ p#note{font-size:15px;max-width:540px;margin:0 0 21px;text-wrap:pretty}
 #drawer header .kicker a{font:inherit;letter-spacing:.115em}
 body.bronze #veil{background:linear-gradient(180deg,#0917154a,transparent 20%,transparent 70%,#0a201fa8),radial-gradient(ellipse 50% 32% at bottom left,#0b1817,transparent)}
 @media(max-width:680px),(max-height:510px){.inspect #credit{margin-bottom:6px}#credit a{font-size:11px}#drawer header .kicker a{letter-spacing:.065em}}
+
+/* Artwork inspection keeps controls below the object on a phone. */
+.object-study #caption{width:min(820px,calc(100% - var(--edge)*2));max-height:38vh;overflow:auto}
+.object-study #caption #note{max-width:60ch}
+.inspect #actions{gap:6px}
+.inspect #actions a,.inspect #actions button{padding:0 14px;min-height:40px}
+@media(max-width:680px),(max-height:530px){
+ .object-study #caption{width:calc(100% - 2 * var(--edge));bottom:14px;max-height:42vh}
+ .inspect #caption #actions{padding-right:0}
+ .inspect #caption #actions>*{padding:0 9px;min-height:36px;font-size:12px}
+ .object-study #caption h1{font-size:22px;line-height:1.02;margin:5px 0}
+ .object-study #caption #note{font-size:12px;line-height:1.24;max-height:3.75em;overflow:auto}
+}
+
+.filters{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:7px}
+#artPage .filters select{padding:11px 7px;min-width:0;text-overflow:ellipsis;font-size:14px}
+#closer:empty,.autoplay #closer{display:none}
+#closer{margin:4px 0 2px;max-width:54ch;color:#fff2d5;font:italic 16px/1.32 Georgia,serif;text-wrap:pretty}
+.inspect #caption{pointer-events:auto;overflow-y:auto;max-height:43vh;scrollbar-width:thin;overscroll-behavior:contain}
+.inspect #caption h1{line-height:1.04}
+@media(max-width:680px),(max-height:620px){
+ #closer{font-size:14px;max-width:50ch}
+ .inspect #caption{max-height:42vh}
+}
+@media(max-width:365px){.filters{grid-template-columns:100%}}
+@media(max-height:510px){#closer{display:none}}
+
+#browse{position:fixed;left:var(--edge);right:var(--edge);top:42%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none}
+.clear #browse,.autoplay #browse{display:none}
+#browse button{pointer-events:auto;font:30px/1 Georgia,serif;padding:0 0 5px;color:#fff5df}
+@media(max-width:680px){#browse{left:7px;right:7px}#browse button{opacity:.85}}

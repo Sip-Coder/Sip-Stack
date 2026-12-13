@@ -47,23 +47,40 @@ summary{cursor:pointer;font-weight:600}small,details{font-size:15px}
 <p>The exterior takes cues from the <a href="https://github.com/opusczko-netizen/Boston-Trees/blob/035167acec14a5dece0d72bc8052ea9872943e37/bprd_trees.csv">Boston tree inventory</a> and <a href="https://github.com/nbeaumont/bosOpenSpace-recreationActivity-map/blob/master/_geoJson/Bos_openSpace.geojson">Boston open-space data</a>. The Evans Way records include honeylocusts near the entrance, Japanese zelkovas across the street, and several species of maples and oaks in the park. Individual trunks, paths and neighboring façades are illustrative.</p>
 <h2>Reading the walls</h2>
 <p>There are 1,005 numbered entries in 51 wall views from 17 rooms. The wider research set covers 26 official room pages. Some works occur in more than one view and some entries represent groups. These entries cover a subset of the museum’s collection.</p>
-<p>Each entry is searchable. Guide order and estimates of horizontal label positions inform layout, with adjustments to fit the model. Small objects, furniture, statues and textiles share simplified forms. Overlapping guide views can refer to the same physical display. A work without a verified image can be found on a small catalogue panel. Select its title for the corresponding record. For example, in the Long Gallery, see the <a href="https://www.gardnermuseum.org/experience/collection/12488">Luini copy</a> and the catalogue entry for <a href="https://www.gardnermuseum.org/experience/collection/12492">Joseph Lindon Smith’s <i>The Adoration of the Kings</i></a>. Gold diamonds identify interpretations of glass and textiles. Only entries marked <b>Image study</b> use sourced images. Use <b>Wall view</b> to compare the model to the museum guide. Four empty frames in the Dutch Room represent the missing paintings named in the guide. The ceiling image in the Veronese Room is a separate entry.</p>
-<details><summary>Room sources and numbered wall views</summary><ul id="guides"></ul></details>
+<p><b>Room highlights</b> brings together 143 entries from the Gardner’s room pages, including nine plants. Of these, 84 correspond to a numbered entry or the Veronese ceiling. The other 59 have their own entries. Open the index below for the museum’s object records and gallery photographs. These photographs open on the museum’s website. The looking prompts are original to this tour and refer to details in the originals.</p>
+<p><b>Inspect in 3D</b> opens the turntable. Drag to rotate, scroll or pinch to zoom, and press V to hide the controls. Browse the filtered results with the on-screen arrows or the [ and ] keys. The same geometry is used in the room and the viewer. Plants and the mosaic have separate studies so you can examine them without disturbing the garden. The Stylobate Lion study includes the carved mane and muzzle, the figure beneath its paws and the base of the column. Proportions, color and hidden surfaces are estimates. Shared designs for related objects simplify carving, figures and ornament. See <b>Explore object details</b> to compare a work with the museum record.</p>
+<p>Each entry is searchable. Guide order and estimates of horizontal label positions inform layout, with adjustments to fit the model. Small objects, furniture, statues and textiles share simplified forms. Overlapping guide views can refer to the same physical display. A work without a verified image can be found on a small catalogue panel. Select its title for the corresponding record. For example, in the Long Gallery, see the <a href="https://www.gardnermuseum.org/experience/collection/12488">Luini copy</a> and the catalogue entry for <a href="https://www.gardnermuseum.org/experience/collection/12492">Joseph Lindon Smith’s <i>The Adoration of the Kings</i></a>. Labels identify interpretive models and works available only as records. Only entries marked <b>Image study</b> use sourced images. Use <b>Wall view</b> to compare the model to the museum guide. Four empty frames in the Dutch Room represent the missing paintings named in the guide. The ceiling image in the Veronese Room is a separate entry.</p>
+<details id="room-highlights"><summary>Room highlights, photographs and numbered wall views</summary><ul id="guides"></ul></details>
 <h3>Two virtual exhibitions</h3>
 <p>The Fenway Gallery pairs artists in Gardner’s circle with garden and architectural studies. The Hostetter Gallery explores East Asian paintings of plants, birds and seasons. Each contains eight selections from the Gardner collection. Both displays were curated for this walk. They do not represent current installations. The two grapevine panels in the Second Floor Passage are displayed as a study pair.</p>
 <h2 id="image-credits">Art image credits</h2>
-<p>232 study images reproduce historical works. The links below point to individual Wikimedia Commons file pages for attribution and reuse information. Records were cross-referenced using <a href="https://www.wikidata.org/wiki/Q49135">Wikidata</a>, <a href="https://github.com/victorelvira/victorelvira.github.io/tree/main/projects/artatlas">Art Atlas</a> and Gardner guides. An image match can show the underlying work when the museum displays a facsimile.</p>
+<p>236 distinct image files appear in 238 mounted displays. Two works also appear in the virtual exhibitions. The links below point to individual Wikimedia Commons file pages for attribution and reuse information. Records were cross-referenced using <a href="https://www.wikidata.org/wiki/Q49135">Wikidata</a>, <a href="https://github.com/victorelvira/victorelvira.github.io/tree/main/projects/artatlas">Art Atlas</a> and Gardner guides. An image match can show the underlying work when the museum displays a facsimile.</p>
 <details><summary>Image sources by gallery</summary><div id="images"></div></details>
 <p><small>The tour runs locally in your browser with <a href="https://github.com/mrdoob/three.js/tree/r160">Three.js r160</a> under the <a href="THREE-LICENSE.txt">MIT license</a>. Sip-Stack is independent of the museum.</small></p>
-<script src="catalogue.js?v=4"></script>
+<script src="catalogue.js?v=5"></script>
+<script src="objects.js?v=5"></script>
 <script>
 const el=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return e};
 const link=(url,t)=>{const a=el('a',t);a.href=url;return a};
 const base='https://www.gardnermuseum.org';
+if(document.location?.hash==='#room-highlights')document.getElementById('room-highlights').open=true;
 GUIDES.forEach((r,i)=>{
  const row=el('li','');row.append(link(base+r.path,r.name));
  if(r.guide)row.append(' · ',link(r.guide,'Guide'));
  Object.keys(r.walls).forEach((w,j)=>{if(WALLS[i]?.[j])row.append(' · ',link(base+WALLS[i][j],w))});
+ const featured=Object.entries(HIGHLIGHTS).filter(([key])=>+key.split('.')[0]===i);
+ if(featured.length){
+  const section=el('details',''),ul=el('ul','');
+  section.append(el('summary',featured.length+' room highlight'+(featured.length===1?'':'s')));
+  for(const [key,[id,title,desc]] of featured){
+   const entry=el('li','');
+   entry.append(link(base+'/experience/collection/'+id,title),desc?' · '+desc:'');
+   if(GUIDE_PHOTOS[key])entry.append(' · ',link(base+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[key],'Gallery photo'));
+   entry.append(' · ',link('./?v=5&highlight='+id,'Open in ISG'));
+   entry.append(el('p',LOOK_CLOSER[key]));ul.append(entry)
+  }
+  section.append(ul);row.append(section)
+ }
  document.getElementById('guides').append(row);
 });
 [...GUIDES,{name:'Fenway Gallery',id:54},{name:'Hostetter Gallery',id:57}].forEach((r,index)=>{
@@ -71,7 +88,7 @@ GUIDES.forEach((r,i)=>{
  const list=el('ul','');
  for(const [k,file] of Object.entries(PICTURES)){
   const [a,j,n]=k.split('.');if(+a!==i)continue;
-  const item=PANELS[k]||Object.values(r.walls||{})[j]?.find(v=>v[0]===+n);
+  const item=PANELS[k]||(HIGHLIGHTS[k]?[0,HIGHLIGHTS[k][1],'',HIGHLIGHTS[k][2]]:null)||Object.values(r.walls||{})[j]?.find(v=>v[0]===+n);
   const li=el('li','');li.append(link('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file.replaceAll(' ','_')),item?.[1]||'The Coronation of Hebe'));
   if(item)li.append(' · '+item[3]);
   if(OBJECT_PAGES[k])li.append(' · ',link(base+'/experience/collection/'+OBJECT_PAGES[k],'Museum record'));
