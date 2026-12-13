@@ -1221,9 +1221,9 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    put(six,silver,.027,.691,.11,.067,.078,.067);put(six,antique,.027,.733,.11,.07,.009,.07);
    put(six,cream,.027,.742,.11,.069,.01,.069);sphere(.027,.752,.11,.012,.007,.012,gilt);
    local(.157,.653,.069,-.33,()=>{
-    bob(0,.044,0,.033,.038,.047,jade);
+    bob(0,.044,0,.033,.038,.047,jade);bob(0,.021,-.023,.033,.021,.023,jade);
     bob(0,.089,.033,.027,.028,.026,jade);
-    bob(0,.083,.058,.016,.011,.021,jade);
+    bob(0,.083,.058,.016,.011,.021,jade);bob(0,.086,.078,.006,.004,.004,black);
     for(const s of each){
      bob(.019*s,.111,.033,.009,.017,.009,jade,s*-.35);
      sphere(.013*s,.095,.055,.003,.003,.003,black);
@@ -1269,10 +1269,10 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     }
     for(let j=-2;j<=2;j++)box(0,-.437+j*.066,.147,.72,.075,.184,j%2?m:trim);
    }else{
-    local(0,bishop?-.579:-.713,.116,madonna?-.244:.108,()=>figure(m,{beard:bishop,veil:madonna,child:madonna,halo:!bishop},madonna?-.24:.021),bishop?.706:.799);
+    local(0,bishop?-.579:-.713,.116,madonna?-.244:.108,()=>figure(m,{bishop,beard:bishop,veil:madonna,child:madonna,halo:!bishop},madonna?-.24:.021),bishop?.706:.799);
     if(bishop){
-     shape([[-.079,.445],[-.106,.578],[0,.744],[.106,.578],[.079,.445]],m,0,0,.162,.04);
-     box(0,.559,.209,.014,.227,.015,trim);box(0,.491,.209,.156,.016,.015,trim);
+     shape([[-.079,.403],[-.106,.536],[0,.702],[.106,.536],[.079,.403]],m,0,0,.162,.04);
+     box(0,.537,.209,.014,.227,.015,trim);box(0,.442,.209,.156,.016,.015,trim);
      cyl(-.225,-.006,.262,.011,1.122,trim);
      arc(-.162,.552,.262,.063,.066,-.92,PI,trim,.012,20)
     }else if(madonna){
@@ -1281,7 +1281,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     }else{
      for(const s of each)box(s*.065,.041,.249,.012,.329,.012,trim);
      box(0,.111,.253,.155,.018,.022,trim);
-     box(-.163,.033,.291,.138,.197,.048,m,-.269,-.138);
+     box(-.163,.033,.291,.138,.197,.048,stoneGrey,-.269,-.138);
      for(const s of each)box(.167+s*.079,-.271,.282,.014,.352,.012,trim);
      for(let j=0;j<6;j++)box(.167,-.431+.059*j,.282,.164,.014,.012,trim)
     }
@@ -1297,7 +1297,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   const leather=binding[index%5];
   local(x,.004,z,.093*sin(index*3.83),()=>{
    const w=.168,h=.222;
-   const page=(a,dt,sign)=>{
+   const page=(a,sign)=>{
     box(a,.004,0,w+.006,.008,h+.008,leather);
     box(a,.023,0,w,.032,h,parchment);
     for(let i=0;i<2;i++)box(a,.016+i*.011,.111,w-.013,.001,.001,sand);
@@ -1321,7 +1321,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      },1,0,sign*.053)
     }
    };
-   if(open)for(const d of each)page(.085*d,0,d);else page(0,0,1);
+   if(open)for(const d of each)page(.085*d,d);else page(0,1);
    cyl(open?0:-.084,.025,0,.021,h+.008,leather,PI/2);
    if(open)box(.011,.051,.075,.007,.003,.124,red,-.079)
   })
@@ -1396,7 +1396,13 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     bob(0,0,0,.126,.126,.024,cream);
     medallion(0,0,.013,.114,blue);medallion(0,0,.021,.081,jade);
     for(let j=0;j<20;j++)bob(.098*cos(tau*j/20),.098*sin(tau*j/20),.019,.007,.007,.003,blue);
-    for(const s of each){bob(s*.031,-.016,.024,.02,.034,.003,s===1?blue:jade);bob(s*.029,.03,.024,.014,.019,.003,clay)}
+    for(const s of each){
+     const x=s*.033;
+     local(x,-.063,.022,-s*.27,()=>figure(s<0?jade:blue,{veil:s>0,diadem:s<0},-.06*s),.076);
+     for(let j=0;j<3;j++)bob(.066*s,-.013+j*.014,.025,.005,.01,.002,j%2?jade:clay,.63*s)
+    }
+    line([[0,-.028,.027],[0,0,.027],[.003,.043,.027]],.002,antique);
+    foliate(0,.043,.029,.012,clay,7)
    },1,-.274)
   });
   // Pewter ewer, two scepters and seal, bear weights and censers below.
@@ -1477,7 +1483,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     if(tall){
      for(let j=0;j<2;j++){
       const x=(j-.5)*.359;
-      cyl(x,H-.124,0,.012,.377,brass,0,PI/2);
+      cyl(x,H-.124,0,.012,.38,brass,0,PI/2);rod([x,H-.124,-depth],[x,H-.124,0],.009,brass);
       drapeMesh(broc,(u,v)=>[x+(u-.5)*(.298+.038*cos(v*3)),level+.119+j*.156+v*(H-level-.245-j*.156),.022*cos(29*u+j)+.009*cos(v*8)],32,18);
       for(let i=-2;i<=2;i++)box(x+.056*i,H-.149,0,.015,.087,.032,antique);
       for(let i=0;i<21;i++)cyl(x+.015*(i-10),level+.096+j*.156,.022*cos(29*i/20+j)+.009,.003,.045,thread)
@@ -1513,10 +1519,10 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     onShelf(porcelain,0,0,.276,.114,cream);
     if(k.startsWith('8.'))for(const d of each)onShelf(porcelain,d*.244,.03,.154,.072,d===1?celadon:cream)
    }else if(k==='0.2.6'){
-    spindle(0,level+.074,0,.018,.148,antique);
-    arc(.068,level+.169,0,.068,.078,-1.729,PI,gilt,.012,28);
-    arc(.071,level+.118,0,.037,.029,-1.57,2.34,antique,.01,23);
-    foliate(.06,level+.135,.003,.018,cream);
+    spindle(0,level+.086,0,.018,.172,antique);
+    arc(.068,level+.169,0,.068,.078,-1.574,PI,gilt,.012,31);
+    arc(.068,level+.119,0,.034,.028,-1.57,-4.63,antique,.01,23);
+    foliate(.067,level+.147,.003,.018,cream);
     for(let y of [.042,.061,.128,.147])spindle(0,level+y,0,.023,.012,brass)
    }else if(k==='9.4.17'||gift){
     for(const d of each)onShelf(porcelain,d*.218,0,d>0?.168:.14,.071,gift?celadon:silver);
@@ -1526,9 +1532,12 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    }else if(k==='9.4.8'||k==='9.3.28'){
     for(let j=-1;j<=1;j++)local(.194*j,level+.124,.015,-.21*j,()=>{
      box(0,0,0,.159,.215,.015,blue);edge(0,0,.011,.158,.214,.009,.009,antique);
-     medallion(0,.034,.015,.034,gilt);bob(0,.031,.017,.02,.026,.01,cream);
-     bob(0,-.033,.011,.041,.052,.009,j===0?oxblood:celadon);
-     for(const s of each)bob(.034*s,-.011,.016,.013,.036,.004,cream,.47*s)
+     arc(0,.048,.021,.066,.048,0,PI,antique,.0025);
+     local(0,-.09,.026,-j*.47,()=>figure(j===0?cream:j>0?celadon:thread,{halo:true,veil:j<0,beard:j>0,child:j<0},-j*.146),.111);
+     for(const s of each){
+      box(s*.067,-.019,.021,.004,.144,.003,antique);
+      for(let l=0;l<8;l++)bob(.059*s,-.083+.016*l,.022,.004,.006,.002,cream,.46*s)
+     }
     },1,-.19)
    }else{
     const dante=k==='9.2.15',napoleon=k==='15.1.11',books=/book|Dante|Authors|Crawford/i.test(t+notes);
@@ -1555,6 +1564,160 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    }
   },min(1.26,w/.914));
   shadow(0,0,w,.479)
+ }
+ // Small groups identified in the room guides. These are representative
+ // arrangements. Refer to the guide list for other objects and positions.
+ function stillLife(k,t,w){
+  const side=/side|stand/i.test(t),desk=/desk/i.test(t);
+  const y=desk?.864:/oval/i.test(t)?.876:.849;
+  function light(x,z,size=1,m=silver,branches=true){
+   local(x,0,z,0,()=>{
+    turned(foot,0,0,0,.073,.212,m);
+    const cup=(x,y)=>{
+     spindle(x,y,0,.043,.006,m);
+     turned([[0,0],[.54,0],[.73,.19],[.76,.85],[1,.94],[1,1],[0,1]],x,y+.002,0,.027,.037,m);
+     spindle(x,y+.113,0,.012,.148,cream);
+     spindle(x,y+.19,0,.0017,.01,umber)
+    };
+    cup(0,.212);
+    if(branches)for(const s of each){
+     sweep([[0,.13,0,.009],[s*.054,.112,0,.006],[s*.103,.131,0,.009],[s*.099,.176,0,.008]],m);
+     cup(.099*s,.176);bob(.067*s,.092,0,.008,.023,.008,glass)
+    }
+   },size)
+  }
+  function dish(x,z,size,m,raised=false){
+   local(x,0,z,0,()=>{
+    turned([[0,0],[.39,0],[.4,.012],[.47,.014],[.79,.047],[1,.055],[1,.062],[.776,.056],[.49,.023],[0,.023]],0,0,0,1,1,m);
+    band(0,.057,0,.984,antique);
+    if(raised){
+     turned([[0,0],[.21,0],[.233,.049],[.42,.129],[.606,.366],[.583,.368],[.381,.151],[.212,.064],[0,.062]],0,.023,0,1,1,m);
+     band(0,.388,0,.591,gilt)
+    }
+   },size)
+  }
+  function coffer(x,z,size,m){
+   local(x,0,z,0,()=>{
+    box(0,.032,0,.143,.061,.093,m);box(0,.068,0,.151,.008,.098,brass);
+    box(0,.076,0,.149,.009,.097,m);bob(0,.056,.048,.008,.012,.003,antique);
+    for(let d of each)edge(.04*d,.034,.047,.051,.041,.002,.003,antique);
+    for(let n=0;n<7;n++)bob(.015*(n-3),.081,0,.008,.002,.016,cream,n%2?.53:-.53)
+   },size)
+  }
+  function readingGlass(x,z){
+   local(x,.009,z,.527,()=>{
+    band(0,0,0,.052,silver);bob(0,0,0,.051,.004,.051,glass);
+    rod([.052,0,0],[.177,0,0],.009,oak);bob(.174,0,0,.012,.011,.011,gilt)
+   })
+  }
+  const maxWidth=side?1:desk?1.092:1.47;
+  local(0,y,0,0,()=>{
+   if(k==='5.1.13'){
+    box(0,.019,0,.932,.037,.341,drape);
+    box(0,.142,0,.909,.212,.326,glass);
+    for(const s of each){
+     box(0,.247,.163*s,.925,.009,.009,antique);
+     box(s*.455,.247,0,.009,.009,.327,antique);
+     for(const q of each)spindle(.456*s,.14,.164*q,.005,.214,brass)
+    }
+    const colours=[amber,mat(0x664578),celadon,clay,glass,blue];
+    for(let j=0;j<6;j++)for(let i=0;i<35;i++){
+     const a=tau*i/35+j*.64;
+     sphere(-.132+(.225+.014*j)*cos(a),.049+.002*j+.005*cos(a*3),(.027+.02*j)*sin(a),.009,.009,.009,colours[j])
+    }
+    spindle(.299,.059,0,.061,.049,antique);bob(.299,.151,0,.057,.08,.058,glass)
+   }else if(k==='10.0.8'){
+    box(0,.012,0,.967,.021,.426,sageWood);
+    for(const d of each){box(d*.473,.039,0,.023,.044,.44,brass);box(0,.039,.209*d,.938,.044,.014,brass)}
+    for(let j=-1;j<=1;j++)turned([[0,0],[.48,0],[.36,.17],[.44,.32],[.694,.528],[1,1],[.883,1],[.392,.47],[0,.41]],j*.16,.025,.074,.062,.113,silver);
+    for(let s of each)local(s*.314,.027,-.09,0,()=>coffer(0,0,1.051,silver));
+    local(0,.027,-.1,0,()=>porcelain(0,0,.186,.063,brass))
+   }else if(k==='12.0.10'){
+    local(-.441,.017,0,.401,()=>figure(marble,{beard:true},.285),.29);spindle(-.441,.009,0,.106,.018,marble);
+    turned([[0,0],[.82,0],[1,1],[.909,1],[.79,.082],[0,.057]],-.169,0,.074,.072,.161,glass);
+    for(let i=0;i<4;i++)spindle(-.212+.027*i,.143,.073,.006,.213+.036*cos(i),cream);
+    band(-.169,.152,.074,.071,antique);
+    put(bead,bronze,.068,.012,.108,.109,.068,.069,PI/2);box(.066,.012,.106,.121,.009,.009,bronze);
+    turned([[0,0],[.71,0],[.75,.131],[.664,.26],[.878,.878],[1,.915],[1,1],[.836,1],[.482,.29],[0,.251]],.392,0,-.03,.109,.153,bronze);
+    rod([.37,.064,-.03],[.493,.273,-.03],.022,bronze);bob(.499,.278,-.03,.022,.028,.023,bronze)
+   }else if(k==='18.2.19'){
+    for(const d of each)light(.562*d,-.101,.922);
+    dish(-.279,.087,.142,cream,true);dish(.014,.064,.113,bronze,true);
+    dish(.273,.091,.126,black,true);dish(.197,-.153,.101,blue);
+    turned(foot,-.139,0,-.132,.051,.119,glass);bob(-.139,.151,-.132,.05,.061,.05,glass)
+   }else if(k==='18.1.12'){
+    coffer(-.521,-.103,1.23,oak);volume(-.329,.108,1);coffer(-.18,-.099,1.04,wood);
+    volume(.116,-.077,2,true);volume(.321,.129,3);
+    sweep([[-.126,.013,.123,.004],[-.023,.019,.162,.014],[.034,.016,.074,.015],[.143,.017,.106,.012],[.179,.043,.161,.009]],stoneGrey);
+    bob(.183,.045,.161,.019,.011,.016,stoneGrey,.136);
+    for(let i=0;i<2;i++){
+     const x=.367+i*.117;
+     spindle(x,.038,-.117,.05,.076,i?jade:black);
+     band(x,.061,-.117,.05,gilt)
+    }
+    light(.599,.052,.863,brass,false)
+   }else if(k==='18.1.10'){
+    light(-.572,-.093,.961,silver,false);coffer(-.366,-.076,.974,black);
+    readingGlass(-.426,.09);coffer(-.165,.055,.898,silver);volume(.003,-.103,0);
+    dish(.082,.134,.107,silver);
+    for(const s of each){
+     const x=.229+s*.017;rod([x,.041,.033],[x+.047*s,.276,.033],.0027,cream);
+     bob(x+.033*s,.221,.033,.014,.07,.004,thread,-s*.246)
+    }
+    spindle(.225,.051,.033,.039,.103,brickWood);band(.225,.103,.033,.039,antique);
+    coffer(.359,-.101,.891,silver);volume(.448,.094,3);volume(.614,.094,0)
+   }else if(k==='0.1.9'){
+    dish(-.329,-.072,.139,silver);
+    for(let j=-2;j<=2;j++){
+     const x=-.329+.032*j;
+     band(x,.013,-.121,.014,silver);box(x,.013,-.079,.005,.006,.064,silver);box(x+.005,.013,-.047,.011,.004,.009,silver)
+    }
+    coffer(-.107,.067,.79,cream);coffer(.044,-.113,.74,brass);
+    bob(.179,.044,.047,.071,.048,.046,bronze);bob(.136,.109,.05,.026,.03,.023,bronze);
+    rod([.14,.109,.05],[.195,.051,.044],.021,bronze);bob(.109,.112,.053,.032,.007,.014,bronze);
+    volume(.363,-.007,0)
+   }else if(k==='10.0.13'){
+    porcelain(-.426,-.087,.187,.071,celadon);
+    turned([[0,0],[1,0],[.7,1],[0,1]],-.426,.18,-.087,.124,.131,parchment);
+    for(let i=0;i<4;i++)local(-.23,i*.039,-.071,0,()=>coffer(0,0,.718,black));
+    dish(-.149,.108,.071,brass,true);light(.021,-.103,.74,silver,false);
+    coffer(.078,.056,.781,cream);readingGlass(.193,.103);
+    porcelain(.201,-.077,.153,.057,jade);coffer(.372,-.092,.956,black);coffer(.401,.016,.67,silver);
+    for(const d of each){
+     box(.452*d,.133,-.201,.18,.263,.109,sageWood);edge(.452*d,.135,-.14,.154,.224,.007,.014,antique);
+     sphere(.424*d,.126,-.128,.011,.011,.011,gilt)
+    }
+   }else if(k==='23.0.13'||k==='23.1.4'){
+    light(-.421,-.081,.794,glass,false);
+    bob(-.259,.124,-.106,.089,.12,.01,silver);put(bead,antique,-.259,.124,-.104,.089,.12,.116);
+    coffer(-.216,.078,.823,black);coffer(-.033,.089,.996,silver);
+    porcelain(.027,-.101,.184,.071,cream);porcelain(.331,-.068,.126,.044,silver);
+    for(let j=0;j<7;j++){
+     const x=.028+.108*sin(93*j),h=.257+.062*cos(j*3.34);
+     rod([.028,.155,-.104],[x,h,-.102],.0024,green);
+     foliate(x,h,-.1,.024,j%2?red:amber,7)
+    }
+    for(const s of each)turned([[0,0],[1,0],[.619,.292],[.511,.616],[.309,.709],[.107,1],[0,1]],.187+s*.042,0,.066,.039,.097,bronze);
+    coffer(.383,.114,.765,cream)
+   }else if(k==='8.0.29'||k==='8.1.9'){
+    porcelain(-.29,-.093,.249,.119,cream);dish(.079,-.066,.206,mat(0x623e7b));
+    coffer(.536,.119,.965,brass);coffer(.381,-.03,.94,wood)
+   }else if(k==='18.0.11'){
+    turned(foot,0,0,0,.104,.213,silver);bob(0,.221,0,.116,.051,.107,silver);
+    sweep([[.08,.219,0,.036],[.176,.251,0,.023],[.226,.261,0,.014]],silver);
+    arc(-.103,.269,0,.048,.046,0,1.58*PI,silver,.009);
+    bob(0,.279,0,.068,.023,.068,silver);spindle(0,.308,0,.014,.031,brass)
+   }else{
+    const single=/night/i.test(t);
+    light(single?0:-.232,-.032,1.16);
+    if(!single) {
+     if(k==='12.1.7'){
+      box(.241,.078,0,.271,.156,.18,clay);box(.241,.172,0,.287,.036,.207,clay);
+      edge(.241,.08,.094,.235,.119,.009,.007,brickWood);foliate(.241,.08,.105,.039,clay)
+     }else dish(.225,.022,.166,k.startsWith('4.')?bronze:silver)
+    }
+   }
+  },min(1,w/maxWidth))
  }
  function tables(t,notes,w){
   const oct=/octagonal/i.test(t),oval=/oval|round|semi.circular|tilt.top|tip.top|tripod/i.test(t),n=oct?8:40;
@@ -1908,6 +2071,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    }
    if(missing===s)continue;
    const a=[s*.166+x,1.061,0],b=[s*(dance?.315:.219),dance?1.04+s*.182:.84,.084],c=[s*(dance?.431:.097),dance?1.04+s*.368:.963+s*.079,.172];
+   if(style.bishop&&s<0)c.splice(0,3,-.338,1.026,.169);
    if(style.cross){b.splice(0,3,s*.337,1.108,.032);c.splice(0,3,s*.519,1.138,.047)}
    if(style.procession){b[1]+=.128*sin(style.procession*5+s);c[0]*=1.41;c[1]-=.27*cos(style.procession*6+s)}
    limb(a,b,c,m,.064);
@@ -3652,6 +3816,11 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   const t=e[1],notes=e[3]||'',seed=[...k].reduce((u,c)=>(Math.imul(u,31)+c.charCodeAt(0))>>>0,2);
   const m=material(notes,/porcelain|plate|jug|pot|bowl|dish|vase/i.test(t)?cream:/lamp|candl|torchère/i.test(t)?brass:marble);
   if(PLATES[k]||e[2]==='absent'||type==='hearth')return false;
+  if(["5.1.13","10.0.8","12.0.10","18.2.19","18.1.12","18.1.10","0.1.9","10.0.13","23.0.13","23.1.4","8.0.29","8.1.9","18.0.11","4.0.15","4.2.17","12.1.7","10.0.15","8.0.23","8.1.2"].includes(k)){
+   if(type==='table')tables(t,notes,w);
+   else cabinets(t,w,notes,seed);
+   stillLife(k,t,w);return true
+  }
   if(['9.2.6','9.2.7','9.2.8','9.2.9'].includes(k)){benchRelief(k,w,h);return true}
   if(type==='case'&&/vitrine|\bcases?\b/i.test(t)){glazedCabinet(k,t,notes,w,seed);return true}
   if(k==='10.2.15'){venetianChest(w);return true}

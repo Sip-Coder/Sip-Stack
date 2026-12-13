@@ -86,7 +86,7 @@ function studyViews(m){
  if(m.kind==='case'&&/vitrine|\bcases?\b/i.test(m.e[1])){
   const level=/tall case/i.test(m.e[1])?-.084:['25.0.9','5.3.5','23.0.6'].includes(m.k)?-.203:-.295;
   const low=/lace|book|musicians|actors|dante|authors|autographs|painters|memorabilia|napoleon/i.test(m.e[1]+' '+m.e[3]);
-  views.items=['Inside the case',0,low?-.106:level,low?.59:.66,0,low?1.089:.09];
+  views.items=['Inside the case',0,low?-.011:level,low?.544:.66,0,low?1.54:.09];
   if(m.k==='25.0.9'){
    views.viola=['Viola d’amore',-.146,-.174,.481,0,.037];
    views.mandolin=['Miniature mandolin',.213,-.087,.319,.067,.069]
@@ -98,6 +98,12 @@ function studyViews(m){
  }
  if(m.k==='10.2.15')views.gifts=['Rose jar and dog',.192,-.34,.258,.146,.287];
  if(['9.2.6','9.2.7','9.2.8','9.2.9'].includes(m.k))views.face=['Face',0,-.198,.332,0,.067];
+ if(["5.1.13","10.0.8","12.0.10","18.2.19","18.1.12","18.1.10","0.1.9","10.0.13","23.0.13","23.1.4","8.0.29","8.1.9","18.0.11","4.0.15","4.2.17","12.1.7","10.0.15","8.0.23","8.1.2"].includes(m.k)){
+  views.surface=['Tabletop',0,-.177,.735,0,.697];
+  views.tools=['From above',0,-.018,.713,0,1.493];
+  if(m.k==='0.1.9')views.keys=['Tray and keys',-.289,-.058,.324,.013,1.301];
+  if(m.k==='5.1.13')views.beads=['Strings of beads',-.07,-.023,.446,0,1.464]
+ }
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
   '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
@@ -295,12 +301,28 @@ function link(label,href){
 const guideList=$('guideList');
 $('listClose').onclick=()=>guideList.close();
 guideList.onclose=()=>{dirty=true};
+// Match a group listing to the separately catalogued highlight where known.
+// Numbering is one-based within each list, after the location label.
+const GUIDE_LINKS={
+ '5.3.5':{8:'5.h.15370'},'7.0.18':{6:'7.h.14831'},'12.1.13':{2:'12.h.11789'},
+ '16.0.7':{7:'16.h.11315'},'17.0.15':{1:'17.h.11327'},
+ '18.3.22':{1:'18.h.13426',2:'18.h.13425'},'23.0.14':{1:'23.h.12188',2:'23.ceiling'}
+};
 function openList(m){
  const [place,...entries]=GUIDE_GROUPS[m.k];
  manual();clearMotion();
  $('listRoom').textContent=m.r.name+' · '+itemLabel(m);
  $('listTitle').textContent=m.e[1];$('listPlace').textContent=place;
- $('listWorks').replaceChildren(...entries.map(t=>dom('li',t)));
+ $('listWorks').replaceChildren(...entries.map((t,i)=>{
+  const li=dom('li',t),k=GUIDE_LINKS[m.k]?.[i+1];
+  if(k){
+   const buttons=dom('div'),a=dom('a','Explore object details ↗');
+   a.href=museum+'/experience/collection/'+HIGHLIGHTS[k][0];a.target='_blank';a.rel='noopener';
+   btn('Open in ISG',()=>{guideList.close();openEntry(k)},'',buttons);
+   buttons.append(a);li.append(buttons)
+  }
+  return li
+ }));
  $('listSource').href=m.r.guide.guide||museum+m.r.guide.path;
  guideList.showModal();guideList.scrollTop=0
 }
@@ -745,7 +767,7 @@ function choose(clientX,clientY){
 }
 function rotate(dx,dy){
  manual();
- if(study){orbit-=dx;tilt=limit(tilt+dy,-.34,1.27)}
+ if(study){orbit-=dx;tilt=limit(tilt+dy,-.34,detail.kind==='bronze'?1.27:1.55)}
  else{eye.yaw-=dx;eye.pitch=limit(eye.pitch+dy,-1.34,1.568)}
  dirty=true
 }
