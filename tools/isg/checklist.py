@@ -33,24 +33,9 @@ def api(**args):
     return json.loads(read('https://commons.wikimedia.org/w/api.php?'+params))['query']
 
 
-# Museum holdings, including labels, inventories and published image references.
-query="""SELECT ?q ?inv ?qLabel ?art ?artLabel ?pic ?url ?reference ?download WHERE {
- ?q wdt:P195 wd:Q49135.
- OPTIONAL {?q wdt:P217 ?inv}
- OPTIONAL {?q wdt:P170 ?art}
- OPTIONAL {?q wdt:P18 ?pic}
- OPTIONAL {?q wdt:P973 ?url}
- OPTIONAL {?q wdt:P854 ?reference}
- OPTIONAL {?q wdt:P4765 ?download}
- SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
-} LIMIT 10000"""
-def wd(q):
-    url='https://query.wikidata.org/sparql?'+urllib.parse.urlencode({'format':'json','query':q})
-    time.sleep(1.1)
-    r=urllib.request.Request(url,headers={'User-Agent':UA,'Accept':'application/sparql-results+json'})
-    with urllib.request.urlopen(r,timeout=85) as res: data=json.load(res)
-    for v in data['results']['bindings']:
-        yield {k:urllib.parse.unquote(obj['value']).removeprefix('http://www.wikidata.org/entity/').removeprefix('http://commons.wikimedia.org/wiki/Special:FilePath/').removeprefix('https://www.gardnermuseum.org/experience/collection/') for k,obj in v.items()}
-try:
-    for x in wd(query):show('Reference',[x])
-except Exception as e:show('Miss',['Data',str(e)[:120]])
+queries=["\"Thomas Whittemore\" Sargent","\"Cherubini\" Ingres","Twachtman \"Lagoon\"","\"William James\" \"Henry James\" portrait oil","\"Isabella\" \"de jode\" Titian","\"King John\" \"Vertue\"","\"William Ward\" \"Mary\" Fulton","\"Bartolozzi\" \"Mary\" \"Westall\"","\"Bartolozzi\" \"Mary\" Queen Scots","\"Flax Spinner\" Millet etching","\"La Fileuse\" Millet etching","\"The Spinner\" Millet etching","\"Ragioni di Stato\"","\"David Edwin\" Washington engraving","\"Bartolozzi\" Nessus","\"Margaret Butts\" Bartolozzi","\"Three captives\" Rubens Mantegna","\"Whistler\" \"Violet note\"","\"Whistler\" \"Lapis Lazuli\"","\"A Little Girl\" Macknight","\"Dennis Miller Bunker\" Moonrise","\"Mower\" \"The Meet\" pastel","\"Poppies\" \"Appleton Brown\"","\"Kronberg\" \"Dressing\"","\"Hunt\" \"William Amory Gardner\"","\"Mary Queen of Scots\" confinement print","\"A Lady With a Rose\" Besnard","\"James\" Sargent portrait Alexander 1922"]
+for i,q in enumerate(queries):
+    try:
+        t=api(list='search',srsearch=q,srnamespace=6,srlimit=45,srprop='')['search']
+        for v in t:show('Reference',[i,v['title'][5:]])
+    except Exception as e:show('Miss',[i,str(e)])
