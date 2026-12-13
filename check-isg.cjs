@@ -59,7 +59,7 @@ for(const m of model.exhibits.filter(m=>m.kind==='label')){
  focus(m,cam.aspect);
  assert.ok(eye.y>=m.r.y && eye.y<=m.r.y+5 && Math.abs(eye.y-m.panel.y)<.001,'panel '+m.k)
 }
-for(const id of [10,'10.3.18','front','study','face','dog','right','back','room','cloth']){
+for(const id of [10,'10.3.18','front','study','face','dog','right','back','room','cloth','plinth']){
  if(id==='mosaic'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.59,pitch:-1.27})}
  else if(id==='rear'){locate(40);Object.assign(eye,{x:-29,z:-24,yaw:2.72,pitch:.38})}
  else if(id==='highwalk'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.78,pitch:.516})}
@@ -74,7 +74,7 @@ for(const id of [10,'10.3.18','front','study','face','dog','right','back','room'
   if(id==='back')orbit=3.36;
   if(['face','dog','cloth','crown','plinth'].includes(id))inspectBronze(id);
  }
- else if(id==='study'){focus(model.markers.get('10.3.18'),cam.aspect,true);orbit=.82;tilt=.12;zoom=.78}
+ else if(id==='study'){focus(model.markers.get('10.3.18'),cam.aspect,true);orbit=.82;tilt=.12;zoom=.945}
  else 
  if(typeof id==='number')locate(id);else focus(model.markers.get(id),cam.aspect,true);
  const show=visibility();model.sections.forEach((g,k)=>g.visible=show.has(k));

@@ -12,9 +12,9 @@ let current=40,detail=null,study=false,overlook=false,orbit=0,tilt=.085,zoom=1;
 // Target, visible spans, orbit and tilt for the bronze inspection camera.
 const studies={
  whole:['Full sculpture',-.045,1.115,0,1.94,2.91,.065,.057],
- face:['Face & hand',-.186,1.405,.025,.54,.48,.72,.075],
- cloth:['Drapery',.044,1.095,-.098,.97,1.02,2.49,.14],
- dog:['Hound',-.332,.484,.012,.855,.741,.4,.053],
+ face:['Face & hand',-.191,1.405,.025,.498,.437,.65,.075],
+ cloth:['Drapery',.021,1.069,-.083,1.15,1.173,2.78,.14],
+ dog:['Hound',-.327,.488,.012,.914,.767,.36,.053],
  plinth:['Base & scroll',.02,.338,0,1.3,1.035,-.34,.135]
 };
 let bronzeView='whole';

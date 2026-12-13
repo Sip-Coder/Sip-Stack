@@ -105,8 +105,11 @@ function galleryLight(T,world,at,model){
     vec3 bronzeTint=vec3(.94,.76,.54);
     float windowLobe=pow(max(dot(rr,normalize(vec3(-.62,.61,.42))),0.),13.);
     float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    glint=glint*.26+bronzeTint*(windowLobe*.195+rim*.055);
-    light*=.91+.23*age+.10*grain.r;
+    float worn=smoothstep(.16,.44,age);
+    glint=glint*.099+bronzeTint*(windowLobe*.14+rim*.051);
+    glint+=vec3(.014,.026,.019)*worn;
+    light*=.64+.19*age+.074*grain.r;
+    if(mode>2.5)light*=mix(vec3(.63,.65,.76),vec3(1.15,1.24,1.35),smoothstep(-.35,.48,n.y));
     if(metal<.3){glint*=.22;light*=.76+.65*age;}
    #endif
    vec3 lit=rgb*light+glint;
@@ -161,6 +164,13 @@ function galleryLight(T,world,at,model){
   try{renderer.setRenderTarget(target);renderer.render(world,mirror)}
   finally{renderer.setRenderTarget(old);panel.visible=true}
  }
+ // A quiet museum sweep behind the isolated cast, with no artificial horizon.
+ const sweep=document.createElement('canvas');sweep.width=sweep.height=512;
+ const ctx=sweep.getContext('2d'),gradient=ctx.createRadialGradient(259,253,10,259,253,367);
+ gradient.addColorStop(0,'#706e5e');gradient.addColorStop(.42,'#474e45');
+ gradient.addColorStop(.76,'#1d302e');gradient.addColorStop(1,'#0c1b1a');
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,512,512);
+ const studio=new T.CanvasTexture(sweep);studio.colorSpace=T.SRGBColorSpace;
  function set(id,study,sun,quality,key,fill,bounce,point,renderer){
   const r=at(id),outside=[40,48,55].includes(id),court=[3,6,50,51,52,47].includes(id);
   const h=r.l<0?5.4:[4.365,5.911,5.78][r.l];
@@ -171,7 +181,7 @@ function galleryLight(T,world,at,model){
   direction.value.set(...(study?[2.6,4.1,2.3]:court?[[-8,38,11],[-4,45,6],[-19,33,12]][sun]:[[-33,33,27],[-15,54,13],[-53,21,29]][sun])).normalize();
   dome.visible=!study;
   world.fog=study?null:new T.FogExp2(haze.value,outside?.0095:court?.009:.0055);
-  world.background=study?new T.Color(0x10201f):haze.value;
+  world.background=study?studio:haze.value;
   fill.color.setHex([0xe2eeff,0xf5fbff,0xc3cdfb][sun]);fill.groundColor.setHex(0xd8ae87);
   key.color.copy(sunColor.value);key.intensity=(study?3.8:outside?3.08:court?2.12:1.47)*[1,1.1,.84][sun];
   fill.intensity=(study?1.47:outside?1.53:court?2.05:2.36)*[1,1.07,.76][sun];
