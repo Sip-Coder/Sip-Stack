@@ -108,7 +108,16 @@ function studyViews(m){
   const kind=CARVINGS[m.k][2];
   views.whole[4]=kind==='horse'?-.22:.164;
   views.whole[5]=.074;
-  if(kind==='cast'){
+  if(kind==='prayer'){
+   views.whole[4]=m.k==='1.0.13'?.715:.163;
+   if(m.k==='9.0.13')views.child=['Reclining child',.114,.254,.453,.066,.449];
+   else if(m.k==='2.0.6')views.family=['Family group',0,.043,.694,0,.112];
+   else views.knees=['Folded knees',0,.22,.572,1.163,.226]
+  }else if(kind==='putti'){
+   views.whole[4]=m.k==='21.1.6'?-1.07:.185;
+   if(m.k==='21.1.6')views.horn=['Horn and lips',.101,-.212,.528,-.785,.039];
+   else views.bowls=['Silver bowls',0,.007,.746,0,.713]
+  }else if(kind==='cast'){
    views.whole[4]=0;
    if(m.k==='0.0.15'){
     views.crest=['Plumes and crests',0,-.207,.45,.08,0];
