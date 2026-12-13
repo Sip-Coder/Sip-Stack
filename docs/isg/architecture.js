@@ -922,8 +922,8 @@ function objectType(k,[n,t,status,medium]){
 }
 // For works with no verified image, display the guide titles together on a
 // small reading panel. Each title can still be selected and searched separately.
-function register(r,j,u,z,w,entries){
- const n=entries.length,unit=w*.196,h=w*.302+n*unit,y=1.847+h*.19;
+function register(r,j,u,z,w,entries,y){
+ const n=entries.length,unit=w*.196,h=w*.302+n*unit;
  const c=document.createElement('canvas');c.width=640;c.height=Math.round(640*h/w);
  const g=c.getContext('2d');
  g.fillStyle='#f2e7cb';g.fillRect(0,0,640,c.height);
@@ -938,7 +938,7 @@ function register(r,j,u,z,w,entries){
   g.fillStyle='#2a211d';g.font='31px Georgia,serif';g.fillText(o.e[1],32,v+78,576);
   if(i+1<n){g.fillStyle='#b9a779';g.fillRect(32,v+103,576,1.7)}
   const mark=record(r,o.k,o.e,j,u,y+h/2-(v+54)*w/640,z+.046,w,unit,'label');
-  mark.panel={y,w,h}
+  mark.panel={y:y+r.y,w,h}
  });
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  box(u,y,z,w+.026,h+.026,.058,oak);
@@ -1141,7 +1141,7 @@ function hang(r,j,wall,items,H){
       record(r,o.k,o.e,j,x,height*f*.5,.493,w,height*f,o.type);
       local(x,0,.493,0,()=>display(o.k,o.e,o.type,w/f,height),f)
      }else{
-      if(o.type==='register'){register(r,j,x,.206,min(.837,unit*.83),o.entries);continue}
+      if(o.type==='register'){register(r,j,x,.206,min(.837,unit*.83,rowH*.873/(.302+.196*o.entries.length)),o.entries,Y0+rowH*(index+.5));continue}
       const ratio=PLATES[o.k]?PLATES[o.k].w/PLATES[o.k].h:(o.type==='hanging'?1.394:o.type==='relief'?1.48:pick([.74,.945,1.256]));
       const tapestry=r.id===18&&o.type==='hanging'&&rows===1;
       const height=tapestry?min(H-.96,unit*1.19):min(rowH*.864,unit*.846/ratio);
@@ -1549,7 +1549,7 @@ for(let k=0;k<3;k++)local(-63.161+10.338*k,0,28.909,0,()=>{if(k===1)return;vase(
 for(let j=0;j<21;j++){
  const x=-38+j*.592,z=17.876+3.396*sin(j*.34);
  box(x,.022,z,1.685,.095,1.532,granite,.24*cos(j));
- if(j%3===0)tree(x,z-2.137,4.584+rng(),.824);
+ if(j%4===0)tree(x,z-2.137,4.584+rng(),.824);
  for(let k of [-1,1])put(orbGeo,pick([moss,green]),x,.317,z+k*1.26,.74,.51,.58)
 }
 for(let i=0;i<15;i++){

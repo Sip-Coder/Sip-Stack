@@ -16,8 +16,8 @@ function locate(id){
  if([40,41,44,47,48,49,50,51,52,3,6,10,17,16,55,1,21,7,23,58,18,4].includes(id)){
   [x,z,yaw,pitch]=({
    40:[-51.85,44.147,-.008,.18],41:[-52,24.74,.29,.033],44:[-49,15,-.443,.326],
-   47:[-37.55,10,1.571,.084],48:[-31.17,20.2,-.999,.211],49:[-22.437,10,1.571,.033],
-   6:[-6.278,10.804,.433,.215],3:[-3.247,8.256,.273,.356],50:[14.089,5.205,-1.131,.227],51:[1.498,-11.326,-2.978,.251],52:[-14.37,-1.09,1.533,.198],
+   47:[-37.55,10,1.571,.084],48:[-35.03,23.63,.421,.133],49:[-22.437,10,1.571,.033],
+   6:[-6.278,10.804,.433,.215],3:[-.72,7.515,0,.319],50:[14.089,5.205,-1.131,.227],51:[1.498,-11.326,-2.978,.251],52:[-14.37,-1.09,1.533,.198],
    10:[18.392,-4.469,-.017,-.024],17:[-4.789,15.038,-1.571,.078],16:[13.398,18.78,3.142,.2],
    55:[-2,24.003,-2.32,.117],1:[-18.523,10.348,-1.571,.252],21:[14.704,3.07,3.131,.075],
    7:[-17.821,-6.82,0,.081],23:[18.41,-6.658,-.102,.65],58:[-47.24,3.114,-.04,.244],18:[7.17,15.81,-1.634,.144],4:[-20.732,-2.421,1.356,.113]
@@ -33,6 +33,7 @@ function focus(item,aspect,spin=false){
  const dist=limit(Math.max(w/Math.max(.44,aspect),h)*1.374,.89,roomDepth-1.21);
  Object.assign(eye,{x:x+Math.sin(angle)*dist,y:limit(y,r.y+1.214,r.y+2.447),z:z+Math.cos(angle)*dist,yaw:-angle});
  eye.pitch=Math.atan2(y-eye.y,dist);
+ if(item.kind==='label'){eye.y=y;eye.pitch=0}
  if(item.kind==='ceiling'){eye.z=z;eye.y=r.y+1.64;eye.pitch=1.569}
  orbit=-.13;tilt=.079;zoom=1;study=spin&&item.kind==='bronze'
 }
@@ -190,7 +191,7 @@ function ui(){
    btn(overlook?'Cloister view':'Balcony view',()=>{
     if(overlook){go(3);return}
     overlook=true;Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614});visit()
-   },'accent');btn('Mosaic',()=>{go(3);Object.assign(eye,{x:0,z:0,yaw:.84,pitch:-.56});visit()});btn('Macknight Room',()=>go(10));btn('Next stop  →',()=>step(1))
+   },'accent');btn('Mosaic',()=>{go(3);Object.assign(eye,{x:0,z:0,yaw:.59,pitch:-1.27});visit()});btn('Macknight Room',()=>go(10));btn('Next stop  →',()=>step(1))
   }else if(current===40){
    btn('Enter museum  →',()=>go(41),'accent');btn('Courtyard',()=>go(3))
   }else{

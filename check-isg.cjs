@@ -55,8 +55,12 @@ for(const [k,m] of paints){
  const tex=new T.DataTexture(new Uint8Array(c.getContext('2d').getImageData(0,0,width,height).data),width,height);
  tex.flipY=true;tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;m.map=tex;m.color.setHex(0xffffff);m.needsUpdate=true
 }
-for(const id of stops.concat(['10.3.18','9.1.17','9.1.19','9.3.25','9.3.24','54.0.1','mosaic','rear','highwalk','balcony','park','evening','visitor','study','light'])){
- if(id==='mosaic'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.84,pitch:-.56})}
+for(const m of model.exhibits.filter(m=>m.kind==='label')){
+ focus(m,cam.aspect);
+ assert.ok(eye.y>=m.r.y && eye.y<=m.r.y+5 && Math.abs(eye.y-m.panel.y)<.001,'panel '+m.k)
+}
+for(const id of stops.concat(['10.3.18','9.1.17','9.1.19','9.3.25','9.3.24','54.0.1','10.2.4','mosaic','rear','highwalk','balcony','park','evening','visitor','study','light'])){
+ if(id==='mosaic'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.59,pitch:-1.27})}
  else if(id==='rear'){locate(40);Object.assign(eye,{x:-29,z:-24,yaw:2.72,pitch:.38})}
  else if(id==='highwalk'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.78,pitch:.516})}
  else if(id==='balcony'){locate(3);Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614})}
@@ -80,7 +84,7 @@ for(const id of stops.concat(['10.3.18','9.1.17','9.1.19','9.3.25','9.3.24','54.
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if([3,40,13,48,10,0,54,57,9,15,25,4,18,'9.1.17','9.1.19','9.3.25','9.3.24','54.0.1','mosaic','rear','highwalk'].includes(id)){
+ if([3,40,13,48,10,0,54,57,9,15,25,4,18,'9.1.17','9.1.19','9.3.25','9.3.24','54.0.1','10.2.4','mosaic','rear','highwalk'].includes(id)){
   const canvas=createCanvas(W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',80).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
