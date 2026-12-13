@@ -830,7 +830,165 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
  }
 
 
+ // Individual cane strips with paired warp and weft, two diagonal passes,
+ // and open gaps. All ribbons for one surface use one indexed buffer.
+ const lattice=mat(0xffffff,{side:T.DoubleSide,vertexColors:true,roughness:.72});
+ function caning(w,h,pose,green){
+  const positions=[],colors=[],indices=[],pitch=.024;
+  const tint=new T.Color(green?0x8f9871:0xbc8e54);
+  function strip(x0,y0,x1,y1,half,layer,phase){
+   const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy);
+   if(len<.004)return;
+   const sx=half*dy/len,sy=-half*dx/len,steps=Math.ceil(len/(pitch*.48));
+   const start=positions.length/3;
+   for(let i=0;i<=steps;i++){
+    const t=i/steps,x=x0+dx*t,y=y0+dy*t;
+    const relief=cos((x+y)*PI/pitch+phase);
+    for(const side of each){
+     const u=min(1,max(0,(x+side*sx)/w)),v=min(1,max(0,(y+side*sy)/h));
+     positions.push(...pose(u,v,layer+.00083*relief));
+     const shade=.85+side*.098+.061*relief+.052*cos(80*(x0-y0));
+     colors.push(tint.r*shade,tint.g*shade,tint.b*shade)
+    }
+    if(!i)continue;
+    const k=start+i*2;
+    indices.push(k-2,k-1,k,k-1,k+1,k)
+   }
+  }
+  for(const d of each){
+   for(let x=pitch*.5;x<w;x+=pitch)strip(x+.0023*d,0,x+.0023*d,h,.00158,0,0);
+   for(let y=pitch*.5;y<h;y+=pitch)strip(0,y+.0023*d,w,y+.0023*d,.00158,0,PI);
+   for(let k=-Math.ceil(h/pitch);k<=Math.ceil(w/pitch);k++){
+    const u=k*pitch,a=max(0,u),b=min(w,h+u);
+    if(b>a)strip(a,d>0?a-u:h-a+u,b,d>0?b-u:h-b+u,.00225,.0017*d,d*PI*.5)
+   }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  put(geo,lattice,0,0,0,1,1,1)
+ }
+ function chairWork(k,t,notes,w){
+  const rush=/rush/i.test(t+' '+notes),chip=/Chippendale/i.test(notes),cane=/cane|caning/i.test(notes);
+  if(!cane&&!rush&&!chip)return false;
+  const bed=/day bed/i.test(t),long=/settee/i.test(t),arms=long||/armchair/i.test(t);
+  const painted=/painted/i.test(notes),green=painted&&cane,italian=/Italian/i.test(notes);
+  const frame=chip?mahogany:green?sageWood:rush?(painted?brickWood:pine):oak;
+  const trim=painted?antique:chip?mahogany:wood;
+  const a=w*.446,z=.214,h=rush?1.066:long?1.023:chip?1.094:1.062,y=.441;
+  const splat=(pts,m=frame)=>sweep(pts,m,[0,0,1],4,10);
+  shadow(0,0,w*1.19,.77);
+  assembly=new Map();
+  for(let u of each)for(let v of each){
+   const x=u*a,Z=v*z;
+   if(rush||bed)turned(foot,x,0,Z,.036,y,frame);
+   else{
+    const r=chip&&v>0?1.51:1;
+    splat([[x+u*.027,.014,Z+v*.031,.016],[x+u*.018,.065,Z+v*.02,.021],
+     [x-u*.01,.21,Z-v*.012,.015],[x+u*.009,.322,Z+v*.015,.024*r],
+     [x+u*.018,.377,Z+v*.029,.032*r],[x,.426,Z,.028]]);
+    bob(x+u*.027,.029,Z+v*.031,.029*r,.025,.03*r,trim);
+    if(chip&&v>0)for(let j=-1;j<=1;j++)splat([[x+.017*u,.11,Z+.008,.007],[x+.026*u+j*.026,.058,Z+.055,.008],[x+.03*u+j*.023,.021,Z+.067,.004]]);
+    if(green)rod([x+.02*u,.369,Z+.058*v],[x+.02*u,.42,Z+.032*v],.005,antique)
+   }
+  }
+  for(const s of each){
+   box(s*a,y-.023,0,.059,.06,z*2+.046,frame);
+   box(0,y-.023,z*s,a*2,.06,.049,frame);
+   if(rush||bed){
+    rod([s*a,.176,-z],[s*a,.176,z],.014,frame);
+    rod([-a,.203,z*s],[a,.203,z*s],.014,frame)
+   }
+   if(green||long){
+    rod([-a,y-.009,z*s+s*.026],[a,y-.009,z*s+s*.026],.0038,trim);
+    if(long)splat([[s*a,.403,.219,.012],[s*a*.75,.379,.22,.019],[s*a*.33,.395,.22,.022],[0,.388,.22,.018]])
+   }
+  }
+  if(cane){
+   caning(a*2-.023,2*z-.018,(u,v,b)=>[(u-.5)*(a*2-.023),y+.007+b-.018*sin(PI*u)*sin(PI*v),(v-.5)*(2*z-.018)],green);
+   for(const s of each){
+    rod([-a,y+.007,s*(z-.014)],[a,y+.007,s*(z-.014)],.007,trim);
+    rod([s*(a-.016),y+.007,-z],[s*(a-.016),y+.007,z],.007,trim)
+   }
+  }else if(rush){
+   // Four wedges of twisted rush converge along the diagonals.
+   const n=26;
+   for(let i=0;i<n;i++){
+    const t=1-i/n,X=a*t,Z=z*t,Y=y+.008+.014*t*t;
+    for(const s of each){
+     const p=i%3===0?flax:straw;
+     rod([-X,Y,Z*s],[X,Y,Z*s],.0053,p);
+     rod([X*s,Y,-Z],[X*s,Y,Z],.0059,p)
+    }
+   }
+   for(let u of each)for(let v of each)rod([0,y+.009,0],[u*a,y+.025,v*z],.007,flax)
+  }else{
+   box(0,y+.017,0,2*a+.007,.042,.437,frame);
+   bob(0,y+.056,.005,a+.022,.052,.237,satin[3]);
+   for(let i=-10;i<=10;i++)sphere(i*.09*a,y-.014,.241,.005,.005,.004,antique)
+  }
+  if(bed){
+   for(let x of each){
+    rod([x*a,y,-z],[x*a,.709,-z],.024,frame);rod([x*a,y,z],[x*a,.709,z],.024,frame);
+    rod([x*a,.691,-z],[x*a,.691,z],.021,wood);
+    bob(x*(a-.117),.53,0,.115,.097,.221,satin[2])
+   }
+   finishAssembly();return true
+  }
+  const backZ=height=>-.211-(height-y)*.124;
+  for(let s of each){
+   const x=s*a;
+   splat([[x,y,-z,.029],[x,.604,-.233,.023],[x*.976,h-.137,backZ(h-.137),.022],[x,h,backZ(h),.026]]);
+   if(arms){
+    sweep([[x,.452,.149,.027],[x+s*.028,.58,.198,.016],[x,.684,.212,.026],[x,.699,.101,.023],[x,.714,-.099,.02],[x*.974,.756,-.245,.02]],frame,[1,0,0],6,12);
+    bob(x,.683,.208,.029,.034,.039,frame);
+    if(green||chip)bob(x,.684,.245,.015,.021,.007,trim)
+   }
+  }
+  box(0,.566,backZ(.566),a*2,.037,.041,frame);
+  if(chip){
+   // A pierced mahogany splat and two curved ears at the crest rail.
+   for(const s of each){
+    splat([[s*.035,.568,-.227,.035],[s*.124,.646,-.234,.026],[s*.068,.784,-.252,.012],[s*.132,.923,-.268,.021],[s*.07,1.013,-.284,.013],[s*.031,1.064,-.288,.027]]);
+    splat([[s*.091,.632,-.232,.018],[s*.074,.68,-.24,.01],[0,.75,-.251,.013],[s*.018,.86,-.261,.012],[s*.08,.94,-.271,.011],[s*.09,1.061,-.286,.023]]);
+    splat([[s*a*1.096,h+.011,-.29,.008],[s*a,h,-.29,.033],[s*a*.58,h-.025,-.288,.022],[0,h+.002,-.29,.032]])
+   }
+   bob(0,.736,-.248,.038,.047,.016,frame)
+  }else if(rush){
+   for(let i=0;i<4;i++){
+    const Y=.647+i*.125;
+    splat([[-a,Y,backZ(Y),.025,.013],[0,Y+.038,backZ(Y+.038),.035,.012],[a,Y,backZ(Y),.025,.013]]);
+    if(painted)for(let j=-1;j<=1;j++)bob(j*a*.52,Y+.033,backZ(Y)+.012,.011,.008,.004,trim)
+   }
+  }else{
+   const crest=u=>h-.028+(.052+.02*italian)*sin(PI*u)**2-.027*sin(2*PI*u)**2;
+   caning(a*2-.026,h-.581,(u,v,b)=>{
+    const Y=.566+v*(crest(u)-.566);
+    return [(u-.5)*(a*2-.026)*(1-.021*sin(PI*v)),Y,backZ(Y)+b-.023*sin(PI*u)*sin(PI*v)]
+   },green);
+   for(let j=0;j<2;j++){
+    const rail=[];
+    for(let i=0;i<=16;i++){
+     const t=i/16,Y=crest(t);
+     rail.push([(2*t-1)*a,Y+(j?.012:0),backZ(Y)+(j?.023:0),j?.005:.028,j?.005:.023])
+    }
+    splat(rail,j?trim:frame)
+   }
+   for(const s of each){
+    bob(s*a,h-.01,backZ(h),.031,.041,.031,frame);
+    if(green)bob(s*a,h-.007,backZ(h)+.026,.012,.022,.007,trim)
+   }
+   if(green||italian){
+    for(let i=-2;i<=2;i++)bob(i*.022,crest(.5)+.013-.007*abs(i),backZ(h)+.028,.009,.021,.007,trim,-i*.35)
+   }
+  }
+  finishAssembly();return true
+ }
+ const sageWood=mat(0x657957,{roughness:.59}),brickWood=mat(0x77422c),antique=mat(0xb19154,{metalness:.34,roughness:.53}),
+  straw=mat(0xb7965e),flax=mat(0xd6b578),pine=mat(0xaf773f),mahogany=mat(0x50281e,{roughness:.37});
  function seating(t,notes,w,k,seed){
+  if(chairWork(k,t,notes,w))return;
   const fancy=/venice|gild|painted|rococo/i.test(notes),darkwood=/oak|walnut|wood|leather/i.test(notes);
   const woodwork=/gild/i.test(notes)?brass:fancy?(seed%2?celadon:ivory):darkwood?oak:wood;
   const cushion=k.startsWith('4.')?satin[3]:k.startsWith('8.')?satin[1]:/leather/i.test(notes)?umber:satin[seed%5];

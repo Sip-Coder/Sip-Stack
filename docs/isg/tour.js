@@ -63,6 +63,18 @@ function studyViews(m){
    views.back=['Reverse',0,0,1,Math.PI,.08]
   }
  }
+ if(m.kind==='seat'){
+  const note=m.e[1]+' '+m.e[3],woven=/cane|caning|rush/i.test(note);
+  if(woven){
+   const rush=/rush/i.test(note);
+   views.weave=[rush?'Rush wrapping':'Cane weave',0,.035,.38,.18,.993];
+   if(!/day bed/i.test(note))views.rail=[rush?'Ladder back':'Crest and cane',0,-.258,.477,0,.027]
+  }
+  if(/Chippendale/i.test(note)){
+   views.splat=['Pierced back',0,-.234,.491,0,0];
+   views.feet=['Curved legs',0,.335,.446,.144,.1]
+  }
+ }
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
   '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
@@ -390,7 +402,7 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=8#neroccio');
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=9#neroccio');
   if(MUSEUM_PHOTOS[m.k])museumImage(m,false,museumPhotoURL(m.k),true);
   if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
