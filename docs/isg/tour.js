@@ -43,8 +43,8 @@ function focus(item,aspect,spin=false){
  const {r,x,y,z,angle,w,h}={...item,...item.panel};current=r.id;overlook=false;detail=item;
  if(item.kind==='source'||item.kind==='plant'&&!spin){locate(r.id);detail=item;return}
  const roomDepth=item.j%2?r.d:r.w;
- const dist=limit(Math.max(w/Math.max(.44,aspect),h)*1.374,.89,roomDepth-1.21);
- Object.assign(eye,{x:x+Math.sin(angle)*dist,y:limit(y,r.y+1.214,r.y+2.447),z:z+Math.cos(angle)*dist,yaw:-angle});
+ const dist=item.frieze||item.series?3.57:limit(Math.max(w/Math.max(.44,aspect),h)*1.374,.89,roomDepth-1.21);
+ Object.assign(eye,{x:x+Math.sin(angle)*dist,y:item.frieze||item.series?r.y+1.755:limit(y,r.y+1.214,r.y+2.447),z:z+Math.cos(angle)*dist,yaw:-angle});
  eye.pitch=Math.atan2(y-eye.y,dist);
  if(item.kind==='label'){eye.y=y;eye.pitch=0}
  if(item.kind==='mosaic')Object.assign(eye,{x:0,z:.09,y:2.15,yaw:0,pitch:-1.53});
@@ -173,9 +173,9 @@ key.position.set(-37,44,21);
 const lighting=galleryLight(T,world,at,scene);
 const labelFor=r=>PARK.includes(r.id)?'Fenway · Boston':r.l<0?'New Wing · Upper level':r.id>=41&&r.id<=47?'New Wing · Ground':titles[r.l]+' · Palace';
 const sourceFor=k=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(PICTURES[k].replaceAll(' ','_'));
-const wallOf=m=>m.e[2]==='highlight'?'Room highlight':m.e[2]==='exhibition'?'Virtual exhibition':m.r.id===13?'Grapevine screens':Object.keys(m.r.guide.walls)[+m.k.split('.')[1]]||'Ceiling';
+const wallOf=m=>m.frieze?'Gothic frieze':m.k==='12.hero2'?'Companion panel':m.e[2]==='highlight'?'Room highlight':m.e[2]==='exhibition'?'Virtual exhibition':m.r.id===13?'Grapevine screens':Object.keys(m.r.guide.walls)[+m.k.split('.')[1]]||'Ceiling';
 const imageKey=m=>SAME_WORK[m.k]||m.k;
-const itemLabel=m=>m.e[2]==='highlight'?wallOf(m):m.e[0]?wallOf(m)+' · '+m.e[0]:'Ceiling';
+const itemLabel=m=>m.frieze?wallOf(m)+' · '+FRIEZE_DATA[m.k][0]:m.k==='12.hero2'?'Companion to no. 4 · P16s12':m.k==='12.2.4'?wallOf(m)+' · 4 · P16s13':m.e[2]==='highlight'?wallOf(m):m.e[0]?wallOf(m)+' · '+m.e[0]:'Ceiling';
 function btn(label,action,cls='',target=$('actions')){
  const b=dom('button',label);b.type='button';b.className=cls;b.onclick=action;target.append(b);return b
 }
@@ -183,6 +183,8 @@ function link(label,href){
  const a=dom('a',label+' ↗');a.href=href;a.rel='noopener';a.target='_blank';$('actions').append(a)
 }
 function sketch(m){
+ if(m.series)return 'Frieze · Browse the panels in inventory order';
+ if(m.frieze)return m.inspect?'Painted panel · Estimated placement':'Museum record only · Image unverified';
  if(m.kind==='bronze')return 'Sculptural study';
  if(m.e[2]==='absent')return 'Missing work · empty frame';
  if(m.kind==='plant')return 'Seasonal plant · 3D interpretation';
@@ -220,6 +222,7 @@ function ui(){
    }else btn('Back',()=>go(10));
    if(selection?.m===m)btn('Collection',()=>panel(1,current,true))
   }else{
+   if(m.series)btn('Browse panels',()=>openFrieze(),'accent');
    if(m.inspect)btn(study?(m.kind==='plant'?'Courtyard':'In the room'):'Inspect in 3D',()=>m.kind==='plant'&&study?go(3):look(m,!study),'accent');
    if(!study)btn('Back to room',()=>go(current),m.inspect?'':'accent');
    btn('Collection',()=>panel(1,current,true))
@@ -230,6 +233,7 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if((!study||!objectId)&&WALLS[r.id]?.[wall])link('Wall view',museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=6#neroccio');
   if(GUIDE_PHOTOS[m.k])link('Gallery photo',museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
   $('place').textContent=labelFor(r)+'   /   '+String(index+1).padStart(2,'0')+' of '+stops.length;
@@ -243,6 +247,7 @@ function ui(){
   }else if(current===40){
    btn('Enter museum  →',()=>go(41),'accent');btn('Courtyard',()=>go(3))
   }else{
+   if(current===7)btn('Gothic frieze',()=>openFrieze(),'accent');
    if(current===6&&markers.has(LION_KEY))btn('Stylobate Lion',()=>look(markers.get(LION_KEY),true),'accent');
    const to={41:47,44:56,56:44,51:14,14:20,20:14,3:10,10:DIANA}[current];
    if(to!=null)btn(({41:'Glass Walkway',44:'Go upstairs',56:'Go downstairs',51:'Second floor',14:'Third floor',20:'Second floor',3:'Macknight Room',10:'View Diana'})[current],()=>to===DIANA?look(markers.get(DIANA),true):go(to),'accent');
@@ -258,21 +263,23 @@ function ui(){
 // Keep the fast first view. Load larger plates only for the active gallery.
 const artGroups={"12.1.14":"12a","4.0.4":"4a","21.1.1":"21a","23.ceiling":"23a","17.0.1":"17a","7.3.1":"7a","5.1.11":"5a","9.0.8":"9a","0.2.16":"0a","7.3.7":"7a","25.0.2":"25a","4.0.8":"4a","4.1.2":"4a","12.1.1":"12a","4.2.15":"4a","0.2.3":"0a","23.3.17":"23a","9.4.22":"9a","9.3.7":"9a","5.2.5":"5a","9.0.17":"9a","4.0.5":"4a","21.3.9":"21a","21.1.14":"21a","25.0.8":"25a","12.1.15":"12a","4.1.3":"4a","5.3.17":"5a","4.2.10":"4a","15.0.12":"15a","21.1.11":"21b","0.1.8":"0a","4.2.1":"4a","9.1.16":"9a","5.1.8":"5a","21.3.10":"21b","5.3.7":"5a","10.1.8":"10a","0.1.6":"0a","5.0.2":"5a","5.0.1":"5a","15.0.16":"15a","9.2.14":"9a","5.3.19":"5b","12.1.4":"12a","23.1.9":"23a","23.3.14":"23b","12.3.9":"12a","5.0.10":"5b","5.0.11":"5b","10.1.7":"10a","21.0.4":"21b","0.0.13":"0a","4.0.1":"4a","25.1.19":"25a","25.0.1":"25a","25.1.6":"25a","18.3.4":"18a","10.1.15":"10a","4.2.11":"4a","18.1.11":"18a","10.2.12":"10a","0.0.22":"0a","25.1.17":"25a","0.3.24":"0a","0.3.25":"0a","0.2.26":"0a","0.0.3":"0a","0.3.22":"0b","0.3.23":"0b","10.3.11":"10a","8.0.5":"8a","23.3.13":"23b","10.0.11":"10a","15.1.3":"15a","15.1.2":"15a","15.0.23":"15a","0.3.9":"0b","5.2.4":"5b","5.2.6":"5b","5.1.10":"5b","5.2.2":"5b","5.3.6":"5b","0.1.12":"0b","10.1.14":"10a","5.1.4":"5b","9.3.9":"9a","0.0.2":"0b","0.0.5":"0b","21.0.11":"21a","5.1.7":"5c","0.1.3":"0b","12.1.9":"12a","0.0.19":"0b","12.3.2":"12b","0.3.13":"0b","0.2.9":"0b","0.3.15":"0c","15.1.14":"15a","12.3.3":"12a","0.0.21":"0c","0.0.11":"0c","5.1.1":"5c","0.2.20":"0c","0.2.5":"0c","7.0.1":"7a","7.1.5":"7a","12.3.11":"12b","0.3.14":"0c","5.3.2":"5c","5.0.5":"5b","5.1.5":"5c","5.1.12":"5c","0.0.8":"0c","0.0.7":"0c","10.3.24":"10a","0.2.10":"0d","0.0.1":"0d","0.2.24":"0d","0.2.29":"0d","25.1.16":"25a","21.1.18":"21b","25.0.3":"25a","4.2.13":"4a","0.2.13":"0d","25.1.18":"25a","5.0.12":"5c","7.0.3":"7a","21.2.6":"21b","9.3.25":"9-supplement-1","0.2.14":"0-supplement-1","0.2.25":"0-supplement-1","0.3.6":"0-supplement-1","1.0.8":"1-supplement-1","4.1.17":"4-supplement-1","5.1.14":"5-supplement-1","5.3.18":"5-supplement-1","10.0.1":"10-supplement-1","10.1.1":"10-supplement-1","10.2.3":"10-supplement-1","10.2.25":"10-supplement-1","12.0.5":"12-supplement-1","12.3.12":"12-supplement-1","16.0.1":"16-supplement-1","21.2.2":"21-supplement-1","21.3.7":"21-supplement-1","23.1.11":"23-supplement-1","25.1.14":"25-supplement-1","54.1.1":"54-supplement-1","54.3.1":"54-supplement-1","57.1.1":"57-supplement-1","57.3.1":"57-supplement-1","15.1.1":"15-supplement-1","15.1.1.5":"15-supplement-1","5.3.3.2":"5-supplement-1","9.3.24":"9-supplement-2","0.0.27":"0-supplement-1","0.3.3":"0-supplement-1","1.0.7":"1-supplement-1","4.0.13":"4-supplement-1","5.0.7":"5-supplement-1","5.3.15":"5-supplement-1","7.3.6":"7-supplement-1","10.0.17":"10-supplement-1","10.2.1":"10-supplement-1","10.2.24":"10-supplement-1","10.3.27":"10-supplement-1","12.3.10":"12-supplement-1","15.0.13":"15-supplement-1","21.1.13":"21-supplement-1","21.3.4":"21-supplement-1","23.0.12":"23-supplement-1","25.1.2":"25-supplement-1","54.0.2":"54-supplement-1","54.2.2":"54-supplement-1","57.0.2":"57-supplement-1","57.2.2":"57-supplement-1","13.0.2":"13-supplement-1","15.1.1.4":"15-supplement-1","15.1.1.8":"15-supplement-1","9.1.17":"9-supplement-2","0.0.18":"0-supplement-1","0.2.15":"0-supplement-1","0.3.1":"0-supplement-1","0.3.12":"0-supplement-2","1.0.15":"1-supplement-1","4.1.18":"4-supplement-1","5.2.3":"5-supplement-1","5.3.20":"5-supplement-1","10.0.10":"10-supplement-2","10.1.2":"10-supplement-2","10.2.13":"10-supplement-2","10.3.12":"10-supplement-2","12.1.5":"12-supplement-1","15.0.1":"15-supplement-1","18.1.8":"18-supplement-1","21.2.3":"21-supplement-1","21.3.8":"21-supplement-1","23.1.18":"23-supplement-1","25.1.15":"25-supplement-1","54.1.2":"54-supplement-1","54.3.2":"54-supplement-1","57.1.2":"57-supplement-1","57.3.2":"57-supplement-1","15.1.1.2":"15-supplement-1","15.1.1.6":"15-supplement-1","9.1.18":"9-supplement-3","0.0.23":"0-supplement-2","0.2.19":"0-supplement-2","0.3.2":"0-supplement-2","0.3.16":"0-supplement-2","1.0.24":"1-supplement-1","4.2.8":"4-supplement-1","5.3.3":"5-supplement-1","7.1.1":"7-supplement-1","10.0.12":"10-supplement-2","10.1.9":"10-supplement-2","10.2.18":"10-supplement-2","10.3.26":"10-supplement-2","12.3.1":"12-supplement-1","15.0.9":"15-supplement-1","18.2.24":"18-supplement-1","21.3.1":"21-supplement-1","21.3.14":"21-supplement-1","25.0.5":"25-supplement-1","54.0.1":"54-supplement-1","54.2.1":"54-supplement-1","57.0.1":"57-supplement-1","57.2.1":"57-supplement-1","13.0.1":"13-supplement-1","15.1.1.3":"15-supplement-1","15.1.1.7":"15-supplement-1"};
 artGroups['19.h.11863']=artGroups['57.0.2'];artGroups['22.h.10910']=artGroups['54.0.2'];
+Object.assign(artGroups,STUDY_GROUPS);
 const fetched=new Set();
 function refineArt(id){
  if(!quality||study&&detail.kind==='bronze'||typeof fetch!=='function')return;
- const groups=new Set(plates.filter(([k])=>+k.split('.')[0]===id).map(([k])=>artGroups[k]));
+ const groups=new Set(plates.filter(([k])=>+k.split('.')[0]===id&&
+  (!STUDY_GROUPS[k]||(study&&imageKey(detail)===k))).map(([k])=>artGroups[k]));
  for(const group of groups){
   if(!group||fetched.has(group))continue;
   fetched.add(group);
   fetch('art/'+group+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(tiles=>{
    for(const [k,m] of plates){
     const source=({'19.h.11863':'57.0.2','22.h.10910':'54.0.2'})[k]||k;
-    if(!tiles[source]||!m.map)continue;
+    if(!tiles[source]||!m.map&&!STUDY_GROUPS[k])continue;
     const loader=new T.TextureLoader();
     loader.load('data:image/webp;base64,'+tiles[source],t=>{
      t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-     m.map.dispose();m.map=t;m.needsUpdate=true;dirty=true
+     m.map?.dispose();m.map=t;m.color.setHex(0xffffff);m.needsUpdate=true;dirty=true
     })
    }
   }).catch(()=>fetched.delete(group))
@@ -434,6 +441,13 @@ let selection=null;
 function browsing(){
  return detail&&selection?.m===detail&&selection.list.length>1
 }
+function openFrieze(index=0){
+ $('query').value='';$('roomFilter').value='7';$('kindFilter').value='frieze';
+ const list=search(),m=list[index];
+ if(!m)return;
+ selection={list,m,index,scroll:0};
+ look(m,!!m.inspect)
+}
 function browse(delta){
  if(!browsing()||autoMode==='running')return;
  const list=selection.list;
@@ -446,6 +460,7 @@ function search(){
  const q=norm($('query').value).trim().split(/\s+/),id=$('roomFilter').value;
  const mode=$('kindFilter').value;
  const include=m=>{
+  if(mode==='frieze')return !!m.frieze;
   if(mode==='highlights')return !!HIGHLIGHTS[m.k];
   if(mode==='studies')return !!m.inspect||m.kind==='bronze';
   if(mode==='images')return !!PLATES[imageKey(m)];
@@ -453,6 +468,7 @@ function search(){
   return true
  };
  const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&include(m)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' '),HIGHLIGHTS[m.k]?.slice(1).join(' ')||'',OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]||''].join(' ')).includes(word)));
+ if(mode==='frieze')matches.sort((a,b)=>FRIEZE.indexOf(a.k)-FRIEZE.indexOf(b.k));
  if(mode==='highlights'){
   const order=new Map(Object.keys(LOOK_CLOSER).map((k,i)=>[k,i]));
   matches.sort((a,b)=>order.get(a.k)-order.get(b.k))
@@ -469,7 +485,7 @@ function search(){
   }
   if(index<matches.length){const next=btn('Show more',()=>{next.remove();more()},'',$('hits'))}
  }
- more()
+ more();return matches
 }
 function panel(p,room,back=false){
  const resume=p===1&&back&&selection?.m===detail;
@@ -490,14 +506,15 @@ function choose(clientX,clientY){
  let pickItem=null,nearest=Infinity;
  for(const m of at(current).items){
   const wide=m.j%2||m.kind==='ceiling',d=['picture','hanging','relief','label'].includes(m.kind)?.163:.508;
-  if(m.kind==='mosaic')continue;
+  if(m.kind==='mosaic'||m.series||m.kind==='source')continue;
   const shape=new T.Box3().setFromCenterAndSize(new T.Vector3(m.x,m.y,m.z),new T.Vector3(wide?m.w:d,m.kind==='ceiling'?.202:m.h,m.kind==='ceiling'?m.h:wide?d:m.w));
   const p=ray.ray.intersectBox(shape,new T.Vector3());
   if(!p)continue;
   const dist=cam.position.distanceTo(p);
   if(dist<nearest){nearest=dist;pickItem=m}
  }
- if(pickItem)look(pickItem,pickItem.kind==='bronze'||!!pickItem.inspect);return !!pickItem
+ if(pickItem?.frieze)openFrieze(FRIEZE.indexOf(pickItem.k));
+ else if(pickItem)look(pickItem,pickItem.kind==='bronze'||!!pickItem.inspect);return !!pickItem
 }
 function rotate(dx,dy){
  manual();
@@ -629,6 +646,18 @@ function start(){
  resize();go(40);
  if(!renderer){
   $('auto').hidden=true;$('loading').hidden=true;$('note').textContent='WebGL is unavailable. Use Tour stops to explore the map, collection and linked museum views.';panel(0);return
+ }
+ // Only resolve the numeric IDs in the local highlights index.
+ const panelNumber=Number(window.location?.search?.match(/[?&]frieze=(\d+)(?:&|$)/)?.[1]);
+ if(panelNumber>0&&panelNumber<=FRIEZE.length)openFrieze(panelNumber-1);
+ const requested=window.location?.search?.match(/[?&]highlight=(\d+)(?:&|$)/)?.[1];
+ if(requested&&Object.values(HIGHLIGHTS).some(v=>String(v[0])===requested)){
+  $('kindFilter').value='highlights';
+  const list=search(),index=list.findIndex(m=>String(HIGHLIGHTS[m.k][0])===requested);
+  if(index>=0){
+   const m=list[index];selection={m,list,index,scroll:0};
+   look(m,m.kind==='bronze'||!!m.inspect)
+  }
  }
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('loading').textContent='Restoring the museum…';$('loading').hidden=false});
  canvas.addEventListener('webglcontextrestored',()=>{dirty=true;$('loading').hidden=true});

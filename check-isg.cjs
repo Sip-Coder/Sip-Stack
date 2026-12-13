@@ -1,6 +1,6 @@
 // Run the actual local Three.js build on a CPU WebGL context; print test metrics.
 const fs=require('node:fs'), assert=require('node:assert/strict'),{createCanvas,loadImage}=require('@napi-rs/canvas'),createGL=require('gl');
-const W=540,H=528;
+const W=552,H=528;
 const T=require('./docs/isg/three.min.js');
 // Adapt the non-DOM node canvas to typed pixels on headless-gl.
 T.CanvasTexture=class extends T.DataTexture {
@@ -16,7 +16,7 @@ const canvas={width:W,height:H,addEventListener(){},removeEventListener(){},getC
 const renderer=new T.WebGLRenderer({canvas,context:gl});
 renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
 const src=f=>fs.readFileSync('docs/isg/'+f,'utf8');
-const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','plates-3.js','light.js','diana.js','plates-4.js','objects.js','architecture.js'].map(src).join('\n');
+const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','plates-3.js','light.js','diana.js','plates-4.js','objects.js','studies.js','plates-5.js','architecture.js'].map(src).join('\n');
 const tour=src('tour.js').split('(function(T){')[1].split('function start(){')[0];
 const tests=`
 const {at,stops,places,build,titles}=gardnerSite();
@@ -29,14 +29,14 @@ key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.00022;key.shadow.normalBias=
 renderer.debug.onShaderError=(gl,pg,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
 `+tour.slice(tour.indexOf('const limit='),tour.indexOf('let renderer;'))+`
 console.log('Total entries',model.markers.size,paints.length);
-assert.equal(model.markers.size,1091);
-assert.equal(new Set(paints.map(([k])=>k)).size,238);
+assert.equal(model.markers.size,1160);
+assert.equal(new Set(paints.map(([k])=>k)).size,315);
 for (const m of model.exhibits) {
  assert.ok(m?.r&&m.e&&Number.isFinite(m.x+m.y+m.z),m?.k);
  if(![54,57].includes(m.r.id))continue;
  for(const p of m.r.doors[m.j])assert.ok(Math.abs(p.c-(m.j%2?m.x:m.z))>(p.w+m.w)*.5,m.k+' touches a door')
 }
-assert.equal(paints.length,238);
+assert.equal(paints.length,315);
 assert.equal(stops.length,45);
 console.log("Testing",stops.length,"viewpoints",paints.length,"artwork images");
 for(const f of fs.readdirSync('docs/isg/art')){
@@ -59,8 +59,8 @@ for(const m of model.exhibits.filter(m=>m.kind==='label')){
  focus(m,cam.aspect);
  assert.ok(eye.y>=m.r.y && eye.y<=m.r.y+5 && Math.abs(eye.y-m.panel.y)<.001,'panel '+m.k)
 }
-for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"10.1.17","21.1.17","4.h.13077","7.1.16","6.h.11431","6.h.13386","3.h.11258","25.1.9","17.h.11359","10.3.18","6.h.11436","portraitLion"]){
- if(id==='lion-profile'||id==='lion-rear'||id==='lion-room'||id==='lion-face'){focus(model.markers.get(LION_KEY),cam.aspect,id!=='lion-room');if(id==='lion-profile')orbit=0;if(id==='lion-rear')orbit=3.18;if(id==='lion-face')orbit=1.33;}else if(id.startsWith?.('portrait')){
+for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"7.P30c1.1","7.P30c2.16","band","8.0.22","10.3.7","10.3.20","8.0.8","12.2.7","5.3.9","23.2.7","7.3.14","9.4.14","4.1.7","4.1.13","10.1.12","12.hero2","4.3.3","18.2.27","15.h.10775","23.2.15"]){
+ if(id==='band'){focus(model.markers.get('7.P30c1.8'),cam.aspect,false)}else if(id==='lion-profile'||id==='lion-rear'||id==='lion-room'||id==='lion-face'){focus(model.markers.get(LION_KEY),cam.aspect,id!=='lion-room');if(id==='lion-profile')orbit=0;if(id==='lion-rear')orbit=3.18;if(id==='lion-face')orbit=1.33;}else if(id.startsWith?.('portrait')){
     renderer.setViewport(0,0,378,H);
     cam.aspect=378/H;focus(model.markers.get(id==='portraitLion'?LION_KEY:'10.3.18'),cam.aspect,true);
     if(id==='portraitFace')inspectBronze('face');if(id==='portraitDog')inspectBronze('dog');
@@ -96,7 +96,7 @@ for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if(["10.1.17","21.1.17","4.h.13077","7.1.16","6.h.11431","6.h.13386","3.h.11258","25.1.9","17.h.11359","10.3.18","6.h.11436","portraitLion"].includes(id)){
+ if(["7.P30c1.1","7.P30c2.16","band","8.0.22","10.3.7","10.3.20","8.0.8","12.2.7","5.3.9","23.2.7","7.3.14","9.4.14","4.1.7","4.1.13","10.1.12","12.hero2","4.3.3","18.2.27","15.h.10775","23.2.15"].includes(id)){
   const canvas=createCanvas(id.startsWith?.('portrait')?378:W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
