@@ -1,13 +1,13 @@
 import * as T from 'three';
-import { setModelDetail } from './model-tier.js';
-import { createActor } from './rig.js';
 import { FIXED_DT, createController } from './motion.js';
 import { createStage, contactShadows } from './stage.js';
-import { createUI, heights, labels, names } from './ui.js';
+import { createUI, labels, names } from './ui.js';
 import { createInput } from './input.js';
-import { optimizeCharacter } from './render-batches.js';
 import { femaleMuscleFile, sourceAssetFiles } from './source-asset-files.js';
-import { loadAvatarBuilder, loadAvatarGroom } from './avatar-builder.js';
+import { loadFreshActor } from './fresh-model.js';
+import { heroAsset } from '../hero-gallery/models.js';
+
+const heights = [70, 65, 58].map(inches => inches * .0254);
 
 export function mountCharacters(host, initialHero = 'sippy', rememberHero) {
   const el = createUI(host),
@@ -137,26 +137,9 @@ export function mountCharacters(host, initialHero = 'sippy', rememberHero) {
   }
   function loadActor(i) {
     if (pending.has(i)) return pending.get(i);
-    const name = names[i], existing = cast[i];
-    if (existing && (!existing.rig.groom || existing.rig.groom.tier === actualTier)) return Promise.resolve();
-    const job = (existing ? Promise.resolve() : loadAvatarBuilder(name)).then(async build => {
-      let tier, attach;
-      do {
-        tier = actualTier;
-        attach = await loadAvatarGroom(name, tier);
-      } while (tier !== actualTier);
-      if (existing) {
-        const { rig } = existing;
-        attach(rig.groom.head, rig.groom);
-        setModelDetail(rig.root, tier);
-        stage.invalidateShadow();
-        if (!lost && rig.root.visible) await warm();
-        return;
-      }
-      const rig = createActor(name, heights[i]);
-      const pose = build(rig, attach), ctrl = createController(rig);
-      optimizeCharacter(rig);
-      setModelDetail(rig.root, tier);
+    if (cast[i]) return Promise.resolve();
+    const job = loadFreshActor(names[i], heights[i]).then(async ({ rig, pose }) => {
+      const ctrl = createController(rig);
       const drawDebug = debug ? (await import('./debug-rig.js')).debugRig(stage.scene, rig, ctrl) : null;
       stage.scene.add(rig.root);
       cast[i] = { rig, pose, ctrl, drawDebug, contactShadow: contactShadows(stage.scene, rig) };
@@ -175,7 +158,7 @@ export function mountCharacters(host, initialHero = 'sippy', rememberHero) {
     return Promise.all(indices.map(loadActor)).catch(async error => {
       try {
         const { recover } = await import('../assets/sip-recover.js');
-        const files = indices.map(i => './characters/' + names[i] + '.js');
+        const files = indices.map(i => heroAsset(names[i]));
         if (error.assetURL) files.push(error.assetURL);
         if (await recover('Heros', error, files)) return;
       } catch {
@@ -186,7 +169,7 @@ export function mountCharacters(host, initialHero = 'sippy', rememberHero) {
     });
   }
   function stepActor(actor, input) {
-    actor.pose(actor.ctrl.step(FIXED_DT, input));
+    actor.pose(actor.ctrl.step(FIXED_DT, input), reducedMotion.matches);
     actor.ctrl.finishPose();
   }
   function reset() {
@@ -262,7 +245,6 @@ export function mountCharacters(host, initialHero = 'sippy', rememberHero) {
     const prior = actualTier;
     actualTier = tierSelect.value === 'auto' ? auto : tierSelect.value;
     tierSelect.options[0].textContent = 'Auto · ' + (auto === 'high' ? 'High' : 'Mobile');
-    for (const actor of cast) if (actor) setModelDetail(actor.rig.root, actualTier);
     stage.quality(actualTier);
     for (const update of studies) update();
     if (prior && prior !== actualTier && cast.some(Boolean)) return requestedCast();
@@ -363,17 +345,6 @@ export function mountCharacters(host, initialHero = 'sippy', rememberHero) {
       performance.mark('heros-first-hero-frame');
     }
     if (!(party || lineup) || cast.every(Boolean)) loading.hidden = true;
-    // Warm the human secondary motion after the floor has already painted and
-    // responded to input. Walking and emoting can request it immediately.
-    for (const entry of cast) {
-      if (!manual && !reducedMotion.matches && entry?.rig.groom &&
-          entry.rig.root.visible && !entry.idleHair) {
-        entry.idleHair = setTimeout(() => {
-          if (active() && !manual && !reducedMotion.matches && entry.rig.root.visible) entry.rig.loadSecondary();
-          else entry.idleHair = 0;
-        }, 3500);
-      }
-    }
   }
   function active() {
     return visible && onscreen && !lost && !document.hidden && ready;
@@ -448,10 +419,6 @@ export function mountCharacters(host, initialHero = 'sippy', rememberHero) {
     ready = false;
     generation++;
     stage.canvas.style.visibility = 'hidden';
-    // Drop the old GPU bone textures while deletes are safe. Three creates
-    // new textures on the first draw in the restored context.
-    for (const actor of cast)
-      for (const { mesh } of actor?.rig.groom?.bindings ?? []) mesh.skeleton.dispose();
     stage.releaseTargets();
     loading.hidden = false;
     loading.textContent = 'Restoring the test floor…';
@@ -483,10 +450,7 @@ export function mountCharacters(host, initialHero = 'sippy', rememberHero) {
           debt = 0;
           sync();
         },
-        primeSecondary: async () => {
-          const visible = cast.filter(actor => actor?.rig.root.visible);
-          return (await Promise.all(visible.map(actor => actor.rig.loadSecondary()))).every(Boolean);
-        },
+        primeSecondary: async () => true,
         canTick: () => manual && !lost,
         snapshot() {
           const actor = cast[selected], f = actor?.ctrl.frame, p = actor?.rig.root.position;
@@ -495,8 +459,6 @@ export function mountCharacters(host, initialHero = 'sippy', rememberHero) {
             x: p?.x ?? 0, y: p?.y ?? 0, z: p?.z ?? 0, heading: f?.heading ?? 0,
             tier: actualTier, view, emote: f?.emote ?? -1, visible: active(),
             built: cast.flatMap((a, i) => a ? [names[i]] : []), firstHeroPainted,
-            hairAngles: actor?.rig.groom?.bindings.map(({ mesh, bones }) =>
-              [mesh.name, ...bones.slice(1).map(b => 2 * Math.acos(Math.min(1, Math.abs(b.quaternion.w))))]),
           };
         },
       });
