@@ -204,6 +204,24 @@ function studyViews(m){
   views.cats=['Leopards',.003,0,.487,0,.113];
   views.tail=['Curling tail',.386,-.092,.257,.185,.114]
  }
+ const composition=ROOM_PAPERS[SAME_WORK[m.k]||m.k];
+ if(composition){
+  const k=SAME_WORK[m.k]||m.k;
+  const named={whole:views.whole};
+  if(k==='10.2.9'){
+   named.skirt=['Skirt and gesture',.049,-.036,.281,0,.02];
+   named.slippers=['Slippers',-.061,.2,.409,0,.01]
+  }else if(k==='10.2.16'){
+   named.plumage=['Plumage',0,-.057,.278,0,.02];
+   named.tail=['Tail feathers',0,.109,.232,0,0]
+  }else{
+   named.portrait=['Portrait',0,-.165,.282,0,.008];
+   named.dress=['Blue dress',0,.117,.413,0,.02]
+  }
+  named.bevel=['Window mat',-.243,.024,.235,-.43,.076];
+  named.reverse=['Backboard',0,0,.949,Math.PI,.056];
+  return named
+ }
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
   '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
@@ -552,6 +570,7 @@ matView.onpointermove=e=>{
 matView.onlostpointercapture=matView.onpointercancel=matView.onpointerup=()=>{pan=null;mount.classList.remove('moving')};
 mount.onclick=()=>{if(scalePhoto===1)zoomPhoto(2)};
 function sketch(m){
+ if(ROOM_PAPERS[SAME_WORK[m.k]||m.k])return 'Illustrated study from the room photo · Details approximate';
  if(m.kind==='case'&&/vitrine|\bcases?\b/i.test(m.e[1]))return '3D interpretation · Contents illustrative';
  if(m.series)return 'Frieze · Browse the panels in inventory order';
  if(m.frieze)return m.inspect?'Painted panel · Estimated placement':'Museum record only · Image unverified';
@@ -624,7 +643,7 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=14#neroccio');
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=15#neroccio');
   if(MUSEUM_PHOTOS[m.k])museumImage(m,false,museumPhotoURL(m.k),true);
   if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{

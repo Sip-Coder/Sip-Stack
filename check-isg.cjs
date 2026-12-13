@@ -90,7 +90,7 @@ for(const k of Object.keys(COMPARISONS)){
  assert.ok(e.panel);
 }
 console.log("Validated aspect ratio after loading all detail images",paints.length);console.log("Maximum change with detail tiles",worst,"over 1 percent",high);
-for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"5.0.6","5.0.6:head","5.2.1","5.2.1:wing","5.2.8","5.2.8:detail","8.0.20","8.0.20:profile","8.1.20","8.1.20:detail","8.0.7","8.0.6","12.3.6","12.3.6:cats","15.1.8","15.1.8:detail","18.0.5","18.2.30","narrow-8.0.20:whole","narrow-5.0.6:head","narrow-8.1.20:detail","17.0.1","6.h.11436:mane","front"]){
+for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"10.2.9","10.2.9:skirt","10.2.9:slippers","10.2.16","10.2.16:plumage","10.2.16:tail","10.2.16:bevel","10.2.23","10.2.23:portrait","10.2.23:dress","10.3.1","10.3.1:reverse","narrow-10.2.9:whole","narrow-10.2.16:whole","narrow-10.3.1:whole","8.1.20","6.h.11436:mane","front"]){
  const narrow=typeof id==='string'&&id.startsWith('narrow-');
  renderer.setViewport(0,0,narrow?284:W,H);cam.aspect=(narrow?284:W)/H;
  if(typeof id==='string'&&id.includes(':')){const [key,name]=id.replace('narrow-','').split(':');focus(model.markers.get(key),cam.aspect,true);setStudyView(name)}else if(id==='band'){focus(model.markers.get('7.P30c1.8'),cam.aspect,false)}else if(id==='lion-profile'||id==='lion-rear'||id==='lion-room'||id==='lion-face'){focus(model.markers.get(LION_KEY),cam.aspect,id!=='lion-room');if(id==='lion-profile')orbit=0;if(id==='lion-rear')orbit=3.18;if(id==='lion-face')orbit=1.33;}else if(id.startsWith?.('portrait')){
@@ -129,7 +129,7 @@ for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if(["5.0.6","5.0.6:head","5.2.1","5.2.1:wing","5.2.8","5.2.8:detail","8.0.20","8.0.20:profile","8.1.20","8.1.20:detail","8.0.7","8.0.6","12.3.6","12.3.6:cats","15.1.8","15.1.8:detail","18.0.5","18.2.30","narrow-8.0.20:whole","narrow-5.0.6:head","narrow-8.1.20:detail","17.0.1","6.h.11436:mane","front"].includes(id)){
+ if(["10.2.9","10.2.9:skirt","10.2.9:slippers","10.2.16","10.2.16:plumage","10.2.16:tail","10.2.16:bevel","10.2.23","10.2.23:portrait","10.2.23:dress","10.3.1","10.3.1:reverse","narrow-10.2.9:whole","narrow-10.2.16:whole","narrow-10.3.1:whole","8.1.20","6.h.11436:mane","front"].includes(id)){
   const canvas=createCanvas(narrow?284:id.startsWith?.('portrait')?378:W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+String(id).replace(':','_')+'.jpg',canvas.toBuffer('image/jpeg',78))
