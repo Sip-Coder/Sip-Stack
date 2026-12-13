@@ -582,6 +582,14 @@ const CARVINGS={
  "10.1.18":[1.762,1.23,"putti"],
  "21.1.6":[0.923,1.232,"putti"]
 };
+// From the Macknight Room installation view, read against the numbered south wall.
+// The fields are frame width / height, opening width / height and sheet width / height.
+// They describe the visible proportions, not the original dimensions.
+const ROOM_PAPERS={
+ '10.2.9':[.994,.494,.83],
+ '10.2.16':[.789,.496,.753],
+ '10.2.23':[.687,.566,.622]
+};
 function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,donut,shape,plinth,shadow,cone,ring,ball,disc,plane,stone,linen,timber,ivory,white,oak,wood,iron,brass,bronze,green,gilt,umber,sand,dark,red,royal,drape,amber,glass,lamp}){
  const {sin,cos,PI,min,max,abs,pow}=Math,tau=2*PI,each=[-1,1],V=(...p)=>new T.Vector3(...p);
  const marble=mat(0xd4cdc0,{map:stone,bumpMap:stone,bumpScale:.0027,roughness:.69}),
@@ -2546,7 +2554,184 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    finishAssembly()
   },min(w/3.124,h/1.012))
  }
+ // Three interpretive drawings, mounted separately from sourced art images.
+ // Use a repeatable dry brush, broken pencil lines and overlapping translucent washes.
+ function roomPaper(k,w,h){
+  const [,opening,sheetAspect]=ROOM_PAPERS[k],dancer=k==='10.2.9',bird=k==='10.2.16';
+  const sheet=document.createElement('canvas'),W=sheet.width=792,H=sheet.height=Math.round(W/sheetAspect);
+  const g=sheet.getContext('2d');
+  g.scale(W/600,H/800);
+  let seed=Number(k.split('.')[2])*61;
+  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const ink='#37291f';
+  function path(a,c,weight=0,opacity=1){
+   g.globalAlpha=opacity;g.beginPath();g.moveTo(a[0],a[1]);
+   for(let j=2;j<a.length;j+=6)g.bezierCurveTo(...a.slice(j,j+6));
+   if(weight){g.strokeStyle=c;g.lineWidth=weight;g.stroke()}else{g.fillStyle=c;g.fill()}
+  }
+  function daub(x,y,rx,ry,angle,c,opacity){
+   g.globalAlpha=opacity;g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,angle,0,tau);g.fill()
+  }
+  function wash(a,c,opacity=.12,n=7,scatter=12){
+   for(let i=0;i<n;i++)path(a.map(v=>v+(rnd()-.5)*scatter),c,0,opacity)
+  }
+  function stroke(a,c=ink,width=3,opacity=.28){
+   for(let i=0;i<4;i++)path(a.map(v=>v+(rnd()-.5)*4),c,rnd()*width+.4,opacity)
+  }
+  g.fillStyle=dancer?'#b39370':bird?'#ddcbb1':'#b2afa0';g.fillRect(0,0,600,800);
+  g.lineCap='round';g.lineJoin='round';
+  for(let i=0;i<780;i++)daub(600*rnd(),800*rnd(),3+36*rnd(),1+4*rnd(),-.4+(rnd()-.5)*.3,i%3?'#725943':'#fff7e4',.063*rnd());
+  if(dancer){
+   // A sweep of the skirt, a lifted leg and the supporting slipper en pointe.
+   const chalk='#fff2cf',sepia='#654833';
+   for(let i=0;i<47;i++){
+    const y=rnd()*200+516;
+    stroke([34,y,212,y+15,389,y-19,578,y-24],i%5?sepia:chalk,2,.046)
+   }
+   stroke([12,293,163,289,439,288,589,278],sepia,4,.18);
+   stroke([40,298,159,294,315,296,570,286],chalk,2,.17);
+   const lift=[382,393,331,476,228,496,184,533,144,561,118,567,90,571,72,577,43,601,74,604,137,608,209,558,237,551,293,530,413,503,439,421];
+   const stance=[403,404,451,462,420,526,396,578,371,632,391,670,378,696,362,712,357,723,368,765,379,791,397,758,393,732,419,653,457,632,455,555,461,511,517,446,478,393];
+   for(const a of [lift,stance]){wash(a,'#eee0bb',.098);stroke(a,sepia,5,.35)}
+   stroke([361,463,331,503,236,517,178,555,118,580,97,585,77,589],chalk,10,.46);
+   stroke([431,477,424,538,388,554,393,629,395,689,381,696,379,751],chalk,11,.34);
+   stroke([189,568,245,530,348,529,428,468],sepia,11,.14);
+   stroke([450,512,471,565,432,626,416,662],sepia,13,.16);
+   stroke([381,715,382,728,385,744,374,764],chalk,6,.55);
+   stroke([396,701,379,689,374,681,378,678],ink,3);
+   const skirt=[381,342,343,373,292,410,257,456,305,466,354,435,416,465,459,450,524,415,555,442,514,397,435,344,429,329];
+   wash(skirt,'#54402e',.081);stroke(skirt,ink,3,.16);
+   for(let i=0;i<66;i++){
+    const x=251+rnd()*308;
+    stroke([396+rnd()*35,346,x*.45+216,377,x*.86+58,408,x,440+sin(x*.046)*9+rnd()*18],i%4?sepia:chalk,3,.069)
+   }
+   const bodice=[356,169,359,198,351,207,331,218,305,246,352,254,366,286,376,319,372,344,355,364,381,348,405,344,443,350,438,299,416,261,413,223,411,194,393,192,392,157];
+   wash(bodice,sepia,.061);stroke(bodice,ink,4,.34);
+   stroke([387,223,393,276,419,309,418,335],sepia,24,.2);
+   stroke([331,234,353,227,383,262,389,297],chalk,5,.27);
+   const arm=[396,207,422,212,406,245,391,271,372,293,344,309,304,323,279,332,259,351,240,345,220,334,215,319,222,320,232,320,246,334,262,321,293,302,343,273,356,247,372,222,378,200,396,207];
+   wash(arm,'#ddc3a4');stroke(arm,ink,3.5,.32);
+   stroke([226,326,279,351,381,257,389,217],chalk,5,.4);
+   stroke([349,227,333,258,322,281,292,291,271,299,261,294,242,306],sepia,5,.28);
+   const face=[358,184,332,192,335,166,325,157,304,153,325,145,325,120,327,77,394,81,407,118,417,151,386,158,392,185];
+   wash(face,'#c2a07f');stroke(face,ink,3,.35);
+   const hair=[323,118,325,78,398,66,413,116,456,94,458,155,417,145,405,154,388,163,379,174,392,134,365,115,323,118];
+   wash(hair,'#35271d',.22);stroke(hair,sepia,4);
+   stroke([328,137,335,133,343,133,346,136],ink,4);
+   stroke([324,161,331,162,335,166,339,161],ink,2);
+   stroke([346,90,367,77,398,94,405,112],chalk,3,.34)
+  }else if(bird){
+   const jadeInk='#285655',teal='#448381',slate='#273543',redWash='#ac452d';
+   stroke([92,451,231,446,405,431,485,449],'#ad8157',15,.18);
+   stroke([126,459,232,447,405,451,471,457],ink,3,.26);
+   for(let i=-3;i<=3;i++){
+    const x=311+i*21,y=717-i*i*11;
+    wash([286+i*17,382,x-21,562,x+25,671,x+31,y,x-9,y-4,x-29,489,288+i*17,382],i%2?jadeInk:slate,.16);
+    stroke([297+i*17,411,x-9,578,x+23,681,x+31,y],i%2?'#d7dcab':slate,3,.33)
+   }
+   wash([231,339,233,435,291,505,321,532,347,479,404,407,406,332],redWash,.36);
+   stroke([289,394,290,452,332,463,318,511],'#f2ae63',13,.29);
+   const body=[308,118,233,89,141,166,150,254,148,318,226,374,282,392,339,423,433,376,442,295,471,221,405,110,308,118];
+   wash(body,'#407777',.184);stroke(body,slate,5,.19);
+   wash([178,222,181,155,217,98,304,105,356,104,407,145,414,217,342,186,343,179,270,179,232,182,214,196,178,222],'#a8ba9d',.22);
+   for(let j=0;j<9;j++)for(let i=0;i<10;i++){
+    const y=152+24*j,x=305+(i-4.5)*(29-abs(j-4)*3)+12*rnd();
+    const a=(i-4.5)*.107+rnd()*.24;
+    daub(x,y,18,38,a,[jadeInk,teal,'#99b698',slate,'#739ca1'][Math.trunc(rnd()*5)],.63);
+    stroke([x-12,y+11,x-9,y+30,x+2,y+32,x+13,y+12],'#d9cca4',2,.27)
+   }
+   for(const s of each){
+    for(let j=0;j<6;j++){
+     const x=302+s*(132-j*9),y=216+j*16;
+     daub(x,y,12,42,.43*s,j%2?slate:teal,.84)
+    }
+    const x=307+s*72;
+    stroke([x,403,x-6,414,x+13,441,x+14,463],slate,12,.48);
+    for(let i=-1;i<=1;i++)stroke([x+i*9,436,x+i*11,421,x+26+i*10,450,x+15+i*12,466],ink,4,.41)
+   }
+   wash([207,199,184,120,239,78,287,92,347,79,387,110,397,166,347,204,285,199,207,199],'#789494',.195);
+   daub(321,129,30,27,0,'#cfceac',.89);
+   daub(325,129,13,14,0,ink,.95);daub(330,124,4,4,0,'#fff9d9',.87);
+   wash([353,151,396,121,443,171,420,229,397,196,354,211,353,151],slate,.34);
+   stroke([372,150,393,149,411,157,418,180],'#e9d6b5',5,.5);
+   stroke([204,171,199,140,233,110,265,112],slate,6,.2)
+  }else{
+   const blueCoat='#173854',skirt='#2f516b',sun='#d5a751',shadow='#2a2528';
+   for(let i=0;i<610;i++){
+    const y=rnd()*800;
+    daub(rnd()*600,y,17+rnd()*96,4+rnd()*34,-.47+rnd()*.14,
+     y>712?(rnd()<.6?'#c29766':'#715954'):['#667e79','#546572','#9ca083','#938570','#a9a593'][i%5],.21)
+   }
+   daub(325,752,174,22,.04,shadow,.34);
+   for(let s of each){
+    const x=303+s*58;
+    stroke([x,474,x,531,x+s*2,670,x+s*6,736],blueCoat,66,.77);
+    daub(x+s*17,739,43,17,.23*s,shadow,.87);
+    stroke([x,580,x+13,610,x+12,682,x+8,702],'#9eadb4',7,.26)
+   }
+   wash([247,267,211,377,146,475,127,583,207,619,354,626,453,574,417,489,379,362,354,264],skirt,.26);
+   for(let i=0;i<72;i++){
+    const x=143+298*rnd();
+    stroke([.3*x+208,295,284,369,x*.7+99,478,x,585+rnd()*21],i%3?blueCoat:'#afbcb6',3+rnd()*11,.152)
+   }
+   wash([297,163,215,148,175,225,145,362,177,398,200,369,212,354,220,421,364,385,377,351,401,402,443,377,466,355,432,201,411,175,339,171],shadow,.236);
+   wash([293,221,288,255,330,258,393,340,321,317,238,297,216,196,267,216,282,190,293,221],sun,.28);
+   stroke([328,179,336,250,240,303,213,358],sun,21,.31);
+   const skin='#ce9165';
+   daub(301,125,95,90,-.31,shadow,.97);
+   daub(228,163,46,93,.199,shadow,.84);
+   daub(375,141,49,83,-.313,shadow,.89);
+   daub(293,156,61,73,-.194,skin,.96);
+   daub(317,159,31,62,.24,'#844e34',.46);
+   wash([224,140,220,48,324,38,362,135,335,128,314,113,301,92,280,111,259,113,224,140],shadow,.57);
+   for(const x of [264,311]){
+    stroke([x-13,149,x-4,144,x+4,147,x+11,148],ink,5,.47);
+    daub(x,153,6,4,0,ink,.97)
+   }
+   stroke([287,146,288,172,271,173,290,175],'#a25b35',4);
+   stroke([279,189,285,193,294,191,301,189],'#713b2d',4,.39);
+   for(const s of each){
+    const x=305+s*104;
+    stroke([x,208,x+42*s,296,x+46*s,364,305+s*23,310],blueCoat,59,.57);
+    daub(304+s*22,309,29,19,.52*s,skin,.91)
+   }
+   stroke([182,257,166,309,173,341,197,351],'#b4afa4',11,.3);
+   for(let i=0;i<91;i++)daub(138+rnd()*309,50+rnd()*670,2+rnd()*4,11,.22,'#f4d1a4',.15)
+  }
+  g.globalAlpha=1;
+  // Surface grain and a warm cut edge in the bevel of the mount.
+  for(let i=0;i<13200;i++)daub(rnd()*600,rnd()*800,.61+rnd(),.32+rnd(),-.4,i%3?'#fff3db':ink,rnd()*.21);
+  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  const art=mat(0xffffff,{map,roughness:.96}),matte=mat(bird?0xe3d8bc:0xf2ebdd,{roughness:.97});
+  const woodwork=bird?antique:dancer?walnut:mahogany;
+  const Wf=w*opening,Hf=Wf/sheetAspect;
+  box(0,0,-.013,w,h,.032,walnut);
+  box(0,0,.006,w-.025,h-.025,.016,matte);
+  put(plane,art,0,0,.017,Wf,Hf,1);
+  edge(0,0,.018,Wf+.004,Hf+.004,.004,.003,dancer?brickWood:bird?celadon:walnut);
+  if(bird){
+   edge(0,0,.018,Wf+.063*w,Hf+.063*w,.056*w,.005,celadon);
+   edge(0,0,.019,Wf+.118*w,Hf+.118*w,.006,.006,antique)
+  }
+  if(dancer)edge(0,0,.018,Wf+.09*w,Hf+.09*w,.004,.003,straw);
+  edge(0,0,.018,w-.048,h-.048,.015,.042,woodwork);
+  edge(0,0,.022,w-.01,h-.01,.023,.054,woodwork);
+  edge(0,0,.039,w-.034,h-.034,.006,.013,bird?flax:brass);
+  box(0,-h*.5+.023,.052,.022,.022,.006,brass,0,PI/4);
+  box(0,0,-.035,w-.041,h-.041,.012,mat(0x928168,{map:linen}));
+  edge(0,0,-.033,w-.027,h-.027,.024,.027,woodwork);
+  for(const s of each){
+   const x=s*w*.415,y=h*.22;
+   for(const p of [-.34,0,.34]){
+    box(s*(w*.5-.035),h*p,-.049,.039,.014,.006,bronze);
+    box(w*p,s*(h*.5-.035),-.049,.015,.038,.005,bronze)
+   }
+   bob(x,y,-.048,.012,.012,.007,brass);
+   rod([x,y,-.053],[0,y+.159*h,-.061],.002,bronze)
+  }
+ }
  function relief(k,t,w,h){
+  if(ROOM_PAPERS[k]){roomPaper(k,w,h);return}
   if(joinery[k]){woodwork(k,w,h);return}
   if(k==='5.0.6'){wroughtDragons(w,h);return}
   if(k==='5.2.1'){doveTile(w,h);return}
@@ -3115,6 +3300,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
  // These motifs are illustrative, never used as image matches.
  const shields=['4.1.10','7.1.8','7.2.1','9.4.18','18.2.31'];
  function fabricAspect(k,t){
+  if(ROOM_PAPERS[k])return ROOM_PAPERS[k][0];
   if(joinery[k])return joinery[k][0];
   if(k==='5.0.6')return 1.76;
   if(k==='5.2.1')return 1.836;
