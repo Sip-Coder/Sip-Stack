@@ -270,3 +270,19 @@ body.bronze #veil{background:linear-gradient(180deg,#0917154a,transparent 20%,tr
 #guideList :focus-visible{outline:3px solid #bf6626;outline-offset:3px}
 #listWorks div{display:flex;align-items:center;flex-wrap:wrap;gap:8px 13px;margin-top:8px}
 #listWorks a{color:var(--ink);font-weight:600;font-size:13px;text-underline-offset:3px}
+
+/* The selector uses only the entries on the open guide sheet. */
+#sourceView header>div{min-width:0;flex:1}
+#sourceView header>button{flex:none}
+#sourceWorks{margin-top:5px;width:100%;max-width:35rem;font:500 16px/1.25 var(--serif);background:#0b201f;border:1px solid #ffffff50;border-radius:8px;color:var(--paper);padding:9px 8px;text-overflow:ellipsis}
+#sourceWorks option{background:#0b201f;color:var(--paper)}
+#sourceView #findNumber{background:var(--butter);color:#102a28}
+#sourceView #sourceVisit{white-space:nowrap}
+#sourceView nav{min-width:0}
+@media(max-width:650px){
+ #sourceView #sourceVisit{font-size:12px;padding:0 8px}
+ #sourceView header{gap:6px}
+ #sourceView footer{gap:5px}
+ #sourceView nav a{font-size:11px}
+ #sourceLocation{letter-spacing:.04em}
+}
