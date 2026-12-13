@@ -42,36 +42,36 @@ def preview(key,im,dim=1150):
     im.save(f,format="JPEG",quality=92)
     text=base64.b64encode(f.getvalue()).decode()
     for i in range(0,len(text),4900):print('Preview',key,text[i:i+4900])
-def look(path):
-    doc=BeautifulSoup(fetch(path),'html.parser')
-    show("Room",[path,doc.title.text.strip() if doc.title else ''])
-    for a in doc.select('img,source,a[href], [data-src], [style]'):
-        t=str(a)[:720]
-        if re.search(r'macknight|manship|diana|S11w|images/art/|sites/default/files/.*jpg',t,re.I):show('Ref',t[:550])
-
+rooms=["/experience/rooms/blue-room","/experience/rooms/chapel","/experience/rooms/chinese-loggia","/experience/rooms/courtyard","/experience/rooms/dutch-room","/experience/rooms/early-italian-room","/experience/rooms/east-north-and-west-cloister","/experience/rooms/gothic-room","/experience/rooms/little-salon","/experience/rooms/long-gallery","/experience/rooms/macknight-room","/experience/rooms/main-entrance-passage-and-lobby","/experience/rooms/raphael-room","/experience/rooms/second-floor-passage","/experience/rooms/second-floor-stairhall-and-stairway","/experience/rooms/short-gallery","/experience/rooms/spanish-chapel","/experience/rooms/spanish-cloister","/experience/rooms/tapestry-room","/experience/rooms/third-floor-passage","/experience/rooms/third-floor-stairhall-and-stairway","/experience/rooms/titian-room","/experience/rooms/vatichino","/experience/rooms/veronese-room","/experience/rooms/worthington-street-lobby","/experience/rooms/yellow-room"]
+def doc(path):
+    return BeautifulSoup(fetch(path),'html.parser')
+def clean(n):
+    return ' '.join(' '.join(n.stripped_strings).split()) if n else ''
+def art(i,path):
+    d=doc(path)
+    a=d.select_one('.art-object__wrap') or d
+    srcs=[m.get('src') for m in a.select('img') if m.get('src')]
+    refs=[e.get('href') for e in a.select('a[href*="/experience/collection/"]')]
+    label=[clean(k) for k in a.select('h1,h2,h3,h4,h5,em')]
+    parts=[(e.get('class'), clean(e)[:260]) for e in a.select(':scope > div')]
+    data=[i,path,refs,srcs,label,parts]
+    show("Featured",data)
+    if 'Stylobate' in str(label) or 'Stylobate Lion' in clean(a):
+        show('Lion',str(a)[:1900])
+        if srcs:
+            try:preview('Lion'+str(i),Image.open(io.BytesIO(fetch(srcs[0]))),1130)
+            except Exception as e:show("Miss",[srcs[0],str(e)])
 try:
-    doc=BeautifulSoup(fetch('/experience/rooms/macknight-room'),'html.parser')
-    for form in doc.select('form'):
-        show('Form',[form.get('action'),[(el.name,el.get('name'),el.get('value','')[:70]) for el in form.select('input,select,button') if el.get('name') not in ['form_build_id','form_token']]])
-        if (form.get('method') or '').lower()=='get' and 'collection' in (form.get('action') or ''):
-            inp=form.select_one('input[type="search"],input[type="text"]')
-            if inp and inp.get('name'):
-                url=form['action']+'?'+urllib.parse.urlencode({inp['name']:'Manship'})
-                show("Search",url)
-                try:
-                    results=BeautifulSoup(fetch(url),'html.parser')
-                    show('Results',' '.join(results.stripped_strings)[-1600:])
-                    for a in results.select('a[href*="/experience/collection/"]'):
-                        if 'Diana' in str(a) or '11491' in str(a):show('Diana',str(a)[:720])
-                except Exception as e:show("Miss",str(e))
-except Exception as e:show("Miss",str(e))
-try:
-    doc=BeautifulSoup(fetch('/isgm-rooms/modals/art-object/11491/nojs'),'html.parser')
-    show('Modal',[(a.get('href'),a.get_text(strip=True)) for a in doc.select('a[href]') if 'Explore Object' in str(a)])
-except Exception as e:show('Miss',str(e))
-for page in [1,2,3]:
- try:
-    doc=ET.fromstring(fetch('/sitemap.xml?page='+str(page)))
-    for item in doc:
-        if list(item) and list(item)[0].text.endswith('/collection/11491'):show('Listed',ET.tostring(item).decode()[:480])
- except Exception as e:show('Miss',str(e))
+    listing=doc('/experience/rooms')
+    show('List',sorted(set(urlsplit(e['href']).path for e in listing.select('a[href*="/experience/rooms/"]'))))
+except Exception as e: show("Miss",str(e))
+for i in [6,3,10]+[i for i in range(len(rooms)) if i not in [6,3,10]]:
+    try:
+        d=doc(rooms[i])
+        links=list(dict.fromkeys(e['href'] for e in d.select('a[href*="/modals/art-object/"]')))
+        direct=list(dict.fromkeys(e['href'] for e in d.select('a[href*="/experience/collection/"]')))
+        show("Gallery",[i,len(links),direct,links])
+        for url in links:
+            try:art(i,url)
+            except Exception as exc:show("Miss",[i,url,str(exc)])
+    except Exception as e:show("Miss",[i,str(e)])
