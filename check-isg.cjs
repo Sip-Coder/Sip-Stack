@@ -38,6 +38,10 @@ console.log('Total entries',model.markers.size,paints.length);
 assert.equal(model.markers.size,1160);
 assert.equal(new Set(paints.map(([k])=>k)).size,315);
 for (const m of model.exhibits) {
+ if(m.kind==='hanging'&&m.k.startsWith('18.')&&/tapestry/i.test(m.e[1])){
+  const ratio=PLATES[m.k]?PLATES[m.k].w/PLATES[m.k].h:544/392;
+  assert.ok(Math.abs(m.w/m.h-ratio)<.002,'aspect '+m.k)
+ }
  assert.ok(m?.r&&m.e&&Number.isFinite(m.x+m.y+m.z),m?.k);
  if(![54,57].includes(m.r.id))continue;
  for(const p of m.r.doors[m.j])assert.ok(Math.abs(p.c-(m.j%2?m.x:m.z))>(p.w+m.w)*.5,m.k+' touches a door')

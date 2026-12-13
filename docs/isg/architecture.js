@@ -1216,9 +1216,9 @@ function hang(r,j,wall,items,H){
       const format={'1.0.9':.71,'1.0.10':.71,'7.2.6':.71,'7.2.7':1,'16.h.11315':.71,'18.2.10':.662,'16.0.7':.88,'10.0.19':1.753,'10.1.23':1.753,'23.2.13':1.753,'5.2.9':2,'7.1.2':.807,'8.0.10':.595,'17.0.3':.872,'23.2.12':.807,'10.3.7':2.72,'10.3.20':.363,'8.0.8':.82,'4.1.7':.665,'4.1.13':.665,'10.1.12':.668,'8.1.3':.683,'8.0.22':.683}[o.k];
       const ratio=format||arts.fabricAspect(o.k,o.e[1])||(/^(?:processional cross|crucifix|cross)$/i.test(o.e[1])?.672:0)||(PLATES[o.k]?PLATES[o.k].w/PLATES[o.k].h:(o.type==='hanging'?1.394:o.type==='relief'?1.48:pick([.74,.945,1.256])));
       const tapestry=r.id===18&&o.type==='hanging'&&/tapestry/i.test(o.e[1])&&rows===1;
-      const height=tapestry?min(H-.96,PLATES[o.k]?unit*.911/ratio:unit*1.19):min(rowH*.864,unit*.846/ratio);
-      const w=tapestry&&!PLATES[o.k]?min(unit*.911,height*1.26):height*ratio;
-      const y=tapestry?H-.48-height/2:Y0+rowH*(index+.5);
+      const height=tapestry?min(H-.96,unit*.911/ratio):min(rowH*.864,unit*.846/ratio);
+      const w=height*ratio;
+      const y=tapestry?min(H-.48-height/2,max(1.97,height/2+.65)):Y0+rowH*(index+.5);
       displayAt(o,x,y,.211,w,height,o.type)
      }
     }

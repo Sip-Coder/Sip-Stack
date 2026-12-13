@@ -1908,6 +1908,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   if(k==='8.1.21')return .48;
   if(k==='13.h.11835')return 1.017;
   if(k==='15.1.6')return 1;
+  if(/tapestry:|rainbow tapestry|rome tapestry|trumpeters|ladies conversing|the education of|a man and a woman/i.test(t))return 544/392;
   if(k==='7.1.15')return 1.688;
   if(k==='12.1.6'||k==='8.1.15'||/altar frontal/i.test(t))return 1.914;
   if(/^(?:velvet |satin )?copes?\b/i.test(t))return /copes/i.test(t)?1.558:1.796;
@@ -2363,14 +2364,21 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      path(gold,5,15,-137,90,-148);path(straw,0,78,-146,111,-163,116,-134);
      oval(ink,113,-149,4,15,-.141)
     }else if(role==='lute'){
-     oval(gold,2,-85,26,17,-.7);oval(ink,6,-87,7,7);
-     path(ink,6,21,-97,62,-130);path(straw,2,-11,-74,66,-131)
+     oval(ink,2,-85,28,19,-.7);oval(straw,2,-85,26,17,-.7);oval(ink,6,-87,7,7);
+     path(ink,6,21,-97,62,-130);path(straw,2,-11,-74,66,-131);oval(skin,36,-110,7,4,-.584);oval(earth,-11,-77,5,8,-.662)
     }else if(role==='worker'&&k==='7.3.3')for(let q=0;q<5;q++)path(earth,5,-31+q*3,-60,-61+q*7,-155);
     g.restore()
    }
    gallery.forEach((p,i)=>guest(...p,i));
    if(k==='18.1.1'){
-    g.save();g.translate(12,8);oval(earth,291,248,37,15);oval(straw,260,238,12,10);oval(earth,264,226,4,15,.48);oval(ink,257,236,2,2);oval(salt,325,244,6,5);g.restore()
+    g.save();g.translate(6,10);
+    path(ink,4,265,250,242,266,233,266);path(salt,2,265,250,242,266,233,266);
+    path(ink,5,295,252,312,262,328,259);
+    oval(ink,285,248,35,16);oval(straw,285,247,33,14);
+    oval(earth,301,248,12,11);oval(salt,277,255,18,4);oval(salt,320,245,6,6);
+    for(let s of each){oval(ink,262+s*5,224,4,17,.468+s*.286);oval(straw,262+s*5,224,2,15,.468+s*.286)}
+    oval(ink,255,238,14,11);oval(straw,255,238,12,9);oval(ink,253,235,2,2);oval(ink,242,238,2,2);
+    path(ink,1,255,240,242,244,255,242,244,249);g.restore()
    }
    if(k==='18.1.1'||k==='18.2.11'||k==='7.3.11'){
     const x=k==='7.3.11'?226:k==='18.1.1'?292:250;rect(salt,x,197,39,25);path(earth,1,x,197,x+19,211,x+39,197);oval(red,x+19,211,4,4)
