@@ -52,7 +52,7 @@ function focus(item,aspect,spin=false){
  inspectBronze('whole');study=spin&&(item.kind==='bronze'||!!item.inspect);
  if(study&&item.kind!=='bronze'){
   studySize=item.inspect();
-  orbit=studySize.flat?0:item.lion?.26:-.46;tilt=studySize.flat?0:item.lion?.093:item.k==='8.1.7'?.51:.205
+  orbit=studySize.flat?0:item.lion?.26:-.46;tilt=studySize.flat?0:item.lion?.093:item.k==='8.1.7'?.51:item.k==='4.h.13077'?.69:.205
  }
 }
 function placeCamera(cam){
@@ -204,7 +204,7 @@ function ui(){
  if(detail){
   const m=detail,wall=+m.k.split('.')[1];
   $('place').textContent=(browsing()?(selection.index+1)+' / '+selection.list.length+' · ':'')+r.name+' · '+itemLabel(m);
-  $('name').textContent=m.e[1];
+  $('name').textContent=HIGHLIGHTS[m.k]?.[1]||m.e[1];
   $('note').textContent=m.kind==='bronze'?'Paul Manship · 1921 · Bronze. Interpretive model. '+(study?'Drag to turn or choose a detail.':'Select Rotate to inspect the sculpture.'):[HIGHLIGHTS[m.k]?.[2]||m.e[3],sketch(m)].filter(Boolean).join(' · ');
   if(m.kind==='bronze'){
    btn(study?'In the room':'Rotate',()=>look(m,!study),'accent');
@@ -228,7 +228,7 @@ function ui(){
   const objectId=OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)];
   if(objectId)link('Explore object details',museum+'/experience/collection/'+objectId);
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
-  if(!study&&WALLS[r.id]?.[wall])link('Wall view',museum+WALLS[r.id][wall]);
+  if((!study||!objectId)&&WALLS[r.id]?.[wall])link('Wall view',museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
   if(GUIDE_PHOTOS[m.k])link('Gallery photo',museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
@@ -453,6 +453,10 @@ function search(){
   return true
  };
  const matches=exhibits.filter(m=>(!id||m.r.id===+id)&&include(m)&&q.every(word=>norm([m.r.name,itemLabel(m),m.e.join(' '),HIGHLIGHTS[m.k]?.slice(1).join(' ')||'',OBJECT_PAGES[m.k]||OBJECT_PAGES[imageKey(m)]||''].join(' ')).includes(word)));
+ if(mode==='highlights'){
+  const order=new Map(Object.keys(LOOK_CLOSER).map((k,i)=>[k,i]));
+  matches.sort((a,b)=>order.get(a.k)-order.get(b.k))
+ }
  $('hits').replaceChildren();$('count').textContent=matches.length?(matches.length+(matches.length===1?' entry':' entries')+(mode==='highlights'?' · Selected by the Gardner':' · A work can appear in more than one wall view.')):'No matches. Try All galleries or clear your search.';
  let index=0;
  function more(){
@@ -461,7 +465,7 @@ function search(){
    const m=matches[index++],b=btn(null,()=>{selection={m,list:matches,index:matches.indexOf(m),scroll:drawer.scrollTop};look(m,m.kind==='bronze'||!!m.inspect)},'row',$('hits'));
    if(PLATES[imageKey(m)]){const img=dom('img');img.loading='lazy';img.src='data:image/webp;base64,'+PLATES[imageKey(m)].b;img.alt='';b.append(img)}
    else b.append(dom('span',m.inspect?'3D':m.kind==='bronze'?'✧':m.e[0]||'—'));
-   const t=dom('b',m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',HIGHLIGHTS[m.k]?.[2]||m.e[3]||''),dom('em',sketch(m)));b.append(t)
+   const t=dom('b',HIGHLIGHTS[m.k]?.[1]||m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',HIGHLIGHTS[m.k]?.[2]||m.e[3]||''),dom('em',sketch(m)));b.append(t)
   }
   if(index<matches.length){const next=btn('Show more',()=>{next.remove();more()},'',$('hits'))}
  }
