@@ -42,19 +42,32 @@ def study(path):
         show('Page',[path,title,refs[:60],facts[:22]])
     except Exception as e: print('Unavailable',path,str(e))
 
-for room,path in enumerate(["https://www.gardnermuseum.org/isgm_rooms/modals/room/44/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/45/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/46/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/49/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/50/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/52/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/53/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/54/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/55/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/56/guide/nojs","","","https://www.gardnermuseum.org/isgm_rooms/modals/room/58/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/14/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/59/guide/nojs","https://www.gardnermuseum.org/isgm_rooms/modals/room/60/guide/nojs","","","https://www.gardnermuseum.org/isgm_rooms/modals/room/62/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/64/guide/nojs","","https://www.gardnermuseum.org/isgm_rooms/modals/room/66/guide/nojs"]):
-    if not path: continue
+from PIL import Image
+from io import BytesIO
+def outlines():
+    url='/sites/default/files/2025-10/ISGM_Map_English%209.30.26.pdf'
+    doc=pdf.open(stream=fetch(url),filetype='pdf')
+    for j,p in enumerate(doc):
+        lines=[]
+        for b in p.get_text('dict',flags=0)['blocks']:
+            for l in b.get('lines',[]):
+                lines.append([round(l['bbox'][0]),round(l['bbox'][1]),''.join(s['text'] for s in l['spans'])[:75]])
+        show('Plan',[j,list(p.rect),lines[:380]])
+        boxes=[]
+        for d in p.get_drawings():
+            x,y,x2,y2=map(lambda a:round(a,1),d['rect'])
+            if max(x2-x,y2-y)<18: continue
+            boxes.append([x,y,x2,y2, [round(255*v) for v in (d['fill'] or [])],len(d['items'])])
+        show('Dimensions',[j,boxes[:430]])
+try:outlines()
+except Exception as e: print('Unavailable pdf',str(e))
+for path in ["/experience/rooms/blue-room","/experience/rooms/chapel","/experience/rooms/chinese-loggia","/experience/rooms/courtyard","/experience/rooms/dutch-room","/experience/rooms/early-italian-room","/experience/rooms/east-north-and-west-cloister","/experience/rooms/gothic-room","/experience/rooms/little-salon","/experience/rooms/long-gallery","/experience/rooms/macknight-room","/experience/rooms/main-entrance-passage-and-lobby","/experience/rooms/raphael-room","/experience/rooms/second-floor-passage","/experience/rooms/second-floor-stairhall-and-stairway","/experience/rooms/short-gallery","/experience/rooms/spanish-chapel","/experience/rooms/spanish-cloister","/experience/rooms/tapestry-room","/experience/rooms/third-floor-passage","/experience/rooms/third-floor-stairhall-and-stairway","/experience/rooms/titian-room","/experience/rooms/vatichino","/experience/rooms/veronese-room","/experience/rooms/worthington-street-lobby","/experience/rooms/yellow-room"]:
     try:
-        soup=BeautifulSoup(fetch(path),'html.parser')
-        for section in soup.select('div.wall-guide-content[data-modal-wall-index]'):
-            media=[]
-            for h in section.select('h4'):
-                number,_,title=h.get_text(' ',strip=True).partition('. ')
-                if not number.isdigit(): continue
-                p=h.find_next_sibling('p')
-                desc=' '.join(p.stripped_strings) if p else ''
-                # Technical description, separating guide commentary.
-                fact=desc.split('Purchased')[0].split('Gift of')[0].split('This ')[0].strip()
-                media.append([int(number),fact[:160]])
-            show('Materials',[room,section['data-modal-wall-index'],media])
+        doc=BeautifulSoup(fetch(path),'html.parser')
+        m=doc.find('main') or doc
+        for n in m.select('script,style,audio,video,nav,button'):n.decompose()
+        facts=' '.join(m.stripped_strings)
+        near=[a.get('href') for a in m.select('a[href*="/experience/rooms/"]')]
+        pics=[p.get('alt','') for p in m.select('img')][:15]
+        show('Space',[path,near,pics,re.findall(r"[^.!?]{0,100}(?:architec|room was|access|door|wood|gilt|colors|ceiling|gallery was|fireplace|lantern|column|north wall|stone|clock|built|window|chapel|stair|vault|wall|fabric|leather|light|room is|floor|around|passage|tile|Diana)[^.!?]{0,110}",facts,re.I)[:9]])
     except Exception as e: print('Unavailable',path,str(e))
