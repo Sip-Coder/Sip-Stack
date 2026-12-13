@@ -1,4 +1,4 @@
-name: ISG sampled chamber instruments and wall references
+name: ISG gallery image review
 on:
   push:
     branches: [isg-public-guide-catalogue]
@@ -15,5 +15,5 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m pip install beautifulsoup4==4.13.4 Pillow numpy scipy soundfile lameenc
+      - run: python -m pip install beautifulsoup4==4.13.4 Pillow
       - run: python tools/isg/checklist.py
