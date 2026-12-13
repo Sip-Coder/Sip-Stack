@@ -236,13 +236,17 @@ function museumScore(audio,output){
  // Schedule on the audio clock, independently of the WebGL frame rate.
  function schedule(){
   const now=audio.currentTime;
-  if(!live)return;
+  if(!live||live.ended)return;
+  if(live.start+live.length<now&&live.id==='tour')return;
   if(live.start+live.length<now)live.start=now+.035,live.cursor=0;
   while(true){
    const event=live.events[live.cursor],t=live.start+event.offset;
    if(t>now+.36)break;
    if(t>=now-.044)play(live,event,Math.max(now+.004,t));
-   if(++live.cursor===live.events.length){live.cursor=0;live.start+=live.length}
+   if(++live.cursor===live.events.length){
+    if(live.id==='tour'){live.ended=true;break}
+    live.cursor=0;live.start+=live.length
+   }
   }
  }
  function select(id,offset=0){
@@ -270,7 +274,7 @@ function museumScore(audio,output){
    const at=offset%live.length;
    live.start-=at;
    live.cursor=live.events.findIndex(e=>e.offset>=at-.02);
-   if(live.cursor<0){live.cursor=0;live.start+=live.length}
+   if(live.cursor<0)live.ended=true
   }
   schedule();timer=setInterval(schedule,78)
  }

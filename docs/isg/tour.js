@@ -11,7 +11,7 @@ const eye={x:0,y:0,z:0,yaw:0,pitch:0};
 let current=40,detail=null,study=false,overlook=false,orbit=0,tilt=.085,zoom=1;
 // Target, visible spans, orbit and tilt for the bronze inspection camera.
 const studies={
- whole:['Full sculpture',-.045,1.115,0,2.01,3.03,.015,.039],
+ whole:['Full sculpture',-.045,1.115,0,2.01,3.18,.015,.039],
  face:['Face & hand',-.224,1.49,.012,.524,.451,.765,.075],
  cloth:['Quiver & folds',-.046,1.26,-.159,1.05,.97,3.46,.14],
  dog:['Hound',-.363,.536,.058,.902,.78,.38,.053],
@@ -60,7 +60,7 @@ function placeCamera(cam){
   cam.position.set(cx+d*Math.sin(orbit)*Math.cos(tilt),cy+d*Math.sin(tilt),cz+d*Math.cos(orbit)*Math.cos(tilt));
   cam.lookAt(cx,cy,cz);cam.fov=36;
   // In portrait layout leave space for the caption and the view selector.
-  if(cam.aspect<1)cam.setViewOffset(cam.aspect,1,0,.078,cam.aspect,1)
+  if(cam.aspect<1)cam.setViewOffset(cam.aspect,1,0,Math.min(.078,(1-cam.aspect)*.2),cam.aspect,1)
   else cam.clearViewOffset()
  }else{
   cam.position.set(x,y,z);cam.lookAt(x+Math.sin(yaw),y+Math.tan(pitch),z-Math.cos(yaw));cam.fov=limit((cam.aspect<.845?74:64)*zoom,24,88)

@@ -541,7 +541,6 @@ function cast(rows,m,steps=36,n=18){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(indices);g.computeVertexNormals();
  put(g,m,0,0,0,1,1,1)
 }
-const bronzeBase=new T.CylinderGeometry(1,1,1,64);
 const umberCast=mat(0x453e30,{roughness:.49,metalness:.48});
 const manship=manshipDiana(T);
 function diana(){
@@ -1522,7 +1521,7 @@ for(let i=-4;i<=4;i++)box(0,.029,23.07+.412*i,1.495,.106,.466,granite);
 
 // A second instance of the Macknight sculpture stands clear of the wall for a full orbit.
 section('study');diana();
-box(0,-.465,0,1.088,.91,.599,0x132424);
+box(0,-3.51,0,1.088,7,.599,0x263531);
 box(0,-.006,0,1.102,.012,.612,0x3c443c);
 box(0,-.016,0,1.092,.008,.603,0x8b7248);
 shadow(0,0,1.52,.79,.001);
