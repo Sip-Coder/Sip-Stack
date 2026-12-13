@@ -255,17 +255,48 @@ function build(T,world,paintings){
 // Historic court. Keep the mosaic at grade and the planted beds out of the visitor circulation.
 const courtWall=(id,j)=>({6:3,50:2,51:1,52:0,4:0,13:0,14:1,5:2,12:2,18:3,7:0,19:0,20:1,9:3,23:2,21:2,0:2}[id]===j&&id!==0);
 const vineLeaf=mat(0x397346,{side:T.DoubleSide}),lime=mat(0x85ab4c,{side:T.DoubleSide});
+// A botanical leaf with a raised central fold and a curling tip.
+function bladeShape(round=false){
+ const verts=[],uv=[],faces=[];
+ for(let i=0;i<9;i++)for(let j=-1;j<=1;j++){
+  const t=i/8,s=Math.pow(Math.sin(PI*t),round?.53:.82),k=i*3+j+1;
+  verts.push(j*s,Math.sin(PI*t)*.55-.85*t*t-.41*Math.abs(j)*s,t*2-1);uv.push((j+1)*.5,t);
+  if(i<8&&j<1)faces.push(k,k+3,k+1,k+1,k+3,k+4)
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(faces);g.computeVertexNormals();return g
+}
+const blades=bladeShape(),petals=bladeShape(true);
+const arum=[0x274b23,0x4e812a,0x749438,0x305634,0x718c26].map(c=>mat(c,{side:T.DoubleSide,roughness:.57}));
+const corollas=[0xf45a13,0xff9f1f,0xe94116,0xffffec,0x9a78d7].map(c=>mat(c,{side:T.DoubleSide,roughness:.64}));
+function foliage(x,y,z,size,count){
+ for(let j=0;j<count;j++){
+  const t=j*2.4,u=.54+.46*sin(j*4.98+x),h=size*(.25+u*.38),d=size*(.48-u*.13);
+  put(blades,arum[j%5],x+d*sin(t),y+h*.65,z+d*cos(t),size*.117,size*.21,size*.518,-.18-u,t,.21*sin(j))
+ }
+}
+function peltate(){
+ const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+ g.beginPath();g.arc(64,64,62,0,tau);g.fillStyle='#5c8534';g.fill();
+ for(let i=0;i<11;i++){
+  const t=i*.571;
+  g.fillStyle=i%2?'#89a84b':'#719b49';g.beginPath();g.moveTo(62,78);g.arc(64,64,62,t,t+.564);g.closePath();g.fill();
+  g.strokeStyle='#d5d68b';g.lineWidth=1.38;g.beginPath();g.moveTo(62,78);g.lineTo(64+cos(t)*60,64+sin(t)*60);g.stroke()
+ }
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ return mat(0xd0df9e,{map,side:T.DoubleSide,alphaTest:.42})
+}
+const roundLeaf=peltate();
 function frond(x,y,z,angle,len,lift,m){
  const points=[];
  for(let j=0;j<=6;j++){
   let f=j/6;points.push([x+len*f*cos(angle),y+lift*sin(f*PI*.82)-.36*f*f,z+len*f*sin(angle)])
  }
  line(points,.012,m);
- for(let j=1;j<=13;j++){
-  const t=j/14,k=Math.floor(t*6),p=V(...points[k]).lerp(V(...points[k+1]),t*6-k),r=len*.13*pow(sin(PI*t),.6);
+ for(let j=1;j<=22;j++){
+  const t=j/23,k=Math.floor(t*6),p=V(...points[k]).lerp(V(...points[k+1]),t*6-k),r=len*.13*pow(sin(PI*t),.6);
   for(let side of [-1,1]){
    const a=angle+side*1.1;
-   put(low,m,p.x+r*.78*cos(a),p.y,p.z+r*.78*sin(a),.055,.025,r,-.13,PI/2-a,0)
+   put(blades,arum[(j+side+1)%4],p.x+r*.78*cos(a),p.y,p.z+r*.78*sin(a),.043,.066,r,-.12,PI/2-a,.24*side)
   }
  }
 }
@@ -274,13 +305,16 @@ function fern(x,z,h){
  for(let j=0;j<14;j++)frond(x,h,z,j*2.4,1.35+rng()*.85,.36+rng()*.67,pick([leaf,green,moss]))
 }
 function bloom(x,y,z,r,m){
- for(let j=0;j<5;j++){const a=j*tau/5;put(low,m,x+r*.61*cos(a),y+.017,z+r*.61*sin(a),.72*r,.66*r,.7*r)}
- put(low,amber,x,y+.061,z,.49*r,.43*r,.49*r)
+ const t=y>3?.941:.27,face=m===white?3:m===amber?1:m===orange?(sin(x*41+z)<-.5?2:0):4;
+ local(x,y,z,sin(x+y*11)*.48,()=>{
+  for(let j=0;j<5;j++){const a=j*tau/5;put(petals,corollas[face],r*.54*cos(a),.013,r*.54*sin(a),.56*r,.47*r,.776*r,-.6,PI/2-a,.15)}
+  put(low,amber,0,.031,0,.34*r,.414*r,.318*r)
+ },1,t)
 }
 function cluster(x,z,h,m,y=0){
  for(let j=0;j<11;j++){
   const a=j*2.39,v=h*(.48+rng()*.48);
-  put(orbGeo,pick([leaf,green,moss]),x+.34*v*cos(a),y+.37*v,z+.34*v*sin(a),.11*v,.58*v,.047*v,0,-a,-.76)
+  put(blades,arum[j%5],x+.34*v*cos(a),y+.37*v,z+.34*v*sin(a),.131*v,.126*v,.55*v,-.75,PI/2-a,.32)
  }
  for(let i=0;i<5;i++){
   let a=i*2.4,dx=x+h*.21*cos(a),dz=z+h*.21*sin(a),H=y+h*(.75+.28*rng());
@@ -294,7 +328,7 @@ function fall(x,z,h){
   for(let j=0;j<26;j++){
    const q=[x-.56+i*.125+.08*sin(j*.48+i),h-(j+1)*len/26,z+.11*cos(i+j*.42)];
    rod(p,q,.013,m);p=q;
-   put(orbGeo,m,q[0]+.059*sin(j),q[1],q[2],.134,.092,.123);
+   put(plane,roundLeaf,q[0]+.08*sin(j),q[1],q[2],.194,.198,1,-.55+.37*sin(j*2),.88*sin(i+2*j),j*2.82);
    if(rng()>.45)bloom(q[0]+.11*cos(j),q[1],q[2]+.093*sin(j),.069,pick([orange,orange,amber]))
   }
  }
@@ -337,7 +371,7 @@ function arcade(len,end,side){
    box(x,base+2.12,-.085,width*count+.42,4.53,.1,matTrim);
    for(let j=0;j<count;j++)local(x+(j-(count-1)/2)*width,base,depth,0,()=>lancet(0,0,width,3.81,k!==2));
    if(k<2){box(x,base-.12,.35,width*count+.49,.2,.88,ivory);for(let s of [-1,1])box(x+s*width*count*.38,base-.41,.18,.28,.51,.51,sand,0,0,-.4)}
-   if(k===1&&count===3&&!end)fall(x,.83,base+.46);
+   if(k===1&&(count===3||end))fall(x,.83,base+.46);
   }
  }
  box(0,21.52,-.07,len,.27,.81,ivory);
@@ -368,13 +402,13 @@ for(const s of [-1,1]){
   for(let i=0;i<31;i++){
    const z=1.57+5*rng(),x=1.18+9.17*rng();if(x<3.62&&z<3.58)continue;
    const h=rng()*.53+.31;
-   put(orbGeo,pick([moss,green,leaf]),s*x,h*.54,t*z,.61,h,.64);
+   foliage(s*x,.142,t*z,h*1.72,28);
    if(i%2)cluster(x*s,z*t,.51+rng()*.5,pick([orange,orange,amber,white,0x8b66af]),.28)
   }
   fern(3.72*s,3.37*t,3.8+rng()*1.4);
   for(let i=0;i<10;i++)frond(8.63*s,.78,5.41*t,i*2.4,1.14,1.46,green);
   vase(s*8.63,.07,5.41*t,.44,pot);
-  for(let i=0;i<18;i++)put(orbGeo,moss,s*(3.5+i*.375),.26,t*1.31,.26,.28,.21);
+  for(let i=0;i<18;i++)foliage(s*(3.5+i*.375),.108,t*1.31,.414,9);
   for(let i=0;i<8;i++)cluster((1.26+i*1.27)*s,t*6.7,.59,pick([white,amber,orange]));
   vase(s*3.02,0,t*1.7,.35,ivory);cluster(s*3.02,t*1.7,.58,orange,.69)
  }
@@ -384,7 +418,7 @@ for(const s of [-1,1]){
  for(let i=0;i<14;i++)box(10.21,.149*(i+1),s*(6.55-i*.348),2.23,.298*(i+1),.356,ivory);
  rod([9.08,.91,s*6.55],[9.08,4.97,s*1.94],.075,ivory);
  for(let i=0;i<14;i++)cyl(9.08,.55+i*.297,s*(6.55-i*.347),.049,.84,ivory);
- vase(8.68,.05,s*1.45,.32);put(orbGeo,green,8.68,.89,s*1.45,.6,.58,.62)
+ vase(8.68,.05,s*1.45,.32);foliage(8.68,.671,s*1.45,.874,24)
 }
 box(10.21,2.08,0,2.23,4.16,3.98,0xb59174);box(9,1.75,0,.23,2.83,2.37,sand);
 box(9.1,4.85,0,.16,.15,4,ivory);for(let i=-6;i<=6;i++)cyl(9.1,4.49,i*.302,.06,.73,ivory);
@@ -410,7 +444,7 @@ for(const s of [-1,1])for(let k of [-1,1]){
    const a=j*tau/5;
    put(low,i%4?orange:amber,x+.036*cos(a),h+.046,z+.036*sin(a),.043,.081,.033,.22*sin(a),0,-.22*cos(a))
   }
-  put(low,leaf,x+.074,h*.614,z,.049,.197,.038,0,0,-.474)
+  put(blades,arum[i%4],x+.074,h*.614,z,.049,.033,.26,-1.13,1.57,-.474)
  }
  for(let i=0;i<5;i++)cluster(s*(5.12+i*.91),k*1.995,.71,i%2?0x7f62b3:0xf9e7c8,.312)
 }
@@ -1159,16 +1193,48 @@ for(let i=0;i<26;i++){
  const t=i/25;box(-52+32*t*t,-.046,43+41*t,3.71,.113,2.414,granite,.88*t);
  box(-72+4.34*i,-.053,58+8*sin(4*t),5.08,.106,2.41,granite,-.31*cos(4*t))
 }
+// Clusters of cutout leaves on intersecting branch planes. No camera-facing sprites.
+function leafSpray(style){
+ let seed=36448+style*137;
+ const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+ function leaf(x,y,L,a,light){
+  g.save();g.translate(x,y);g.rotate(a);
+  const color=g.createLinearGradient(-L*.4,0,L*.4,0);
+  const hue=(style?86:99)+r()*33-15,l=light*(style?1.14:1.03);
+  color.addColorStop(0,'hsl('+hue+',49%,'+(l*.63)+'%)');color.addColorStop(.54,'hsl('+hue+',43%,'+l+'%)');color.addColorStop(.57,'hsl('+hue+',43%,'+(l*1.21)+'%)');color.addColorStop(1,'hsl('+hue+',45%,'+(l*.79)+'%)');
+  g.fillStyle=color;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-L*.54,-L*.083,-L*.37,-L*.7,0,-L);g.bezierCurveTo(L*.13,-L*.72,L*.62,-L*.29,0,0);g.fill();g.restore()
+ }
+ for(let i=0;i<29;i++){
+  const a=i*2.394,d=32+r()*158,x=256+d*cos(a),y=262+d*sin(a),b=28+(1-y/512)*17+r()*12;
+  g.strokeStyle='#49391f';g.lineWidth=2.4;g.beginPath();g.moveTo(256,301);g.quadraticCurveTo(238+d*cos(a)*.78,273+d*sin(a)*.29,x,y);g.stroke();
+  for(let j=0;j<32;j++){
+   const u=r()*tau,k=r()*56,L=7+r()*21;
+   leaf(x+cos(u)*k,y+sin(u)*k,L,u+r()*2,b+(r()-.5)*22)
+  }
+ }
+ const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.anisotropy=3;
+ return mat(0xffffff,{map:m,alphaTest:.365,side:T.DoubleSide,roughness:.96})
+}
+const sprays=[leafSpray(0),leafSpray(1)];
+const twig=mat(0x55452e,{map:plaster,roughness:1});
+const taper=new T.CylinderGeometry(.57,1,1,8);
 function tree(x,z,h,spread=1,evergreen=false){
- const a=h*.464;
- rod([x,-.02,z],[x+.117,a,z-.085],h*.023,oak);
- shadow(x,z,h*.82,h*.61,.029);
- for(let i=0;i<8;i++){
-  const t=i*2.4,r=(.095+.172*rng())*h*spread,p=[x+r*cos(t),a+h*(.193+.213*rng()),z+r*sin(t)];
-  rod([x,h*(.25+.17*rng()),z],p,.083,oak,cone);
-  const m=evergreen?green:pick([green,moss,leaf,0x88a655,0x547b41,0x709d48]);
-  put(orbGeo,m,...p,h*.186*spread,h*(.181+rng()*.053),h*.175*spread);
-  for(let n=0;n<6;n++)put(low,m,p[0]+cos(n)*h*.116,p[1]+(rng()-.5)*h*.24,p[2]+sin(n)*h*.116,h*.101,h*.134,h*.11)
+ const a=h*.464,base=[x+.117,a,z-.085];
+ rod([x,-.104,z],base,h*.033,twig,taper);
+ shadow(x,z,h*1.14,h*.813,.026);
+ for(let i=0;i<7;i++){
+  const t=i*2.4,r=(.093+.176*rng())*h*spread,p=[x+r*cos(t),a+h*(.198+.217*rng()),z+r*sin(t)];
+  const mid=[x+r*.56*cos(t+.17),a+h*(.022+.15*rng()),z+r*.61*sin(t+.17)];
+  rod([x+.06,h*(.26+.138*rng()),z-.05],mid,h*.014,twig,taper);rod(mid,p,h*.011,twig,taper);
+  for(let n=0;n<6;n++){
+   const v=n*2.4+t;
+   const px=p[0]+cos(v)*h*.104*spread,py=p[1]+(rng()-.5)*h*.277,pz=p[2]+sin(v)*h*.101*spread;
+   rod(mid,[px,py,pz],.028,twig,taper);
+   const w=h*(.305+rng()*.13)*spread;
+   const m=sprays[+(py>h*.74&&!evergreen)];
+   for(let k=0;k<3;k++)put(plane,m,px,py,pz,w,w*1.024,1,k===2?1.154:.32-rng()*.7,v+1.613*k,.31*cos(v))
+  }
  }
 }
 for(let x of [-83,-73,-63,-43,-33,-23,-12,-2,8,18,28,38]){

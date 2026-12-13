@@ -33,7 +33,7 @@ assert.equal(paints.length,129);
 assert.equal(stops.length,45);
 console.log("Testing",stops.length,"viewpoints",paints.length,"artwork images");
 for(const f of fs.readdirSync('docs/isg/art')){
- const tiles=JSON.parse(src('art/'+f));
+ const tiles=JSON.parse(fs.readFileSync('docs/isg/art/'+f,'utf8'));
  for(const [k,v] of Object.entries(tiles)){
   const data=await loadImage(Buffer.from(v,'base64'));
   assert.ok(data.width>0&&data.height>0);
