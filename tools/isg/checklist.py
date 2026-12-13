@@ -49,16 +49,23 @@ def look(path):
         t=str(a)[:720]
         if re.search(r'macknight|manship|diana|S11w|images/art/|sites/default/files/.*jpg',t,re.I):show('Ref',t[:550])
 
-for path in ['/sites/default/files/images/rooms/hero/art_rooms_MacknightRoom.jpg','/sites/default/files/styles/max_1300x1300/public/images/rooms/hero/art_rooms_MacknightRoom.jpg']:
+url='/experience/collection/11491'
+doc=BeautifulSoup(fetch(url),'html.parser')
+show("Record",doc.title.get_text(strip=True))
+for tag in doc(['nav','footer','style','script','svg','noscript','header']):tag.decompose()
+show("Info",' '.join(doc.stripped_strings)[:3800])
+links=[]
+for el in doc.select('[style],img,[href], source,meta,[data-src], [data-image], [data-zoom]'):
+ t=str(el)[:900]
+ if re.search(r'images/art|images/collection|\.jpg|\.png|download|\.tiff|\.webp|iiif',t,re.I):
+  show('Src',t[:500])
+  for src in re.findall(r'''(?:https://www.gardnermuseum.org)?/sites/default/files/[^'"? \(\)]+?\.jpg''',t):
+   if 'images/art/' in src:
+    img='/sites/default/files/'+src[src.index('images/art/'):]
+    if img not in links:links.append(img)
+for i,src in enumerate(links[:3]):
  try:
-    im=Image.open(io.BytesIO(fetch(path)))
-    preview('inroom',im,1650)
-    break
- except Exception as e:show('Miss',str(e))
-for term in ['"Macknight Room" Gardner','"Manship" "Isabella Stewart Gardner"','"Diana" "Manship" "Gardner"']:
- try:
-    show('Photos',[m['title'] for m in api(list='search',srnamespace=6,srsearch=term,srlimit=30)['search']])
- except Exception as e:show('Miss',str(e))
-try:
-    for a in api(list="categorymembers",cmtitle='Category:Diana by Paul Manship',cmlimit=90)['categorymembers']:show('Title',a['title'])
-except Exception as e:show('Miss',str(e))
+    show("File",src)
+    im=Image.open(io.BytesIO(fetch(src)))
+    preview('gardner'+str(i),im,1540)
+ except Exception as e: show('Miss',str(e))
