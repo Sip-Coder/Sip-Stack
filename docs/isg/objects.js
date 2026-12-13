@@ -2282,6 +2282,20 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    bob(.043,-.097,.22,.072,.216,.092,marble,-.387);bob(.136,.063,.217,.152,.077,.09,marble,-.29)
   }
  }
+ // Long, uninterrupted fibres for furniture-scale boards and carvings.
+ const grain=(()=>{
+  const n=256,data=new Uint8Array(n*n*4);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const u=x*tau/n,v=y*tau/n,a=u+.061*sin(v+2*u)+.022*sin(3*v+u);
+   const g=224+12*sin(7*a+sin(4*u))+8*sin(31*a+sin(3*v))+6*cos(69*a)+4*sin(99*a+sin(7*u));
+   const i=(y*n+x)*4;
+   data[i]=data[i+1]=data[i+2]=g;data[i+3]=255
+  }
+  const t=new T.DataTexture(data,n,n);
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;
+  t.generateMipmaps=true;t.needsUpdate=true;return t
+ })();
+ const solidOak=mat(0x895133,{map:grain,roughness:.55}),fruitwood=mat(0xa4693e,{map:grain,roughness:.46});
  // The wall guides distinguish concave, painted, painted-and-gilded,
  // inlaid and plain wood. Proportions and ornament are study reconstructions.
  const joinery={
@@ -2289,12 +2303,12 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   '8.0.7':[.58,'paint'],'5.2.8':[.614,'inlay'],'15.1.8':[.81,'bronze'],
   '18.0.5':[.894,'oak'],'18.2.30':[.776,'portal']
  };
- const palePaint=mat(0xc1d2be,{map:timber,roughness:.56}),olivePaint=mat(0x638378,{map:timber,roughness:.53}),
-  lightPaint=mat(0xf0dbb6,{map:timber,roughness:.49}),walnut=mat(0x52301f,{map:timber,roughness:.48});
+ const palePaint=mat(0xb1c5b2,{map:grain,roughness:.56}),olivePaint=mat(0x557666,{map:grain,roughness:.53}),
+  lightPaint=mat(0xf0dbb6,{map:grain,roughness:.49}),walnut=mat(0x5d3425,{map:grain,roughness:.48});
  function woodwork(k,w,h){
   const [ratio,style]=joinery[k],curve=style==='curve'||style==='gilded',painting=k.startsWith('8.');
   const wall=style==='panelling',inlay=style==='inlay',portal=style==='portal',pair=style==='bronze'||style==='oak';
-  const frame=painting?olivePaint:walnut,field=painting?palePaint:oak,high=style==='gilded'?gilt:painting?lightPaint:inlay?flax:wood;
+  const frame=painting?olivePaint:walnut,field=painting?palePaint:solidOak,high=style==='gilded'?gilt:painting?lightPaint:inlay?flax:fruitwood;
   // Bend every face, panel and rail about the same vertical axis.
   const depth=x=>curve?.54*x*x:0;
   function board(x,y,z,a,b,c,m){
@@ -2330,7 +2344,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    board(x,y,.037,a,b,.026,field);
    beadLine(x,y,.052,a,b,.017,frame);
    beadLine(x,y,.055,a-.036,b-.036,.009,high);
-   board(x,y,.047,a-.066,b-.068,.019,painting?field:wood);
+   board(x,y,.047,a-.066,b-.068,.019,painting?field:fruitwood);
    if(painting)carving(x,y,a-.085,b-.086);
    else if(inlay){
     const l=min(a,b)*.219;
@@ -2356,8 +2370,8 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     board(s*(W-F)/2,0,.003,F,1.985,.119,frame);
     board(s*(W-F*1.38)/2,0,.062,F*.154,1.967,.019,high);
     if(portal){
-     for(let j=0;j<3;j++)spindle(s*(W*.5-F*.5+(j-1)*.034),-.008,.055,.019,1.696,oak);
-     for(const j of each)box(s*(W-F)/2,j*.855,.048,F+.058,.107,.131,wood)
+     for(let j=0;j<3;j++)spindle(s*(W*.5-F*.5+(j-1)*.034),-.008,.055,.019,1.696,solidOak);
+     for(const j of each)box(s*(W-F)/2,j*.855,.048,F+.058,.107,.131,fruitwood)
     }
    }
    for(const s of each)board(0,s*.978,.016,W,.044,.121,frame);
@@ -2366,10 +2380,10 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    }
    if(portal){
     for(const s of each){
-     sweep([[0,.892,.104,.031],[.14*s,.836,.104,.024],[.466*s,.78,.104,.029],[.58*s,.692,.104,.03],[.634*s,.552,.104,.023],[.634*s,.389,.104,.014]],oak);
-     for(let i=0;i<4;i++)sphere(s*(.126+.115*i),.842,.109,.042,.02,.01,wood,-s*.175)
+     sweep([[0,.892,.104,.031],[.14*s,.836,.104,.024],[.466*s,.78,.104,.029],[.58*s,.692,.104,.03],[.634*s,.552,.104,.023],[.634*s,.389,.104,.014]],solidOak);
+     for(let i=0;i<4;i++)sphere(s*(.126+.115*i),.842,.109,.042,.02,.01,fruitwood,-s*.175)
     }
-    box(0,.877,.116,.073,.073,.033,wood,0,PI/4)
+    box(0,.877,.116,.073,.073,.033,fruitwood,0,PI/4)
    }else{
     const count=wall?3:pair?2:1,L=U/count;
     for(let i=0;i<count;i++){
@@ -2443,7 +2457,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
  }
  function doveTile(w,h){
   local(0,0,0,0,()=>{
-   const chalk=mat(0xe3d8be,{map:timber,roughness:.69}),plume=mat(0x889d9f,{roughness:.54}),slate=mat(0x34495a);
+   const chalk=mat(0xe3dfc8,{map:grain,roughness:.69}),plume=mat(0x889d9f,{roughness:.54}),slate=mat(0x34495a);
    const arch=[];
    for(let i=0;i<=40;i++)arch.push([cos(i*PI/40),.79*sin(i*PI/40)-.245]);
    arch.push([-1,-.532],[1,-.532]);
@@ -2497,16 +2511,32 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      bob((.356+j*.098)*s,.25,.136,.045,.05,.022,gilt,-j*s*.24);
      bob((.356+j*.101)*s,.247,.157,.023,.024,.006,umber)
     }
-    bob(.356*s,.174,.155,.137,.117,.052,gilt);
+    bob(.356*s,.174,.155,.14,.113,.052,gilt);
+    bob(.356*s,.113,.183,.08,.059,.034,gilt);
+    for(let j=-2;j<=2;j++)sphere((.356+.027*j)*s,.249-.004*abs(j),.195,.009,.009,.011,umber);
+    bob(.356*s,.168,.202,.028,.049,.02,gilt);
     for(const j of each){
-     bob((.356+j*.061)*s,.193,.202,.027,.01,.006,umber,j*s*.21);
+     bob((.356+j*.059)*s,.196,.197,.026,.022,.011,gesso);
+     bob((.356+j*.055)*s,.196,.21,.009,.015,.005,black);
+     for(let i=0;i<3;i++){
+      sphere((.356+j*.091)*s,.149-.022*i,.197,.008,.006,.009,umber);
+      path([[.356+j*.01,.133,.003],[.356+j*.062,.13+i*.007,.0025],[.356+j*.146,.11+i*.013,.0001]],.224,antique)
+     }
+     bob((.356+j*.019)*s,.105,.214,.024,.005,.004,umber,j*.178*s);
+     bob((.356+j*.061)*s,.219,.198,.038,.012,.01,antique,j*s*.268)
+    }
+    for(const [x,y,z] of [[.304,-.297,.106],[.759,-.315,.106],[1.159,-.321,.135],[.172,.072,.144]]){
+     bob(x*s,y,z,.045,.026,.019,gilt);
+     for(let j=-1;j<=1;j++)bob((x+j*.023)*s,y-.006,z+.018,.012,.017,.01,gilt)
+    }
+    for(const j of each){
      bob((.356+j*.034)*s,.131,.207,.042,.028,.016,gesso)
     }
-    bob(.356*s,.152,.226,.019,.013,.008,umber);
+    bob(.356*s,.152,.226,.023,.014,.008,umber);
     for(let i=0;i<=10;i++)for(let j=-1;j<=1;j++){
-     const x=.516+.053*i,y=.012+j*(.039+.026*cos(i*.665))+.008*sin(3*i+j);
-     if(j&&i%3===0)continue;
-     for(let a=0;a<3;a++)sphere(s*(x+.009*cos(tau*a/3)),y+.009*sin(tau*a/3),.142,.006,.006,.043,umber)
+     const x=.513+.052*i+.014*sin(4*j+i*.47),y=.012+j*(.049+.014*cos(i*.665))+.009*sin(3*i+j);
+     if((i+2*j)%5===1)continue;
+     for(let a=0;a<3;a++)sphere(s*(x+.011*cos(tau*a/3)),y+.011*sin(tau*a/3),.128,.009,.007,.051,umber,1.57+tau*a/3)
     }
     for(let j=0;j<=2;j++){
      const x=s*(1.32+.04*j);

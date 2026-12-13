@@ -201,7 +201,7 @@ function studyViews(m){
   views.head=['Beak and eye',.164,-.154,.374,.193,.115]
  }
  if(m.k==='12.3.6'){
-  views.cats=['Leopards',.003,0,.418,0,.113];
+  views.cats=['Leopards',.003,0,.487,0,.113];
   views.tail=['Curling tail',.386,-.092,.257,.185,.114]
  }
  const landmarks={
