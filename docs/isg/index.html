@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#142f2c">
 <title>ISG · Isabella Stewart Gardner Museum</title>
-<link rel="stylesheet" href="tour.css?v=5">
+<link rel="stylesheet" href="tour.css?v=7">
 <script defer src="three.min.js"></script>
 <script defer src="catalogue.js?v=4"></script>
 <script defer src="plates-0.js"></script>
@@ -15,11 +15,11 @@
 <script defer src="light.js?v=4"></script>
 <script defer src="diana.js?v=4"></script>
 <script defer src="plates-4.js?v=5"></script>
-<script defer src="objects.js?v=6"></script>
+<script defer src="objects.js?v=7"></script>
 <script defer src="studies.js?v=6"></script>
 <script defer src="plates-5.js?v=6"></script>
-<script defer src="architecture.js?v=6"></script>
-<script defer src="tour.js?v=6"></script>
+<script defer src="architecture.js?v=7"></script>
+<script defer src="tour.js?v=7"></script>
 </head><body>
 <canvas id="view" tabindex="0" aria-label="Museum walk. Drag to look around. Use W A S D to move, or use Tour stops. Press H for controls."></canvas>
 <div id="loading" role="status">Preparing Evans Way…</div>
@@ -53,6 +53,28 @@
 <div id="stick" role="group" aria-label="Hold and drag to walk"><div></div></div>
 <div id="hint">Drag to look · WASD to walk · N for next stop</div>
 <button id="hide" class="round" aria-label="Hide labels" title="Show or hide labels · V">◉</button>
+<dialog id="sourceView" aria-labelledby="sourceTitle">
+ <header>
+  <div><small id="sourceLocation"></small><h2 id="sourceTitle"></h2></div>
+  <button id="sourceClose" aria-label="Close museum image" autofocus>Close</button>
+ </header>
+ <div id="sourceMat" tabindex="0" role="region" aria-label="Museum image. Zoom in, then scroll to examine it.">
+  <p role="status" id="sourceStatus"></p>
+  <div id="sourceMount"></div>
+ </div>
+ <footer>
+  <div><small id="sourceCaption"></small>
+   <a href="https://www.gardnermuseum.org/" target="_blank" rel="noopener">Isabella Stewart Gardner Museum, Boston</a>
+  </div>
+  <nav aria-label="Image controls">
+   <button id="sourceLess" aria-label="Zoom out">−</button>
+   <button id="sourceReset" title="Fit image" aria-label="Fit image">Fit</button>
+   <button id="sourceMore" aria-label="Zoom in">+</button>
+   <a id="sourceOriginal" target="_blank" rel="noopener">Open image ↗</a>
+   <a id="sourceRecord" target="_blank" rel="noopener">Explore object details ↗</a>
+  </nav>
+ </footer>
+</dialog>
 <dialog id="drawer" aria-labelledby="panelTitle">
  <header><div><div class="kicker"><a href="https://www.gardnermuseum.org/" target="_blank" rel="noopener">Isabella Stewart Gardner Museum, Boston</a></div><h2 id="panelTitle">Explore</h2></div><button id="dismiss" aria-label="Close" class="round">×</button></header>
  <div id="switch"><button id="roomsTab">Rooms</button><button id="artTab">Collection</button><button id="aboutTab">Settings</button></div>
@@ -89,11 +111,11 @@
   <button id="motion">Pause visitors</button>
   <h3>Reading the model</h3>
   <p>This independent reconstruction starts at Evans Way. The Palace courtyard shows April flowers. The route, scale, room fittings and sculpture are interpretations based on public sources. Some exhibits appear in multiple wall views.</p>
-  <p>In <b>Collection</b>, select <b>Room highlights</b> to browse the museum’s featured objects and plants. Select <b>Gothic frieze</b> for the painted portraits and coats of arms. <b>Explore object details</b> opens the Gardner record. <b>Gallery photo</b> opens the museum’s own image. Use the side arrows or the [ and ] keys to step through your results. Rotate a 3D study by dragging, or use <b>V</b> for a clear view. The labels distinguish sourced images, 3D interpretations and catalogue entries. Open <b>Wall view</b> to check an object on the museum’s published guide. Empty frames in the Dutch Room mark missing paintings.</p>
+  <p>In <b>Collection</b>, select <b>Room highlights</b> to browse the museum’s featured objects and plants. Select <b>Gothic frieze</b> for the painted portraits and coats of arms. <b>Explore object details</b> opens the Gardner record. <b>Gallery photo</b> opens the museum’s own image. Select <b>+</b> or press the plus key to zoom in on a museum image. Drag or scroll to move around. Press 0 to fit and Esc to close. Choose a view in a 3D study. Hold Shift and drag or use two fingers to pan. Press 0 to reset the view. Use the side arrows or the [ and ] keys to step through your results. Rotate a 3D study by dragging, or use <b>V</b> for a clear view. The labels distinguish sourced images, 3D interpretations and catalogue entries. Open <b>Wall view</b> to check an object on the museum’s published guide. Empty frames in the Dutch Room mark missing paintings.</p>
   <p>The 3D reconstruction and original score were created for Sip-Stack. The collection and room guides are from the Isabella Stewart Gardner Museum, Boston. See the credits for individual image sources.</p>
   <a href="https://www.gardnermuseum.org/organization/rights-reproductions" target="_blank" rel="noopener">Museum rights and reproductions ↗</a>
-  <a href="notes.html?v=6#inventory" target="_blank" rel="noopener">Room-by-room index ↗</a>
-  <a href="notes.html?v=6" target="_blank" rel="noopener">Research, credits and limitations ↗</a>
+  <a href="notes.html?v=7#inventory" target="_blank" rel="noopener">Room-by-room index ↗</a>
+  <a href="notes.html?v=7" target="_blank" rel="noopener">Research, credits and limitations ↗</a>
   <a href="https://www.gardnermuseum.org/experience/rooms" target="_blank" rel="noopener">Museum room guides ↗</a>
  </section>
 </dialog>
