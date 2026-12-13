@@ -49,13 +49,29 @@ def look(path):
         t=str(a)[:720]
         if re.search(r'macknight|manship|diana|S11w|images/art/|sites/default/files/.*jpg',t,re.I):show('Ref',t[:550])
 
-for path in ['/isgm-rooms/modals/art-object/11491/nojs','/isgm_rooms/modals/room/55/guide/nojs','/isgm_rooms/modals/room/55/audio/nojs']:
+try:
+    doc=BeautifulSoup(fetch('/experience/rooms/macknight-room'),'html.parser')
+    for form in doc.select('form'):
+        show('Form',[form.get('action'),[(el.name,el.get('name'),el.get('value','')[:70]) for el in form.select('input,select,button') if el.get('name') not in ['form_build_id','form_token']]])
+        if (form.get('method') or '').lower()=='get' and 'collection' in (form.get('action') or ''):
+            inp=form.select_one('input[type="search"],input[type="text"]')
+            if inp and inp.get('name'):
+                url=form['action']+'?'+urllib.parse.urlencode({inp['name']:'Manship'})
+                show("Search",url)
+                try:
+                    results=BeautifulSoup(fetch(url),'html.parser')
+                    show('Results',' '.join(results.stripped_strings)[-1600:])
+                    for a in results.select('a[href*="/experience/collection/"]'):
+                        if 'Diana' in str(a) or '11491' in str(a):show('Diana',str(a)[:720])
+                except Exception as e:show("Miss",str(e))
+except Exception as e:show("Miss",str(e))
+try:
+    doc=BeautifulSoup(fetch('/isgm-rooms/modals/art-object/11491/nojs'),'html.parser')
+    show('Modal',[(a.get('href'),a.get_text(strip=True)) for a in doc.select('a[href]') if 'Explore Object' in str(a)])
+except Exception as e:show('Miss',str(e))
+for page in [1,2,3]:
  try:
-    doc=BeautifulSoup(fetch(path),'html.parser')
-    for tag in doc(['nav','footer','style','script','svg','noscript','header']):tag.decompose()
-    info=' '.join(doc.stripped_strings)
-    show("Info",[path,info[:1250],re.findall('.{0,115}(?:Diana|Manship|11491).{0,500}',info,flags=re.I)])
-    for el in doc.select('[href],img,audio,source'):
-     t=str(el)[:600]
-     if re.search(r'images/art/|11491|Manship|Diana|audio',t,re.I):show('Link',t[:438])
- except Exception as e: show('Miss',str(e))
+    doc=ET.fromstring(fetch('/sitemap.xml?page='+str(page)))
+    for item in doc:
+        if list(item) and list(item)[0].text.endswith('/collection/11491'):show('Listed',ET.tostring(item).decode()[:480])
+ except Exception as e:show('Miss',str(e))
