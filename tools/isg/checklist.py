@@ -49,16 +49,16 @@ def look(path):
         t=str(a)[:720]
         if re.search(r'macknight|manship|diana|S11w|images/art/|sites/default/files/.*jpg',t,re.I):show('Ref',t[:550])
 
+for n in [1,2,3]:
+ try:
+    src=list(api(titles='File:Paul Manship - Diana (1921) 0%d.jpg'%n,prop='imageinfo',iiprop='url|extmetadata|size')['pages'].values())[0]['imageinfo'][0]
+    show('Source',[src['url'],src['width'],src['height'],{k:v['value'][:900] for k,v in src['extmetadata'].items() if k in ['ImageDescription','Categories','LicenseShortName','Artist']}])
+    im=Image.open(io.BytesIO(fetch(src['url'])))
+    preview('bronze%d'%n,im,1350)
+ except Exception as e:show('Miss',str(e))
 try:
-    im=Image.open(io.BytesIO(fetch('/sites/default/files/2020-07/Macknight_West_v2.jpg')))
-    preview("Wall18",im,1550)
-    w,h=im.size
-    preview("Manship",im.crop((round(.174*w),round(.27*h),round(.445*w),round(.77*h))),920)
+    doc=BeautifulSoup(fetch('/experience/rooms/macknight-room'),'html.parser')
+    for tag in re.findall(r'.{0,90}(?:macknight|Diana|Manship).{0,120}',str(doc),flags=re.I): show('Tag',tag)
+    doc=BeautifulSoup(fetch('/isgm_rooms/modals/room/55/guide/nojs'),'html.parser')
+    for tag in re.findall(r'.{0,210}(?:Diana|Manship).{0,210}',str(doc),flags=re.I): show('Tag',tag)
 except Exception as e:show('Miss',str(e))
-for page in ['/experience/rooms/macknight-room','/isgm_rooms/modals/room/55/guide/nojs']:
-    try:look(page)
-    except Exception as e:show('Miss',str(e))
-for word in ['"Diana" "Manship"','"Macknight Room" "Gardner"','"Gardner Museum" "Manship"']:
-    try:
-        for s in api(list='search',srnamespace=6,srsearch=word,srlimit=100,srprop='')['search']:show('Find',s['title'])
-    except Exception as e:show('Miss',[word,str(e)])
