@@ -4,9 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#142f2c">
 <title>ISG · Isabella Stewart Gardner Museum</title>
-<link rel="stylesheet" href="tour.css?v=7">
+<link rel="stylesheet" href="tour.css?v=9">
 <script defer src="three.min.js"></script>
-<script defer src="catalogue.js?v=4"></script>
+<script defer src="catalogue.js?v=9"></script>
 <script defer src="plates-0.js"></script>
 <script defer src="plates-1.js"></script>
 <script defer src="plates-2.js"></script>
@@ -15,11 +15,11 @@
 <script defer src="light.js?v=4"></script>
 <script defer src="diana.js?v=4"></script>
 <script defer src="plates-4.js?v=5"></script>
-<script defer src="objects.js?v=7"></script>
+<script defer src="objects.js?v=9"></script>
 <script defer src="studies.js?v=8"></script>
 <script defer src="plates-5.js?v=8"></script>
-<script defer src="architecture.js?v=8"></script>
-<script defer src="tour.js?v=8"></script>
+<script defer src="architecture.js?v=9"></script>
+<script defer src="tour.js?v=9"></script>
 </head><body>
 <canvas id="view" tabindex="0" aria-label="Museum walk. Drag to look around. Use W A S D to move, or use Tour stops. Press H for controls."></canvas>
 <div id="loading" role="status">Preparing Evans Way…</div>
@@ -53,6 +53,15 @@
 <div id="stick" role="group" aria-label="Hold and drag to walk"><div></div></div>
 <div id="hint">Drag to look · WASD to walk · N for next stop</div>
 <button id="hide" class="round" aria-label="Hide labels" title="Show or hide labels · V">◉</button>
+<dialog id="guideList" aria-labelledby="listTitle">
+ <header><div class="kicker" id="listRoom"></div><button type="button" id="listClose" autofocus>Close</button></header>
+ <h2 id="listTitle"></h2>
+ <p id="listPlace"></p>
+ <ol id="listWorks"></ol>
+ <footer>Some entries describe groups or nearby works. The model shows selected details.<br>
+  <a id="listSource" target="_blank" rel="noopener">Isabella Stewart Gardner Museum, Boston ↗</a>
+ </footer>
+</dialog>
 <dialog id="sourceView" aria-labelledby="sourceTitle">
  <header>
   <div><small id="sourceLocation"></small><h2 id="sourceTitle"></h2></div>
@@ -95,6 +104,7 @@
    <option value="compare">Related works</option>
    <option value="images">Sourced images</option>
    <option value="records">Museum records</option>
+   <option value="groups">Guide lists</option>
    <option value="reference">Catalogue only</option>
   </select></div>
   <p id="count" role="status"></p><div id="hits"></div>
@@ -116,8 +126,8 @@
   <p>In <b>Collection</b>, select <b>Room highlights</b> to browse the museum’s featured objects and plants. Choose <b>Gardner photos</b> to see available museum images. Look for <b>Large photo</b> for a higher resolution view. <b>Related works</b> shows other collections’ versions for comparison. Select <b>Gothic frieze</b> for the painted portraits and coats of arms. <b>Explore object details</b> opens the Gardner record. <b>Gallery photo</b> opens the museum’s own image. Select <b>+</b> or press the plus key to zoom in on a museum image. Drag or scroll to move around. Press 0 to fit and Esc to close. Choose a view in a 3D study. Hold Shift and drag or use two fingers to pan. Press 0 to reset the view. Use the side arrows or the [ and ] keys to step through your results. Rotate a 3D study by dragging, or use <b>V</b> for a clear view. The labels distinguish sourced images, 3D interpretations and catalogue entries. Open <b>Wall view</b> to check an object on the museum’s published guide. Empty frames in the Dutch Room mark missing paintings.</p>
   <p>The 3D reconstruction and original score were created for Sip-Stack. The collection and room guides are from the Isabella Stewart Gardner Museum, Boston. See the credits for individual image sources.</p>
   <a href="https://www.gardnermuseum.org/organization/rights-reproductions" target="_blank" rel="noopener">Museum rights and reproductions ↗</a>
-  <a href="notes.html?v=8#inventory" target="_blank" rel="noopener">Room-by-room index ↗</a>
-  <a href="notes.html?v=8" target="_blank" rel="noopener">Research, credits and limitations ↗</a>
+  <a href="notes.html?v=9#inventory" target="_blank" rel="noopener">Room-by-room index ↗</a>
+  <a href="notes.html?v=9" target="_blank" rel="noopener">Research, credits and limitations ↗</a>
   <a href="https://www.gardnermuseum.org/experience/rooms" target="_blank" rel="noopener">Museum room guides ↗</a>
  </section>
 </dialog>
