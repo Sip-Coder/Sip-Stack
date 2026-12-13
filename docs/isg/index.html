@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#142f2c">
+<title>ISG · Isabella Stewart Gardner Museum</title>
+<link rel="stylesheet" href="tour.css">
+<script defer src="three.min.js"></script>
+<script defer src="catalogue.js"></script>
+<script defer src="plates-0.js"></script>
+<script defer src="plates-1.js"></script>
+<script defer src="plates-2.js"></script>
+<script defer src="architecture.js"></script>
+<script defer src="tour.js"></script>
+</head><body>
+<canvas id="view" tabindex="0" aria-label="Museum walk. Drag to look around. Use W A S D to move, or use the Rooms menu. Press H for controls."></canvas>
+<div id="loading" role="status">Preparing Evans Way…</div>
+<div id="top">
+ <div class="brand"><svg width="37" height="43" viewBox="0 0 36 42" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M2 39h32M4 36V15Q4 6 18 2Q32 6 32 15V36ZM8 36V17C8 12 11 11 13 12Q14 7 18 6Q22 7 23 12C25 11 28 12 28 17V36M8 30H28M14 30V18C14 16 15 15 18 13Q22 15 22 18V30"/></svg>
+ <div>ISG<small>Boston · Fenway</small></div></div>
+ <nav aria-label="Museum tools">
+ <button id="bronze" class="accent" title="Paul Manship’s Diana in the Macknight Room"><span aria-hidden="true">✧</span> <i>Diana</i></button>
+ <button id="explore"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4L7 2L13 4L18 2V16L13 18L7 16L2 18ZM7 2V16M13 4V18"/></svg> Rooms</button>
+ <button class="round" id="help" aria-label="Help and sources">?</button>
+ <button class="round" id="full" aria-label="Toggle full screen"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 7V2H7M13 2H18V7M2 13V18H7M13 18H18V13"/></svg></button>
+ </nav>
+</div>
+<div id="veil"></div>
+<main id="caption">
+ <div aria-live="polite" aria-atomic="true">
+  <div class="kicker" id="place"></div>
+  <h1 id="name">Isabella Stewart Gardner Museum</h1>
+  <p id="note">A 3D interpretation of the museum in Boston.</p>
+ </div>
+ <div id="actions"></div>
+</main>
+<div id="walkpad" role="group" aria-label="Walk and turn">
+ <button data-step="forward" aria-label="Walk forward">↑</button>
+ <button data-step="left" aria-label="Turn left">↶</button>
+ <button data-step="back" aria-label="Walk backward">↓</button>
+ <button data-step="right" aria-label="Turn right">↷</button>
+</div>
+<div id="hint">Drag to look · WASD to walk · N for next stop</div>
+<button id="hide" class="round" aria-label="Hide labels" title="Show or hide labels · V">◉</button>
+<dialog id="drawer" aria-labelledby="panelTitle">
+ <header><div><div class="kicker">Isabella Stewart Gardner Museum</div><h2 id="panelTitle">Explore</h2></div><button id="dismiss" aria-label="Close" class="round">×</button></header>
+ <div id="switch"><button id="roomsTab">Rooms</button><button id="artTab">Collection</button><button id="aboutTab">Visit notes</button></div>
+ <section id="roomsPage">
+  <div id="levels"></div><svg id="plan" role="group" aria-label="Schematic floor map"></svg>
+  <div id="mapKey">Select a room on the plan or use the list.</div>
+  <div id="roomList"></div>
+ </section>
+ <section id="artPage" hidden>
+  <input id="query" type="search" placeholder="Find a work, maker or material" aria-label="Search the collection">
+  <select id="roomFilter" aria-label="Filter by room"><option value="">All galleries</option></select>
+  <p id="count" role="status"></p><div id="hits"></div>
+ </section>
+ <section id="aboutPage" hidden>
+  <h3>Walk the museum</h3>
+  <p>Drag to look around, or use the arrow keys. Walk with W A S D, ↑ ↓ or the touch arrows. Hold Shift to move faster. Scroll or pinch to zoom.</p>
+  <p>Click an object to inspect it. Use <b>Collection</b> to find even the smallest items. Press Esc to return, N or P to change stops, M for rooms, V for a clear view and H for help. Change floors from the stair landings or the floor map.</p>
+  <button id="motion">Pause visitors</button>
+  <h3>Reading the model</h3>
+  <p>This independent reconstruction starts at Evans Way. The Palace courtyard shows April flowers. The route, scale, room fittings and sculpture are interpretations based on public sources. Some exhibits appear in multiple wall views.</p>
+  <p>Gold diamonds mark illustrated placeholders. Open <b>Wall view</b> to check an object on the museum’s published guide. Empty frames in the Dutch Room mark missing paintings.</p>
+  <a href="notes.html" target="_blank" rel="noopener">Research, credits and limitations ↗</a>
+  <a href="https://www.gardnermuseum.org/experience/rooms" target="_blank" rel="noopener">Museum room guides ↗</a>
+ </section>
+</dialog>
+<noscript>Enable JavaScript for the museum walk. <a href="notes.html">Read the research notes.</a></noscript>
+</body></html>
