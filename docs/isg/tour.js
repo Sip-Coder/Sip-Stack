@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id),canvas=$('view'),drawer=$('drawer'),dom=
 const museum='https://www.gardnermuseum.org',DIANA='10.3.18';
 const {at,stops,places,build,titles}=gardnerSite();
 
-// Eye height and portal-based motion in plan coordinates. The planted square is viewed from its walks.
+// Eye height and portal-based motion in plan coordinates. The virtual courtyard can also be explored at ground level.
 const limit=(v,l,h)=>Math.max(l,Math.min(h,v));
 const eye={x:0,y:0,z:0,yaw:0,pitch:0};
 let current=40,detail=null,study=false,overlook=false,orbit=0,tilt=.085,zoom=1;
@@ -16,7 +16,7 @@ function locate(id){
  if([40,41,44,47,48,49,50,51,52,3,6,10,17,16,55,1,21,7,23,58,18,4].includes(id)){
   [x,z,yaw,pitch]=({
    40:[-51.85,44.147,-.008,.18],41:[-52,24.74,.29,.033],44:[-49,15,-.443,.326],
-   47:[-37.55,10,1.571,.084],48:[-23.171,20.2,-.999,.211],49:[-22.437,10,1.571,.033],
+   47:[-37.55,10,1.571,.084],48:[-31.17,20.2,-.999,.211],49:[-22.437,10,1.571,.033],
    6:[-6.278,10.804,.433,.215],3:[-3.247,8.256,.273,.356],50:[14.089,5.205,-1.131,.227],51:[1.498,-11.326,-2.978,.251],52:[-14.37,-1.09,1.533,.198],
    10:[18.392,-4.469,-.017,-.024],17:[-4.789,15.038,-1.571,.078],16:[13.398,18.78,3.142,.2],
    55:[-2,24.003,-2.32,.117],1:[-18.523,10.348,-1.571,.252],21:[14.704,3.07,3.131,.075],
@@ -28,7 +28,7 @@ function locate(id){
  current=id;detail=null;study=false;overlook=false;zoom=1
 }
 function focus(item,aspect,spin=false){
- const {r,x,y,z,angle,w,h}=item;current=r.id;overlook=false;detail=item;
+ const {r,x,y,z,angle,w,h}={...item,...item.panel};current=r.id;overlook=false;detail=item;
  const roomDepth=item.j%2?r.d:r.w;
  const dist=limit(Math.max(w/Math.max(.44,aspect),h)*1.374,.89,roomDepth-1.21);
  Object.assign(eye,{x:x+Math.sin(angle)*dist,y:limit(y,r.y+1.214,r.y+2.447),z:z+Math.cos(angle)*dist,yaw:-angle});
@@ -49,7 +49,7 @@ function placeCamera(cam){
  cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
 }
 function visibility(){
- const id=current===3?6:current,r=at(id);
+ const id=current,r=at(id);
  const set=new Set([id,...r.next]);
  if(study)return new Set(['study']);
  if([40,41,42,43,44,46,47,48,49,55,2].includes(id)){
@@ -59,15 +59,60 @@ function visibility(){
  if([3,6,50,51,52,11,17,49,53,24,10,0,22].includes(id)){
   for(const k of [6,50,51,52,'court'])set.add(k)
  }
- if(id===40||id===41){set.add(44);set.add(42);set.add(46)}
+ if(PARK.includes(id)||id===41)for(const k of [42,44,45,46,17,25,16])set.add(k);
+ if(id===3)for(const passage of [6,50,51,52])for(const k of at(passage).next)set.add(k);
  return set
 }
+// Free movement uses the open arches and garden paths in addition to the mapped doorways.
+function openGround(id,x,z){
+ const ax=Math.abs(x),az=Math.abs(z);
+ if(PARK.includes(id)){
+  // Stay within the modeled streets. The three entrances use the same portal
+  // widths as the rooms inside, even where garden polygons meet the park.
+  if(x< -82.2&&z<21.1||x< -94||x>48.9||z< -34.2||z>96)return -1;
+  if(Math.abs(x+52)<1.83&&Math.abs(z-26)<.37)return z<26?41:40;
+  if(Math.abs(x+33)<.83&&Math.abs(z-12)<.37)return z<12?47:48;
+  if(ax<.86&&Math.abs(z-21.6)<.37)return z<21.6?2:55;
+  if(x> -65.38&&x< -38.64&&z> -10.36&&z<26.32||
+    x> -39.35&&x< -24.36&&z>7.61&&z<12.33||
+    ax<25.09&&z> -13.29&&z<22.22&&!(ax<.86&&z>21.57))return -1;
+  if(x>=-13&&x<=16.5&&z>=21.6&&z<=38)return 55;
+  if(x>=-39&&x< -13&&z>12&&z<=24.5)return 48;
+  return 40
+ }
+ if(![3,6,50,51,52].includes(id))return;
+ // Preserve the paired columns and stair mass. The central mosaic is walkable.
+ if(Math.abs(az-7.96)<.47&&ax<11.42){
+  for(let j=1;j<7;j++)if(Math.abs(x+11.4-22.8*j/7)<.337)return -1
+ }
+ if(Math.abs(ax-11.4)<.47&&az<8.16){
+  for(let j=1;j<5;j++)if(Math.abs(z+8-3.2*j)<.337)return -1
+ }
+ if(x>=-11.4&&x<=11.4&&z>=-8&&z<=7.9){
+  if(x>8.87&&az<6.92||x>7.96&&az<2.01)return -1;
+  if(Math.hypot(ax-3.72,az-3.37)<.41||Math.hypot(x-2.95,az-2.61)<.265||
+     Math.hypot(ax-3.02,az-1.7)<.444||Math.hypot(ax-8.63,az-5.41)<.54||
+     Math.abs(x-.23)<.61&&Math.abs(az-4.4)<.59)return -1;
+  return 3
+ }
+ if(id===3){
+  if(x< -11.4&&z> -7.82&&z<7.71)return 52;
+  if(x>11.4&&z> -7.82&&z<7.71)return 50;
+  if(ax<11.19&&z>7.9&&z<9)return 6;
+  if(ax<11.19&&z< -8&&z> -9)return 51;
+  return -1
+ }
+ if(ax<11.19&&(id===6&&z<8.2||id===51&&z> -8.3))return id;
+ if(az<7.69&&(id===50&&x<11.71||id===52&&x> -11.71))return id
+}
 function moveStep(dx,dz){
- const id=current===3?6:current,r=at(id);
+ const id=current,r=at(id);
  const x=eye.x+dx,z=eye.z+dz;
  const inside=(s,margin)=>x>=s.x1+margin&&x<=s.x2-margin&&z>=s.z1+margin&&z<=s.z2-margin;
- let next=id;
- if(!inside(r,.239)){
+ const free=openGround(id,x,z);
+ if(free===-1)return false;
+ let next=free??id;
+ if(free==null&&!inside(r,.239)){
   let valid=false;
   for(let j=0;j<4;j++)for(const p of r.doors[j]){
    const near=Math.abs(j%2?z-p.z:x-p.x)<.354,aligned=Math.abs((j%2?x:z)-p.c)<p.w*.5-.165;
@@ -79,7 +124,6 @@ function moveStep(dx,dz){
   if(!valid)return false
  }
  if(at(next).solids.some(([a,b,w,d])=>Math.abs(x-a)<w+.17&&Math.abs(z-b)<d+.17))return false;
- if(next===40&&z<37.83&&x>-13.16&&x<16.69)return false;
  if(next===41&&Math.abs(z-21.5)<.777&&Math.abs(Math.abs(x+52)-6.4)<2.496)return false;
  if(next===58&&Math.abs(z+2)<1.477&&Math.abs(x+47)<1.13)return false;
  eye.x=x;eye.z=z;current=next;eye.y=at(next).y+1.599;return true
@@ -103,7 +147,8 @@ key.position.set(-37,44,21);
 const lighting=galleryLight(T,world,at,scene);
 const labelFor=r=>PARK.includes(r.id)?'Fenway · Boston':r.l<0?'New Wing · Upper level':r.id>=41&&r.id<=47?'New Wing · Ground':titles[r.l]+' · Palace';
 const sourceFor=k=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(PICTURES[k].replaceAll(' ','_'));
-const wallOf=m=>Object.keys(m.r.guide.walls)[+m.k.split('.')[1]]||'Ceiling';
+const wallOf=m=>m.e[2]==='exhibition'?'Virtual exhibition':m.r.id===13?'Grapevine screens':Object.keys(m.r.guide.walls)[+m.k.split('.')[1]]||'Ceiling';
+const imageKey=m=>SAME_WORK[m.k]||m.k;
 const itemLabel=m=>m.e[0]?wallOf(m)+' · '+m.e[0]:'Ceiling';
 function btn(label,action,cls='',target=$('actions')){
  const b=dom('button',label);b.type='button';b.className=cls;b.onclick=action;target.append(b);return b
@@ -114,7 +159,8 @@ function link(label,href){
 function sketch(m){
  if(m.kind==='bronze')return 'Sculptural study';
  if(m.e[2]==='absent')return 'Missing work · empty frame';
- if(PLATES[m.k])return m.e[2]==='facsimile'?'Image study · facsimile on display':'Image study';
+ if(m.kind==='label')return 'Catalogue entry · Image unavailable';
+ if(PLATES[imageKey(m)])return m.e[2]==='facsimile'?'Image study · facsimile on display':'Image study';
  return m.kind==='picture'||m.kind==='hanging'?'Illustrative reconstruction':'3D interpretation'
 }
 function ui(){
@@ -134,7 +180,8 @@ function ui(){
    btn('Back to room',()=>go(current),'accent');btn('Collection',()=>panel(1,current))
   }
   if(WALLS[r.id]?.[wall])link('Wall view',museum+WALLS[r.id][wall]);
-  if(PLATES[m.k])link('Image',sourceFor(m.k))
+  if(PLATES[imageKey(m)])link('Image',sourceFor(imageKey(m)));
+  else if(OBJECT_PAGES[imageKey(m)])link('Museum record',museum+'/experience/collection/'+OBJECT_PAGES[imageKey(m)])
  }else{
   $('place').textContent=labelFor(r)+'   /   '+String(index+1).padStart(2,'0')+' of '+stops.length;
   $('name').textContent=current===40?'Isabella Stewart Gardner Museum':r.name;
@@ -143,7 +190,7 @@ function ui(){
    btn(overlook?'Cloister view':'Balcony view',()=>{
     if(overlook){go(3);return}
     overlook=true;Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614});visit()
-   },'accent');btn('Macknight Room',()=>go(10));btn('Next stop  →',()=>step(1))
+   },'accent');btn('Mosaic',()=>{go(3);Object.assign(eye,{x:0,z:0,yaw:.84,pitch:-.56});visit()});btn('Macknight Room',()=>go(10));btn('Next stop  →',()=>step(1))
   }else if(current===40){
    btn('Enter museum  →',()=>go(41),'accent');btn('Courtyard',()=>go(3))
   }else{
@@ -159,7 +206,7 @@ function ui(){
  $('hide').setAttribute('aria-label',document.body.classList.contains('clear')?'Show labels':'Hide labels')
 }
 // Keep the fast first view. Load larger plates only for the active gallery.
-const artGroups={"12.1.14":"12a","4.0.4":"4a","21.1.1":"21a","23.ceiling":"23a","17.0.1":"17a","7.3.1":"7a","5.1.11":"5a","9.0.8":"9a","0.2.16":"0a","7.3.7":"7a","25.0.2":"25a","4.0.8":"4a","4.1.2":"4a","12.1.1":"12a","4.2.15":"4a","0.2.3":"0a","23.3.17":"23a","9.4.22":"9a","9.3.7":"9a","5.2.5":"5a","9.0.17":"9a","4.0.5":"4a","21.3.9":"21a","21.1.14":"21a","25.0.8":"25a","12.1.15":"12a","4.1.3":"4a","5.3.17":"5a","4.2.10":"4a","15.0.12":"15a","21.1.11":"21b","0.1.8":"0a","4.2.1":"4a","9.1.16":"9a","5.1.8":"5a","21.3.10":"21b","5.3.7":"5a","10.1.8":"10a","0.1.6":"0a","5.0.2":"5a","5.0.1":"5a","15.0.16":"15a","9.2.14":"9a","5.3.19":"5b","12.1.4":"12a","23.1.9":"23a","23.3.14":"23b","12.3.9":"12a","5.0.10":"5b","5.0.11":"5b","10.1.7":"10a","21.0.4":"21b","0.0.13":"0a","4.0.1":"4a","25.1.19":"25a","25.0.1":"25a","25.1.6":"25a","18.3.4":"18a","10.1.15":"10a","4.2.11":"4a","18.1.11":"18a","10.2.12":"10a","0.0.22":"0a","25.1.17":"25a","0.3.24":"0a","0.3.25":"0a","0.2.26":"0a","0.0.3":"0a","0.3.22":"0b","0.3.23":"0b","10.3.11":"10a","8.0.5":"8a","23.3.13":"23b","10.0.11":"10a","15.1.3":"15a","15.1.2":"15a","15.0.23":"15a","0.3.9":"0b","5.2.4":"5b","5.2.6":"5b","5.1.10":"5b","5.2.2":"5b","5.3.6":"5b","0.1.12":"0b","10.1.14":"10a","5.1.4":"5b","9.3.9":"9a","0.0.2":"0b","0.0.5":"0b","21.0.11":"21a","5.1.7":"5c","0.1.3":"0b","12.1.9":"12a","0.0.19":"0b","12.3.2":"12b","0.3.13":"0b","0.2.9":"0b","0.3.15":"0c","15.1.14":"15a","12.3.3":"12a","0.0.21":"0c","0.0.11":"0c","5.1.1":"5c","0.2.20":"0c","0.2.5":"0c","7.0.1":"7a","7.1.5":"7a","12.3.11":"12b","0.3.14":"0c","5.3.2":"5c","5.0.5":"5b","5.1.5":"5c","5.1.12":"5c","0.0.8":"0c","0.0.7":"0c","10.3.24":"10a","0.2.10":"0d","0.0.1":"0d","0.2.24":"0d","0.2.29":"0d","25.1.16":"25a","21.1.18":"21b","25.0.3":"25a","4.2.13":"4a","0.2.13":"0d","25.1.18":"25a","5.0.12":"5c","7.0.3":"7a","21.2.6":"21b"};
+const artGroups={"12.1.14":"12a","4.0.4":"4a","21.1.1":"21a","23.ceiling":"23a","17.0.1":"17a","7.3.1":"7a","5.1.11":"5a","9.0.8":"9a","0.2.16":"0a","7.3.7":"7a","25.0.2":"25a","4.0.8":"4a","4.1.2":"4a","12.1.1":"12a","4.2.15":"4a","0.2.3":"0a","23.3.17":"23a","9.4.22":"9a","9.3.7":"9a","5.2.5":"5a","9.0.17":"9a","4.0.5":"4a","21.3.9":"21a","21.1.14":"21a","25.0.8":"25a","12.1.15":"12a","4.1.3":"4a","5.3.17":"5a","4.2.10":"4a","15.0.12":"15a","21.1.11":"21b","0.1.8":"0a","4.2.1":"4a","9.1.16":"9a","5.1.8":"5a","21.3.10":"21b","5.3.7":"5a","10.1.8":"10a","0.1.6":"0a","5.0.2":"5a","5.0.1":"5a","15.0.16":"15a","9.2.14":"9a","5.3.19":"5b","12.1.4":"12a","23.1.9":"23a","23.3.14":"23b","12.3.9":"12a","5.0.10":"5b","5.0.11":"5b","10.1.7":"10a","21.0.4":"21b","0.0.13":"0a","4.0.1":"4a","25.1.19":"25a","25.0.1":"25a","25.1.6":"25a","18.3.4":"18a","10.1.15":"10a","4.2.11":"4a","18.1.11":"18a","10.2.12":"10a","0.0.22":"0a","25.1.17":"25a","0.3.24":"0a","0.3.25":"0a","0.2.26":"0a","0.0.3":"0a","0.3.22":"0b","0.3.23":"0b","10.3.11":"10a","8.0.5":"8a","23.3.13":"23b","10.0.11":"10a","15.1.3":"15a","15.1.2":"15a","15.0.23":"15a","0.3.9":"0b","5.2.4":"5b","5.2.6":"5b","5.1.10":"5b","5.2.2":"5b","5.3.6":"5b","0.1.12":"0b","10.1.14":"10a","5.1.4":"5b","9.3.9":"9a","0.0.2":"0b","0.0.5":"0b","21.0.11":"21a","5.1.7":"5c","0.1.3":"0b","12.1.9":"12a","0.0.19":"0b","12.3.2":"12b","0.3.13":"0b","0.2.9":"0b","0.3.15":"0c","15.1.14":"15a","12.3.3":"12a","0.0.21":"0c","0.0.11":"0c","5.1.1":"5c","0.2.20":"0c","0.2.5":"0c","7.0.1":"7a","7.1.5":"7a","12.3.11":"12b","0.3.14":"0c","5.3.2":"5c","5.0.5":"5b","5.1.5":"5c","5.1.12":"5c","0.0.8":"0c","0.0.7":"0c","10.3.24":"10a","0.2.10":"0d","0.0.1":"0d","0.2.24":"0d","0.2.29":"0d","25.1.16":"25a","21.1.18":"21b","25.0.3":"25a","4.2.13":"4a","0.2.13":"0d","25.1.18":"25a","5.0.12":"5c","7.0.3":"7a","21.2.6":"21b","9.3.25":"9-supplement-1","0.2.14":"0-supplement-1","0.2.25":"0-supplement-1","0.3.6":"0-supplement-1","1.0.8":"1-supplement-1","4.1.17":"4-supplement-1","5.1.14":"5-supplement-1","5.3.18":"5-supplement-1","10.0.1":"10-supplement-1","10.1.1":"10-supplement-1","10.2.3":"10-supplement-1","10.2.25":"10-supplement-1","12.0.5":"12-supplement-1","12.3.12":"12-supplement-1","16.0.1":"16-supplement-1","21.2.2":"21-supplement-1","21.3.7":"21-supplement-1","23.1.11":"23-supplement-1","25.1.14":"25-supplement-1","54.1.1":"54-supplement-1","54.3.1":"54-supplement-1","57.1.1":"57-supplement-1","57.3.1":"57-supplement-1","15.1.1":"15-supplement-1","15.1.1.5":"15-supplement-1","5.3.3.2":"5-supplement-1","9.3.24":"9-supplement-2","0.0.27":"0-supplement-1","0.3.3":"0-supplement-1","1.0.7":"1-supplement-1","4.0.13":"4-supplement-1","5.0.7":"5-supplement-1","5.3.15":"5-supplement-1","7.3.6":"7-supplement-1","10.0.17":"10-supplement-1","10.2.1":"10-supplement-1","10.2.24":"10-supplement-1","10.3.27":"10-supplement-1","12.3.10":"12-supplement-1","15.0.13":"15-supplement-1","21.1.13":"21-supplement-1","21.3.4":"21-supplement-1","23.0.12":"23-supplement-1","25.1.2":"25-supplement-1","54.0.2":"54-supplement-1","54.2.2":"54-supplement-1","57.0.2":"57-supplement-1","57.2.2":"57-supplement-1","13.0.2":"13-supplement-1","15.1.1.4":"15-supplement-1","15.1.1.8":"15-supplement-1","9.1.17":"9-supplement-2","0.0.18":"0-supplement-1","0.2.15":"0-supplement-1","0.3.1":"0-supplement-1","0.3.12":"0-supplement-2","1.0.15":"1-supplement-1","4.1.18":"4-supplement-1","5.2.3":"5-supplement-1","5.3.20":"5-supplement-1","10.0.10":"10-supplement-2","10.1.2":"10-supplement-2","10.2.13":"10-supplement-2","10.3.12":"10-supplement-2","12.1.5":"12-supplement-1","15.0.1":"15-supplement-1","18.1.8":"18-supplement-1","21.2.3":"21-supplement-1","21.3.8":"21-supplement-1","23.1.18":"23-supplement-1","25.1.15":"25-supplement-1","54.1.2":"54-supplement-1","54.3.2":"54-supplement-1","57.1.2":"57-supplement-1","57.3.2":"57-supplement-1","15.1.1.2":"15-supplement-1","15.1.1.6":"15-supplement-1","9.1.18":"9-supplement-3","0.0.23":"0-supplement-2","0.2.19":"0-supplement-2","0.3.2":"0-supplement-2","0.3.16":"0-supplement-2","1.0.24":"1-supplement-1","4.2.8":"4-supplement-1","5.3.3":"5-supplement-1","7.1.1":"7-supplement-1","10.0.12":"10-supplement-2","10.1.9":"10-supplement-2","10.2.18":"10-supplement-2","10.3.26":"10-supplement-2","12.3.1":"12-supplement-1","15.0.9":"15-supplement-1","18.2.24":"18-supplement-1","21.3.1":"21-supplement-1","21.3.14":"21-supplement-1","25.0.5":"25-supplement-1","54.0.1":"54-supplement-1","54.2.1":"54-supplement-1","57.0.1":"57-supplement-1","57.2.1":"57-supplement-1","13.0.1":"13-supplement-1","15.1.1.3":"15-supplement-1","15.1.1.7":"15-supplement-1"};
 const fetched=new Set();
 function refineArt(id){
  if(!quality||study||typeof fetch!=='function')return;
@@ -254,34 +301,39 @@ function sceneOptions(node,labels,index,fn){
   b.setAttribute('aria-pressed',String(i===index))
  })
 }
-// Synthesised, opt-in ambience. Filtered air outside, quieter room tone inside.
-let audio,gain,filter,sounding=false,beat=0;
+// Opt in once. Navigation, autoplay and walking all select the same room cue.
+let audio,gain,selectCue,sounding=false,beat=0;
 function listen(){
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!Audio){$('sound').hidden=true;return}
  if(!audio){
-  audio=new Audio();gain=audio.createGain();gain.gain.value=0;gain.connect(audio.destination);
-  const src=audio.createBufferSource(),buffer=audio.createBuffer(1,audio.sampleRate*6,audio.sampleRate),d=buffer.getChannelData(0);
-  let p=0;for(let i=0;i<d.length;i++)d[i]=p=.96*p+.08*(Math.random()-.5);
-  filter=audio.createBiquadFilter();filter.type='lowpass';src.buffer=buffer;src.loop=true;
-  src.connect(filter);filter.connect(gain);src.start()
+  audio=new Audio();
+  gain=audio.createGain();gain.gain.value=0;gain.connect(audio.destination);
+  selectCue=ISGMusic.museumScore(audio,gain)
  }
- sounding=!sounding;if(sounding)audio.resume();ambience();
- $('sound').setAttribute('aria-pressed',String(sounding));
- $('audio-path').setAttribute('d',sounding?'M15 8q4 4 0 8m3-11q7 7 0 14':'M16 10l5 5m0-5l-5 5')
+ sounding=!sounding;
+ if(sounding)audio.resume();
+ ambience()
 }
 function ambience(){
+ const id=study?'diana':current,[title,parts]=ISGMusic.suites[id];
+ const desc=parts.split(' ').map(k=>({clave:'harpsichord',bell:'bells',pizz:'plucked cello'}[k]||k)).join(' · ');
+ $('music-title').textContent=title+' — '+desc;
+ for(const b of [$('sound'),$('music-toggle')])b.setAttribute('aria-pressed',String(sounding));
+ $('sound').title=(sounding?'Mute':'Play music')+' · '+title;
+ $('music-toggle').textContent=sounding?'Mute sound':'Play music';
+ $('audio-path').setAttribute('d',sounding?'M15 8q4 4 0 8m3-11q7 7 0 14':'M16 10l5 5m0-5l-5 5');
  if(!audio)return;
- const garden=PARK.includes(current)||[3,50,51,52,6].includes(current);
- filter.frequency.setTargetAtTime(garden?1720:460,audio.currentTime,.13);
- gain.gain.setTargetAtTime(sounding&&!document.hidden?(garden?.196:.094):0,audio.currentTime,.085)
+ const active=sounding&&!document.hidden;
+ gain.gain.setTargetAtTime(active?Number($('volume').value)/100:0,audio.currentTime,.029);
+ selectCue(active?id:null)
 }
 function footfall(dt){
  if(!sounding)return;
  beat-=dt;if(beat>0)return;beat=keys.has('shift')?.335:.49;
  const hit=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
  hit.frequency.setValueAtTime(134+Math.random()*23,t);hit.frequency.exponentialRampToValueAtTime(52,t+.09);
- v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.23,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+.126);
+ v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.026,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+.126);
  hit.connect(v);v.connect(gain);hit.start(t);hit.stop(t+.137)
 }
 function clearMotion(){releaseStick();keys.clear();touches.clear();lastGap=0}
@@ -333,7 +385,7 @@ function search(){
   const stop=Math.min(index+45,matches.length);
   while(index<stop){
    const m=matches[index++],b=btn(null,()=>look(m,m.kind==='bronze'),'row',$('hits'));
-   if(PLATES[m.k]){const img=dom('img');img.loading='lazy';img.src='data:image/webp;base64,'+PLATES[m.k].b;img.alt='';b.append(img)}
+   if(PLATES[imageKey(m)]){const img=dom('img');img.loading='lazy';img.src='data:image/webp;base64,'+PLATES[imageKey(m)].b;img.alt='';b.append(img)}
    else b.append(dom('span',m.kind==='bronze'?'✧':m.e[0]||'—'));
    const t=dom('b',m.e[1]);t.append(dom('em',m.r.name+' · '+itemLabel(m)),dom('em',m.e[3]||''),dom('em',sketch(m)));b.append(t)
   }
@@ -358,7 +410,7 @@ function choose(clientX,clientY){
  const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(px,py),cam);
  let pickItem=null,nearest=Infinity;
  for(const m of at(current).items){
-  const wide=m.j%2||m.kind==='ceiling',d=m.kind==='picture'||m.kind==='hanging'?.163:.508;
+  const wide=m.j%2||m.kind==='ceiling',d=['picture','hanging','relief','label'].includes(m.kind)?.163:.508;
   const shape=new T.Box3().setFromCenterAndSize(new T.Vector3(m.x,m.y,m.z),new T.Vector3(wide?m.w:d,m.kind==='ceiling'?.202:m.h,m.kind==='ceiling'?m.h:wide?d:m.w));
   const p=ray.ray.intersectBox(shape,new T.Vector3());
   if(!p)continue;
@@ -387,8 +439,11 @@ function input(){
  $('full').hidden=!document.fullscreenEnabled;
  $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
  $('auto').onclick=toggleAuto;$('home').onclick=()=>go(40);
- $('sound').onclick=listen;
- if(!window.AudioContext&&!window.webkitAudioContext)$('sound').hidden=true;
+ $('sound').onclick=$('music-toggle').onclick=listen;
+ $('volume').oninput=ambience;
+ window.addEventListener('pagehide',()=>{if(audio)selectCue(null)});
+ window.addEventListener('pageshow',ambience);
+ if(!window.AudioContext&&!window.webkitAudioContext)$('sound').hidden=$('music').hidden=true;
  sceneOptions('light',['Golden hour','Midday','Last light'],sun,i=>sun=i);
  sceneOptions('quality',['Light','High','Ultra'],quality,i=>{quality=i;resize()});
  drawer.onclose=()=>{for(const id of ['explore','help'])$(id).setAttribute('aria-expanded','false')};

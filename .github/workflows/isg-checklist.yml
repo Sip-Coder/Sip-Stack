@@ -1,27 +1,24 @@
-name: ISG chamber score checks
+name: ISG offscreen WebGL validation
 on:
   push:
     branches: [isg-public-guide-catalogue]
 permissions:
   contents: read
 jobs:
-  audio:
+  render:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: npm install --no-save --no-audit node-web-audio-api@1.0.7
-      - run: node check-music.cjs
-      - run: |
-          pip install lameenc
-          python - <<'PY'
-          import lameenc,base64
-          enc=lameenc.Encoder()
-          enc.set_bit_rate(64)
-          enc.set_in_sample_rate(24000)
-          enc.set_channels(1)
-          s=base64.b64encode(enc.encode(open('/tmp/mix.raw','rb').read())+enc.flush()).decode()
-          for i in range(0,len(s),5000):print('Listen',s[i:i+5000])
-          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-audit gl@8.1.6 @napi-rs/canvas@0.1.68
+      - run: xvfb-run -a node check-isg.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isg-render-check
+          path: frame-*.jpg
+          retention-days: 3

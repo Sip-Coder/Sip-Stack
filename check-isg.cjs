@@ -16,7 +16,7 @@ const canvas={width:W,height:H,addEventListener(){},removeEventListener(){},getC
 const renderer=new T.WebGLRenderer({canvas,context:gl});
 renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
 const src=f=>fs.readFileSync('docs/isg/'+f,'utf8');
-const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','light.js','architecture.js'].map(src).join('\n');
+const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','plates-3.js','light.js','architecture.js'].map(src).join('\n');
 const tour=src('tour.js').split('(function(T){')[1].split('function start(){')[0];
 const tests=`
 const {at,stops,places,build,titles}=gardnerSite();
@@ -28,8 +28,15 @@ renderer.shadowMap.type=T.PCFSoftShadowMap;
 key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.00022;key.shadow.normalBias=.023;
 renderer.debug.onShaderError=(gl,pg,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
 `+tour.slice(tour.indexOf('const limit='),tour.indexOf('let renderer;'))+`
-assert.equal(model.markers.size,1006);
-assert.equal(paints.length,129);
+console.log('Total entries',model.markers.size,paints.length);
+assert.equal(model.markers.size,1032);
+assert.equal(new Set(paints.map(([k])=>k)).size,232);
+for (const m of model.exhibits) {
+ assert.ok(m?.r&&m.e&&Number.isFinite(m.x+m.y+m.z),m?.k);
+ if(![54,57].includes(m.r.id))continue;
+ for(const p of m.r.doors[m.j])assert.ok(Math.abs(p.c-(m.j%2?m.x:m.z))>(p.w+m.w)*.5,m.k+' touches a door')
+}
+assert.equal(paints.length,232);
 assert.equal(stops.length,45);
 console.log("Testing",stops.length,"viewpoints",paints.length,"artwork images");
 for(const f of fs.readdirSync('docs/isg/art')){
@@ -48,8 +55,11 @@ for(const [k,m] of paints){
  const tex=new T.DataTexture(new Uint8Array(c.getContext('2d').getImageData(0,0,width,height).data),width,height);
  tex.flipY=true;tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;m.map=tex;m.color.setHex(0xffffff);m.needsUpdate=true
 }
-for(const id of stops.concat(['10.3.18','balcony','park','evening','visitor','study','light'])){
- if(id==='balcony'){locate(3);Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614})}
+for(const id of stops.concat(['10.3.18','9.1.17','9.1.19','9.3.25','9.3.24','54.0.1','mosaic','rear','highwalk','balcony','park','evening','visitor','study','light'])){
+ if(id==='mosaic'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.84,pitch:-.56})}
+ else if(id==='rear'){locate(40);Object.assign(eye,{x:-29,z:-24,yaw:2.72,pitch:.38})}
+ else if(id==='highwalk'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.78,pitch:.516})}
+ else if(id==='balcony'){locate(3);Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614})}
  else if(id==='park'||id==='visitor'||id==='light'){locate(40);if(id==='visitor'){Object.assign(eye,{x:-52.91,y:1.37,z:31.66,pitch:-.102,yaw:Math.PI})}}
  else if(id==='evening')locate(3);
  else if(id==='study'){focus(model.markers.get('10.3.18'),cam.aspect,true);orbit=.82;tilt=.12;zoom=.78}
@@ -70,7 +80,7 @@ for(const id of stops.concat(['10.3.18','balcony','park','evening','visitor','st
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if([3,40,17,10,23,1,4,18,21,7,'10.3.18','balcony','park','evening','visitor','study','light'].includes(id)){
+ if([3,40,13,48,10,0,54,57,9,15,25,4,18,'9.1.17','9.1.19','9.3.25','9.3.24','54.0.1','mosaic','rear','highwalk'].includes(id)){
   const canvas=createCanvas(W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',80).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
