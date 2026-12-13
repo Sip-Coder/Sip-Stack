@@ -47,31 +47,17 @@ def doc(path):
     return BeautifulSoup(fetch(path),'html.parser')
 def clean(n):
     return ' '.join(' '.join(n.stripped_strings).split()) if n else ''
-def art(i,path):
-    d=doc(path)
-    a=d.select_one('.art-object__wrap') or d
-    srcs=[m.get('src') for m in a.select('img') if m.get('src')]
-    refs=[e.get('href') for e in a.select('a[href*="/experience/collection/"]')]
-    label=[clean(k) for k in a.select('h1,h2,h3,h4,h5,em')]
-    parts=[(e.get('class'), clean(e)[:260]) for e in a.select(':scope > div')]
-    data=[i,path,refs,srcs,label,parts]
-    show("Featured",data)
-    if 'Stylobate' in str(label) or 'Stylobate Lion' in clean(a):
-        show('Lion',str(a)[:1900])
-        if srcs:
-            try:preview('Lion'+str(i),Image.open(io.BytesIO(fetch(srcs[0]))),1130)
-            except Exception as e:show("Miss",[srcs[0],str(e)])
-try:
-    listing=doc('/experience/rooms')
-    show('List',sorted(set(urlsplit(e['href']).path for e in listing.select('a[href*="/experience/rooms/"]'))))
-except Exception as e: show("Miss",str(e))
-for i in [6,3,10]+[i for i in range(len(rooms)) if i not in [6,3,10]]:
+for p in ['/experience/collection/11436',rooms[6],'/isgm-rooms/modals/art-object/911/nojs','/experience/collection/13386','/experience/collection/11261','/experience/collection/11370','/experience/collection/11431']:
     try:
-        d=doc(rooms[i])
-        links=list(dict.fromkeys(e['href'] for e in d.select('a[href*="/modals/art-object/"]')))
-        direct=list(dict.fromkeys(e['href'] for e in d.select('a[href*="/experience/collection/"]')))
-        show("Gallery",[i,len(links),direct,links])
-        for url in links:
-            try:art(i,url)
-            except Exception as exc:show("Miss",[i,url,str(exc)])
-    except Exception as e:show("Miss",[i,str(e)])
+        d=doc(p)
+        show("Title",[p,clean(d.title)])
+        if 'collection/' in p:
+            show("Object",[p, clean(d.select_one('main'))[:2350]])
+            show("Rights",[p,[clean(e)[:200] for e in d.select('[class*=rights],[class*=credit],[class*=copyr]')][:5]])
+        if 'rooms/' in p:show("Source",[p,[(e.name,e.get('class'),str(e.get('style') or '')[:280]) for e in d.select('[style*=background]')][:9]])
+        show('Images',[p,[(e.get('alt'),e.get('src')) for e in d.select('main img')][:16]])
+    except Exception as e:show("Miss",[p,str(e)])
+for word in ['Stylobate lion','Farnese sarcophagus','Gardner museum carpet','Isabella Stewart Gardner museum tapestries','Gardner museum art Chinese','Gardner museum sculpture Cloister','Gardner Museum - Stone','Isabella Stewart Gardner museum bronze','Gardner museum Medusa mosaic']:
+    try:
+        for o in api(list='search',srsearch=word,srnamespace=6,srlimit=100,srprop='')['search']:show("Found",o['title'][5:])
+    except Exception as e:show('Miss',[word,str(e)])
