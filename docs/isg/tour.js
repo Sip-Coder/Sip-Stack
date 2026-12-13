@@ -8,7 +8,7 @@ const {at,stops,places,build,titles}=gardnerSite();
 // Eye height and portal-based motion in plan coordinates. The planted square is viewed from its walks.
 const limit=(v,l,h)=>Math.max(l,Math.min(h,v));
 const eye={x:0,y:0,z:0,yaw:0,pitch:0};
-let current=40,detail=null,study=false,orbit=0,tilt=.085,zoom=1;
+let current=40,detail=null,study=false,overlook=false,orbit=0,tilt=.085,zoom=1;
 const PARK=[40,48,55];
 function locate(id){
  const r=at(id),long=r.w>r.d;
@@ -20,15 +20,15 @@ function locate(id){
    6:[-6.278,10.804,.433,.215],3:[-3.247,8.256,.273,.356],50:[14.089,5.205,-1.131,.227],51:[1.498,-11.326,-2.978,.251],52:[-14.37,-1.09,1.533,.198],
    10:[18.392,-4.469,-.017,-.024],17:[-4.789,15.038,-1.571,.078],16:[13.398,18.78,3.142,.2],
    55:[-2,24.003,-2.32,.117],1:[-18.523,10.348,-1.571,.252],21:[14.704,3.07,3.131,.075],
-   7:[-17.821,-6.82,0,.081],23:[18.41,-6.658,-.102,.65],58:[-47.24,3.799,-.03,.48],18:[7.17,15.81,-1.634,.144],4:[-20.732,-2.421,1.356,.113]
+   7:[-17.821,-6.82,0,.081],23:[18.41,-6.658,-.102,.65],58:[-47.24,3.114,-.04,.244],18:[7.17,15.81,-1.634,.144],4:[-20.732,-2.421,1.356,.113]
   })[id]
  }else if(long&&Math.abs(yaw)<.1&&r.d<6){yaw=Math.PI/2;x=r.x1+1.95}
  else if(x===r.x&&z===r.z){x-=Math.sin(yaw)*r.w*.201;z+=Math.cos(yaw)*r.d*.201}
  Object.assign(eye,{x,z,y:r.y+1.599,yaw,pitch});
- current=id;detail=null;study=false;zoom=1
+ current=id;detail=null;study=false;overlook=false;zoom=1
 }
 function focus(item,aspect,spin=false){
- const {r,x,y,z,angle,w,h}=item;current=r.id;detail=item;
+ const {r,x,y,z,angle,w,h}=item;current=r.id;overlook=false;detail=item;
  const roomDepth=item.j%2?r.d:r.w;
  const dist=limit(Math.max(w/Math.max(.44,aspect),h)*1.374,.89,roomDepth-1.21);
  Object.assign(eye,{x:x+Math.sin(angle)*dist,y:limit(y,r.y+1.214,r.y+2.447),z:z+Math.cos(angle)*dist,yaw:-angle});
@@ -139,7 +139,12 @@ function ui(){
   $('place').textContent=labelFor(r)+'   /   '+String(index+1).padStart(2,'0')+' of '+stops.length;
   $('name').textContent=current===40?'Isabella Stewart Gardner Museum':r.name;
   $('note').textContent=r.note;
-  if(current===40){
+  if(current===3){
+   btn(overlook?'Cloister view':'Balcony view',()=>{
+    if(overlook){go(3);return}
+    overlook=true;Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614});visit()
+   },'accent');btn('Macknight Room',()=>go(10));btn('Next stop  →',()=>step(1))
+  }else if(current===40){
    btn('Enter museum  →',()=>go(41),'accent');btn('Courtyard',()=>go(3))
   }else{
    const to={41:47,44:56,56:44,51:14,14:20,20:14,3:10,10:DIANA}[current];
@@ -276,7 +281,7 @@ function input(){
   if(['arrowleft','arrowright','arrowdown','arrowup','w','a','s','d','shift'].includes(k)){keys.add(k);e.preventDefault();return}
   if(e.repeat)return;
   if(k==='n')step(1);if(k==='p')step(-1);if(k==='m')panel(0);if(k==='h')panel(2);if(k==='v')uncover();
-  if(k==='escape'){if(detail)go(current);else document.body.classList.remove('clear')}
+  if(k==='escape'){if(detail||overlook)go(current);else document.body.classList.remove('clear')}
   if(k==='+'||k==='=')changeZoom(.875);if(k==='-')changeZoom(1.143)
  });
  window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',clearMotion);
@@ -319,6 +324,7 @@ function update(dt){
  if(study){if(f)changeZoom(Math.exp(-f*dt));if(r||s)rotate((r-s)*dt*1.5,0);return}
  if(r)rotate(r*dt*1.75,0);
  if(!f&&!s)return;
+ if(overlook){go(3);return}
  const before=current,inspecting=detail;
  if(inspecting){detail=null;zoom=1;eye.pitch=limit(eye.pitch,-.54,.55)}
  const speed=dt*(key('shift')?4.77:2.308)/Math.hypot(f,s);

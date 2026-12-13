@@ -356,6 +356,20 @@ for(let k of [-1,1]){sphere(.265*k,.225,-.13,.164,.012,.079,ink);box(.225*k,.218
 for(let i=0;i<14;i++){let a=i*tau/14;donut(.85*cos(a),.222,.85*sin(a),.182,ink,PI/2)}
 box(-3.24,.39,0,.72,.77,2.27,ivory);for(let i=-1;i<=1;i++)local(-3.62,.55,i*.63,-PI/2,()=>arc(0,0,0,.28,.23,PI,tau,sand,.044,9));
 
+// April bedding around the four ferns.
+for(const s of [-1,1])for(let k of [-1,1]){
+ for(let i=0;i<25;i++){
+  const x=s*(1.27+i*.366),z=k*(6.684+.32*sin(17*i)),h=.596+.252*rng();
+  rod([x,.13,z],[x,h,z],.009,moss);
+  for(let j=0;j<5;j++){
+   const a=j*tau/5;
+   put(low,i%4?orange:amber,x+.036*cos(a),h+.046,z+.036*sin(a),.043,.081,.033,.22*sin(a),0,-.22*cos(a))
+  }
+  put(low,leaf,x+.074,h*.614,z,.049,.197,.038,0,0,-.474)
+ }
+ for(let i=0;i<5;i++)cluster(s*(5.12+i*.91),k*1.995,.71,i%2?0x7f62b3:0xf9e7c8,.312)
+}
+
 
 // Macknight Room, west wall 18. A sculptural study, not a scan of the casting.
 // Sweep smoothly interpolated elliptical cross sections along a 3-D spine.
@@ -687,6 +701,36 @@ function hang(r,j,wall,items,H){
 }
 
 
+function vault(r,H){
+ const cross=r.w<r.d,run=max(r.w,r.d),breadth=min(r.w,r.d),n=Math.round(run/3.23);
+ local(0,0,0,cross?0:PI/2,()=>{
+  const R=breadth*.5,base=H-.108-R*.665;
+  for(let k=0;k<14;k++){
+   const a=PI*k/14,b=PI*(k+1)/14;
+   const x1=R*cos(a),x2=R*cos(b),y1=base+R*.665*sin(a),y2=base+R*.665*sin(b);
+   box((x1+x2)*.5,(y1+y2)*.5,0,Math.hypot(x2-x1,y2-y1)+.018,.122,run,rose,0,Math.atan2(y2-y1,x2-x1));
+  }
+  for(let j=0;j<=n;j++){
+   const z=run*(j/n-.5);arc(0,base-.052,z,R,.665*R,0,PI,clay,.116,18);
+   for(let t of [-1,1])box(t*(R-.109),base-.14,z,.252,.305,.364,sand)
+  }
+ })
+}
+function foldingScreen(x,z,yaw){
+ local(x,0,z,yaw,()=>{
+  for(let j=0;j<4;j++)local((j-1.5)*.675,0,0,j%2?.228:-.228,()=>{
+   box(0,1.062,0,.692,2.101,.063,umber);
+   box(0,1.115,.04,.611,1.786,.034,brass);edge(0,1.119,.068,.553,1.722,.025,.027,gilt);
+   for(let k=0;k<4;k++){
+    const x=.23*sin(j*4+k),b=.38+.2*k;
+    rod([x-.05,b,.078],[x+.036,b+.72,.078],.012,green);
+    for(let a=0;a<6;a++)put(low,moss,x+.086*a/6-.03,b+.226+a*.089,.086,.088,.018,.012,0,0,a%2?-.51:.45)
+   }
+   put(disc,red,0,1.774,.08,.102,.102,1)
+  })
+ })
+}
+
 // Details of the modern wing, gallery envelopes and ceilings.
 const steel=mat(0x516867,{metalness:.24}),zinc=mat(0x50877e,{metalness:.19}),pearl=mat(0xeae7de);
 function paneled(r,j,W,H,modern){
@@ -736,6 +780,7 @@ function paneled(r,j,W,H,modern){
 }
 function ceiling(r,H,modern){
  const w=r.w,d=r.d;
+ if([6,50,51,52].includes(r.id)){vault(r,H);return}
  if(r.id===47){box(0,H,0,w,.09,d,glass);for(let i=-7;i<=7;i++)box(i,H-.028,0,.067,.123,d,steel);return}
  tiled(0,H+.041,0,w,.149,d,modern?0xecece6:r.id===7||r.id===18?0x775032:0xd7bd97,modern?plaster:timber,2.9);
  if(modern){
@@ -776,7 +821,20 @@ function ceiling(r,H,modern){
 }
 function furnishings(r,H){
  const id=r.id;
- if([6,50,51,52,14,20,24,11,49,53,13,19,22].includes(id)){
+ if(id===13||id===19){
+  for(let s of [-1,1]){
+   foldingScreen(3.69*s,-r.d*.5+.362,0);
+   foldingScreen(3.61*s,r.d*.5-.362,PI)
+  }
+  for(let s of [-1,1])local(s*(r.w/2-.314),0,0,-s*PI/2,()=>{
+   for(let t of [-1,1]){
+    box(.668*t,1.776,0,1.328,3.542,.164,red);edge(.665*t,1.772,.092,1.211,3.389,.079,.09,umber);
+    for(let i=0;i<3;i++)edge(.664*t,.731+i*1.046,.102,.861,.831,.032,.072,gilt);
+    donut(.245*t,1.619,.189,.091,brass)
+   }
+  })
+ }
+ if([6,50,51,52,14,20,24,11,49,53,22].includes(id)){
   for(let j=0;j<4;j++){
    const sideInfo=side(r,j);if(courtWall(id,j))continue;
    const {span,cuts,yaw}=sideInfo;
@@ -786,7 +844,9 @@ function furnishings(r,H){
     if(cuts.some(([k,w])=>abs(k-u)<w/2+1.14))continue;
     const [x,z]=sideInfo.point(u,.62);
     local(x-r.x,0,z-r.z,yaw,()=>{
-     if(i%3===1){bench(0,0,0,1.97,ivory);edge(0,1.84,-.436,1.72,1.14,.069,.118,sand);
+     if(id===14||id===20){
+      local(0,2.832,-.351,0,()=>picture('',2.624,3.843,false,true));bench(0,0,0,1.974,oak)
+     }else if(i%3===1){bench(0,0,0,1.97,ivory);edge(0,1.84,-.436,1.72,1.14,.069,.118,sand);
       for(let k=-2;k<=2;k++)donut(.31*k,1.825,-.352,.153,ivory)
      }else{
       pedestal(0,0,.859,.312);if(i%3===2)statue(0,.867,0,.99);else{vase(0,.874,0,.413,ivory);donut(0,1.39,.336,.167,brass)}
@@ -1041,6 +1101,7 @@ function visitor(id,p,q,phase){
 }
 [
  [40,[-52.91,38.1],[-52.91,27.37]],[40,[-61,30.25],[-49,30.25]],[40,[-45,29.5],[-38.71,29.5]],[40,[-65,42.5],[-39.5,42.5]],[40,[-55,45.4],[-62,47.1]],
+ [55,[-.14,22.488],[-.14,24.817]],[48,[-35,17.444],[-23.54,17.444]],
  [41,[-52.39,24.933],[-52.39,18.25]],[41,[-62,23.61],[-56,23.61]],[44,[-49.2,9],[-49.2,15]],
  [47,[-37.04,9.42],[-26.75,9.42]],[6,[-10.04,8.84],[-3.55,8.84]],[6,[3.11,9.06],[9.72,9.06]],
  [50,[12.97,-6.015],[12.97,7.88]],[51,[-9,-9.33],[7,-9.33]],[10,[16.89,-4.332],[22.784,-4.332]],[0,[17.36,2.37],[17.36,10.32]],

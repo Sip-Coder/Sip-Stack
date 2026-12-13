@@ -2,6 +2,15 @@
 const fs=require('node:fs'), assert=require('node:assert/strict'),{createCanvas,loadImage}=require('@napi-rs/canvas'),createGL=require('gl');
 const W=480,H=304;
 const T=require('./docs/isg/three.min.js');
+// Adapt the non-DOM node canvas to typed pixels on headless-gl.
+T.CanvasTexture=class extends T.DataTexture {
+ constructor(c){
+  if(!c){super();return}
+  const {width,height}=c,pixels=c.getContext('2d').getImageData(0,0,width,height);
+  super(new Uint8Array(pixels.data),width,height);
+  this.flipY=true;this.magFilter=T.LinearFilter;this.minFilter=T.LinearFilter;this.needsUpdate=true
+ }
+};
 const gl=createGL(W,H,{preserveDrawingBuffer:true,antialias:false,alpha:false});assert.ok(gl);
 const canvas={width:W,height:H,addEventListener(){},removeEventListener(){},getContext(){return gl},style:{}};
 const renderer=new T.WebGLRenderer({canvas,context:gl});
