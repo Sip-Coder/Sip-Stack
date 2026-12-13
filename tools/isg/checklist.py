@@ -48,50 +48,10 @@ def doc(path):
 def clean(n):
     return ' '.join(' '.join(n.stripped_strings).split()) if n else ''
 
-from hashlib import md5
-def prepare(works,small=180,full=500):
-    byName={title:k for k,title in works.items()}
-    accepted={}
-    names=list(byName.keys())
-    for i in range(0,len(names),20):
-        try:
-            page=api(prop='imageinfo',titles='|'.join('File:'+name for name in names[i:i+20]),iiprop='url|extmetadata|size|sha1',iiurlwidth=full,iiextmetadatafilter='Artist|LicenseShortName|LicenseUrl|Credit|ImageDescription|Copyrighted|Attribution|ObjectName')['pages']
-            for e in page.values():
-                name=e['title'][5:]
-                if not e.get('imageinfo') or name not in byName:show('Miss',[name,"no entry"]); continue
-                d=e['imageinfo'][0];meta=d.get('extmetadata',{})
-                c={key:clean(BeautifulSoup(v['value'],'html.parser'))[:350] for key,v in meta.items()}
-                k=byName[name]
-                show('File',[k,name,d['width'],d['height'],c,d['sha1']])
-                license=c.get('LicenseShortName','').lower()
-                if ('public domain' in license or license.startswith(('pd-','cc0')) or (license.startswith(('cc by-sa','cc by ')) and c.get('Artist') and c.get('LicenseUrl'))):
-                    accepted[k]=(name,d.get('thumburl',d['url']),d['url'])
-        except Exception as e:show("Miss",[i,str(e)])
-    for k,(name,url,original) in sorted(accepted.items()):
-        try:
-            time.sleep(1.67)
-            try:b=read(url)
-            except urllib.error.HTTPError as err:
-                if err.code!=404:raise
-                time.sleep(2)
-                b=read(original)
-            im=Image.open(io.BytesIO(b)).convert("RGB")
-            for label,dim,quality in [('Detail',full,85),('Texture',small,78)]:
-                im.thumbnail((dim,dim),Image.Resampling.LANCZOS)
-                dest=io.BytesIO();im.save(dest,format="WEBP",quality=quality)
-                payload=base64.b64encode(dest.getvalue()).decode()
-                for j in range(0,len(payload),4800):show(label,[k,im.width,im.height,payload[j:j+4800]])
-        except Exception as e:show("Miss",[k,str(e)])
-for u in [rooms[7],'/isgm_rooms/modals/room/52/guide/nojs']:
+import urllib.parse
+terms=['"Vinegar Tasters" "Gardner"','"Battle of the River Uji" Gardner','"Candle Clock" "Gardner"','"Verbena" "Gardner Museum"','"Wild Geese" "Yu Da"','"Christ and John the Baptist" Filippino Lippi "Gardner"','"Dioscorides" "Gardner" "1224"','"al-Jazari" "Gardner" Boston','"Isabella Stewart Gardner Museum" "scroll"','"Isabella Stewart Gardner Museum" "screen"','"Isabella Stewart Gardner Museum" "leaf" illuminated','"Isabella Stewart Gardner" "ink on paper"','"The Virgin and Child with Saints George and Martin"','"Rebecca" "Gardner Museum" tapestry','"Gothic Room" "P30c1.16"','"Macknight" "Isabella Stewart" pastel','"Mosque" "Gardner" "al-Jazari"','"The Pirouette" "Kronberg"','"Isabella Stewart Gardner Museum" "Matisse" drawing']
+for i,q in enumerate(terms):
     try:
-        d=doc(u);content=clean(d.select_one('main') or d)
-        show('Gothic',[u,re.findall(r'.{0,65}(?:ceiling|[Ff]rieze|roofs?|portraits|beams|Cassano|Crema|coats of arms|panel series).{0,130}',content,re.I)[:12]])
-    except Exception as e:show("Miss",[u,str(e)])
-for query in ['"P30c1.16"', '"Italian, Crema" "Young Woman" Gardner', '"Young Woman" "19085" "Gardner"','"P30c1" Isabella']:
-    hits=api(list='search',srsearch=query,srnamespace=6,srlimit=80,srprop='')['search']
-    for e in hits:
-        title=e['title'][5:]
-        show('Reference',[query,title])
-        if 'P30c1.16 ' in title:
-            prepare({"7.P30c1.16":title},176,500)
-            raise SystemExit
+        hits=api(list='search',srsearch=q,srnamespace=6,srlimit=40,srprop='')['search']
+        for v in hits:show('Reference',[i,v['title'][5:]])
+    except Exception as e: show('Miss',[q,str(e)])
