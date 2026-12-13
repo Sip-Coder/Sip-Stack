@@ -49,23 +49,13 @@ def look(path):
         t=str(a)[:720]
         if re.search(r'macknight|manship|diana|S11w|images/art/|sites/default/files/.*jpg',t,re.I):show('Ref',t[:550])
 
-url='/experience/collection/11491'
-doc=BeautifulSoup(fetch(url),'html.parser')
-show("Record",doc.title.get_text(strip=True))
-for tag in doc(['nav','footer','style','script','svg','noscript','header']):tag.decompose()
-show("Info",' '.join(doc.stripped_strings)[:3800])
-links=[]
-for el in doc.select('[style],img,[href], source,meta,[data-src], [data-image], [data-zoom]'):
- t=str(el)[:900]
- if re.search(r'images/art|images/collection|\.jpg|\.png|download|\.tiff|\.webp|iiif',t,re.I):
-  show('Src',t[:500])
-  for src in re.findall(r'''(?:https://www.gardnermuseum.org)?/sites/default/files/[^'"? \(\)]+?\.jpg''',t):
-   if 'images/art/' in src:
-    img='/sites/default/files/'+src[src.index('images/art/'):]
-    if img not in links:links.append(img)
-for i,src in enumerate(links[:3]):
+for path in ['/isgm-rooms/modals/art-object/11491/nojs','/isgm_rooms/modals/room/55/guide/nojs','/isgm_rooms/modals/room/55/audio/nojs']:
  try:
-    show("File",src)
-    im=Image.open(io.BytesIO(fetch(src)))
-    preview('gardner'+str(i),im,1540)
+    doc=BeautifulSoup(fetch(path),'html.parser')
+    for tag in doc(['nav','footer','style','script','svg','noscript','header']):tag.decompose()
+    info=' '.join(doc.stripped_strings)
+    show("Info",[path,info[:1250],re.findall('.{0,115}(?:Diana|Manship|11491).{0,500}',info,flags=re.I)])
+    for el in doc.select('[href],img,audio,source'):
+     t=str(el)[:600]
+     if re.search(r'images/art/|11491|Manship|Diana|audio',t,re.I):show('Link',t[:438])
  except Exception as e: show('Miss',str(e))
