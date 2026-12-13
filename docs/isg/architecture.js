@@ -764,11 +764,38 @@ function studyType(k,cloth){
 }
 // An image is drawn once, on the front. Its backing, margin, support
 // and rails are separate solids, so the reverse never repeats the picture.
+// Keep the linen support separate from the floral silk on the walls.
+// Use deterministic warp, weft and growth lines without consuming room RNG.
+function workshopTexture(weave){
+ const n=512,data=new Uint8Array(n*n*4);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const offset=(n*y+x)*4,noise=sin(x*133.461+y*19.484)*4738.453;
+  const grain=(noise-Math.floor(noise))-.5;
+  let value;
+  if(weave){
+   const warp=cos(tau*x/4+.12*sin(tau*y/32)),weft=cos(tau*y/4+.12*cos(tau*x/128));
+   const high=sin((x+.5)*PI/4)*sin((y+.5)*PI/4)>0;
+   value=229+grain*16+(high?warp:weft)*14-(high?weft:warp)*4+3*cos(tau*(x+y)/256)
+  }else{
+   const u=x/n,v=y/n;
+   const lines=tau*35*u+2.57*sin(v*6.28+u*9)+.526*sin(14*v+2.3*u);
+   value=225+grain*15+9*sin(lines)+6*cos(2.46*lines)+3*sin(lines*5.04)+4*cos(7*u)
+  }
+  const byte=min(255,Math.round(value));
+  data[offset]=byte;data[offset+1]=byte;data[offset+2]=byte;data[offset+3]=255
+ }
+ const tex=new T.DataTexture(data,n,n);
+ tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=true;
+ tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=4;tex.needsUpdate=true;
+ return tex
+}
+const groundWeave=workshopTexture(true),boardGrain=workshopTexture(false);
+const backTimber=mat(0xa47448,{map:boardGrain,roughness:.736});
 const oakFrame=mat(0x583620,{map:plaster,roughness:.548}),ebony=mat(0x221a18,{roughness:.414}),
  bole=mat(0x702f1f,{map:plaster,roughness:.543}),leafGold=mat(0xd9a658,{metalness:.621,roughness:.427}),
  oldGold=mat(0x997340,{metalness:.469,roughness:.594}),chalk=mat(0xe7d6b0,{map:plaster,roughness:.882}),
- paperWhite=mat(0xf4efdd,{roughness:.961}),flaxCloth=mat(0xa8987c,{map:linen,roughness:.966}),
- pineRail=mat(0xb48355,{map:plaster,roughness:.76}),blueSilk=mat(0x48594b,{map:linen,roughness:.791}),
+ paperWhite=mat(0xf4efdd,{roughness:.961}),flaxCloth=mat(0xb3a38a,{map:groundWeave,bumpMap:groundWeave,bumpScale:.00064,roughness:.966}),
+ pineRail=mat(0xba8a5b,{map:boardGrain,roughness:.76}),blueSilk=mat(0x53614e,{map:groundWeave,roughness:.734}),
  redCopper=mat(0x9b5737,{metalness:.684,roughness:.433});
 function imageSupport(k,entry){
  const medium=entry?.e[3]||'';
@@ -813,6 +840,11 @@ function mountedPicture(k,width,height){
    box(0,s*(h*.5+a*.132),a*.037,W*.988,a*.13,a*.054,oldGold);
    for(let i=1;i<=4;i++)box(s*(w*.5+i*a*.122),0,a*.011,a*.021,h,a*.029,i%2?oldGold:flaxCloth)
   }
+  for(let j=0;j<2;j++)for(let i=-4;i<=4;i++){
+   const x=i*W*.099;
+   put(orbGeo,oldGold,x,H*(.409+.044*j),.029*a,.04*a,.041*a,.019*a);
+   for(let v of [-1,1])put(orbGeo,oldGold,x+.064*a*v,H*(.406+.044*j),.013*a,.079*a,.032*a,.014*a,0,0,v*.534)
+  }
   return
  }
  if(paper){
@@ -826,14 +858,14 @@ function mountedPicture(k,width,height){
   const bar=min(short*.073,.094);
   edge(0,0,rear*.996,W-bar,H-bar,bar,.524*depth,pineRail);
   if(W>1.53||W>H*1.55)box(0,0,rear,W*.041,H-2*bar,depth*.396,pineRail);
-  if(H>1.53||H>W*1.55)box(0,0,rear,W-2*bar,H*.036,depth*.41,pineRail);
+  if(H>1.53||H>W*1.55)box(0,0,rear,W-2*bar,H*.036,depth*.414,pineRail);
   for(const s of [-1,1])for(let t of [-1,1]){
    box(s*(W*.5-bar*.68),t*(H*.5-bar*1.296),rear-.311*depth,.48*bar,1.053*bar,depth*.148,oakFrame,0,s*t*.531);
    put(low,iron,s*(W*.5-bar*.39),t*(H*.5-bar*.504),rear-.267*depth,bar*.081,bar*.081,bar*.031)
   }
  }else if(panel){
   const boards=Math.max(2,Math.min(6,Math.ceil(W/(short*.438))));
-  for(let i=0;i<boards;i++)box(W*((i+.5)/boards-.5),0,rear,W/boards-a*.026,H,.181*depth,i%2?pineRail:oakFrame);
+  for(let i=0;i<boards;i++)box(W*((i+.5)/boards-.5),0,rear,W/boards-a*.026,H,.181*depth,i%2?pineRail:backTimber);
   for(const s of [-1,1])box(0,s*H*.316,rear-.194*depth,W-a*.293,.564*a,.27*depth,oakFrame)
  }else if(!mineral&&!ceiling){
   box(0,0,rear,W*.996,H*.996,.148*depth,copper?redCopper:flaxCloth);

@@ -16,7 +16,10 @@ const canvas={width:W,height:H,addEventListener(){},removeEventListener(){},getC
 const renderer=new T.WebGLRenderer({canvas,context:gl});
 renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
 const src=f=>fs.readFileSync('docs/isg/'+f,'utf8');
-const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','plates-3.js','light.js','diana.js','plates-4.js','objects.js','studies.js','plates-5.js','architecture.js'].map(src).join('\n');
+const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','plates-3.js','light.js','diana.js','plates-4.js','objects.js','studies.js','plates-5.js','architecture.js'].map(s=>s==='architecture.js'?src(s).replace('m=solid(m);',`m=solid(m); if(paintings.length&&paintings.at(-1)[1]===m){
+ const [key]=paintings.at(-1),p=PLATES[key],w=geo.parameters?.width||1,h=geo.parameters?.height||1;
+ m.userData.fit=sx*w/(sy*h);m.userData.ratio=p.w/p.h
+}`):src(s)).join('\n');
 const tour=src('tour.js').split('(function(T){')[1].split('function start(){')[0];
 const tests=`
 const {at,stops,places,build,titles}=gardnerSite();
@@ -47,6 +50,8 @@ for (const m of model.exhibits) {
  for(const p of m.r.doors[m.j])assert.ok(Math.abs(p.c-(m.j%2?m.x:m.z))>(p.w+m.w)*.5,m.k+' touches a door')
 }
 assert.equal(paints.length,320);
+for(const [id,s] of paints)assert.ok(Math.abs(s.userData.fit/s.userData.ratio-1)<.001,'plate geometry '+id);
+console.log("Measured all image mounts",paints.length,"fitted to original aspect ratios");
 assert.equal(stops.length,45);
 console.log("Testing",stops.length,"viewpoints",paints.length,"artwork images");
 for(const f of fs.readdirSync('docs/isg/art')){
@@ -58,7 +63,9 @@ for(const f of fs.readdirSync('docs/isg/art')){
   PLATES[k]={b:v,w:data.width,h:data.height}
  }
 }
-for(const [k,m] of paints){
+let worst=0,high=0;
+for(const [k,m] of paints){const miss=Math.abs(PLATES[k].w/PLATES[k].h/m.userData.fit-1);worst=Math.max(worst,miss);if(miss>.01)high++;
+
  const data=await loadImage(Buffer.from(PLATES[k].b,'base64'));
  assert.equal(data.width,PLATES[k].w);assert.equal(data.height,PLATES[k].h);
  const c=createCanvas(data.width,data.height);c.getContext('2d').drawImage(data,0,0);
@@ -75,7 +82,8 @@ for(const k of Object.keys(COMPARISONS)){
  assert.equal(e.kind,'label');assert.ok(e.comparison&&e.inspect);
  assert.ok(e.panel);
 }
-for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"21.1.1","21.1.1:profile","21.1.1:reverse","narrow-21.1.1:whole","10.1.1","10.1.1:profile","10.1.2","10.0.11","0.0.2","5.0.5","5.0.5:profile","5.0.5:reverse","5.1.11","narrow-5.0.11:whole","4.0.4","4.0.4:profile","4.0.4:reverse","4.2.14","16.0.1","16.0.1:reverse","19.h.11863","19.h.11863:roller","23.0.12","23.0.12:reverse","23.ceiling","7.P30c1.8","18.1.16","17.0.1","54.0.1","57.0.2","9.4.25","7.1.14","front","6.h.11436:mane"]){
+console.log("Maximum change with detail tiles",worst,"over 1 percent",high);
+for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"21.1.1","21.1.1:profile","21.1.1:reverse","narrow-21.1.1:whole","10.1.1","10.1.1:profile","10.1.2","10.0.11","0.0.2","5.0.5","5.0.5:profile","5.0.5:reverse","5.1.11","narrow-5.0.11:whole","4.0.4","4.0.4:profile","4.0.4:reverse","4.2.14","16.0.1","16.0.1:reverse","19.h.11863","19.h.11863:roller","23.0.12","23.0.12:reverse","23.ceiling","7.P30c1.8","18.1.16","17.0.1","54.0.1","57.0.2","9.4.25","7.1.14","front","6.h.11436:mane","10.1.1:reverse","17.0.1:reverse","narrow-5.0.5:profile"]){
  const narrow=typeof id==='string'&&id.startsWith('narrow-');
  renderer.setViewport(0,0,narrow?284:W,H);cam.aspect=(narrow?284:W)/H;
  if(typeof id==='string'&&id.includes(':')){const [key,name]=id.replace('narrow-','').split(':');focus(model.markers.get(key),cam.aspect,true);setStudyView(name)}else if(id==='band'){focus(model.markers.get('7.P30c1.8'),cam.aspect,false)}else if(id==='lion-profile'||id==='lion-rear'||id==='lion-room'||id==='lion-face'){focus(model.markers.get(LION_KEY),cam.aspect,id!=='lion-room');if(id==='lion-profile')orbit=0;if(id==='lion-rear')orbit=3.18;if(id==='lion-face')orbit=1.33;}else if(id.startsWith?.('portrait')){
@@ -114,7 +122,7 @@ for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if(["21.1.1","21.1.1:profile","21.1.1:reverse","narrow-21.1.1:whole","10.1.1","10.1.1:profile","10.1.2","10.0.11","0.0.2","5.0.5","5.0.5:profile","5.0.5:reverse","5.1.11","narrow-5.0.11:whole","4.0.4","4.0.4:profile","4.0.4:reverse","4.2.14","16.0.1","16.0.1:reverse","19.h.11863","19.h.11863:roller","23.0.12","23.0.12:reverse","23.ceiling","7.P30c1.8","18.1.16","17.0.1","54.0.1","57.0.2","9.4.25","7.1.14","front","6.h.11436:mane"].includes(id)){
+ if(["21.1.1","21.1.1:profile","21.1.1:reverse","narrow-21.1.1:whole","10.1.1","10.1.1:profile","10.1.2","10.0.11","0.0.2","5.0.5","5.0.5:profile","5.0.5:reverse","5.1.11","narrow-5.0.11:whole","4.0.4","4.0.4:profile","4.0.4:reverse","4.2.14","16.0.1","16.0.1:reverse","19.h.11863","19.h.11863:roller","23.0.12","23.0.12:reverse","23.ceiling","7.P30c1.8","18.1.16","17.0.1","54.0.1","57.0.2","9.4.25","7.1.14","front","6.h.11436:mane","10.1.1:reverse","17.0.1:reverse","narrow-5.0.5:profile"].includes(id)){
   const canvas=createCanvas(narrow?284:id.startsWith?.('portrait')?378:W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
   g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+String(id).replace(':','_')+'.jpg',canvas.toBuffer('image/jpeg',78))
