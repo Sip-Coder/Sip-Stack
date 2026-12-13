@@ -2435,7 +2435,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     bob(x(.675),.268,.154,.007,.009,.004,black);
     bob(x(.792),.231,.14,.016,.008,.005,black);
     for(let j=0;j<3;j++)put(cone,iron,x(.709+.029*j),.18-j*.006,.127,.009,.028,.009,PI);
-    curl([[.807,.15,.1],[.839,.161],[.859,.135],[.91,.154,.06]],.008);
+    curl([[.712,.173,.79],[.786,.154],[.839,.161],[.859,.135],[.91,.154,.06]],.008);
     for(const y of [-.498,.392])bob(x(0),y,.025,.046,.049,.058,iron)
    }
    finishAssembly()
