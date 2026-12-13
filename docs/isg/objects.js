@@ -1621,9 +1621,12 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
      for(const q of each)spindle(.456*s,.14,.164*q,.005,.214,brass)
     }
     const colours=[amber,mat(0x664578),celadon,clay,glass,blue];
-    for(let j=0;j<6;j++)for(let i=0;i<35;i++){
+    for(let j=0;j<6;j++){
+     put(bead,thread,-.132,.049+.002*j,0,.225+.014*j,.027+.02*j,.037,PI*.5);
+     for(let i=0;i<35;i++){
      const a=tau*i/35+j*.64;
-     sphere(-.132+(.225+.014*j)*cos(a),.049+.002*j+.005*cos(a*3),(.027+.02*j)*sin(a),.009,.009,.009,colours[j])
+     sphere(-.132+(.225+.014*j)*cos(a),.049+.002*j,(.027+.02*j)*sin(a),.009,.009,.009,colours[j])
+     }
     }
     spindle(.299,.059,0,.061,.049,antique);bob(.299,.151,0,.057,.08,.058,glass)
    }else if(k==='10.0.8'){
@@ -1670,22 +1673,22 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     dish(-.329,-.072,.139,silver);
     for(let j=-2;j<=2;j++){
      const x=-.329+.032*j;
-     band(x,.013,-.121,.014,silver);box(x,.013,-.079,.005,.006,.064,silver);box(x+.005,.013,-.047,.011,.004,.009,silver)
+     put(bead,bronze,x,.011,-.121,.014,.014,.058,PI*.5);box(x,.011,-.079,.005,.006,.064,bronze);box(x+.005,.011,-.047,.011,.004,.009,bronze)
     }
     coffer(-.107,.067,.79,cream);coffer(.044,-.113,.74,brass);
     bob(.179,.044,.047,.071,.048,.046,bronze);bob(.136,.109,.05,.026,.03,.023,bronze);
     rod([.14,.109,.05],[.195,.051,.044],.021,bronze);bob(.109,.112,.053,.032,.007,.014,bronze);
     volume(.363,-.007,0)
    }else if(k==='10.0.13'){
-    porcelain(-.426,-.087,.187,.071,celadon);
-    turned([[0,0],[1,0],[.7,1],[0,1]],-.426,.18,-.087,.124,.131,parchment);
+    porcelain(-.426,-.042,.187,.071,celadon);
+    turned([[0,0],[1,0],[.7,1],[0,1]],-.426,.18,-.042,.124,.131,parchment);
     for(let i=0;i<4;i++)local(-.23,i*.039,-.071,0,()=>coffer(0,0,.718,black));
     dish(-.149,.108,.071,brass,true);light(.021,-.103,.74,silver,false);
     coffer(.078,.056,.781,cream);readingGlass(.193,.103);
     porcelain(.201,-.077,.153,.057,jade);coffer(.372,-.092,.956,black);coffer(.401,.016,.67,silver);
     for(const d of each){
-     box(.452*d,.133,-.201,.18,.263,.109,sageWood);edge(.452*d,.135,-.14,.154,.224,.007,.014,antique);
-     sphere(.424*d,.126,-.128,.011,.011,.011,gilt)
+     box(.452*d,.133,-.262,.18,.263,.109,sageWood);edge(.452*d,.135,-.202,.154,.224,.007,.014,antique);
+     sphere(.424*d,.126,-.189,.011,.011,.011,gilt)
     }
    }else if(k==='23.0.13'||k==='23.1.4'){
     light(-.421,-.081,.794,glass,false);
@@ -1719,6 +1722,36 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    }
   },min(1,w/maxWidth))
  }
+
+ function writingDesk(k,w){
+  const venice=k==='10.0.13',blueRoom=k==='0.1.9',woodwork=venice?sageWood:blueRoom?oak:brickWood;
+  const apron=venice?antique:umber;
+  box(0,.834,0,w,.057,.656,woodwork);
+  box(0,.798,0,.991*w,.014,.646,apron);
+  box(0,.716,0,w*.92,.162,.552,woodwork);
+  for(const s of each){
+   const x=s*w*.225;
+   box(x,.716,.282,w*.44,.133,.019,woodwork);
+   edge(x,.716,.296,w*.396,.103,.008,.009,antique);
+   bob(x,.726,.307,.023,.014,.011,brass);medallion(x,.705,.314,.023,brass);
+   for(const d of each){
+    const X=.423*w*s,Z=d*.229;
+    sweep([[X,.011,Z,.025],[X-s*.013,.116,Z,.016],[X-s*.051,.261,Z,.021],[X+s*.015,.559,Z,.037],[X,.657,Z,.046]],woodwork);
+    bob(X,.016,Z,.031,.015,.031,apron)
+   }
+  }
+  if(blueRoom){
+   for(const s of each){
+    box(0,.863,s*.293,.948*w,.001,.011,antique);
+    box(s*w*.475,.863,0,.011,.001,.594,antique);
+    for(let i=-8;i<=8;i++){
+     const x=i*.049;
+     bob(x,.8633,s*.261,.028,.001,.009,i%2?mapleInlay:apron,0,0,.489*s*(i%2?1:-1))
+    }
+   }
+  }
+ }
+ const mapleInlay=mat(0xb48654,{roughness:.56});
  function tables(t,notes,w){
   const oct=/octagonal/i.test(t),oval=/oval|round|semi.circular|tilt.top|tip.top|tripod/i.test(t),n=oct?8:40;
   const base=material(notes,oak),top=/marble|stone/i.test(notes)?marble:wood;
@@ -3818,7 +3851,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   if(PLATES[k]||e[2]==='absent'||type==='hearth')return false;
   if(["5.1.13","10.0.8","12.0.10","18.2.19","18.1.12","18.1.10","0.1.9","10.0.13","23.0.13","23.1.4","8.0.29","8.1.9","18.0.11","4.0.15","4.2.17","12.1.7","10.0.15","8.0.23","8.1.2"].includes(k)){
    if(type==='table')tables(t,notes,w);
-   else cabinets(t,w,notes,seed);
+   else writingDesk(k,w);
    stillLife(k,t,w);return true
   }
   if(['9.2.6','9.2.7','9.2.8','9.2.9'].includes(k)){benchRelief(k,w,h);return true}

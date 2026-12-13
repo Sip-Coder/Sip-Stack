@@ -99,9 +99,9 @@ function studyViews(m){
  if(m.k==='10.2.15')views.gifts=['Rose jar and dog',.192,-.34,.258,.146,.287];
  if(['9.2.6','9.2.7','9.2.8','9.2.9'].includes(m.k))views.face=['Face',0,-.198,.332,0,.067];
  if(["5.1.13","10.0.8","12.0.10","18.2.19","18.1.12","18.1.10","0.1.9","10.0.13","23.0.13","23.1.4","8.0.29","8.1.9","18.0.11","4.0.15","4.2.17","12.1.7","10.0.15","8.0.23","8.1.2"].includes(m.k)){
-  views.surface=['Tabletop',0,-.177,.735,0,.697];
+  views.surface=['Tabletop',0,-.296,.736,0,.726];
   views.tools=['From above',0,-.018,.713,0,1.493];
-  if(m.k==='0.1.9')views.keys=['Tray and keys',-.289,-.058,.324,.013,1.301];
+  if(m.k==='0.1.9')views.keys=['Tray and keys',-.35,-.232,.308,0,1.33];
   if(m.k==='5.1.13')views.beads=['Strings of beads',-.07,-.023,.446,0,1.464]
  }
  const landmarks={
