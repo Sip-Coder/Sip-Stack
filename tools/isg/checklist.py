@@ -1,73 +1,23 @@
-import json, re, time, urllib.request, urllib.robotparser
-from urllib.parse import urljoin,urlsplit
-from bs4 import BeautifulSoup
-import pymupdf as pdf
-ROOT = 'https://www.gardnermuseum.org'
-UA = 'SipStackISG/1.0 (+https://github.com/Sip-Coder/Sip-Stack)'
-def read(url):
-    req = urllib.request.Request(url, headers={'User-Agent':UA})
-    with urllib.request.urlopen(req, timeout=16) as res:
-        return res.read(35000000)
-policies={}
-def fetch(url):
-    url=urljoin(ROOT,url)
-    base=urljoin(url,'/robots.txt')
-    if base not in policies:
-        try:
-            rules=urllib.robotparser.RobotFileParser()
-            rules.parse(read(base).decode().splitlines())
-            policies[base]=rules
-        except urllib.error.HTTPError as e:
-            if e.code!=404: raise
-            policies[base]=None
-    if policies[base] and not policies[base].can_fetch(UA,url):
-        raise ValueError('Source policy')
-    time.sleep(1.3)
-    return read(url)
-def show(name,obj):
-    print(name,json.dumps(obj,ensure_ascii=False,separators=(',',':')),flush=True)
-def labels(path):
-    doc=pdf.open(stream=fetch(path),filetype='pdf')
-    for i,p in enumerate(doc):
-        a=p.get_text('words')
-        show('Labels',[path,i,round(p.rect.width),round(p.rect.height),[[round(w[0]),round(w[1]),w[4]] for w in a[:950]]])
-def study(path):
-    try:
-        doc=BeautifulSoup(fetch(path),'html.parser')
-        refs=sorted({a['href'] for a in doc.select('a[href]') if re.search(r'architecture|construction|mann?ship|diana|courtyard|[Mm]ap|floor|building|piano|\.pdf',a['href'],re.I)})
-        for n in doc.select('nav,script,header,footer,style,form'): n.decompose()
-        title=doc.title.get_text(' ',strip=True) if doc.title else ''
-        text=' '.join(doc.stripped_strings)
-        facts=re.findall(r"[^.!?]{0,140}(?:Diana|architect|hanging|arcade|city|pavilion|Fern|gardeners|ceiling|Manship|marble|balcony|tapestry|staircase|fresco|corbels|plaster|twelve|cloister|window|plants|palm|[0-9]{1,2} feet|gallery|courtyard|\\S+\\.pdf)[^.!?]{0,120}",text,re.I)
-        show('Page',[path,title,refs[:60],facts[:22]])
-    except Exception as e: print('Unavailable',path,str(e))
-
+import urllib.request,urllib.parse,hashlib,base64,time,json
 from PIL import Image
 from io import BytesIO
-def outlines():
-    url='/sites/default/files/2025-10/ISGM_Map_English%209.30.26.pdf'
-    doc=pdf.open(stream=fetch(url),filetype='pdf')
-    for j,p in enumerate(doc):
-        lines=[]
-        for b in p.get_text('dict',flags=0)['blocks']:
-            for l in b.get('lines',[]):
-                lines.append([round(l['bbox'][0]),round(l['bbox'][1]),''.join(s['text'] for s in l['spans'])[:75]])
-        show('Plan',[j,list(p.rect),lines[:380]])
-        boxes=[]
-        for d in p.get_drawings():
-            x,y,x2,y2=map(lambda a:round(a,1),d['rect'])
-            if max(x2-x,y2-y)<18: continue
-            boxes.append([x,y,x2,y2, [round(255*v) for v in (d['fill'] or [])],len(d['items'])])
-        show('Dimensions',[j,boxes[:430]])
-try:outlines()
-except Exception as e: print('Unavailable pdf',str(e))
-for path in ["/experience/rooms/blue-room","/experience/rooms/chapel","/experience/rooms/chinese-loggia","/experience/rooms/courtyard","/experience/rooms/dutch-room","/experience/rooms/early-italian-room","/experience/rooms/east-north-and-west-cloister","/experience/rooms/gothic-room","/experience/rooms/little-salon","/experience/rooms/long-gallery","/experience/rooms/macknight-room","/experience/rooms/main-entrance-passage-and-lobby","/experience/rooms/raphael-room","/experience/rooms/second-floor-passage","/experience/rooms/second-floor-stairhall-and-stairway","/experience/rooms/short-gallery","/experience/rooms/spanish-chapel","/experience/rooms/spanish-cloister","/experience/rooms/tapestry-room","/experience/rooms/third-floor-passage","/experience/rooms/third-floor-stairhall-and-stairway","/experience/rooms/titian-room","/experience/rooms/vatichino","/experience/rooms/veronese-room","/experience/rooms/worthington-street-lobby","/experience/rooms/yellow-room"]:
-    try:
-        doc=BeautifulSoup(fetch(path),'html.parser')
-        m=doc.find('main') or doc
-        for n in m.select('script,style,audio,video,nav,button'):n.decompose()
-        facts=' '.join(m.stripped_strings)
-        near=[a.get('href') for a in m.select('a[href*="/experience/rooms/"]')]
-        pics=[p.get('alt','') for p in m.select('img')][:15]
-        show('Space',[path,near,pics,re.findall(r"[^.!?]{0,100}(?:architec|room was|access|door|wood|gilt|colors|ceiling|gallery was|fireplace|lantern|column|north wall|stone|clock|built|window|chapel|stair|vault|wall|fabric|leather|light|room is|floor|around|passage|tile|Diana)[^.!?]{0,110}",facts,re.I)[:9]])
-    except Exception as e: print('Unavailable',path,str(e))
+files={"12.1.14":"Suicide lucretia.jpg","5.1.11":"Piero, hercules.jpg","9.0.8":"Botticelli - Madone de l'Eucharistie.jpg","0.2.16":"Eugène Delacroix - The Crusader - Isabella Stewart Gardner museum.jpg","7.3.7":"Giotto - The Presentation of the Christ Child in the Temple - P30w9 - Isabella Stewart Gardner Museum.jpg","25.0.2":"Degas - Joséphine Gaujelin, 1867.jpg","4.0.4":"Rembrandt van Rijn - Self-Portrait, Age 23 - P21n6 - Isabella Stewart Gardner Museum.jpg","4.0.8":"Van Dyck - Woman with a Rose, about 1635-1639.jpg","21.1.1":"Titian - Rape of Europa - Google Art Project.jpg","4.1.2":"Portrait of Sir William Butts (ca.1543) - Hans Holbein II (Isabella Stewart Gardner Museum).jpg","12.1.1":"Raphael Pietà.jpg","4.2.15":"Francisco de Zurbarán - A Doctor of Law - P21s28 - Isabella Stewart Gardner Museum.jpg","0.2.3":"Édouard Manet - Madame Auguste Manet.jpg","23.3.17":"Francesco Guardi - View of the Riva degli Schiavoni and the Piazzetta - P25w47 - Isabella Stewart Gardner Museum.jpg","9.4.22":"Paolo Uccello - A Young Lady of Fashion - P27w58 - Isabella Stewart Gardner Museum.jpg","9.3.7":"Tintoretto - The Wedding Feast at Cana, about 1545.jpg","5.2.5":"Mantegna - The Virgin and Child with Infant Saint John the Baptist and Six Female Saints, about 1497-1500.jpg","9.0.17":"Botticelli - The Nativity, about 1482-1485.jpg","4.0.5":"Albrecht Dürer - A Man in a Fur Coat - P21n10 - Isabella Stewart Gardner Museum.jpg","21.3.9":"Jacopo Tintoretto - Zacharias Vendramin - P26w10 - Isabella Stewart Gardner Museum.jpg","21.1.14":"Velazquez-FelipIVdrBoston.jpg","25.0.8":"Joseph Mallord William Turner - The Roman Tower, Andernach - P1e12 - Isabella Stewart Gardner Museum.jpg","12.1.15":"Bellini - The Virgin with the Sleeping Child on a Parapet, about 1470-1475.jpg","21.1.10":"Anthony van Dyck - The Rape of Europa - P26e13 - Isabella Stewart Gardner Museum.jpg","4.1.3":"Hans Holbein the Younger - Lady Margaret (Bacon) Butts - P21e5 - Isabella Stewart Gardner Museum.jpg","23.ceiling":"Paolo Veronese - The Coronation of Hebe - P25c26 - Isabella Stewart Gardner Museum.jpg","5.3.17":"Fra Angelico - The Dormition and Assumption of the Virgin - P15w34 - Isabella Stewart Gardner Museum.jpg","4.2.10":"Peter Paul Rubens - Thomas Howard, Earl of Arundel - P21s15 - Isabella Stewart Gardner Museum.jpg","15.0.12":"Carpaccio - A Gondolier (recto), about 1514-1520.jpg","17.0.1":"EL JALEO-SINGER.jpg","7.3.1":"Isabella Stewart Gardner by John Singer Sargent.jpg"}
+def publish(key,file):
+    name=file.replace(' ','_')
+    digest=hashlib.md5(name.encode()).hexdigest()
+    esc=urllib.parse.quote(name)
+    src='https://upload.wikimedia.org/wikipedia/commons/thumb/'+digest[:1]+'/'+digest[:2]+'/'+esc+'/500px-'+esc
+    req=urllib.request.Request(src,headers={'User-Agent':'SipStackISG/1.0 (https://github.com/Sip-Coder/Sip-Stack)'})
+    with urllib.request.urlopen(req,timeout=12) as r:
+        img=Image.open(BytesIO(r.read(3500000))).convert('RGB')
+    img.thumbnail((470,470) if key in ['17.0.1','12.1.14','21.1.1','23.ceiling','4.0.4','7.3.1'] else (288,288))
+    out=BytesIO()
+    img.save(out,format="WEBP",quality=77)
+    enc=base64.b64encode(out.getvalue()).decode()
+    print('Artwork',key,img.width,img.height,len(enc),flush=True)
+    for i in range(0,len(enc),5500):
+        print('Tile',key,enc[i:i+5500])
+for key,path in files.items():
+    try: publish(key,path)
+    except Exception as e: print('Unavailable',key,str(e))
+    time.sleep(1.6)
