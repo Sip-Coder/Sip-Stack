@@ -566,7 +566,7 @@ function refineArt(id){
     const loader=new T.TextureLoader();
     loader.load('data:image/webp;base64,'+tiles[source],t=>{
      t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-     m.map?.dispose();m.map=t;m.color.setHex(0xffffff);m.needsUpdate=true;dirty=true
+     m.fitArtwork?.(t.image);m.map?.dispose();m.map=t;m.color.setHex(0xffffff);m.needsUpdate=true;dirty=true
     })
    }
   }).catch(()=>fetched.delete(group))

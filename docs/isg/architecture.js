@@ -810,6 +810,24 @@ function imageSupport(k,entry){
  if(/(panel|wood)/i.test(medium))return /gold|gilded/i.test(medium)?'gold':'panel';
  return 'mount'
 }
+// Preview and detail files sometimes have slightly different dimensions.
+// The room and the turntable share this face. Resize it within the opening
+// when the detail image arrives, keeping the entire photograph visible.
+function artFace(m,w,h,geometry=plane.clone()){
+ const p=geometry.attributes.position,source=p.array.slice();
+ m.fitArtwork=(image)=>{
+  if(!(image?.width>0&&image?.height>0))return;
+  const ratio=image.width*h/(image.height*w);
+  const sx=min(1,ratio),sy=min(1,1/ratio);
+  for(let i=0;i<p.count;i++){
+   p.setX(i,source[i*3]*sx);
+   p.setY(i,source[i*3+1]*sy)
+  }
+  p.needsUpdate=true;
+  geometry.computeBoundingBox();geometry.computeBoundingSphere()
+ };
+ return geometry
+}
 function mountedPicture(k,width,height){
  const entry=markers.get(k),support=imageSupport(k,entry);
  if(entry)entry.support=support;
@@ -831,7 +849,7 @@ function mountedPicture(k,width,height){
  if(!paper&&!scroll&&!mineral)edge(0,0,-.036*a,W-.85*a,H-.85*a,a*.096,a*.049,gold?oldGold:umber);
  const paint=mat(0xffffff,{roughness:paper||mineral?.982:canvas?.874:.769});
  paintings.push([k,paint]);
- put(plane,paint,0,0,0,w,h,1);
+ put(artFace(paint,w,h),paint,0,0,0,w,h,1);
  if(scroll){
   for(const s of [-1,1]){
    const R=a*(s>0?.123:.201);
@@ -938,7 +956,9 @@ function picture(k,w,h,absent=false,cloth=false){
   }else if(cloth){
    const mesh=new T.PlaneGeometry(w,h,32,6),v=mesh.attributes.position;
    for(let i=0;i<v.count;i++)v.setZ(i,.028+.024*sin(17*v.getX(i))+.014*cos(5*v.getX(i)-v.getY(i)));
-   mesh.computeVertexNormals();put(mesh,m,0,0,0,1,1,1);
+   mesh.computeVertexNormals();
+   if(PLATES[k])artFace(m,w,h,mesh);
+   put(mesh,m,0,0,0,1,1,1);
    rod([-w*.51,h*.5+.024,.04],[w*.51,h*.5+.024,.04],.039,brass);
    for(let i=0;i<28;i++)cyl(w*((i+.5)/28-.5),-h*.5-.052,.024,.009,.093,gilt)
   }else box(0,0,0,w,h,.044,m);
@@ -1270,7 +1290,7 @@ function frieze(r,j,H,span){
    const paint=mat(0xece1cf,{roughness:.83});
    paintings.push([k,paint]);
    box(0,0,-.023,w+.044,h+.038,.066,wood);
-   put(plane,paint,0,0,.011,w,h,1);
+   put(artFace(paint,w,h),paint,0,0,.011,w,h,1);
    edge(0,0,.018,w+.014,h+.014,.012,.025,brass);
    edge(0,0,.009,w+.029,h+.025,.017,.038,umber);
    for(let s of [-1,1])for(let t of [-1,1])sphere(s*(w/2+.012),t*(h/2+.012),.032,.006,.006,.004,brass)
@@ -1684,7 +1704,7 @@ for(const k of Object.keys(COMPARISONS)){
   box(0,0,.008,W-.018,H-.018,.014,ivory);
   edge(0,0,.017,w+.025,h+.025,.004,.003,umber);
   edge(0,0,.017,w+.041,h+.041,.002,.002,brass);
-  put(plane,face,0,0,.018,w,h,1);
+  put(artFace(face,w,h),face,0,0,.018,w,h,1);
   edge(0,0,.016,W,H,.039,.078,umber);
   edge(0,0,.051,W-.028,H-.028,.007,.012,brass);
   edge(0,0,.053,W+.014,H+.014,.008,.018,oak);

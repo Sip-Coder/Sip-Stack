@@ -18,7 +18,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
 const src=f=>fs.readFileSync('docs/isg/'+f,'utf8');
 const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','plates-3.js','light.js','diana.js','plates-4.js','objects.js','studies.js','plates-5.js','architecture.js'].map(s=>s==='architecture.js'?src(s).replace('m=solid(m);',`m=solid(m); if(paintings.length&&paintings.at(-1)[1]===m){
  const [key]=paintings.at(-1),p=PLATES[key],w=geo.parameters?.width||1,h=geo.parameters?.height||1;
- m.userData.fit=sx*w/(sy*h);m.userData.ratio=p.w/p.h
+ m.userData.artPlane=geo;m.userData.planeRatio=sx/sy;m.userData.fit=sx*w/(sy*h);m.userData.ratio=p.w/p.h
 }`):src(s)).join('\n');
 const tour=src('tour.js').split('(function(T){')[1].split('function start(){')[0];
 const tests=`
@@ -66,7 +66,14 @@ for(const f of fs.readdirSync('docs/isg/art')){
 let worst=0,high=0;
 for(const [k,m] of paints){const miss=Math.abs(PLATES[k].w/PLATES[k].h/m.userData.fit-1);worst=Math.max(worst,miss);if(miss>.01)high++;
 
- const data=await loadImage(Buffer.from(PLATES[k].b,'base64'));
+ const alias=({'19.h.11863':'57.0.2','22.h.10910':'54.0.2'})[k]||k;
+ const data=await loadImage(Buffer.from(PLATES[alias].b,'base64'));
+ assert.ok(typeof m.fitArtwork==='function','missing high resolution fit on '+k);
+ m.fitArtwork({width:1280,height:375});
+ m.fitArtwork(data);
+ const dim=m.userData.artPlane.boundingBox.getSize(new T.Vector3());
+ assert.ok(Math.abs(dim.x/dim.y*m.userData.planeRatio*data.height/data.width-1)<.00001,'hires '+k);
+ PLATES[k]=PLATES[alias];
  assert.equal(data.width,PLATES[k].w);assert.equal(data.height,PLATES[k].h);
  const c=createCanvas(data.width,data.height);c.getContext('2d').drawImage(data,0,0);
  const {width,height}=data;
@@ -82,7 +89,7 @@ for(const k of Object.keys(COMPARISONS)){
  assert.equal(e.kind,'label');assert.ok(e.comparison&&e.inspect);
  assert.ok(e.panel);
 }
-console.log("Maximum change with detail tiles",worst,"over 1 percent",high);
+console.log("Validated aspect ratio after loading all detail images",paints.length);console.log("Maximum change with detail tiles",worst,"over 1 percent",high);
 for(const id of [40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7,"21.1.1","21.1.1:profile","21.1.1:reverse","narrow-21.1.1:whole","10.1.1","10.1.1:profile","10.1.2","10.0.11","0.0.2","5.0.5","5.0.5:profile","5.0.5:reverse","5.1.11","narrow-5.0.11:whole","4.0.4","4.0.4:profile","4.0.4:reverse","4.2.14","16.0.1","16.0.1:reverse","19.h.11863","19.h.11863:roller","23.0.12","23.0.12:reverse","23.ceiling","7.P30c1.8","18.1.16","17.0.1","54.0.1","57.0.2","9.4.25","7.1.14","front","6.h.11436:mane","10.1.1:reverse","17.0.1:reverse","narrow-5.0.5:profile"]){
  const narrow=typeof id==='string'&&id.startsWith('narrow-');
  renderer.setViewport(0,0,narrow?284:W,H);cam.aspect=(narrow?284:W)/H;
