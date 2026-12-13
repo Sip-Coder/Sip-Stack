@@ -1,4 +1,4 @@
-name: ISG gallery image review
+name: ISG matched artwork image sheets
 on:
   push:
     branches: [isg-public-guide-catalogue]
@@ -9,6 +9,9 @@ permissions:
   contents: read
 jobs:
   catalogue:
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -16,4 +19,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python -m pip install beautifulsoup4==4.13.4 Pillow
-      - run: python tools/isg/checklist.py
+      - run: python tools/isg/checklist.py ${{ matrix.part }}
