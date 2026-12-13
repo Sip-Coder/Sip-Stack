@@ -4,17 +4,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#142f2c">
 <title>ISG · Isabella Stewart Gardner Museum</title>
-<link rel="stylesheet" href="tour.css?v=3">
+<link rel="stylesheet" href="tour.css?v=4">
 <script defer src="three.min.js"></script>
-<script defer src="catalogue.js?v=3"></script>
+<script defer src="catalogue.js?v=4"></script>
 <script defer src="plates-0.js"></script>
 <script defer src="plates-1.js"></script>
 <script defer src="plates-2.js"></script>
 <script defer src="plates-3.js"></script>
-<script defer src="score.js?v=3"></script>
-<script defer src="light.js?v=3"></script>
-<script defer src="architecture.js?v=3"></script>
-<script defer src="tour.js?v=3"></script>
+<script defer src="score.js?v=4"></script>
+<script defer src="light.js?v=4"></script>
+<script defer src="diana.js?v=4"></script>
+<script defer src="architecture.js?v=4"></script>
+<script defer src="tour.js?v=4"></script>
 </head><body>
 <canvas id="view" tabindex="0" aria-label="Museum walk. Drag to look around. Use W A S D to move, or use Tour stops. Press H for controls."></canvas>
 <div id="loading" role="status">Preparing Evans Way…</div>
@@ -37,13 +38,14 @@
   <h1 id="name">Isabella Stewart Gardner Museum</h1>
   <p id="note">A 3D interpretation of the museum in Boston.</p>
  </div>
+ <div id="credit"><a href="https://www.gardnermuseum.org/" target="_blank" rel="noopener">Isabella Stewart Gardner Museum, Boston</a></div>
  <div id="actions"></div>
 </main>
 <div id="stick" role="group" aria-label="Hold and drag to walk"><div></div></div>
 <div id="hint">Drag to look · WASD to walk · N for next stop</div>
 <button id="hide" class="round" aria-label="Hide labels" title="Show or hide labels · V">◉</button>
 <dialog id="drawer" aria-labelledby="panelTitle">
- <header><div><div class="kicker">Isabella Stewart Gardner Museum</div><h2 id="panelTitle">Explore</h2></div><button id="dismiss" aria-label="Close" class="round">×</button></header>
+ <header><div><div class="kicker"><a href="https://www.gardnermuseum.org/" target="_blank" rel="noopener">Isabella Stewart Gardner Museum, Boston</a></div><h2 id="panelTitle">Explore</h2></div><button id="dismiss" aria-label="Close" class="round">×</button></header>
  <div id="switch"><button id="roomsTab">Rooms</button><button id="artTab">Collection</button><button id="aboutTab">Settings</button></div>
  <section id="roomsPage">
   <div id="levels"></div><svg id="plan" role="group" aria-label="Schematic floor map"></svg>
@@ -64,13 +66,15 @@
   <h3>Walk the museum</h3>
   <p>Drag or use the arrow keys to look around. Walk with W A S D or the touch joystick. Hold Shift to move faster. Scroll or pinch to zoom. Walk through the cloister arches to the mosaic, or explore both gardens and the streets around the museum. Courtyard access in this model is virtual.</p>
   <p>Click a work to inspect it, or press E to interact. Choose Collection to search. N advances, B goes back, R resets the view and M opens Tour stops. Choose a floor on the plan or use the stair landings to change levels.</p>
-  <p>P starts or pauses Autoplay. Each stop lasts three seconds. The tour includes a separate turn around <i>Diana</i> and finishes outside. Walk to take over, press V to hide labels, or press H for settings.</p>
+  <p>P starts or pauses Autoplay. Each stop lasts three seconds. With sound on, one piece plays throughout the tour. Take control to hear each room’s music. The tour includes a separate turn around <i>Diana</i> and finishes outside. Walk to take over, press V to hide labels, or press H for settings.</p>
   <p>High and Ultra load larger artworks, shadows and a working Macknight mirror. Choose Light for slower devices.</p>
   <button id="motion">Pause visitors</button>
   <h3>Reading the model</h3>
   <p>This independent reconstruction starts at Evans Way. The Palace courtyard shows April flowers. The route, scale, room fittings and sculpture are interpretations based on public sources. Some exhibits appear in multiple wall views.</p>
   <p>A catalogue label marks works without a verified image. Gold diamonds identify interpreted textiles and glass. Open <b>Wall view</b> to check an object on the museum’s published guide. Empty frames in the Dutch Room mark missing paintings.</p>
-  <a href="notes.html?v=3" target="_blank" rel="noopener">Research, credits and limitations ↗</a>
+  <p>The 3D reconstruction and original score were created for Sip-Stack. The collection and room guides are from the Isabella Stewart Gardner Museum, Boston. See the credits for individual image sources.</p>
+  <a href="https://www.gardnermuseum.org/organization/rights-reproductions" target="_blank" rel="noopener">Museum rights and reproductions ↗</a>
+  <a href="notes.html?v=4" target="_blank" rel="noopener">Research, credits and limitations ↗</a>
   <a href="https://www.gardnermuseum.org/experience/rooms" target="_blank" rel="noopener">Museum room guides ↗</a>
  </section>
 </dialog>

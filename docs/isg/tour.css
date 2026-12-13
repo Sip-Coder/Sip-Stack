@@ -176,3 +176,14 @@ p#note{font-size:15px;max-width:540px;margin:0 0 21px;text-wrap:pretty}
 @media(max-height:510px){#actions{margin:0}#caption h1{margin:0 0 7px}}
 
 #music label{display:flex;align-items:center;gap:10px;margin-left:7px}#music input{accent-color:var(--butter);width:100px}#music-title{margin:1px 0 12px}
+
+#actions select{align-self:stretch;max-width:100%;border:1px solid #ffffff75;padding:0 12px;border-radius:26px;background:#0f302e;color:#fff;cursor:pointer;min-height:39px}
+@media(max-width:680px){#actions select{font-size:12px;padding:0 6px}}
+
+#credit{display:none}
+.inspect #credit{display:block;margin:0 0 14px}
+.inspect #caption #note{margin-bottom:5px}
+#credit a{color:#fae3b8;pointer-events:auto;display:inline-block;font-size:12px;padding:3px 0;text-shadow:0 1px 5px #000}
+#drawer header .kicker a{font:inherit;letter-spacing:.115em}
+body.bronze #veil{background:linear-gradient(180deg,#0917154a,transparent 20%,transparent 70%,#0a201fa8),radial-gradient(ellipse 50% 32% at bottom left,#0b1817,transparent)}
+@media(max-width:680px),(max-height:510px){.inspect #credit{margin-bottom:6px}#credit a{font-size:11px}#drawer header .kicker a{letter-spacing:.065em}}

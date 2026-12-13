@@ -99,6 +99,20 @@ function galleryLight(T,world,at,model){
      light*=1.+.33*age;
     }
    }
+   #ifdef MANSHIP
+    // The cast is darker than the gilt mirror. Subdue the gallery reflections in the recesses.
+    vec3 rr=reflect(-v,n);
+    float worn=smoothstep(-.25,.23,age+.12*grain.b);
+    float side=pow(max(dot(rr,normalize(vec3(-.74,.24,.6))),0.),28.);
+    float above=pow(max(dot(rr,normalize(vec3(.24,.68,.61))),0.),18.);
+    float below=pow(max(dot(rr,normalize(vec3(.1,-.73,.62))),0.),6.);
+    float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
+    vec3 warm=mix(vec3(.72,.73,.74),vec3(.97,.77,.52),worn*max(0.,n.y+.13));
+    glint=warm*(.024+.058*max(rr.y,0.)+.203*side+.185*above+.072*below+.052*rim);
+    glint*=.77+.2*grain.r+.17*fleck.b+.18*worn;
+    light*=vec3(.72,.86,1.)*(.72+.25*age+.074*grain.r);
+    if(metal<.3){glint*=.14;light*=.9+.45*age;}
+   #endif
    vec3 lit=rgb*light+glint;
    // Highlight roll-off retains relief on pale marble and gilding.
    vec3 bright=max(lit-vec3(.68),vec3(0.));
@@ -151,6 +165,13 @@ function galleryLight(T,world,at,model){
   try{renderer.setRenderTarget(target);renderer.render(world,mirror)}
   finally{renderer.setRenderTarget(old);panel.visible=true}
  }
+ // A quiet museum sweep behind the isolated cast, with no artificial horizon.
+ const sweep=document.createElement('canvas');sweep.width=sweep.height=512;
+ const ctx=sweep.getContext('2d'),gradient=ctx.createRadialGradient(259,253,10,259,253,367);
+ gradient.addColorStop(0,'#aea898');gradient.addColorStop(.42,'#69716c');
+ gradient.addColorStop(.76,'#233633');gradient.addColorStop(1,'#0c1b1a');
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,512,512);
+ const studio=new T.CanvasTexture(sweep);studio.colorSpace=T.SRGBColorSpace;
  function set(id,study,sun,quality,key,fill,bounce,point,renderer){
   const r=at(id),outside=[40,48,55].includes(id),court=[3,6,50,51,52,47].includes(id);
   const h=r.l<0?5.4:[4.365,5.911,5.78][r.l];
@@ -161,7 +182,7 @@ function galleryLight(T,world,at,model){
   direction.value.set(...(study?[2.6,4.1,2.3]:court?[[-8,38,11],[-4,45,6],[-19,33,12]][sun]:[[-33,33,27],[-15,54,13],[-53,21,29]][sun])).normalize();
   dome.visible=!study;
   world.fog=study?null:new T.FogExp2(haze.value,outside?.0095:court?.009:.0055);
-  world.background=study?new T.Color(0x10201f):haze.value;
+  world.background=study?studio:haze.value;
   fill.color.setHex([0xe2eeff,0xf5fbff,0xc3cdfb][sun]);fill.groundColor.setHex(0xd8ae87);
   key.color.copy(sunColor.value);key.intensity=(study?3.8:outside?3.08:court?2.12:1.47)*[1,1.1,.84][sun];
   fill.intensity=(study?1.47:outside?1.53:court?2.05:2.36)*[1,1.07,.76][sun];
@@ -170,7 +191,7 @@ function galleryLight(T,world,at,model){
   if(study)bounce.position.set(-2.3,1.1,-2.4);else bounce.position.set(4,3,-5);
   key.target.position.set(...(outside?[-33,2,32]:[0,0,0]));key.target.updateMatrixWorld();
   key.position.copy(key.target.position).addScaledVector(direction.value,72);
-  if(panel){panel.color.setHex(quality?0xffefd9:0x918979);if(!quality&&panel.map){panel.map=null;panel.needsUpdate=true;target.dispose();target=null}}
+  if(panel){panel.color.setHex(quality?0xb6ae94:0x817f71);if(!quality&&panel.map){panel.map=null;panel.needsUpdate=true;target.dispose();target=null}}
   if(!renderer)return;
   const size=outside?50:court?17:3;
   Object.assign(key.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.1,far:168});key.shadow.camera.updateProjectionMatrix();
