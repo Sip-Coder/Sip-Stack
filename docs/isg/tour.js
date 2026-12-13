@@ -161,6 +161,18 @@ function studyViews(m){
   if(m.support==='scroll')views.roller=['Lower roller',.237,.429,.264,.225,-.033];
   if(m.support!=='ceiling')views.reverse=[backs[m.support]||'Reverse',0,0,.978,Math.PI,.067]
  }
+ if(m.kind==='hearth'){
+  views.whole[4]=.168;views.whole[5]=.105;
+  views.mantel=['Mantel',0,-.322,.704,0,.09];
+  if(m.k==='12.0.1')views.inscription=['Motu et Lumine',0,-.319,.652,0,0];
+  if(m.k==='4.1.12')views.tiles=['Mercer tiles',-.343,.067,.433,-.091,.036];
+  if(m.k==='7.1.9')views.arch=['Stone arch',.162,-.16,.562,.271,.158];
+  if(m.k==='18.2.23'){
+   views.iron=['Screen and andirons',0,.177,.599,.246,.132];
+   views.fireback=['Fireback',.012,.066,.573,-.343,.344]
+  }
+ }
+ if(m.k==='8.0.9')views.birds=['Meissen birds',0,.339,.694,0,.145];
  const landmarks={
   '10.3.20':[['Clock face',0,-.263,.37],['Scale and case',0,.18,.41]],
   '8.0.22':[['Crown and pins',-.041,-.272,.48],['Pedals',0,.392,.29]],
@@ -581,7 +593,7 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=12#neroccio');
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=13#neroccio');
   if(MUSEUM_PHOTOS[m.k])museumImage(m,false,museumPhotoURL(m.k),true);
   if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{

@@ -1031,15 +1031,6 @@ function bookcase(w,h,books=true){
   box(0,y+.056,.101,w,.041,.366,oak)
  }
 }
-function fireplace(w,h){
- const r=w/2;
- box(0,h*.45,-.21,w*.88,h*.87,.26,umber);box(0,h*.396,-.056,w*.64,h*.74,.06,dark);
- box(0,h-.068,.039,w+.11,.145,.632,ivory);box(0,h-.25,.039,w,.247,.533,sand);
- for(const k of [-1,1])column((r-.16)*k,.019,h-.291,.122,sand);
- for(let i=-3;i<=3;i++)donut(i*w*.104,h-.246,.327,.063,ivory);
- box(0,.067,.19,w+.09,.114,.768,ivory);for(let i=-4;i<=4;i++)cyl(i*w*.066,.311,.195,.012,.363,iron);
- box(0,.448,.192,.65*w,.038,.049,iron)
-}
 function glassPanel(x,y,w,h){
  // Lead cames and three lancet medallions, placed in front of the wall.
  box(x,y,.145,w+.087,h+.086,.098,iron);
@@ -1165,7 +1156,6 @@ function display(k,e,type,w,h){
   }
   return
  }
- if(type==='hearth'){fireplace(w,h);return}
  if(type==='case'&&/vitrine|\bcase(s)?\b/i.test(t)){
   bench(0,0,0,w,oak,.764);
   box(0,.851,0,w*.956,.07,.456,drape);
