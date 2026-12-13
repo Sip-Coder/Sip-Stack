@@ -9,6 +9,18 @@ const {at,stops,places,build,titles}=gardnerSite();
 const limit=(v,l,h)=>Math.max(l,Math.min(h,v));
 const eye={x:0,y:0,z:0,yaw:0,pitch:0};
 let current=40,detail=null,study=false,overlook=false,orbit=0,tilt=.085,zoom=1;
+// Target, visible spans, orbit and tilt for the bronze inspection camera.
+const studies={
+ whole:['Full sculpture',-.045,1.115,0,1.94,2.91,.065,.057],
+ face:['Face & hand',-.186,1.405,.025,.54,.48,.72,.075],
+ cloth:['Drapery',.044,1.095,-.098,.97,1.02,2.49,.14],
+ dog:['Hound',-.332,.484,.012,.855,.741,.4,.053],
+ plinth:['Base & scroll',.02,.338,0,1.3,1.035,-.34,.135]
+};
+let bronzeView='whole';
+function inspectBronze(id){
+ bronzeView=id;orbit=studies[id][6];tilt=studies[id][7];zoom=1
+}
 const PARK=[40,48,55];
 function locate(id){
  const r=at(id),long=r.w>r.d;
@@ -35,15 +47,21 @@ function focus(item,aspect,spin=false){
  eye.pitch=Math.atan2(y-eye.y,dist);
  if(item.kind==='label'){eye.y=y;eye.pitch=0}
  if(item.kind==='ceiling'){eye.z=z;eye.y=r.y+1.64;eye.pitch=1.569}
- orbit=-.13;tilt=.079;zoom=1;study=spin&&item.kind==='bronze'
+ inspectBronze('whole');study=spin&&item.kind==='bronze'
 }
 function placeCamera(cam){
  const {x,y,z,yaw,pitch}=eye;
  cam.up.set(0,1,0);
+ if(cam.view?.enabled)cam.clearViewOffset();
  if(study){
-  const d=Math.max(3.73,3.03/cam.aspect)*zoom;
-  cam.position.set(.111+d*Math.sin(orbit)*Math.cos(tilt),1.125+d*Math.sin(tilt),d*Math.cos(orbit)*Math.cos(tilt));
-  cam.lookAt(.111,1.125,0);cam.fov=46
+  const [,cx,cy,cz,w,h]=studies[bronzeView];
+  const span=Math.max(h,w/cam.aspect);
+  const d=span*zoom/(2*Math.tan(Math.PI/10));
+  cam.position.set(cx+d*Math.sin(orbit)*Math.cos(tilt),cy+d*Math.sin(tilt),cz+d*Math.cos(orbit)*Math.cos(tilt));
+  cam.lookAt(cx,cy,cz);cam.fov=36;
+  // In portrait layout leave space for the caption and the view selector.
+  if(cam.aspect<1)cam.setViewOffset(cam.aspect,1,0,.078,cam.aspect,1)
+  else cam.clearViewOffset()
  }else{
   cam.position.set(x,y,z);cam.lookAt(x+Math.sin(yaw),y+Math.tan(pitch),z-Math.cos(yaw));cam.fov=limit((cam.aspect<.845?74:64)*zoom,24,88)
  }
@@ -173,10 +191,19 @@ function ui(){
   const m=detail,wall=+m.k.split('.')[1];
   $('place').textContent=r.name+' · '+itemLabel(m);
   $('name').textContent=m.e[1];
-  $('note').textContent=m.kind==='bronze'?'Paul Manship · 1921 · Bronze. Interpretive model. '+(study?'Drag to rotate.':'Select Rotate to inspect the sculpture.'):[m.e[3],sketch(m)].filter(Boolean).join(' · ');
+  $('note').textContent=m.kind==='bronze'?'Paul Manship · 1921 · Bronze. Interpretive model. '+(study?'Drag to turn or choose a detail.':'Select Rotate to inspect the sculpture.'):[m.e[3],sketch(m)].filter(Boolean).join(' · ');
   if(m.kind==='bronze'){
    btn(study?'In the room':'Rotate',()=>look(m,!study),'accent');
-   btn('Back',()=>go(10))
+   if(study){
+    const selector=dom('select');
+    selector.setAttribute('aria-label','Inspect a detail of Diana');
+    for(const [key,[title]] of Object.entries(studies)){
+     const option=dom('option',title);option.value=key;selector.append(option)
+    }
+    selector.value=bronzeView;
+    selector.onchange=()=>{manual();inspectBronze(selector.value);dirty=true;canvas.focus({preventScroll:true})};
+    $('actions').append(selector)
+   }else btn('Back',()=>go(10))
   }else{
    btn('Back to room',()=>go(current),'accent');btn('Collection',()=>panel(1,current))
   }

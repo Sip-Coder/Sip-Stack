@@ -99,6 +99,16 @@ function galleryLight(T,world,at,model){
      light*=1.+.33*age;
     }
    }
+   #ifdef MANSHIP
+    // The cast is darker than the gilt mirror. Subdue the gallery reflections in the recesses.
+    vec3 rr=reflect(-v,n);
+    vec3 bronzeTint=vec3(.94,.76,.54);
+    float windowLobe=pow(max(dot(rr,normalize(vec3(-.62,.61,.42))),0.),13.);
+    float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
+    glint=glint*.26+bronzeTint*(windowLobe*.195+rim*.055);
+    light*=.91+.23*age+.10*grain.r;
+    if(metal<.3){glint*=.22;light*=.76+.65*age;}
+   #endif
    vec3 lit=rgb*light+glint;
    // Highlight roll-off retains relief on pale marble and gilding.
    vec3 bright=max(lit-vec3(.68),vec3(0.));

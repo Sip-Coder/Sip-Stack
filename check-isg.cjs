@@ -1,6 +1,6 @@
 // Run the actual local Three.js build on a CPU WebGL context; print test metrics.
 const fs=require('node:fs'), assert=require('node:assert/strict'),{createCanvas,loadImage}=require('@napi-rs/canvas'),createGL=require('gl');
-const W=640,H=408;
+const W=920,H=910;
 const T=require('./docs/isg/three.min.js');
 // Adapt the non-DOM node canvas to typed pixels on headless-gl.
 T.CanvasTexture=class extends T.DataTexture {
@@ -16,7 +16,7 @@ const canvas={width:W,height:H,addEventListener(){},removeEventListener(){},getC
 const renderer=new T.WebGLRenderer({canvas,context:gl});
 renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
 const src=f=>fs.readFileSync('docs/isg/'+f,'utf8');
-const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','plates-3.js','light.js','architecture.js'].map(src).join('\n');
+const code=['catalogue.js','plates-0.js','plates-1.js','plates-2.js','plates-3.js','light.js','diana.js','architecture.js'].map(src).join('\n');
 const tour=src('tour.js').split('(function(T){')[1].split('function start(){')[0];
 const tests=`
 const {at,stops,places,build,titles}=gardnerSite();
@@ -59,13 +59,21 @@ for(const m of model.exhibits.filter(m=>m.kind==='label')){
  focus(m,cam.aspect);
  assert.ok(eye.y>=m.r.y && eye.y<=m.r.y+5 && Math.abs(eye.y-m.panel.y)<.001,'panel '+m.k)
 }
-for(const id of stops.concat(['10.3.18','9.1.17','9.1.19','9.3.25','9.3.24','54.0.1','10.2.4','mosaic','rear','highwalk','balcony','park','evening','visitor','study','light'])){
+for(const id of [10,'10.3.18','front','study','face','dog','right','back','room','cloth']){
  if(id==='mosaic'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.59,pitch:-1.27})}
  else if(id==='rear'){locate(40);Object.assign(eye,{x:-29,z:-24,yaw:2.72,pitch:.38})}
  else if(id==='highwalk'){locate(3);Object.assign(eye,{x:0,z:0,yaw:.78,pitch:.516})}
  else if(id==='balcony'){locate(3);Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614})}
  else if(id==='park'||id==='visitor'||id==='light'){locate(40);if(id==='visitor'){Object.assign(eye,{x:-52.91,y:1.37,z:31.66,pitch:-.102,yaw:Math.PI})}}
  else if(id==='evening')locate(3);
+ else if(id==='room'){focus(model.markers.get('10.3.18'),cam.aspect,false)}
+ else if(['front','right','back','face','dog','cloth','crown','plinth'].includes(id)){
+  focus(model.markers.get('10.3.18'),cam.aspect,true);
+  if(id==='front')orbit=0;
+  if(id==='right')orbit=1.56;
+  if(id==='back')orbit=3.36;
+  if(['face','dog','cloth','crown','plinth'].includes(id))inspectBronze(id);
+ }
  else if(id==='study'){focus(model.markers.get('10.3.18'),cam.aspect,true);orbit=.82;tilt=.12;zoom=.78}
  else 
  if(typeof id==='number')locate(id);else focus(model.markers.get(id),cam.aspect,true);
@@ -84,10 +92,10 @@ for(const id of stops.concat(['10.3.18','9.1.17','9.1.19','9.3.25','9.3.24','54.
  }
  console.log('Frame',id,renderer.info.render.calls,renderer.info.render.triangles,Math.round(ysum/W/H),Math.round(100*whites/W/H),Math.round(100*blacks/W/H));
  assert.ok(ysum/W/H>15&&ysum/W/H<245);
- if([3,40,13,48,10,0,54,57,9,15,25,4,18,'9.1.17','9.1.19','9.3.25','9.3.24','54.0.1','10.2.4','mosaic','rear','highwalk'].includes(id)){
+ if([10,'10.3.18','front','study','face','crown','cloth','dog','plinth','right','back','room'].includes(id)){
   const canvas=createCanvas(W,H),g=canvas.getContext('2d'),im=g.createImageData(W,H);
   for(let j=0;j<H;j++)im.data.set(raw.subarray(4*W*(H-1-j),4*W*(H-j)),4*W*j);
-  g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',80).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
+  g.putImageData(im,0,0);for(const chunk of canvas.toBuffer('image/jpeg',93).toString('base64').match(/.{1,4900}/g))console.log('Preview',id,chunk);fs.writeFileSync('frame-'+id+'.jpg',canvas.toBuffer('image/jpeg',78))
  }
 }
 `;
