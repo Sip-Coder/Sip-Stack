@@ -185,6 +185,7 @@ function sketch(m){
 function ui(){
  const r=at(current),index=stops.indexOf(current);
  document.body.classList.toggle('inspect',!!detail);
+ document.body.classList.toggle('bronze',study);
  $('actions').replaceChildren();
  $('hint').textContent=study?'Drag to rotate · Scroll to zoom · Esc to return':detail?'Scroll to zoom · Esc to return':'WASD to walk · E to interact · N for next stop';
  if(detail){
@@ -207,7 +208,8 @@ function ui(){
   }else{
    btn('Back to room',()=>go(current),'accent');btn('Collection',()=>panel(1,current))
   }
-  if(WALLS[r.id]?.[wall])link('Wall view',museum+WALLS[r.id][wall]);
+  if(m.kind==='bronze')link('Museum record',museum+'/experience/collection/11491');
+  if(WALLS[r.id]?.[wall]&&!study)link('Wall view',museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image',sourceFor(imageKey(m)));
   else if(OBJECT_PAGES[imageKey(m)])link('Museum record',museum+'/experience/collection/'+OBJECT_PAGES[imageKey(m)])
  }else{

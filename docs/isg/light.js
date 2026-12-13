@@ -111,7 +111,7 @@ function galleryLight(T,world,at,model){
     glint=warm*(.024+.058*max(rr.y,0.)+.203*side+.185*above+.072*below+.052*rim);
     glint*=.77+.2*grain.r+.17*fleck.b+.18*worn;
     light*=vec3(.72,.86,1.)*(.72+.25*age+.074*grain.r);
-    if(metal<.3){glint*=.14;light*=.9+.45*age;}light*=.76+.65*age;}
+    if(metal<.3){glint*=.14;light*=.9+.45*age;}
    #endif
    vec3 lit=rgb*light+glint;
    // Highlight roll-off retains relief on pale marble and gilding.
