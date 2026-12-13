@@ -48,10 +48,19 @@ def doc(path):
 def clean(n):
     return ' '.join(' '.join(n.stripped_strings).split()) if n else ''
 
-import urllib.parse
-terms=['"Vinegar Tasters" "Gardner"','"Battle of the River Uji" Gardner','"Candle Clock" "Gardner"','"Verbena" "Gardner Museum"','"Wild Geese" "Yu Da"','"Christ and John the Baptist" Filippino Lippi "Gardner"','"Dioscorides" "Gardner" "1224"','"al-Jazari" "Gardner" Boston','"Isabella Stewart Gardner Museum" "scroll"','"Isabella Stewart Gardner Museum" "screen"','"Isabella Stewart Gardner Museum" "leaf" illuminated','"Isabella Stewart Gardner" "ink on paper"','"The Virgin and Child with Saints George and Martin"','"Rebecca" "Gardner Museum" tapestry','"Gothic Room" "P30c1.16"','"Macknight" "Isabella Stewart" pastel','"Mosque" "Gardner" "al-Jazari"','"The Pirouette" "Kronberg"','"Isabella Stewart Gardner Museum" "Matisse" drawing']
-for i,q in enumerate(terms):
+refs={"13.h.11833":"images/art/24/06/137857_0.jpg?h=b5e0a458","14.h.11655":"images/art/26/08/135223_0.jpg?h=a0221615","15.h.12418":"images/art/23/06/126419.jpg?h=b1c0ab0d","15.h.10773":"images/art/23/06/128483.jpg?h=16f197f3","18.h.13425":"images/art/23/06/P19w53_c9_001.jpg?h=4ac34487","18.h.13426":"images/art/23/06/015559.jpg?h=3e1dca1e","19.h.11862":"images/art/25/04/140511_0.jpg?h=2df4f2c9"}
+for i in [13,14,15,18,19]:
     try:
-        hits=api(list='search',srsearch=q,srnamespace=6,srlimit=40,srprop='')['search']
-        for v in hits:show('Reference',[i,v['title'][5:]])
-    except Exception as e: show('Miss',[q,str(e)])
+        d=doc(rooms[i])
+        for a in d.select('a[href*="/modals/art-object/"]'):
+            img=a.select_one('img')
+            if not img:continue
+            src=img.get('src','')
+            key=next((k for k,v in refs.items() if v.split('?')[0] in src),None)
+            if not key:continue
+            show('Reference',[key,img.get('alt'),img.get('width'),img.get('height'),src,a['href']])
+            try:
+                with Image.open(io.BytesIO(fetch(src))) as im:
+                    show('File',[key,im.size,im.format,im.info.get('copyright')])
+            except Exception as e:show("Miss",[key,str(e)])
+    except Exception as e: show('Miss',[i,str(e)])
