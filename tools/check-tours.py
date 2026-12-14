@@ -163,6 +163,21 @@ def astra(page):
     page.keyboard.press("Escape")
     assert find("#a-studio").is_hidden()
 
+    # Replay the fermentation action, including its reduced-motion timing.
+    find("#a-auto").press("3")
+    page.clock.fast_forward(100)
+    assert find("#a-title").text_content() == "Fermentation hall"
+    assert "cap of grape skins" in find("#a-copy").text_content()
+    find("#a-auto").press("e")
+    page.clock.fast_forward(260)
+    assert find("#a-act").is_disabled()
+    page.clock.fast_forward(260)
+    assert find("#a-act").is_enabled()
+    assert find("#a-act").text_content() == "Replay action"
+    find("#a-auto").press("n")
+    page.clock.fast_forward(100)
+    assert find("#a-title").text_content() == "The barrel cellar"
+
 
 def run(page):
     errors = []
