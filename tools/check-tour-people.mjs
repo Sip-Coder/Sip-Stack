@@ -67,3 +67,35 @@ for (const compact of [true, false]) {
     console.log(kind, compact ? 'compact' : 'full', indices.length / 3, 'triangles');
   }
 }
+
+// Sweep a paddle through both working hands in actor-local metres. Checking
+// the final vertices catches slips in either the solver or the skinning.
+for (const compact of [true, false]) {
+  const actor = people.createCrew({
+    role: 'stir', man: false, style: 2, apron: 0x582338, grips: ['paddle', 'paddle'],
+  }, compact);
+  const { positions, normals, groups, indices } = actor;
+  assert(positions.length / 3 <= 65536 && indices.every(i => i < positions.length / 3));
+  assert(!groups.some(g => g.name === 'Sangiovese bunch' || g.name === 'Folded guide'));
+  for (let i = 0; i < 24; i++) {
+    const t = i * Math.PI / 12;
+    const axis = unit([-.2 + .34 * Math.sin(t), .36, -.77 - .11 * Math.cos(t)]);
+    const right = [-.04 - .103 * Math.sin(t), 1.397 - .025 * Math.cos(t), .298 + .049 * Math.cos(t)];
+    const left = right.map((v, j) => v - .202 * axis[j]);
+    actor.pose(t, 0, 0, {
+      bend: .15 + .05 * Math.cos(t), left, right, grip: { left: { axis }, right: { axis } },
+    });
+    assert(positions.every(Number.isFinite) && normals.every(Number.isFinite));
+    for (const [name, target] of [['Hand R', right], ['Hand L', left]]) {
+      const { from, to } = groups.find(g => g.name === name);
+      let radius = Infinity;
+      for (let j = from; j < to; j += 3) {
+        const p = diff(positions.subarray(j, j + 3), target);
+        const along = dot(p, axis);
+        if (Math.abs(along) < .05) radius = Math.min(radius, Math.sqrt(Math.max(0, dot(p, p) - along ** 2)));
+      }
+      assert(Math.abs(radius - .018) < .001, name + ' lost contact with the paddle');
+    }
+  }
+  console.log('Two-handed paddle grip passed', compact ? 'compact' : 'full');
+}

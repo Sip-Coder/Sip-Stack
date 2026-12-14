@@ -34,7 +34,7 @@ const TourPeople = (() => {
   }
   // All design measurements, joint offsets and cloth controls are in centimetres.
   // Bake the grids once per LOD, including normals and per-vertex material colour.
-  function model(man, staff, compact) {
+  function model(man, staff, compact, spec = null) {
     const detail = compact ? 0.24 : 0.43
     const count = (n, min = 2) => hi(min, Math.round(n * detail))
     let V = [],
@@ -146,21 +146,42 @@ const TourPeople = (() => {
       )
     }
     const pair = [-1, 1],
-      skin = staff ? 0xcf8e64 : man ? 0xd39369 : 0xad694c,
-      rosy = man ? 0xb76650 : 0x904138,
-      shade = man ? 0x804236 : 0x652e25,
-      hair = man ? 0x46342c : 0x2d1c20,
-      lock = man ? 0x625047 : 0x4a2b26,
+      skin = spec?.skin ?? (staff ? 0xcf8e64 : man ? 0xd39369 : 0xad694c),
+      rosy = spec ? tint(skin, 0.78) : man ? 0xb76650 : 0x904138,
+      shade = spec ? tint(skin, 0.55) : man ? 0x804236 : 0x652e25,
+      hair = spec?.hair ?? (man ? 0x46342c : 0x2d1c20),
+      lock = spec ? tint(hair, 1.37) : man ? 0x625047 : 0x4a2b26,
       gold = 0xe7af59,
-      shirt = staff ? 0xad4735 : man ? 0x953e38 : 0x226765,
+      shirt = spec?.shirt ?? (staff ? 0xad4735 : man ? 0x953e38 : 0x226765),
       seam = tint(shirt, 0.69),
-      pants = staff ? 0x193942 : man ? 0x354b61 : 0xb87748,
-      leather = staff ? 0x4e3026 : man ? 0x7b452f : 0x652b28,
+      pants = spec?.pants ?? (staff ? 0x193942 : man ? 0x354b61 : 0xb87748),
+      leather = spec?.leather ?? (staff ? 0x4e3026 : man ? 0x7b452f : 0x652b28),
       edge = tint(leather, 0.76),
       head = man ? 165 : 158
 
     // Face relief, inset eyes, eyelids, lips and hair follow a single head joint.
     group('Portrait')
+    // Local proportions in the bind pose. The face, brows, beard and eyelids
+    // all sample the same surface, so the features follow the cheek and jaw.
+    const role = spec?.role,
+      mature = role === 'cellar' || role === 'path',
+      fullBeard = role === 'cellar' || role === 'press',
+      moustache = !spec || fullBeard || role === 'path' || role === 'picker',
+      [jaw, cheek, nose, flare, spacing, aperture, slant, brow, smile, mouth, iris, stubble] = {
+        picker:     [1.03, 1.01, 1.05, 1.02,  0.05, 1.06,  0.07,  0.07, 0.51, 1.06, 0x81734a, 0.66],
+        carrier:    [0.98, 1.04, 0.89, 1.19,  0.16, 1.03,  0.08,  0.09, 0.64, 1.12, 0x513527, 0],
+        press:      [1.08, 1.05, 1.14, 1.08, -0.12, 0.96, -0.06, -0.06, 0.29, 1.03, 0x665336, 1],
+        stir:       [0.93, 0.99, 1.06, 0.91, -0.08, 0.96,  0.24, -0.05, 0.36, 0.98, 0x787048, 0],
+        cellar:     [0.99, 0.98, 1.22, 1.04,  0.12, 0.9,  -0.17, -0.03, 0.43, 1.07, 0x62716b, 1],
+        pour:       [1.04, 1.01, 0.98, 1.03,  0.08, 1.1,   0.01,  0.19, 0.73, 1.09, 0x62402b, 0],
+        path:       [0.92, 0.97, 1.14, 0.92, -0.07, 0.87, -0.18, -0.11, 0.55, 0.96, 0x725c43, 0.12],
+        garden:     [0.87, 1.03, 0.82, 1.18,  0.17, 1.18,  0.11,  0.13, 0.67, 1.11, 0x553927, 0],
+        hall:       [0.97, 1.04, 0.88, 1.25,  0.12, 1.09,  0.16,  0.18, 0.38, 1.09, 0x5f3a2f, 0.45],
+        cellarWalk: [0.96, 0.97, 0.99, 0.95, -0.12, 1.11, -0.07,  0.08, 0.48, 0.98, 0x53615a, 0.24],
+      }[role] || [1, 1, 1, 1, 0, 1, 0, 0, 0.39, 1, man ? 0x837345 : 0x694329, 1],
+      eyeX = 3.03 + spacing,
+      browHair = mature ? blend(hair, 0x44372f, 0.51) : hair
+
     const face = [
         [-11, 0.02, 0.1, 5],
         [-10.75, 2.1, 3, 4],
@@ -177,7 +198,12 @@ const TourPeople = (() => {
         [10, 4.6, 5.5, -2.05],
         [10.8, 2.8, 3.4, -2],
         [11.2, 0.05, 0.05, -2],
-      ],
+      ].map(([y, w, d, z]) => [
+        y,
+        w * mix(jaw, mix(cheek, 1, sm(y / 5)), sm((y + 8) / 6)),
+        d,
+        z + (jaw - 1) * 2.25 * sm((-y - 6.5) / 4),
+      ]),
       row = (y) => {
         let i = 0
         while (i < face.length - 2 && face[i + 1][0] < y) i++
@@ -203,9 +229,10 @@ const TourPeople = (() => {
           0.62 * G(x, y + 6, 3, 1.6) +
           0.32 * G(x, y + 9.6, 2.4, 1.1) -
           0.25 * G(x, y + 7.94, 1.95, 0.42) +
-          (man ? 2.25 : 1.64) * G(x, y + 1.24, 1.12, 3.13) +
-          (man ? 2.29 : 1.99) * G(x, y + 3.1, 1.19, 0.98) +
-          1.23 * G(x - 1.34, y + 3.47, 0.7, 0.68) -
+          (man ? 2.25 : 1.64) * nose * G(x, y + 1.24, 1.12 * flare, 3.13) +
+          (man ? 2.29 : 1.99) * nose * G(x, y + 3.1, 1.19 * flare, 0.98) +
+          1.23 * G(x - 1.34 * flare, y + 3.47, 0.7 * flare, 0.68) +
+          (fullBeard ? 0.6 * G(x, y + 9.7, 4.5, 1.7) : 0) -
           0.16 * G(x, y + 4.75, 0.3, 0.6)
         )
       },
@@ -243,8 +270,8 @@ const TourPeople = (() => {
             ),
             1 - 0.25 * G(y + 3.97, x, 0.48, 2.4) - 0.12 * G(y - 5, x, 1.45, 9),
           ),
-          blend(hair, 0xb0a39a, rand() * 0.33),
-          beard(x, y, z) * 0.94,
+          blend(hair, spec ? lock : 0xb0a39a, rand() * (fullBeard ? 0.75 : 0.33)),
+          beard(x, y, z) * 0.94 * stubble,
         )
       },
       true,
@@ -261,8 +288,8 @@ const TourPeople = (() => {
       }
       const eyeStart = V.length
       let almond = (t, top) => {
-        let x = 1.57 + (man ? 3.1 : 2.99) * t,
-          y = mix(-0.12, 0.07, t) + (top ? (man ? 0.5 : 0.62) : man ? -0.33 : -0.39) * W(hi(0, S(t * P)), 0.79)
+        let x = 1.57 + spacing + (man ? 3.1 : 2.99) * t,
+          y = mix(-0.12, 0.07, t) + slant * (t - 0.5) + aperture * (top ? (man ? 0.5 : 0.62) : man ? -0.33 : -0.39) * W(hi(0, S(t * P)), 0.79)
         return [x * s, y]
       }
       grid(
@@ -273,9 +300,9 @@ const TourPeople = (() => {
           return F(x, y, 0.09 + 0.42 * S(t * P) * (0.57 + 1.65 * v * (1 - v)))
         },
         ([x, h, z], t, v) => {
-          let d = Q(sq(x - s * 3.03 - 0.13) + sq(h - head - 0.12))
+          let d = Q(sq(x - s * eyeX - 0.13) + sq(h - head - 0.12))
           return tint(
-            d < 0.259 ? 0x1b1515 : d < 0.485 ? (man ? 0x837345 : 0x694329) : d < 0.56 ? 0x35211b : 0xe3d4be,
+            d < 0.259 ? 0x1b1515 : d < 0.485 ? iris : d < 0.56 ? 0x35211b : 0xe3d4be,
             0.86 + 0.14 * S(v * P),
           )
         },
@@ -283,11 +310,11 @@ const TourPeople = (() => {
         s < 0,
         true,
       )
-      ball(F(3.03 * s - 0.04, 0.245, 0.53), [0.116, 0.113, 0.12], 0xfff8e4, 10, 6)
+      ball(F(eyeX * s - 0.04, 0.245, 0.53), [0.116, 0.113, 0.12], 0xfff8e4, 10, 6)
       for (let i = 0; i < 2; i++) {
         arc(
           (t) => F(...almond(t, i), 0.14 + 0.29 * S(t * P)),
-          i ? hair : shade,
+          i ? browHair : shade,
           (t) => (i ? 0.12 : 0.054) * (0.32 + 0.72 * S(t * P)),
           7,
         )
@@ -311,20 +338,20 @@ const TourPeople = (() => {
       )
       eyes.push([eyeStart, V.length])
       arc(
-        (t) => F(s * (1.06 + 4.35 * t), (man ? 1.3 : 1.58) + (man ? 0.49 : 0.63) * S(t * P) - 0.24 * t, 0.057),
-        hair,
+        (t) => F(s * (1.06 + spacing + 4.35 * t), (man ? 1.3 : 1.58) + brow + (man ? 0.49 : 0.63) * S(t * P) - (0.24 - slant) * t, 0.057),
+        browHair,
         (t) => (man ? 0.365 : 0.28) * W(hi(0, S(t * P)), 0.32) * (1.43 - 0.92 * t),
       )
       arc(
-        (t) => F(s * (0.47 + 0.95 * t), -3.84 + 0.24 * S(t * P) + 0.038 * t, 0.036),
+        (t) => F(s * (0.47 + 0.95 * t) * flare, -3.84 + 0.24 * S(t * P) + 0.038 * t, 0.036),
         tint(shade, 0.75),
         (t) => 0.16 * S(t * P),
       )
     }
     function lip(t, k) {
-      let x = (t - 0.5) * (man ? 4.87 : 5.12),
+      let x = (t - 0.5) * (man ? 4.87 : 5.12) * mouth,
         a = A(t - 0.5) * 2,
-        y = -6.25 + 0.39 * sq(a) + 0.044 * S(7 * t) + 0.09 * S(a * P)
+        y = -6.25 + smile * sq(a) + 0.044 * S(7 * t) + 0.09 * S(a * P)
       return [x, y + (k === 0 ? 0 : k > 0 ? (0.42 + 0.22 * G(a - 0.28, 0, 0.23, 1)) * (1 - a * a) : -0.58 * (1 - a * a))]
     }
     for (let i of pair)
@@ -332,7 +359,8 @@ const TourPeople = (() => {
         46,
         8,
         (t, v) => F(...ler(lip(t, 0), lip(t, i), v), 0.045 + 0.31 * W(S(t * P), 0.64) * C(v * 1.4)),
-        i > 0 ? blend(shade, rosy, 0.5) : blend(rosy, 0xf09782, 0.34),
+        spec ? blend(skin, 0x872e2d, i > 0 ? 0.57 : 0.33)
+          : i > 0 ? blend(shade, rosy, 0.5) : blend(rosy, 0xf09782, 0.34),
         false,
         i < 0,
       )
@@ -341,7 +369,25 @@ const TourPeople = (() => {
       tint(shade, 0.72),
       (t) => 0.065 * S(t * P) + 0.032,
     )
-    if (man)
+    if (spec) {
+      for (let s of pair) {
+        if (!man) ball([s * 7.73, head - 2.92, 1.37], [0.34, 0.35, 0.33], gold)
+        // Lower lid folds follow the real eye corners, outside the blink range.
+        if (mature)
+          arc((t) => F(s * (1.81 + 2.69 * t), -0.54 - 0.48 * S(P * t), 0.048),
+            tint(skin, 0.81), (t) => 0.073 * S(P * t))
+        if (!compact && (role === 'stir' || role === 'picker' || role === 'garden'))
+          for (let j = 0; j < 13; j++) {
+            let x = s * (2.35 + rand() * 2.75), y = -1.58 - rand() * 1.31
+            ball(F(x, y, 0.016), [0.072, 0.061, 0.049], tint(skin, 0.72), 6, 4)
+          }
+      }
+      if (mature)
+        for (let i = 0; i < 2; i++)
+          arc((t) => F(6.3 * (t - 0.5), 3.14 + 0.73 * i - 0.17 * C(t * T), 0.015),
+            tint(skin, 0.84), (t) => 0.053 * S(t * P))
+    }
+    if (man && moustache)
       for (let s of pair) {
         for (let j of [-1, 0, 1])
           arc(
@@ -357,7 +403,7 @@ const TourPeople = (() => {
         arc(
           (t) => F(s * (0.05 + 2.48 * t), -5.25 - 0.27 * t - 0.62 * t * t, 0.07),
           hair,
-          (t) => 0.48 * W(S(t * P), 0.3),
+          (t) => (mature ? 0.62 : 0.48) * W(S(t * P), 0.3),
         )
         if (!compact)
           for (let j = 0; j < 10; j++) {
@@ -371,18 +417,115 @@ const TourPeople = (() => {
             )
           }
       }
+    if (fullBeard) {
+      // Thick curls at the chin taper into the cheeks and stubble.
+      const depth = mature ? 0.89 : 0.61
+      for (let s of pair) {
+        for (let i = 0, n = compact ? 7 : 12; i < n; i++) {
+          const t = (i + 0.5) / n, x = s * t * 5.9,
+            top = -8.14 + 3.41 * t * t, bottom = -10.8 + 2.54 * t * t
+          tube([
+            F(x, top, 0.015), F(x * 0.98, mix(top, bottom, 0.55), 0.16),
+            F(x * 0.81, bottom + 0.42, 0.46),
+            [x * 0.68, head + bottom - depth * (1 - t), 5 - 0.67 * t],
+          ], tint(hair, 0.83 + rand() * 0.22),
+          (u) => (compact ? 0.74 : 0.58) * (0.22 + S(u * P)), 9, 17)
+        }
+      }
+    }
     group('Hair')
+    // The scalp and swept locks use the same angular hairline. Keep hair
+    // inside the crown of a hat, including when the brim turns up.
     function cap(u, v) {
       let a = (u - 0.5) * T,
         edge = 1.08 + (man || staff ? 0.66 : 0.76) * (1 - C(a)) + 0.09 * S(a * 3) + 0.33 * G(A(a) - 1.43, 0, 0.28, 1),
-        b = mix(edge, 0.003, v)
+        recession = mature ? (role === 'cellar' ? 0.16 : 0.1) + 0.14 * sq(S(a * 2.5)) : role === 'hall' ? -0.08 : 0,
+        b = mix(edge - recession * sm((1.41 - A(a)) / 0.65), 0.003, v)
+      const h = 0.74 + 12.07 * C(b),
+        tuck = spec?.hat ? sm((h - 3) / 2) : 0,
+        volume = spec && !spec.hat ? sm(h / 3.5) : 0
       return [
-        (8.39 - 0.88 * sm((b - 1.67) / 0.72)) * S(b) * S(a),
-        head + 0.74 + 12.07 * C(b),
-        -1.9 + 10.81 * S(b) * C(a) + sm((b - 1.86) / 0.64) * 1.51,
+        (8.39 - 0.88 * sm((b - 1.67) / 0.72) - 0.31 * tuck + 0.48 * volume) * S(b) * S(a),
+        head + 0.74 + 12.07 * C(b) - 0.7 * tuck + 0.4 * volume,
+        -1.9 + (10.81 - 0.42 * tuck + 0.44 * volume) * S(b) * C(a) + sm((b - 1.86) / 0.64) * 1.51,
       ]
     }
+    if (spec) {
+      // Close the underside of the hairline against the temples and nape.
+      grid(compact ? 28 : 36, 2, (u, v) => {
+        const [x, y, z] = cap(u, 0), r = mix(0.72, 1, v)
+        return [x * r, y - 0.16 * S(v * P), (z + 1.9) * r - 1.9]
+      }, tint(hair, 0.88), true, false, true)
+    }
     grid(compact ? 28 : 36, compact ? 13 : 18, cap, hair, true, false, true)
+    if (spec && !spec.hat) {
+      const curls = role === 'hall', sweep = role === 'stir' || role === 'path' ? 1 : -1
+      // Comb the top towards a side part and the nape towards the fastening.
+      for (let i = 0, n = compact ? 16 : 32; i < n; i++) {
+        const u = i / n, angle = (u - 0.5) * T, part = S(angle + sweep * 0.46),
+          hue = tint(hair, 0.83 + rand() * 0.42)
+        arc(
+          (t) => {
+            let p = cap(u + 0.024 * part * S(t * P) + 0.081 * sweep * t, t * 0.98)
+            p[1] += S(P * t) * (mature ? 0.23 : 0.58)
+            return p
+          },
+          hue, (t) => (curls ? 0.23 : 0.38) + 0.41 * S(P * t), 8, 26,
+        )
+      }
+      if (curls) {
+        for (let j = 0; j < 3; j++) {
+          const n = (compact ? 13 : 19) - 3 * j
+          for (let i = 0; i < n; i++) {
+            let p = cap((i + j * 0.5) / n, 0.06 + j * 0.32 + 0.016 * rand()),
+              r = 1.36 + rand() * 0.57
+            ball(p, [r, r * 0.87, r], tint(hair, 0.96 + 0.38 * rand()), 19, 12)
+          }
+        }
+      } else {
+        // One softly curved lock leaves the part and falls over the temple.
+        for (let i = 0; i < 4; i++)
+          arc((t) => {
+            const p = cap(0.5 + sweep * (-0.061 + 0.262 * t), 0.036 * i + 0.092 * S(t * P))
+            p[1] -= S(t * P) * (mature ? 0.66 : 1.43)
+            p[2] += 0.29 * S(t * P)
+            return p
+          }, blend(hair, lock, rand() * 0.64), (t) => 0.17 + 0.49 * S(P * t), 9, 26)
+      }
+      if (!man)
+        for (let s of pair)
+          arc((t) => [s * (6.48 + 0.48 * S(t * 9)), head + 4.41 - 8.25 * t, 3.78 + 0.62 * C(8 * t)],
+            tint(lock, 0.8), (t) => 0.36 * (1 - t) + 0.041)
+    }
+    if (role === 'stir' || role === 'carrier') {
+      // A high coiled bun at the vats, a low pinned knot under the field brim.
+      const low = role === 'carrier', y = head + (low ? -1.29 : 6.52),
+        z = low ? -12.48 : -11.88, r = low ? 3.8 : 5.94
+      ball([0, y, z], [r, r * 0.99, r * 0.94], hair, 36, 24)
+      for (let i = 0, n = compact ? 8 : 15; i < n; i++) {
+        let a = (i * T) / n
+        arc(
+          (t) => {
+            const b = 0.14 + 2.92 * t, d = a + t * 2.46
+            return [r * S(d) * S(b), y + r * C(b), z + 0.91 * r * C(d) * S(b)]
+          },
+          blend(hair, lock, rand() * 0.7), (t) => r * (0.056 + 0.094 * S(t * P)), 9, 25,
+        )
+      }
+    }
+    if (role === 'pour') {
+      const tail = [[0, head + 6.6, -10.7, 1.88], [0, head + 6.5, -13.4, 2.7],
+        [0.55, head + 2.9, -15.45, 3.34], [0.86, head - 3.1, -16.2, 2.76],
+        [-0.47, head - 7.25, -16.85, 1.93], [-1.47, head - 10.4, -16.1, 0.56]]
+      tube(tail, hair, null, 27, 32)
+      for (let i = 0, n = compact ? 6 : 12; i < n; i++) {
+        arc((t) => {
+          const [x, y, z, r] = spline(tail, t), a = T * i / n + 0.74 * t
+          return [x + r * S(a), y, z + r * C(a)]
+        }, tint(hair, 1 + rand() * 0.36), (t) => 0.18 + 0.52 * S(P * t), 8, 24)
+      }
+      ball([0, head + 6.53, -11.82], [2.47, 2.34, 0.75], leather, 26, 14)
+    }
     if (!man && !staff) {
       ball([0, head + 8, -10.6], [6.9, 6.98, 6.7], hair, 38, 25)
       for (let i = 0, n = compact ? 10 : 20; i < n; i++) {
@@ -420,17 +563,18 @@ const TourPeople = (() => {
           (t) => 0.29 * (1 - t) + 0.035,
         )
     } else {
-      for (let i = 0, n = compact ? 12 : 24; i < n; i++) {
-        let u = i / n
+      const tufts = spec && !spec.hat ? 0 : compact ? 12 : 24
+      for (let i = 0; i < tufts; i++) {
+        let u = i / tufts
         arc(
           (t) => cap(u - 0.023 * t, 0.36 * t),
-          tint(lock, 0.62 + rand() * 0.89),
+          spec ? tint(hair, 0.92 + rand() * 0.37) : tint(lock, 0.62 + rand() * 0.89),
           (t) => 0.19 + 0.51 * S(t * P),
           7,
           11,
         )
       }
-      if (staff) {
+      if (spec ? spec.glasses : staff) {
         group('Spectacles')
         for (let s of pair) {
           arc(
@@ -462,50 +606,89 @@ const TourPeople = (() => {
           0.12,
         )
       }
-      group('Sun hat')
-      const straw = 0xd8a661
-      let brim = (p, a) => [
-        p[0],
-        p[1] + (staff ? 0.12 : 1) * sm((p[0] * p[0] + p[2] * p[2]) / 45) * (0.8 * S(a * 2 + 0.1) + 0.45 * C(a * 3)),
-        p[2] - 1.95,
-      ]
-      loft(
-        [
-          [head + 4.06, 7.48, 9.78],
-          [head + 3.49, 13, 15.3],
-          [head + 3.63, 15.5, 17],
-          [head + 3.99, 15.45, 17],
-          [head + 4.8, 9.71, 11.72],
-          [head + 5.5, 9, 11],
-          [head + 11.9, 8.32, 9.81],
-          [head + 13.6, 6.86, 8.64],
-          [head + 13.45, 4.37, 5.41],
-          [head + 13.43, 0.001, 0.001],
-        ],
-        straw,
-        64,
-        compact ? 76 : 42,
-        brim,
-      )
-      for (let i = 0; i < 8; i += compact ? 4 : 2)
-        arc(
-          (t) => brim([(9.4 + i * 0.813) * S(t * T), head + 4.91 - i * 0.124, (11.57 + i * 0.71) * C(t * T)], t * T),
-          0xc38e52,
-          0.069,
-          6,
-          60,
+      if (spec?.hat === 'cap') {
+        group('Work cap')
+        const navy = role === 'press' ? 0x273746 : 0x354c61, piping = tint(navy, 1.42)
+        const panels = [[3.92, 8.13, 10.3], [4.09, 8.88, 11.12], [5.22, 8.99, 11.26],
+          [7.52, 8.7, 10.74], [10.36, 7.61, 9.64], [12.21, 5.68, 7.1],
+          [13.15, 3.04, 3.97], [13.45, 0.01, 0.01]]
+        const crown = (a, v) => {
+          const [y, w, d] = spline(panels, v)
+          return [S(a) * w, head + y, -1.86 + C(a) * d]
+        }
+        grid(68, 39, (u, v) => crown(u * T, v), (_, u) => tint(navy, 1 - 0.057 * C(6 * T * u)))
+        for (let i = 0; i < 6; i++) {
+          arc((t) => crown((i * T) / 6, 0.14 + t * 0.84), piping, 0.085, 7, 29)
+          if (!compact) {
+            const p = crown(((i + 0.5) * T) / 6, 0.52)
+            ball(p, [0.25, 0.23, 0.24], tint(navy, 0.59), 10, 8)
+          }
+        }
+        ball([0, head + 13.48, -1.86], [0.78, 0.37, 0.78], piping, 21, 12)
+        arc((t) => crown(t * T, 0.18), piping, 0.115, 9, 83)
+        // Two skins, bound together around the turned edge of the short visor.
+        const bill = (u, v, y = 0) => {
+          const a = (u - 0.5) * 2.46, w = S(a), fall = C((u - 0.5) * P)
+          return [w * (8.65 + 0.64 * v), head + 5.03 - 1.49 * w * w - (0.97 + 0.32 * w * w) * v + y,
+            -1.84 + 10.72 * C(a) + 5.61 * v * fall]
+        }
+        for (let s of pair)
+          grid(57, 11, (u, v) => bill(u, v, 0.128 * s), s > 0 ? navy : tint(navy, 0.7), false, s > 0)
+        arc((u) => bill(u, 1), piping, 0.17, 10, 61)
+        if (!compact) arc((u) => bill(u, 0.82, 0.145), tint(navy, 1.55), 0.051, 6, 58)
+      }
+      if (!spec || spec.hat === 'straw') {
+        group('Sun hat')
+        const straw = role === 'garden' ? 0xe0bc79 : role === 'carrier' ? 0xd7ad71 : 0xd8a661
+        let brim = (p, a) => [
+          p[0],
+          p[1] + (role === 'garden' ? 0.45 : staff ? 0.12 : 1) * sm((p[0] * p[0] + p[2] * p[2]) / 45) * (0.8 * S(a * 2 + 0.1) + 0.45 * C(a * 3)),
+          p[2] - 1.95,
+        ]
+        loft(
+          [
+            [head + 4.06, 7.48, 9.78],
+            [head + 3.49, 13, 15.3],
+            [head + 3.63, 15.5, 17],
+            [head + 3.99, 15.45, 17],
+            [head + 4.8, 9.71, 11.72],
+            [head + 5.5, 9, 11],
+            [head + 11.9, 8.32, 9.81],
+            [head + 13.6, 6.86, 8.64],
+            [head + 13.45, 4.37, 5.41],
+            [head + 13.43, 0.001, 0.001],
+          ],
+          spec ? (_, u, v) => tint(straw, 1 + 0.042 * C(23 * T * u + 5 * T * v)) : straw,
+          spec ? 84 : 64,
+          compact ? 76 : 42,
+          brim,
         )
-      loft(
-        [
-          [head + 5.1, 9.38, 11.41],
-          [head + 5.36, 9.29, 11.35],
-          [head + 7.43, 9.06, 11.11],
-        ],
-        staff ? 0x2f2927 : leather,
-        64,
-        8,
-        brim,
-      )
+        for (let i = 0; i < 8; i += compact ? 4 : 2)
+          arc(
+            (t) => brim([(9.4 + i * 0.813) * S(t * T), head + 4.91 - i * 0.124, (11.57 + i * 0.71) * C(t * T)], t * T),
+            0xc38e52,
+            0.069,
+            6,
+            60,
+          )
+        loft(
+          [
+            [head + 5.1, 9.38, 11.41],
+            [head + 5.36, 9.29, 11.35],
+            [head + 7.43, 9.06, 11.11],
+          ],
+          role === 'garden' ? 0x3d4a39 : staff ? 0x2f2927 : leather,
+          64,
+          8,
+          brim,
+        )
+        if (spec) {
+          arc((t) => brim([15.49 * S(t * T), head + 3.75, 17.06 * C(t * T)], t * T),
+            tint(straw, 0.87), 0.16, 8, 91)
+          arc((t) => brim([9.08 * S(t * T), head + 7.33, 11.16 * C(t * T)], t * T),
+            tint(straw, 0.91), 0.071, 7, 86)
+        }
+      }
     }
 
     const dy = man ? 6 : 0,
@@ -531,7 +714,7 @@ const TourPeople = (() => {
         ca = C(angle),
         sa = S(angle),
         side = s < 0 ? ' R' : ' L',
-        shoe = staff ? 0x8b4c31 : man ? 0x88442a : 0xeee6d5,
+        shoe = spec?.leather ?? (staff ? 0x8b4c31 : man ? 0x88442a : 0xeee6d5),
         trim = staff ? 0x4d2d21 : man ? 0x563421 : 0x376552,
         sole = staff ? 0x37251e : man ? 0x382a24 : 0xc9bba3,
         at = (x, y, z) => [x0 + ca * x + sa * z, y, z0 + ca * z - sa * x],
@@ -868,6 +1051,7 @@ const TourPeople = (() => {
           arc((t) => trouser(0.008 + j * 0.008, 0.984 - t * 0.143), tint(pants, j ? 0.84 : 1.08), 0.071)
     }
     // Torso, collar, placket and stitched trim share a shaped shirt surface.
+    const apron = spec?.apron
     group('Waist and belt')
     let Wd = man ? 17.83 : 15.57,
       dp = man ? 11.19 : 10.58
@@ -884,39 +1068,41 @@ const TourPeople = (() => {
       null,
       0.83,
     )
-    if (staff) arc((t) => [2 * S(T * t), waist - 2 + 1.91 * C(t * T), dp + 0.42], gold, 0.28, 9, 32)
-    else
+    if (apron == null) {
+      if (staff) arc((t) => [2 * S(T * t), waist - 2 + 1.91 * C(t * T), dp + 0.42], gold, 0.28, 9, 32)
+      else
+        tube(
+          [
+            [-2.55, waist - 3.84, dp + 0.25],
+            [-2.55, waist - 0.24, dp + 0.25],
+            [2.5, waist - 0.24, dp + 0.25],
+            [2.5, waist - 3.84, dp + 0.25],
+            [-2.55, waist - 3.84, dp + 0.25],
+          ],
+          gold,
+          0.31,
+          9,
+          32,
+        )
       tube(
         [
-          [-2.55, waist - 3.84, dp + 0.25],
-          [-2.55, waist - 0.24, dp + 0.25],
-          [2.5, waist - 0.24, dp + 0.25],
-          [2.5, waist - 3.84, dp + 0.25],
-          [-2.55, waist - 3.84, dp + 0.25],
+          [-2.55, waist - 2, dp + 0.25],
+          [0.36, waist - 2, dp + 0.38],
         ],
         gold,
-        0.31,
-        9,
-        32,
+        0.18,
       )
-    tube(
-      [
-        [-2.55, waist - 2, dp + 0.25],
-        [0.36, waist - 2, dp + 0.38],
-      ],
-      gold,
-      0.18,
-    )
-    for (let s of pair) {
-      tube(
-        [
-          [s * 7.14, waist - 4.41, dp - 0.59],
-          [s * 7.07, waist - 2.16, dp + 0.05],
-          [s * 7, waist + 0.23, dp - 0.4],
-        ],
-        pants,
-        0.79,
-      )
+      for (let s of pair) {
+        tube(
+          [
+            [s * 7.14, waist - 4.41, dp - 0.59],
+            [s * 7.07, waist - 2.16, dp + 0.05],
+            [s * 7, waist + 0.23, dp - 0.4],
+          ],
+          pants,
+          0.79,
+        )
+      }
     }
 
     group(staff ? 'Stand collar blouse' : man ? 'Linen work shirt' : 'Jacquard sweater')
@@ -1086,15 +1272,17 @@ const TourPeople = (() => {
         8,
         ([x, y, z], a) => [x, y - 5 * G(x, 0, 4, 1) * sm(z / 6), z],
       )
-      grid(
-        15,
-        32,
-        (u, v) => topat(0.256 + 0.493 * u, 0.445 + 0.229 * v - 0.018 * C(u * T) * (1 - v), 0.41),
-        tint(shirt, 1.05),
-        false,
-      )
-      arc((t) => topat(0.256 + 0.493 * t, 0.67, 0.52), seam, 0.15)
-      ball(topat(0.48, 0.632, 0.67), [0.42, 0.42, 0.2], ivory)
+      if (apron == null) {
+        grid(
+          15,
+          32,
+          (u, v) => topat(0.256 + 0.493 * u, 0.445 + 0.229 * v - 0.018 * C(u * T) * (1 - v), 0.41),
+          tint(shirt, 1.05),
+          false,
+        )
+        arc((t) => topat(0.256 + 0.493 * t, 0.67, 0.52), seam, 0.15)
+        ball(topat(0.48, 0.632, 0.67), [0.42, 0.42, 0.2], ivory)
+      }
     } else {
       loft(
         [
@@ -1123,12 +1311,132 @@ const TourPeople = (() => {
       }
     }
     for (let s of pair) arc((t) => topat(s * 1.57, 0.02 + t * 0.73, 0.13), tint(shirt, 0.81), 0.088, 6, 50)
-    if (!staff) {
+    if (apron != null) {
+      group('Work shirt apron')
+      // A high, narrow bib for service, shorter hems for the walking crew.
+      // Both halves of the apron are cut from the same curved waist seam.
+      const service = spec.role === 'pour' || spec.role === 'stir'
+      const utility = spec.role === 'press' || spec.role === 'cellar'
+      const carrier = spec.role === 'carrier'
+      const length = service ? 30 : utility ? 28 : carrier ? 23 : 22
+      const facing = blend(apron, leather, utility ? 0.79 : 0.44)
+      const binding = blend(apron, ivory, service ? 0.46 : 0.28)
+      const strap = utility ? leather : tint(apron, 1.27)
+      const lip = service ? 0.60 : utility ? 0.565 : 0.54
+      const cut = (man ? 0.50 : 0.55) + (utility ? 0.08 : 0)
+      const seamY = waist - 1.64
+      const band = (a, d = 0) => [
+        (Wd + 1.72 + d) * S(a) * W(A(S(a)) + 0.00001, -0.17),
+        seamY - 0.29 * C(a) + 0.12 * S(a * 2),
+        -0.92 + (dp + 1.93 + d) * C(a) * W(A(C(a)) + 0.00001, -0.17),
+      ]
+      function bib(q, t) {
+        const a = q * mix(1.27, cut, sm(t * 1.22))
+        const v = lip * t - 0.014 * (1 - sq(q)) * t
+        const fold = 0.28 * S(13 * q + 1.6 * t) * sq(1 - t) + 0.22 * S(7 * q - 2 * t) * S(P * t)
+        const point = topat(a, v, 1.35 + fold)
+        point[2] += (man ? 0.43 : 0.98) * G(point[0], v - 0.45, 5.8, 0.19)
+        return ler(band(1.27 * q), point, sm(t / 0.18))
+      }
+      function skirt(q, t) {
+        const p = band(1.27 * q), fall = 1 - t, flare = sm(fall * 1.9)
+        const fold = S(q * 13 - 1.27 * fall) + 0.43 * S(q * 22 + fall * 2)
+        return [
+          mix(p[0], q * (19 + 0.74 * fall), flare),
+          p[1] - length * fall + (1.68 * sq(q) + 0.36 * fold) * fall,
+          mix(p[2], 16.15 - 9.64 * W(A(q), 4) + 1.46 * fall, flare) + 0.74 * fold * fall,
+        ]
+      }
+      for (const surface of [bib, skirt]) {
+        grid(compact ? 12 : 18, compact ? 8 : 14, (u, v) => surface(u * 2 - 1, v),
+          (p, u, v) => tint(apron, 0.96 + 0.06 * C(u * T * 4 - 1.8 * v) + 0.05 * S(P * v)), false, false, true)
+        for (const s of pair) arc((t) => surface(s, t), tint(apron, 0.68), 0.21, 6, 35)
+      }
+      arc((t) => bib(2 * t - 1, 1), binding, 0.22, 6, 48)
+      arc((t) => skirt(2 * t - 1, 0), binding, 0.23, 6, 48)
+
+      // Each strap follows the shirt to the shoulder, rolls across its crown,
+      // then crosses the opposite strap on the way to the rear waistband.
+      for (const s of pair) {
+        const paths = pair.map((w) => {
+          const front = (a, v) => topat(s * a + 0.077 * w, v, 0.86)
+          const back = (a, v) => topat(P - s * a - w * 0.083, v, s > 0 ? 0.89 : 0.66)
+          return [
+            add(bib(s * 0.78 + w * 0.117, 0.92), [0, 0, 0.39]),
+            add(bib(s * 0.78 + w * 0.117, 1), [0, 0, 0.41]),
+            front(0.51, 0.66), front(0.58, 0.74), front(0.77, 0.82),
+            [s * (man ? 12.46 : 10.96) + 1.36 * w, 140.31 + dy - 0.48 * s * w, 2.73],
+            [s * (man ? 12.84 : 11.23) + 1.38 * w, 141.21 + dy - 0.39 * s * w, -1.88],
+            [s * (man ? 12.25 : 10.65) + 1.33 * w, 140.34 + dy - 0.46 * s * w, -6.37],
+            back(0.70, 0.81), back(0.51, 0.73), back(0.32, 0.63),
+            back(0, 0.51), back(-0.31, 0.40), back(-0.56, 0.28), back(-0.74, 0.14),
+            band(P + s * 0.80 - w * 0.086, 0.15),
+          ]
+        })
+        const web = (t, u) => ler(spline(paths[0], t), spline(paths[1], t), u)
+        grid(2, compact ? 20 : 34, (u, v) => web(v, u), strap, false, false, true)
+        for (const u of [0, 1]) arc((t) => web(t, u), tint(strap, u ? 1.21 : 0.68), 0.106, 5, 81)
+        const buckle = (t, u) => add(web(t, u), [0, 0, 0.21])
+        tube([buckle(0.077, 0), buckle(0.077, 1), buckle(0.104, 1), buckle(0.104, 0), buckle(0.077, 0)], gold, 0.18, 6, 18)
+        ball(buckle(0.021, 0.5), [0.43, 0.43, 0.18], gold, 9, 5)
+      }
+
+      // Bound patch pockets stand proud at the opening and lie flat at the base.
+      function pocket(surface, x, width, y, h, split) {
+        const at = (u, v) => {
+          const q = x + width * (2 * u - 1) * (1 - 0.10 * sq(1 - v))
+          const t = y + h * v + (1 - v) * sq(2 * u - 1) * 0.045
+          return add(surface(q, t), [0, 0, 0.63 + 0.57 * v * S(P * u)])
+        }
+        grid(compact ? 8 : 12, compact ? 5 : 7, at, tint(apron, 1.16), false, false, true)
+        for (const side of [0, 1]) {
+          arc((t) => at(side, t), facing, 0.15, 5, 17)
+          ball(at(side, 1), [0.37, 0.36, 0.21], gold, 8, 5)
+        }
+        arc((t) => at(t, 0), facing, 0.16, 5, 32)
+        arc((t) => at(t, 1), binding, 0.23, 6, 38)
+        if (split) arc((t) => at(0.57, t), binding, 0.135, 5, 18)
+      }
+      if (utility || carrier) pocket(bib, utility ? 0.22 : -0.16, 0.46, 0.39, 0.41, utility)
+      pocket(skirt, service ? -0.26 : 0, service ? 0.44 : 0.69, 0.21, 0.54, !service)
+      if (service) {
+        // Matching embroidered vine and cluster on the two claret bibs.
+        const thread = blend(gold, ivory, 0.39)
+        const stitch = (q, t) => add(bib(q, t), [0, 0, 0.38])
+        for (let row = 0; row < 3; row++)
+          for (let i = 0; i < 3 - row; i++)
+            ball(stitch((i - 1 + row / 2) * 0.11, 0.724 - 0.025 * row), [0.61, 0.58, 0.23], thread, 8, 5)
+        arc((t) => stitch(0.082 * t, 0.736 + 0.055 * t), thread, 0.146)
+        ball(stitch(-0.072, 0.757), [1.19, 0.51, 0.26], thread, 11, 6, -0.45)
+      }
+      // A continuous belt keeps the top of the skirt tucked underneath it.
+      const tie = (a, v) => add(band(a, 0.79 + 0.23 * S(v * P)), [0, 3.47 * (v - 0.5), 0])
+      grid(39, 3, (u, v) => tie(u * T, v), facing, true, false, true)
+      arc((t) => tie(T * t, 0.90), binding, 0.12, 5, compact ? 128 : 96)
+      const knot = band(P, 1.77)
+      ball(knot, [2.15, 1.82, 1.24], strap, 15, 9)
+      for (const s of pair) {
+        const end = (t, u) => add(knot, [
+          s * (1.07 + 5.7 * t + 0.91 * S(t * T)) + 2.19 * (u - 0.5),
+          -t * (13.2 + s * 2.87) + u * t,
+          -0.72 * S(P * t) - 0.48 * C(t * T + 0.41 * s) + 0.43 * u,
+        ])
+        grid(2, 8, (u, t) => end(t, u), strap, false, false, true)
+        arc((t) => end(t, 0), binding, 0.12, 5, 26)
+      }
+    } else if (spec && staff) {
+      // The field blouse has a reinforced, buttoned breast pocket.
+      const pocket = (u, v) => topat(0.228 + 0.51 * u, 0.419 + 0.204 * v + 0.039 * sq(2 * u - 1) * (1 - v), 0.61)
+      grid(7, 6, pocket, tint(shirt, 1.08), false, false, true)
+      arc((t) => pocket(t, 1), blend(shirt, leather, 0.48), 0.24)
+      for (const u of [0, 1]) arc((t) => pocket(u, t), tint(shirt, 0.81), 0.11)
+      ball(add(pocket(0.5, 0.81), [0.16, 0, 0.22]), [0.46, 0.46, 0.24], leather)
+    } else if (!staff) {
       group(man ? 'Harvest pouch' : 'Crossbody bag')
       let bx = man ? -12 : -13,
         by = man ? 90 : 93,
         bz = man ? 10.91 : 10.92,
-        bc = man ? 0x966140 : 0x883929
+        bc = spec ? tint(leather, 1.28) : man ? 0x966140 : 0x883929
       if (!man) {
         // Roll the webbing from flat across the shoulder to vertical around
         // the hip, following the embroidered edge, belt and bag attachment.
@@ -1218,20 +1526,147 @@ const TourPeople = (() => {
       ball([bx, by + 0.44, bz + 4.53], [0.36, 0.29, 0.13], leather)
     }
 
-    // The working left hand, its prop and the lower sleeve pivot about the elbow.
+    // For the working crew the shoulder, elbow and wrist use three independent
+    // frames. Rounded, overlapping ends keep the joints closed through flexion.
+    function workForearm(s, elbow, wrist, wt) {
+      const point = (t, x, z) => add(ler(elbow, wrist, t), [s * x * wt, 0, z * wt])
+      tube(
+        [
+          [-0.16, 0, 0, 0.12, 0.12],
+          [-0.13, 0, 0, 2.53, 2.39],
+          [-0.08, 0, 0, 3.64, 3.55],
+          [0, 0, 0, 4.18, 4.15],
+          [0.17, 0.15, 0.14, 4.25, 4.34],
+          [0.31, 0.19, 0.23, 3.93, 4.09],
+          [0.56, 0.11, 0.16, 3.19, 3.47],
+          [0.82, 0, 0.08, 2.57, 2.95],
+          [0.94, 0, 0.02, 2.2, 2.65],
+          [1, 0, 0, 2.09, 2.28],
+          [1.051, 0, 0, 1.68, 1.92],
+          [1.077, 0, 0, 0.11, 0.14],
+        ].map(([t, x, z, a, b]) => [...point(t, x, z), wt * a, wt * b]),
+        (p, u, v) => tint(skin, 0.88 + 0.12 * sm((v - 0.14) / 0.23)),
+        null,
+        34,
+        43,
+      )
+      if (s > 0 && spec.style > 1) {
+        tube(
+          [0.839, 0.851, 0.915, 0.927].map((t, i) => {
+            const r = (2.78 - (i === 0 || i === 3 ? 0.23 : 0)) * wt
+            return [...point(t, 0, 0), r, r + 0.44]
+          }),
+          leather,
+          null,
+          32,
+          12,
+        )
+        ball(point(0.883, 2.71, 0), [0.46, 1.49, 1.49], gold, 24, 15)
+        ball(point(0.883, 2.93, 0), [0.32, 1.21, 1.21], ink, 24, 15)
+      }
+    }
+
+    // The tool runs along +Z towards the thumb. Build the pads around its
+    // actual radius, in units of hand size, then mirror across the body.
+    function workGrip(s, wrist, wt, grip) {
+      const r = { paddle: 1.8, stem: 0.27, cluster: 4.2, bottle: 4.36, crate: 1.5, crank: 2.3, tap: s < 0 ? 2.1 : 1.5 }[grip] / wt
+      const point = (x, d, z) => [wrist[0] + s * x * wt, wrist[1] - d * wt, wrist[2] + z * wt]
+      const hand = (x, d, z, a, b = a) => [...point(x, d, z), a * wt, b * wt]
+      const wrap = (theta, z, thickness, width, gap = 0) => {
+        const R = r + thickness + gap
+        return hand(R * C(theta), 7.5 + R * S(theta), z, thickness, width)
+      }
+      // Approach on a tangent so the heel of the palm clears the wide bottle.
+      const tangent = -Math.asin((r + 1.63) / 7.5)
+      const palm = [
+        [0, -1.84, 0, 0.13, 0.14],
+        [0, -1.21, 0, 1.76, 1.91],
+        [0, 0, 0, 2.18, 2.38],
+        [0.52 * (r + 1.63) * C(tangent), 3.9 * sq(C(tangent)), tangent * 0.64, 2.01, 3.17],
+        [(r + 1.63) * C(tangent), 7.5 * sq(C(tangent)), tangent, 1.63, 3.76],
+        [(r + 1.53) * C(tangent / 2), 7.5 + (r + 1.53) * S(tangent / 2), tangent / 2, 1.48, 3.93],
+        [r + 1.27, 7.5, 0, 1.24, 3.88],
+        [r + 1.1, 7.98, 0, 0.85, 3.59],
+        [r + 0.96, 8.36, 0, 0.49, 3.33],
+        [r + 0.87, 8.51, 0, 0.044, 2.71],
+      ]
+      grid(
+        54,
+        43,
+        (u, v) => {
+          const [x, d, theta, thick, wide] = spline(palm, v)
+          const z = wide * S(T * u), c = C(T * u)
+          const knuckle = (0.51 - 0.49 * C(3.5 * z)) * cl(c * 1.7) * G(v - 0.72, 0, 0.17, 1)
+          const t = thick * c + 0.18 * knuckle
+          return point(x + t * C(theta), d + t * S(theta) + 0.49 * knuckle - 0.3 * sm(-z / 2.7), z)
+        },
+        (p, u, v) => tint(skin, 0.96 + 0.046 * C(T * u) + 0.04 * G(v - 0.68, 0, 0.13, 1)),
+        true,
+        s < 0,
+      )
+      function digit(path, theta) {
+        const outward = [s * C(theta), -S(theta), 0]
+        const tip = path.at(-1).slice(0, 3)
+        const dir = unit(sub(tip, path.at(-2).slice(0, 3)))
+        const pad = path.at(-1)[3]
+        path.push(
+          [...add(tip, mul(dir, 0.56 * pad)), 0.77 * pad, 0.77 * pad],
+          [...add(tip, mul(dir, 0.92 * pad)), 0.058, 0.058],
+        )
+        tube(
+          path,
+          (p, u, v) => {
+            const nail = sm((v - 0.56) / 0.19) * sm((dot(sub(p, tip), outward) / pad - 0.46) / 0.36)
+            const crease = 0.08 * G(v - 0.29, 0, 0.051, 1) + 0.06 * G(v - 0.53, 0, 0.04, 1)
+            return tint(blend(skin, 0xffcfb4, 0.45 * nail), 1 - crease)
+          },
+          null,
+          20,
+          35,
+          [0, 0, 1],
+        )
+      }
+      for (let j = 0; j < 4; j++) {
+        const z = [2.71, 0.87, -0.94, -2.57][j]
+        const w = [0.89, 0.93, 0.86, 0.74][j]
+        const length = [7.18, 7.67, 7.04, 5.37][j]
+        const angle = lo(3.05, length / (r + w))
+        const finger = [wrap(-0.31, z * 0.96, 0.58, w, 0.71)]
+        for (let k = 0; k <= 6; k++) {
+          const t = k / 6
+          const knuckle = 0.04 * sq(C(3 * P * t))
+          const gap = 0.065 * (1 - t) + knuckle + hi(0, 1.39 - r) * S(P * (0.17 + 0.83 * t))
+          finger.push(wrap(t * angle, z + 0.078 * S(P * t + j), w * (1.16 - 0.35 * t), w * (1.09 - 0.19 * t), gap))
+        }
+        digit(finger, angle)
+      }
+      // Oppose the index finger from the near side of the handle.
+      const end = lo(3.3, 1.42 + 5.43 / (r + 1.04))
+      const thumb = [hand(0.34, 0.59, 0.84, 0.94), hand(0.69, 1.62, 1.61, 1.49)]
+      for (let k = 0; k <= 5; k++) {
+        const t = k / 5
+        const oppose = sm((end - 2.81) / 0.49) * sm((t - 0.53) / 0.47)
+        const gap = 1.39 * oppose + 0.31 * (1 - sm((r - 1) / 2)) * (1 - sm(t * 3))
+        const z = 2.35 + 1.24 * S(2.03 * t) - 0.72 * oppose
+        thumb.push(wrap(mix(-1.33, -end, t), z, 1.48 - 0.49 * t, 1.33 - 0.37 * t, gap))
+      }
+      digit(thumb, -end)
+    }
+
+    // The original left hand, its prop and the lower sleeve pivot about the elbow.
     for (let s of pair) {
-      let hold = s > 0 && !staff,
+      let hold = !spec && s > 0 && !staff,
         sho = man ? 20 : 17.31,
         el = man ? 25.48 : 22.76,
         suf = s < 0 ? ' R' : ' L',
-        E0 = [s * el, 107.3 + dy, hold ? 1.3 : staff ? -1.39 : -3.81],
-        W0 = hold
+        E0 = [s * el, 107.3 + dy, hold ? 1.3 : staff || spec ? -1.39 : -3.81],
+        W0 = spec ? [s * el, 80.9 + dy, -1.39] : hold
           ? [man ? 17.26 : 15.66, man ? 127.27 : 116.58, man ? 22.81 : 25.22]
           : [s * (staff ? 23.81 : man ? 25 : 23.7), 80.9 + dy, staff ? 1.81 : 1.44],
         p = ler(E0, W0, 0.15),
         wt = man ? 1.1 : 1
       group('Sleeve' + suf)
-      if (staff) {
+      if (staff || spec) {
         const upperRows = [
           [105.88, 4.42, 4.27, 22.81, -1.33],
           [107.48, 4.91, 4.68, 22.86, -1.39],
@@ -1258,7 +1693,11 @@ const TourPeople = (() => {
               0.34 * G(y - 124.15 + 4.43 * u, c - 0.58, 1.33, 0.62) +
               0.21 * G(y - 125.33 - 3.16 * u, c + 0.49, 1.57, 0.6) +
               0.09 * C(a * 5 + v * 3)
-          return [s * (x + (w + r) * u), y, z + (d + r) * c]
+          return [
+            s * (x + (el - 22.76) + (w + r) * u * wt),
+            y + dy + (spec ? 2.1 * sm((116 - y) / 7) : 0),
+            z + (d + r) * c * wt,
+          ]
         }
         grid(48, 56, (u, v) => sleeve(u * T, v), shirt, true, s < 0)
         for (let j = 0; j < 2; j++)
@@ -1282,7 +1721,15 @@ const TourPeople = (() => {
             u = S(a),
             c = C(a)
           w += 0.19 * G(y - 109.09 - 1.17 * u, 0, 1.19, 1) + 0.11 * C(3 * a - 0.11 * y)
-          return [s * (x + w * u), y + 0.72 * u - 0.35 * c - 0.29 * S(2 * a + v), -1.39 + 0.046 * (y - 107) + w * c]
+          return [
+            s * (x + (el - 22.76) + w * u * wt),
+            y + 0.72 * u - 0.35 * c - 0.29 * S(2 * a + v) + dy + (spec ? 2.1 : 0),
+            -1.39 + 0.046 * (y - 107) + w * c * wt,
+          ]
+        }
+        if (spec) {
+          // A dark lining closes the inside of the rolled cuff on bent elbows.
+          grid(48, 4, (u, v) => ler(E0, cuffAt(T * u, 0), 0.01 + 0.99 * v), seam, true, s < 0)
         }
         grid(
           48,
@@ -1395,7 +1842,20 @@ const TourPeople = (() => {
           if (man) ball(E0, [4.34 * wt, 4.46 * wt, 4.38 * wt], skin, 24, 16)
         }
       }
+      if (spec) {
+        group('Forearm' + suf)
+        workForearm(s, E0, W0, wt)
+      }
       group('Hand' + suf)
+      if (spec) {
+        const hand = groups.at(-1), grip = spec.grips?.[s < 0 ? 0 : 1]
+        hand.wrist = W0
+        hand.center = add(W0, [0, -7.5 * wt, 0])
+        if (grip) {
+          workGrip(s, W0, wt, grip)
+          continue
+        }
+      }
       if (hold) {
         // Left hand held in front of the chest. Face of the leaflet is local +Z.
         const X = unit([1, -0.039, 0.123]),
@@ -1577,11 +2037,13 @@ const TourPeople = (() => {
       }
 
       // Palm faces the thigh. The thumb is forward, fingers curl inward.
-      let U = unit([-0.089 * s, -1, 0.149]),
+      let U = spec ? [0, -1, 0] : unit([-0.089 * s, -1, 0.149]),
         R = unit(cross(U, [1, 0, 0])),
         B = mul(unit(cross(R, U)), s)
       const hand = (u, v, w) => add(W0, mul(add(mul(U, v), add(mul(R, u), mul(B, w))), wt))
-      let span = staff
+      let span = spec
+        ? [[...hand(0, -1.95, 0), 0.24 * wt, 0.24 * wt]]
+        : staff
         ? [
             [s * 22.4, 111, -1.21, 3.71, 3.84],
             [s * 22.8, 107, -1.41, 4.19, 3.92],
@@ -1679,7 +2141,7 @@ const TourPeople = (() => {
       g.shoe = /sneaker|boot|loafer/.test(name)
       g.trouser = /trouser|Denim/.test(name)
       g.arm = /Sleeve|Cuff|Forearm|Hand|guide|bunch/.test(name)
-      g.held = g.arm && !staff && g.side > 0
+      g.held = g.arm && !spec && !staff && g.side > 0
       g.shirt = /blouse|sweater|shirt/.test(name)
       // Precompute strain maps in the bind pose. Only their weights change
       // as the knee flexes, the arm swings or the shirt moves at the waist.
@@ -1727,13 +2189,14 @@ const TourPeople = (() => {
       head,
       eyes,
       headEnd,
+      spec,
     }
   }
 
   // Plant each shoe for 60% of a 95.2 cm stride. Rock around the heel at
   // touchdown and toe at liftoff, solving height from the actual curved sole.
   // Locate the knee with a two-bone IK solve between the hip and ankle.
-  function step(m, shoe, cycle, walk, down, lateral, bank, twist) {
+  function step(m, shoe, cycle, walk, down, lateral, bank, twist, back = 0) {
     const s = shoe.side,
       x0 = s * (m.staff ? 7.03 : m.man ? 14 : 10),
       z0 = m.staff ? 0 : 5 * s
@@ -1753,7 +2216,7 @@ const TourPeople = (() => {
       az = z + 8 * sn,
       hx = 9 * s + lateral,
       hy = 84 + down + 9 * s * bank,
-      hz = -0.75 - s * 9 * twist
+      hz = back - 0.75 - s * 9 * twist
     const dy = hy - ay,
       dz = hz - az,
       L = Q(dy * dy + dz * dz),
@@ -1817,13 +2280,125 @@ const TourPeople = (() => {
       N[v + 2] *= d
     }
   }
-  function pose(m, D, J, time, walk, cycle) {
+  // The action solver works in bind-pose centimetres. The hand follows the
+  // handle's local +Z axis, with +Y running from the palm towards the wrist.
+  function workArm(m, action, side, shoulder, rest) {
+    const key = side > 0 ? 'left' : 'right'
+    const target = mul(action[key], 100)
+    const grip = action.grip?.[key]
+    const carrying = m.spec.role === 'carrier'
+    const overhand = m.spec.role === 'cellar' && side > 0
+    const pouring = m.spec.role === 'pour' && side < 0
+    // Reach down over the crate handles. The pouring arm lifts outward
+    // to counter the bottle tilt while the supporting hand stays low.
+    let poleDirection = [side * 0.78, -0.94, -0.72]
+    if (carrying) poleDirection = [side, -0.32, 0.25]
+    if (pouring) poleDirection = [side, -0.29, 0.57]
+    if (m.spec.role === 'press' && side > 0) poleDirection = [0.36, -1, -0.45]
+    // Raise the turning elbow to reach over the tap and keep the wrist clear.
+    if (overhand) poleDirection = [1, 0.62, 0]
+    const axis = grip?.axis && unit(grip.axis)
+    const handLength = m.man ? 8.25 : 7.5
+    const length = (v) => Q(dot(v, v))
+    const reject = (v, n) => sub(v, mul(n, dot(v, n)))
+    const reach = sub(target, shoulder)
+    const upperLength = m.man ? 30 : 28
+    const foreLength = 26.4
+    // Let the clavicle follow distant handles. Use an outward and downward
+    // elbow pole so the wrists can cross the chest without crossing the ribs.
+    const extension = lo(4.1, hi(0, length(reach) - upperLength - foreLength - handLength + 3))
+    const root = add(shoulder, mul(unit(reach), extension))
+    function solve(end, lower) {
+      const delta = sub(end, root)
+      const d = hi(0.01, length(delta)),
+        direction = unit(delta)
+      const along = hi(0, lo(d, (d * d + sq(upperLength) - sq(lower)) / (2 * d)))
+      const reachRatio = upperLength / (upperLength + lower)
+      const radius = Q(hi(1.6, sq(upperLength) - sq(along)))
+      const pole = unit(reject(poleDirection, direction))
+      return add(add(root, mul(direction, d > upperLength + lower ? d * reachRatio : along)), mul(pole, radius))
+    }
+    let elbow = solve(target, foreLength + handLength)
+    let palm, wrist
+    // Refine the wrist centre against the shaft direction. The small inward
+    // bias keeps a firm grip even when a handle points down the forearm.
+    for (let j = 0; j < 2; j++) {
+      palm = unit(sub(elbow, target))
+      if (axis) {
+        const projected = reject(palm, axis)
+        const bias = reject(pouring ? [side, -0.48, 0.31] : [side * 0.86, -0.56, -0.69], axis)
+        palm = unit(add(projected, mul(bias, pouring ? 0.72 : 0.06 + 0.4 * sm((0.45 - length(projected)) / 0.45))))
+      }
+      wrist = add(target, mul(palm, handLength))
+      elbow = solve(wrist, foreLength)
+    }
+    const up = unit(sub(root, elbow)),
+      low = unit(sub(elbow, wrist))
+    // Keep the upper and lower arm frames continuous along the elbow.
+    const lateral = unit(reject([1, 0, 0], up))
+    const upper = [lateral, up, cross(lateral, up)]
+    const across = unit(reject(lateral, low))
+    const lower = [across, low, cross(across, low)]
+    const handX = axis ? cross(palm, axis) : unit(reject(across, palm))
+    const hand = [handX, palm, cross(handX, palm)]
+    const roll = Math.atan2(dot(handX, lower[2]), dot(handX, lower[0]))
+    return { root, rest, elbow, wrist, upper, lower, hand, roll, flex: cl(0.65 * (1 - dot(up, low))) }
+  }
+
+  function poseArm(m, group, arm, D, J) {
+    const { side: s, from, to } = group
+    const { root, rest, elbow, wrist, upper, lower, hand, roll, flex } = arm
+    const ex = s * (m.man ? 25.48 : 22.76),
+      ey = m.man ? 113.3 : 107.3,
+      wy = ey - 26.4
+    const dx = rest[0] - ex,
+      dz = rest[2] + 1.39
+    for (let v = from; v < to; v += 3) {
+      const x = m.V[v] - ex,
+        y = m.V[v + 1] - ey,
+        z = m.V[v + 2] + 1.39
+      const u = y / 25,
+        f = -y / 26.4
+      // The cuff compresses on the inside of a bent elbow. The same blend
+      // applies to overlapping rings on the bare arm and rolled sleeve.
+      const ripple = y > -3 && y < 15 ? 1 + flex * 0.064 * G(y - 5, 0, 4.1, 1) * S(1.51 * y + 0.27 * x - 0.32 * z) : 1
+      const ux = (x - u * dx) * ripple,
+        uz = (z - u * dz) * ripple
+      // Distribute pronation along the radius and ulna. Keeping the roll in
+      // the forearm prevents a twisted grip from pinching the wrist flat.
+      const twist = hi(-1.42, lo(roll, 1.42)) * sm((-y - 1.5) / 20)
+      const ct = C(twist),
+        st = S(twist),
+        rx = x * ct - z * st,
+        rz = x * st + z * ct
+      const fore = sm((5.3 - y) / 10.6)
+      const palm = sm((wy + 4.9 - m.V[v + 1]) / 5.1)
+      for (let k = 0; k < 3; k++) {
+        const a = mix(elbow[k], root[k], u) + ux * upper[0][k] + uz * upper[2][k]
+        const b = mix(elbow[k], wrist[k], f) + rx * lower[0][k] + rz * lower[2][k]
+        const c = wrist[k] + x * hand[0][k] + (y + 26.4) * hand[1][k] + z * hand[2][k]
+        D[v + k] = 0.01 * mix(mix(a, b, fore), c, palm)
+      }
+    }
+    clothNormals(D, J, m.indices, group)
+  }
+
+  function pose(m, D, J, time, walk, cycle, action = null) {
     const { V, N, groups, head, man, staff, eyes, headEnd } = m
     const phase = cycle * T,
       rest = 1 - walk,
       f = S(time * 0.79),
       g = S(time * 1.39 + 0.64)
-    const down = walk * (-0.89 - 1.42 * C(2 * phase - 1.14)),
+    const stoop = action?.bend || 0,
+      shift = 100 * (action?.sway || 0),
+      back = -7.5 * stoop,
+      hip = action ? 88 : 108,
+      bend = 0.055 * walk + 0.86 * stoop + (m.spec?.role === 'pour' && action ? 0.054 : 0),
+      cb = C(bend),
+      sb = S(bend),
+      headY = head - 3,
+      activeLegs = walk + rest * cl(stoop * 10)
+    const down = walk * (-0.89 - 1.42 * C(2 * phase - 1.14)) - 9.7 * stoop,
       lateral = walk * 1.69 * S(phase - 0.36)
     const twist = walk * (-0.088 * C(phase - 0.22)),
       shoulder = walk * 0.091 * C(phase - 0.54),
@@ -1833,12 +2408,26 @@ const TourPeople = (() => {
     const carry = (man ? 0.11 : 0.105) * g + 0.048 * f,
       cf = C(carry),
       sf = S(carry)
-    const turn = man ? 0.205 + 0.087 * f : staff ? 0.154 + 0.132 * S(time * 0.85 + 0.34) - 0.47 * shoulder : -0.16 + 0.29 * f
-    const nod = man
+    let turn = man ? 0.205 + 0.087 * f : staff ? 0.154 + 0.132 * S(time * 0.85 + 0.34) - 0.47 * shoulder : -0.16 + 0.29 * f
+    let nod = man
       ? 0.216 + 0.113 * g
       : staff
         ? 0.015 + 0.042 * S(time * 1.43 + 0.12) + 0.016 * C(phase * 2 - 0.27) * walk
         : -0.124 - 0.081 * g
+    if (m.spec) {
+      // Aim the gaze from the displaced head, limiting the turn relative to
+      // the already pitched torso. Keep a slight independent head movement.
+      turn = 0.083 * S(time * 0.82) - 0.47 * shoulder
+      nod = 0.046 + 0.031 * g
+      if (action?.look) {
+        const [tx, ty, tz] = mul(action.look, 100)
+        const dx = tx - shift,
+          dy = ty - hip - cb * (head - hip) - down,
+          dz = tz - sb * (head - hip) - back
+        turn += hi(-1, lo(1, Math.atan2(dx, hi(2, dz))))
+        nod += hi(-0.49, lo(0.49, Math.atan2(-dy, Q(dx * dx + dz * dz)) - bend))
+      }
+    }
     const tilt = man ? -0.044 : staff ? 0.019 - 0.35 * bank : 0.062
     const ch = C(turn),
       sh = S(turn),
@@ -1853,13 +2442,9 @@ const TourPeople = (() => {
     const gaze = shoulder - rest * (0.029 * f + (staff ? 0.087 : man ? 0.016 : -0.026)),
       cg = C(gaze),
       sg = S(gaze)
-    const swayX = lateral * 0.52 + lean * 0.63,
+    const swayX = lateral * 0.52 + lean * 0.63 + shift,
       swayY = down + breath + 0.28 * bob,
-      swayZ = 0.18 * rest * g
-    const bend = 0.055 * walk,
-      cb = C(bend),
-      sb = S(bend),
-      headY = head - 3
+      swayZ = 0.18 * rest * g + back
     const blink = sm(1 - A(((time + (man ? 1.08 : staff ? 2.63 : 0.52)) % 4.39) - 2.12) / 0.107)
     for (let v = 0; v < headEnd; v += 3) {
       const x = V[v],
@@ -1876,7 +2461,7 @@ const TourPeople = (() => {
         H = cp * c + sp * b,
         U = ch * a + sh * H
       const rx = ct * X - st * Y,
-        ry = ct * Y + st * X + headY - 108,
+        ry = ct * Y + st * X + headY - hip,
         rz = ch * Z - sh * x - 0.57
       const ax = ct * U - st * B,
         ay = ct * B + st * U,
@@ -1885,18 +2470,42 @@ const TourPeople = (() => {
         dz = rz * cg - rx * sg,
         jz = az * cg - ax * sg
       D[v] = (dx + swayX) * 0.01
-      D[v + 1] = (108 + cb * ry - sb * dz + swayY - 0.57 * bank * dx) * 0.01
+      D[v + 1] = (hip + cb * ry - sb * dz + swayY - 0.57 * bank * dx) * 0.01
       D[v + 2] = (cb * dz + sb * ry + swayZ) * 0.01
       J[v] = ax * cg + az * sg
       J[v + 1] = cb * ay - sb * jz
       J[v + 2] = cb * jz + sb * ay
     }
+    // Both shoulders use the upper torso transform, including breathing
+    // and weight transfer. Solve once per arm, then deform all its groups.
+    function reach(side, target) {
+      if (!target) return null
+      const source = [side * (man ? 20 : 17.31), 132.3 + (man ? 6 : 0), -1.68]
+      const [x, y, z] = source,
+        dx = x * cg + z * sg,
+        dz = z * cg - x * sg
+      const shoulderPoint = [
+        dx + swayX,
+        hip + cb * (y - hip) - sb * dz + swayY - 0.57 * bank * dx,
+        cb * dz + sb * (y - hip) + swayZ,
+      ]
+      return workArm(m, action, side, shoulderPoint, source)
+    }
+    const left = reach(1, action?.left),
+      right = reach(-1, action?.right)
     let L
     for (const group of groups) {
       if (group.head) continue
       const { from, to, side: s, arm, held, shirt, trouser, shoe, weights } = group
+      const limb = s === 1 ? left : right
+      const pouch = stoop && group.name === 'Harvest pouch'
+      const apron = group.name === 'Work shirt apron'
+      if (arm && limb) {
+        poseArm(m, group, limb, D, J)
+        continue
+      }
       if (shoe) {
-        L = step(m, group, cycle, walk, down, lateral, bank, twist)
+        L = step(m, group, cycle, walk, down, lateral + shift, bank, twist, back)
         for (let v = from; v < to; v += 3) {
           const y = V[v + 1],
             z = V[v + 2] - L.z0,
@@ -1966,17 +2575,27 @@ const TourPeople = (() => {
         const co = 1 - 0.5 * angle * angle,
           sn = angle - (angle * angle * angle) / 6,
           dx = x * co + z * sn
-        let X = dx + lateral * (1 - 0.48 * w) + lean * body * (1 - 0.37 * w)
+        let X = dx + lateral * (1 - 0.48 * w) + lean * body * (1 - 0.37 * w) + shift
         let Y = y + down + bank * (1 - 1.57 * w) * dx + w * (breath + 0.28 * bob)
         let Z = z * co - x * sn
         // Shoulder pitch is rigid across the leaflet and hand.
-        if (walk && y > 102) {
-          const pitchWeight = sm((y - 102) / 12)
-          Y += pitchWeight * ((cb - 1) * (y - 108) - sb * Z)
-          Z += pitchWeight * ((cb - 1) * Z + sb * (y - 108))
+        if (bend && y > hip - 12) {
+          const pitchWeight = action ? sm((y - 76) / 32) : sm((y - 102) / 12)
+          Y += pitchWeight * ((cb - 1) * (y - hip) - sb * Z)
+          Z += pitchWeight * ((cb - 1) * Z + sb * (y - hip))
         }
-        Z += 0.18 * rest * g * w
-        if (trouser && y < 83 && walk > 0) {
+        Z += 0.18 * rest * g * w + back
+        // Let the apron slide over the advancing thigh instead of following
+        // the rearward path of the hips as the knees bend.
+        if (apron && y < 93 && z > 0) Z += sm((93 - y) / 18) * (3.7 * walk + 4.7 * stoop)
+        if (pouch && y < 104) {
+          // Suspend the bag from the belt. The two loops flex but the
+          // pouch itself hangs vertically and rides over the bent thigh.
+          const weight = sm((104 - y) / 7)
+          Y = mix(Y, y + down + 12 * (cb - 1) - sb * 8.91, weight)
+          Z = mix(Z, z * co - x * sn + back + 16 * sb + 10.91 * (cb - 1) + stoop * 2.65, weight)
+        }
+        if (trouser && y < 83 && activeLegs > 0) {
           // Cloth is weighted to the ankle, knee and hip. Knee creases grow
           // on the inside of the bend and the loose hem trails the moving leg.
           const t = sm((y - 37) / 18),
@@ -1995,7 +2614,7 @@ const TourPeople = (() => {
           const fy =
             Ky - (d + cr) * S(alpha) + sock * (0.34 + 1.29 * cl(L.shin * 0.82) + 0.31 * lag + 2.61 * L.swing + 0.1 * A(d))
           const fz = Kz + (d + cr) * C(alpha) + 0.91 * lag + sock * (-0.68 * lag - 0.3 * L.sn)
-          const weight = walk * (1 - sm((y - 70) / 13))
+          const weight = activeLegs * (1 - sm((y - 70) / 13))
           X = mix(X, fx, weight)
           Y = mix(Y, hi(fy, 5.1 + 0.073 * sq(d / 2)), weight)
           Z = mix(Z, fz, weight)
@@ -2007,7 +2626,7 @@ const TourPeople = (() => {
         J[v + 1] = b
         J[v + 2] = c * co - a * sn
       }
-      if (walk && weights) clothNormals(D, J, m.indices, group)
+      if (activeLegs && weights) clothNormals(D, J, m.indices, group)
     }
   }
 
@@ -2017,8 +2636,16 @@ const TourPeople = (() => {
   function create(kind, compact = false) {
     const key = kind + (compact ? '-compact' : '')
     if (!cache.has(key)) cache.set(key, model(kind === 'worker', kind === 'staff', compact))
-    const mesh = cache.get(key),
-      { colors, indices, groups } = mesh
+    return actorFor(cache.get(key))
+  }
+
+  // The estate owns its crew cache and releases the buffers on outfit changes.
+  function createCrew(spec, compact = false) {
+    return actorFor(model(spec.man, !spec.man, compact, spec))
+  }
+
+  function actorFor(mesh) {
+    const { colors, indices, groups } = mesh
     const positions = new Float32Array(mesh.V.length),
       normals = new Float32Array(mesh.N.length)
     const actor = {
@@ -2027,12 +2654,12 @@ const TourPeople = (() => {
       colors,
       indices,
       groups,
-      pose(time, walk = 0, cycle = time / 1.24) {
-        pose(mesh, positions, normals, time, cl(walk), cycle - Math.floor(cycle))
+      pose(time, walk = 0, cycle = time / 1.24, action = null) {
+        pose(mesh, positions, normals, time, cl(walk), cycle - Math.floor(cycle), action)
       },
     }
     actor.pose(0)
     return actor
   }
-  return { create }
+  return { create, createCrew }
 })()
