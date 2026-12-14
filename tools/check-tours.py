@@ -174,20 +174,15 @@ def astra(page):
         assert find("#a-title").text_content() == title
     assert find("#a-play-label").text_content() == "Autoplay"
     find("#a-map").press("Enter")
-    find("#a-crew-link").press("Enter")
-    crew = find("#a-crew-select")
-    roles = ["picker", "carrier", "press", "stir", "cellar", "pour", "path", "garden", "hall", "cellarWalk"]
-    assert set(crew.locator("option").evaluate_all("options => options.map(o => o.value)")) == set(roles)
-    for role in roles:
-        crew.select_option(role)
-        label = crew.locator("option:checked").text_content()
-        assert crew.input_value() == role
-        assert label == find("#a-hero-name").text_content() + " · " + find("#a-role").text_content()
-        for side in ("left", "right"):
-            hand = find("#a-" + side)
-            hand.press("Enter")
-            page.clock.fast_forward(90)
-            assert hand.get_attribute("aria-pressed") == "true"
+    assert find("#a-crew-link").count() == 0
+    find("#a-cast-link").press("Enter")
+    guides = find("#a-names button")
+    assert guides.all_text_contents() == ["Sippy", "Roma", "Hummin"]
+    for guide in guides.all():
+        guide.press("Enter")
+        page.clock.fast_forward(90)
+        assert guide.get_attribute("aria-pressed") == "true"
+        assert guide.text_content() == find("#a-hero-name").text_content()
     page.keyboard.press("Escape")
     assert find("#a-studio").is_hidden()
 
@@ -237,4 +232,4 @@ if __name__ == "__main__":
             run(page)
         finally:
             browser.close()
-    print("Tour tabs, timing, museum navigation, music cues, collection, object views and Astra crew passed.")
+    print("Tour tabs, timing, museum visitors, navigation, music cues, collection, object views, Astra guides and fermentation passed.")
