@@ -192,6 +192,9 @@ body.bronze #veil{background:linear-gradient(180deg,#0917154a,transparent 20%,tr
 .object-study #caption{width:min(820px,calc(100% - var(--edge)*2));max-height:38vh;overflow:auto}
 .object-study #caption #note{max-width:60ch}
 .inspect #actions{gap:6px}
+@media(min-width:681px) and (min-height:531px){
+ .object-study #veil{background:linear-gradient(#09171570,transparent 20%,transparent 66%,#0a201fa8),radial-gradient(ellipse max(73%,825px) 60% at bottom left,#081a19fa 10%,#081a19ad 51%,transparent)}
+}
 .inspect #actions a,.inspect #actions button{padding:0 14px;min-height:40px}
 @media(max-width:680px),(max-height:530px){
  .object-study #caption{width:calc(100% - 2 * var(--edge));bottom:14px;max-height:42vh}

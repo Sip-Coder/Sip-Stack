@@ -663,97 +663,13 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
  }
  const foot=[[0,0],[.82,0],[1,.015],[1,.058],[.78,.065],[.72,.09],[.64,.1],[.38,.18],[.32,.32],[.48,.36],[.5,.415],[.36,.45],[.24,.53],[.34,.59],[.25,.63],[.22,.86],[.46,.9],[.51,.93],[.41,.976],[.57,1],[0,1]];
 
- // Stylobate Lion, c.1200, 11436. The room photograph shows the right-facing
- // profile. The reverse, captive and hidden surfaces are interpretive.
- const cut=mat(0x665e53,{roughness:.94}),pit=mat(0x342e27,{roughness:.99}),
+ const cut=mat(0x665e53,{roughness:.94}),
   worn=mat(0xaba599,{map:stone,bumpMap:stone,bumpScale:.0034,roughness:.92}),
-  ridges=mat(0xc8c5bc,{map:stone,bumpMap:stone,bumpScale:.0032,roughness:.85}),
-  lionStone=mat(0xd6d4d2,{map:stone,bumpMap:stone,bumpScale:.004,vertexColors:true,roughness:.85});
+  ridges=mat(0xc8c5bc,{map:stone,bumpMap:stone,bumpScale:.0032,roughness:.85});
  function lion(){
-  assembly=new Map();
-  // Keep the edges irregular. Drilled channels carry a darker occlusion tint.
-  function weather(p,t,a,colors){
-   const w=sin(66*p.x+17*p.z+5*sin(31*p.y))*sin(41*p.z+59*p.y);
-   const k=.86+.034*w+.041*sin(27*p.x+15*p.z)+.04*sin(133*p.z+202*p.y);
-   p.x+=.0017*w;p.y+=.0024*w;p.z+=.0012*w;
-   const s=k*min(1,.414+p.y*1.13);colors.push(s,s*.961,s*.927)
-  }
-  const form=(pts,div=6,n=32)=>sweep(pts,lionStone,[0,0,1],div,n,weather);
-  const roll=(pts,m=ridges,r=.012)=>sweep(pts.map((p,i)=>[...p,i===0||i===pts.length-1?r*.09:r]),m,[0,0,1],4,8);
-  box(0,.037,0,1.745,.074,.657,worn);
-  box(0,.081,0,1.705,.035,.617,marble);
-  // Captive between the paws. Narrow drapery folds and a raised forearm.
-  form([[-.613,.221,0,.01],[-.485,.194,0,.086,.093],[-.248,.19,0,.073,.123],[.031,.225,0,.128,.144],[.233,.224,0,.101,.125],[.369,.196,0,.11,.148],[.552,.191,0,.008]],4,22);
-  for(const s of each){
-   bob(.533,.197,s*.075,.109,.097,.067,marble,-.3);
-   bob(.573,.21,s*.126,.051,.038,.042,ridges);
-   bob(.614,.212,s*.115,.025,.023,.015,worn);
-   for(let i=-2;i<=2;i++)sphere(.483+i*.019,.247,s*.126,.018,.031,.032,worn,.33*i);
-   roll([[.117,.178,s*.138],[.211,.204,s*.183],[.293,.175,s*.197],[.454,.151,s*.172],[.499,.184,s*.157]],worn,.035);
-   for(let i=0;i<6;i++)roll([[-.255+i*.054,.14,s*.118],[-.226+i*.054,.215,s*.142],[-.202+i*.054,.292,s*.131]],worn,.009)
-  }
-  // Broad load-bearing back and haunches.
-  form([[-.85,.451,0,.002],[-.806,.48,0,.156,.182],[-.658,.509,0,.232,.25],[-.435,.533,0,.217,.242],[-.172,.53,0,.208,.236],[.121,.49,0,.266,.246],[.331,.482,0,.281,.229],[.51,.479,0,.162,.114],[.56,.52,0,.012]],10,52);
-  for(const s of each){
-   form([[-.75,.603,s*.163,.009],[-.694,.471,s*.189,.123,.083],[-.731,.268,s*.206,.082,.061],[-.756,.171,s*.201,.069,.071],[-.642,.141,s*.202,.057,.085],[-.522,.145,s*.207,.005]],6,24);
-   form([[.106,.56,s*.14,.008],[.158,.392,s*.184,.115,.091],[.204,.218,s*.215,.102,.069],[.376,.192,s*.222,.083,.065],[.543,.162,s*.229,.062,.068],[.647,.193,s*.213,.084,.084],[.77,.15,s*.211,.004]],6,24);
-   for(let i=0;i<4;i++){
-    const z=s*(.145+i*.044);
-    bob(.705,.161,z,.083,.054,.027,ridges,.171);
-    bob(-.585,.138,z,.064,.038,.026,marble);
-    sphere(.762,.148,z,.026,.024,.017,worn)
-   }
-   // Tail laid against the haunch, with splits in the stone running below it.
-   roll([[-.82,.574,s*.06],[-.715,.686,s*.149],[-.573,.701,s*.195],[-.505,.642,s*.224],[-.494,.49,s*.248],[-.509,.361,s*.193],[-.489,.281,s*.123]],marble,.034);
-   for(let i=0;i<8;i++){
-    const x=-.486+.065*i,z=s*.236,t=.54+.081*cos(i*4.53);
-    line([[x-.051,t+.07,z*.93],[x-.027,t+.028,z],[x,t+.021,z],[x+.052,t-.059,z*.98]],.0027,worn)
-   }
-  }
-  // Four stepped collars below the column. The shaft continues in the room.
-  for(const [y,r,h,m] of [[.733,.293,.084,worn],[.792,.277,.043,ridges],[.824,.245,.031,marble],[.856,.219,.06,worn],[.894,.228,.024,ridges],[.939,.194,.069,marble]])
-   spindle(-.203,y,0,r,h,m);
-  form([[.113,.492,0,.028],[.253,.545,0,.249,.258],[.401,.618,0,.287,.277],[.502,.693,0,.209,.235],[.585,.751,0,.103,.14],[.61,.78,0,.02]],7,36);
-  form([[.332,.744,0,.02],[.406,.747,0,.178,.21],[.542,.75,0,.215,.245],[.661,.731,0,.202,.207],[.777,.685,0,.131,.165],[.896,.661,0,.086,.127],[.945,.637,0,.001]],8,40);
-  // Cavernous mouth, split lower jaw and carved muzzle.
-  bob(.745,.536,0,.127,.054,.111,pit,-.126);
-  form([[.47,.532,0,.003],[.561,.498,0,.097,.136],[.695,.447,0,.064,.159],[.819,.462,0,.058,.13],[.906,.487,0,.004]],6,30);
-  bob(.814,.49,0,.073,.025,.087,worn,.146);
-  bob(.879,.682,0,.081,.06,.093,marble,-.291);
-  for(const s of each){
-   bob(.818,.643,s*.088,.117,.079,.086,marble,-.118);
-   bob(.906,.671,s*.069,.024,.017,.029,cut,.568);
-   bob(.718,.555,s*.131,.04,.025,.024,worn,-.482);
-   bob(.841,.499,s*.086,.021,.026,.024,worn);
-   for(let i=0;i<5;i++)sphere(.69+i*.039,.452+.01*cos(i*1.2),s*(.158-i*.006),.009,.011,.009,cut);
-   for(let i=0;i<3;i++)for(let j=0;j<3;j++)sphere(.763+i*.037,.617+.018*j,s*(.151+.012*sin(i)+j*.003),.005,.005,.006,cut);
-   // Orbital ridges curled around arched, incised lids.
-   bob(.643,.777,s*.206,.078,.057,.028,worn,-.24);
-   bob(.647,.775,s*.225,.048,.029,.021,cut,-.258);
-   bob(.648,.774,s*.231,.032,.023,.024,marble);
-   bob(.659,.769,s*.25,.013,.014,.008,pit);
-   roll([[.549,.756,s*.219],[.598,.821,s*.228],[.649,.833,s*.221],[.701,.806,s*.194],[.755,.736,s*.17],[.844,.715,s*.128]],ridges,.025);
-   roll([[.542,.744,s*.221],[.596,.751,s*.233],[.641,.743,s*.229],[.69,.725,s*.212],[.739,.686,s*.176]],ridges,.013);
-   roll([[.579,.765,s*.228],[.621,.803,s*.24],[.651,.803,s*.241],[.687,.77,s*.223],[.704,.76,s*.213]],marble,.009);
-   bob(.422,.851,s*.214,.085,.094,.032,marble,.487);
-   bob(.424,.846,s*.239,.053,.053,.018,cut,.487);
-   bob(.417,.838,s*.251,.035,.033,.013,worn,.487);
-   // Stepped curls across the neck. Each ridge has its own drilled channel.
-   for(let j=0;j<3;j++)for(let i=0;i<9;i++){
-    const t=i/8,x=.054+.289*t+.092*j+.006*cos(i*3+j),y=.63+.175*t-.128*j+.008*sin(i*3-.5);
-    const z=s*(.233+.043*sin(PI*t)-.018*j);
-    const pts=[[x+.055,y+.082,z*.55],[x+.001,y+.046,z*.98],[x,y-.011,z],[x+.057,y-.103,z*.983],[x+.121,y-.159,z*.735]];
-    roll(pts,worn,.032);
-    const groove=pts.map(([u,v,q])=>[u+.007,v-.008,q+s*.029]);
-    roll(groove,cut,.006);
-    roll(pts.map(([u,v,q])=>[u-.011,v+.006,q+s*.024]),ridges,.009);
-    for(let d of [1,3])bob(...groove[d],.008,.011,.009,cut,-.477)
-   }
-   for(let i=0;i<4;i++)roll([[.477,.707-i*.033,s*.242],[.516,.628-i*.033,s*.25],[.588,.608-i*.031,s*.211],[.668,.6-i*.031,s*.15]],marble,.012)
-  }
-  finishAssembly()
+  const carrara=mat(0xd9d7d2,{map:stone,bumpMap:stone,bumpScale:.0029,vertexColors:true,roughness:.78});
+  put(gardnerGrounds.lion(T),carrara,0,0,0,1,1,1)
  }
-
 
  function vessels(t,notes,w,m,seed){
   const floor=/^floor|torchère/i.test(t),stand=floor?0:.825;
@@ -1117,13 +1033,12 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    if(fancy){arc(0,h-.013,-.277,a,.083,0,PI,woodwork,.026,10);sphere(0,h+.067,-.255,.048,.033,.021,gilt)}
   }
  }
- // Hinged top tables in the Macknight Room. Profiles and ornament are
- // illustrative. The folded oval and tripod follow the room photograph.
- function hinged(t,w,k,notes){
-  const lacquer=/lacquer/i.test(notes),variant=k==='10.1.11';
-  const base=lacquer?black:sageWood,pearl=mat(lacquer?0xe1e6db:0xd2b36f,{metalness:.28,roughness:.32});
-  const rim=lacquer?brass:antique;
-  const petals=mat(lacquer?0xb5cfc7:0xb96374),pale=mat(lacquer?0xe3d5b1:0xf3c6aa);
+ // The two lacquer tables on the east wall have different tilt angles.
+ function hinged(w,k){
+  const variant=k==='10.1.11';
+  const base=black,pearl=mat(0xe1e6db,{metalness:.28,roughness:.32});
+  const rim=brass;
+  const petals=mat(0xb5cfc7),pale=mat(0xe3d5b1);
   local(0,0,0,0,()=>{
    turned(foot,0,.039,0,.071,.607,base);
    for(const y of [.124,.258,.418])spindle(0,y,0,.048,.012,rim);
@@ -1131,17 +1046,17 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
     sweep([[0,.197,0,.044],[.135,.143,0,.024],[.218,.137,0,.031],[.279,.034,0,.022],[.256,.012,0,.009]],base);
     bob(.274,.026,0,.031,.019,.031,rim)
    });
-   const tilt=lacquer?(variant?-.42:-.59):-.251;
+   const tilt=variant?-.42:-.59;
    box(0,.56,0,.133,.122,.075,base);
    cyl(0,.582,.061,.024,.189,rim,0,PI/2);
    local(0,.609,.103,0,()=>{
     const pts=[];
     for(let i=0;i<=160;i++){
-     const a=tau*i/160,r=lacquer?1+.01*cos(8*a):1+.033*cos(10*a);
-     pts.push([.349*r*cos(a),(lacquer?.341:.43)*r*sin(a)])
+     const a=tau*i/160,r=1+.01*cos(8*a);
+     pts.push([.349*r*cos(a),.341*r*sin(a)])
     }
     shape(pts,base,0,0,-.026,.051);
-    shape(pts.map(([x,y])=>[x*.928,y*.928]),lacquer?black:cream,0,0,.0256);
+    shape(pts.map(([x,y])=>[x*.928,y*.928]),black,0,0,.0256);
     for(const q of [.929,.956,1])line(pts.filter((_,i)=>i%2===0).map(([x,y])=>[x*q,y*q,.026]),q===.956?.006:.003,rim);
     // A spray of blossoms, branching stems, and inset leaves.
     for(let j=-2;j<=2;j++){
@@ -1152,16 +1067,16 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
       branch.push([x,y,.029]);
       if(i>0&&i%3===0){
        const d=i%2?-1:1;
-       bob(x+d*.023,y,.031,.029,.01,.002,lacquer?pearl:sageWood,d*.473)
+       bob(x+d*.023,y,.031,.029,.01,.002,pearl,d*.473)
       }
      }
-     line(branch,.0028,lacquer?rim:green);
+     line(branch,.0028,rim);
      const [x,y]=branch.at(-1);
      foliate(x,y,.033,.037+(.5+.5*cos(j*PI))*.014,j%2?petals:pale,7);
      foliate(x+.028,y-.058,.032,.023,j%2?pale:petals,6)
     }
     for(let i=0;i<32;i++){
-     const a=tau*i/32,x=.281*cos(a),y=(lacquer?.273:.344)*sin(a);
+     const a=tau*i/32,x=.281*cos(a),y=.273*sin(a);
      bob(x,y,.028,.011,.004,.002,pearl,a+PI*.5)
     }
     box(0,0,-.032,.331,.038,.017,base);
@@ -1169,108 +1084,6 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
    },1,tilt)
   },min(w/.753,1));
   shadow(0,0,w*.888,.534)
- }
- // Bombe commode. The drawer surfaces, key plates, pulls and painted
- // tendrils follow the bowed front, with a patterned textile on top.
- function venetianChest(w){
-  const yellow=mat(0xd3a152,{roughness:.41}),shadowPaint=mat(0x846337),scroll=mat(0x4c5439);
-  const c=document.createElement('canvas');c.width=640;c.height=400;
-  const g=c.getContext('2d');
-  g.fillStyle='#38353a';g.fillRect(0,0,640,400);
-  for(let i=0;i<7;i++)for(let j=0;j<5;j++){
-   const x=i*102+25*sin(j*PI*.5),y=j*85+19;
-   g.strokeStyle='#82744c';g.lineWidth=4;g.beginPath();g.moveTo(x,y);
-   g.bezierCurveTo(x-40,y+36,x+31,y+49,x,y+91);g.stroke();
-   for(let p=0;p<7;p++){
-    const ang=tau*p/7;
-    g.fillStyle=['#ca9684','#bda568','#e5d5af'][(i+j)%3];g.beginPath();
-    g.ellipse(x+11*cos(ang),y+11*sin(ang),11,7,ang,0,tau);g.fill()
-   }
-   g.fillStyle='#a66929';g.beginPath();g.arc(x,y,6,0,tau);g.fill();
-   g.fillStyle='#929060';g.beginPath();g.ellipse(x-19,y+43,16,6,-.2,0,tau);g.fill()
-  }
-  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
-  const silky=mat(0xffffff,{map:tex,roughness:.97,side:T.DoubleSide});
-  const profile=(x,y)=>.231+.044*cos(PI*x*2.18)+.034*cos((y-.402)*5.738);
-  local(0,0,0,0,()=>{
-   for(const s of each)for(const q of each){
-    const X=s*.443,Z=q*.202;
-    sweep([[X,.013,Z,.016],[X+s*.022,.071,Z,.018],[X-s*.018,.149,Z,.029],[X,.228,Z,.044],[X+s*.014,.38,Z,.031],[X+s*.026,.563,Z,.047]],yellow);
-    bob(X,.013,Z,.026,.013,.029,antique)
-   }
-   box(0,.396,-.009,.928,.398,.392,shadowPaint);
-   box(0,.603,0,.978,.043,.49,shadowPaint);
-   box(0,.63,.012,.995,.027,.546,yellow);
-   assembly=new Map();
-   for(const y of [.302,.491]){
-    const geo=new T.PlaneGeometry(.882,.181,54,14),pos=geo.attributes.position;
-    for(let i=0;i<pos.count;i++)pos.setZ(i,profile(pos.getX(i),y+pos.getY(i)));
-    geo.computeVertexNormals();put(geo,yellow,0,y,0,1,1,1);
-    for(const d of each){
-     const rail=[],vine=[];
-     for(let i=0;i<=36;i++){
-      const u=i/36,x=.421*(u*2-1),v=y+d*(.071-.014*cos(tau*u*3));
-      rail.push([x,v,profile(x,v)+.003,.006]);
-      const X=.405*d*u,Y=y+.037*sin(u*tau*1.33);
-      vine.push([X,Y,profile(X,Y)+.003,.003]);
-      if(i%5===3)bob(X,Y+.009*(i%2?1:-1),profile(X,Y)+.007,.018,.006,.002,scroll,.5*d*(i%2?1:-1))
-     }
-     sweep(rail,scroll,[0,0,1],1,6);sweep(vine,scroll,[0,0,1],1,6);
-     rod([d*.421,y-.056,profile(.421,y)],[d*.421,y+.056,profile(.421,y)],.006,scroll);
-     const x=.266*d,z=profile(x,y)+.01;
-     bob(x,y,z,.058,.023,.007,bronze);
-     arc(x,y,z+.023,.037,.027,PI,2*PI,antique,.005,12);
-     for(const u of each)bob(x+u*.035,y,z+.014,.009,.009,.016,antique)
-    }
-    const Z=profile(0,y)+.009;
-    bob(0,y,Z,.02,.026,.006,bronze);box(0,y-.004,Z+.006,.005,.014,.003,black);
-    sphere(0,y+.005,Z+.007,.005,.005,.003,black)
-   }
-   for(const d of each){
-    sweep([[d*.454,.249,.214,.034],[d*.489,.403,.237,.019],[d*.474,.541,.224,.029],[d*.458,.597,.237,.041]],yellow);
-    foliate(d*.458,.585,.271,.027,scroll)
-   }
-   finishAssembly();
-   const cloth=new T.PlaneGeometry(1.136,.637,64,29),p=cloth.attributes.position;
-   for(let i=0;i<p.count;i++){
-    let x=p.getX(i),z=-p.getY(i)+.037;
-    const fold=max(0,abs(x)-.487),drop=max(0,z-.246);
-    p.setXYZ(i,x-Math.sign(x)*fold*.58,.652-.9*fold-drop*(.742+.195*cos(15*x)),z+fold*.26*cos(39*z)-.572*drop)
-   }
-   cloth.computeVertexNormals();put(cloth,silky,0,0,0,1,1,1);
-   // Bottles of Egyptian sand, glazed tile, rose jar, dog and a hexagonal box.
-   for(const [x,h,r,fill] of [[-.296,.146,.034,sand],[-.204,.1,.048,amber]]){
-    const form=[[0,0],[.71,0],[1,.13],[1,.49],[.36,.67],[.29,.9],[.48,.91],[.48,1],[.28,1],[.28,.94]];
-    turned(form,x,.653,.035,r,h,glass);
-    turned([[0,0],[.73,0],[1,.167],[1,.784],[.974,1],[0,1]],x,.658,.035,r*.906,h*.401,fill);
-    spindle(x,.651+h,.035,r*.292,.029,wood);bob(x,.661+h,.035,r*.42,.013,r*.42,cream)
-   }
-   local(-.015,.729,-.086,.137,()=>{
-    box(0,0,0,.161,.155,.013,clay);edge(0,0,.008,.148,.142,.009,.005,green);foliate(0,0,.009,.055,amber,7)
-   },1,-.173);
-   turned([[0,0],[.644,0],[.77,.066],[.703,.16],[1,.46],[.945,.78],[.714,.907],[.59,1],[0,1]],.274,.651,0,.068,.091,jade);
-   bob(.274,.744,0,.054,.009,.054,jade);sphere(.274,.757,0,.012,.01,.012,jade);
-   for(let n=0;n<7;n++){
-    const a=tau*n/7;
-    bob(.274+.067*cos(a),.701,.067*sin(a),.006,.008,.006,celadon)
-   }
-   const six=new T.CylinderGeometry(1,1,1,6);
-   put(six,silver,.027,.691,.11,.067,.078,.067);put(six,antique,.027,.733,.11,.07,.009,.07);
-   put(six,cream,.027,.742,.11,.069,.01,.069);sphere(.027,.752,.11,.012,.007,.012,gilt);
-   local(.157,.653,.069,-.33,()=>{
-    bob(0,.044,0,.033,.038,.047,jade);bob(0,.021,-.023,.033,.021,.023,jade);
-    bob(0,.089,.033,.027,.028,.026,jade);
-    bob(0,.083,.058,.016,.011,.021,jade);bob(0,.086,.078,.006,.004,.004,black);
-    for(const s of each){
-     bob(.019*s,.111,.033,.009,.017,.009,jade,s*-.35);
-     sphere(.013*s,.095,.055,.003,.003,.003,black);
-     spindle(s*.013,.028,.033,.009,.055,jade);
-     bob(s*.013,.005,.04,.01,.005,.015,jade)
-    }
-    line([[0,.038,-.032],[.009,.059,-.053],[.036,.069,-.04],[.031,.061,-.027]],.006,jade)
-   })
-  },min(1.2,w/1.116));
-  shadow(0,0,w*1.1,.551)
  }
  // Four reliefs grouped over the sacristy bench, Long Gallery, east wall.
  // Scale and pose are estimates from the listed subjects and materials.
@@ -5059,8 +4872,7 @@ function collectionWorkshop({T,mat,local,put,box,sphere,cyl,rod,arc,line,edge,do
   }
   if(['9.2.6','9.2.7','9.2.8','9.2.9'].includes(k)){benchRelief(k,w,h);return true}
   if(type==='case'&&/vitrine|\bcases?\b/i.test(t)){glazedCabinet(k,t,notes,w,seed);return true}
-  if(k==='10.2.15'){venetianChest(w);return true}
-  if(['10.1.5','10.1.11','10.2.22','10.3.4'].includes(k)){hinged(t,w,k,notes);return true}
+  if(k==='10.1.5'||k==='10.1.11'){hinged(w,k);return true}
   if(['10.0.19','10.1.23','23.2.13'].includes(k)){fanLeaf(k,w,h);return true}
   if(['17.0.3','5.2.9','7.1.2','8.0.10','23.2.12'].includes(k)){shutters(k,w,h);return true}
   if(k==='16.h.11315'){windowStudy(k,w,h);return true}

@@ -11,7 +11,7 @@ function place(id,l,x1,z1,x2,z2,color,name,note,heading=0){
  places.push(r);rooms.set(id,r);return r
 }
 const at=id=>rooms.get(id);
-place(40,0,-87,26,45,84,0x637852,"Evans Way Park","Boston’s Fenway. Cross the tree-lined approach to Renzo Piano’s glass entrance. The historic Palace rises to the right.");
+place(40,0,-87,26,45,84,0x637852,"Evans Way Park","The Fenway as it might look in early October. Cross Evans Way to Renzo Piano’s glass entrance or turn back toward the willow.");
 place(41,0,-65,17,-39,26,0xded9c8,"New Wing · Lobby","The museum moved its public entrance to 25 Evans Way in 2012. Look up at the meeting of copper, glass and steel.");
 place(42,0,-65,6,-55,17,0xe3dccc,"Museum Store","Books and decorative objects recall the collections inside the Palace.");
 place(43,0,-47,6,-39,17,0xe1dfd3,"Living Room","A pause before the galleries, with books and seats facing the gardens.");
@@ -526,97 +526,38 @@ for(const s of [-1,1])for(let k of [-1,1]){
 
 
 // Macknight Room, west wall 18. A sculptural study, not a scan of the casting.
-// Sweep smoothly interpolated elliptical cross sections along a 3-D spine.
-function cast(rows,m,steps=36,n=18){
- const path=new T.CatmullRomCurve3(rows.map(p=>V(p[0],p[1],p[2])));
- const widths=new T.CatmullRomCurve3(rows.map(p=>V(p[3],p[4]||p[3],0)));
- const pos=[],indices=[];
- let d=path.getTangent(0),u=V(0,0,1).cross(d).normalize();
- if(!u.length())u=V(1,0,0);
- for(let j=0;j<=steps;j++){
-  const t=j/steps,p=path.getPoint(t),r=widths.getPoint(t);d=path.getTangent(t);
-  const v=d.clone().cross(u).normalize();u=v.clone().cross(d).normalize();
-  for(let i=0;i<n;i++){
-   const a=i*tau/n,b=j*n+i,c=j*n+(i+1)%n;
-   pos.push(...p.clone().addScaledVector(u,r.x*cos(a)).addScaledVector(v,r.y*sin(a)).toArray());
-   if(j<steps)indices.push(b,c,b+n,b+n,c,c+n)
-  }
- }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(indices);g.computeVertexNormals();
- put(g,m,0,0,0,1,1,1)
-}
-const umberCast=mat(0x453e30,{roughness:.49,metalness:.48});
 const manship=manshipDiana(T);
 function diana(){
  for(const [g,m] of manship)put(g,m,0,0,0,1,1,1)
 }
-const mirrorSilver=mat(0xaec0bb,{metalness:.45,roughness:.17});
-const mirror=basic(0xffefd9);
+const furnishing=macknightFurnishings(T);
+function roomPiece(name){
+ for(const [g,m] of furnishing(name))put(g,m,0,0,0,1,1,1)
+}
+// The live plane is slightly proud of the aged silver backing. The backing
+// remains visible on the turntable and at the Light quality setting.
+const mirror={panel:basic(0xecf2e0,{transparent:true,opacity:.84}),y:2.125,z:.17,w:1.156,h:1.656};
 function consoleGroup(){
- // Pale green Venetian console with gilt molding, carved knees and marble slab.
- const sage=mat(0x666b4e,{roughness:.51}),verde=mat(0x404634),oldGold=mat(0x94723f,{roughness:.41,metalness:.56});
- const trim=mat(0x73562d,{roughness:.48,metalness:.43});
- specimen("10.3.17",()=>{
- for(const s of [-1,1])for(const t of [-1,1]){
-  const z=.5+t*.277;
-  const leg=[[s*.76,.036,z,.029],[s*.738,.089,z,.031],[s*.736,.28,z,.026],[s*.806,.605,z,.039],[s*.782,.782,z,.055],[s*.743,.881,z,.065]];
-  cast(leg,sage,24,14);
-  cast(leg.map(([x,y,z,r])=>[x,y,z+r,.008]),oldGold,24,7);
-  sphere(s*.76,.043,z,.041,.042,.044,trim);
-  for(let i=0;i<5;i++)sphere(s*(.784-.008*i),.76+i*.025,z+.052,.018,.033,.007,oldGold,s*(i%2?.64:-.64))
- }
- box(0,.859,.51,1.596,.126,.569,sage);
- box(0,.907,.51,1.66,.02,.636,oldGold);
- box(0,.942,.51,1.733,.056,.665,0xb7aa91);
- for(const s of [-1,1]){
-  box(s*.837,.938,.51,.073,.046,.633,0xaaa287);
-  box(s*.74,.828,.774,.167,.153,.108,sage);
-  donut(s*.74,.837,.835,.045,oldGold);
-  for(let i=0;i<8;i++)sphere(s*(.039+.044*i),.789+.007*i,.817,.052,.011,.014,oldGold,s*.57);
-  for(let i=0;i<5;i++)sphere(s*(.028+.031*i),.765+i*.012,.809,.017,.041,.012,oldGold,s*.97);
-  for(let i=0;i<37;i++)sphere(s*(.012+.022*i),.921,.832,.017,.009,.009,oldGold,s*.52)
- }
- sphere(0,.761,.826,.042,.061,.021,trim);donut(0,.761,.843,.04,oldGold);
+ // The top of the console and the bottom of the bronze share a datum.
+ const top=.971;
+ local(0,0,.55,0,()=>{
+  specimen('10.3.17',()=>roomPiece('console'));
+  shadow(0,0,1.96,1.07);
+  for(const s of [-1,1])for(const t of [-1,1])shadow(s*.627,t*.21,.21,.135,.006)
+ },top);
+ shadow(0,.575,.81,.49,top+.002);
+ local(0,top,.568,0,diana,.53);
+ local(0,mirror.y-.95,mirror.z-.011,0,()=>{
+  specimen('10.3.16',()=>roomPiece('mirror'));
+  specimen('10.3.15',()=>roomPiece('brackets'))
  });
- specimen("10.3.16",()=>{
- // Carved foliage on the looking glass, paired wall brackets and the hanging egg.
- edge(0,2.014,.195,1.663,1.811,.091,.078,verde);
- edge(0,2.014,.25,1.623,1.749,.022,.045,oldGold);
- edge(0,2.014,.238,1.746,1.864,.021,.061,trim);
- put(plane,mirror,0,2.013,.244,1.605,1.724,1);
- for(const k of [-1,1]){
-  for(let i=0;i<13;i++){
-   const y=1.147+i*.147;
-   arc(k*.898,y+.057,.236,.045,.071,-PI*.57,PI*.635,trim,.012,10);
-   for(let j=0;j<5;j++)sphere(k*(.867+.026*sin(j*.92)+j*.006),y+j*.025,.265,.014,.038,.011,j%2?oldGold:trim,k*(.5+j*.38));
-   for(let j=0;j<4;j++)sphere(k*.848,y+.035*j,.254,.011,.014,.009,oldGold,k*.58)
-  }
-  for(let i=0;i<37;i++)for(let s of [-1,1])sphere(k*(.011+i*.0225),2.013+s*.904,.251,.016,.009,.007,oldGold,s*.591);
-  for(let i=0;i<4;i++){
-   arc(k*(.132+i*.18),2.936,.245,.1,.07,0,PI,trim,.012,12);
-   for(let j=0;j<6;j++)sphere(k*(.11+i*.181+j*.026),2.97+.018*j,.26,.019,.049,.014,oldGold,k*(.2+j*.53))
-  }
-  for(let i=0;i<4;i++)arc(k*(.086+i*.016),3.044,.23,.117,.141,0,tau,trim,.009,24);
- }
- arc(0,3.083,.266,.137,.17,0,tau,oldGold,.024,34);
- sphere(0,3.082,.237,.129,.166,.019,verde);
- for(let i=0;i<14;i++)sphere(.095*cos(i*tau/14),3.083+.122*sin(i*tau/14),.271,.018,.043,.009,trim,i*tau/14);
- });
- specimen("10.3.15",()=>{
- for(const k of [-1,1]){
-  const x=1.027*k;
-  for(const [y,r] of [[1.525,.021],[1.568,.036],[1.614,.051],[1.655,.074],[1.69,.112]])sphere(x,y,.197,r,.048,r,trim);
-  cyl(x,1.727,.197,.122,.021,oldGold);
-  vase(x,1.739,.197,.043,0x779999);cyl(x,1.928,.197,.015,.188,ivory)
- }
- });
- specimen("10.3.19",()=>{
- arc(1.156,2.637,.18,.061,.067,0,PI,umberCast,.009,10);
- cyl(1.217,2.58,.18,.004,.131,umberCast);
- sphere(1.217,2.445,.18,.066,.085,.066,ivory,-.11);
- });
- shadow(0,.575,.81,.49,.973);local(0,.971,.568,0,diana,.53);
- shadow(0,.48,2.24,1.15)
+ put(plane,mirror.panel,0,mirror.y,mirror.z,mirror.w,mirror.h,1);
+ specimen('10.3.19',()=>{
+  const cord=mat(0x453e30,{roughness:.49,metalness:.48});
+  arc(1.156,2.637,.18,.061,.067,0,PI,cord,.009,10);
+  cyl(1.217,2.58,.18,.004,.131,cord);
+  sphere(1.217,2.445,.18,.066,.085,.066,ivory,-.11)
+ })
 }
 // Museum guide keys are room, wall index, and the actual printed object number.
 const markers=new Map();
@@ -1307,15 +1248,65 @@ function hang(r,j,wall,items,H){
   const u=max(l+w/2,min(h-w/2,x));
   available=split(available,u,w+.235);return [u,w]
  }
+ if(r.id===10&&j===2){
+  // Fit the two furniture groups either side of the walkable opening.
+  // Distances, fabrics and the placement of the guide entries are estimates.
+  const [u,w]=cuts[0];
+  const textile=mat(0x6b393c,{map:linen,roughness:.92});
+  for(const sign of [-1,1]){
+   const x=u+sign*w*.5;
+   box(x,1.47,.197,.174,2.94,.061,oak);
+   for(let i=0;i<4;i++){
+    const fold=x-sign*(.064+.026*i);
+    box(fold,1.453,.238+.012*cos(i*2.8),.031,2.806,.067,textile)
+   }
+   box(x-sign*.104,1.23,.287,.124,.041,.018,brass)
+  }
+  box(u,2.846,.16,w,.194,.074,textile);
+  box(u,2.746,.17,w,.018,.08,brass);
+  box(u,2.969,.237,w+.26,.121,.082,oak);
+  const displayPiece=(n,name,x,z,scale,width,height,angle)=>{
+   const o=items.find(o=>o.e[0]===n);
+   record(r,o.k,o.e,j,x,height*scale/2,z,width*scale,height*scale,o.type);
+   local(x,0,z,angle,()=>{
+    specimen(o.k,()=>roomPiece(name));
+    shadow(0,0,1.24*width,.95);
+    if(name==='chest')for(const s of [-1,1])for(const t of [-1,1])shadow(s*.595,t*.248,.19,.16,.006)
+   },scale)
+  };
+  displayPiece(15,'chest',-1.594,.437,.644,1.578,1.38,0);
+  displayPiece(22,'floral',1.696,.393,.964,.822,1,-.12);
+  // Pin the dancer and parrot left of the doorway, and the blue portrait
+  // above the corner table. Unillustrated works stay on the reading cards.
+  const mounting=new Map([
+   [1,[-1.847,3.498,.765,.535]],[3,[-1.244,3.498,.316,.452]],
+   [9,[-2.061,1.936,.472,.475]],[12,[-1.681,2.692,1.036,.726]],
+   [13,[-1.59,1.93,.363,.515]],[16,[-1.208,1.945,.287,.364]],
+   [18,[u,3.568,1.057,.743]],[23,[1.801,3.234,.642,.932]],
+   [24,[1.801,2.33,.926,.649]],[25,[1.801,1.554,.832,.576]]
+  ]);
+  for(const o of items){
+   const mount=mounting.get(o.e[0]);if(!mount)continue;
+   const [x,y,width,height]=mount;
+   displayAt(o,x,y,.211,width,height)
+  }
+  items=items.filter(o=>!mounting.has(o.e[0])&&![15,22].includes(o.e[0]));
+  for(const [i,card] of pictures.entries()){
+   register(r,j,i?-1.273:-2.046,.206,i?.339:.396,card.entries,i?1.42:1.295)
+  }
+  pictures.length=0
+ }
  if(r.id===10&&j===3){
-  const [u]=claim(2.55,-.118*span);
-  r.solids.push([r.x+u,r.z1+.52,1,.42]);
-  const table=[[0,1.745,.21,2.26,.52],[0,2.084,.228,1.7,1.79],[0,.508,.537,1.91,.946],[0,1.56,.568,.862,1.207],[1.217,2.445,.18,.18,.27]];
+  const [u]=claim(2.74,-.118*span);
+  const table=[[0,1.81,.291,2.50,1.05],[0,2.39,.17,1.99,2.76],[0,.486,.55,1.397,.971],[0,1.56,.568,.862,1.207],[1.217,2.445,.18,.18,.27]];
   for(const o of items.filter(o=>o.e[0]>=15&&o.e[0]<=19)){
    const [dx,y,d,w,h]=table[o.e[0]-15];record(r,o.k,o.e,j,u+dx,y,d,w,h,o.e[0]===18?'bronze':'console')
   }
   local(u,0,0,0,consoleGroup);
-  items=items.filter(o=>o.e[0]<15||o.e[0]>19)
+  items=items.filter(o=>o.e[0]<15||o.e[0]>19);
+  // The incense burner and corner desk should be visible from both walls.
+  const burner=items.find(o=>o.k==='10.3.9');
+  if(burner)burner.x=120
  }
  if(r.id===1&&j===2||r.id===16&&j===1){
   const chapel=r.id===1;
@@ -1362,13 +1353,19 @@ function hang(r,j,wall,items,H){
  function distribute(list,floor){
   if(!list.length)return;
   let slots=available.filter(([l,h])=>h-l>(floor?.66:.625));
+  if(floor&&r.id===10){
+   // Keep the remaining small displays at either end of the South wall.
+   if(j===2)slots=[[-2.42,-2.13],[2.143,2.415]];
+   if(j===1)slots=slots.map(([l,h])=>[l,min(h,span*.5-.864)]);
+   if(j===3)slots=slots.map(([l,h])=>[max(l,-span*.5+1.039),h])
+  }
   if(!slots.length)slots=available;
   if(!slots.length){slots=[[-span*.44,span*.44]];floor=false}
   let total=slots.reduce((n,[l,h])=>n+h-l,0);
   // Soft horizontal hints from the wall keys, with a stable order for unlabelled pieces
   let n=0;const rows=floor||r.id===18?1:min(4,max(1,Math.ceil(list.length/(total/(H>5?1.21:.91)))));
   const Y0=floor?0:([54,57].includes(r.id)?.6:ground.length?1.547:.71),rowH=min((H-(r.id===7?1.436:.467)-Y0)/rows,rows===1?2.41:1.65);
-  const size=(o)=>CARVINGS[o.k]?CARVINGS[o.k][0]*1.158:o.k==='10.3.25'||o.k==='7.1.4'?2.75:o.k==='10.2.15'?2.04:o.type==='table'&&/tip-top table/i.test(o.e[1])?1.39:o.type==='hanging'&&r.id===18?4.45:PLATES[o.k]?1.75:o.type==='hanging'||o.e[2]==='absent'?1.58:o.type==='vessel'?.592:o.k==='6.h.13386'?2.9:1;
+  const size=(o)=>CARVINGS[o.k]?CARVINGS[o.k][0]*1.158:o.k==='10.3.25'||o.k==='7.1.4'?2.75:o.type==='table'&&/tip-top table/i.test(o.e[1])?1.39:o.type==='hanging'&&r.id===18?4.45:PLATES[o.k]?1.75:o.type==='hanging'||o.e[2]==='absent'?1.58:o.type==='vessel'?.592:o.k==='6.h.13386'?2.9:1;
   const rowList=Array.from({length:rows},()=>[]);
   for(const o of list)rowList[n++%rows].push(o);
   rowList.forEach((row,index)=>{
@@ -1381,8 +1378,8 @@ function hang(r,j,wall,items,H){
      const unit=(h-l)*size(o)/weight,x=u+unit/2;u+=unit;
      if(floor){
       const w=min(unit*.862,({case:1.37,seat:/settee|sofa|bench/i.test(o.e[1])?1.38:.656,vessel:.57,table:1.643,sculpture:CARVINGS[o.k]?CARVINGS[o.k][0]:o.k==='6.h.13386'?3.39:1.024})[o.type]||1);
-      const height=CARVINGS[o.k]?CARVINGS[o.k][1]:['10.0.13','0.1.9','23.0.13','23.1.4'].includes(o.k)?1.152:/^Tall Case/i.test(o.e[1])?1.677:o.type==='case'&&/vitrine|\bcases?\b/i.test(o.e[1])?1.189:o.k==='10.2.15'?.82:o.type==='table'&&/tip-top table/i.test(o.e[1])?1.05:({case:1.342,seat:1.23,vessel:1.282,table:.85,sculpture:1.843})[o.type]||1;
-      const f=min(1,w/(CARVINGS[o.k]?CARVINGS[o.k][0]:o.k==='10.3.25'||o.k==='7.1.4'?1.28:['10.0.13','0.1.9','23.0.13','23.1.4'].includes(o.k)?1.105:o.type==='case'&&/vitrine|\bcases?\b/i.test(o.e[1])?.912:o.k==='10.2.15'?1.116:o.type==='table'&&/tip-top table/i.test(o.e[1])?.753:o.type==='seat'?.55:.524));
+      const height=CARVINGS[o.k]?CARVINGS[o.k][1]:['10.0.13','0.1.9','23.0.13','23.1.4'].includes(o.k)?1.152:/^Tall Case/i.test(o.e[1])?1.677:o.type==='case'&&/vitrine|\bcases?\b/i.test(o.e[1])?1.189:o.type==='table'&&/tip-top table/i.test(o.e[1])?1.05:({case:1.342,seat:1.23,vessel:1.282,table:.85,sculpture:1.843})[o.type]||1;
+      const f=min(1,w/(CARVINGS[o.k]?CARVINGS[o.k][0]:o.k==='10.3.25'||o.k==='7.1.4'?1.28:['10.0.13','0.1.9','23.0.13','23.1.4'].includes(o.k)?1.105:o.type==='case'&&/vitrine|\bcases?\b/i.test(o.e[1])?.912:o.type==='table'&&/tip-top table/i.test(o.e[1])?.753:o.type==='seat'?.55:.524));
       record(r,o.k,o.e,j,x,height*f*.5,.493,w,height*f,o.type);
       local(x,0,.493,0,()=>specimen(o.k,()=>display(o.k,o.e,o.type,w/f,height)),f)
      }else{
@@ -1513,7 +1510,14 @@ function ceiling(r,H,modern){
   item.angle=0;
   local(0,H-.344,0,0,()=>specimen('23.ceiling',()=>picture('23.ceiling',a,b)),1,PI/2);
  }
- if(r.id!==17&&r.id!==1&&r.id!==16){
+ if(r.id===10){
+  // Suspension from the first beam inside the south opening.
+  local(w*(1/rows-.5),H-.218,r.doors[2][0].c-r.z,0,()=>{
+   cyl(0,-.019,0,.067,.042,brass);
+   cyl(0,-.165,0,.008,.294,iron);
+   local(0,-.301,0,.212,()=>roomPiece('lantern'),1.154)
+  })
+ }else if(r.id!==17&&r.id!==1&&r.id!==16){
   let count=max(1,Math.floor(max(w,d)/6));
   for(let j=0;j<count;j++){
    const k=(j+.5)/count-.5;
@@ -1634,15 +1638,20 @@ function entry(k){
 }
 section(6);
 {
- const r=at(6),u=-22.8*1.5/7+.203;
- const m=record(r,LION_KEY,entry(LION_KEY),3,u,.598,.22,1.91,1.148,'sculpture');
- m.lion=true;r.solids.push([m.x,m.z,.914,.337]);
- local(m.x,.029,m.z,0,()=>{
-  shadow(0,0,2.316,1.124);
-  specimen(m.k,arts.lion);
-  cyl(-.203,1.657,0,.183,1.387,arts.marble);
-  for(let i=0;i<3;i++)cyl(-.203,2.247+i*.09,0,.219+.041*i,.093,arts.marble);
-  box(-.203,2.508,0,.662,.108,.618,arts.marble)
+ // Centre the ring mouldings under the missing outer shaft of the fifth pier.
+ // Offset towards the walk to clear the paired column behind the carved back.
+ const {shaftX}=gardnerGrounds;
+ const r=at(6),u=-22.8*1.5/7-shaftX;
+ const m=record(r,LION_KEY,entry(LION_KEY),3,u,.522,.426,1.89,.98,'sculpture');
+ m.lion=true;
+ local(m.x,0,m.z,0,()=>{
+  shadow(0,0,2.56,1.239,.009);
+  box(0,.016,0,2,.032,.86,arts.marble);
+  shadow(-.716,0,.83,.99,.036);shadow(.384,0,1.25,1.126,.036);
+  local(0,.032,0,0,()=>specimen(m.k,arts.lion));
+  cyl(shaftX,1.645,0,.171,1.28,arts.marble);
+  for(let i=0;i<3;i++)cyl(shaftX,2.197+i*.075,0,.212+.041*i,.079,arts.marble);
+  box(shaftX,2.409,-.038,.662,.108,.62,arts.marble)
  })
 }
 section('court');
@@ -1726,7 +1735,11 @@ box(-13,-.209,31,248,.31,187,grass);
 tiled(-48,-.076,29,78,.142,6,0xddd5c4,stone,5);
 box(-15,-.077,36,177,.114,7.998,0x747476);
 for(let i=0;i<24;i++)box(-97+i*7,.009,36,2.806,.011,.074,0xeadfaa);
-for(let i of [32,40])box(-15,.029,i,177,.118,.206,concrete);
+// Keep the curb level with the crossing where the visitor walks.
+for(const z of [32,40]){
+ box(-78.8,.029,z,49.4,.118,.206,concrete);
+ box(11.8,.029,z,123.4,.118,.206,concrete)
+}
 tiled(-15,-.076,41.5,168,.145,3,0xcab8a1,stone,4);
 for(let i=-2;i<=2;i++)box(-52+i*.849,.002,36,.494,.01,7.744,pearl);
 for(let i=0;i<26;i++){
@@ -1754,11 +1767,14 @@ function leafSpray(style){
   }
  }
  const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.anisotropy=3;
- return mat(0xffffff,{map:m,alphaTest:.365,side:T.DoubleSide,roughness:.96})
+ return new T.MeshLambertMaterial({map:m,alphaTest:.365,side:T.DoubleSide})
 }
 const sprays=[leafSpray(0),leafSpray(1)];
 const twig=mat(0x55452e,{map:plaster,roughness:1});
-const taper=new T.CylinderGeometry(.57,1,1,8);
+// Keep the distant canopy light. Open-ended branches terminate inside the
+// sprays. The three trees beside the entrance path have individually drawn leaves.
+const taper=new T.CylinderGeometry(.57,1,1,5,1,true);
+const fineTwig=new T.CylinderGeometry(.38,1,1,3,1,true);
 function tree(x,z,h,spread=1,evergreen=false){
  const a=h*.464,base=[x+.117,a,z-.085];
  rod([x,-.104,z],base,h*.033,twig,taper);
@@ -1770,21 +1786,27 @@ function tree(x,z,h,spread=1,evergreen=false){
   for(let n=0;n<6;n++){
    const v=n*2.4+t;
    const px=p[0]+cos(v)*h*.104*spread,py=p[1]+(rng()-.5)*h*.277,pz=p[2]+sin(v)*h*.101*spread;
-   rod(mid,[px,py,pz],.028,twig,taper);
+   if(!gardnerGrounds.compact||n%2===0)rod(mid,[px,py,pz],.028,twig,fineTwig);
    const w=h*(.305+rng()*.13)*spread;
    const m=sprays[+(py>h*.74&&!evergreen)];
-   for(let k=0;k<3;k++)put(plane,m,px,py,pz,w,w*1.024,1,k===2?1.154:.32-rng()*.7,v+1.613*k,.31*cos(v))
+   for(let k=0;k<2;k++){
+    const a=.32-rng()*.7;
+    if(!gardnerGrounds.compact||k===0)put(plane,m,px,py,pz,w*1.1,w*1.14,1,a,v+1.613*k,.31*cos(v))
+   }
   }
  }
 }
 for(let x of [-83,-73,-63,-43,-33,-23,-12,-2,8,18,28,38]){
- tree(x,31.13,6.9+rng()*2.2,.815);tree(x+1.41,41.76,6.68+rng()*2.8,.864)
+ // Continue the tree line into the park where it opens around the crossing.
+ const setback=x===-63||x===-43;
+ tree(x,setback?54:31.13,6.9+rng()*2.2,.815);tree(x+1.41,41.76,6.68+rng()*2.8,.864)
 }
 for(let i=0;i<54;i++){
  const x=-72+152*rng(),z=45+rng()*49;
  if(abs(x+52-32*pow((z-43)/41,2))<4)continue;
  tree(x,z,7.8+rng()*5.1)
 }
+gardnerGrounds.plantings(T,put,shadow,at(40).solids);
 for(let x=-84;x<50;x+=13){
  cyl(x,2.32,40.601,.074,4.67,iron);cyl(x,.301,40.601,.153,.62,iron);sphere(x,4.742,40.601,.215,.363,.215,lamp);put(cone,iron,x,5.144,40.601,.26,.231,.26);
  local(x+2,0,43.541,PI,()=>{bench(0,0,0,2);for(let j=0;j<3;j++)box(0,.703+.115*j,-.193,1.987,.089,.047,wood)})
@@ -1925,12 +1947,57 @@ function weld(actor){
  actor.add(new T.Mesh(g,skinCloth))
 }
 const people=[];
-function visitor(id,p,q,phase){
+// One reader on the approach and one in the Macknight Room. These sections
+// never appear together. Use the same mesh and contact shadow on both routes.
+const reader=TourPeople.create('visitor',innerWidth<750||matchMedia('(pointer: coarse)').matches);
+const readerGeometry=new T.BufferGeometry();
+readerGeometry.setIndex(new T.BufferAttribute(reader.indices,1));
+readerGeometry.setAttribute('position',new T.BufferAttribute(reader.positions,3).setUsage(T.DynamicDrawUsage));
+readerGeometry.setAttribute('normal',new T.BufferAttribute(reader.normals,3).setUsage(T.DynamicDrawUsage));
+const readerColors=new T.BufferAttribute(reader.colors,3,true);
+const linearColor=new T.Color();
+const linearRGB=new Float32Array(reader.colors.length);
+for(let i=0;i<readerColors.count;i++){
+ linearColor.fromBufferAttribute(readerColors,i).convertSRGBToLinear().toArray(linearRGB,3*i)
+}
+readerGeometry.setAttribute('color',new T.BufferAttribute(linearRGB,3));
+readerGeometry.boundingSphere=new T.Sphere(V(0,.84,0),1.06);
+const readerCloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});
+const soles=reader.groups.filter(group=>group.shoe);
+let lastReaderTime=-1,lastReaderRoom;
+function poseReader(contacts,r,t,swing,cycle,distance){
+ if(lastReaderRoom===r&&t-lastReaderTime<(distance<5?1/30:distance<12?1/15:1/6))return;
+ reader.pose(t,swing,cycle);
+ readerGeometry.attributes.position.needsUpdate=readerGeometry.attributes.normal.needsUpdate=true;
+ // Follow each sole independently, softening its contact patch as it rises.
+ soles.forEach(({from,to},i)=>{
+  let x=0,z=0,y=Infinity;
+  for(let v=from;v<to;v+=3){
+   x+=reader.positions[v];z+=reader.positions[v+2];y=min(y,reader.positions[v+1])
+  }
+  const patch=contacts[i],weight=max(0,1-9*y);
+  patch.position.set(3*x/(to-from),.006,3*z/(to-from));
+  patch.scale.set(.23*weight,.39*weight,1)
+ });
+ lastReaderTime=t;lastReaderRoom=r
+}
+function visitor(id,p,q,phase,guide=false){
  const r=at(id),actor=new T.Group(),coat=pick([0x154858,0x933b2a,0xc89643,0x385e4a,0x4d506e,0xa86350,0xc3b79d]),pants=pick([0x29313e,0x57463c,0x545666,0x977453]);
  const hair=pick([0x372419,0xbb9b6c,0x2e2423,0x774427,0x948476]),skin=pick([0xc78557,0x995934,0xe7b384,0x81523e,0xe5ac7c]);
  const pack=rng()>.53,tall=.919+rng()*.153;
  sections.get([40,48,55].includes(id)?'outside':id).add(actor);
  const pivot=(parent,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
+ if(guide){
+  const mesh=new T.Mesh(readerGeometry,readerCloth);
+  mesh.receiveShadow=true;actor.add(mesh);
+  direct=actor;shadow(0,.04,.76,.69,.009);direct=null;
+  const contacts=soles.map(()=>{
+   const patch=new T.Mesh(plane,shade);patch.rotation.x=-PI/2;actor.add(patch);return patch
+  });
+  const len=Math.hypot(q[0]-p[0],q[1]-p[1]);
+  people.push({r,actor,p,q,phase,len,contacts,yaw:Math.atan2(q[0]-p[0],q[1]-p[1])});
+  return
+ }
  actor.scale.setScalar(tall);
  const body=pivot(actor,0,.89,0),head=pivot(body,0,.559,.017),limbs=[],style=people.length%6;
  const scarf=[0x894138,0xc4a460,0x2c3a42,0xe0dec9,0xca7748,0x739c99][style];
@@ -1983,27 +2050,36 @@ function visitor(id,p,q,phase){
  weld(actor);people.push({style,r,actor,head,body,p,q,phase,limbs,len:Math.hypot(q[0]-p[0],q[1]-p[1]),yaw:Math.atan2(q[0]-p[0],q[1]-p[1])})
 }
 [
- [40,[-52.91,38.1],[-52.91,27.37]],[40,[-61,30.25],[-49,30.25]],[40,[-45,29.5],[-38.71,29.5]],[40,[-65,42.5],[-39.5,42.5]],[40,[-55,45.4],[-62,47.1]],
+ [40,[-51.15,27.37],[-51.15,41.44],true],[40,[-61,30.25],[-49,30.25]],[40,[-45,29.5],[-38.71,29.5]],[40,[-65,42.5],[-39.5,42.5]],[40,[-55,45.4],[-62,47.1]],
  [55,[-.14,22.488],[-.14,24.817]],[48,[-35,17.444],[-23.54,17.444]],
  [41,[-52.39,24.933],[-52.39,18.25]],[41,[-62,23.61],[-56,23.61]],[44,[-49.2,9],[-49.2,15]],
  [47,[-37.04,9.42],[-26.75,9.42]],[6,[-10.04,9.34],[-3.55,9.34]],[6,[3.11,9.06],[9.72,9.06]],
- [50,[12.97,-6.015],[12.97,7.88]],[51,[-9,-9.33],[7,-9.33]],[10,[16.89,-4.332],[22.784,-4.332]],[0,[17.36,2.37],[17.36,10.32]],
+ [50,[12.97,-6.015],[12.97,7.88]],[51,[-9,-9.33],[7,-9.33]],[10,[16.89,-4.332],[22.784,-4.332],true],[0,[17.36,2.37],[17.36,10.32]],
  [17,[-7.372,16.67],[13.86,16.67]],[2,[-9.1,19.558],[9.14,19.558]],[25,[16.847,19.8],[22.57,19.8]],
  [14,[7,-9.47],[-7,-9.47]],[5,[13.5,-10.474],[22.668,-10.474]],[12,[17.37,-2.796],[17.37,6.336]],[12,[22.381,5.656],[13.41,5.656]],
  [8,[13.23,19.611],[21.363,19.611]],[18,[-21.15,11.48],[9.1,11.48]],[18,[6.245,18.473],[-20.168,18.473]],
  [4,[-21.914,-9.13],[-14.38,-9.13]],[4,[-17.27,1.433],[-17.27,-8.785]],[20,[-5.88,-9.488],[8.04,-9.488]],
  [23,[13.822,-10.702],[21.452,-10.702]],[21,[16.901,-3.231],[16.901,5.929]],[9,[21.41,9.858],[-13.61,9.858]],
  [9,[-11.94,11.232],[12.079,11.232]],[7,[-15.21,1.828],[-21.944,1.828]],[57,[-52.112,11.977],[-42.25,11.977]]
-].forEach(([id,p,q],i)=>visitor(id,p,q,i*3.15+.81));
+].forEach(([id,p,q,guide],i)=>visitor(id,p,q,i*3.15+.81,guide));
 function animate(t,eye,detail){
- for(const {style,r,actor,head,body,p,q,phase,limbs,len,yaw} of people){
+ for(const {style,r,actor,head,body,p,q,phase,limbs,len,yaw,contacts} of people){
   if(!actor.parent.visible)continue;
-  const walk=len/(.762+.081*cos(phase)),half=walk+3.33,s=(t+phase)%(half*2),back=s>=half,f=s%half;
+  const walk=len/(.762+.081*cos(phase)),half=walk+3.33;
+  // On arrival the reader is taking a last look at the guide by the crossing.
+  const s=(t+(contacts&&r.id===40?walk-.68:phase))%(half*2),back=s>=half,f=s%half;
   const moved=min(1,f/walk),k=back?1-moved:moved,swing=min(1,max(0,(walk-f)*3.63),f*3.63),step=f*5.417;
   const turn=max(0,min(1,(f-walk-1.7)/1.54)),a=turn*turn*(3-2*turn);
   actor.position.set(p[0]+(q[0]-p[0])*k,r.y+.012,p[1]+(q[1]-p[1])*k);
-  actor.visible=(!detail||detail.r!==r)&&Math.hypot(eye.x-actor.position.x,eye.z-actor.position.z)>.894;
+  const distance=Math.hypot(eye.x-actor.position.x,eye.z-actor.position.z);
+  actor.visible=(!detail||detail.r!==r)&&distance>.894;
   actor.rotation.y=yaw+PI*((back?1:0)+a);
+  if(contacts){
+   const z=actor.position.z;
+   actor.position.y=r.id===40?(abs(z-36)<3.98?.008:-.003):.001;
+   if(actor.visible)poseReader(contacts,r,t+phase,swing,moved*len/.952,distance);
+   continue
+  }
   const studyArt=(1-swing)*sin(PI*min(1,max(0,(f-walk)/3.33)));
   head.rotation.y=.106*sin(t+phase)+studyArt*.851*(style%2?-1:1);
   head.rotation.z=.051*sin(t*.91+phase);

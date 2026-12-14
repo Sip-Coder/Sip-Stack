@@ -100,7 +100,6 @@ a { color: var(--clay); }
 @media (max-width: 560px) {
   .grid { grid-template-columns: 1fr; }
   .canvas-head .hint { display: none; }
-  .brand .sub { display: none; }
 }
 
 .card {
@@ -413,10 +412,11 @@ body[data-mode="village"] .hero h1 { font-size: clamp(1.4rem, 3vw, 2rem); }
 }
 @media (max-width: 720px) {
   .topbar { flex-wrap: wrap; }
+  .topbar .brand .sub { font-size: clamp(.58rem, 2.65vw, .72rem); letter-spacing: .085em; }
   .seg { width: 100%; }
   .seg button { justify-content: center; padding: .45rem .2rem; font-size: .72rem; }
 }
-@media (max-width: 420px) { .seg button svg { display: none; } .seg button { padding: .45rem .15rem; font-size: .7rem; } .brand .sub { display: none; } }
+@media (max-width: 420px) { .seg button svg { display: none; } .seg button { padding: .45rem .15rem; font-size: .7rem; } }
 .vl-pin { min-width: 26px; width: auto; padding: 0 .28rem; }
 
 /* ---------- v4 elevate: option groups, far layer, mood ---------- */
