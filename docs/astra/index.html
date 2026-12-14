@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a5552">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%231a5552'/%3E%3Cpath fill='%23ffdf9f' d='M24 0l3.5 18 13-10-10 13L48 24l-17.5 3 10 13-13-10L24 48l-3.5-18-13 10 10-13L0 24l17.5-3-10-13 13 10Z'/%3E%3C/svg%3E">
 <title>Astra 6.3 · Villa Solara · Sip-Stack</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#1a5552}</style>
 <style>
@@ -130,13 +131,13 @@
 #astra.home #a-choices button{padding:0 18px}
 #astra.home #a-stage:after{background:linear-gradient(180deg,#08171e60,transparent 21%),radial-gradient(ellipse 73% 77% at 0% 100%,#071c19ec 10%,#13282096 48%,transparent 79%),linear-gradient(0deg,#0b171847,transparent 29%)}
 #astra #a-visit-cast{color:#fff1d7;border-color:#f6dba8cc;background:#482918b8}
-#astra #a-cast-link,#astra #a-aerial{display:flex;width:100%;justify-content:start;border-top:1px solid #fff3;font-weight:bold;color:#f7dca9}
-#astra #a-visit-cast:hover,#astra #a-cast-link:hover,#astra #a-aerial:hover{background:#45302c}
+#astra #a-menu>button{display:flex;width:100%;justify-content:start;border-top:1px solid #fff3;font-weight:bold;color:#f7dca9}
+#astra #a-visit-cast:hover,#astra #a-menu>button:hover{background:#45302c}
 #astra.studio #a-stage{background:radial-gradient(ellipse at 65% 39%,#6c4a3a 0%,#392c31 37%,#1d1b22 68%,#110f15 100%)}
 #astra.studio #a-stage:after{background:linear-gradient(0deg,#130f1970,transparent 17%)}
 #astra.studio header,#astra.studio #a-info,#astra.studio #a-stick,#astra.studio #a-hint{display:none}
 #astra #a-studio{position:absolute;inset:0;pointer-events:none;color:#fff7e8;text-shadow:0 1px 4px #100d12a6;--gut:clamp(14px,4.2cqw,72px)}
-#astra #a-studio button{pointer-events:auto;min-width:43px;min-height:41px;font-weight:600;line-height:1.1;font-size:14px;color:#f3ecdf;border-radius:24px;padding:0 15px}
+#astra #a-studio button{pointer-events:auto;min-width:43px;min-height:41px;font-weight:600;line-height:1.1;font-size:14px;color:#f3ecdf;border-radius:24px;padding:0 15px;transition:none}
 #astra #a-studio button:hover{background:#fff2}
 #astra #a-studio button[aria-pressed=true]{color:#2a1d1c;background:#f3d6a2}
 #astra #a-studio .rail{display:flex;background:#211b22ca;border-radius:28px;padding:3px;box-shadow:0 0 0 1px #fae1ba48;backdrop-filter:blur(8px)}
@@ -217,10 +218,10 @@
 <div id="a-kicker"></div><h2 id="a-title"></h2><p id="a-copy"></p>
 <div id="a-choices"><button id="a-act"></button><button id="a-next"></button><button id="a-visit-cast">Meet the guides</button></div>
 </section>
-<section id="a-studio" hidden aria-label="Meet the guides">
+<section id="a-studio" hidden aria-label="Meet the guides and crew">
  <div class="topline">
   <button id="a-back" aria-label="Back to tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8 8-8-8 8-8"/></svg><span>Back to tour</span></button>
-  <div class="rail" id="a-names" role="group" aria-label="Choose a guide"></div>
+  <div class="rail" id="a-names" role="group" aria-label="Choose a character"></div>
  </div>
  <div class="identity" aria-live="polite">
   <div id="a-role"></div><h2 id="a-hero-name"></h2>
@@ -231,12 +232,14 @@
   <div class="rail">
    <button id="a-spin" aria-pressed="false">Spin</button>
    <button id="a-mood" title="Change expression">Expression</button>
+   <button id="a-left" hidden>Left hand</button>
+   <button id="a-right" hidden>Right hand</button>
    <button id="a-reset" title="Reset view">Reset</button>
   </div>
  </div>
 </section>
 <div id="a-hint"></div>
-<section id="a-menu" hidden aria-label="Choose a tour stop"><div id="a-list"></div><button id="a-cast-link">Meet the guides</button><button id="a-aerial">Estate overlook</button><div id="a-help">Drag to look · WASD to walk · E to interact<br>P to play or pause · 3 seconds per scene<br>On touchscreens, hold the circle to move.</div></section>
+<section id="a-menu" hidden aria-label="Choose a tour stop"><div id="a-list"></div><button id="a-cast-link">Meet the guides</button><button id="a-crew-link">Meet the harvest crew</button><button id="a-aerial">Estate overlook</button><div id="a-help">Drag to look · WASD to walk · E to interact<br>P to play or pause · 3 seconds per scene<br>On touchscreens, hold the circle to move.</div></section>
 <section id="a-settings" hidden aria-labelledby="a-settings-heading">
 <h3 id="a-settings-heading">Scene settings</h3>
 <fieldset><legend>Lighting</legend><div id="a-light"></div></fieldset>
@@ -244,6 +247,7 @@
 <fieldset><legend>Detail</legend><div id="a-detail"></div></fieldset>
 </section>
 </div>
+<script src="../tour-people.js?v=1"></script>
 <script>
 
 (function(){'use strict';
@@ -622,7 +626,10 @@ void main(){
   bool hair=m==3, shell=m==25, visor=m==26;
   vec3 key=studio?sun:normalize(vec3(-.31,.61,.77));
   vec3 fill=normalize(vec3(.83,.3,.51));
-  float oc=visibility(wp+N*(studio?.0012:.0027),max(0.,dot(N,sun)));
+  // In the light preset one shadow tap spans almost 4 mm. Match the
+  // normal offset to that footprint for close views of sleeves and hands.
+  float bias=studio?max(.0012,3.8*texel):.0027;
+  float oc=visibility(wp+N*bias,max(0.,dot(N,sun)));
   float power=studio?.49+.51*oc:.94;
   float glow=sat(dot(N,key)*.78+.22);
   float side=sat(dot(N,fill));
@@ -799,6 +806,37 @@ void main(){
   bindMesh(obj,depthOnly);
   g.drawArrays(g.TRIANGLES,start,count)
  }
+ // The crew share topology between poses. Upload only the deformed
+ // streams, once for both the shadow and colour passes.
+ function drawCrew(mesh,depthOnly){
+  const {positions,normals,indices}=mesh.rig;
+  if(!mesh.gpu){
+   function store(values,target=buffer,dynamic=false){
+    const buf=g.createBuffer();buffers.add(buf);
+    g.bindBuffer(target,buf);
+    g.bufferData(target,dynamic?values.byteLength:values,dynamic?g.DYNAMIC_DRAW:g.STATIC_DRAW);
+    return buf
+   }
+   mesh.gpu={position:store(positions,buffer,true),normal:store(normals,buffer,true),
+     tint:store(mesh.tint),index:store(indices,g.ELEMENT_ARRAY_BUFFER)}
+  }
+  const {position,normal,tint,index}=mesh.gpu;
+  if(mesh.dirty){
+   g.bindBuffer(buffer,normal);g.bufferSubData(buffer,0,normals);
+   g.bindBuffer(buffer,position);g.bufferSubData(buffer,0,positions);
+   mesh.dirty=false
+  }
+  g.bindBuffer(buffer,position);
+  g.vertexAttribPointer(0,3,g.FLOAT,false,0,0);
+  if(!depthOnly){
+   g.bindBuffer(buffer,normal);
+   g.vertexAttribPointer(1,3,g.FLOAT,false,0,0);
+   g.bindBuffer(buffer,tint);
+   g.vertexAttribPointer(2,4,g.UNSIGNED_BYTE,true,0,0)
+  }
+  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,index);
+  g.drawElements(g.TRIANGLES,indices.length,g.UNSIGNED_SHORT,0)
+ }
  // Planting offsets translate each rooted vine and shear the east block.
  // WebGL 1 uses one draw per visible variety and detail level when possible.
  const instances=g.getExtension('ANGLE_instanced_arrays');
@@ -856,9 +894,9 @@ void main(){
    const loc=program.loc;
    g.uniform1f(loc.figure,studio?2:1);
    for(const {mesh,m} of people){
-    upload(mesh,false);
     g.uniformMatrix4fv(loc.pose,false,m);
-    drawPart(mesh,false,shadow)
+    if(mesh.rig)drawCrew(mesh,shadow);
+    else{upload(mesh,false);drawPart(mesh,false,shadow)}
    }
    g.uniform1f(loc.figure,0)
   }
@@ -5528,10 +5566,10 @@ function emitHummin(part,expression=0){
  }
  digit([[-.226,.644,.143],[-.204,.666,.143],[-.18,.674,.136],[-.161,.663,.117]],.0143,true)
 }
-// Keep the three models in their own local coordinate systems. All matrices
+// Keep the models in their own local coordinate systems. All matrices
 // use column vectors. The same skeleton is used for walking up and inspecting.
-const guideNames=['Sippy','Roma','Hummin'],gallery=new Map();
-const guideHeights=[1.78,1.695,1.32],guideScales=[1.78/1.804,1.695/1.787,1];
+const guideNames=['Sippy','Roma','Hummin','Picker','Staff'],gallery=new Map();
+const guideHeights=[1.78,1.695,1.32,1.82,1.72],guideScales=[1.78/1.804,1.695/1.787,1];
 // Front turnarounds give about six heads for Sippy, just under six for
 // Roma. Hummin's shell is 24% of standing height, including the chin.
 const headScale=[.778,.825,1],headPivot=[1.634,1.611,1.009],beltHeight=[1.022,1.024,.587];
@@ -5682,7 +5720,80 @@ function guideMotion(id,time,view,x,y,z,yaw){
   lift:greet,bend:salute(.075),wave:salute(.14)
  }
 }
+// Use the same vertex colours and garment surfaces in the vineyard and
+// the inspection view. The crew fit the light renderer on smaller screens.
+function crewMesh(kind,time,walk=0,cycle=0){
+ const compact=!gl||(study<0&&(!quality||min(root.clientWidth,root.clientHeight)<600));
+ const key=kind+(compact?'-compact':'');
+ if(!gallery.has(key)){
+  const rig=TourPeople.create(kind,compact);
+  const {groups,colors}=rig,tint=new Uint8Array(colors.length/3*4),shoes=[];
+  for(let i=0;i<groups.length;i++){
+   const {name,vert}=groups[i],end=groups[i+1]?.vert??colors.length/3;
+   if(/boot|loafer/.test(name))shoes.push([3*vert,3*end]);
+   const id=/Portrait|Neck|Hand|Forearm/.test(name)?1:name==='Hair'?3:
+    /boot|loafer|belt|pouch/.test(name)?15:name==='Sun hat'?17:
+    name==='Spectacles'?11:name==='Sangiovese bunch'?9:2;
+   for(let k=vert;k<end;k++){
+    tint[4*k]=colors[3*k];tint[4*k+1]=colors[3*k+1];tint[4*k+2]=colors[3*k+2];tint[4*k+3]=id
+   }
+  }
+  gallery.set(key,{rig,tint,shoes})
+ }
+ const mesh=gallery.get(key);
+ // Reserve full frame updates for the walking cycle and inspection.
+ if(mesh.walk!==walk||abs(time-mesh.time)>=(walk||study>=0?1/60:1/20)){
+  mesh.rig.pose(time,walk,cycle);
+  mesh.time=time;mesh.walk=walk;mesh.dirty=true;
+  if(!gl){
+   // Only the canvas fallback needs expanded, interleaved triangles.
+   const {indices,positions,normals}=mesh.rig;
+   const v=mesh.v??=new Float32Array(indices.length*7),bytes=new Uint8Array(v.buffer);
+   for(let k=0;k<indices.length;k++){
+    const j=indices[k],p=k*7;
+    for(let i=0;i<3;i++){v[p+i]=positions[3*j+i];v[p+i+3]=normals[3*j+i]}
+    for(let i=0;i<4;i++)bytes[(p+6)*4+i]=mesh.tint[4*j+i]
+   }
+   // Enclose all poses so the fallback never culls a lifted foot.
+   mesh.groups??=[[0,v.length,0,.94,0,.42,1,.62]]
+  }
+ }
+ return mesh
+}
+const grapeCheck=[-2.078,.001,20.58,-.67];
+function harvestCrew(time,view){
+ const crew=[];
+ function place(kind,x,y,z,yaw,walk,cycle){
+  const [u,v,d]=project(view,x,y+.93,z),r=view.f*1.15/max(.03,d);
+  if(d<-.5||d>21||u< -r||u>view.w+r||v< -r||v>view.h+r)return;
+  const mesh=crewMesh(kind,time,walk,cycle),m=joint(x,y,z,yaw);
+  crew.push({mesh,m});
+  shadow(x,y,z,.32,.25,.39);
+  // Follow each sole through toe-off. A lifted foot casts only the
+  // directional shadow while its heel is clear of the ground.
+  const p=mesh.rig.positions;
+  for(const [start,end] of mesh.shoes){
+   let weight=0,X=0,Z=0,contact=0;
+   for(let i=start;i<end;i+=3){
+    const w=max(0,1-p[i+1]/.028);
+    X+=p[i]*w;Z+=p[i+2]*w;weight+=w;contact=max(contact,w)
+   }
+   if(weight)shadow(x+(m[0]*X+m[8]*Z)/weight,y,z+(m[2]*X+m[10]*Z)/weight,.105,.116,.74*contact)
+  }
+ }
+ place('worker',...grapeCheck,0,0);
+ // The staffer covers three full strides between the villa and crates.
+ // Phase follows distance, including the slowing steps at either end.
+ const clock=slow?4:(time+12)%16,leg=clock%8,t=clamp(leg/4),going=clock<8;
+ const progress=going?ease(t):1-ease(t);
+ const yaw=.39+pi*((going?0:1)+ease(clamp((leg-6.52)/1.48)));
+ const along=3*.952*progress;
+ place('staff',-16.73+sin(.39)*along,.011,4.37+cos(.39)*along,yaw,
+  clamp(t*(1-t)*12),3*(going?progress:2-progress));
+ return crew
+}
 function getCast(time,view){
+ if(study>=3)return [{mesh:crewMesh(study===3?'worker':'staff',time),m:joint(0,0,0,turn)}];
  const people=[];
  if(study<0&&(currentRoom||aerial&&!stop&&!roam))return people;
  const frame=(id,part,m,face=0,lid=0)=>people.push({mesh:guideMesh(id,part,face,lid),m});
@@ -5743,9 +5854,23 @@ function welcome(ar){
 let panX=0,panY=0;
 const contacts=new Map();
 function portraitFrame(ar,pixels=Infinity){
- const h=guideHeights[study],robot=study===2,portraitScale=robot?1:.92*headScale[study];
+ const h=guideHeights[study],robot=study===2;
  const ratio=crop===1?clamp((1.32-ar)/.32):clamp((1.18-ar)/.24);
  const short=ease(clamp((480-pixels)/180));
+ if(study>=3){
+  // Use the model's local hand centres as pivots for front/back checks.
+  const picker=study===3;
+  const [cx,subjectY,cz,height,width]=[
+   [0,h*.5,0,h*(1.34+.28*ratio+.2*short),.96],
+   [0,h-.15,0,.56,.45],
+   [0,h*.655,0,1.16,.88],
+   [0,.165,0,.51,.738],
+   picker?[.106,1.283,.26,.437,.325]:[.233,.746,.038,.391,.295],
+   picker?[-.245,.79,.015,.403,.311]:[-.232,.746,0,.391,.295]
+  ][crop];
+  return {cx,cz,subjectY,span:max(height,width/ar),bias:min(.14*ar,.29)*(1-ratio),rise:.021-.063*ratio}
+ }
+ const portraitScale=robot?1:.92*headScale[study];
  // Leave room for the hands and field bag through a full turn in Outfit.
  const spread=[1.32+.29*ratio+.2*short,(.434+(robot?.017:.099)*ratio)*portraitScale,lerp(robot?.827:.67,robot?.685:.72,ratio),lerp(robot?.474:.425,.555,ratio)][crop];
  // Aim at the ankles in Shoes. Keep the nearer sole above the bottom
@@ -5764,7 +5889,8 @@ function portraitFrame(ar,pixels=Infinity){
 function inspection(ar,pixels){
  const frame=portraitFrame(ar,pixels),span=frame.span/zoom;
  const distance=span/(2*Math.tan(.205)),offset=span*(frame.rise+panY);
- const x=-span*(frame.bias+panX),y=frame.subjectY+offset*cos(tilt),z=-offset*sin(tilt);
+ const {cx=0,cz=0}=frame;
+ const x=cx*cos(turn)+cz*sin(turn)-span*(frame.bias+panX),y=frame.subjectY+offset*cos(tilt),z=cz*cos(turn)-cx*sin(turn)-offset*sin(tilt);
  return look(x,y+distance*sin(tilt),z+distance*cos(tilt),x,y,z,.41*180/pi)
 }
 function studioSky(view){
@@ -5782,9 +5908,13 @@ function studioSky(view){
 function poses(idx,ar){
  const port=clamp((1.3-ar)/.75);
  if(!idx&&!aerial)return welcome(ar);
+ // Fit the two workers at each outdoor stop on narrow portrait displays.
+ const field=56+port*10;
+ const vineDistance=max(2.25+port*.5,.969/(ar*Math.tan(field*pi/360)));
+ const pressField=max(49+port*6,2*Math.atan(.371/ar)*180/pi);
  return [look(16,8.7,42+port*7,-5+port*5,5.5-port*1.8,5,42+port*20),
- look(-2.81,1.39,22.49,-3.08,.86,20.46,56+port*10),
- look(-12,1.9,12.65,-14,1.37,7.5,49+port*8),
+ look(-2.82,1.39,20.58+vineDistance,-2.74+port*.07,.94,20.46,field),
+ look(-12.64-port*.27,1.9,12.86,-14+port*.2,1.37,7.5,pressField),
  look(0,2.18,8.54,0,1.04,4.35,61+port*12),
  look(0,1.62,7.7,0,.84,4.35,57+port*12),
  look(17.63,1.81,8.5,20,1.33,7.81,49+port*10)][idx]
@@ -6112,13 +6242,21 @@ setting('detail',['Light','High','Ultra'],quality,i=>{quality=i;rebuild()});
 // free-walk camera intact underneath, including a paused autoplay timer.
 const heroButtons=[],views=[];
 function refreshStudy(){
+ const crew=study>=3;
  $('hero-name').textContent=guideNames[study];
  const names=study===2?displayLabels:faceLabels,next=names[(mood+1)%names.length];
  $('mood').title=names[mood]+' → '+next;
  $('mood').setAttribute('aria-label','Expression. '+guideNames[study]+', '+names[mood]+'. Next, '+next+'.');
- $('role').textContent=['The beverage guide','The explorer','The AI sommelier'][study];
- for(let i=0;i<3;i++)heroButtons[i].setAttribute('aria-pressed',String(study===i));
- for(let i=0;i<4;i++)views[i].setAttribute('aria-pressed',String(crop===i));
+ $('role').textContent=['The beverage guide','The explorer','The AI sommelier','In the vineyard','At the press'][study];
+ $('mood').hidden=crew;
+ heroButtons.forEach((btn,i)=>{
+  btn.hidden=crew!==(i>=3);
+  btn.setAttribute('aria-pressed',String(study===i))
+ });
+ views.forEach((btn,i)=>{
+  btn.hidden=!crew&&i>=4;
+  btn.setAttribute('aria-pressed',String(crop===i))
+ });
  $('spin').setAttribute('aria-pressed',String(spin));
  game.setAttribute('aria-label',guideNames[study]+'. Drag or use arrow keys to rotate. Pinch, scroll or use plus and minus to zoom. Drag with two fingers or hold Shift and drag to pan when zoomed in. Escape returns to the tour.')
 }
@@ -6159,7 +6297,8 @@ function dragGuide(e){
 // Start Hummin's portrait straight on so the raised glove stays
 // outside the frame. Keep the user's rotation when changing focus.
 function openingAngle(id,view){
- return id===2&&view===1?0:[.19,-.22,-.215][id]
+ if(view>=4)return view===5?1.09:id===3?-.63:-1.09;
+ return id===2&&view===1?0:[.19,-.22,-.215,-.34,-.21][id]
 }
 function resetStudy(){
  expressionStart=-Infinity;
@@ -6190,15 +6329,18 @@ for(const [i,name] of guideNames.entries()){
  const btn=document.createElement('button');btn.textContent=name;
  btn.onclick=()=>inspectGuide(i);$('names').appendChild(btn);heroButtons.push(btn)
 }
-for(const [i,name] of ['Full body','Face','Outfit','Shoes'].entries()){
- const btn=document.createElement('button');btn.textContent=name;
+for(const [i,name] of ['Full body','Face','Outfit','Shoes','Left hand','Right hand'].entries()){
+ const btn=i<4?document.createElement('button'):$(i===4?'left':'right');
+ btn.textContent=name;
  btn.onclick=()=>{
-  if(turn===openingAngle(study,crop))turn=openingAngle(study,i);
+  if(i>=4||turn===openingAngle(study,crop))turn=openingAngle(study,i);
   crop=i;resetZoom();tilt=i===3?.104:.026;refreshStudy()
  };
- $('focus').appendChild(btn);views.push(btn)
+ if(i<4)$('focus').appendChild(btn);
+ views.push(btn)
 }
 $('visit-cast').onclick=$('cast-link').onclick=()=>inspectGuide(0);
+$('crew-link').onclick=()=>inspectGuide(stop===2?4:3);
 $('back').onclick=leaveStudy;
 $('reset').onclick=resetStudy;
 $('spin').onclick=()=>{spin=!spin;refreshStudy()};
@@ -6223,7 +6365,8 @@ function studioKey(e,k){
  else if(k==='arrowup'||k==='arrowdown')tilt=clamp(tilt+(k==='arrowup'?.055:-.055),-.47,.56);
  else if(k==='+'||k==='='||k==='-')zoomAt(zoom*(k==='-'?.91:1.1));
  else if(k==='r')resetStudy();
- else if(/^[1-3]$/.test(k))inspectGuide(+k-1);
+ else if(study>=3&&/^[1-2]$/.test(k))inspectGuide(+k+2);
+ else if(study<3&&/^[1-3]$/.test(k))inspectGuide(+k-1);
  else return;
  e.preventDefault()
 }
@@ -6317,6 +6460,7 @@ function wander(x,z){
  if(currentRoom)return abs(x)<=2.13&&abs(z)<=11.1&&!(abs(x)<1.53&&z>2.72&&z<6.19);
  if(x< -20||x>22.2||z< -7||z>38||(abs(x)<13.39&&z<5.76&&z> -5.49))return false;
  for(const [px,,pz] of arrivals)if(hypot(x-px,z-pz)<.495)return false;
+ if(hypot(x-grapeCheck[0],z-grapeCheck[2])<.44)return false;
  if(hypot(x+14,z-7.5)<1.42||hypot(x-20,z-8)<1.33||hypot(x+3.14,z-20.4)<.58)return false;
  for(const a of obstacles)if((x-a[0])**2+(z-a[1])**2<a[2]**2)return false;
  return true
@@ -6443,12 +6587,13 @@ function paint(now){
  const ax=axes(pose,width,height);
  atmosphere(ax,time,currentRoom);
  begin(currentRoom);motion(stop,time,progress);
+ const crew=currentRoom?[]:harvestCrew(time,ax);
  if(!currentRoom){
   wildlife(time,stop);
   for(const [x,y,z] of arrivals)shadow(x,y,z,.444,.284,.65)
  }
  const actors=end();
- draw(ax,models[currentRoom],actors,currentRoom,getCast(time,ax))
+ draw(ax,models[currentRoom],actors,currentRoom,getCast(time,ax).concat(crew))
 }
 size();setScene(0);
 window.addEventListener('resize',size);

@@ -147,21 +147,29 @@ function galleryLight(T,world,at,model){
    #include <colorspace_fragment>
   }`
  }));world.add(dome);
- const mirror=new T.PerspectiveCamera(),panel=model.mirror;
+ const mirror=new T.PerspectiveCamera(),{panel,w,h}=model.mirror;
+ const center=new T.Vector3(model.markers.get('10.3.16').x,model.mirror.y,at(10).z1+model.mirror.z);
+ const pane=new T.Box3().setFromCenterAndSize(center,new T.Vector3(w,h,.002));
+ const sight=new T.Frustum(),clip=new T.Matrix4();
  let target=null;
  function reflect(renderer,camera,quality){
-  if(!panel||!model.sections.get(10).visible||!quality)return;
-  const z=at(10).z1+.244,dist=camera.position.z-z;
+  panel.visible=false;
+  if(!model.sections.get(10).visible||!quality)return;
+  const dist=camera.position.z-center.z;
   if(dist<.14||dist>12)return;
-  const x=camera.position.x-model.markers.get('10.3.16').x,y=2.013-camera.position.y;
-  mirror.position.copy(camera.position);mirror.position.z=z-dist;mirror.rotation.y=Math.PI;
-  mirror.projectionMatrix.makePerspective(x-.8025,x+.8025,y+.862,y-.862,dist+.009,dist+22);
+  // A neighbouring gallery can keep this section loaded while the glass
+  // is behind the visitor. Skip the extra render outside the main view.
+  sight.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  if(!sight.intersectsBox(pane))return;
+  const x=camera.position.x-center.x,y=center.y-camera.position.y;
+  mirror.position.copy(camera.position);mirror.position.z=center.z-dist;mirror.rotation.y=Math.PI;
+  mirror.projectionMatrix.makePerspective(x-w/2,x+w/2,y+h/2,y-h/2,dist+.009,dist+22);
   mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
   if(!target){
-   target=new T.WebGLRenderTarget(512,550);panel.map=target.texture;
+   target=new T.WebGLRenderTarget(Math.round(550*w/h),550);panel.map=target.texture;
    panel.map.repeat.x=-1;panel.map.offset.x=1;panel.needsUpdate=true
   }
-  const old=renderer.getRenderTarget();panel.visible=false;
+  const old=renderer.getRenderTarget();
   try{renderer.setRenderTarget(target);renderer.render(world,mirror)}
   finally{renderer.setRenderTarget(old);panel.visible=true}
  }
@@ -191,7 +199,7 @@ function galleryLight(T,world,at,model){
   if(study)bounce.position.set(-2.3,1.1,-2.4);else bounce.position.set(4,3,-5);
   key.target.position.set(...(outside?[-33,2,32]:[0,0,0]));key.target.updateMatrixWorld();
   key.position.copy(key.target.position).addScaledVector(direction.value,72);
-  if(panel){panel.color.setHex(quality?0xb6ae94:0x817f71);if(!quality&&panel.map){panel.map=null;panel.needsUpdate=true;target.dispose();target=null}}
+  if(!quality&&target){panel.map=null;panel.needsUpdate=true;target.dispose();target=null}
   if(!renderer)return;
   const size=outside?50:court?17:3;
   Object.assign(key.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.1,far:168});key.shadow.camera.updateProjectionMatrix();

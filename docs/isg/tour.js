@@ -44,9 +44,11 @@ function studyViews(m){
   views.folds=['Folds from above',0,0,1,.23,.98];
   views.reverse=['Reverse',0,0,1,Math.PI,.16]
  }else if(m.lion){
-  views.mane=['Head and mane',.27,-.09,.46,.17,.08];
-  views.paws=['Paws and figure',.15,.281,.56,-.065,.075];
-  views.base=['Column base',-.12,-.23,.44,0,.24];
+  views.mane=['Head and mane',.248,-.022,.63,.17,.08];
+  views.face=['Face',.155,.016,.70,1.165,.065];
+  views.paws=['Forepaws',.13,.47,.416,.91,.09];
+  views.tail=['Tail',-.347,.17,.61,-.33,.08];
+  views.base=['Column base',-.155,-.324,.43,0,.24];
   views.profile=['Other side',0,0,1,Math.PI,.08]
  }else{
   views.center=['Center',0,0,.44,0,0];
@@ -76,6 +78,7 @@ function studyViews(m){
   }
  }
  if(m.k==='10.2.15'){
+  views.gifts=['Green jar',.22,-.304,.222,.027,.172];
   views.drawers=['Painted drawers',0,.026,.71,0,.03];
   views.cloth=['Floral cover',0,-.236,.69,-.14,.91]
  }
@@ -96,7 +99,15 @@ function studyViews(m){
    views.censers=['Incense burners',.21,-.007,.34,.153,.422]
   }
  }
- if(m.k==='10.2.15')views.gifts=['Rose jar and dog',.192,-.34,.258,.146,.287];
+ if(m.k==='10.3.15'){
+  views.left=['Left bracket',-.43,0,.365,0,.03];
+  views.right=['Right bracket',.43,0,.365,0,.03]
+ }
+ if(m.k==='10.3.16')views.crest=['Carved crest',0,-.365,.329,0,.03];
+ if(m.k==='10.3.17'){
+  views.apron=['Shell and gilt edge',0,-.266,.364,0,.027];
+  views.knee=['Gilded knee',.398,-.25,.278,.18,.066]
+ }
  if(['9.1.25','9.2.6','9.2.7','9.2.8','9.2.9'].includes(m.k))views.face=['Face',0,-.198,.332,0,.067];
  if(["5.1.13","10.0.8","12.0.10","18.2.19","18.1.12","18.1.10","0.1.9","10.0.13","23.0.13","23.1.4","8.0.29","8.1.9","18.0.11","4.0.15","4.2.17","12.1.7","10.0.15","8.0.23","8.1.2"].includes(m.k)){
   views.surface=['Tabletop',0,-.296,.736,0,.726];
@@ -254,15 +265,31 @@ function panStudy(dx,dy){
  lensY=limit(lensY-dy*perPixel,-h,h);dirty=true
 }
 const PARK=[40,48,55];
+// A second outlook at two stops. Stay in free walk, with the same music and
+// route index, and return to the landing point with the same control or R.
+const outlooks={
+ 40:['Park path','Museum entrance','Follow the path past the willow. Look down for ferns, sedges and fallen leaves.',
+     ()=>({x:-51.3,z:43.46,yaw:-2.66,pitch:.117})],
+ 10:['Floral doorway','West wall','Look for the hanging lantern above the doorway, the painted chest on the left and the tilted table on the right.',
+     ()=>({x:cam.aspect<.85?22.48:19.52,z:-5.53,yaw:-Math.PI/2,pitch:.03})]
+};
+let outlook=null;
+function showOutlook(id){
+ const second=outlook!==id;
+ locate(id);
+ if(second){outlook=id;Object.assign(eye,outlooks[id][3]())}
+ visit()
+}
 function locate(id){
- const r=at(id),long=r.w>r.d;
+ outlook=null;
+ const r=at(id),long=r.w>r.d,portrait=cam.aspect<.85;
  let x=r.x,z=r.z,yaw=r.heading,pitch=.032;
  if([40,41,44,47,48,49,50,51,52,3,6,10,17,16,55,1,21,7,23,58,18,4].includes(id)){
   [x,z,yaw,pitch]=({
-   40:[-51.85,44.147,-.008,.18],41:[-52,24.74,.29,.033],44:[-49,15,-.443,.326],
+   40:portrait?[-51.64,44.147,.025,.117]:[-51.85,44.147,-.008,.18],41:[-52,24.74,.29,.033],44:[-49,15,-.443,.326],
    47:[-37.55,10,1.571,.084],48:[-35.03,23.63,.421,.133],49:[-22.437,10,1.571,.033],
    6:[-6.278,10.804,.433,.215],3:[-.72,7.515,0,.319],50:[14.089,5.205,-1.131,.227],51:[1.498,-11.326,-2.978,.251],52:[-14.37,-1.09,1.533,.198],
-   10:[18.392,-4.469,-.017,-.024],17:[-4.789,15.038,-1.571,.078],16:[13.398,18.78,3.142,.2],
+   10:[18.19,-3.957,portrait?.165:-.041,portrait?-.086:.076],17:[-4.789,15.038,-1.571,.078],16:[13.398,18.78,3.142,.2],
    55:[-2,24.003,-2.32,.117],1:[-18.523,10.348,-1.571,.252],21:[14.704,3.07,3.131,.075],
    7:[-17.821,-6.82,0,.081],23:[18.41,-6.658,-.102,.65],58:[-47.24,3.114,-.04,.244],18:[7.17,15.81,-1.634,.144],4:[-20.732,-2.421,1.356,.113]
   })[id]
@@ -384,6 +411,7 @@ function moveStep(dx,dz){
  if(at(next).solids.some(([a,b,w,d])=>Math.abs(x-a)<w+.17&&Math.abs(z-b)<d+.17))return false;
  if(next===41&&Math.abs(z-21.5)<.777&&Math.abs(Math.abs(x+52)-6.4)<2.496)return false;
  if(next===58&&Math.abs(z+2)<1.477&&Math.abs(x+47)<1.13)return false;
+ if(next!==current)outlook=null;
  eye.x=x;eye.z=z;current=next;eye.y=at(next).y+1.599;return true
 }
 function walk(dx,dz){
@@ -643,25 +671,27 @@ function ui(){
   else if(r.guide&&!WALLS[r.id]?.[wall])link('Room guide',museum+r.guide.path);
   if(m.e[0]&&WALLS[r.id]?.[wall])museumImage(m,true,museum+WALLS[r.id][wall]);
   if(PLATES[imageKey(m)])link('Image source',sourceFor(imageKey(m)));
-  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=15#neroccio');
+  if(m.k==='12.hero2'||m.k==='12.2.4')link('CC BY-SA 4.0','notes.html?v=16#neroccio');
   if(MUSEUM_PHOTOS[m.k])museumImage(m,false,museumPhotoURL(m.k),true);
   if(GUIDE_PHOTOS[m.k])museumImage(m,false,museum+'/sites/default/files/styles/focal_art_object_grid/public/'+GUIDE_PHOTOS[m.k])
  }else{
   $('place').textContent=labelFor(r)+'   /   '+String(index+1).padStart(2,'0')+' of '+stops.length;
   $('name').textContent=current===40?'Isabella Stewart Gardner Museum':r.name;
-  $('note').textContent=r.note;
+  $('note').textContent=outlook===current?outlooks[current][2]:r.note;
   if(current===3){
    btn(overlook?'Cloister view':'Balcony view',()=>{
     if(overlook){go(3);return}
     overlook=true;Object.assign(eye,{x:-3.18,y:12.397,z:-6.832,yaw:2.778,pitch:-.614});visit()
    },'accent');btn('Mosaic',()=>{go(3);Object.assign(eye,{x:0,z:0,yaw:.59,pitch:-1.27});visit()});if(r.items.length)btn('Collection',()=>panel(1,current));btn('Macknight Room',()=>go(10));btn('Next stop  →',()=>step(1))
   }else if(current===40){
-   btn('Enter museum  →',()=>go(41),'accent');btn('Courtyard',()=>go(3))
+   btn('Enter museum  →',()=>go(41),'accent');btn('Courtyard',()=>go(3));
+   btn(outlooks[40][outlook===40?1:0],()=>showOutlook(40))
   }else{
    if(current===7)btn('Gothic frieze',()=>openFrieze(),'accent');
    if(current===6&&markers.has(LION_KEY))btn('Stylobate Lion',()=>look(markers.get(LION_KEY),true),'accent');
    const to={41:47,44:56,56:44,51:14,14:20,20:14,3:10,10:DIANA}[current];
    if(to!=null)btn(({41:'Glass Walkway',44:'Go upstairs',56:'Go downstairs',51:'Second floor',14:'Third floor',20:'Second floor',3:'Macknight Room',10:'View Diana'})[current],()=>to===DIANA?look(markers.get(DIANA),true):go(to),'accent');
+   if(current===10)btn(outlooks[10][outlook===10?1:0],()=>showOutlook(10));
    if(r.items.length||r.references)btn('Collection',()=>panel(1,current),to==null&&current!==6?'accent':'');
    if(!r.references&&!r.items.length&&r.guide&&current!==3)link('Room guide',museum+r.guide.path);
    btn(index===stops.length-1?'Back outside':'Next stop  →',()=>step(1),to==null&&!r.items.length?'accent':'')
