@@ -131,8 +131,8 @@
 #astra.home #a-choices button{padding:0 18px}
 #astra.home #a-stage:after{background:linear-gradient(180deg,#08171e60,transparent 21%),radial-gradient(ellipse 73% 77% at 0% 100%,#071c19ec 10%,#13282096 48%,transparent 79%),linear-gradient(0deg,#0b171847,transparent 29%)}
 #astra #a-visit-cast{color:#fff1d7;border-color:#f6dba8cc;background:#482918b8}
-#astra #a-menu>button{display:flex;width:100%;justify-content:start;border-top:1px solid #fff3;font-weight:bold;color:#f7dca9}
-#astra #a-visit-cast:hover,#astra #a-menu>button:hover{background:#45302c}
+#astra #a-cast-link,#astra #a-aerial{display:flex;width:100%;justify-content:start;border-top:1px solid #fff3;font-weight:bold;color:#f7dca9}
+#astra #a-visit-cast:hover,#astra #a-cast-link:hover,#astra #a-aerial:hover{background:#45302c}
 #astra.studio #a-stage{background:radial-gradient(ellipse at 65% 39%,#6c4a3a 0%,#392c31 37%,#1d1b22 68%,#110f15 100%)}
 #astra.studio #a-stage:after{background:linear-gradient(0deg,#130f1970,transparent 17%)}
 #astra.studio header,#astra.studio #a-info,#astra.studio #a-stick,#astra.studio #a-hint{display:none}
@@ -141,8 +141,6 @@
 #astra #a-studio button:hover{background:#fff2}
 #astra #a-studio button[aria-pressed=true]{color:#2a1d1c;background:#f3d6a2}
 #astra #a-studio .rail{display:flex;background:#211b22ca;border-radius:28px;padding:3px;box-shadow:0 0 0 1px #fae1ba48;backdrop-filter:blur(8px)}
-#astra #a-crew-select{pointer-events:auto;min-height:43px;max-width:calc(100% - 56px);min-width:0;padding:0 13px;font:600 14px system-ui;background:#f3d6a2;color:#2a1d1c;border:1px solid #fff4;border-radius:24px}
-#astra #a-studio.crew #a-hero-name{font-size:min(5cqw,9cqh)}
 #astra #a-studio .topline{position:absolute;top:clamp(12px,4%,42px);left:var(--gut);right:var(--gut);display:flex;align-items:center;justify-content:space-between;gap:6px}
 #astra #a-studio .identity{position:absolute;left:var(--gut);top:39%;transform:translateY(-30%)}
 #astra #a-studio #a-role{color:#e9bc85;text-transform:uppercase;letter-spacing:.2em;font-size:clamp(10px,1.13cqw,14px);font-weight:600}
@@ -220,11 +218,10 @@
 <div id="a-kicker"></div><h2 id="a-title"></h2><p id="a-copy"></p>
 <div id="a-choices"><button id="a-act"></button><button id="a-next"></button><button id="a-visit-cast">Meet the guides</button></div>
 </section>
-<section id="a-studio" hidden aria-label="Meet the guides and crew">
+<section id="a-studio" hidden aria-label="Meet the guides">
  <div class="topline">
   <button id="a-back" aria-label="Back to tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8 8-8-8 8-8"/></svg><span>Back to tour</span></button>
-  <select id="a-crew-select" aria-label="Choose a crew member" hidden></select>
-  <div class="rail" id="a-names" role="group" aria-label="Choose a character"></div>
+  <div class="rail" id="a-names" role="group" aria-label="Choose a guide"></div>
  </div>
  <div class="identity" aria-live="polite">
   <div id="a-role"></div><h2 id="a-hero-name"></h2>
@@ -235,14 +232,12 @@
   <div class="rail">
    <button id="a-spin" aria-pressed="false">Spin</button>
    <button id="a-mood" title="Change expression">Expression</button>
-   <button id="a-left" hidden>Left hand</button>
-   <button id="a-right" hidden>Right hand</button>
    <button id="a-reset" title="Reset view">Reset</button>
   </div>
  </div>
 </section>
 <div id="a-hint"></div>
-<section id="a-menu" hidden aria-label="Choose a tour stop"><div id="a-list"></div><button id="a-cast-link">Meet the guides</button><button id="a-crew-link">Meet the crew</button><button id="a-aerial">Estate overlook</button><div id="a-help">Drag to look · WASD to walk · E to interact<br>P to play or pause · 3 seconds per scene<br>On touchscreens, hold the circle to move.</div></section>
+<section id="a-menu" hidden aria-label="Choose a tour stop"><div id="a-list"></div><button id="a-cast-link">Meet the guides</button><button id="a-aerial">Estate overlook</button><div id="a-help">Drag to look · WASD to walk · E to interact<br>P to play or pause · 3 seconds per scene<br>On touchscreens, hold the circle to move.</div></section>
 <section id="a-settings" hidden aria-labelledby="a-settings-heading">
 <h3 id="a-settings-heading">Scene settings</h3>
 <fieldset><legend>Lighting</legend><div id="a-light"></div></fieldset>
@@ -250,7 +245,6 @@
 <fieldset><legend>Detail</legend><div id="a-detail"></div></fieldset>
 </section>
 </div>
-<script src="../tour-people.js?v=2"></script>
 <script>
 
 (function(){'use strict';
@@ -815,37 +809,6 @@ void main(){
   bindMesh(obj,depthOnly);
   g.drawArrays(g.TRIANGLES,start,count)
  }
- // The crew share topology between poses. Upload only the deformed
- // streams, once for both the shadow and colour passes.
- function drawCrew(mesh,depthOnly){
-  const {positions,normals,indices}=mesh.rig;
-  if(!mesh.gpu){
-   function store(values,target=buffer,dynamic=false){
-    const buf=g.createBuffer();buffers.add(buf);
-    g.bindBuffer(target,buf);
-    g.bufferData(target,dynamic?values.byteLength:values,dynamic?g.DYNAMIC_DRAW:g.STATIC_DRAW);
-    return buf
-   }
-   mesh.gpu={position:store(positions,buffer,true),normal:store(normals,buffer,true),
-     tint:store(mesh.tint),index:store(indices,g.ELEMENT_ARRAY_BUFFER)}
-  }
-  const {position,normal,tint,index}=mesh.gpu;
-  if(mesh.dirty){
-   g.bindBuffer(buffer,normal);g.bufferSubData(buffer,0,normals);
-   g.bindBuffer(buffer,position);g.bufferSubData(buffer,0,positions);
-   mesh.dirty=false
-  }
-  g.bindBuffer(buffer,position);
-  g.vertexAttribPointer(0,3,g.FLOAT,false,0,0);
-  if(!depthOnly){
-   g.bindBuffer(buffer,normal);
-   g.vertexAttribPointer(1,3,g.FLOAT,false,0,0);
-   g.bindBuffer(buffer,tint);
-   g.vertexAttribPointer(2,4,g.UNSIGNED_BYTE,true,0,0)
-  }
-  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,index);
-  g.drawElements(g.TRIANGLES,indices.length,g.UNSIGNED_SHORT,0)
- }
  // Planting offsets translate each rooted vine and shear the east block.
  // WebGL 1 uses one draw per visible variety and detail level when possible.
  const instances=g.getExtension('ANGLE_instanced_arrays');
@@ -903,9 +866,9 @@ void main(){
    const loc=program.loc;
    g.uniform1f(loc.figure,studio?2:1);
    for(const {mesh,m} of people){
+    upload(mesh,false);
     g.uniformMatrix4fv(loc.pose,false,m);
-    if(mesh.rig)drawCrew(mesh,shadow);
-    else{upload(mesh,false);drawPart(mesh,false,shadow)}
+    drawPart(mesh,false,shadow)
    }
    g.uniform1f(loc.figure,0)
   }
@@ -979,9 +942,6 @@ void main(){
   drawPart(base,true);drawPart(dyn,true);
   g.depthMask(true);g.disable(g.BLEND)
  }
- render.releaseCrew=gpu=>{
-  for(const buf of Object.values(gpu)){g.deleteBuffer(buf);buffers.delete(buf)}
- };
  render.reset=()=>{
   for(const buf of buffers)g.deleteBuffer(buf);
   buffers.clear();
@@ -1439,7 +1399,7 @@ function bunch(x,y,z,scale=1){
  // Ripe berries on a tapered raceme. All dimensions in metres.
  const hero=scale>1.2,close=(hero||scale>1.025)&&quality;
  const size=clamp(scale,.87,1.08),cane=mat(4,'#826328');
- tube(hero?[x-.043,y+.088,z]:[x-.032,y+.062,z],[x,y-.014,z],.0024,.0031,cane,5);
+ tube([x-.032,y+.062,z],[x,y-.014,z],.0024,.0031,cane,5);
  const colors=['#423353','#43344d','#61456b','#534062','#372b45','#60465f'];
  const rings=[5,10,15,16,15,14,14,13,12,10,9,8,7,5,3,1];
  for(let j=0;j<rings.length;j++){
@@ -1976,7 +1936,7 @@ function room(c){
      tube([0,1.009,z],[0,1.009,z+l],r,r,col,16);
    cyl(0,.94,5.6,.021,.071,b,12);
    cyl(0,.934,5.6,.024,.014,b,12);
-   cyl(0,1.01,5.536,.016,.15,b,10);
+   cyl(0,1.01,5.49,.016,.15,b,10);
    // Drip tray inset in a cantilevered oak sample shelf.
    box(0,.555,5.57,.619,.074,.493,oak);
    for(let s of sides)tube([s*.23,.296,5.244],[s*.23,.538,5.707],.023,.024,metal,5);
@@ -2086,8 +2046,8 @@ function bottle(x,y,z,r=.041){
  box(x-r*.131,y+2.42*r,z+r,.021,.018,.003,mat(13,'#994e37'));
 }
 function stationModels(){
- crate(-3.42,.012,20.46);
- shadow(-3.42,.009,20.46,.51,.35,.26);
+ crate(-3.17,.012,20.46);
+ shadow(-3.17,.009,20.46,.51,.35,.26);
  const X=-14,Z=7.5,metal=mat(22,'#4a4740'),copper=mat(11,'#b17c49');
  shadow(X,.018,Z,1.22,1.01,.32);
  // Mechanical basket press with an oak cage, a threaded spindle and a catch pan.
@@ -2339,16 +2299,14 @@ function fermentSurface(time,paddle){
  }
 }
 
-function motion(idx,time,progress,view){
+function motion(idx,time,progress){
  seed=554;
  const p=ease(clamp(progress)),snap=sin(pi*p);
  const at=station=>idx===station?p:(done.has(station)?1:0);
- let bunchTip;
  if(!lit){
    const p=at(1),snap=sin(pi*p);
-   const x=-3.33+p*.16,y=1.18-.595*p+.33*snap,z=20.5-.04*p+.16*snap;
-   bunchTip=[x,y,z];
-   bunch(...bunchTip,1.28);
+   const x=-3.33+p*.16,y=1.18-.66*p+.33*snap,z=20.5-.04*p+.16*snap;
+   bunch(x,y,z,1.28);
  }
  if(!lit){
    const p=at(2),snap=sin(pi*p);
@@ -2368,18 +2326,16 @@ function motion(idx,time,progress,view){
  if(idx===4){
    glass(0,.604,5.6,p,1.03);
    if(snap>.006)cyl(0,.715+p*.054,5.6,.0042*snap,.222-p*.054,vino,8);
-   box(0,1.16,5.536,.237,.028,.031,gold,-pi*p);
-   for(let s of [-1,1])ball(s*.112*cos(pi*p),1.16,5.536+s*.112*sin(pi*p),.023,.023,.023,gold,6,4);
+   box(0,1.16,5.49,.237,.028,.031,gold,pi*p);
+   for(let s of [-1,1])ball(s*.112*cos(pi*p),1.16,5.49-s*.112*sin(pi*p),.023,.023,.023,gold,6,4);
  }
- let bottle;
+ let pourHand;
  if(!lit){
    const v=at(5),lift=ease(clamp(min(v,1-v)*5)),fill=ease(clamp((v-.2)/.6));
-   glass(20.075,1.084,7.56,fill,1.056);
+   glass(19.79,1.084,7.66,fill,1.056);
    const angle=lerp(-pi/2,.27,lift);
-   const hand=[20.245-.056*lift,1.40+.095*lift,7.34+.055*lift];
-   const axis=[-.53*cos(angle),-sin(angle),.848*cos(angle)];
-   bottle={hand,axis};
-   const along=d=>hand.map((v,i)=>v-axis[i]*d);
+   pourHand=[19.96-.056*lift,1.40+.095*lift,7.44+.055*lift];
+   const along=d=>[pourHand[0]+.53*cos(angle)*d,pourHand[1]+sin(angle)*d,pourHand[2]-.848*cos(angle)*d];
    const green=mat(10,'#24402b');
    tube(along(-.213),along(-.137),.014,.015,green,14);
    tube(along(-.137),along(-.106),.015,.038,green,16);
@@ -2388,9 +2344,9 @@ function motion(idx,time,progress,view){
    tube(along(-.074),along(.033),.044,.044,cream,16);
    tube(along(-.068),along(-.064),.0444,.0444,gold,16);
    tube(along(-.211),along(-.198),.017,.017,gold,12);
-   if(v>.2&&v<.8)tube(along(-.213),[20.075,1.201+.056*fill,7.56],.0043,.0034,vino,8);
+   if(v>.2&&v<.8)tube(along(-.213),[19.79,1.201+.056*fill,7.66],.0043,.0034,vino,8);
  }
- return hands(idx,time,lit?p:at(1),bunchTip,bottle,at(2),paddle,view)
+ hands(idx,time,lit?p:at(1),pourHand,at(2),paddle)
 }
 
 // Keep both grips a fixed distance apart on the same rigid paddle.
@@ -2400,7 +2356,7 @@ function stirPose(time,p){
  const rx=.16+.04*effort,rz=.44+.09*effort;
  const x=-.45+rx*reach,z=4.35+rz*sweep;
  const vx=-rx*sweep,vz=rz*reach;
- const upper=[-1.217+.049*reach,1.399-.025*reach-.014*effort,4.575+.103*sweep];
+ const upper=[-1.217+.049*reach,1.362-.025*reach-.014*effort,4.575+.103*sweep];
  const dx=x-upper[0],dy=juiceLevel-upper[1],dz=z-upper[2],length=hypot(dx,dy,dz);
  const axis=[dx/length,dy/length,dz/length],flat=hypot(dx,dz);
  const side=[-dz/flat,0,dx/flat],up=[-axis[1]*side[2],flat/length,axis[1]*side[0]];
@@ -2430,115 +2386,306 @@ function stirPaddle({at}){
  }
  for(const w of [-.057,0,.057])tube(blade(.654,w,.012),blade(1.1,w,.011),.0018,.002,edge,5)
 }
-// Each working position and walking route has one persistent identity.
-// Grip slots are the worker's right and left hand, in that order.
-const crewRoles={
- picker:    {name:'Picker',    place:'In the vineyard',     style:0,man:true, hat:'straw',grips:['cluster','stem']},
- carrier:   {name:'Carrier',   place:'Grape harvest',        style:1,man:false,hat:'straw',glasses:true,grips:['crate','crate']},
- press:     {name:'Presser',   place:'At the basket press',  style:3,man:true, hat:'cap',grips:['crank','crank']},
- stir:      {name:'Winemaker', place:'Fermentation hall',    style:2,man:false,grips:['paddle','paddle']},
- cellar:    {name:'Cellarer',  place:'At the barrel',        style:4,man:true, grips:['tap','tap']},
- pour:      {name:'Host',      place:'On the terrace',       style:2,man:false,hair:0x793e28,grips:['bottle',null]},
- path:      {name:'Steward',   place:'Villa path',           style:4,man:true, hair:0x928376,shirt:0x94a8a1},
- garden:    {name:'Gardener',  place:'Estate gardens',       style:0,man:true, hat:'straw',shirt:0xcda26a},
- hall:      {name:'Assistant', place:'Fermentation hall',    style:1,man:true, shirt:0xba7339},
- cellarWalk:{name:'Assistant', place:'Barrel cellar',        style:3,man:true, hat:'cap',shirt:0x476577}
-};
-const crewIds=Object.keys(crewRoles);
-function crewSpec(role,portrait){
- const person=crewRoles[role],i=person.style;
- const [skin,hair,shirt,pants,apron]=[
-  [0xb47756,0x3a2722,0xe2cda9,0x4b5758,null],
-  [0x864e34,0x241d1c,0xc98644,0x37505b,0x293e45],
-  [0xd59775,0x5a3427,0xf1e7d3,0x453932,0x582338],
-  [0xaa6949,0x2c211e,0x608085,0x343e4a,0x283c4d],
-  [0xc58c68,0xbcb5a8,0xadbdba,0x3a4243,0x705038]
- ][i];
- const spec={role,skin,hair,shirt,pants,apron,leather:0x603725,...person};
- if(wardrobe==='harvest'){
-  spec.shirt=[0xedc27a,0xaf6744,0xf5dec0,0xdab780,0xdcc397][i];
-  if(apron)spec.apron=0x354d40;
-  if(i===3)spec.hat='straw'
- }else if(wardrobe==='cellar'){
-  spec.shirt=[0x788784,0x506465,0xe5e0d2,0x637579,0xc9cec5][i];
-  spec.pants=0x262a30;spec.apron=0x372936;spec.leather=0x382823;
-  if(spec.hat)spec.hat='cap'
- }
- if(portrait)spec.grips=null;
- return spec
-}
+function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
 
-// Shorten the stride in proportion to speed through the bends. The rig
-// covers .952 * walk metres per cycle, including the slowest turns.
-function walkingRoute(rate,pace,track){
- return t=>{
-  const [x,z,dx,dz]=track(t*rate);
-  return {x,z,yaw:atan2(dx,dz),walk:clamp(hypot(dx,dz)*rate/pace),cycle:t*pace/.952}
+ // Adult proportions in metres. Hands use world-space targets, feet alternate stance/swing.
+ const dist=cam?hypot(x-cam[0],y+1.15-cam[1],z-cam[2]):3;
+ const stirring=!!grip?.axis;
+ const near=dist<(quality||stirring?6.8:4.3),detailed=near&&quality>0,ultra=detailed&&quality===2&&dist<4;
+ const far=dist>12,n=far?5:near?quality?10:7:6,side=[-1,1];
+ const C=cos(yaw),S=sin(yaw),sn=sin(phase),cs=cos(phase),worker=style===2;
+ const shade=(id,color,tone,a)=>mat(id,mix(color,tone,a));
+ const [complexion,locks,base,trousers,front]=[
+ ['#b47756','#3a2722','#e2cda9','#4b5758','#7a392e'],
+ ['#864e34','#241d1c','#c98644','#37505b','#293e45'],
+ ['#d59775','#5a3427','#f1e7d3','#453932','#582338'],
+ ['#aa6949','#2c211e','#608085','#343e4a','#283c4d'],
+ ['#c58c68','#bcb5a8','#adbdba','#3a4243','#705038']][style];
+ const field=wardrobe==='harvest',winter=wardrobe==='cellar';
+ const skin=mat(1,complexion),hair=mat(3,locks),brow=shade(3,locks,'#281e19',.4);
+ const top=field?['#edc27a','#af6744','#f5dec0','#dab780','#dcc397'][style]:winter?['#788784','#506465','#e5e0d2','#637579','#c9cec5'][style]:base;
+ const shirt=mat(2,top),fold=shade(2,top,'#311f1b',.19),seam=shade(2,top,'#faf7e5',.38),legs=mat(2,winter?'#262a30':trousers);
+ const bib=mat(2,field?'#354d40':winter?'#372936':front),boot=mat(15,winter?'#382823':'#603725'),belt=mat(15,'#573520'),sole=mat(15,'#281f1b'),metal=mat(11,'#d5a667');
+ const P=(u,v,w=0)=>[x+u*C+w*S,y+v,z+w*C-u*S];
+ const L=(a,b,f=.5)=>[lerp(a[0],b[0],f),lerp(a[1],b[1],f),lerp(a[2],b[2],f)];
+ const minus=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+ const add=(a,b,t=1)=>[a[0]+t*b[0],a[1]+t*b[1],a[2]+t*b[2]];
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const unit=a=>{const r=1/sqrt(dot(a,a)+1e-14);return [r*a[0],r*a[1],r*a[2]]};
+ const A=(a,b,r,c,m=n,t=r)=>tube(a,b,r,t,c,m);
+ const E=(a,w,q,d,c,m=n,bands=near?5:3)=>ball(...a,w,q,d,c,m,bands);
+ function joint(a,b,pole,humerus,forearm){
+ const delta=minus(b,a),d=max(.0001,sqrt(dot(delta,delta))),axis=unit(delta);
+ const along=clamp((d*d+humerus*humerus-forearm*forearm)/(2*d),.06,d-.04);
+ return add(add(a,axis,along),unit(add(pole,axis,-dot(pole,axis))),sqrt(max(.0001,humerus*humerus-along*along)))
  }
-}
-const aisleRoute=walkingRoute(.31,1.50,a=>[1.48+.55*cos(a),-3.5+4.81*sin(a),-.55*sin(a),4.81*cos(a)]);
-const lugRoute=walkingRoute(.168,1.21,a=>[-2.91+7.07*sin(a),9.76+1.026*cos(a),7.07*cos(a),-1.026*sin(a)]);
-const villaRoutes=[0,1].map(k=>walkingRoute(.284,1.45,a=>{
- a+=k*2.6;
- const z=23.44+9.64*k+3.57*sin(a),dz=3.57*cos(a);
- return [path(z)+.977*cos(a),z,(.47+.43*cos((z-14)/4))*dz-.977*sin(a),dz]
-}));
+ // Build continuous cross sections with vertex normals on shoulders, cheeks, trouser cuffs and boots.
+ function loft(F,sections,c,m=n,folds=0){
+ const rows=sections.map(([v,rx,rz,o=0,w=0],j)=>Array.from({length:m},(_,i)=>{
+ const a=i*tau/m;
+ const bulge=folds?1+folds*sin(5*a+j*.85)*sin(j*2.7):1;
+ return F(w+sin(a)*rx*bulge,v,o+cos(a)*rz*bulge)
+ }));
+ let before;
+ for(let j=0;j<rows.length;j++){
+ const r=rows[j],lo=rows[max(j-1,0)],hi=rows[min(rows.length-1,j+1)];
+ const normals=r.map((p,i)=>unit(cross(minus(r[(i+1)%m],r[(i+m-1)%m]),minus(hi[i],lo[i]))));
+ if(j)for(let i=0;i<m;i++){
+ let k=(i+1)%m;
+ quad(lo[i],lo[k],r[k],r[i],c,true,before[i],before[k],normals[k],normals[i])
+ }
+ before=normals
+ }
+ }
+ const stature=[.005,.036,-.044,.006,.021][style],half=.5*stature;
+ const h=.925+half-.110*bend-.017*walk*(1+cos(phase*2))+(stirring?.022:0);
+ const hipW=worker?.092:.098,chest=worker?.168:.188;
+ const tilt=.032+.81*bend+.031*walk+.008*sin(phase*1.44),ct=cos(tilt),st=sin(tilt);
+ const hipBack=-.104*bend,weight=stirring?-.034*sn:.027*cs*walk;
+ function T(u,v,w=0){
+ const twist=.106*sn*walk*(v/.51);
+ return P(weight+u+w*twist,h+v*ct-(w-u*twist)*st,hipBack+v*st+(w-u*twist)*ct)
+ }
+ const py=.5+half;
+ const [hip,rib]=worker?[.169,.137]:[.177,.161];
+ const apron=style!==0||winter;
+ if(!near){
+ A(T(0,-.08),T(0,.15),hip,apron?bib:shirt,n,rib);
+ A(T(0,.14),T(0,py-.035),rib,apron?bib:shirt,n,chest*.985);
+ A(T(0,py-.04),T(0,py+.065),chest,shirt,n,.062)
+ }else{
+ loft(T,[[-.092,.103,.086],[-.04,hip,.109],[.055,hip,.117],[.13,rib,.101],[.16,rib*.986,.099],[.252,chest*.926,.113],[py-.13,chest,.126,.009],[py-.057,chest*.98,.117,.003],[py-.016,chest,.093],[py+.03,.108,.081],[py+.054,.055,.056]],shirt,n+2,.027);
+ if(apron){
+ // The apron is open at the back. Its bib curves around the rib cage.
+ const panel=[[-.159,.173,.158],[-.016,hip+.015,.142],[.12,rib+.014,.119],[.2,rib+.014,.122],[py-.13,.143,.152],[py-.086,.125,.148]];
+ const frontAt=(i,j)=>{let [v,w,d]=panel[j];return T(i*w,v,d-(j<4?.059:.025)*i*i+.0025*cos(i*8+j*.55))};
+ for(let j=1;j<panel.length;j++)for(let k=-4;k<4;k++){
+ const i=k/4;
+ quad(frontAt(i,j-1),frontAt(i+.25,j-1),frontAt(i+.25,j),frontAt(i,j),bib,true)
+ }
+ for(let s of side){
+ let a=T(s*.101,py-.084,.13),b=T(s*.108,py+.035,.05);
+ A(a,b,.014,belt,5);A(b,T(s*.11,py-.019,-.097),.014,belt,5);
+ E(a,.011,.011,.008,metal,6,3)
+ }
+ }else{
+ for(let i=1;i<=4;i++)E(T(0,.1+i*.078,.129),.007,.007,.007,seam,5,3);
+ for(let s of side)tri(T(0,py+.01,.081),T(s*.068,py-.075,.131),T(s*.11,py,.067),fold)
+ }
+ loft(T,[[.012,hip+.007,.128],[.049,hip+.007,.128]],apron?belt:boot);
+ if(!apron)box(...T(0,.031,.128),.064,.038,.009,metal,yaw)
+ }
+ A(T(0,py),T(0,py+.123,.008),.057,skin,n,.054);
+ A(T(0,py+.012),T(0,py+.062),.089,style===0?bib:fold,n,.068);
 
-function hands(idx,time,p,bunchTip,bottle,press,paddle,view){
- const crew=[],b=sin(1.54*time);
- function staff(role,{x,y,z,yaw,walk=0,cycle=0},bend,right,left,rAxis,lAxis,look){
-  const [u,v,d]=project(view,x,y+.93,z),r=view.f*1.2/max(.03,d);
-  if(d<-.5||d>32||(d>1.2&&(u< -r||u>view.w+r||v< -r||v>view.h+r)))return;
-  // Convert the very same world-space tool anchors used by motion() to
-  // the actor's +Z-forward space. Directions rotate without translation.
-  const C=cos(yaw),S=sin(yaw);
-  const rotate=([X,Y,Z])=>[X*C-Z*S,Y,X*S+Z*C];
-  const local=([X,Y,Z])=>rotate([X-x,Y-y,Z-z]);
-  const action=right?{bend,right:local(right),left:local(left),look:look&&local(look),
-    grip:{right:rAxis&&{axis:rotate(rAxis)},left:lAxis&&{axis:rotate(lAxis)}}}:null;
-  const compact=!gl||!quality||min(root.clientWidth,root.clientHeight)<570||d>6;
-  const mesh=crewMesh(role,time,compact,walk,cycle,action),m=joint(x,y,z,yaw);
-  crew.push({mesh,m});
-  shadow(x,y,z,.32,.25,.39);
-  // Follow each sole through toe-off and leave the floor under a raised heel clear.
-  const vertices=mesh.rig.positions;
-  for(const [start,end] of mesh.shoes){
-   let weight=0,X=0,Z=0,contact=0;
-   for(let i=start;i<end;i+=3){
-    const w=max(0,1-vertices[i+1]/.028);
-    X+=vertices[i]*w;Z+=vertices[i+2]*w;weight+=w;contact=max(contact,w)
+ const pivot=T(0,py+.104,.024);
+ const gaze=stirring?.411-.043*cs:walk*.016+.33*bend+.027*sin(phase*.74)+(.055+style*.014);
+ const headYaw=yaw+(stirring?.115-.225*sn:.08*sin(phase*.59+style)-.067*sn*walk);
+ const ch=cos(headYaw),sh=sin(headYaw),cg=cos(gaze),sg=sin(gaze);
+ function H(u,v,w=0){
+ const d=(v-.043)*sg+w*cg;
+ return [pivot[0]+u*ch+d*sh,pivot[1]+(v-.043)*cg-w*sg,pivot[2]+d*ch-u*sh]
+ }
+ if(!near){
+ E(H(0,.112),.084,.118,.099,skin,n,4);
+ E(H(0,.187,-.013),.091,.061,.107,hair,n,4);
+ if(!far)E(H(0,.103,.102),.014,.022,.015,skin,5,3)
+ }else{
+ const jaw=worker?.053:.061;
+ const face=[[0,.026,.028,.047],[.015,.042,.055,.032],[.041,jaw,.075,.014],[.071,.07,.087,.005],[.093,.08,.092,.002],[.117,.081,.093,.001],[.129,.08,.091],[.144,.081,.097],[.168,.082,.099,-.003],[.192,.08,.094,-.007],[.213,.063,.076,-.008],[.227,.027,.043,-.01],[.232,.006,.008,-.01]];
+ loft(H,face,skin,ultra?24:detailed?18:12);
+ // A sculpted bridge, nostrils, cupid’s bow, lip seam and lower lip.
+ const lip=shade(1,complexion,'#962e2b',.4),dark=shade(1,complexion,'#612f29',.52);
+ loft(H,[[.078,.011,.009,.094],[.086,.015,.014,.105],[.092,.011,.016,.106],[.102,.009,.015,.097],[.138,.007,.009,.094],[.145,.005,.004,.09]],skin,8);
+ for(let s of side){
+ E(H(.012*s,.084,.104),.008,.006,.008,skin,6,3);
+ if(detailed)E(H(.011*s,.081,.109),.004,.002,.003,dark,5,3);
+ A(H(0,.058,.093),H(.023*s,.055,.086),.0044,lip,6,.0023);
+ A(H(0,.053,.094),H(.022*s,.055,.086),.0016,dark,5,.0011);
+ A(H(0,.049,.09),H(.02*s,.053,.086),.0041,lip,6,.0018)
+ }
+ const blink=clamp((abs(sin(.775*phase+style))-.008)/.057);
+ for(let s of side){
+ E(H(s*.079,.102,-.002),.014,.031,.018,skin,7,4);
+ E(H(s*.089,.105,.001),.006,.017,.012,dark,6,3);
+ if(worker)E(H(s*.084,.076,.005),.005,.005,.005,metal,5,3);
+ const a=H(.015*s,.120,.092),b=H(.033*s,.119+.006*blink,.087),d=H(.048*s,.121,.075);
+ if(blink>.04){
+ A(a,b,.0039*blink,mat(1,'#e6d8bf'),5,.0059*blink);
+ A(b,d,.0059*blink,mat(1,'#e2d2bc'),5,.0029*blink);
+ E(H(.031*s,.123,.090),.0056,.0056*blink,.0041,brow,7,4);
+ E(H(.03*s,.123,.093),.0037,.004*blink,.0037,mat(3,'#160f0c'),6,3);
+ if(detailed)E(H(.029*s,.125,.096),.0015,.0015,.0015,seam,5,2)
+ }
+ A(a,b,.00135,brow,4);A(b,d,.00155,brow,4,.0012);
+ A(H(.016*s,.141,.094),H(.037*s,.146,.087),.0043,brow,6,.0048);
+ A(H(.037*s,.146,.087),H(.055*s,.141,.071),.0048,brow,5,.0019)
+ }
+ loft(H,[[.057,.045,.024,-.073],[.085,.064,.036,-.078],[.137,.082,.069,-.045],[.164,.087,.095,-.014],[.193,.085,.106,-.004],[.218,.07,.087,-.007],[.239,.032,.049,-.012],[.242,.001,.001,-.01]],hair,n+2);
+ for(let s of side){
+ A(H(.068*s,.113,-.034),H(.067*s,.188,-.051),.022,hair,7,.033);
+ A(H(.071*s,.11,.038),H(.07*s,.18,.036),.008,hair,7,.016)
+ }
+ if(detailed){
+ for(let j=-4;j<=4;j++){
+ const a=j*.236,o=sin(a)*.077;
+ A(H(o,.174+.009*cos(j*1.36),.105*cos(a)),H(o*.75+.012,.221,.061*cos(a)),.009,j%3?hair:brow,5,.014)
+ }
+ }
+ if(style===4||style===3){
+ const groom=style===4?hair:brow;
+ for(const s of side){
+ A(H(s*.072,.09,.033),H(s*.051,.027,.062),.008,groom,7,.019);
+ A(H(s*.05,.028,.061),H(s*.011,.008,.078),.019,groom,8,.02);
+ A(H(s*.003,.071,.098),H(s*.028,.061,.089),.007,groom,6,.006);
+ if(detailed)for(let k=0;k<4;k++)A(H(s*(.012+.007*k),.032,.087-k*.002),H(s*(.008+.006*k),.004+k*.003,.091-.002*k),.004,brow,4,.001)
+ }
+ E(H(0,.016,.071),.032,.021,.024,groom,7,4)
+ }
+ }
+ if(worker){
+ E(H(0,.165,-.127),.067,.065,.06,hair,n,5);
+ if(detailed)for(let j=0;j<7;j++)A(H(sin(j)*.041,.173+cos(j)*.043,-.131),H(.01,.179,-.16),.011,j%2?hair:brow,5)
+ }
+ if((style<2&&!winter)||(field&&style===3)){
+ const weave=mat(17,field?'#d4a15c':'#ddba77');
+ loft(H,[[.164,.211,.215],[.171,.211,.215],[.18,.104,.118],[.215,.099,.114],[.262,.091,.098],[.268,.072,.084],[.263,.002,.002]],weave,near?18:8);
+ loft(H,[[.182,.105,.119],[.204,.102,.117]],belt,near?18:8);
+ }else if(style===3||winter&&style!==2&&style!==4){
+ A(H(0,.16),H(0,.215),.109,bib,n,.097);
+ E(H(0,.214),.098,.051,.11,bib,n,4);
+ loft(H,[[.163,.001,.001,.108],[.162,.088,.064,.106],[.166,.088,.064,.106],[.167,.001,.001,.108]],bib,n)
+ }
+
+ for(let s of side){
+ const stride=s*sn*walk,lift=max(0,s*cs)*walk;
+ const a=P(.095*s,h,hipBack-.014*stride);
+ const heelHeight=.096*lift,footForward=stirring?.094*s:.31*stride+(walk?0:.073*s*bend);
+ const stance=(stirring?.148:.103)*s;
+ const ankle=P(stance,.107+heelHeight,footForward),knee=joint(a,ankle,[S+.065*s*C,0,C-.065*s*S],.441+half,.425);
+ A(a,knee,hipW,legs,n,.072);
+ A(knee,ankle,.072,legs,n,.053);
+ if(near){
+ E(knee,.074,.069,.075,legs,n,4);
+ A(L(a,knee,.79),L(a,knee,.91),.082,legs,n,.078);
+ A(L(knee,ankle,.81),L(knee,ankle,.88),.062,legs,n,.06);
+ A(L(knee,ankle,.91),ankle,.059,boot,n,.068);
+ const F=(i,j,k)=>P(stance+i+.074*s*k,j+heelHeight-k*lift*.125,footForward+k);
+ loft(F,[[.005,.059,.132,.048],[.026,.062,.136,.05]],sole,n);
+ loft(F,[[.025,.062,.135,.05],[.053,.061,.133,.05],[.077,.059,.118,.04],[.099,.055,.086,.014],[.127,.053,.061]],boot,n);
+ if(detailed)for(let i=0;i<3;i++)A(F(-.034,.092+.01*i,.096-.013*i),F(.034,.092+.01*i,.096-.013*i),.0035,sole,4)
+ }else box(...P(stance,.056+heelHeight,footForward+.05),.115,.11,.258,boot,yaw);
+ // Analytic elbow solver. Carrying and hand tool targets stay locked in the world.
+ const shoulder=T((chest+.009)*s,py-.031,-.001),target=s<0?left:right;
+ const hand=target||T(.237*s,-.16,.077-.24*stride);
+ const twist=target?.4:.12;
+ // Offset the wrist to its own side of the shaft. A downward/outward
+ // elbow pole keeps the forearms under the chin throughout the oval.
+ const gripWrist=stirring?add(add(add(hand,grip.side,-s*.064),grip.axis,-.031),grip.up,-.038):null;
+ const flare=s<0?.86:.35;
+ const elbow=stirring?joint(shoulder,gripWrist,[s*C*flare,-1.18,-s*S*flare],.305,.279)
+  :joint(shoulder,hand,[twist*s*C-S,-.68,-twist*s*S-C],.316,.343);
+ E(shoulder,.075,.079,.083,shirt,n,4);
+ A(shoulder,elbow,.072,shirt,n,.053);
+ const d=unit(minus(hand,elbow)),wrist=gripWrist||add(hand,d,-.061);
+ A(elbow,wrist,.049,skin,n,.029);
+ if(near){
+ A(L(shoulder,elbow,.54),L(shoulder,elbow,.67),.071,fold,n,.065);
+ A(L(shoulder,elbow,.69),L(shoulder,elbow,.84),.068,seam,n,.068);
+ A(L(shoulder,elbow,.81),L(shoulder,elbow,.87),.071,fold,n,.065);
+ E(elbow,.051,.052,.051,skin,n,4);
+ A(elbow,L(elbow,wrist,.38),.05,skin,n,.047);
+ if(s>0&&style>1){
+ A(L(elbow,wrist,.84),L(elbow,wrist,.935),.037,belt,n);
+ E(add(L(elbow,wrist,.88),[C,0,-S],.033),.016,.018,.017,metal,6,3)
+ }
+ }
+ if(stirring){
+  // Each palm lies beside the wood. Fingers curl under the handle,
+  // opposed by the thumb wrapping over it towards the index finger.
+  const wrap=(u,angle,r)=>add(add(add(hand,grip.axis,u),grip.side,-s*r*cos(angle)),grip.up,-r*sin(angle));
+  const heel=wrap(-.023,.34,.039),knuckle=wrap(.023,.38,.036);
+  E(wrist,.029,.029,.029,skin,8,5);
+  A(wrist,heel,.029,skin,8,.025);A(heel,knuckle,.024,skin,8,.021);
+  for(let k=0;k<4;k++){
+   const u=(k-1.5)*.018,r=.0092-.0004*(3-k);
+   let prev=wrap(u,.28,.034);
+   for(const a of [.91,1.56,2.21,2.71+.07*k]){
+    const next=wrap(u,a,.018+r);
+    A(prev,next,r,skin,6);E(next,r,r,r,skin,6,3);prev=next
    }
-   if(weight)shadow(x+(m[0]*X+m[8]*Z)/weight,y,z+(m[2]*X+m[10]*Z)/weight,.105,.116,.74*contact)
   }
+  const base=wrap(-.012,-.21,.034),mid=wrap(.008,-.96,.031),tip=wrap(.03,-1.78,.029);
+  A(heel,base,.018,skin,7,.014);A(base,mid,.014,skin,7,.012);
+  E(base,.014,.014,.014,skin,7,4);E(mid,.012,.012,.012,skin,7,4);
+  A(mid,tip,.012,skin,7,.009);E(tip,.009,.009,.009,skin,7,4);
+  continue
  }
+ if(!near){
+ E(hand,.041,.063,.04,skin,5,3);continue
+ }
+ const bottle=s<0&&grip===5;
+ if(bottle){
+ const angle=lerp(-pi/2,.27,clamp((hand[1]-1.4)/.095)),axis=[-.53*cos(angle),-sin(angle),.848*cos(angle)];
+ const back=unit(add(d,axis,-dot(d,axis))),across=unit(cross(back,axis));
+ function around(m,r){
+ return add(add(add(hand,axis,m),back,-.049*cos(r)),across,.049*sin(r))
+ }
+ A(wrist,around(0,0),.031,skin,7,.039);
+ A(around(-.032,0),around(.033,0),.023,skin,7);
+ for(let k=0;k<4;k++){
+ const v=(k-1.5)*.018;
+ for(let j=0;j<3;j++)A(around(v,j*.71),around(v,(j+1)*.71),.009,skin,5,.008)
+ }
+ A(around(.019,0),around(.042,-.62),.013,skin,6,.011);
+ A(around(.042,-.62),around(.031,-1.26),.011,skin,6,.01)
+ }else{
+ const across=unit(cross(d,abs(d[1])>.89?[S,0,C]:[0,1,0]));
+ const axis=unit(cross(across,d)),base=add(hand,axis,-.014);
+ A(wrist,base,.029,skin,7,.033);
+ if(detailed||target){
+ for(let j=0;j<4;j++){
+ const off=(j-1.5)*.017;
+ const p=add(base,across,off),m=add(add(p,d,.037-abs(off)*.33),axis,target?.02:.005);
+ const tip=target?add(add(m,axis,.023),d,-.014):add(add(m,d,.024),axis,.01);
+ A(p,m,.009,skin,5,.0085);A(m,tip,.0085,skin,5,.007)
+ }
+ A(add(wrist,across,.025*s),add(base,axis,.031),.013,skin,6,.0095)
+ }else E(hand,.035,.056,.032,skin,6,4)
+ }
+ }
+
+}
+function hands(idx,time,p,pourHand,press,paddle){
+ const t=time,s=sin(p*pi),b=sin(1.54*t),staff=(x,y,z,...args)=>{
+ shadow(x+.06,y+.005,z,.32,.24,.34);
+ human(x,y,z,...args)
+ };
+ // Continuous walking loops turn through a tangent, keeping actors clear of equipment.
  if(idx===3||idx===4){
-  staff(idx===4?'cellarWalk':'hall',{...aisleRoute(time),y:.005});
-  if(idx===4){
-   const axis=[cos(pi*p),0,sin(pi*p)];
-   staff('cellar',{x:.537,y:.004,z:5.852,yaw:-2.08},.50+.03*b,
-    [0,1.009,5.437],[.053*axis[0],1.16,5.536+.053*axis[2]],[0,0,1],axis.map(v=>-v),[0,1.03,5.536])
-  }else{
-   stirPaddle(paddle);
-   const handle=paddle.axis.map(v=>-v);
-   staff('stir',{x:-1.515,y:.002,z:4.536,yaw:pi/2},.15+.05*cos(paddle.angle),
-    paddle.upper,paddle.lower,handle,handle,[paddle.x,juiceLevel,paddle.z])
-  }
-  return crew
+ const v=.31*t,xx=1.48+.55*cos(v),zz=-3.5+4.81*sin(v),speed=hypot(.55*sin(v),4.81*cos(v))*.31;
+ staff(xx,.005,zz,atan2(-.55*sin(v),4.81*cos(v)),idx===4?3:1,6.24*t,speed/1.5);
+ if(idx===4){
+ staff(.747,.004,5.79,-1.96,4,t,0,.534+.042*b,[.071,.987,5.442],[.097*cos(pi*p),1.159,5.49-.097*sin(pi*p)])
+ }else{
+ stirPaddle(paddle);
+ staff(-1.575,.002,4.536,pi/2,2,paddle.angle,0,.092+.047*cos(paddle.angle),paddle.upper,paddle.lower,paddle)
  }
- const [x,y,z]=bunchTip;
- staff('picker',{x:-2.69,y:.004,z:20.35,yaw:-1.34},.478+.70*p*p+.012*b,
-  [x,y-.06,z],[x-.023,y+.042,z],[0,1,0],[-.032,.076,0],bunchTip);
+ return
+ }
+ const x=-3.33+p*.16,y=1.18-.66*p+.33*s,z=20.5-.04*p+.16*s;
+ staff(-2.655,.004,20.26,-1.36,0,t,0,.327+.592*p+.035*b,[-3.138,1.206+.026*b-.355*p,20.156+.061*p],[x,y+.042,z]);
  // Carry a shallow lug by its end handles, just above belt height.
- const lug=lugRoute(time),{x:xx,z:zz,yaw,walk,cycle}=lug,C=cos(yaw),S=sin(yaw);
- const h=1.003-.017*walk*cos(2*tau*cycle),X=xx+S*.407,Z=zz+C*.407;
+ const v=t*.168,xx=-2.91+7.07*sin(v),zz=9.76+1.026*cos(v),yaw=atan2(7.07*cos(v),-1.026*sin(v)),C=cos(yaw),S=sin(yaw);
+ const speed=hypot(7.07*cos(v),1.026*sin(v))*.168,phase=5.37*t;
+ const h=1.003-.017*speed*cos(phase*2),X=xx+S*.407,Z=zz+C*.407;
  const local=(x,y,z)=>[X+C*x+S*z,h+y,Z+C*z-S*x];
  const wood=mat(4,'#ac6c3c'),rim=mat(4,'#c38850');
  box(X,h-.053,Z,.57,.098,.393,wood,yaw);
  for(let k of [-1,1]){
-  box(...local(0,.026,k*.193),.57,.051,.018,rim,yaw);
-  box(...local(k*.277,.026,0),.017,.051,.389,rim,yaw);
-  tube(local(k*.34,.025,-.075),local(k*.34,.025,.075),.015,.015,rim,8);
-  for(const a of [-.075,.075])tube(local(k*.277,.025,a),local(k*.34,.025,a),.014,.014,rim,8)
+ box(...local(0,.026,k*.193),.57,.051,.018,rim,yaw);
+ box(...local(k*.277,.026,0),.017,.051,.389,rim,yaw)
  }
  const fruit=mat(9,'#75384c'),grape=mat(9,'#492032');
  const close=cam&&hypot(cam[0]-xx,cam[2]-zz)<5.4;
@@ -2551,18 +2698,19 @@ function hands(idx,time,p,bunchTip,bottle,press,paddle,view){
  }else{
  for(let j=-2;j<=2;j++)for(let n=0;n<3;n++)ball(...local(j*.098,.028,n*.102-.102),.052,.024,.052,j%2?fruit:grape,5,2)
  }
- staff('carrier',{...lug,y:.012},.126,local(-.34,.025,0),local(.34,.025,0),[S,0,C],[S,0,C]);
- const angle=.245+.34*sin(1.91*time+press*tau*3),axis=[.08,.58*sin(angle),.58*cos(angle)];
- const lever=t=>[-13.05+t*axis[0],1.17+t*axis[1],7.51+t*axis[2]];
- tube(lever(0),lever(1),.022,.024,mat(22,'#383633'),8);
- ball(...lever(1),.046,.046,.046,mat(11,'#b58d4d'));
- staff('press',{x:-12.526,y:.012,z:8.207,yaw:-2.17},.234+.04*b,
-  lever(.56),lever(.84),axis,axis,lever(.6));
- staff('path',{...villaRoutes[0](time),y:.018});
- staff('garden',{...villaRoutes[1](time),y:.018});
- staff('pour',{x:20.599,y:.08,z:7.069,yaw:-.998},.26+.02*b,bottle.hand,[20.338,1.134,7.625],
-  bottle.axis,null,[20.075,1.26,7.56]);
- return crew
+ staff(xx,.012,zz,yaw,1,phase,clamp(speed/1.21),.126,local(-.285,.014,0),local(.285,.014,0));
+ const lever=1.31+.21*sin(1.91*t+press*tau*3);
+ tube([-13.05,1.17,7.51],[-12.97,lever,8.06],.022,.024,mat(22,'#383633'),8);
+ ball(-12.97,lever,8.06,.046,.046,.046,mat(11,'#b58d4d'));
+ staff(-12.567,.012,8.474,-2.29,3,t,0,.227+.087*b,[-13.05,1.158,7.879],[-12.97,lever,8.06]);
+ for(let k=0;k<2;k++){
+ // The guides welcome visitors near z=16.35. Leave this aisle clear.
+ const u=.284*t+k*2.6,Z=23.44+9.64*k+3.57*sin(u),dZ=3.57*cos(u),dX=(.47+.43*cos((Z-14)/4))*dZ-.977*sin(u);
+ const X=path(Z)+.977*cos(u);
+ staff(X,.018,Z,atan2(dX,dZ),k?0:4,t*5.61+k*2.6,clamp(hypot(dX,dZ)/4.77),.036)
+ }
+ // Grip the actual bottle, with the other hand resting on the table.
+ staff(20.51,.08,7.225,-.998,2,t,0,.185+.023*b,pourHand,[20.042,1.12,7.713],5)
 }
 
 // Local wildlife, in metres. The dog follows a fixed loop by arc length so
@@ -5559,7 +5707,7 @@ function emitHummin(part,expression=0){
  }
  digit([[-.226,.644,.143],[-.204,.666,.143],[-.18,.674,.136],[-.161,.663,.117]],.0143,true)
 }
-// Keep the models in their own local coordinate systems. All matrices
+// Keep the three models in their own local coordinate systems. All matrices
 // use column vectors. The same skeleton is used for walking up and inspecting.
 const guideNames=['Sippy','Roma','Hummin'],gallery=new Map();
 const guideHeights=[1.78,1.695,1.32],guideScales=[1.78/1.804,1.695/1.787,1];
@@ -5713,53 +5861,7 @@ function guideMotion(id,time,view,x,y,z,yaw){
   lift:greet,bend:salute(.075),wave:salute(.14)
  }
 }
-// Use the same vertex colours and garment surfaces in the vineyard and
-// the inspection view. The crew fit the light renderer on smaller screens.
-function crewMesh(role,time,compact,walk=0,cycle=0,action=null){
- const portrait=study>=3,key=portrait?'portrait':role+(compact?'-compact':'');
- if(gallery.get(key)?.role!==role){
-  clearCrewMesh(key);
-  const rig=TourPeople.createCrew(crewSpec(role,portrait),compact);
-  const {groups,colors}=rig,tint=new Uint8Array(colors.length/3*4),shoes=[];
-  for(let i=0;i<groups.length;i++){
-   const {name,vert}=groups[i],end=groups[i+1]?.vert??colors.length/3;
-   if(groups[i].shoe)shoes.push([3*vert,3*end]);
-   const id=/Portrait|Neck|Hand|Forearm/.test(name)?1:name==='Hair'?3:
-    /boot|loafer|belt|pouch/.test(name)?15:/hat|cap/i.test(name)?17:
-    /Spectacles|Watch/.test(name)?11:2;
-   for(let k=vert;k<end;k++){
-    tint[4*k]=colors[3*k];tint[4*k+1]=colors[3*k+1];tint[4*k+2]=colors[3*k+2];tint[4*k+3]=id
-   }
-  }
-  gallery.set(key,{role,rig,tint,shoes})
- }
- const mesh=gallery.get(key);
- // Keep every contact locked to the prop, including reduced-motion actions.
- if(action||mesh.walk!==walk||mesh.time!==time){
-  mesh.rig.pose(time,walk,cycle,action);
-  mesh.time=time;mesh.walk=walk;mesh.dirty=true;
-  if(!gl){
-   // Only the canvas fallback needs expanded, interleaved triangles.
-   const {indices,positions,normals}=mesh.rig;
-   const v=mesh.v??=new Float32Array(indices.length*7),bytes=new Uint8Array(v.buffer);
-   for(let k=0;k<indices.length;k++){
-    const j=indices[k],p=k*7;
-    for(let i=0;i<3;i++){v[p+i]=positions[3*j+i];v[p+i+3]=normals[3*j+i]}
-    for(let i=0;i<4;i++)bytes[(p+6)*4+i]=mesh.tint[4*j+i]
-   }
-   // Enclose all poses so the fallback never culls a lifted foot.
-   mesh.groups??=[[0,v.length,0,.94,0,.64,1,.95]]
-  }
- }
- return mesh
-}
-function clearCrewMesh(key){
- const mesh=gallery.get(key);
- if(mesh?.gpu)gl.releaseCrew(mesh.gpu);
- gallery.delete(key)
-}
 function getCast(time,view){
- if(study>=3)return [{mesh:crewMesh(crewIds[study-3],time,!gl),m:joint(0,0,0,turn)}];
  const people=[];
  if(study<0&&(currentRoom||aerial&&!stop&&!roam))return people;
  const frame=(id,part,m,face=0,lid=0)=>people.push({mesh:guideMesh(id,part,face,lid),m});
@@ -5820,24 +5922,9 @@ function welcome(ar){
 let panX=0,panY=0;
 const contacts=new Map();
 function portraitFrame(ar,pixels=Infinity){
- const robot=study===2;
+ const h=guideHeights[study],robot=study===2,portraitScale=robot?1:.92*headScale[study];
  const ratio=crop===1?clamp((1.32-ar)/.32):clamp((1.18-ar)/.24);
  const short=ease(clamp((480-pixels)/180));
- if(study>=3){
-  // Use the model's local hand centres as pivots for front/back checks.
-  const man=crewRoles[crewIds[study-3]].man,h=man?1.82:1.72;
-  const [cx,subjectY,cz,height,width]=[
-   [0,h*.5,0,h*(1.34+.28*ratio+.2*short),.96],
-   [0,h-.15,0,.56,.45],
-   [0,h*.655,0,1.16,.88],
-   [0,.165,0,.51,.738],
-   [man?.25:.233,man?.79:.746,.026,.425,.327],
-   [man?-.25:-.233,man?.79:.746,.026,.425,.327]
-  ][crop];
-  return {cx,cz,subjectY,span:max(height,width/ar),bias:min(.14*ar,.29)*(1-ratio),rise:.021-.063*ratio}
- }
- const h=guideHeights[study];
- const portraitScale=robot?1:.92*headScale[study];
  // Leave room for the hands and field bag through a full turn in Outfit.
  const spread=[1.32+.29*ratio+.2*short,(.434+(robot?.017:.099)*ratio)*portraitScale,lerp(robot?.827:.67,robot?.685:.72,ratio),lerp(robot?.474:.425,.555,ratio)][crop];
  // Aim at the ankles in Shoes. Keep the nearer sole above the bottom
@@ -5856,8 +5943,7 @@ function portraitFrame(ar,pixels=Infinity){
 function inspection(ar,pixels){
  const frame=portraitFrame(ar,pixels),span=frame.span/zoom;
  const distance=span/(2*Math.tan(.205)),offset=span*(frame.rise+panY);
- const {cx=0,cz=0}=frame;
- const x=cx*cos(turn)+cz*sin(turn)-span*(frame.bias+panX),y=frame.subjectY+offset*cos(tilt),z=cz*cos(turn)-cx*sin(turn)-offset*sin(tilt);
+ const x=-span*(frame.bias+panX),y=frame.subjectY+offset*cos(tilt),z=-offset*sin(tilt);
  return look(x,y+distance*sin(tilt),z+distance*cos(tilt),x,y,z,.41*180/pi)
 }
 function studioSky(view){
@@ -5875,15 +5961,12 @@ function studioSky(view){
 function poses(idx,ar){
  const port=clamp((1.3-ar)/.75);
  if(!idx&&!aerial)return welcome(ar);
- // Keep the picker, bunch and harvesting crate together on narrow displays.
- const field=56+port*10;
- const vineDistance=max(2.04+port*.33,.71/(ar*Math.tan(field*pi/360)));
  return [look(16,8.7,42+port*7,-5+port*5,5.5-port*1.8,5,42+port*20),
- look(-2.81,1.39,20.46+vineDistance,-3.06,.89,20.46,field),
- look(-14.23,1.88,11.96,-13.52+port*.05,1.35,7.75,max(49+port*8,2*atan2(.385,ar)*180/pi)),
+ look(-2.81,1.39,22.49,-3.08,.86,20.46,56+port*10),
+ look(-12,1.9,12.65,-14,1.37,7.5,49+port*8),
  look(.74,2.89,7.48,-.56+.16*port,.705,4.35,max(48,2*atan2(.49,ar)*180/pi)),
- look(-1.49,1.6,7.42,.06,.91,5.43,max(54+port*12,2*atan2(.355,ar)*180/pi)),
- look(18.02,1.79,7.05,20.16,1.30-port*.14,7.64-port*.36,49+port*12)][idx]
+ look(0,1.62,7.7,0,.84,4.35,57+port*12),
+ look(17.63,1.81,8.5,20,1.33,7.81,49+port*10)][idx]
 }
 
 // A periodic density field is shared by both cloud layers. It is independent
@@ -6202,35 +6285,21 @@ function rebuild(){
 }
 const outfits=['estate','harvest','cellar'];
 setting('light',['Golden hour','Midday','Last light'],daylight,i=>{daylight=i;setSun();rebuild()});
-setting('outfit',['Estate','Harvest','Cellar'],outfits.indexOf(wardrobe),i=>{
- wardrobe=outfits[i];
- for(const [key,mesh] of gallery)if(mesh.rig)clearCrewMesh(key)
-});
+setting('outfit',['Estate','Harvest','Cellar'],outfits.indexOf(wardrobe),i=>{wardrobe=outfits[i]});
 setting('detail',['Light','High','Ultra'],quality,i=>{quality=i;rebuild()});
 // Inspection is an overlay on the running estate. Keep stop progress and the
 // free-walk camera intact underneath, including a paused autoplay timer.
 const heroButtons=[],views=[];
 function refreshStudy(){
- const crew=study>=3;
- const role=crewIds[study-3],person=crewRoles[role],name=person?.name??guideNames[study];
- $('studio').classList.toggle('crew',crew);
- $('names').hidden=crew;$('crew-select').hidden=!crew;
- if(crew)$('crew-select').value=role;
- $('hero-name').textContent=name;
+ $('hero-name').textContent=guideNames[study];
  const names=study===2?displayLabels:faceLabels,next=names[(mood+1)%names.length];
  $('mood').title=names[mood]+' → '+next;
- $('mood').setAttribute('aria-label','Expression. '+name+', '+names[mood]+'. Next, '+next+'.');
- $('role').textContent=person?.place??['The beverage guide','The explorer','The AI sommelier'][study];
- $('mood').hidden=crew;
- heroButtons.forEach((btn,i)=>{
-  btn.setAttribute('aria-pressed',String(study===i))
- });
- views.forEach((btn,i)=>{
-  btn.hidden=!crew&&i>=4;
-  btn.setAttribute('aria-pressed',String(crop===i))
- });
+ $('mood').setAttribute('aria-label','Expression. '+guideNames[study]+', '+names[mood]+'. Next, '+next+'.');
+ $('role').textContent=['The beverage guide','The explorer','The AI sommelier'][study];
+ for(let i=0;i<3;i++)heroButtons[i].setAttribute('aria-pressed',String(study===i));
+ for(let i=0;i<4;i++)views[i].setAttribute('aria-pressed',String(crop===i));
  $('spin').setAttribute('aria-pressed',String(spin));
- game.setAttribute('aria-label',name+'. Drag or use arrow keys to rotate. Pinch, scroll or use plus and minus to zoom. Drag with two fingers or hold Shift and drag to pan when zoomed in. Escape returns to the tour.')
+ game.setAttribute('aria-label',guideNames[study]+'. Drag or use arrow keys to rotate. Pinch, scroll or use plus and minus to zoom. Drag with two fingers or hold Shift and drag to pan when zoomed in. Escape returns to the tour.')
 }
 function resetZoom(){
  contacts.clear();zoom=1;panX=panY=0;root.classList.remove('magnified')
@@ -6269,8 +6338,6 @@ function dragGuide(e){
 // Start Hummin's portrait straight on so the raised glove stays
 // outside the frame. Keep the user's rotation when changing focus.
 function openingAngle(id,view){
- if(view>=4)return view===5?1.09:-1.09;
- if(id>=3)return -.21;
  return id===2&&view===1?0:[.19,-.22,-.215][id]
 }
 function resetStudy(){
@@ -6302,26 +6369,15 @@ for(const [i,name] of guideNames.entries()){
  const btn=document.createElement('button');btn.textContent=name;
  btn.onclick=()=>inspectGuide(i);$('names').appendChild(btn);heroButtons.push(btn)
 }
-for(const [i,name] of ['Full body','Face','Outfit','Shoes','Left hand','Right hand'].entries()){
- const btn=i<4?document.createElement('button'):$(i===4?'left':'right');
- btn.textContent=name;
+for(const [i,name] of ['Full body','Face','Outfit','Shoes'].entries()){
+ const btn=document.createElement('button');btn.textContent=name;
  btn.onclick=()=>{
-  if(i>=4||turn===openingAngle(study,crop))turn=openingAngle(study,i);
+  if(turn===openingAngle(study,crop))turn=openingAngle(study,i);
   crop=i;resetZoom();tilt=i===3?.104:.026;refreshStudy()
  };
- if(i<4)$('focus').appendChild(btn);
- views.push(btn)
+ $('focus').appendChild(btn);views.push(btn)
 }
 $('visit-cast').onclick=$('cast-link').onclick=()=>inspectGuide(0);
-for(const role of crewIds){
- const {name,place}=crewRoles[role];
- $('crew-select').add(new Option(name+' · '+place,role))
-}
-$('crew-select').onchange=e=>inspectGuide(3+crewIds.indexOf(e.target.value));
-$('crew-link').onclick=()=>{
- const role=['picker','picker','press','stir','cellar','pour'][stop];
- inspectGuide(3+crewIds.indexOf(role))
-};
 $('back').onclick=leaveStudy;
 $('reset').onclick=resetStudy;
 $('spin').onclick=()=>{spin=!spin;refreshStudy()};
@@ -6346,8 +6402,7 @@ function studioKey(e,k){
  else if(k==='arrowup'||k==='arrowdown')tilt=clamp(tilt+(k==='arrowup'?.055:-.055),-.47,.56);
  else if(k==='+'||k==='='||k==='-')zoomAt(zoom*(k==='-'?.91:1.1));
  else if(k==='r')resetStudy();
- else if(study>=3&&/^[0-9]$/.test(k))inspectGuide((+k||10)+2);
- else if(study<3&&/^[1-3]$/.test(k))inspectGuide(+k-1);
+ else if(/^[1-3]$/.test(k))inspectGuide(+k-1);
  else return;
  e.preventDefault()
 }
@@ -6465,7 +6520,7 @@ function walk(dt){
  return true
 }
 window.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||(e.key!=='Escape'&&e.target.matches?.('input,textarea,select')))return;
+ if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches?.('input,textarea,select'))return;
  const k=e.key.toLowerCase();
  if(study>=0){studioKey(e,k);return}
  if(k==='g'&&!e.repeat){inspectGuide(0);return}
@@ -6566,14 +6621,13 @@ function paint(now){
  }
  const ax=axes(pose,width,height);
  atmosphere(ax,time,currentRoom);
- begin(currentRoom);
- const crew=motion(stop,time,progress,ax);
+ begin(currentRoom);motion(stop,time,progress);
  if(!currentRoom){
   wildlife(time,stop);
   for(const [x,y,z] of arrivals)shadow(x,y,z,.444,.284,.65)
  }
  const actors=end();
- draw(ax,models[currentRoom],actors,currentRoom,getCast(time,ax).concat(crew))
+ draw(ax,models[currentRoom],actors,currentRoom,getCast(time,ax))
 }
 size();setScene(0);
 window.addEventListener('resize',size);
