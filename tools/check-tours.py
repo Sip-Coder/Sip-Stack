@@ -152,9 +152,14 @@ def astra(page):
     assert find("#a-play-label").text_content() == "Autoplay"
     find("#a-map").press("Enter")
     find("#a-crew-link").press("Enter")
-    for person in ["Picker", "Staff"]:
-        find("#a-names").get_by_text(person, exact=True).press("Enter")
-        assert find("#a-hero-name").text_content() == person
+    crew = find("#a-crew-select")
+    roles = ["picker", "carrier", "press", "stir", "cellar", "pour", "path", "garden", "hall", "cellarWalk"]
+    assert set(crew.locator("option").evaluate_all("options => options.map(o => o.value)")) == set(roles)
+    for role in roles:
+        crew.select_option(role)
+        label = crew.locator("option:checked").text_content()
+        assert crew.input_value() == role
+        assert label == find("#a-hero-name").text_content() + " · " + find("#a-role").text_content()
         for side in ("left", "right"):
             hand = find("#a-" + side)
             hand.press("Enter")
