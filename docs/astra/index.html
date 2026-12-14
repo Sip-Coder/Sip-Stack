@@ -701,6 +701,12 @@ void main(){
  if(metal>.0||m==21||m==10||m==12||m==9){
   vec3 dir=reflect(-V,N);
   vec3 reflected=tankSteel?brushedHall(dir):reflection(wp,dir);
+  // The light preset omits the environment map. Use the same arched
+  // window as the hall lighting for a moving glint across the juice.
+  if(m==12&&room>.5&&room<1.5&&detail<.5){
+   float window=pow(sat(dot(dir,normalize(vec3(-.21,.54,-.81)))),48.);
+   reflected+=vec3(.97,.88,.73)*window;
+  }
   vec3 fresnel=f0+(1.-f0)*horizon;
   if(m==21){
    alpha=.115+.79*horizon;
@@ -1971,7 +1977,7 @@ function room(c){
    box(0,.593,5.604,.362,.009,.32,inox);
    for(let j=-7;j<=7;j++)box(j*.021,.6,5.604,.007,.007,.302,metal);
  }else{
-   // Open fermenter. The salmon juice has already been separated from the skins.
+   // Open fermenter. Its moving juice and thin cap are drawn with the paddle.
    const z=4.35,n=quality?56:28;
    for(let i=0;i<6;i++){
      const x=.89*cos(i*pi/3),Z=z+.89*sin(i*pi/3);
@@ -1989,7 +1995,6 @@ function room(c){
      quad(P(a,1.114,1.16),P(a,1.084,1.16),P(b,1.084,1.16),P(b,1.114,1.16),silver);
      quad(P(a,1.084,1.16),P(a,1.084,.996),P(b,1.084,.996),P(b,1.084,1.16),inox);
    }
-   cyl(0,juiceLevel-.006,z,1.084,.006,mat(12,'#d77560'),n);
    tube([0,.427,5.444],[0,.427,5.693],.042,.042,inox,12);
    cyl(0,.346,5.7,.033,.098,silver,12);
    box(0,.494,5.597,.254,.023,.039,mat(22,'#84362c'));
@@ -2205,6 +2210,129 @@ function stationModels(){
   const o=obstacles.length;olive(x,z,h);obstacles.length=o;
  }
 }
+// The pressed juice carries a thin, broken cap. Keep the floating pieces in
+// material coordinates so the skins, foam and patches below them drift together.
+let capModel;
+function makeCap(detail){
+ const saved=seed;seed=9638;
+ const juice=mat(12,'#bc555a'),skins=['#321029','#571631','#341039','#742342','#280e24','#722a49'].map(c=>mat(9,c));
+ const foam=['#ffceb9','#e29a88','#ffdbbe'].map(c=>mat(12,c));
+ const sectors=detail?84:56,rings=detail?24:16,grid=[],pieces=[];
+ function sample(r,a){
+  // Tangled skins collect against the wall, leaving pink channels between rafts.
+  const edge=r-.61+.2*sin(3*a+4*r)+.136*sin(5*a-7*r)+.095*cos(9*a+5*r);
+  const cover=ease(clamp(.5+edge*4.8))*ease(clamp((1.085-r)*19));
+  return {r,a,cover,x:0,z:0,y:0}
+ }
+ for(let j=0;j<=rings;j++){
+  const row=[];
+  for(let i=0;i<sectors;i++){
+   const node=sample(1.084*j/rings,tau*i/sectors);
+   node.xyz=[0,0,0];node.normal=[0,1,0];
+   row.push(node)
+  }
+  grid.push(row)
+ }
+ // Each piece is a folded skin or a half-submerged berry. Share the ring
+ // templates across the batch, including the concave tops on split skins.
+ const templates=[];
+ for(let shape=0;shape<10;shape++){
+  const split=shape%2===0,n=detail?8:6,ring=[],turn=tau*rnd();
+  for(let k=0;k<n;k++){
+   const a=turn+k*tau/n,r=split?.80+.39*rnd():1;
+   const x=r*cos(a),z=r*sin(a),rise=split?.28+.63*rnd():.75;
+   ring.push({x,z,rise,base:[x,.12,z],top:[x*.65,rise,z*.65]})
+  }
+  templates.push({ring,split})
+ }
+ const count=detail?1580:880;
+ for(let i=0;i<count;i++){
+  const node=sample(sqrt((i+rnd())/count)*1.029,i*2.39996323+.057*rnd());
+  if(rnd()>.20+.8*node.cover)continue;
+  const shape=pick(templates),size=(.015+.022*rnd())*(detail?1:1.24);
+  pieces.push({...node,shape,size,skin:pick(skins),height:rnd(),phase:rnd()*tau})
+ }
+ const bubbles=[];
+ for(let i=0;i<(detail?275:156);i++){
+  const r=i%3?sqrt(rnd())*1.03:1.057-.024*rnd();
+  bubbles.push({...sample(r,rnd()*tau),size:.003+.009*rnd(),phase:tau*rnd(),color:pick(foam)})
+ }
+ seed=saved;
+ return {detail,sectors,rings,grid,pieces,bubbles,juice,skins}
+}
+function fermentSurface(time,paddle){
+ const detail=gl&&quality?1:0;
+ if(capModel?.detail!==detail)capModel=makeCap(detail);
+ const {sectors,rings,grid,pieces,bubbles,juice,skins}=capModel;
+ const {vx,vz,effort}=paddle,speed=hypot(vx,vz);
+ // A bow wave lifts the skins ahead of the blade. They dive at contact,
+ // then float back in the trough behind it, revealing the juice below.
+ function advect(node){
+  const {r,a,cover}=node;
+  const theta=a+time*.177+.21*sin(4*r-.47*time)+.08*effort*sin(2*a-paddle.angle);
+  let x=r*cos(theta),z=4.35+r*sin(theta);
+  const dx=x-paddle.x,dz=z-paddle.z,along=(dx*vx+dz*vz)/speed;
+  const d2=dx*dx+dz*dz,d=sqrt(d2);
+  const wake=exp(-max(0,d2-.7*min(along,0)**2)*(26-5*effort));
+  const push=wake*clamp((1.07-r)*4)*(.49+.15*effort);
+  x+=push*dx;z+=push*dz;
+  const wave=.004*sin(13*r+3*a-time*2)*r+.003*cos(11*x+7*z-time*2.7);
+  const swell=(.009+.012*effort)*sin(25*d-2*along)*exp(-3*d);
+  const lift=.021*cover*(1-wake);
+  node.x=x;node.z=z;node.dip=wake;
+  node.y=juiceLevel+wave+swell+lift-.018*wake
+ }
+ // Use a continuous displaced surface with smooth normals, so reflections
+ // on the juice bend around the paddle instead of hovering over a flat disc.
+ for(const row of grid)for(const node of row){
+  advect(node);
+  const v=node.xyz;v[0]=node.x;v[1]=node.y;v[2]=node.z
+ }
+ for(let j=1;j<=rings;j++)for(let i=0;i<sectors;i++){
+  const a=grid[j][i],b=grid[j][(i+1)%sectors],c=grid[j-1][i],n=a.normal;
+  const ax=b.x-a.x,az=b.z-a.z,ay=b.y-a.y,bx=c.x-a.x,bz=c.z-a.z,by=c.y-a.y;
+  const area=max(1e-8,ax*bz-az*bx);
+  n[0]=(az*by-ay*bz)/area;n[2]=(ay*bx-ax*by)/area
+ }
+ for(let j=1;j<=rings;j++)for(let i=0;i<sectors;i++){
+  const k=(i+1)%sectors,A=grid[j-1][i],B=grid[j-1][k],C=grid[j][k],D=grid[j][i];
+  const submerged=(C.cover+D.cover)*(1-C.dip);
+  const color=submerged>1.33?skins[(i+j)%3]:juice;
+  quad(A.xyz,B.xyz,C.xyz,D.xyz,color,false,A.normal,B.normal,C.normal,D.normal)
+ }
+ // Reuse the two edge pairs as the triangle buffer copies their values.
+ const tip=[0,0,0],up=[0,1,0],lo=[[0,0,0],[0,0,0]],hi=[[0,0,0],[0,0,0]];
+ for(const node of pieces){
+  advect(node);
+  const {x,z,shape,size,skin,phase,dip}=node;
+  const y=node.y+size*(.23*node.height-.16+.09*sin(phase+time*2.2)-1.55*dip);
+  if(y+size<juiceLevel-.015)continue;
+  const h=size*(shape.split?.64:1.02),w=shape.split?.74*size:size;
+  tip[0]=x;tip[1]=y+h*(shape.split?.31:1);tip[2]=z;
+  let last,prev,prior;
+  for(let j=0;j<=shape.ring.length;j++){
+   const pt=shape.ring[j%shape.ring.length],u=size*pt.x,v=w*pt.z;
+   const low=lo[j%2],high=hi[j%2];
+   low[0]=x+u;low[1]=y-size*.23;low[2]=z+v;
+   high[0]=x+u*.688;high[1]=y+h*pt.rise;high[2]=z+v*.688;
+   if(j){
+    quad(prev,last,high,low,skin,true,prior.base,prior.top,pt.top,pt.base);
+    tri(last,tip,high,skin,true,prior.top,up,pt.top)
+   }
+   prev=low;last=high;prior=pt
+  }
+ }
+ for(const bubble of bubbles){
+  advect(bubble);
+  const R=bubble.size*(1+.28*sin(time*3.1+bubble.phase)+bubble.dip*.6);
+  ball(bubble.x,bubble.y+R*.38,bubble.z,R,R*.76,R,bubble.color,5,2);
+  if(bubble.dip>.09||bubble.r>1.028){
+   const r=R*.56,offset=R*1.63/bubble.r;
+   ball(bubble.x-offset*(bubble.z-4.35),bubble.y,bubble.z+offset*bubble.x,r,r*.75,r,bubble.color,4,2)
+  }
+ }
+}
+
 function motion(idx,time,progress){
  seed=554;
  const p=ease(clamp(progress)),snap=sin(pi*p);
@@ -2227,23 +2355,8 @@ function motion(idx,time,progress){
    if(snap>.006)tube([X,.481,Z+1.062],[X,y,Z+1.107],.009*snap,.006*snap,vino,7);
    cyl(X,y-.008,Z+1.08,.16+.035*p,.011,mat(12,'#da8b73'),24);
  }
- if(idx===3){
-   // CO2 pearls gather at the tank wall and move with the paddle.
-   for(let i=0;i<(quality?128:56);i++){
-     const angle=tau*rnd()+p*(.47+rnd()*1.51);
-     const r=i%3?1.055-rnd()*.069:sqrt(rnd())*.986;
-     const R=(.002+.008*rnd())*(1+.36*sin(time*3.26+i));
-     const y=juiceLevel+R*.176;
-     ball(r*cos(angle),y,4.35+r*sin(angle),R,R*.85,R,mat(12,pick(['#f3b089','#ef9473','#ffe7c2','#dd9671'])),5,3);
-   }
-   for(let j=0;j<3;j++){
-     const w=(time*.513+j*.333)%1,r=.058+.53*w;
-     for(let i=0;i<22;i++){
-       const Q=(k,h)=>[-.338+cos(tau*k/22)*(r+h),juiceLevel+.0015,4.35+sin(tau*k/22)*(r+h)];
-       quad(Q(i,0),Q(i+1,0),Q(i+1,.006),Q(i,.006),mat(12,mix('#efac94','#d77560',w)));
-     }
-   }
- }
+ const paddle=idx===3?stirPose(time,p):null;
+ if(paddle)fermentSurface(time,paddle);
  if(idx===4){
    glass(0,.604,5.6,p,1.03);
    if(snap>.006)cyl(0,.715+p*.054,5.6,.0042*snap,.222-p*.054,vino,8);
@@ -2267,14 +2380,52 @@ function motion(idx,time,progress){
    tube(along(-.211),along(-.198),.017,.017,gold,12);
    if(v>.2&&v<.8)tube(along(-.213),[19.79,1.201+.056*fill,7.66],.0043,.0034,vino,8);
  }
- hands(idx,time,lit?p:at(1),pourHand,at(2))
+ hands(idx,time,lit?p:at(1),pourHand,at(2),paddle)
 }
 
+// Keep both grips a fixed distance apart on the same rigid paddle.
+// Its axis crosses the surface at (x, juiceLevel, z) throughout the stroke.
+function stirPose(time,p){
+ const angle=1.08*time+tau*p,effort=sin(pi*p),reach=cos(angle),sweep=sin(angle);
+ const rx=.16+.04*effort,rz=.44+.09*effort;
+ const x=-.45+rx*reach,z=4.35+rz*sweep;
+ const vx=-rx*sweep,vz=rz*reach;
+ const upper=[-1.217+.049*reach,1.362-.025*reach-.014*effort,4.575+.103*sweep];
+ const dx=x-upper[0],dy=juiceLevel-upper[1],dz=z-upper[2],length=hypot(dx,dy,dz);
+ const axis=[dx/length,dy/length,dz/length],flat=hypot(dx,dz);
+ const side=[-dz/flat,0,dx/flat],up=[-axis[1]*side[2],flat/length,axis[1]*side[0]];
+ const at=(d,w=0,h=0)=>upper.map((u,i)=>u+axis[i]*d+side[i]*w+up[i]*h);
+ return {x,z,vx,vz,angle,effort,axis,side,up,upper,lower:at(.202),at}
+}
+function stirPaddle({at}){
+ const ash=mat(4,'#c38c50'),honey=mat(4,'#e4b97b'),edge=mat(4,'#935333');
+ tube(at(-.087),at(.57),.019,.017,ash,12);
+ tube(at(-.099),at(-.08),.022,.02,edge,12);
+ for(const d of [-.076,.071,.262])tube(at(d),at(d+.006),.020,.020,honey,12);
+ // A flattened blade with bevelled shoulders and a rounded toe. The
+ // upper face breaks the surface even on the deepest part of the stroke.
+ const sections=[[.51,.017,.014],[.565,.041,.014],[.635,.083,.012],
+  [.70,.096,.011],[1.085,.096,.011],[1.132,.074,.01],[1.153,.032,.008],[1.158,.002,.002]];
+ // Pitch the broad face into the flow, with its leading edge cutting down.
+ const blade=(d,w,h)=>at(d,.8*w+.6*h,.8*h-.6*w);
+ const rim=[[1,0],[.91,1],[-.91,1],[-1,0],[-.91,-1],[.91,-1]];
+ let last;
+ for(const [d,w,h] of sections){
+  const row=rim.map(([u,v])=>blade(d,u*w,v*h));
+  if(last)for(let i=0;i<row.length;i++){
+   const j=(i+1)%row.length;
+   quad(last[i],last[j],row[j],row[i],i===1?ash:i===4?edge:honey)
+  }
+  last=row
+ }
+ for(const w of [-.057,0,.057])tube(blade(.654,w,.012),blade(1.1,w,.011),.0018,.002,edge,5)
+}
 function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
 
  // Adult proportions in metres. Hands use world-space targets, feet alternate stance/swing.
  const dist=cam?hypot(x-cam[0],y+1.15-cam[1],z-cam[2]):3;
- const near=dist<(quality?6.8:4.3),detailed=near&&quality>0,ultra=detailed&&quality===2&&dist<4;
+ const stirring=!!grip?.axis;
+ const near=dist<(quality||stirring?6.8:4.3),detailed=near&&quality>0,ultra=detailed&&quality===2&&dist<4;
  const far=dist>12,n=far?5:near?quality?10:7:6,side=[-1,1];
  const C=cos(yaw),S=sin(yaw),sn=sin(phase),cs=cos(phase),worker=style===2;
  const shade=(id,color,tone,a)=>mat(id,mix(color,tone,a));
@@ -2322,10 +2473,10 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  }
  }
  const stature=[.005,.036,-.044,.006,.021][style],half=.5*stature;
- const h=.925+half-.110*bend-.017*walk*(1+cos(phase*2));
+ const h=.925+half-.110*bend-.017*walk*(1+cos(phase*2))+(stirring?.022:0);
  const hipW=worker?.092:.098,chest=worker?.168:.188;
  const tilt=.032+.81*bend+.031*walk+.008*sin(phase*1.44),ct=cos(tilt),st=sin(tilt);
- const hipBack=-.104*bend,weight=.027*cs*walk;
+ const hipBack=-.104*bend,weight=stirring?-.034*sn:.027*cs*walk;
  function T(u,v,w=0){
  const twist=.106*sn*walk*(v/.51);
  return P(weight+u+w*twist,h+v*ct-(w-u*twist)*st,hipBack+v*st+(w-u*twist)*ct)
@@ -2363,7 +2514,8 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  A(T(0,py+.012),T(0,py+.062),.089,style===0?bib:fold,n,.068);
 
  const pivot=T(0,py+.104,.024);
- const gaze=walk*.016+.33*bend+.027*sin(phase*.74)+(.055+style*.014),headYaw=yaw+.08*sin(phase*.59+style)-.067*sn*walk;
+ const gaze=stirring?.411-.043*cs:walk*.016+.33*bend+.027*sin(phase*.74)+(.055+style*.014);
+ const headYaw=yaw+(stirring?.115-.225*sn:.08*sin(phase*.59+style)-.067*sn*walk);
  const ch=cos(headYaw),sh=sin(headYaw),cg=cos(gaze),sg=sin(gaze);
  function H(u,v,w=0){
  const d=(v-.043)*sg+w*cg;
@@ -2443,8 +2595,9 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  for(let s of side){
  const stride=s*sn*walk,lift=max(0,s*cs)*walk;
  const a=P(.095*s,h,hipBack-.014*stride);
- const heelHeight=.096*lift,footForward=.31*stride+(walk?0:.073*s*bend);
- const ankle=P(.103*s,.107+heelHeight,footForward),knee=joint(a,ankle,[S+.065*s*C,0,C-.065*s*S],.441+half,.425);
+ const heelHeight=.096*lift,footForward=stirring?.094*s:.31*stride+(walk?0:.073*s*bend);
+ const stance=(stirring?.148:.103)*s;
+ const ankle=P(stance,.107+heelHeight,footForward),knee=joint(a,ankle,[S+.065*s*C,0,C-.065*s*S],.441+half,.425);
  A(a,knee,hipW,legs,n,.072);
  A(knee,ankle,.072,legs,n,.053);
  if(near){
@@ -2452,19 +2605,24 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  A(L(a,knee,.79),L(a,knee,.91),.082,legs,n,.078);
  A(L(knee,ankle,.81),L(knee,ankle,.88),.062,legs,n,.06);
  A(L(knee,ankle,.91),ankle,.059,boot,n,.068);
- const F=(i,j,k)=>P(.103*s+i+.074*s*k,j+heelHeight-k*lift*.125,footForward+k);
+ const F=(i,j,k)=>P(stance+i+.074*s*k,j+heelHeight-k*lift*.125,footForward+k);
  loft(F,[[.005,.059,.132,.048],[.026,.062,.136,.05]],sole,n);
  loft(F,[[.025,.062,.135,.05],[.053,.061,.133,.05],[.077,.059,.118,.04],[.099,.055,.086,.014],[.127,.053,.061]],boot,n);
  if(detailed)for(let i=0;i<3;i++)A(F(-.034,.092+.01*i,.096-.013*i),F(.034,.092+.01*i,.096-.013*i),.0035,sole,4)
- }else box(...P(.103*s,.056+heelHeight,footForward+.05),.115,.11,.258,boot,yaw);
+ }else box(...P(stance,.056+heelHeight,footForward+.05),.115,.11,.258,boot,yaw);
  // Analytic elbow solver. Carrying and hand tool targets stay locked in the world.
  const shoulder=T((chest+.009)*s,py-.031,-.001),target=s<0?left:right;
  const hand=target||T(.237*s,-.16,.077-.24*stride);
  const twist=target?.4:.12;
- let elbow=joint(shoulder,hand,[twist*s*C-S,-.68,-twist*s*S-C],.316,.343);
+ // Offset the wrist to its own side of the shaft. A downward/outward
+ // elbow pole keeps the forearms under the chin throughout the oval.
+ const gripWrist=stirring?add(add(add(hand,grip.side,-s*.064),grip.axis,-.031),grip.up,-.038):null;
+ const flare=s<0?.86:.35;
+ const elbow=stirring?joint(shoulder,gripWrist,[s*C*flare,-1.18,-s*S*flare],.305,.279)
+  :joint(shoulder,hand,[twist*s*C-S,-.68,-twist*s*S-C],.316,.343);
  E(shoulder,.075,.079,.083,shirt,n,4);
  A(shoulder,elbow,.072,shirt,n,.053);
- const d=unit(minus(hand,elbow)),wrist=add(hand,d,-.061);
+ const d=unit(minus(hand,elbow)),wrist=gripWrist||add(hand,d,-.061);
  A(elbow,wrist,.049,skin,n,.029);
  if(near){
  A(L(shoulder,elbow,.54),L(shoulder,elbow,.67),.071,fold,n,.065);
@@ -2476,6 +2634,27 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  A(L(elbow,wrist,.84),L(elbow,wrist,.935),.037,belt,n);
  E(add(L(elbow,wrist,.88),[C,0,-S],.033),.016,.018,.017,metal,6,3)
  }
+ }
+ if(stirring){
+  // Each palm lies beside the wood. Fingers curl under the handle,
+  // opposed by the thumb wrapping over it towards the index finger.
+  const wrap=(u,angle,r)=>add(add(add(hand,grip.axis,u),grip.side,-s*r*cos(angle)),grip.up,-r*sin(angle));
+  const heel=wrap(-.023,.34,.039),knuckle=wrap(.023,.38,.036);
+  E(wrist,.029,.029,.029,skin,8,5);
+  A(wrist,heel,.029,skin,8,.025);A(heel,knuckle,.024,skin,8,.021);
+  for(let k=0;k<4;k++){
+   const u=(k-1.5)*.018,r=.0092-.0004*(3-k);
+   let prev=wrap(u,.28,.034);
+   for(const a of [.91,1.56,2.21,2.71+.07*k]){
+    const next=wrap(u,a,.018+r);
+    A(prev,next,r,skin,6);E(next,r,r,r,skin,6,3);prev=next
+   }
+  }
+  const base=wrap(-.012,-.21,.034),mid=wrap(.008,-.96,.031),tip=wrap(.03,-1.78,.029);
+  A(heel,base,.018,skin,7,.014);A(base,mid,.014,skin,7,.012);
+  E(base,.014,.014,.014,skin,7,4);E(mid,.012,.012,.012,skin,7,4);
+  A(mid,tip,.012,skin,7,.009);E(tip,.009,.009,.009,skin,7,4);
+  continue
  }
  if(!near){
  E(hand,.041,.063,.04,skin,5,3);continue
@@ -2512,7 +2691,7 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  }
 
 }
-function hands(idx,time,p,pourHand,press){
+function hands(idx,time,p,pourHand,press,paddle){
  const t=time,s=sin(p*pi),b=sin(1.54*t),staff=(x,y,z,...args)=>{
  shadow(x+.06,y+.005,z,.32,.24,.34);
  human(x,y,z,...args)
@@ -2524,12 +2703,8 @@ function hands(idx,time,p,pourHand,press){
  if(idx===4){
  staff(.747,.004,5.79,-1.96,4,t,0,.534+.042*b,[.071,.987,5.442],[.097*cos(pi*p),1.159,5.49-.097*sin(pi*p)])
  }else{
- const swing=sin(t*1.32+p*tau),y=1.43+.081*cos(t*1.32+p*tau)-.135*s;
- const a=[-1.33,y+.287,4.43+swing*.17],q=[-.49,juiceLevel+.002,4.35+swing*.58];
- tube(a,q,.016,.023,mat(4,'#ab713f'),9);
- cyl(q[0],juiceLevel-.012,q[2],.13,.023,mat(4,'#91562e'),10);
- const hand=f=>a.map((k,j)=>lerp(k,q[j],f));
- staff(-1.61,.002,4.53,1.63,2,t,0,.218+.165*s-.07*cos(t*1.32+p*tau),hand(.348),hand(.104))
+ stirPaddle(paddle);
+ staff(-1.575,.002,4.536,pi/2,2,paddle.angle,0,.092+.047*cos(paddle.angle),paddle.upper,paddle.lower,paddle)
  }
  return
  }
@@ -5915,7 +6090,7 @@ function poses(idx,ar){
  return [look(16,8.7,42+port*7,-5+port*5,5.5-port*1.8,5,42+port*20),
  look(-2.82,1.39,20.58+vineDistance,-2.74+port*.07,.94,20.46,field),
  look(-12.64-port*.27,1.9,12.86,-14+port*.2,1.37,7.5,pressField),
- look(0,2.18,8.54,0,1.04,4.35,61+port*12),
+ look(.74,2.89,7.48,-.56+.16*port,.705,4.35,max(48,2*atan2(.49,ar)*180/pi)),
  look(0,1.62,7.7,0,.84,4.35,57+port*12),
  look(17.63,1.81,8.5,20,1.33,7.81,49+port*10)][idx]
 }
@@ -6123,7 +6298,7 @@ const stops=[
  ['Villa Solara','', 'Begin tour'],
  ['The vineyard','Pick whole bunches of Sangiovese for the estate’s rosato.','Pick a bunch'],
  ['The basket press','A gentle first pressing gives the juice a blush of pink from the skins.','Turn the press'],
- ['Fermentation hall','The pink juice ferments off the skins as yeast turns sugar into alcohol.','Stir the vat'],
+ ['Fermentation hall','As yeast ferments the pink juice, bubbles lift a cap of grape skins. Stir the skins back under.','Stir the vat'],
  ['The barrel cellar','Taste the rosato after a brief rest in neutral oak.','Draw a sample'],
  ['The terrace','A pale pink pour. Look for hints of red cherry and wild strawberry.','Pour a glass']
 ];
