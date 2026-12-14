@@ -1010,7 +1010,7 @@ function input(){
  window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches?.('input,textarea,select'))return;
-  if(sourceView.open||guideList.open)return;
+  if(sourceView.open||guideList.open||portraits?.open)return;
   if(drawer.open){if(k==='m')drawer.close();return}
   if(['arrowleft','arrowright','arrowdown','arrowup','w','a','s','d','shift'].includes(k)){
    if(k!=='shift'){manual();e.preventDefault()}keys.add(k);return
@@ -1088,14 +1088,20 @@ function update(dt){
  if(px!==eye.x||pz!==eye.z)footfall(dt);
  if(before!==current||inspecting)apply();dirty=true
 }
-let last=0;
+let last=0,portraits;
 function loop(now){
  requestAnimationFrame(loop);
- if(document.hidden||drawer.open||sourceView.open||guideList.open){last=now;return}
+ if(document.hidden||drawer.open||sourceView.open||guideList.open){
+  last=now;
+  if(!document.hidden&&portraits?.open)portraits.draw(now,paused);
+  return
+ }
  const dt=limit((now-last)/1000,0,.086);last=now;
  advance(now);update(dt);
  if(!paused&&!study){elapsed+=dt;dirty=true}
- if(!dirty||!renderer)return;
+ if(dirty&&renderer)renderMuseum()
+}
+function renderMuseum(){
  placeCamera(cam);
  if(study)point.position.set(-2,2.75,1.85);
  else point.position.copy(cam.position).add(new T.Vector3(0,.612,0));
@@ -1106,6 +1112,8 @@ function start(){
  try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})}
  catch(e){console.error(e)}
  if(renderer){
+  // Restore the room behind Settings even while the drawer suspends the walk.
+  portraits=visitorGallery(T,scene,renderer,()=>current,renderMuseum);
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.00022;key.shadow.normalBias=.023;

@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#142f2c">
 <title>ISG · Isabella Stewart Gardner Museum</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23142f2c'/%3E%3Cpath d='M5 28V14a11 11 0 0 1 22 0v14H5Zm5 0V14a6 6 0 0 1 12 0v14' fill='none' stroke='%23ffe7b0' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="tour.css?v=13">
+<link rel="stylesheet" href="tour.css?v=17">
 <script defer src="three.min.js"></script>
 <script defer src="catalogue.js?v=10"></script>
 <script defer src="plates-0.js"></script>
@@ -16,14 +16,15 @@
 <script defer src="light.js?v=5"></script>
 <script defer src="diana.js?v=4"></script>
 <script defer src="plates-4.js?v=5"></script>
-<script defer src="../tour-people.js?v=1"></script>
+<script defer src="../tour-people.js?v=3"></script>
 <script defer src="grounds.js?v=1"></script>
 <script defer src="furnishings.js?v=1"></script>
 <script defer src="objects.js?v=16"></script>
 <script defer src="studies.js?v=8"></script>
 <script defer src="plates-5.js?v=8"></script>
-<script defer src="architecture.js?v=16"></script>
-<script defer src="tour.js?v=16"></script>
+<script defer src="visitors.js?v=1"></script>
+<script defer src="architecture.js?v=17"></script>
+<script defer src="tour.js?v=17"></script>
 </head><body>
 <canvas id="view" tabindex="0" aria-label="Museum walk. Drag to look around. Use W A S D to move, or use Tour stops. Press H for controls."></canvas>
 <div id="loading" role="status">Preparing Evans Way…</div>
@@ -90,6 +91,25 @@
   </nav>
  </footer>
 </dialog>
+<dialog id="portraits" aria-label="Museum visitors">
+ <div class="portrait-bar">
+  <button id="return-settings" autofocus>‹ Settings</button>
+  <div class="portrait-picker">
+   <button id="previous-visitor" class="round" aria-label="Previous visitor">‹</button>
+   <select id="visitor-list" aria-label="Choose a visitor"></select>
+   <button id="next-visitor" class="round" aria-label="Next visitor">›</button>
+  </div>
+ </div>
+ <div id="visitor-caption" aria-live="polite">
+  <div class="kicker" id="visitor-number"></div>
+  <h2 id="visitor-room"></h2>
+  <p>Drag or use the arrow keys to rotate.</p>
+ </div>
+ <div id="visitor-tools" role="group" aria-label="Visitor views">
+  <button>Full view</button><button>Face</button><button>Outfit</button><button>Shoes</button>
+  <button>Left hand</button><button>Right hand</button>
+ </div>
+</dialog>
 <dialog id="drawer" aria-labelledby="panelTitle">
  <header><div><div class="kicker"><a href="https://www.gardnermuseum.org/" target="_blank" rel="noopener">Isabella Stewart Gardner Museum, Boston</a></div><h2 id="panelTitle">Explore</h2></div><button id="dismiss" aria-label="Close" class="round">×</button></header>
  <div id="switch"><button id="roomsTab">Rooms</button><button id="artTab">Collection</button><button id="aboutTab">Settings</button></div>
@@ -118,6 +138,10 @@
  <section id="aboutPage" hidden>
   <fieldset><legend>Lighting</legend><div id="light"></div></fieldset>
   <fieldset><legend>Detail</legend><div id="quality"></div></fieldset>
+  <fieldset id="visitors"><legend>Visitors</legend><div>
+   <button id="meet" hidden>Meet the visitors</button>
+   <button id="motion">Pause visitors</button>
+  </div></fieldset>
   <fieldset id="music"><legend>Room music</legend>
   <p id="music-title"></p><div><button type="button" id="music-toggle" aria-pressed="false">Play music</button>
   <label>Volume <input id="volume" type="range" min="0" max="100" value="62"></label></div></fieldset>
@@ -126,7 +150,6 @@
   <p>Click a work to inspect it, or press E to interact. Choose Collection to search. N advances, B goes back, R resets the view and M opens Tour stops. Choose a floor on the plan or use the stair landings to change levels.</p>
   <p>P starts or pauses Autoplay. Each stop lasts three seconds. With sound on, one piece plays throughout the tour. Take control to hear each room’s music. The tour includes a separate turn around <i>Diana</i> and finishes outside. Walk to take over, press V to hide labels, or press H for settings.</p>
   <p>High and Ultra load larger artworks, shadows and a working Macknight mirror. Choose Light for slower devices.</p>
-  <button id="motion">Pause visitors</button>
   <h3>Reading the model</h3>
   <p>This independent reconstruction starts at Evans Way. The Palace courtyard shows April flowers. The route, scale, room fittings and sculpture are interpretations based on public sources. Some exhibits appear in multiple wall views.</p>
   <p>In <b>Collection</b>, select <b>Room highlights</b> to browse the museum’s featured objects and plants. Choose <b>Gardner photos</b> to see available museum images. Look for <b>Large photo</b> for a higher resolution view. <b>Related works</b> shows other collections’ versions for comparison. Select <b>Gothic frieze</b> for the painted portraits and coats of arms. <b>Explore object details</b> opens the Gardner record. <b>Gallery photo</b> opens the museum’s own image. Select <b>+</b> or press the plus key to zoom in on a museum image. Drag or scroll to move around. Press 0 to fit and Esc to close. Choose a view in a 3D study. Hold Shift and drag or use two fingers to pan. Press 0 to reset the view. Use the side arrows or the [ and ] keys to step through your results. Rotate a 3D study by dragging, or use <b>V</b> for a clear view. The labels distinguish sourced images, 3D interpretations and catalogue entries. Open <b>Wall view</b> to check an object on the museum’s published guide. Empty frames in the Dutch Room mark missing paintings.</p>
