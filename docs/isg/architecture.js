@@ -171,7 +171,7 @@ function build(T,world,paintings){
  const C=new Map(),solid=v=>{if(typeof v!=='number')return v;if(!C.has(v))C.set(v,mat(v));return C.get(v)};
  const cube=new T.BoxGeometry(1,1,1),pillar=new T.CylinderGeometry(1,1,1,9),ball=new T.SphereGeometry(1,12,8),low=new T.IcosahedronGeometry(1,0),orbGeo=new T.IcosahedronGeometry(1,1),cone=new T.CylinderGeometry(.07,1,1,10),ring=new T.TorusGeometry(1,.105,6,24),round=new T.TorusGeometry(1,.063,6,24,PI),disc=new T.CircleGeometry(1,24);
  const cache=new Map(),batches=new Map(),temp=new T.Object3D(),axis=V(0,1,0),frame=new T.Object3D(),exhibits=[],nodes=[],sections=new Map();
- const worldXf=new T.Matrix4(),I=new T.Matrix4();let xf=I,layer='outside',direct=null;
+ const worldXf=new T.Matrix4(),I=new T.Matrix4();let xf=I,layer='outside';
  function section(id){layer=id;if(!sections.has(id)){const group=new T.Group();group.name=String(id);sections.set(id,group);world.add(group)}}
  let recording=null;
  section('outside');
@@ -184,7 +184,6 @@ function build(T,world,paintings){
   temp.position.set(x,y,z);temp.rotation.set(rx,ry,rz,'YXZ');if(q)temp.quaternion.copy(q);
   temp.scale.set(sx,sy,sz);temp.updateMatrix();
   worldXf.multiplyMatrices(xf,temp.matrix);
-  if(direct){const mesh=new T.Mesh(geo,m);mesh.matrix.copy(worldXf);mesh.matrixAutoUpdate=false;direct.add(mesh);return}
   if(recording?.studioOnly){recording.push([geo,m,worldXf.clone()]);return}
   const id=layer+'/'+geo.id+'/'+m.id;
   if(!batches.has(id))batches.set(id,{geo,m,layer,transforms:[]});
@@ -1568,6 +1567,7 @@ function furnishings(r,H){
  }
  if([4,5,7,8,12,18,21,23].includes(id)){
   const w=r.w*.57,d=r.d*.54;
+  r.rug={w,d,top:.0255};
   box(0,.016,0,w,.019,d,drape);
   for(let i=0;i<3;i++)local(0,.028+i*.002,0,0,()=>edge(0,0,0,w-.136-i*.138,d-.136-i*.138,.027,.004,i===1?brass:sand),1,-PI/2);
   for(let s of [-1,1]){
@@ -1903,7 +1903,9 @@ for(let j=0;j<21;j++){
  const x=-38+j*.592,z=17.876+3.396*sin(j*.34);
  box(x,.022,z,1.685,.095,1.532,granite,.24*cos(j));
  if(j%4===0)tree(x,z-2.137,4.584+rng(),.824);
- for(let k of [-1,1])put(orbGeo,pick([moss,green]),x,.317,z+k*1.26,.74,.51,.58)
+ // Keep the border planting off the bends of the visitor path.
+ const bend=j<5?0:cos(.34*j);
+ for(let k of [-1,1])put(orbGeo,pick([moss,green]),x-.52*k*bend,.317,z+k*(1.26+.17*abs(bend)),.74,.51,.58)
 }
 for(let i=0;i<15;i++){
  let x=-11.668+1.867*i;
@@ -1923,179 +1925,9 @@ box(0,-3.51,0,1.088,7,.599,0x263531);
 box(0,-.006,0,1.102,.012,.612,0x3c443c);
 box(0,-.016,0,1.092,.008,.603,0x8b7248);
 shadow(0,0,1.52,.79,.001);
-// Weld each rigid group once. Clothing, hair and features then cost one draw per joint.
-const skinCloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.76});
-function weld(actor){
- for(const child of actor.children)if(child.isGroup)weld(child);
- const meshes=actor.children.filter(o=>o.isMesh&&!o.material.transparent);
- if(!meshes.length)return;
- const pos=[],norm=[],colors=[],idx=[],p=V(),matrix=new T.Matrix3();
- for(const o of meshes){
-  const {position,normal}=o.geometry.attributes,n=pos.length/3;
-  matrix.getNormalMatrix(o.matrix);
-  for(let i=0;i<position.count;i++){
-   p.fromBufferAttribute(position,i).applyMatrix4(o.matrix);pos.push(p.x,p.y,p.z);
-   p.fromBufferAttribute(normal,i).applyNormalMatrix(matrix);norm.push(p.x,p.y,p.z);
-   const col=o.material.color;colors.push(col.r,col.g,col.b)
-  }
-  if(o.geometry.index)for(const i of o.geometry.index.array)idx.push(i+n);
-  else for(let i=0;i<position.count;i++)idx.push(n+i)
- }
- actor.remove(...meshes);
- const g=new T.BufferGeometry();g.setIndex(idx);
- for(const [k,a] of [['position',pos],['normal',norm],['color',colors]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));
- actor.add(new T.Mesh(g,skinCloth))
-}
-const people=[];
-// One reader on the approach and one in the Macknight Room. These sections
-// never appear together. Use the same mesh and contact shadow on both routes.
-const reader=TourPeople.create('visitor',innerWidth<750||matchMedia('(pointer: coarse)').matches);
-const readerGeometry=new T.BufferGeometry();
-readerGeometry.setIndex(new T.BufferAttribute(reader.indices,1));
-readerGeometry.setAttribute('position',new T.BufferAttribute(reader.positions,3).setUsage(T.DynamicDrawUsage));
-readerGeometry.setAttribute('normal',new T.BufferAttribute(reader.normals,3).setUsage(T.DynamicDrawUsage));
-const readerColors=new T.BufferAttribute(reader.colors,3,true);
-const linearColor=new T.Color();
-const linearRGB=new Float32Array(reader.colors.length);
-for(let i=0;i<readerColors.count;i++){
- linearColor.fromBufferAttribute(readerColors,i).convertSRGBToLinear().toArray(linearRGB,3*i)
-}
-readerGeometry.setAttribute('color',new T.BufferAttribute(linearRGB,3));
-readerGeometry.boundingSphere=new T.Sphere(V(0,.84,0),1.06);
-const readerCloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});
-const soles=reader.groups.filter(group=>group.shoe);
-let lastReaderTime=-1,lastReaderRoom;
-function poseReader(contacts,r,t,swing,cycle,distance){
- if(lastReaderRoom===r&&t-lastReaderTime<(distance<5?1/30:distance<12?1/15:1/6))return;
- reader.pose(t,swing,cycle);
- readerGeometry.attributes.position.needsUpdate=readerGeometry.attributes.normal.needsUpdate=true;
- // Follow each sole independently, softening its contact patch as it rises.
- soles.forEach(({from,to},i)=>{
-  let x=0,z=0,y=Infinity;
-  for(let v=from;v<to;v+=3){
-   x+=reader.positions[v];z+=reader.positions[v+2];y=min(y,reader.positions[v+1])
-  }
-  const patch=contacts[i],weight=max(0,1-9*y);
-  patch.position.set(3*x/(to-from),.006,3*z/(to-from));
-  patch.scale.set(.23*weight,.39*weight,1)
- });
- lastReaderTime=t;lastReaderRoom=r
-}
-function visitor(id,p,q,phase,guide=false){
- const r=at(id),actor=new T.Group(),coat=pick([0x154858,0x933b2a,0xc89643,0x385e4a,0x4d506e,0xa86350,0xc3b79d]),pants=pick([0x29313e,0x57463c,0x545666,0x977453]);
- const hair=pick([0x372419,0xbb9b6c,0x2e2423,0x774427,0x948476]),skin=pick([0xc78557,0x995934,0xe7b384,0x81523e,0xe5ac7c]);
- const pack=rng()>.53,tall=.919+rng()*.153;
- sections.get([40,48,55].includes(id)?'outside':id).add(actor);
- const pivot=(parent,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
- if(guide){
-  const mesh=new T.Mesh(readerGeometry,readerCloth);
-  mesh.receiveShadow=true;actor.add(mesh);
-  direct=actor;shadow(0,.04,.76,.69,.009);direct=null;
-  const contacts=soles.map(()=>{
-   const patch=new T.Mesh(plane,shade);patch.rotation.x=-PI/2;actor.add(patch);return patch
-  });
-  const len=Math.hypot(q[0]-p[0],q[1]-p[1]);
-  people.push({r,actor,p,q,phase,len,contacts,yaw:Math.atan2(q[0]-p[0],q[1]-p[1])});
-  return
- }
- actor.scale.setScalar(tall);
- const body=pivot(actor,0,.89,0),head=pivot(body,0,.559,.017),limbs=[],style=people.length%6;
- const scarf=[0x894138,0xc4a460,0x2c3a42,0xe0dec9,0xca7748,0x739c99][style];
- const sneaker=[0x331f1a,0xe5dbbf,0x25303b,0xbd814f,0x363431,0x842c20][style];
- direct=actor;shadow(0,0,.83,.58,.045);
- direct=body;sphere(0,.229,0,.215,.324,.145,coat);sphere(0,.406,0,.237,.109,.131,coat);
- cyl(0,.519,0,.065,.131,skin);cyl(0,.475,0,.109,.061,coat);
- cyl(0,.014,0,.162,.085,coat);
- for(const s of [-1,1]){
-  rod([.079*s,.46,.113],[.006*s,.298,.149],.023,scarf);
-  rod([.161*s,.069,.087],[.096*s,.124,.134],.007,scarf);
- }
- for(let i=0;i<4;i++)sphere(.005,.103+i*.062,.139,.009,.009,.006,brass);
- if(pack){sphere(0,.235,-.149,.175,.231,.096,wood);box(0,.212,-.214,.231,.153,.088,oak);
-  box(0,.27,-.263,.21,.06,.015,wood);box(0,.236,-.275,.03,.036,.007,brass);
-  for(const s of [-1,1]){rod([.128*s,.199,.109],[.151*s,.496,.04],.023,wood);rod([.151*s,.496,.04],[.113*s,.399,-.163],.02,wood)}}
- else{cyl(0,.491,0,.116,.081,scarf);box(.093,.369,.124,.101,.266,.04,scarf,0,-.1);
-  for(let i=0;i<4;i++)box(.058+i*.019,.233,.13,.011,.041,.015,scarf)}
- direct=head;sphere(0,.127,0,.106,.139,.112,skin);sphere(0,.186,-.027,.121,.114,.123,hair);
- sphere(0,.107,.107,.016,.024,.014,skin);
- sphere(0,.061,.055,.072,.069,.052,skin);
- for(let i=0;i<9;i++)sphere(-.094+i*.022,.217+.017*sin(i*.47+style),.047,.031,.048,.055,hair,-.34);
- if(style===1||style===5){cyl(0,.266,0,.117,.089,scarf);cyl(0,.229,0,.124,.03,scarf);sphere(0,.226,.108,.123,.011,.081,scarf)}
- if(style===4){sphere(0,.13,-.119,.059,.112,.056,hair,-.4);sphere(.037,.013,-.162,.054,.093,.046,hair,.24)}
- if(style===3)rod([-.019,.128,.122],[.019,.128,.122],.003,iron);
- if(rng()<.44){sphere(0,.092,-.098,.114,.159,.066,hair);sphere(0,.237,-.118,.073,.071,.063,hair)}
- for(const s of [-1,1]){
-  direct=head;
-  sphere(s*.041,.128,.105,.018,.009,.006,white);sphere(s*.041,.127,.11,.008,.009,.006,umber);
-  sphere(s*.041,.149,.102,.024,.005,.006,hair,-s*.193);
-  if(style===3){donut(s*.044,.128,.121,.028,iron);rod([s*.071,.128,.121],[s*.109,.119,.006],.003,iron)}
-  rod([0,.076,.105],[s*.025,.081,.101],.003,0x7a3626);
-  sphere(s*.106,.111,.013,.017,.026,.015,skin);
-  const leg=pivot(actor,s*.099,.894,0),shin=pivot(leg,0,-.399,0),arm=pivot(body,.205*s,.385,0);
-  direct=leg;sphere(0,-.195,0,.1,.259,.099,pants);
-  direct=shin;sphere(0,-.191,0,.078,.244,.083,pants);
-  cyl(0,-.346,0,.072,.043,pants);
-  sphere(0,-.424,.049,.078,.057,.147,sneaker);sphere(0,-.468,.049,.079,.019,.15,ivory);
-  for(let i=0;i<3;i++)box(0,-.379-.006*i,.098+i*.019,.089,.008,.011,ivory);
-  direct=arm;sphere(.019*s,-.124,0,.071,.195,.082,coat);
-  const elbow=pivot(arm,.023*s,-.267,0);direct=elbow;
-  sphere(0,-.109,0,.057,.153,.063,coat);cyl(0,-.226,0,.052,.047,scarf);
-  sphere(0,-.294,.001,.043,.069,.048,skin);sphere(-s*.024,-.279,.039,.016,.037,.021,skin,-s*.38);
-  if(style%3===0&&s===1){
-   box(.04,-.325,.028,.016,.162,.107,ivory);box(.05,-.325,.028,.003,.142,.086,0x375448);box(.052,-.302,.027,.004,.052,.053,sand)
-  }
-  limbs.push({s,arm,elbow,leg,shin})
- }
- direct=null;
- weld(actor);people.push({style,r,actor,head,body,p,q,phase,limbs,len:Math.hypot(q[0]-p[0],q[1]-p[1]),yaw:Math.atan2(q[0]-p[0],q[1]-p[1])})
-}
-[
- [40,[-51.15,27.37],[-51.15,41.44],true],[40,[-61,30.25],[-49,30.25]],[40,[-45,29.5],[-38.71,29.5]],[40,[-65,42.5],[-39.5,42.5]],[40,[-55,45.4],[-62,47.1]],
- [55,[-.14,22.488],[-.14,24.817]],[48,[-35,17.444],[-23.54,17.444]],
- [41,[-52.39,24.933],[-52.39,18.25]],[41,[-62,23.61],[-56,23.61]],[44,[-49.2,9],[-49.2,15]],
- [47,[-37.04,9.42],[-26.75,9.42]],[6,[-10.04,9.34],[-3.55,9.34]],[6,[3.11,9.06],[9.72,9.06]],
- [50,[12.97,-6.015],[12.97,7.88]],[51,[-9,-9.33],[7,-9.33]],[10,[16.89,-4.332],[22.784,-4.332],true],[0,[17.36,2.37],[17.36,10.32]],
- [17,[-7.372,16.67],[13.86,16.67]],[2,[-9.1,19.558],[9.14,19.558]],[25,[16.847,19.8],[22.57,19.8]],
- [14,[7,-9.47],[-7,-9.47]],[5,[13.5,-10.474],[22.668,-10.474]],[12,[17.37,-2.796],[17.37,6.336]],[12,[22.381,5.656],[13.41,5.656]],
- [8,[13.23,19.611],[21.363,19.611]],[18,[-21.15,11.48],[9.1,11.48]],[18,[6.245,18.473],[-20.168,18.473]],
- [4,[-21.914,-9.13],[-14.38,-9.13]],[4,[-17.27,1.433],[-17.27,-8.785]],[20,[-5.88,-9.488],[8.04,-9.488]],
- [23,[13.822,-10.702],[21.452,-10.702]],[21,[16.901,-3.231],[16.901,5.929]],[9,[21.41,9.858],[-13.61,9.858]],
- [9,[-11.94,11.232],[12.079,11.232]],[7,[-15.21,1.828],[-21.944,1.828]],[57,[-52.112,11.977],[-42.25,11.977]]
-].forEach(([id,p,q,guide],i)=>visitor(id,p,q,i*3.15+.81,guide));
-function animate(t,eye,detail){
- for(const {style,r,actor,head,body,p,q,phase,limbs,len,yaw,contacts} of people){
-  if(!actor.parent.visible)continue;
-  const walk=len/(.762+.081*cos(phase)),half=walk+3.33;
-  // On arrival the reader is taking a last look at the guide by the crossing.
-  const s=(t+(contacts&&r.id===40?walk-.68:phase))%(half*2),back=s>=half,f=s%half;
-  const moved=min(1,f/walk),k=back?1-moved:moved,swing=min(1,max(0,(walk-f)*3.63),f*3.63),step=f*5.417;
-  const turn=max(0,min(1,(f-walk-1.7)/1.54)),a=turn*turn*(3-2*turn);
-  actor.position.set(p[0]+(q[0]-p[0])*k,r.y+.012,p[1]+(q[1]-p[1])*k);
-  const distance=Math.hypot(eye.x-actor.position.x,eye.z-actor.position.z);
-  actor.visible=(!detail||detail.r!==r)&&distance>.894;
-  actor.rotation.y=yaw+PI*((back?1:0)+a);
-  if(contacts){
-   const z=actor.position.z;
-   actor.position.y=r.id===40?(abs(z-36)<3.98?.008:-.003):.001;
-   if(actor.visible)poseReader(contacts,r,t+phase,swing,moved*len/.952,distance);
-   continue
-  }
-  const studyArt=(1-swing)*sin(PI*min(1,max(0,(f-walk)/3.33)));
-  head.rotation.y=.106*sin(t+phase)+studyArt*.851*(style%2?-1:1);
-  head.rotation.z=.051*sin(t*.91+phase);
-  body.rotation.z=.025*sin(step)*swing;
-  head.rotation.x=-.071+.052*cos(.659*t+phase)-.206*studyArt;body.position.y=.895+.021*swing*abs(cos(step))+.0035*sin(t*2);
-  body.rotation.y=.082*sin(step)*swing;
-  for(const {s,arm,elbow,leg,shin} of limbs){
-   const v=s*sin(step)*swing;arm.rotation.x=.31*v+.024;leg.rotation.x=-.374*v-.038;
-   elbow.rotation.x=-.289-.16*swing*(1-v)-.26*studyArt;
-   shin.rotation.x=.099+.36*max(0,s*cos(step))*swing;arm.rotation.z=s*.089
-  }
- }
-}
-
+const {people,animate,portrait}=museumVisitors(T,sections,at,plane,shade);
 flush();
-return {sections,exhibits,markers,animate,people,mirror}
+return {sections,exhibits,markers,animate,people,portrait,mirror}
 }
 
 return {at,stops,places,build,titles}

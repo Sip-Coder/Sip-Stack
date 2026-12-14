@@ -289,3 +289,33 @@ body.bronze #veil{background:linear-gradient(180deg,#0917154a,transparent 20%,tr
  #sourceView nav a{font-size:11px}
  #sourceLocation{letter-spacing:.04em}
 }
+
+/* Keep the museum's WebGL canvas behind the visitor controls. */
+body:has(#portraits[open]) > :not(#view,#portraits){visibility:hidden}
+body:has(#portraits[open]) #drawer::backdrop,#portraits::backdrop{background:transparent;backdrop-filter:none}
+#portraits{position:fixed;inset:0;margin:0;padding:0;border:0;max-width:none;max-height:none;width:100%;height:100%;overflow:hidden;color:var(--paper);background:radial-gradient(ellipse 67% 88% at 60% 37%,transparent 22%,#021a1f73 90%,#031d22c9);touch-action:none;cursor:grab;user-select:none}
+#portraits:active{cursor:grabbing}
+.portrait-bar,.portrait-picker,#visitor-tools{display:flex;align-items:center;gap:7px}
+.portrait-bar{position:absolute;top:clamp(12px,4vh,36px);left:var(--edge);right:var(--edge);justify-content:space-between}
+.portrait-picker{min-width:0}
+#visitor-list{min-width:0;max-width:38vw;height:42px;border-radius:24px;background:var(--butter);border:none;color:var(--ink);padding:0 14px;cursor:pointer}
+#portraits button{flex-shrink:0;min-height:42px}
+#visitor-caption{position:absolute;top:35%;left:6%;width:29%;pointer-events:none}
+#visitor-room{font:normal clamp(27px,4.6vw,76px)/1.03 var(--serif);letter-spacing:-.04em;margin:13px 0}
+#visitor-caption p{color:#d6e1d9}
+#visitor-tools{position:absolute;bottom:clamp(13px,4vh,40px);left:0;right:0;flex-wrap:wrap;justify-content:center;pointer-events:none}
+#visitor-tools button{pointer-events:auto}
+#visitor-tools button[aria-pressed=true]{background:var(--butter);color:var(--ink)}
+@media(max-width:840px),(max-aspect-ratio:11/10),(max-height:470px){
+ #visitor-caption{display:none}
+ #visitor-tools{gap:5px}
+ #visitor-tools button{padding:0 11px}
+}
+@media(max-width:620px){
+ .portrait-bar{left:10px;right:10px;gap:7px}
+ #visitor-list{max-width:100%;padding:0 6px;font-size:12px}
+ #portraits #return-settings{padding:0 10px}
+ .portrait-picker{gap:4px}
+ #visitor-tools{display:grid;grid-template-columns:repeat(3,1fr);margin:auto;max-width:min(342px,94%)}
+ #visitor-tools button{font-size:12px}
+}

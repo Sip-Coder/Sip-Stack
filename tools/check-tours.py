@@ -41,6 +41,29 @@ def museum(page):
     # Keep the interaction check usable without hardware-accelerated shadows.
     find("#help").press("Enter")
     find("#quality").get_by_text("Light", exact=True).press("Enter")
+    # Inspecting a visitor must leave the room and visitor pause state intact.
+    entry = find("#name").text_content()
+    motion = find("#motion").text_content()
+    find("#meet").press("Enter")
+    advance(100)
+    assert find("#portraits").is_visible()
+    visitors = find("#visitor-list")
+    assert visitors.locator("option").count() == 36
+    assert visitors.input_value() == "0"
+    find("#previous-visitor").press("Enter")
+    assert visitors.input_value() == "35"
+    find("#next-visitor").press("Enter")
+    assert visitors.input_value() == "0"
+    visitors.select_option("15")
+    assert "Macknight" in find("#visitor-room").text_content()
+    for view in find("#visitor-tools button").all():
+        view.press("Enter")
+        advance(100)
+        assert view.get_attribute("aria-pressed") == "true"
+    page.keyboard.press("Escape")
+    advance(100)
+    assert find("#portraits").is_hidden() and find("#drawer").is_visible()
+    assert (find("#name").text_content(), find("#motion").text_content()) == (entry, motion)
     find("#dismiss").press("Enter")
     find("#sound").press("Enter")
     assert find("#sound").get_attribute("aria-pressed") == "true"

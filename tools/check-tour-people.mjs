@@ -99,3 +99,37 @@ for (const compact of [true, false]) {
   }
   console.log('Two-handed paddle grip passed', compact ? 'compact' : 'full');
 }
+
+// Check the production wardrobe and every museum placement without a GPU.
+const visitors = readFileSync(new URL('../docs/isg/visitors.js', import.meta.url), 'utf8');
+const cast = runInThisContext(visitors + `
+  const dress = museumWardrobe();
+  visitorRoutes.map(([, , , reader], i) => dress(i, reader))
+`, { filename: 'visitors.js' });
+assert.equal(cast.length, 36);
+assert.equal(cast.filter(spec => spec.reader).length, 12);
+for (const level of ['distant', 'compact', 'full']) {
+  for (const spec of cast) {
+    const actor = people.createVisitor({ ...spec, distant: level === 'distant' }, level !== 'full');
+    const { positions, normals, colors, indices, groups } = actor;
+    const soles = groups.filter(g => g.shoe);
+    assert.equal(soles.length, 2);
+    assert.equal(groups.filter(g => g.name.startsWith('Hand ')).length, 2);
+    assert.equal(groups.some(g => g.name === 'Folded guide' && g.held), spec.reader);
+    assert(!groups.some(g => /Sangiovese|Harvest pouch|Work shirt apron/.test(g.name)));
+    assert.equal(positions.length, colors.length);
+    assert.equal(positions.length, normals.length);
+    assert(positions.length / 3 <= 65536 && indices.every(i => i < positions.length / 3));
+    for (const [time, swing, cycle] of [[0, 0, 0], [1.4, 1, .28], [3, 1, .81]]) {
+      actor.pose(time, swing, cycle, { studyArt: 1 - swing });
+      assert(positions.every(Number.isFinite) && normals.every(Number.isFinite));
+      let low = Infinity;
+      for (const { from, to } of soles) {
+        for (let j = from + 1; j < to; j += 3) low = Math.min(low, positions[j]);
+      }
+      assert(Math.abs(low) < .0001, 'Museum visitor lost floor contact');
+      if (spec.reader) checkGrip(actor);
+    }
+  }
+  console.log('Museum visitors passed', level, cast.length);
+}
