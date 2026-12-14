@@ -271,7 +271,8 @@ const outlooks={
  40:['Park path','Museum entrance','Follow the path past the willow. Look down for ferns, sedges and fallen leaves.',
      ()=>({x:-51.3,z:43.46,yaw:-2.66,pitch:.117})],
  10:['Floral doorway','West wall','Look for the hanging lantern above the doorway, the painted chest on the left and the tilted table on the right.',
-     ()=>({x:cam.aspect<.85?22.48:19.52,z:-5.53,yaw:-Math.PI/2,pitch:.03})]
+     ()=>cam.aspect<.85?{x:22.48,z:-5.53,yaw:-Math.PI/2,pitch:.03}:
+                        {x:22.31,z:-4.18,yaw:-Math.PI/2-.045,pitch:.051}]
 };
 let outlook=null;
 function showOutlook(id){
