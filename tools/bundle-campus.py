@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Create the local, single-file review build of the Uni campus."""
+import base64
 import os
 from pathlib import Path
 import re
@@ -19,8 +20,10 @@ def bundle(destination):
     def include_style(match):
         return '<style>\n' + (root / match[1]).read_text(encoding='utf-8') + '\n</style>'
 
-    html = re.sub(r'<link rel="stylesheet" href="([\w.-]+\.css)">', include_style, html)
+    html = re.sub(r'<link rel="stylesheet" href="([\w.-]+\.css)(?:\?[^"]*)?">', include_style, html)
     html = re.sub(r'<script [^>]+></script>', '', html)
+    poster = base64.b64encode((root / 'compass-court.jpg').read_bytes()).decode('ascii')
+    html = html.replace('src="compass-court.jpg"', f'src="data:image/jpeg;base64,{poster}"')
     license_text = (docs / 'isg/THREE-LICENSE.txt').read_text(encoding='utf-8')
     inline = ['\n<!-- ' + license_text + ' -->\n']
     for script in [(docs / 'isg/three.min.js').read_text(encoding='utf-8'),

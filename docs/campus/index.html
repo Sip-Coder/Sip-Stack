@@ -6,14 +6,41 @@
 <meta name="theme-color" content="#113c37">
 <title>Uni · Sip Equip Campus | Sip Studies</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='0' width='30' height='30' rx='8' fill='%23123936'/%3E%3Cpath d='M5 10H22Q22 23 14 23T5 10M21 11Q30 10 21 17M5 25H23' fill='none' stroke='%23ffd68f' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="campus.css">
+<link rel="stylesheet" href="campus.css?v=entry1">
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="walks.css">
 <link rel="stylesheet" href="equipment.css">
 <script defer src="../isg/three.min.js"></script>
-<script type="module" src="campus.js"></script>
+<script type="module" src="campus.js?v=entry1"></script>
 </head>
-<body>
+<body class="at-gate">
+<section id="entry" aria-labelledby="welcome-title">
+  <img src="compass-court.jpg" alt="" fetchpriority="high">
+  <div class="invitation">
+    <small>Five guilds &nbsp; · &nbsp; Fifteen academies</small>
+    <h1 id="welcome-title">Welcome to <em>Uni</em></h1>
+    <div class="choices">
+      <button id="start" aria-describedby="entry-note" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></svg>Start
+      </button>
+      <button id="resume-walk" aria-describedby="entry-note" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.7 7M12 8v4l3 2"/></svg>Resume
+      </button>
+    </div>
+    <p id="entry-note" role="status">Preparing the campus…</p>
+    <p id="loading" role="status" hidden>Opening the valley…</p>
+  </div>
+</section>
+<dialog id="new-walk" aria-labelledby="new-title" aria-describedby="new-warning">
+  <form method="dialog">
+    <h2 id="new-title">Start a new walk?</h2>
+    <p id="new-warning">Starting at the gate will replace your saved walk, journal and academy progress in this browser.</p>
+    <div class="choices">
+      <button value="cancel" autofocus>Cancel</button>
+      <button id="start-over" value="restart">Start over</button>
+    </div>
+  </form>
+</dialog>
 <canvas id="view" tabindex="0" aria-label="Sip Equip campus. Drag to look and use WASD to walk. Press E to interact, J for your journal or G for academy walks."></canvas>
 <div id="veil"></div>
 <header>
@@ -93,6 +120,5 @@
     <button id="resume">Resume walk</button>
   </form>
 </dialog>
-<div id="loading" role="status">Opening the valley…</div>
 </body>
 </html>

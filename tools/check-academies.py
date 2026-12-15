@@ -78,7 +78,9 @@ def run(page, selected, guided=False):
     page.set_default_timeout(6000)
     dialog = page.locator("#walks")
 
-    def ready():
+    def ready(resume=False):
+        page.locator("#resume-walk" if resume else "#start").click(timeout=60000)
+        page.locator("#entry").wait_for(state="detached", timeout=60000)
         assert not errors, errors
         assert page.evaluate("!!window.academyTest"), "Campus did not initialize"
         assert page.locator("#loading").is_hidden()
@@ -197,7 +199,7 @@ def run(page, selected, guided=False):
 
         phase = "saved progress"
         page.reload(wait_until="domcontentloaded", timeout=60000)
-        ready()
+        ready(resume=True)
         assert sorted(completed()) == sorted(done), completed()
         page.locator("#academies").click()
         chooser()
