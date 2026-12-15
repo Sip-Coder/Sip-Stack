@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#113c37">
+<title>Uni · Sip Equip Campus | Sip Studies</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='0' width='30' height='30' rx='8' fill='%23123936'/%3E%3Cpath d='M5 10H22Q22 23 14 23T5 10M21 11Q30 10 21 17M5 25H23' fill='none' stroke='%23ffd68f' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="campus.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="walks.css">
+<link rel="stylesheet" href="equipment.css">
+<script defer src="../isg/three.min.js"></script>
+<script type="module" src="campus.js"></script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Sip Equip campus. Drag to look and use WASD to walk. Press E to interact, J for your journal or G for academy walks."></canvas>
+<div id="veil"></div>
+<header>
+  <div id="wordmark">
+    <svg viewBox="0 0 56 60" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+      <path d="M27 51Q8 50 6 27M29 51Q48 50 50 27M16 23Q16 41 28 41T40 23ZM39 25Q52 22 39 33M18 44H38M23 46H33M27 19C34 10 20 14 29 5M34 18Q40 13 35 10M21 19Q17 16 21 12"/>
+      <path d="M9 37Q0 33 2 24Q8 27 9 37M13 44Q4 44 3 37Q10 37 13 44M21 49Q15 55 9 47Q17 45 21 49M47 37Q56 33 54 24Q48 27 47 37M43 44Q52 44 53 37Q46 37 43 44M35 49Q41 55 47 47Q39 45 35 49" fill="currentColor" stroke="none"/>
+      <path d="m28 49 3 4-3 4-3-4Z" fill="currentColor"/>
+    </svg>
+    <div>Sip Equip<small>University campus</small></div>
+  </div>
+  <nav aria-label="Campus tools">
+    <button id="academies" title="Academy walks (G)" aria-label="Academy walks">
+      <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M22 8v8"/></svg><span>Academy walks</span>
+    </button>
+    <button id="journal" aria-label="Field journal" title="Field journal (J)">
+      <svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20M17 4V11L19 9L20 10V5"/></svg><span>Field journal</span>
+    </button>
+    <button id="cinema" aria-label="Watch the campus film" title="Campus film (F)">
+      <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg><span>Campus film</span>
+    </button>
+    <button id="vista" aria-pressed="false" title="Valley view (V)" aria-label="Valley view">
+      <svg viewBox="0 0 24 24"><path d="m2 19 8-15 5 9 3-5 5 11ZM7 10l3 2 3-2M15 13l-3 6"/></svg>
+    </button>
+    <button id="sound" aria-pressed="false" aria-label="Campus sound" title="Music and campus sounds">
+      <svg viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg>
+    </button>
+    <button id="options" title="Walk controls and settings" aria-label="Walk controls and settings">
+      <svg viewBox="0 0 24 24"><path d="M3 7H7M12 7H21M3 17H13M18 17H21"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+    </button>
+  </nav>
+</header>
+<div id="pins" hidden></div>
+<section id="film" hidden aria-label="Campus film">
+  <div id="fade"></div>
+  <button id="end-film">× &nbsp; Back to walk</button>
+  <div id="caption"><small id="chapter"></small><h2 id="shot"></h2></div>
+  <div id="transport">
+    <button id="rewind" aria-label="Previous scene">‹</button>
+    <button id="pause" aria-label="Pause film">Ⅱ</button>
+    <button id="forward" aria-label="Next scene">›</button>
+    <input id="seek" type="range" min="0" max="126" value="0" step="0.05" aria-label="Film position">
+  </div>
+</section>
+<main>
+  <div id="location"><span id="district"></span><h1 id="place">The Cloudy Current</h1>
+    <div id="brief"><span id="goal"></span>
+      <button id="directions" aria-pressed="false" title="Show walking directions" aria-label="Show walking directions">
+        <svg viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7Z"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="controls">
+    <div id="stick" role="group" aria-label="Drag thumbstick to walk"><i></i></div>
+    <button id="interact"><kbd>E</kbd><span>Interact</span></button>
+  </div>
+</main>
+<div id="hint">WASD to walk &nbsp; · &nbsp; Drag to look</div>
+<div id="course" hidden>
+  <button id="follow">Follow path</button><button id="cancel" aria-label="Stop directions">×</button>
+</div>
+<div id="notice" role="status"></div>
+<dialog id="equipment" aria-label="Sip Equip equipment atlas"></dialog>
+<dialog id="walks" aria-labelledby="walk-heading"></dialog>
+<dialog id="story"></dialog>
+<dialog id="settings" aria-labelledby="guide">
+  <form method="dialog">
+    <button class="exit" aria-label="Resume walk">×</button>
+    <small>Sip Studies &nbsp; / &nbsp; Uni</small><h2 id="guide">Campus walk</h2>
+    <p>Drag to look around. Walk with the thumbstick or WASD. Hold Shift to run. Use the arrow keys to look, E to interact, J for your journal, G for academy walks and I for equipment.</p>
+    <p>For a guided walk, choose the compass beside your objective and select Follow path. Moving on your own stops the guided walk.</p>
+    <label>Graphics<select id="quality"><option value="auto">Adaptive</option><option value="high">High</option><option value="light">Light</option></select></label>
+    <label>Blue hour lighting<input type="checkbox" id="dusk"></label>
+    <label>Reduce motion<input type="checkbox" id="motion"></label>
+    <div class="row"><button id="rescue">Back to the path</button><button type="button" id="reset">Reset progress</button></div>
+    <p id="saved"></p>
+    <button id="resume">Resume walk</button>
+  </form>
+</dialog>
+<div id="loading" role="status">Opening the valley…</div>
+</body>
+</html>

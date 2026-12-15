@@ -1,0 +1,256 @@
+import {products} from './products.js';
+import {lookup,spots} from './world.js';
+import {objectPlate} from './story.js';
+import {routes} from './workshops.js';
+import {lines,stageFor,lotNumber,branch,references} from './production.js';
+
+const guilds=['Source','Cask','Steep','Energy','Culture'];
+const guides={
+  welcome:['Mira','Welcome to Sip Equip','Follow the lanterns along this river road. Meet Theo beyond the striped stall. He’ll point you to the steps into Compass Court.','mentor','Walk with the welcome team'],
+  mentor:['Theo','Up the canal steps','Keep the river on your right and take the first stone steps onto the island. Look for Inés with the green book beside the brass globe.','guide','Walk to Compass Court']
+};
+export function academyWalks({state,save,pause,resume,equip,travel}){
+  const panel=document.getElementById('walks');
+  const data=()=>state.study??={arrival:state.quest?.accepted?'': 'welcome',current:'',seen:{},complete:[]};
+  // Replaying a finished batch has its own temporary itinerary. Previously
+  // earned credit stays on disk even if the player leaves midway through.
+  let guided=false,replay=null;
+  const visited=id=>replay?.id===id?replay.seen:data().seen[id]||[];
+  const remaining=id=>routes[id].find(stop=>!visited(id).includes(stop));
+  const number=n=>String(n).padStart(2,'0');
+  // Guided mode opens the bench on arrival. Stop to explore at any time.
+  const lesson=id=>lookup[id].name+' Academy';
+  const plate=id=>'<span class="engraving">'+objectPlate(id)+'</span>';
+  function target(){
+    const {arrival,current}=data();
+    return arrival||(current&&(remaining(current)||'check'))||null;
+  }
+  function objective(){
+    const {arrival,current}=data();
+    if(arrival)return ({welcome:'Meet Mira at the arch',mentor:'Follow the river road to Theo',guide:'Find Inés in Compass Court'})[arrival];
+    if(current){
+      const place=remaining(current);
+      return lesson(current)+' · '+(place?lookup[place].name:'Finish the field check');
+    }
+    return '';
+  }
+  function leave(){
+    if(panel.open)panel.close();
+    panel.replaceChildren();
+    panel.className='';
+    resume();
+  }
+  function start(id){
+    const study=data();
+    if(replay?.id!==id)replay=null;
+    study.current=id||'';study.arrival='';
+    save();
+  }
+  function take(id,observe=false){
+    leave();
+    travel(id,observe);
+  }
+  function show(caption,title,body,live=false){
+    pause();
+    panel.className=live?'live':'';
+    panel.innerHTML=`<div class="folio"><div class="head"><small>${caption}</small>
+      <button data-dismiss aria-label="Back to the walk">×</button></div>
+      <h2 id="walk-heading" tabindex="-1">${title}</h2>${body}</div>`;
+    if(!panel.open)panel.showModal();
+    panel.scrollTop=0;
+    panel.querySelector('h2').focus({preventScroll:true});
+  }
+  function open(){
+    const q=data();
+    const list=guilds.map(guild=>`<section class="faculty"><h3>${guild}</h3><div>${
+      spots.filter(s=>s.guild===guild).map(({id,name})=>{
+        const n=visited(id).length;
+        return `<button data-academy="${id}">${plate(id)}<span>${name}<i>${q.complete.includes(id)?'✓ Completed':n?n+' / '+routes[id].length+' stops':routes[id].length+' stops'}</i></span></button>`;
+      }).join('')
+    }</div></section>`).join('');
+    show('Compass Court   /   '+q.complete.length+' of 15 complete','Academy walks',
+      `<p>“Choose a drink and follow the people who make it, from its source to the table and shop.” <em>Inés, guild guide</em></p>`+
+      '<button class="shelf" data-equip="">Sip Equip · Browse 584 items in 3D</button>'+
+      (q.current?`<button class="primary full" data-start="${q.current}">Continue ${lesson(q.current)} →</button>`:'')+
+      list+`<div class="links"><button data-lead="guide">Find Compass Court</button><button data-mystery>The Cloudy Current</button></div>`);
+  }
+  function detail(id){
+    const track=lines[id],info=products[id],seen=visited(id);
+    const destination=remaining(id);
+    show(lookup[id].guild+' guild   /   '+lesson(id),info.product,
+      `<div class="product">${plate(id)}<p>${info.start}</p></div>
+      <div class="links">
+        <button class="primary" data-run="${id}">${destination?(seen.length?'Continue with batch':'Follow the batch'):'Replay the batch'} →</button>
+        <button data-start="${id}">${!destination?'Field check':'Walk at my pace'}</button>
+        <button data-all>All walks</button>
+      </div>
+      <p class="route-tip">Follow the batch to open each station as you arrive. Steer or drag to take over.</p>
+      <ol class="itinerary">`+
+      track.map(({id:key,output},i)=>{
+        const fork=branch(key);
+        return `<li class="${fork?'fork':''}"><button data-on="${id}" data-stop="${key}" ${key===destination?'aria-current="step"':''}>
+          <i>${seen.includes(key)?'✓':fork?(key==='trade-retail'?'B':'A'):number(i+1)}</i>
+          <span>${lookup[key].name}<em>${output}</em></span><b>›</b></button></li>`;
+      }).join('')+'</ol>'+
+      `<div class="links"><button data-equip="${id}">All ${lookup[id].name} equipment</button>
+        <button data-exhibit="${id}">Academy exhibit</button></div>
+      <details class="references"><summary>Further reading</summary>${references[id].map(([title,url])=>
+        `<a href="${url}" target="_blank" rel="noopener noreferrer">${title} ↗</a>`).join('')}</details>`);
+  }
+
+  async function loadTools(key,id){
+    const rail=panel.querySelector('.tools');
+    try{
+      const {toolsAt}=await import('./line-tools.js');
+      if(!rail.isConnected)return;
+      const items=toolsAt(key,id);
+      const fragment=document.createDocumentFragment();
+      for(const [index,item] of items.entries()){
+        const row=document.createElement('li');
+        const tag=document.createElement(item.station?'button':'span');
+        if(item.station){
+          tag.dataset.machine=index;
+          tag.dataset.bench=id;
+          tag.dataset.equip=key;
+        }
+        const count=document.createElement('i');
+        count.textContent=number(index+1);
+        tag.append(count,item.station?.title??item.label);
+        if(item.station){
+          const icon=document.createElement('b');
+          icon.textContent='3D  ›';
+          tag.append(icon);
+        }
+        row.append(tag);
+        fragment.append(row);
+      }
+      rail.replaceChildren(fragment);
+    }catch(error){
+      if(rail.isConnected)rail.textContent=lookup[id].gear;
+      console.error(error);
+    }
+  }
+  function stop(s,key){
+    const {id,name,role,action,gear,watch}=s;
+    const track=routes[key],j=track.indexOf(id),q=data(),stage=stageFor(key,id);
+    if(key!==q.current)guided=false;
+    start(key);
+    q.seen[key]??=[];
+    const done=visited(key);
+    // A detour still gives a full view of the equipment but cannot turn raw
+    // material straight into a finished drink. The two orders are independent.
+    const preview=stage.from.some(previous=>!done.includes(previous));
+    if(!preview&&!done.includes(id))done.push(id);
+    save();
+    const next=remaining(key);
+    const fork=branch(id);
+    const alternate=!preview&&stage.to.length===2&&!done.includes('trade-retail')&&!done.includes('trade-sommelier');
+    const nextLabel=!next?'Field check':preview?'Return to '+lookup[next].name:
+      fork&&branch(next)?'Visit the other order':next==='trade-sommelier'?'Follow the restaurant order':
+      next==='trade-retail'?'Follow the shop order':'Walk to '+lookup[next].name;
+    const movement=fork||('Stage '+number(j+1));
+    const origin=preview?'Preview':('Lot '+lotNumber(key));
+    show(origin+'   /   '+lookup[key].name+'   /   '+movement,name,
+      `<div data-stage="${id}">
+        <div class="passage"><div><small>${fork?'From distributor':'Arrives as'}</small>${stage.input}</div>
+        <b aria-hidden="true">→</b><div><small>${fork?'Ready for':'Leaves as'}</small>${stage.output}</div></div>
+        <p class="change">${stage.note}</p>
+        <div class="equipment">
+          <div class="role">${role} · Equipment in order</div>
+          <ol class="tools" aria-label="Equipment in production order"><li>${gear}</li></ol>
+        </div>
+        <div class="look">${watch}</div>
+        <details class="background"><summary>More about this station</summary>
+          <p>${action}</p><p>${gear}</p>
+          <button class="shelf" data-equip="${key}" data-bench="${id}">Compare other equipment</button>
+        </details>
+        ${preview?'<p class="route-tip">Your batch is still at '+lookup[next].name+'. You can explore this station now and return with the batch later.</p>':''}
+        <div class="links"><button data-academy="${key}">Itinerary</button>
+          <button data-dismiss>Keep watching</button></div>
+        <div class="next-leg">
+          <button class="primary full" data-next="${next||''}">${alternate?'Restaurant order':nextLabel} →</button>
+          ${alternate?'<button class="full" data-branch="trade-retail">Shop order →</button>':''}
+        </div>
+      </div>`,true);
+    loadTools(key,id);
+  }
+  function advance(){
+    const button=panel.querySelector('[data-next]');
+    if(!button)return;
+    if(button.dataset.next)take(button.dataset.next,guided);
+    else check(data().current);
+  }
+  function check(id){
+    const p=products[id],answers=[['correct',p.correct],['wrong',p.other]];
+    if(Object.keys(products).indexOf(id)%2)answers.reverse();
+    show(lesson(id)+'   /   Field check',p.product,
+      `<div class="product">${plate(id)}<h3>${p.question}</h3></div><div class="options">`+
+      answers.map(([key,label])=>`<button data-answer="${key}">${label}</button>`).join('')+
+      '</div><p role="alert"></p>');
+  }
+  function answer(correct){
+    const q=data(),id=q.current;
+    if(!correct){
+      panel.querySelector('[role=alert]').textContent=products[id].why+' Try again.';
+      return;
+    }
+    if(!q.complete.includes(id))q.complete.push(id);
+    start('');
+    show(lookup[id].guild+' guild   /   '+q.complete.length+' of 15 complete',lesson(id)+' complete',
+      `<div class="product">${plate(id)}<p>${products[id].why}</p></div>
+        <p>You visited all ${routes[id].length} stops on this walk.</p>
+        <div class="links"><button class="primary" data-all>Choose another academy</button>
+        <button data-lead="guide">Return to the court</button>
+        <button data-mystery>The Cloudy Current</button></div>`);
+  }
+  function interact(s){
+    if(s.id==='guide'||s.id==='plaza'){data().arrival='';save();open();return}
+    if(guides[s.id]){
+      const [person,title,text,id,label]=guides[s.id];
+      show('Welcome team   /   '+person,title,
+        `<p>${text}</p><button class="primary full" data-lead="${id}">${label} →</button>
+        <div class="links"><button data-all>Academy walks</button><button data-mystery>Meet the chef</button></div>`,true);
+      return;
+    }
+    const available=s.academies;
+    const key=data().current;
+    if(available.includes(key)||available.length===1)return stop(s,available.includes(key)?key:available[0]);
+    show('Working campus',s.name,'<p>Which product are you following?</p><div class="options">'+
+      available.map(id=>`<button data-observe="${id}" data-station="${s.id}">${products[id].product}</button>`).join('')+'</div>');
+  }
+  panel.addEventListener('cancel',e=>{e.preventDefault();leave()});
+  panel.onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button)return;
+    const d=button.dataset;
+    if('dismiss' in d)leave();
+    if('all' in d)open();
+    if('equip' in d)equip(d.equip,d.bench,d.machine===undefined?undefined:Number(d.machine));
+    if(d.academy)detail(d.academy);
+    if(d.lead){
+      start('');data().arrival=d.lead;save();take(d.lead);
+    }
+    if(d.exhibit){start('');take(d.exhibit)}
+    if('mystery' in d){start('');take(null)}
+    if(d.start||d.run){
+      const key=d.run||d.start;
+      guided=!!d.run;
+      replay=guided&&!remaining(key)?{id:key,seen:[]}:null;
+      start(key);
+      const id=remaining(key);
+      if(id)take(id,guided);else check(key);
+    }
+    if(d.stop){guided=false;replay=null;start(d.on);take(d.stop)}
+    if('branch' in d)take(d.branch,guided);
+    if('next' in d)advance();
+    if(d.observe)stop(lookup[d.station],d.observe);
+    if(d.answer)answer(d.answer==='correct');
+  };
+  function label(s){
+    if(!s)return '';
+    if(s.workshop)return 'See how it works';
+    return ({welcome:'Meet Mira',mentor:'Meet Theo',guide:'Meet Inés',plaza:'Choose a guild'})[s.id];
+  }
+  return {open,detail,interact,label,target,objective,advance,finish:()=>check(data().current),visit(id,stop){guided=false;replay=null;start(id);take(stop)},clear:()=>start(''),
+    live:()=>panel.open&&panel.classList.contains('live')};
+}

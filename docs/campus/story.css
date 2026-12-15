@@ -1,0 +1,130 @@
+/* A pressed-paper insert for the student's field book. */
+#story {
+  --ink: #143e37;
+  --rule: #b9a678;
+  --copper: #914a29;
+  --page: #fff9e9;
+  --serif: Georgia, 'Times New Roman', serif;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(690px, 95vw);
+  max-width: 95vw;
+  max-height: 93vh;
+  max-height: 93dvh;
+  color: var(--ink);
+  font: 16px/1.48 system-ui, sans-serif;
+  text-align: left;
+  padding: 0;
+  background: radial-gradient(ellipse at 42% 32%, #fffdf2a6, transparent 77%),
+              repeating-linear-gradient(103deg, #b6934f06 0 1px, transparent 1px 4px), #f9efd6;
+  border: 1px solid #dfbf7d;
+  border-radius: 5px 14px 14px 5px;
+  box-shadow: 0 14px 55px #081f1fb3, -4px 1px #833f29, -8px 2px #1c4135;
+  overscroll-behavior: contain;
+  scrollbar-color: #b49b61 #f9efd6;
+  scrollbar-width: thin;
+}
+#story::backdrop { background: #0a262786; backdrop-filter: blur(4px); }
+#story :where(*) { box-sizing: border-box; }
+#story .page {
+  margin: 7px;
+  padding: 18px 25px 22px;
+  border: 1px solid var(--rule);
+  border-radius: 2px 9px 9px 2px;
+  background: linear-gradient(90deg,#ae814418 1px,transparent 14px);
+}
+#story h2,#story h3,#story p,#story figure { margin: 0; color: inherit; }
+#story h2 { font: normal clamp(26px,5vw,36px)/1.09 var(--serif); letter-spacing: -.03em; margin: 4px 0 16px; }
+#story h3 { font: bold 19px/1.25 var(--serif); }
+#story p + p { margin-top: 8px; }
+#story .ribbon,#story .foot,#story .choices,#story .chapters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#story .ribbon,#story .foot { justify-content: space-between; }
+#story .ribbon { flex-wrap: nowrap; }
+#story .kicker,#story figcaption,#story .number {
+  font: 700 11px/1.45 system-ui,sans-serif;
+  letter-spacing: .115em;
+  color: var(--copper);
+  text-transform: uppercase;
+}
+#story .number { font-variant-numeric: tabular-nums; }
+#story .spread { display: grid; grid-template-columns: 42% 1fr; gap: 22px; align-items: center; }
+#story .spread > div { min-width: 0; }
+#story figure { text-align: center; padding: 6px 0 10px; border-block: 1px solid #b9a67893; }
+#story figure svg { display: block; width: 100%; height: auto; max-height: 186px; margin: 0 auto 4px; }
+#story .choices { margin-top: 14px; }
+#story button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: static;
+  min-height: 42px;
+  min-width: 40px;
+  margin: 0;
+  border: 1px solid #8a9477;
+  border-radius: 7px;
+  background: #fffcf19e;
+  box-shadow: none;
+  color: var(--ink);
+  padding: 9px 14px;
+  font: 600 14px/1.28 system-ui,sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#story button:focus-visible { outline: 3px solid #ae602b; outline-offset: 2px; }
+#story button:hover { border-color: var(--ink); background: #efe3c4; }
+#story button.primary,#story button[aria-pressed=true] { color: #fff8dc; background: var(--ink); border-color: var(--ink); }
+#story button.primary:hover,#story button[aria-pressed=true]:hover { background: #285d4e; }
+#story button.secondary { border-color: transparent; padding-inline: 6px; text-decoration: underline; text-underline-offset: 4px; background: transparent; }
+#story button.secondary:hover { color: var(--copper); }
+#story .x { font: 25px/1 var(--serif); border: 0; border-radius: 50%; padding: 0; align-self: start; background: transparent; }
+#story .x:hover { background: #e8dbb9; }
+#story .foot { border-top: 1px solid var(--rule); padding-top: 9px; margin-top: 18px; }
+#story .foot button { font-size: 13px; }
+#story .foot .number { margin-right: auto; }
+#story .hint { font-size: 14px; color: #565743; }
+#story .error { margin-top: 12px; padding: 6px 10px; font-size: 14px; border-left: 3px solid #ad3826; color: #912d1f; background: #da4c3010; }
+#story .chapters { margin: -3px 0 18px; border-block: 1px solid var(--rule); gap: 0; }
+#story .chapters button { flex: 1; border-radius: 0; border: 0; padding: 7px 3px; background: transparent; font-size: 14px; }
+#story .chapters button[aria-pressed=true] { background: var(--ink); }
+#story .ledger { list-style: none; padding: 0; margin: 14px 0 0; font-size: 14px; }
+#story .ledger li { padding: 7px 0; border-top: 1px dashed #baa67a; }
+#story .ledger b { color: var(--copper); }
+#story .entries { display: grid; grid-template-columns: repeat(3,1fr); gap: 0 12px; margin-top: 10px; }
+#story .entries button { gap: 6px; justify-content: flex-start; background: transparent; border: 0; border-bottom: 1px dotted var(--rule); border-radius: 0; padding: 6px 0; min-height: 52px; }
+#story .entries button:hover { background: #f4e5bc; }
+#story .entries svg { width: 44px; height: 40px; }
+#story .blank { width: 44px; font: italic 20px var(--serif); color: var(--copper); }
+#story .label { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 14px; border-bottom: 1px dotted var(--rule); }
+#story svg text { fill: var(--ink); stroke: none; font: 700 11px system-ui, sans-serif; }
+#story .pour { animation: campus-pour 1.4s ease-out both; transform-box: fill-box; transform-origin: bottom; }
+#story .flow { animation: campus-flow 1.1s linear infinite; }
+@keyframes campus-pour { from { transform: scaleY(.02); } }
+@keyframes campus-flow { to { stroke-dashoffset: -24; } }
+#story .still * { animation: none; }
+@media (prefers-reduced-motion: reduce) { #story .page * { animation: none; } }
+@media (max-width: 580px) {
+  #story { font-size: 15px; }
+  #story .page { margin: 5px; padding: 10px 15px 14px; }
+  #story .spread { grid-template-columns: 1fr; gap: 12px; }
+  #story h2 { margin: 0 0 10px; }
+  #story .kicker,#story figcaption,#story .number { font-size: 10px; }
+  #story figure { padding: 3px 0 6px; }
+  #story figure svg { max-height: clamp(103px,22dvh,160px); margin-bottom: 1px; }
+  #story .foot { margin-top: 12px; padding-top: 5px; }
+  #story .entries { grid-template-columns: repeat(2,1fr); }
+  #story .entries button { font-size: 13px; }
+  #story .entries svg,#story .blank { width: 36px; }
+  #story button { padding: 8px 11px; }
+}
+@media (max-height: 440px) {
+  #story { font-size: 14px; }
+  #story .page { margin: 4px; padding: 5px 14px; }
+  #story h2 { font-size: 23px; margin: 0 0 8px; }
+  #story figure svg { max-height: 126px; }
+  #story .foot { margin-top: 9px; padding-top: 3px; }
+}

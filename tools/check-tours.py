@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run both tours through the production tabs with Chromium and Playwright >= 1.45.
+"""Run the museum, winery and campus through the production tabs with Chromium and Playwright >= 1.45.
 
     CHROME=/usr/bin/chromium python tools/check-tours.py
 
@@ -202,6 +202,23 @@ def astra(page):
     assert find("#a-title").text_content() == "The barrel cellar"
 
 
+def campus(page):
+    page.locator("#uni-tab").press("Enter")
+    find = page.frame_locator("#uni iframe").locator
+    find("#academies").wait_for()
+    find("#loading").wait_for(state="hidden")
+    assert page.locator("#uni-tab").get_attribute("aria-selected") == "true"
+    assert page.locator(".scene-view iframe").count() == 1
+    assert page.locator("#uni iframe").bounding_box()["height"] > 480
+    find("#academies").press("Enter")
+    find('[data-academy="wine"]').press("Enter")
+    assert find('[data-run="wine"]').is_visible()
+    assert find('[data-stop]').count() == 12
+    page.locator("#isg-tab").press("Enter")
+    page.locator("#isg iframe").wait_for()
+    assert page.locator("#uni iframe").count() == 0
+
+
 def run(page):
     errors = []
     page.on("pageerror", lambda error: errors.append(error.stack or str(error)))
@@ -214,10 +231,11 @@ def run(page):
     page.goto(ORIGIN + "/#isg", wait_until="domcontentloaded")
     tabs = page.locator(".seg button[role=tab]:visible")
     assert [title.strip() for title in tabs.all_text_contents()] == [
-        "World", "Cathedral", "Outline", "Village", "Heroes", "Astra", "ISG"]
+        "World", "Cathedral", "Outline", "Village", "Heroes", "Astra", "ISG", "Uni"]
     assert page.locator(".brand .sub").text_content().upper() == "FROM AI RND OF SIP STUDIES"
     museum(page)
     astra(page)
+    campus(page)
     assert not errors, errors
 
 
@@ -232,4 +250,4 @@ if __name__ == "__main__":
             run(page)
         finally:
             browser.close()
-    print("Tour tabs, timing, museum visitors, navigation, music cues, collection, object views, Astra guides and fermentation passed.")
+    print("Tour tabs, timing, museum visitors, navigation, music cues, collection, object views, Astra guides, fermentation and Uni navigation passed.")
