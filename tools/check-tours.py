@@ -205,6 +205,8 @@ def astra(page):
 def campus(page):
     page.locator("#uni-tab").press("Enter")
     find = page.frame_locator("#uni iframe").locator
+    find("#start:enabled").press("Enter")
+    page.clock.run_for(60)
     find("#academies").wait_for()
     find("#loading").wait_for(state="hidden")
     assert page.locator("#uni-tab").get_attribute("aria-selected") == "true"

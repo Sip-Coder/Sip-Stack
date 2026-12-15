@@ -27,16 +27,25 @@ const $=id=>document.getElementById(id), view=$('view');
 const key='sip-equip.uni.v1', T=window.THREE;
 const arrival=()=>({...spawn,yaw:innerWidth/innerHeight<.7?-.078:spawn.yaw});
 const fresh=()=>({reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto',player:arrival()});
-let state=fresh(),resuming=false,storage=true;
-try{
-  const saved=JSON.parse(localStorage.getItem(key));
-  if(saved?.player && [saved.player.x,saved.player.z,saved.player.yaw,saved.player.pitch].every(Number.isFinite)){
-    state=saved;resuming=true;
-  }
-}catch{ storage=false; }
+let state,storage=true,running=false;
+function savedWalk(){
+  let raw;
+  try{raw=localStorage.getItem(key)}catch{storage=false;return null}
+  if(!raw)return null;
+  let data;
+  try{data=JSON.parse(raw)}catch{return null}
+  const p=data?.player;
+  if(!p||![p.x,p.z,p.yaw,p.pitch].every(Number.isFinite))return null;
+  const q=data.quest,s=data.study;
+  if(q&&(typeof q!=='object'||Array.isArray(q)||(q.academy&&!Array.isArray(q.academy))))return null;
+  if(s&&(!Array.isArray(s.complete)||!s.seen||typeof s.seen!=='object'||
+    !Object.values(s.seen).every(Array.isArray)||(s.current&&!Array.isArray(routes[s.current]))))return null;
+  return data;
+}
 let noticeTimer;
 function note(text){clearTimeout(noticeTimer);$('notice').textContent=text;noticeTimer=setTimeout(()=>$('notice').textContent='',3400)}
 function save(){
+  if(!running)return;
   try{
     const {film,filmProgress,...progress}=state;
     localStorage.setItem(key,JSON.stringify(progress));
@@ -44,6 +53,21 @@ function save(){
     if(storage)note('Saving unavailable. Progress lasts until you leave.');
     storage=false;
   }
+}
+function district(p){
+  if(p.x<0&&p.z>40)return 'Sip Studies  ·  Welcome road';
+  if(p.x< -24&&p.z>24&&p.z<38)return 'West quay  ·  Merchant row';
+  if(p.x>49&&p.z>22)return 'Culture  ·  Soda garden';
+  if(radius(p.x,p.z)<court.island)return 'Compass Court  ·  University square';
+  if(radius(p.x,p.z)<court.basin)return 'Compass Court  ·  Canal steps';
+  if(Math.abs(p.x)<10)return 'Pedestrian crossing';
+  if(p.z<-35&&p.x<0)return 'Source  ·  Orchard heights';
+  if(p.z<-23&&p.x>0)return p.x<38?'Globe library':'University court';
+  if(p.x>18&&p.x<49&&Math.abs(p.z)<16)return 'Steep  ·  Conservatory';
+  if(p.x>48)return 'Energy  ·  Garden laboratory';
+  if(p.x>0&&p.z>16)return 'Culture  ·  Riverfront';
+  if(p.x<-17&&p.z<17)return 'Cask  ·  Vineyard hill';
+  return 'Sip Studies  ·  Riverside';
 }
 function init(){
   const renderer=new T.WebGLRenderer({canvas:view,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -181,28 +205,13 @@ function init(){
     }
     return best;
   }
-  function district(){
-    if(p.x<0&&p.z>40)return 'Sip Studies  ·  Welcome road';
-    if(p.x< -24&&p.z>24&&p.z<38)return 'West quay  ·  Merchant row';
-    if(p.x>49&&p.z>22)return 'Culture  ·  Soda garden';
-    if(radius(p.x,p.z)<court.island)return 'Compass Court  ·  University square';
-    if(radius(p.x,p.z)<court.basin)return 'Compass Court  ·  Canal steps';
-    if(Math.abs(p.x)<10)return 'Pedestrian crossing';
-    if(p.z<-35&&p.x<0)return 'Source  ·  Orchard heights';
-    if(p.z<-23&&p.x>0)return p.x<38?'Globe library':'University court';
-    if(p.x>18&&p.x<49&&Math.abs(p.z)<16)return 'Steep  ·  Conservatory';
-    if(p.x>48)return 'Energy  ·  Garden laboratory';
-    if(p.x>0&&p.z>16)return 'Culture  ·  Riverfront';
-    if(p.x<-17&&p.z<17)return 'Cask  ·  Vineyard hill';
-    return 'Sip Studies  ·  Riverside';
-  }
   function refresh(){
     const near=nearest();
     active=overhead?null:near;
     const target=training.target()||story.target();
     $('place').textContent=overhead?'The valley':active?.id==='welcome'?'Welcome to Uni':!state.quest.accepted&&active?.id==='stall'&&!destination?'The Cloudy Current':
       active?active.name+(active.guild?' Academy':''):destination?.name||lookup[target]?.name||'Campus walk';
-    $('district').textContent=overhead?'Sip Equip  ·  Five guilds':district();
+    $('district').textContent=overhead?'Sip Equip  ·  Five guilds':district(p);
     $('goal').textContent=overhead?'Drag to orbit · Select a landmark for directions':destination?
        destination.name+' · '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m':training.objective()||story.objective();
     if(!overhead&&destination?.workshop&&auto){
@@ -313,7 +322,7 @@ function init(){
   };
   const modal=()=>$('equipment').open||$('walks').open||story.isOpen()||$('settings').open;
   window.addEventListener('keydown',e=>{
-    if(modal()||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(!running||modal()||e.altKey||e.ctrlKey||e.metaKey)return;
     const a=e.key.toLowerCase();
     if(a==='tab')return;
     if(state.film){
@@ -547,11 +556,49 @@ function init(){
   sun.target.position.set(p.x,0,p.z);sun.target.updateMatrixWorld();
   sun.position.set(p.x-68,k.twilight?34:85,p.z+35);
   renderer.render(scene,camera);
-  $('loading').hidden=true;view.focus();dirty=false;
-  if(resuming)note('Walk resumed · '+district());
+  dirty=false;
   requestAnimationFrame(render);
 }
-try{init()}catch(error){
-  $('loading').textContent='This campus needs WebGL. Enable hardware acceleration and reload to try again.';
-  console.error(error);
+
+// Wait for a choice before creating the world or attaching autosave listeners.
+// A cancelled restart and a failed first render must leave the old walk intact.
+function entrance(){
+  const start=$('start'),resume=$('resume-walk'),confirm=$('new-walk');
+  const saved=savedWalk();
+  start.disabled=false;
+  resume.disabled=!saved;
+  $('entry').classList.toggle('returning',!!saved);
+  $('entry-note').textContent=saved?'Saved walk · '+district(saved.player).split('·').pop().trim():
+    storage?'Your walk saves automatically in this browser.':'Saving is unavailable in this browser.';
+
+  function launch(continuing){
+    if(start.disabled)return;
+    start.disabled=resume.disabled=true;
+    $('entry-note').hidden=true;
+    $('loading').hidden=false;
+    // Let the loading message paint before the first WebGL frame.
+    requestAnimationFrame(()=>setTimeout(()=>{
+      state=continuing?saved:fresh();
+      if(!continuing&&saved){
+        for(const pref of ['quality','reduced','dusk'])if(pref in saved)state[pref]=saved[pref];
+      }
+      try{
+        init();
+        running=true;
+        $('loading').hidden=true;
+        $('entry').remove();
+        document.body.classList.remove('at-gate');
+        view.focus();
+        if(continuing)note('Walk resumed · '+district(state.player));
+        save();
+      }catch(error){
+        $('loading').textContent='Could not open the campus. Check that WebGL is enabled and reload to try again.';
+        console.error(error);
+      }
+    },0));
+  }
+  start.onclick=()=>saved?confirm.showModal():launch(false);
+  confirm.onclose=()=>{if(confirm.returnValue==='restart')launch(false)};
+  resume.onclick=()=>launch(true);
 }
+entrance();

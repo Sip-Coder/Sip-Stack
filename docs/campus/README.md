@@ -1,6 +1,8 @@
 # Uni · Sip Equip Campus
 
-Open the [Uni tab](https://sip-coder.github.io/Sip-Stack/#uni) or the [full-screen campus](https://sip-coder.github.io/Sip-Stack/campus/). Start on Welcome Road. Meet Mira at the university arch, follow the lanterns to Theo and climb the steps to Inés beside the globe. Six stair bridges meet on the compass inlay at the centre of the river. The book and graduation cap give access to two different activities.
+Open the [Uni tab](https://sip-coder.github.io/Sip-Stack/#uni) or the [full-screen campus](https://sip-coder.github.io/Sip-Stack/campus/). Choose **Start** to enter at Welcome Road. Once you have a saved walk, **Resume** returns you to your last position with your journal and academy progress. Saves stay in this browser. Starting over requires confirmation and keeps your graphics and motion settings.
+
+Meet Mira at the university arch, follow the lanterns to Theo and climb the steps to Inés beside the globe. Six stair bridges meet on the compass inlay at the centre of the river. The book and graduation cap give access to two different activities.
 
 * **Academy walks** follow the people making a drink. Open the graduation cap, choose an academy and select **Follow the batch**. The guide walks to the next station and opens the lesson on arrival. Alternatively, choose **Walk at my pace** and use **See how it works** when you reach a bench. The worker keeps moving while you read. Select a numbered 3D tool to see its moving parts. Use × to watch the worker again or move on from the last tool. Visit both orders at the distributor and answer the field check to finish.
 * **The Cloudy Current** starts with the chef at the striped riverside stall. Choose **Meet the chef** at the gate or select the story from Academy walks. The chef’s order, sketches from the 15 campus exhibits and recipe are in the field journal.

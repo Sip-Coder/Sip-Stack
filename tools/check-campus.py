@@ -68,7 +68,19 @@ def run(page):
     find = page.locator
     dialog = find("#story")
 
-    def ready():
+    def ready(resume=False):
+        find("#start:enabled").wait_for()
+        assert find("#resume-walk").is_enabled() == resume
+        assert not page.evaluate("!!window.campusTest")
+        if not resume:
+            page.evaluate("window.dispatchEvent(new Event('blur'))")
+            assert page.evaluate("localStorage.getItem('sip-equip.uni.v1')") is None
+        if resume:
+            find("#start").click()
+            find('#new-walk [value="cancel"]').click()
+            assert find("#resume-walk").is_enabled()
+        find("#resume-walk" if resume else "#start").click()
+        find("#entry").wait_for(state="detached", timeout=60000)
         find("#loading").wait_for(state="hidden", timeout=60000)
         assert not errors, errors
         assert page.evaluate("!!window.campusTest")
@@ -79,7 +91,7 @@ def run(page):
     def reload_and_check():
         saved = page.evaluate("campusTest.state")
         page.reload(wait_until="domcontentloaded")
-        ready()
+        ready(resume=True)
         assert page.evaluate("campusTest.state") == saved
 
     def actions(sequence):
@@ -213,6 +225,14 @@ def run(page):
             find("#reset").click()
             assert quest() == initial, quest()
             print("Walked to all 15 academy exhibits, checked journal and reset", flush=True)
+    page.reload(wait_until="domcontentloaded")
+    find("#start").click()
+    find("#start-over").click()
+    find("#entry").wait_for(state="detached", timeout=60000)
+    assert quest() == initial
+    assert page.evaluate("campusTest.state.reduced")
+    assert page.evaluate("JSON.parse(localStorage.getItem('sip-equip.uni.v1')).quest") == initial
+    print("Confirmed restart returned to the gate and preserved motion settings", flush=True)
     assert not errors, errors
 
 
