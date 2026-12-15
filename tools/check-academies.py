@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Walk all production routes in Chromium, or pass academy IDs to isolate a failure.
+
+    python tools/check-academies.py
+    CHROME=/usr/bin/chromium python tools/check-academies.py wine coffee
+    python tools/check-academies.py --guided
+
+Serve the checkout through Playwright in a fresh profile. Suppress WebGL drawing
+in the test response only, leaving campus geometry, collisions, interactions,
+progress and pathfinding intact. Simulated times exclude reading and questions.
+"""
+import argparse
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright
+
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+URL = "http://sip.test/campus/"
+ACADEMIES = (
+    "water juice milk wine beer spirits coffee tea kombucha health protein "
+    "energy carbonated fermented regional"
+).split()
+TRADE = ["trade-dispatch", "trade-receiving", "trade-sommelier", "trade-retail"]
+
+# Advance only the walk started by the UI. Never set a destination or position.
+PROBE = """
+  window.academyTest = {
+    state, routes,
+    savedStudy() { return JSON.parse(localStorage.getItem(key)).study; },
+    snapshot() {
+      const {current, seen, complete} = state.study;
+      return {x: p.x, y: p.y, z: p.z, active: active?.id, auto,
+              destination: destination?.id, current, seen: seen[current], complete};
+    },
+    arrive(id) {
+      if (!auto || destination?.id !== id) throw Error('Expected guided walk to ' + id);
+      let steps = 0;
+      while (auto && steps < 5000) {
+        walk(.075);
+        if (!nav.valid(p.x, p.z, p.y)) throw Error('Left walkable ground en route to ' + id);
+        steps++;
+      }
+      if (auto) throw Error('Stuck en route to ' + id);
+      refresh();
+      if (active?.id !== id) throw Error('Expected ' + id + ', arrived at ' + active?.id);
+      return steps * .075;
+    }
+  };
+"""
+
+
+def serve(route):
+    url = urlsplit(route.request.url)
+    path = (DOCS / url.path.lstrip("/")).resolve()
+    if path.is_dir():
+        path /= "index.html"
+    if url.hostname != "sip.test" or not path.is_relative_to(DOCS) or not path.is_file():
+        return route.fulfill(status=404)
+    if path == DOCS / "campus/campus.js":
+        code = path.read_text(encoding="utf-8")
+        start, marker, end = code.rpartition("requestAnimationFrame(render);")
+        draw = "renderer.render(scene,camera);"
+        assert marker and draw in start, "Update the campus test probe"
+        return route.fulfill(body=start.replace(draw, "") + PROBE + end,
+                             content_type="text/javascript")
+    route.fulfill(path=path)
+
+
+def run(page, selected, guided=False):
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+    page.route("**/*", serve)
+    page.set_default_timeout(6000)
+    dialog = page.locator("#walks")
+
+    def ready():
+        assert not errors, errors
+        assert page.evaluate("!!window.academyTest"), "Campus did not initialize"
+        assert page.locator("#loading").is_hidden()
+
+    def click(selector):
+        dialog.locator(selector).click()
+
+    def visit(stop, opens=False):
+        seconds = page.evaluate("id => academyTest.arrive(id)", stop)
+        if not opens:
+            page.locator("#interact").click()
+        assert dialog.is_visible(), stop
+        assert not errors, errors
+        return seconds
+
+    def chooser():
+        ids = dialog.locator("[data-academy]").evaluate_all(
+            "items => items.map(item => item.dataset.academy)")
+        assert dialog.is_visible() and sorted(ids) == sorted(ACADEMIES), ids
+
+    def completed():
+        return page.evaluate("academyTest.state.study.complete")
+
+    phase = "loading"
+    try:
+        page.goto(URL, wait_until="domcontentloaded", timeout=60000)
+        ready()
+        routes = page.evaluate("academyTest.routes")
+        products = page.evaluate("async () => (await import('/campus/products.js')).products")
+        assert sorted(routes) == sorted(ACADEMIES), routes.keys()
+        for academy, stops in routes.items():
+            assert len(stops) > len(TRADE) and stops[-len(TRADE):] == TRADE, (academy, stops)
+            assert len(stops) == len(set(stops)), (academy, stops)
+
+        phase = "welcome"
+        page.locator("#interact").click()
+        for lead in ("mentor", "guide"):
+            phase = f"welcome → {lead}"
+            click(f'[data-lead="{lead}"]')
+            visit(lead)
+        chooser()
+        assert completed() == []
+        print("Reached Compass Court from the university gate", flush=True)
+
+        done = []
+        visits = 0
+        for academy in selected:
+            phase = f"{academy} / start"
+            click(f'[data-academy="{academy}"]')
+            stops = routes[academy]
+            product = products[academy]
+            itinerary = dialog.locator("[data-stop]").evaluate_all(
+                "items => items.map(item => item.dataset.stop)")
+            assert itinerary == stops, (academy, itinerary, stops)
+            assert product["start"] in dialog.text_content()
+            if guided and not done:
+                click('[data-stop="trade-receiving"]')
+                visit("trade-receiving")
+                assert dialog.locator(".head small").inner_text().lower().startswith("preview")
+                assert dialog.locator("[data-branch]").count() == 0
+                assert page.evaluate("id => academyTest.savedStudy().seen[id]", academy) == []
+                click(f'[data-academy="{academy}"]')
+            button = "run" if guided else "start"
+            click(f'[data-{button}="{academy}"]')
+            if guided:
+                stops = stops[:-2] + list(reversed(stops[-2:]))
+                if not done:
+                    page.locator("#follow").click()
+                    page.locator("#follow").click()
+            seconds = 0
+            for n, stop in enumerate(stops, 1):
+                phase = f"{academy} / {n} of {len(stops)} / {stop}"
+                seconds += visit(stop, guided)
+                stage = dialog.locator(f'[data-stage="{stop}"]')
+                assert stage.is_visible(), stop
+                stage.locator("[data-machine]").first.wait_for(state="attached")
+                assert stage.locator(".passage > div").count() == 2
+                assert "preview" not in dialog.locator(".head small").inner_text().lower()
+                for part in (".role", ".look", ".equipment"):
+                    assert stage.locator(part).inner_text().strip(), (stop, part)
+                if stop in TRADE:
+                    assert product["finish"][TRADE.index(stop)] in stage.text_content(), stop
+                seen = page.evaluate("id => academyTest.savedStudy().seen[id]", academy)
+                assert seen == stops[:n], (academy, seen)
+                click("[data-branch]" if guided and stop == "trade-receiving" else "[data-next]")
+                visits += 1
+
+            phase = f"{academy} / retail question"
+            assert product["question"] in dialog.text_content()
+            assert academy not in completed()
+            click('[data-answer="wrong"]')
+            assert product["why"] in dialog.get_by_role("alert").inner_text()
+            assert academy not in completed(), "Wrong answer granted completion"
+            click('[data-answer="correct"]')
+            done.append(academy)
+            assert sorted(completed()) == sorted(done), completed()
+            click("[data-all]")
+            chooser()
+            print(f"{academy}: {len(stops)} stops, {seconds:.1f}s walking, retry passed", flush=True)
+
+        if guided:
+            academy = selected[0]
+            phase = f"{academy} / replay"
+            saved = page.evaluate("id => academyTest.savedStudy().seen[id]", academy)
+            click(f'[data-academy="{academy}"]')
+            click(f'[data-run="{academy}"]')
+            for stop in routes[academy]:
+                visit(stop, True)
+                if stop == "trade-receiving":
+                    assert dialog.locator("[data-branch]").is_visible()
+                click("[data-next]")
+            click('[data-answer="correct"]')
+            assert page.evaluate("id => academyTest.savedStudy().seen[id]", academy) == saved
+            assert sorted(completed()) == sorted(done)
+            print(f"{academy}: replayed with restaurant first and retained previous credit", flush=True)
+
+        phase = "saved progress"
+        page.reload(wait_until="domcontentloaded", timeout=60000)
+        ready()
+        assert sorted(completed()) == sorted(done), completed()
+        page.locator("#academies").click()
+        chooser()
+        assert not errors, errors
+        print(f"Passed {len(done)} academies and {visits} visits, including reload", flush=True)
+    except Exception:
+        print(f"Failed at {phase}", flush=True)
+        if errors:
+            print("Browser errors", errors, flush=True)
+        if not page.is_closed():
+            print(page.evaluate("window.academyTest?.snapshot()"), flush=True)
+            print(page.locator("body").inner_text()[-700:], flush=True)
+        raise
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("academy", nargs="*", help="Academy IDs, default all 15")
+    parser.add_argument("--guided", action="store_true",
+                        help="Auto-open each station, test a detour and take the shop branch first")
+    args = parser.parse_args()
+    selected = args.academy or ACADEMIES
+    if len(selected) != len(set(selected)) or set(selected) - set(ACADEMIES):
+        parser.error("Choose distinct academy IDs from " + ", ".join(ACADEMIES))
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=os.getenv("CHROME", "/usr/bin/chromium"),
+            args=["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas", "--disable-dev-shm-usage"])
+        try:
+            run(browser.new_page(reduced_motion="reduce"), selected, args.guided)
+        finally:
+            browser.close()

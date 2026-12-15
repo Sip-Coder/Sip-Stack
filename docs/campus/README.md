@@ -1,0 +1,83 @@
+# Uni · Sip Equip Campus
+
+Open the [Uni tab](https://sip-coder.github.io/Sip-Stack/#uni) or the [full-screen campus](https://sip-coder.github.io/Sip-Stack/campus/). Start on Welcome Road. Meet Mira at the university arch, follow the lanterns to Theo and climb the steps to Inés beside the globe. Six stair bridges meet on the compass inlay at the centre of the river. The book and graduation cap give access to two different activities.
+
+* **Academy walks** follow the people making a drink. Open the graduation cap, choose an academy and select **Follow the batch**. The guide walks to the next station and opens the lesson on arrival. Alternatively, choose **Walk at my pace** and use **See how it works** when you reach a bench. The worker keeps moving while you read. Select a numbered 3D tool to see its moving parts. Use × to watch the worker again or move on from the last tool. Visit both orders at the distributor and answer the field check to finish.
+* **The Cloudy Current** starts with the chef at the striped riverside stall. Choose **Meet the chef** at the gate or select the story from Academy walks. The chef’s order, sketches from the 15 campus exhibits and recipe are in the field journal.
+
+## Run locally
+
+From the repository root or the extracted source package, run
+
+```sh
+python3 -m http.server 3230 --bind 127.0.0.1 --directory docs
+```
+
+Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recent browser with WebGL and hardware acceleration. All runtime assets are local. The standalone review file `Uni-production.html` includes the same scripts, catalogue and styles. Some phone file viewers and managed browsers block local HTML or scripts. A phone cannot use another computer's loopback address.
+
+## Controls
+
+| Action | Desktop | Touch |
+| --- | --- | --- |
+| Walk | WASD, hold Shift to run | Drag the lower-left stick |
+| Look | Drag or arrow keys | Drag the scene |
+| Talk, inspect or use | E | Gold action button |
+| Academy walks | G | Graduation cap |
+| Sip Equip atlas | I | Graduation cap, then Browse |
+| Field journal | J | Book |
+| Valley view | V, drag to orbit and scroll to zoom | Mountains, then drag or use the stick |
+| Watch campus film | F, Space to pause, arrow keys to change shots | Play, then use the playback bar |
+| Settings | H | Sliders |
+
+Choose the compass beside your objective to reveal a trail. **Follow path** walks it for you. Manual movement or dragging the view returns control to you. Select a landmark in the valley view for directions. The speaker enables music, birds, the river and the trolley. The film has 21 six-second shots. Use **Back to walk** to return to your previous position. With reduced motion, ambient movement stops, the film opens paused, and equipment can be advanced by selecting an operation step.
+
+Settings include blue hour, reduced motion and three graphics options. Adaptive responds to frame time. Light turns off shadows and reduces fine detail. High uses a larger pixel budget and up to a 4096-pixel shadow map on supported devices. Reload after selecting High to regenerate the full 4096 × 2048 architectural texture sheet.
+
+Progress saves under `sip-equip.uni.v1` in the browser. The same URL and browser resume an existing walk. **Back to the path** returns to the riverside stall with notes intact. A confirmed reset clears the journal, walks and inspections and returns to the gate. Private browsing or disabled storage can discard a session.
+
+## Walks and equipment
+
+| Guild | Academies | Example production walks |
+| --- | --- | --- |
+| Source | Water, Juice, Milk | Still spring water, orange juice, whole milk |
+| Cask | Wine, Beer, Spirits | Barrel-aged red wine, golden ale, malt whisky |
+| Steep | Coffee, Tea, Kombucha | Arabica coffee, black tea, kombucha |
+| Energy | Health, Protein, Energy | Citrus and ginger blend, pea protein shake, guarana energy drink |
+| Culture | Carbonated, Fermented, Regional | Lime soda, dry apple cider, agua de jamaica |
+
+The 145 route steps use 72 physical stops. Dispatch, distribution, restaurant service and retail are shared locations. The lot name on each counter follows the selected walk. Wine also includes picking, sorting, destemming and crushing, punchdown, pressing, ageing, clarification and bottling.
+
+A guided line shows the equipment used for that particular drink. Previewing a later stop does not skip a prerequisite. **More about this station** opens background notes and a comparison of other methods. See [Production walks](PRODUCTION.md) for the examples, their sources and how to export the full sequence.
+
+The 3D atlas includes 554 equipment entries across 89 rooms plus 30 field visits. It uses the [Sipopedia Sip Equip integration](https://github.com/Sip-Coder/Sipopedia/tree/main/integrations/sip-equip), its exhibit corrections and the model factories from its imported Sip-Equip snapshot `63d0dc74691f431b6cba10b2af0da232e1757791`. The local snapshot is independent of the live site. The module build loads the catalogue on the first workshop visit or atlas search, then the interactive viewer on the first close-up. The standalone file embeds both. Soil displays use the built-in earth colours in place of optional remote photography.
+
+Search across all academies or select an academy and open an item. Rotate by dragging, zoom by pinching or scrolling, and select a numbered part or its name. Select a step to pause at that part of the demonstration. Some additional notes lack a source marker position. Those are presented in text. The atlas includes related processes and alternative products such as kefir and horchata. A related item can lead back to the applicable campus stop.
+
+The glasshouse and library interiors load on approach. Other areas include open workshops, teaching stations and exterior exhibits. The 70 people on campus have individually assigned facial profiles, hair and clothing on a local variant of the shared tour rig. See [the character study](CAST.md) for the comparisons, visual references and motion checks. Production actions are illustrative loops. The trolley is scenic. Water reflections are approximate.
+
+## Source and checks
+
+The entry is `docs/campus/index.html`. It loads the existing `docs/isg/three.min.js` and the generated local module `docs/campus/people.js`. The source rig in `docs/tour-people.js` is used only by the generator. See `docs/isg/THREE-LICENSE.txt`. The main site mounts Uni in its own frame and releases the frame when you switch tabs. The other tours and the Sipopedia repository are independent.
+
+Use Node 24 for the offline inventory checks. The two walk regressions require Python Playwright and Chromium. They serve the checkout locally, advance the walking code at fixed intervals and skip graphics.
+
+```sh
+node tools/build-people.mjs --check
+node tools/check-campus-motion.mjs
+node tools/check-equipment.mjs
+node tools/check-production.mjs --csv Uni-production-order.csv
+CHROME=/usr/bin/chromium python3 tools/check-campus.py
+CHROME=/usr/bin/chromium python3 tools/check-academies.py
+CHROME=/usr/bin/chromium python3 tools/check-academies.py --guided
+```
+
+Both generated equipment files are included. To verify them against a separate, trusted Sipopedia checkout, use Node 24 with esbuild 0.25.12 and Three 0.170.0 available from the working directory. Use `ESBUILD` to set the binary path when needed. The campus uses its local Three build at runtime. The generated machinery bundle includes the licence for its additional geometry helpers.
+
+```sh
+node tools/build-equipment.mjs /path/to/Sipopedia/integrations/sip-equip --check
+node tools/build-machines.mjs /path/to/Sipopedia/integrations/sip-equip --check
+node tools/check-equipment.mjs /path/to/Sipopedia/integrations/sip-equip
+python3 tools/bundle-campus.py Uni-production.html
+```
+
+Omit `--check` from a generator to regenerate its output from the specified source. Recheck the station mapping if the source changes.
