@@ -169,10 +169,10 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
         <b aria-hidden="true">→</b><div><small>${fork?'Ready for':'Leaves as'}</small>${stage.output}</div></div>
         ${plantPhoto(crops[id])}<p class="change">${stage.note}${alternate?' Visit both before the field check. You choose which comes first.':''}</p>
         <div class="look">${watch}</div>
-        <div class="equipment">
+        ${state.quiet?'<details class="equipment"><summary>Explore the equipment</summary>':'<div class="equipment">'}
           <div class="role">${role} · Equipment in order</div>
           <ol class="tools" aria-label="Equipment in production order"><li>${gear}</li></ol>
-        </div>
+        ${state.quiet?'</details>':'</div>'}
         <details class="background"><summary>More about this station</summary>
           <p>${action}</p><p>${gear}</p>
           <button class="shelf" data-equip="${key}" data-bench="${id}">Compare other equipment</button>

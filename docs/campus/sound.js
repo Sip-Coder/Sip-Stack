@@ -92,9 +92,13 @@ const {sin,hypot,random}=Math;
 // it ends or the listener changes the selection. Never loop a single buffer.
 function albumPlayer(c,k,album,destination,fallback,signal){
   let selected=-1,last=-1,request,source,level,decoding;
+  const requested=()=>!k.state.quiet && k.state.music==='highland'?album.current():-1;
   function stop(){
     request?.abort();
-    if(source && album.current()===selected)album.select((selected+1)%album.tracks.length);
+    if(source && album.current()===selected){
+      // Quiet mode suspends the album without consuming the listener's choice.
+      album.select(k.state.quiet?selected:(selected+1)%album.tracks.length);
+    }
     request=null;selected=-1;
     if(!source)return;
     source.onended=null;
@@ -104,7 +108,7 @@ function albumPlayer(c,k,album,destination,fallback,signal){
   }
   signal.addEventListener('abort',stop,{once:true});
   async function play(first,controller){
-    const active=()=>!controller.signal.aborted && k.state.music==='highland' && album.current()===first;
+    const active=()=>!controller.signal.aborted && requested()===first;
     const songs=album.tracks;
     for(let n=0;n<songs.length && active();n++){
       const index=(first+n)%songs.length;
@@ -145,7 +149,7 @@ function albumPlayer(c,k,album,destination,fallback,signal){
     if(active())fallback();
   }
   return function update(){
-    const index=k.state.music==='highland'?album.current():-1;
+    const index=requested();
     if(index!==selected){
       stop();
       if(index>=0){
@@ -172,9 +176,10 @@ function build(c,k,{album,isReading,fallback},signal) {
   const out=gain(0,c.destination);
   out.gain.setTargetAtTime(1.56,c.currentTime,.25);
   const hall=gain(1,out), score=gain(0,hall), reel=gain(0,out);
-  // Birds, leaves and bells share a fader. Arrival and quest cues still
-  // reach the master when the listener turns the background down.
-  const ambient=gain(k.state.ambientVolume/100,hall);
+  // Events share the ambience fader. The additional gate silences even
+  // scheduled notes when the listener switches to quiet mode mid-chord.
+  const ambient=gain(0,hall), cues=gain(0,ambient);
+  const cuesEnabled=()=>!k.state.quiet && k.state.ambientVolume>0;
   // The recorded mix already has its own space. Keep it out of the valley
   // reverb and share the scene's suspend, resume and master mute controls.
   const playAlbum=albumPlayer(c,k,album,reel,fallback,signal);
@@ -264,7 +269,8 @@ function build(c,k,{album,isReading,fallback},signal) {
     bar++;
   }
   function chime(at,note,level,side){
-    const place=pan(side,ambient);
+    if(!cuesEnabled())return;
+    const place=pan(side,cues);
     for(const [ratio,strength,decay] of [[1,1,3.9],[2.006,.41,2],[2.76,.16,1.16],[4.08,.09,.58]]){
       partial(place,hz(note)*ratio,at,level*strength,.008,decay);
     }
@@ -286,28 +292,31 @@ function build(c,k,{album,isReading,fallback},signal) {
   let nextPop=0;
   function pop(){
     const at=c.currentTime+.008;
-    if(at<nextPop)return;
+    if(at<nextPop || !cuesEnabled())return;
     nextPop=at+.12;
-    const body=partial(hall,294,at,.145,.005,.156,felt);
+    const body=partial(cues,294,at,.145,.005,.156,felt);
     body.frequency.setValueAtTime(294,at);
     body.frequency.exponentialRampToValueAtTime(875,at+.023);
     body.frequency.exponentialRampToValueAtTime(1175,at+.046);
-    const bead=partial(pan(.14,hall),587,at+.043,.061,.004,.112);
+    const bead=partial(pan(.14,cues),587,at+.043,.061,.004,.112);
     bead.frequency.setValueAtTime(587,at+.043);
     bead.frequency.exponentialRampToValueAtTime(1760,at+.062);
-    partial(pan(-.14,hall),hz(86),at+.067,.024,.009,.47);
-    partial(hall,hz(93),at+.087,.012,.012,.35);
+    partial(pan(-.14,cues),hz(86),at+.067,.024,.009,.47);
+    partial(cues,hz(93),at+.087,.012,.012,.35);
   }
 
   let nextBar=.25, bird=1.7, breeze=8, lastStop=null, tower=17, served=!!k.state.quest?.served;
   let car, greenhouse=false, canopy=0;
   function update(){
     const now=c.currentTime, {x,y,z}=k.camera.position;
-    const {film,filmProgress,quest}=k.state;
+    const {film,filmProgress,quest,quiet}=k.state;
     const right=k.camera.matrixWorld.elements;
     const side=(u,v)=>.76*((u-x)*right[0]+(v-z)*right[2])/hypot(u-x,v-z,4);
     const near=(d,r)=>1/(1+(d/r)**2);
-    ambient.gain.setTargetAtTime(k.state.ambientVolume/100,now,.036);
+    const attention=isReading() ? .48 : 1;
+    const field=k.state.ambientVolume/100*attention*(quiet ? .35 : 1);
+    ambient.gain.setTargetAtTime(field,now,.036);
+    cues.gain.setTargetAtTime(cuesEnabled()?1:0,now,.024);
     const glass=near(hypot(x-34,z),12);
     if(now>=breeze){
       if(glass<.48 && k.state.ambientVolume>0)rustle(now+.04);
@@ -315,27 +324,32 @@ function build(c,k,{album,isReading,fallback},signal) {
     }
     const progress=Math.max(0,Math.min(1,filmProgress??.5));
     const lift=film?sin(Math.PI*progress):0;
+    const highland=!quiet && k.state.music==='highland',ready=playAlbum();
+    // Let the piano continue until the replacement track has decoded.
+    if(!highland || ready)piano=!quiet && k.state.music==='piano';
+    const volume=k.state.musicVolume/100*attention;
+    reel.gain.setTargetAtTime(highland && ready ? .31*volume : 0,now,quiet ? .036 : .18);
+    score.gain.setTargetAtTime(piano ? volume/.65*(film ? .91+.56*lift : .71) : 0,now,quiet ? .036 : .18);
     // Begin the flight on the current harmony without interrupting a ringing
     // chord. At the end, resolve to a quiet open fifth under the final view.
-    if(film && !wasFilm){
+    if(film && piano && !wasFilm){
       const sounding=chords[bar?(bar-1)%8:0];
       strings(sounding[1],now+.04,.013,.19);
       coda=false;
     }
-    wasFilm=!!film;
-    if(film && progress>.91 && !coda){
+    wasFilm=!!film && piano;
+    // Seeking back out of the closing shot must restart the score.
+    if(coda && (!wasFilm || progress<=.91)){
+      coda=false;
+      nextBar=Math.min(nextBar,now+.25);
+    }
+    if(wasFilm && progress>.91 && !coda){
       coda=true;
       const at=Math.max(now+.1,nextBar-.45);
       key(50,at,.043);key(57,at+.36,.033);key(74,at+1.01,.029);
       strings(62,at,.012,.18);
       nextBar=at+3.6;bar=0;
     }
-    const highland=k.state.music==='highland',ready=playAlbum();
-    // Let the piano continue until the replacement track has decoded.
-    if(!highland || ready)piano=k.state.music==='piano';
-    const volume=k.state.musicVolume/100*(isReading() ? .48 : 1);
-    reel.gain.setTargetAtTime(highland && ready ? .31*volume : 0,now,.18);
-    score.gain.setTargetAtTime(piano ? volume/.65*(film ? .91+.56*lift : .71) : 0,now,.18);
     if(piano && now+.31>=nextBar && !(film && coda)){
       const at=Math.max(now+.035,nextBar);
       phrase(at,film,lift,quest?.served);
@@ -369,8 +383,8 @@ function build(c,k,{album,isReading,fallback},signal) {
       chime(now+.04,50,.051*near(hypot(x-41,z+42),36),side(41,-42));
       tower+=79;
     }
-    if(!served && quest?.served){
-      [62,69,78,85].forEach((n,j)=>key(n,now+.12+j*.21,.029,hall));
+    if(!served && quest?.served && cuesEnabled()){
+      [62,69,78,85].forEach((n,j)=>key(n,now+.12+j*.21,.029,cues));
     }
     served=!!quest?.served;
   }

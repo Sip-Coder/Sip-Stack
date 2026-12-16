@@ -1,6 +1,6 @@
 // One instanced draw for the whole trail. Each camera-facing disc shades a
 // sphere analytically, so bubbles stay round even looking down from the steps.
-export function bubbleTrail({THREE:T,scene,tick}){
+export function bubbleTrail({THREE:T,scene,tick,state}){
   const capacity=300;
   const geometry=new T.InstancedBufferGeometry();
   // One big guide, one halfway to the next guide, two smaller bubbles
@@ -138,6 +138,8 @@ export function bubbleTrail({THREE:T,scene,tick}){
       anchors.setXYZW(i,x,y,z,route.length-i);
       spans.setXYZ(i,next.x-x,next.y-y,next.z-z);
     }
+    // In Quiet mode keep one steady guide per step, without the surrounding fizz.
+    geometry.setDrawRange(0,state.quiet?6:indices.length);
     geometry.instanceCount=count;
     bubbles.visible=count>0;
     anchors.needsUpdate=spans.needsUpdate=true;

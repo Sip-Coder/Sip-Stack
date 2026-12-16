@@ -1,7 +1,7 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
 import {equipmentAtlas} from './equipment.js?v=fitting3';
-import {academyWalks} from './walks.js?v=guide1';
+import {academyWalks} from './walks.js?v=quiet1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
@@ -9,9 +9,9 @@ import {welcome} from './welcome.js?v=compact1';
 import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
 import {makeKit} from './kit.js';
-import {bubbleTrail,arrivalBubble} from './trail.js?v=fizz2';
+import {bubbleTrail,arrivalBubble} from './trail.js?v=quiet1';
 import {guildDrawer} from './academy-map.js?v=grade1';
-import {campusLoop} from './campus-loop.js?v=field1';
+import {campusLoop} from './campus-loop.js?v=quiet1';
 import {exploration} from './explore.js?v=studio1';
 import {landmarks} from './landmarks.js?v=surface1';
 import {encounters} from './encounters.js';
@@ -36,12 +36,19 @@ import {wildlife} from './wildlife.js?v=river1';
 import {pasture} from './pasture.js?v=field1';
 import {market} from './market.js';
 import {createFilm} from './cinema.js?v=guide1';
-import {soundscape,openCampusAudio} from './sound.js?v=mix2';
+import {soundscape,openCampusAudio} from './sound.js?v=quiet1';
 
 const $=id=>document.getElementById(id), view=$('view');
 const key='sip-equip.uni.v1', T=window.THREE;
 const arrival=()=>({...spawn,yaw:innerWidth/innerHeight<.7?-.078:spawn.yaw});
-const fresh=()=>({reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto',player:arrival()});
+const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
+const fresh=()=>({quality:'auto',player:arrival()});
+// Remember the chosen motion level independently of temporary Quiet mode.
+function motionLevel(){
+  state.reduced=state.quiet||(state.motionChoice==='system'?motionQuery.matches:state.motionChoice);
+  $('motion').checked=state.reduced;
+  $('motion').disabled=state.quiet;
+}
 let state,storage=true,running=false;
 function savedWalk(){
   let raw;
@@ -102,6 +109,16 @@ function init(audioContext){
   renderer.shadowMap.autoUpdate=false;
   const bounce=new T.HemisphereLight(0xe0eeff,0xffd1a9,1.68);
   scene.add(sun,sun.target,bounce);
+  const toggleTools=$('tools-toggle');
+  const toolsOpen=()=>toggleTools.getAttribute('aria-expanded')==='true';
+  const showTools=open=>toggleTools.setAttribute('aria-expanded',String(open));
+  toggleTools.onclick=()=>showTools(!toolsOpen());
+  $('tool-list').addEventListener('click',()=>showTools(false));
+  function dismissTools(event){
+    if(toolsOpen()&&!event.target.closest('#tools-toggle,#tool-list'))showTools(false);
+  }
+  document.addEventListener('pointerdown',dismissTools);
+  document.addEventListener('focusin',dismissTools);
   const nav=navigation(), k=makeKit(scene,camera,state,nav), p=state.player;
   const explore=exploration(k,nav,{
     pause,save,district,
@@ -238,15 +255,17 @@ function init(audioContext){
     $('master-sound').checked=audio.enabled();
     $('sound').setAttribute('aria-pressed',String(audio.enabled()));
     music.value=state.music;
-    $('album').hidden=state.music!=='highland';
+    music.disabled=state.quiet;
+    $('album').hidden=state.quiet||state.music!=='highland';
     $('track-number').textContent=(track.selectedIndex+1)+' / '+tracks.length;
     for(const [input,field] of sliders){
       input.value=state[field];
       showLevel(input);
     }
-    $('music-volume').disabled=state.music==='ambience';
+    $('music-volume').disabled=state.quiet||state.music==='ambience';
     $('music-note').textContent=!audio.enabled()?(state.sound?'Sound unavailable. Try turning it on again.':'Campus sound is off.'):
-      state.music==='ambience'?'Only campus sounds are on.':'Ambience includes birds, leaves and bells.';
+      state.quiet?'Quiet mode pauses music and bells. Adjust birds and leaves with Ambience.':
+      state.music==='ambience'?'Only campus sounds are on.':'Ambience includes nature sounds, bells and arrival cues.';
   }
   music.onchange=()=>{state.music=music.value;musicOptions();audio.refresh();save()};
   track.onchange=()=>{selectTrack(track.selectedIndex);audio.refresh()};
@@ -311,8 +330,10 @@ function init(audioContext){
   function reached(){
     const name=destination.name;
     go(null);
-    note('Arrived at '+name);
-    celebrate();
+    if(!state.quiet){
+      note('Arrived at '+name);
+      celebrate();
+    }
   }
   function go(id){
     if(id&&swim.active){swim.toBank();stableY=p.y;step=0;save()}
@@ -495,6 +516,8 @@ function init(audioContext){
     $('resume').textContent=state.film?'Back to film':state.swimming?'Resume swim':'Resume walk';
     $('settings').querySelector('.exit').setAttribute('aria-label',$('resume').textContent);
     $('saved').textContent=storage?'Progress saves automatically in this browser.':'Local storage is unavailable in this browser.';
+    $('quiet-setting').hidden=!!state.film;
+    $('quiet').checked=state.quiet;
     $('dusk').checked=!!state.dusk;
     $('motion').checked=state.reduced;$('quality').value=state.quality;
     musicOptions();
@@ -503,7 +526,16 @@ function init(audioContext){
   $('settings').onclose=()=>{if(state.film)$('options').focus();else view.focus()};
   $('quality').onchange=e=>{state.quality=e.target.value;quality();save()};
   $('dusk').onchange=e=>{state.dusk=e.target.checked;lighting(state.dusk);save()};
-  $('motion').onchange=e=>{state.reduced=e.target.checked;save()};
+  function updateMotion(){
+    motionLevel();drawRoute(route);dirty=true;save();
+  }
+  $('motion').onchange=e=>{state.motionChoice=e.target.checked;updateMotion()};
+  motionQuery.addEventListener('change',updateMotion);
+  $('quiet').onchange=e=>{
+    state.quiet=e.target.checked;
+    document.body.classList.toggle('quiet',state.quiet);
+    updateMotion();musicOptions();audio.refresh();
+  };
   $('rescue').onclick=()=>{
     swim.clear();explore.leave(true);watching=null;Object.assign(p,riverside);p.y=stableY=nav.height(p.x,p.z);
     overhead=false;$('pins').hidden=true;$('vista').setAttribute('aria-pressed','false');
@@ -511,11 +543,11 @@ function init(audioContext){
   };
   $('reset').onclick=e=>{
     if(e.target.textContent!=='Confirm reset'){e.target.textContent='Confirm reset';return}
-    const {quality:level,reduced,dusk,music,musicVolume,ambientVolume,sound}=state;
+    const {quality:level,reduced,motionChoice,quiet,dusk,music,musicVolume,ambientVolume,sound}=state;
     swim.clear();explore.leave(true);training.resetReplay();
     Object.keys(state).forEach(prop=>delete state[prop]);
     watching=null;Object.assign(p,arrival(),{y:nav.height(spawn.x,spawn.z)});
-    Object.assign(state,{player:p,quality:level,reduced,dusk,music,musicVolume,ambientVolume,sound});stableY=p.y;
+    Object.assign(state,{player:p,quality:level,reduced,motionChoice,quiet,dusk,music,musicVolume,ambientVolume,sound});stableY=p.y;
     story.target();
     overhead=false;$('pins').hidden=true;$('vista').setAttribute('aria-pressed','false');go(null);
     $('settings').close();save();note('New walk from the university gate.');
@@ -562,6 +594,7 @@ function init(audioContext){
       return;
     }
     if(a==='tab')return;
+    if(a==='escape'&&toolsOpen()){showTools(false);toggleTools.focus();return}
     if(a==='escape'&&drawer.close()){view.focus();return}
     if(state.film){
       if(a==='h'&&!e.repeat){settings();return}
@@ -796,8 +829,10 @@ function init(audioContext){
     go(null);
     if(overhead)toggleVista();
     else save();
-    note('Arrived at '+name);
-    celebrate();
+    if(!state.quiet){
+      note('Arrived at '+name);
+      celebrate();
+    }
   }
   const pins=[
     ['Source',[-34,12,-54],{x:-28.8,z:-43.8,yaw:-.45,pitch:.24}],
@@ -977,6 +1012,8 @@ function entrance(){
   const start=$('start'),resume=$('resume-walk'),confirm=$('new-walk');
   const saved=savedWalk();
   const sound=saved?.sound!==false;
+  const quiet=$('entry-quiet');
+  quiet.checked=saved?.quiet===true;
   start.disabled=false;
   resume.disabled=!saved;
   $('entry').classList.toggle('returning',!!saved);
@@ -985,7 +1022,7 @@ function entrance(){
 
   function launch(continuing){
     if(start.disabled)return;
-    start.disabled=resume.disabled=true;
+    start.disabled=resume.disabled=quiet.disabled=true;
     // Unlock Web Audio during the tap, before yielding for the loading paint.
     const audioContext=sound?openCampusAudio():null;
     $('entry-note').hidden=true;
@@ -994,12 +1031,20 @@ function entrance(){
     requestAnimationFrame(()=>setTimeout(()=>{
       state=continuing?saved:fresh();
       if(!continuing&&saved){
-        for(const pref of ['quality','reduced','dusk','music','musicVolume','ambientVolume'])if(pref in saved)state[pref]=saved[pref];
+        for(const pref of ['quality','reduced','motionChoice','dusk','music','musicVolume','ambientVolume'])if(pref in saved)state[pref]=saved[pref];
       }
       if(!['highland','piano','ambience'].includes(state.music))state.music='highland';
       state.musicVolume=Number.isFinite(state.musicVolume)?clamp(state.musicVolume,0,100):65;
       state.ambientVolume=Number.isFinite(state.ambientVolume)?clamp(state.ambientVolume,0,100):60;
       state.sound=sound;
+      // Older saves stored the effective checkbox only. Retain a positive
+      // preference and let the system guide other returning players.
+      if(typeof state.motionChoice!=='boolean'&&state.motionChoice!=='system'){
+        state.motionChoice=state.reduced===true?true:'system';
+      }
+      state.quiet=quiet.checked;
+      document.body.classList.toggle('quiet',state.quiet);
+      motionLevel();
       try{
         init(audioContext);
         running=true;

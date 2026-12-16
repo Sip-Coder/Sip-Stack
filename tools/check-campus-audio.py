@@ -22,6 +22,19 @@ spec.loader.exec_module(campus)
 # The shared harness omits the render loop. Advance the actual film camera
 # after each seek, and sample the mix at that location on the live audio clock.
 campus.PROBE += """
+  campusTest.cues = () => {
+    state.quest.served=false; audio.refresh();
+    window.voices=[];
+    audio.pop();
+    const pop=voices.length;
+    state.quest.served=true; audio.refresh();
+    const quest=voices.length-pop;
+    state.quest.served=false; audio.refresh();
+    const routed=voices.every(bus=>bus.output===fieldBus);
+    window.cueBus=voices[0];
+    window.voices=null;
+    return [pop,quest,routed];
+  };
   campusTest.filmFrame = () => {
     if (!state.film) throw Error('Campus film is closed');
     film.frame(performance.now());
@@ -54,8 +67,23 @@ window.AudioContext = class extends AudioContext {
   }
   createStereoPanner() {
     const pan = super.createStereoPanner(), connect = pan.connect.bind(pan);
-    pan.connect = dest => { panTargets.add(dest); return connect(dest); };
+    pan.connect = dest => { pan.output = dest; panTargets.add(dest); return connect(dest); };
     return pan;
+  }
+  createOscillator() {
+    const node=super.createOscillator(), connect=node.connect.bind(node);
+    node.connect = envelope => {
+      // Follow the direct or panned voice to its fader.
+      const output=envelope.output;
+      const bus=output.pan ? output.output : output;
+      if (window.voices) voices.push(bus);
+      if (node.frequency.value < 500) {
+        window.bassNotes=(window.bassNotes||0)+1;
+        window.bassBus=bus;
+      }
+      return connect(envelope);
+    };
+    return node;
   }
   createBufferSource() {
     const node = super.createBufferSource(), start = node.start.bind(node);
@@ -102,7 +130,7 @@ def run(page):
             assert page.evaluate("looped===0"), "Unexpected looping audio source"
         page.goto(campus.URL, wait_until="domcontentloaded")
         find("#start:enabled").wait_for()
-        assert find("#entry input").count() == 0
+        assert find("#entry input").evaluate_all("inputs=>inputs.map(i=>i.id)") == ["entry-quiet"]
         assert page.evaluate("!clocks.length && !heard.length")
         assert not requests
 
@@ -148,6 +176,7 @@ def run(page):
     mix(65, 60)
     find("#ambient-volume").fill("0")
     mix(65, 0)
+    assert page.evaluate("campusTest.cues()") == [0, 0, True]
     find("#ambient-volume").fill("28")
     mix(65, 28)
     find("#music-volume").fill("0")
@@ -155,6 +184,14 @@ def run(page):
     find("#music-volume").fill("42")
     mix(42, 28)
     print("Independent ambience and music gains, separate mutes and no loops passed", flush=True)
+    find("#resume").tap()
+    find("#journal").tap()
+    wait("Math.abs(fieldBus.gain.value - .28 * .48) < .005")
+    assert page.evaluate("campusTest.cues()") == [4, 12, True]
+    page.keyboard.press("Escape")
+    find("#options").tap()
+    mix(42, 28)
+    print("Arrival and quest sounds follow the ambience slider and reading level", flush=True)
     find("#next-track").tap()
     wait("heard.length===11")
     assert requests[-1] == names[1]
@@ -166,6 +203,19 @@ def run(page):
     assert find("#track-number").inner_text() == "7 / 9"
     broken.clear()
     print("Next, direct selection and skip on missing song passed", flush=True)
+
+    n = len(requests)
+    find("#quiet").check()
+    wait("""trackLevel.output.gain.value < .001 && cueBus.gain.value < .001 &&
+         Math.abs(fieldBus.gain.value - .28 * .35) < .005""")
+    check_sound(True)
+    assert page.evaluate("campusTest.cues()") == [0, 0, True]
+    assert len(requests) == n and find("#track").evaluate("e=>e.selectedIndex") == 6
+    find("#quiet").uncheck()
+    wait("heard.length===13")
+    assert requests[n:] == [names[6]]
+    mix(42, 28)
+    print("Quiet mode holds the song choice, skips cues and softens ambience", flush=True)
 
     requests.clear()
     gate()
@@ -262,6 +312,26 @@ def run(page):
     check_sound(True)
     assert not errors, errors
     print("Settings mute survived a new walk and the speaker restored sound", flush=True)
+
+    find("#options").tap()
+    find("#music").select_option("piano")
+    find("#resume").tap()
+    find("#cinema").tap()
+    find("#seek").fill("123")
+    page.evaluate("campusTest.filmFrame()")
+    wait("window.bassBus && bassBus.gain.value > .1")
+    notes = page.evaluate("bassNotes")
+    find("#seek").fill("15")
+    page.evaluate("campusTest.filmFrame()")
+    wait("n=>bassNotes>n", arg=notes)
+    find("#end-film").tap()
+    find("#options").tap()
+    find("#quiet").check()
+    wait("bassBus.gain.value < .001")
+    check_sound(True)
+    assert page.evaluate("campusTest.state.music==='piano'")
+    assert not errors, errors
+    print("Piano resumes after seeking back from the finale and fades in quiet mode", flush=True)
 
 
 if __name__ == "__main__":
