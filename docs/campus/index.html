@@ -6,12 +6,13 @@
 <meta name="theme-color" content="#113c37">
 <title>Uni · Sip Equip Campus | Sip Studies</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='0' width='30' height='30' rx='8' fill='%23123936'/%3E%3Cpath d='M5 10H22Q22 23 14 23T5 10M21 11Q30 10 21 17M5 25H23' fill='none' stroke='%23ffd68f' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="campus.css?v=entry1">
+<link rel="stylesheet" href="campus.css?v=fizz1">
+<link rel="stylesheet" href="campus-loop.css">
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="walks.css">
 <link rel="stylesheet" href="equipment.css">
 <script defer src="../isg/three.min.js"></script>
-<script type="module" src="campus.js?v=entry1"></script>
+<script type="module" src="campus.js?v=fizz1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -27,8 +28,12 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.7 7M12 8v4l3 2"/></svg>Resume
       </button>
     </div>
+    <label class="entry-audio">
+      <input id="entry-sound" type="checkbox" role="switch" checked autocomplete="off">
+      <span>Sound · <span id="entry-track">Highland techno</span></span>
+    </label>
     <p id="entry-note" role="status">Preparing the campus…</p>
-    <p id="loading" role="status" hidden>Opening the valley…</p>
+    <p id="loading" role="status" hidden>Opening the campus…</p>
   </div>
 </section>
 <dialog id="new-walk" aria-labelledby="new-title" aria-describedby="new-warning">
@@ -43,6 +48,7 @@
 </dialog>
 <canvas id="view" tabindex="0" aria-label="Sip Equip campus. Drag to look and use WASD to walk. Press E to interact, J for your journal or G for academy walks."></canvas>
 <div id="veil"></div>
+<div id="arrival" aria-hidden="true" hidden><div class="orb"></div></div>
 <header>
   <div id="wordmark">
     <svg viewBox="0 0 56 60" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
@@ -62,7 +68,7 @@
     <button id="cinema" aria-label="Watch the campus film" title="Campus film (F)">
       <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg><span>Campus film</span>
     </button>
-    <button id="vista" aria-pressed="false" title="Valley view (V)" aria-label="Valley view">
+    <button id="vista" aria-pressed="false" title="Academy Map (V)" aria-label="Academy Map">
       <svg viewBox="0 0 24 24"><path d="m2 19 8-15 5 9 3-5 5 11ZM7 10l3 2 3-2M15 13l-3 6"/></svg>
     </button>
     <button id="sound" aria-pressed="false" aria-label="Campus sound" title="Music and campus sounds">
@@ -88,6 +94,15 @@
 <main>
   <div id="location"><span id="district"></span><h1 id="place">The Cloudy Current</h1>
     <div id="brief"><span id="goal"></span>
+      <button id="guilds" aria-controls="guild-drawer" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM6 10v7q6 5 12 0v-7M22 8v7"/></svg>Guilds
+      </button>
+      <button id="trolley" aria-haspopup="dialog" aria-controls="line" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M8 1.5h8M12 2v2M5 12h14M12 7v5M9 18l-3 4m9-4 3 4M8 15h2m4 0h2"/></svg>Trolley
+      </button>
+      <select id="travel" aria-label="Travel to a landmark" hidden>
+        <option value="" disabled selected>Travel to…</option>
+      </select>
       <button id="directions" aria-pressed="false" title="Show walking directions" aria-label="Show walking directions">
         <svg viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7Z"/></svg>
       </button>
@@ -98,6 +113,51 @@
     <button id="interact"><kbd>E</kbd><span>Interact</span></button>
   </div>
 </main>
+<aside id="guild-drawer" hidden aria-labelledby="guild-title">
+  <div class="row">
+    <div><small>Choose an academy</small><h2 id="guild-title"></h2></div>
+    <button id="close-guilds" aria-label="Close guilds">×</button>
+  </div>
+  <div id="guild-list" role="group" aria-label="Browse guilds"></div>
+  <div id="academy-stops"></div>
+  <button id="guild-entrance"></button>
+</aside>
+<dialog id="line" aria-labelledby="line-title">
+  <div class="line-layout">
+    <div class="line-info">
+      <button id="close-line" aria-label="Close trolley map" autofocus>×</button>
+      <small>Clockwise · Nine stops</small>
+      <h2 id="line-title">Campus Loop</h2>
+      <p>Board at <b id="boarding"></b>. Choose a stop to ride there.</p>
+      <button id="full-lap">Ride the full loop</button>
+    </div>
+    <div id="line-map" role="group" aria-label="Trolley stops">
+      <svg viewBox="0 0 300 300" aria-hidden="true">
+        <circle cx="150" cy="150" r="108" fill="none" stroke="#d08a31" stroke-width="6"/>
+        <circle cx="150" cy="150" r="66" fill="none" stroke="#cdb380" stroke-dasharray="1.5 6"/>
+        <g id="line-arrows" fill="#894718"></g>
+        <g transform="translate(150 150)">
+          <circle r="38" fill="none" stroke="#ceac69"/>
+          <path d="M-32-32 0-9 32-32 9 0 32 32 0 9-32 32-9 0Z" fill="#d0b17c"/>
+          <path d="M0-51 10-10 51 0 10 10 0 51-10 10-51 0-10-10Z" fill="#1f6356"/>
+          <path d="M0-51 10-10 0 0 51 0 10 10 0 0 0 51-10 10 0 0-51 0-10-10 0 0Z" fill="#e8a848"/>
+          <circle r="5" fill="#ffefc8" stroke="#184237" stroke-width="2"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+</dialog>
+<section id="ride" aria-label="Trolley ride" hidden>
+  <div class="ride-label">
+    <small id="ride-heading"></small>
+    <strong id="next-stop" role="status"></strong>
+    <progress id="ride-distance" aria-label="Ride progress"></progress>
+  </div>
+  <div class="row">
+    <button id="exit-ride">Back to map</button>
+    <button id="skip-ride">Arrive now</button>
+  </div>
+</section>
 <div id="hint">WASD to walk &nbsp; · &nbsp; Drag to look</div>
 <div id="course" hidden>
   <button id="follow">Follow path</button><button id="cancel" aria-label="Stop directions">×</button>
@@ -112,6 +172,31 @@
     <small>Sip Studies &nbsp; / &nbsp; Uni</small><h2 id="guide">Campus walk</h2>
     <p>Drag to look around. Walk with the thumbstick or WASD. Hold Shift to run. Use the arrow keys to look, E to interact, J for your journal, G for academy walks and I for equipment.</p>
     <p>For a guided walk, choose the compass beside your objective and select Follow path. Moving on your own stops the guided walk.</p>
+    <p>Open the Academy Map with the mountains or V. Select a guild to visit an academy, or choose Trolley to ride the Campus Loop.</p>
+    <label>Music<select id="music">
+      <option value="highland">Highland techno</option>
+      <option value="piano">Piano &amp; strings</option>
+      <option value="ambience">Ambience only</option>
+    </select></label>
+    <div id="album" hidden>
+      <div class="album-title"><small>Songs of the Valley</small><span id="track-number"></span></div>
+      <div class="album-controls">
+        <select id="track" aria-label="Now playing">
+          <option data-track="Viaduct-Reel.mp3">The Viaduct Reel</option>
+          <option data-track="Orchard-Rain.mp3">Orchard Rain</option>
+          <option data-track="Copper-and-Oak.mp3">Copper &amp; Oak</option>
+          <option data-track="Glasshouse-Waltz.mp3">Glasshouse Waltz</option>
+          <option data-track="Spark-at-the-Lab.mp3">Spark at the Lab</option>
+          <option data-track="Library-at-Blue-Hour.mp3">Library at Blue Hour</option>
+          <option data-track="Night-Market-Jig.mp3">Night Market Jig</option>
+          <option data-track="Lanterns-on-the-Bridge.mp3">Lanterns on the Bridge</option>
+          <option data-track="Compass-Rose.mp3">Compass Rose</option>
+        </select>
+        <button id="next-track" type="button" aria-label="Next track">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7zM19 5v14"/></svg></button>
+      </div>
+    </div>
+    <label>Music volume<input type="range" id="music-volume" min="0" max="100" value="65"></label>
+    <p id="music-note" role="status"></p>
     <label>Graphics<select id="quality"><option value="auto">Adaptive</option><option value="high">High</option><option value="light">Light</option></select></label>
     <label>Blue hour lighting<input type="checkbox" id="dusk"></label>
     <label>Reduce motion<input type="checkbox" id="motion"></label>

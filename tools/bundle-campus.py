@@ -24,6 +24,11 @@ def bundle(destination):
     html = re.sub(r'<script [^>]+></script>', '', html)
     poster = base64.b64encode((root / 'compass-court.jpg').read_bytes()).decode('ascii')
     html = html.replace('src="compass-court.jpg"', f'src="data:image/jpeg;base64,{poster}"')
+    def include_track(match):
+        track = base64.b64encode((root / match[1]).read_bytes()).decode('ascii')
+        return f'data-track="data:audio/mpeg;base64,{track}"'
+
+    html = re.sub(r'data-track="([\w.-]+\.mp3)"', include_track, html)
     license_text = (docs / 'isg/THREE-LICENSE.txt').read_text(encoding='utf-8')
     inline = ['\n<!-- ' + license_text + ' -->\n']
     for script in [(docs / 'isg/three.min.js').read_text(encoding='utf-8'),

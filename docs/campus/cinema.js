@@ -6,7 +6,7 @@ export const shots=[
   ['A bend in the river','Waterways',[-8.1,.32,29.1],[-6.5,-.14,30],[-4,-.8,24],[-2,-.75,24],45],
   ['Headwaters','Source guild',[2.4,4,-32],[-1.5,4,-45],[1,8,-79],[2,9.5,-80],40],
   ['The dairy meadow','Source guild',[-55.8,6.2,-42.1],[-56.5,6.42,-45],[-60.8,5,-46.2],[-61,5,-47],43],
-  ['The hillside line','Cask guild',[-35,19,-7],[-43,16,-6],[-41,11,-28],[-44,12,-28],53],
+  ['The academy line','Campus trolley',[-35,19,-7],[-43,16,-6],[-41,11,-28],[-44,12,-28],53],
   ['At the sorting table','Juice Academy',[-38.6,5.79,-37.98],[-37.1,5.51,-38.32],[-37.52,5.1,-40.5],[-37.43,5.15,-40.5],56],
   ['Copper & oak','Cask guild',[-25,7.5,15],[-29,6.15,11],[-35,7.5,-2],[-35,7.4,-1],61],
   ['The crush pad','Wine Academy',[-38.45,3.9,7.9],[-37.7,3.57,8.4],[-37.96,2.46,10.4],[-37.92,2.48,10.4],54],
@@ -81,7 +81,12 @@ export function createFilm(k,{walk,lighting,prepare}){
     }
     if(i===5){
       const tram=k.scene.getObjectByName('Hillside trolley');
-      if(tram){eye=[tram.position.x+10-5*f,16.5,-14.9];focus=[tram.position.x,13,-28]}
+      if(tram){
+        const {x,y,z}=tram.position,a=-tram.rotation.y;
+        const side=-k.trolley.cameraSide(10-2*f),back=7+3*f;
+        eye=[x-back*cos(a)-side*sin(a),y+10,z-back*sin(a)+side*cos(a)];
+        focus=[x,y+1.6,z];
+      }
     }
     camera.position.set(...eye);camera.lookAt(...focus);
     camera.fov=lens+Math.max(0,1.2-camera.aspect)*23;

@@ -7,11 +7,14 @@ import {welcome} from './welcome.js';
 import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
 import {makeKit} from './kit.js';
+import {bubbleTrail,arrivalBubble} from './trail.js';
+import {guildDrawer} from './academy-map.js';
+import {campusLoop} from './campus-loop.js';
 import {gardens} from './gardens.js';
 import {planting} from './planting.js';
 import {valley} from './valley.js';
 import {halls,readingRoom} from './halls.js';
-import {quay} from './quay.js';
+import {quay} from './quay.js?v=loop1';
 import {glass,interior} from './glass.js';
 import {students} from './students.js';
 import {createStory} from './story.js';
@@ -20,8 +23,8 @@ import {exhibits} from './exhibits.js';
 import {wildlife} from './wildlife.js';
 import {pasture} from './pasture.js';
 import {market} from './market.js';
-import {createFilm} from './cinema.js';
-import {soundscape} from './sound.js';
+import {createFilm} from './cinema.js?v=loop1';
+import {soundscape,openCampusAudio} from './sound.js?v=valley1';
 
 const $=id=>document.getElementById(id), view=$('view');
 const key='sip-equip.uni.v1', T=window.THREE;
@@ -69,7 +72,7 @@ function district(p){
   if(p.x<-17&&p.z<17)return 'Cask  ·  Vineyard hill';
   return 'Sip Studies  ·  Riverside';
 }
-function init(){
+function init(audioContext){
   const renderer=new T.WebGLRenderer({canvas:view,antialias:true,alpha:false,powerPreference:'high-performance'});
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(60,1,.055,560);
   scene.background=new T.Color(0xffe5c3);scene.fog=new T.FogExp2(0xffe6c7,.0068);
@@ -144,9 +147,47 @@ function init(){
   const lamps=lamplight(k);
   valley(k);halls(k);quay(k);glass(k);exhibits(k);
   pasture(k);market(k);wildlife(k);
-  const audio=soundscape(k);
+  const isReading=()=>$('equipment').open||$('walks').open||story.isOpen();
+  const music=$('music'), volume=$('music-volume'), track=$('track');
+  const tracks=Array.from(track.options,option=>option.dataset.track);
+  // Keep the album bookmark independent of quest progress. A muted walk
+  // never consumes a song, and frequent short visits still hear the album.
+  const bookmark='sip-equip.uni.album.v1';
+  let first=0;
+  try{first=Number(localStorage.getItem(bookmark))}catch{}
+  function selectTrack(index,playing=false){
+    track.selectedIndex=index;
+    $('track-number').textContent=(index+1)+' / '+tracks.length;
+    try{localStorage.setItem(bookmark,(index+Number(playing))%tracks.length)}catch{}
+  }
+  track.selectedIndex=Number.isInteger(first)&&first>=0&&first<tracks.length?first:0;
+  const audio=soundscape(k,{
+    album:{tracks,current:()=>track.selectedIndex,select:selectTrack},isReading,
+    fallback(){
+      state.music='piano';musicOptions();
+      const message='Songs of the Valley is unavailable. Playing piano and strings.';
+      if($('settings').open)$('music-note').textContent=message;
+      else note(message);
+    }
+  });
+  function musicOptions(){
+    music.value=state.music;
+    $('album').hidden=state.music!=='highland';
+    $('track-number').textContent=(track.selectedIndex+1)+' / '+tracks.length;
+    volume.value=state.musicVolume;
+    volume.disabled=state.music==='ambience';
+    $('music-note').textContent=!audio.enabled()?'Tap the speaker in the walk to turn on sound.':
+      volume.disabled?'Only campus sounds are on.':'Music softens during lessons.';
+  }
+  music.onchange=()=>{state.music=music.value;musicOptions();audio.refresh();save()};
+  track.onchange=()=>{selectTrack(track.selectedIndex);audio.refresh()};
+  $('next-track').onclick=()=>{selectTrack((track.selectedIndex+1)%tracks.length);audio.refresh()};
+  volume.oninput=()=>{state.musicVolume=volume.valueAsNumber};
+  volume.onchange=save;
   $('sound').onclick=()=>{
-    $('sound').setAttribute('aria-pressed',String(audio.toggle()));
+    state.sound=audio.toggle();
+    $('sound').setAttribute('aria-pressed',String(state.sound));
+    save();
     if(!state.film)view.focus();
   };
   compassCourt(k);welcome(k);
@@ -164,21 +205,19 @@ function init(){
   if(!nav.valid(p.x,p.z)) Object.assign(p,arrival());
   p.y=stableY=nav.height(p.x,p.z);
   loadInterior();
-  const marks=new T.InstancedMesh(new T.RingGeometry(.082,.155,16).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffd563,side:T.DoubleSide}),300);
-  marks.count=0;marks.frustumCulled=false;scene.add(marks);
-  function drawRoute(){
-    marks.count=Math.min(route.length,300);
-    for(let i=0;i<marks.count;i++){
-      const {x,y,z}=route[i];
-      marks.setMatrixAt(i,new T.Matrix4().makeTranslation(x,y+.105,z));
-    }
-    marks.instanceMatrix.needsUpdate=true;
-  }
+  const drawRoute=bubbleTrail(k);
+  const celebrate=arrivalBubble($('arrival'),state,audio);
   function plan(){
     route=destination?nav.route(p,destination):[];
-    drawRoute();
+    drawRoute(route);
   }
   let watching=null;
+  function reached(){
+    const name=destination.name;
+    go(null);
+    note('Arrived at '+name);
+    celebrate();
+  }
   function go(id){
     observe=null;
     if(id)watching=null;
@@ -209,10 +248,15 @@ function init(){
     const near=nearest();
     active=overhead?null:near;
     const target=training.target()||story.target();
-    $('place').textContent=overhead?'The valley':active?.id==='welcome'?'Welcome to Uni':!state.quest.accepted&&active?.id==='stall'&&!destination?'The Cloudy Current':
-      active?active.name+(active.guild?' Academy':''):destination?.name||lookup[target]?.name||'Campus walk';
-    $('district').textContent=overhead?'Sip Equip  ·  Five guilds':district(p);
-    $('goal').textContent=overhead?'Drag to orbit · Select a landmark for directions':destination?
+    const entrance=pins.find(({start})=>Math.hypot(p.x-start.x,p.z-start.z)<3);
+    $('place').textContent=overhead?'Academy Map':active?.id==='welcome'?'Welcome to Uni':!state.quest.accepted&&active?.id==='stall'&&!destination?'The Cloudy Current':
+      active?active.name+(active.guild?' Academy':''):destination?.name||entrance?.name||lookup[target]?.name||'Campus walk';
+    $('district').textContent=overhead?'Five guilds  ·  15 academies':district(p);
+    travel.hidden=!overhead;
+    $('guilds').hidden=!overhead;
+    $('trolley').hidden=!overhead;
+    if(!overhead)drawer.close();
+    $('goal').textContent=overhead?'Drag to orbit':destination?
        destination.name+' · '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m':training.objective()||story.objective();
     if(!overhead&&destination?.workshop&&auto){
       const id=state.study?.current,stage=stageFor(id,destination.id);
@@ -243,7 +287,7 @@ function init(){
     if(overhead)return toggleVista();
     active=nearest();
     if(!active)return;
-    if(destination===active)go(null);
+    if(destination===active)reached();
     pause();
     if(active.workshop)faceBench(active);
     if(training.label(active))training.interact(active);
@@ -252,7 +296,9 @@ function init(){
       story.interact(active.id);
     }
   }
-  let orbit=-.42, pitch=.64, zoom=camera.aspect<.8?107:72;
+  let orbit=camera.aspect>=1.2?-.24:-.42, pitch=.66;
+  // Frame the western bend and both river crossings on wide displays.
+  let zoom=camera.aspect>=1.2?clamp(28+140/camera.aspect,107,145):110;
   function toggleVista(){
     pause();overhead=!overhead;
     $('vista').setAttribute('aria-pressed',String(overhead));
@@ -265,6 +311,7 @@ function init(){
     $('saved').textContent=storage?'Progress saves automatically in this browser.':'Local storage is unavailable in this browser.';
     $('dusk').checked=!!state.dusk;
     $('motion').checked=state.reduced;$('quality').value=state.quality;
+    musicOptions();
     $('reset').textContent='Reset progress';$('settings').showModal();
   }
   $('settings').onclose=()=>view.focus();
@@ -278,10 +325,10 @@ function init(){
   };
   $('reset').onclick=e=>{
     if(e.target.textContent!=='Confirm reset'){e.target.textContent='Confirm reset';return}
-    const {quality:level,reduced,dusk}=state;
+    const {quality:level,reduced,dusk,music,musicVolume,sound}=state;
     Object.keys(state).forEach(prop=>delete state[prop]);
     watching=null;Object.assign(p,arrival(),{y:nav.height(spawn.x,spawn.z)});
-    Object.assign(state,{player:p,quality:level,reduced,dusk});stableY=p.y;
+    Object.assign(state,{player:p,quality:level,reduced,dusk,music,musicVolume,sound});stableY=p.y;
     story.target();
     overhead=false;$('pins').hidden=true;$('vista').setAttribute('aria-pressed','false');go(null);
     $('settings').close();save();note('New walk from the university gate.');
@@ -320,11 +367,16 @@ function init(){
     if(overhead)toggleVista();
     pause();film.open();
   };
-  const modal=()=>$('equipment').open||$('walks').open||story.isOpen()||$('settings').open;
+  const modal=()=>isReading()||$('settings').open||$('line').open;
   window.addEventListener('keydown',e=>{
     if(!running||modal()||e.altKey||e.ctrlKey||e.metaKey)return;
     const a=e.key.toLowerCase();
+    if(loop.riding()){
+      if(a==='escape')loop.cancel();
+      return;
+    }
     if(a==='tab')return;
+    if(a==='escape'&&drawer.close()){view.focus();return}
     if(state.film){
       if(e.target!==$('seek')||a==='escape'||a==='f'){
         film.key(a);
@@ -356,6 +408,7 @@ function init(){
   }
   view.onpointerdown=e=>{
     if(drag)return;
+    drawer.close();
     if(auto)setAuto(false);
     view.focus();view.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0};
   };
@@ -389,7 +442,8 @@ function init(){
       if(d<distance){distance=d;closest=s}
     }
     if(closest){
-      go(null);watching=closest;faceBench(closest);interact();
+      if(destination===closest)reached();else go(null);
+      watching=closest;faceBench(closest);interact();
     }
   };
   view.onlostpointercapture=()=>{drag=null;save()};
@@ -422,7 +476,7 @@ function init(){
       const turn=Math.atan2(aim.x-p.x,p.z-aim.z)-p.yaw;
       p.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*6);
       p.pitch+=(-.06-p.pitch)*Math.min(1,dt*5);
-      if(dist<=speed+.001){route.shift();drawRoute()}
+      if(dist<=speed+.001){route.shift();drawRoute(route)}
     }else if(a||b){
       const d=Math.max(1,Math.hypot(a,b)),v=dt*(held('shift')?6.5:3.45)/d;
       vx=v*(a*Math.cos(p.yaw)+b*Math.sin(p.yaw));vz=v*(a*Math.sin(p.yaw)-b*Math.cos(p.yaw));
@@ -449,30 +503,66 @@ function init(){
       if(training.label(destination)&&!destination.workshop)p.pitch=-.19;
       if(destination.workshop)faceBench(destination);
       watching=inRange(destination)?destination:null;
-      note(destination.name);go(null);
+      reached();
       if(open&&watching?.workshop)interact();
-    }else if(!auto&&destination&&nearest()===destination)go(null);
+    }else if(!auto&&destination&&nearest()===destination)reached();
     loadInterior();
   }
+  // Pins float over roofs and props. Land on the walkable approach facing each landmark.
+  const travel=$('travel');
+  function arrive({name,start,academy}){
+    if(!overhead)return;
+    const {x,z}=start;
+    loadInterior(x,z);
+    if(!nav.valid(x,z))return note('The approach to '+name+' is blocked.');
+    Object.assign(p,start);
+    p.y=stableY=nav.height(x,z);
+    if(academy)faceBench(academy);
+    watching=null;moved=false;step=0;
+    go(null);
+    toggleVista();
+    note('Arrived at '+name);
+    celebrate();
+  }
   const pins=[
-    ['water','Source',-34,12,-54],['cellar','Cask',-33,15,-6],
-    ['leak','Steep',34,11,-5],['lab','Energy',62,11,-7],
-    ['service','Culture',30,10,33],['library','Library',23,20,-45],
-    ['plaza','Compass Court',0,3,court.z],['stall','Stall',-18,5,29],['bridge','Bridge',0,3,14]
-  ].map(([id,name,x,y,z])=>{
+    ['Source',[-34,12,-54],{x:-28.8,z:-43.8,yaw:-.45,pitch:.24}],
+    ['Cask',[-33,15,-6],{x:-30.5,z:7.3,yaw:-.48,pitch:.25}],
+    ['Steep',[34,11,-5],{x:34,z:13.3,yaw:-.025,pitch:.105}],
+    ['Energy',[62,11,-7],{x:57,z:6.2,yaw:.20,pitch:.18}],
+    ['Culture',[30,10,33],{x:29,z:19.5,yaw:3.09,pitch:.17}],
+    ['Library',[23,20,-45],{x:23,z:-33.2,yaw:0,pitch:.36}],
+    ['Compass Court',[0,3,court.z],{x:0,z:court.z+2.5,yaw:0,pitch:-.17}],
+    ['Stall',[-18,5,29],{x:-12.6,z:30.8,yaw:-1.1,pitch:-.05}],
+    ['Bridge',[0,3,14],{x:-.15,z:16.4,yaw:.55,pitch:-.14}]
+  ].map(([name,anchor,start])=>{
     const btn=document.createElement('button');
+    const pin={name,start,btn,point:new T.Vector3(...anchor),edge:name==='Compass Court'?64:37};
     btn.textContent=name;
-    btn.onclick=()=>{toggleVista();go(id)};
     $('pins').append(btn);
-    return {btn,point:new T.Vector3(x,y,z)};
+    travel.add(new Option(name,name));
+    return pin;
   });
+  const drawer=guildDrawer(pins,arrive,state);
+  const loop=campusLoop(k,pins,arrive,pause,drawer);
+  travel.onkeydown=e=>e.stopPropagation();
+  travel.onfocus=()=>drawer.close();
+  travel.onchange=()=>{
+    const pin=pins.find(pin=>pin.name===travel.value);
+    travel.value='';
+    if(pin)arrive(pin);
+  };
+  // Reserve space for the wide centre label first, keeping the original tab order.
+  const pinOrder=[...pins].sort((a,b)=>b.edge-a.edge);
   const projected=new T.Vector3();
   function showPins(){
     const shown=[];
-    for(const {btn,point} of pins){
+    const hud=$('location').getBoundingClientRect();
+    for(const {btn,point,edge} of pinOrder){
       const v=projected.copy(point).project(camera),x=innerWidth*(v.x+1)*.5,y=innerHeight*(1-v.y)*.5;
-      btn.hidden=v.z>=1||x<32||x>innerWidth-32||y<100||y>innerHeight*.79||shown.some(([a,b])=>Math.abs(x-a)<72&&Math.abs(y-b)<37);
-      if(!btn.hidden){shown.push([x,y]);btn.style.left=x+'px';btn.style.top=y+'px'}
+      const inHud=hud.width&&x>hud.left-edge&&x<hud.right+edge&&y>hud.top-14;
+      btn.hidden=v.z>=1||x<edge||x>innerWidth-edge||y<100||y>innerHeight*.79||inHud||
+        shown.some(([a,b,w])=>Math.abs(x-a)<edge+w&&Math.abs(y-b)<45);
+      if(!btn.hidden){shown.push([x,y,edge]);btn.style.left=x+'px';btn.style.top=y+'px'}
     }
   }
   function position(dt){
@@ -520,20 +610,22 @@ function init(){
     const dt=Math.min(.12,delta);
     if((!stopped||training.live())&&!state.reduced)clock+=delta;
     if(!stopped){
-      if(!state.film){
+      if(!state.film&&!loop.riding()){
         if(auto)for(let t=delta;t>0;t-=.08)walk(Math.min(.08,t));
         else walk(dt);
       }
-      if(!state.film&&now-updated>220){
+      if(!state.film&&!loop.riding()&&now-updated>220){
         if(moved&&destination&&!auto){plan();moved=false}
         refresh();updated=now;
       }
       if(now-lastSave>1600){save();lastSave=now}
     }
     k.time=clock;
-    if(state.film)film.frame(now);else position(dt);
+    if(loop.riding())loop.frame(dt);
+    if(state.film)film.frame(now);else if(!loop.riding())position(dt);
     k.frame(clock,state.reduced?0:dt);
-    const x=overhead?0:camera.position.x,z=overhead?0:camera.position.z;
+    const mapView=overhead&&!loop.riding();
+    const x=mapView?0:camera.position.x,z=mapView?0:camera.position.z;
     if(Math.hypot(x-sun.target.position.x,z-sun.target.position.z)>24||dirty){
       sun.target.position.set(x,0,z);sun.target.updateMatrixWorld();
       sun.position.set(x-68,k.twilight?34:85,z+35);renderer.shadowMap.needsUpdate=true;
@@ -557,6 +649,7 @@ function init(){
   sun.position.set(p.x-68,k.twilight?34:85,p.z+35);
   renderer.render(scene,camera);
   dirty=false;
+  if(audioContext)$('sound').setAttribute('aria-pressed',String(audio.start(audioContext)));
   requestAnimationFrame(render);
 }
 
@@ -565,6 +658,10 @@ function init(){
 function entrance(){
   const start=$('start'),resume=$('resume-walk'),confirm=$('new-walk');
   const saved=savedWalk();
+  const sound=$('entry-sound');
+  sound.checked=saved?.sound!==false;
+  $('entry-track').textContent=saved?.music==='ambience'||saved?.musicVolume===0?'Ambience only':
+    saved?.music==='piano'?'Piano & strings':'Highland techno';
   start.disabled=false;
   resume.disabled=!saved;
   $('entry').classList.toggle('returning',!!saved);
@@ -573,17 +670,21 @@ function entrance(){
 
   function launch(continuing){
     if(start.disabled)return;
-    start.disabled=resume.disabled=true;
+    start.disabled=resume.disabled=sound.disabled=true;
+    const audioContext=sound.checked?openCampusAudio():null;
     $('entry-note').hidden=true;
     $('loading').hidden=false;
     // Let the loading message paint before the first WebGL frame.
     requestAnimationFrame(()=>setTimeout(()=>{
       state=continuing?saved:fresh();
       if(!continuing&&saved){
-        for(const pref of ['quality','reduced','dusk'])if(pref in saved)state[pref]=saved[pref];
+        for(const pref of ['quality','reduced','dusk','music','musicVolume'])if(pref in saved)state[pref]=saved[pref];
       }
+      if(!['highland','piano','ambience'].includes(state.music))state.music='highland';
+      state.musicVolume=Number.isFinite(state.musicVolume)?clamp(state.musicVolume,0,100):65;
+      state.sound=sound.checked;
       try{
-        init();
+        init(audioContext);
         running=true;
         $('loading').hidden=true;
         $('entry').remove();
@@ -592,13 +693,14 @@ function entrance(){
         if(continuing)note('Walk resumed · '+district(state.player));
         save();
       }catch(error){
+        audioContext?.close().catch(()=>{});
         $('loading').textContent='Could not open the campus. Check that WebGL is enabled and reload to try again.';
         console.error(error);
       }
     },0));
   }
   start.onclick=()=>saved?confirm.showModal():launch(false);
-  confirm.onclose=()=>{if(confirm.returnValue==='restart')launch(false)};
+  $('start-over').onclick=()=>launch(false);
   resume.onclick=()=>launch(true);
 }
 entrance();
