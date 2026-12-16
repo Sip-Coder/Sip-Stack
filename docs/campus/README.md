@@ -37,7 +37,7 @@ Outdoors, aim at the sun until its label appears. Clicking the sun opens the [Si
 
 You can steer while airborne. On touchscreens the Jump button turns mint while you have a second jump available. Landing restores both jumps. Reduced motion keeps the timing and halves the height.
 
-Choose the compass beside your objective to reveal a trail of mint bubbles. Smaller bubbles rise at different speeds between the larger guides. **Follow path** runs the route at twice walking speed. **Follow the batch** keeps the ordinary walking pace. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
+Choose the compass beside your objective to reveal a trail of mint bubbles. Smaller bubbles rise at different speeds between the larger guides. **Follow path** runs the route at twice walking speed. Use the arrow keys to look left, right, up or down without interrupting the route. Release the keys to let the camera ease back toward the path. **Follow the batch** keeps the ordinary walking pace. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
 
 ### Academy Map and trolley
 

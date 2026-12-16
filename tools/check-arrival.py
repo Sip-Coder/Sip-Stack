@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise arrival bubbles and their sound cue in a fresh Chromium profile.
+"""Exercise Follow path controls, arrival bubbles and sound cues in Chromium.
 
     CHROME=/usr/bin/chromium python tools/check-arrival.py
 
@@ -36,6 +36,26 @@ valley.PROBE += """
         return;
       }
       throw Error('No clear route segment');
+    },
+    look(axis,sign) {
+      const before=p[axis], path=route;
+      this.pace(6.9);
+      this.pace(6.9);
+      if(!auto || route!==path || destination?.id!=='bridge')
+        throw Error('Looking interrupted Follow path');
+      if((p[axis]-before)*sign<.07)
+        throw Error('Arrow did not change '+axis+' in the requested direction');
+      this.trail();
+    },
+    release() {
+      const {yaw,pitch}=p;
+      walk(.04);
+      if(!auto || Math.abs(yaw-p.yaw)+Math.abs(pitch-p.pitch)>.01)
+        throw Error('Camera snapped back on arrow release');
+    },
+    facingStudent() {
+      const {x,z}=scene.getObjectByName('Water student').position;
+      return !auto && !destination && Math.cos(p.yaw-Math.atan2(x-p.x,p.z-z))>.99;
     },
     trail() {
       const mesh=scene.getObjectByName('Bubble trail'), g=mesh.geometry;
@@ -138,8 +158,23 @@ def run(page):
     page.evaluate("arrivalTest.pace(0)")
     find("#follow").click()
     page.evaluate("arrivalTest.pace(6.9)")
+    for key in "wasd":
+        page.keyboard.press(key)
+        info = page.evaluate("valleyTest.read()")
+        assert not info["auto"] and info["destination"] == "bridge", key
+        find("#follow").click()
+    for key, axis, sign in (("ArrowLeft", "yaw", -1), ("ArrowRight", "yaw", 1),
+                            ("ArrowDown", "pitch", -1), ("ArrowUp", "pitch", 1)):
+        page.keyboard.down(key)
+        page.evaluate("args => arrivalTest.look(...args)", [axis, sign])
+        page.keyboard.up(key)
+        page.evaluate("arrivalTest.release()")
+    # A sustained look through the last waypoint must still face the guide.
+    page.keyboard.down("ArrowRight")
     assert page.evaluate("valleyTest.arrive()") == "bridge"
-    check(2, "Follow path arrival")
+    page.keyboard.up("ArrowRight")
+    assert page.evaluate("arrivalTest.facingStudent()")
+    check(2, "Follow path at 2x, arrow look, WASD interruption and arrival")
 
     find("#vista").click()
     find("#pins button").filter(has_text="Library").evaluate("pin => pin.click()")

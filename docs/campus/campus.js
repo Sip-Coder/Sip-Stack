@@ -254,7 +254,7 @@ function init(audioContext){
     route=destination?nav.route(p,destination):[];
     drawRoute(route);
   }
-  let watching=null;
+  let watching=null,lookHold=0;
   function reached(){
     const name=destination.name;
     go(null);
@@ -272,7 +272,7 @@ function init(audioContext){
     if(!on)observe=null;
     if(on){if(overhead)toggleVista();plan()}
     auto=on&&route.length>0;
-    pathRate=rate;
+    pathRate=rate;lookHold=0;
     $('follow').textContent=auto?'Pause walk':'Follow path';
     view.focus();
   }
@@ -519,7 +519,9 @@ function init(audioContext){
       if(a==='escape'){if(overhead)toggleVista();else if(explore.inside){pause();explore.leave()}else if(destination)go(null);else settings()}
     }
     if(/^[wasd]$|^arrow|^shift/.test(a)){
-      keys.add(a);if(auto)setAuto(false);e.preventDefault();
+      keys.add(a);
+      if(auto&&/^[wasd]$/.test(a))setAuto(false);
+      e.preventDefault();
     }
   });
   window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
@@ -629,7 +631,8 @@ function init(audioContext){
   }
   function move(dt,routeDt){
     const a=held('d')-held('a')+dx,b=held('w')-held('s')+dy;
-    look((held('arrowright')-held('arrowleft'))*dt*1.7,(held('arrowup')-held('arrowdown'))*dt*1.35);
+    const pan=held('arrowright')-held('arrowleft'),tilt=held('arrowup')-held('arrowdown');
+    look(pan*dt*1.7,tilt*dt*1.35);
     if(overhead){
       orbit+=a*dt;zoom=clamp(zoom-b*dt*35,55,164);
       return;
@@ -639,10 +642,18 @@ function init(audioContext){
       const dest=route[0],x=dest.x-p.x,z=dest.z-p.z,dist=Math.hypot(x,z);
       const speed=Math.min(routeDt*3.45,dist);
       vx=x/(dist||1)*speed;vz=z/(dist||1)*speed;
-      const aim=route[Math.min(3,route.length-1)];
-      const turn=Math.atan2(aim.x-p.x,p.z-aim.z)-p.yaw;
-      p.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,routeDt*6);
-      p.pitch+=(-.06-p.pitch)*Math.min(1,routeDt*5);
+      // Movement follows the waypoints independently of the camera. Leave
+      // time to look around after releasing an arrow, then ease back toward
+      // the path. Use real time for looking, even at double running speed.
+      if(pan||tilt)lookHold=1.2;
+      if(lookHold>0)lookHold=Math.max(0,lookHold-dt);
+      else{
+        const aim=route[Math.min(3,route.length-1)];
+        const turn=Math.atan2(aim.x-p.x,p.z-aim.z)-p.yaw;
+        const angle=Math.atan2(Math.sin(turn),Math.cos(turn));
+        p.yaw+=clamp(angle*Math.min(1,routeDt*6),-dt*3.2,dt*3.2);
+        p.pitch+=clamp((-.06-p.pitch)*Math.min(1,routeDt*5),-dt*2,dt*2);
+      }
       if(dist<=speed+.001){route.shift();drawRoute(route)}
     }else if(a||b){
       const d=Math.max(1,Math.hypot(a,b)),v=dt*(held('shift')?6.5:3.45)/d;
