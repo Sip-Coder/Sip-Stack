@@ -100,7 +100,7 @@ export function makeKit(scene,camera,state,nav) {
         let n=0;
         for(let i=0;i<centers.length;i++){
           const b=centers[i],d=camera.position.distanceToSquared(b.center);
-          if(d>(light?11000:70000)*b.radius*b.radius || d>(light?0:576)&&!frustum.intersectsSphere(b))continue;
+          if(d>(light?24000:70000)*b.radius*b.radius || d>(light?0:576)&&!frustum.intersectsSphere(b))continue;
           for(let a=0;a<16;a++)m.instanceMatrix.array[n*16+a]=matrices[16*i+a];
           for(let a=0;a<3;a++)m.instanceColor.array[n*3+a]=colors[3*i+a];
           n++;
@@ -110,7 +110,7 @@ export function makeKit(scene,camera,state,nav) {
     }
     for(const o of details){
       const s=o.boundingSphere;
-      o.visible=camera.position.distanceTo(s.center)<s.radius+(light?21:48);
+      o.visible=camera.position.distanceTo(s.center)<s.radius+(light?32:48);
     }
     for(const fn of ticks)fn(t,dt);
   }

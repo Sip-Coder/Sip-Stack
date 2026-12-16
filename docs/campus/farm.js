@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // Teaching plots sit inside the walkable west slope. The grapes and hop
 // cones are shared geometry so a row needs no per-fruit scene objects.
 const {sin,cos,PI,abs}=Math;
@@ -6,13 +7,13 @@ export function farmSign(k,x,z,yaw,name,guild){
   const y=ground(x,z);
   const plate=document.createElement('canvas');
   plate.width=512;plate.height=160;
-  const c=plate.getContext('2d');
+  const c=paintContext(plate);
   c.fillStyle=guild==='CASK'?'#652736':'#14423c';c.fillRect(0,0,512,160);
   c.strokeStyle='#ffd98f';c.lineWidth=4;c.strokeRect(9,9,494,142);
   c.textAlign='center';c.fillStyle='#ffda94';c.font='bold 25px sans-serif';
   c.fillText(guild+'   •   FIELD STUDIES',256,48);
   c.font='bold 61px Georgia,serif';c.fillStyle='#fff7dc';c.fillText(name,256,115,460);
-  const map=new T.CanvasTexture(plate);map.colorSpace=T.SRGBColorSpace;
+  const map=paintedTexture(plate);map.colorSpace=T.SRGBColorSpace;
   const board=new T.Mesh(new T.PlaneGeometry(1.86,.58),new T.MeshBasicMaterial({map}));
   board.rotation.y=yaw;board.position.set(x+.055*sin(yaw),y+1.47,z+.055*cos(yaw));k.scene.add(board);
   box(x,y+1.47,z,1.93,.65,.1,0x754123,yaw);

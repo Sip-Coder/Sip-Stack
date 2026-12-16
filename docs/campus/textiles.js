@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // Bind the cloth coordinates to the relaxed garment. The moving vertex
 // buffer can then bend an elbow or turn a shoulder without sliding the print.
 const guilds=['Uni','Source','Cask','Steep','Energy','Culture'];
@@ -41,7 +42,7 @@ function fabrics(T){
   // with the six embroidered faculty marks.
   const tile=512,canvas=document.createElement('canvas');
   canvas.width=canvas.height=tile*4;
-  const ctx=canvas.getContext('2d');
+  const ctx=paintContext(canvas);
   let seed=587;
   function random(){seed=seed*16807%2147483647;return seed/2147483647}
   function path(d,fill=false){
@@ -125,8 +126,8 @@ function fabrics(T){
     }
     ctx.restore();
   }
-  const map=new T.CanvasTexture(canvas);
-  map.flipY=false;map.anisotropy=4;return map;
+  const map=paintedTexture(canvas,4);
+  map.flipY=false;return map;
 }
 
 export function clothMaterial(T){

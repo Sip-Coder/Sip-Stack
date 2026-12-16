@@ -1,9 +1,10 @@
+import {mobileGraphics} from './surface-texture.js';
 import {equipmentAtlas} from './equipment.js';
 import {academyWalks} from './walks.js?v=grade1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js';
-import {welcome} from './welcome.js?v=grade1';
+import {welcome} from './welcome.js?v=surface1';
 import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
 import {makeKit} from './kit.js';
@@ -11,16 +12,16 @@ import {bubbleTrail,arrivalBubble} from './trail.js?v=fizz2';
 import {guildDrawer} from './academy-map.js?v=grade1';
 import {campusLoop} from './campus-loop.js?v=field1';
 import {exploration} from './explore.js?v=river1';
-import {landmarks} from './landmarks.js?v=river1';
+import {landmarks} from './landmarks.js?v=surface1';
 import {encounters} from './encounters.js';
 import {boarding} from './boarding.js';
-import {gardens} from './gardens.js?v=grade1';
-import {planting} from './planting.js?v=grade1';
-import {valley} from './valley.js?v=grade1';
+import {gardens} from './gardens.js?v=surface1';
+import {planting} from './planting.js?v=surface1';
+import {valley} from './valley.js?v=surface1';
 import {sunLink} from './sun-link.js';
-import {halls,readingRoom} from './halls.js?v=river1';
-import {quay} from './quay.js?v=grade1';
-import {glass,interior} from './glass.js?v=river1';
+import {halls,readingRoom} from './halls.js?v=surface1';
+import {quay} from './quay.js?v=surface1';
+import {glass,interior} from './glass.js?v=surface1';
 import {students} from './students.js?v=grade1';
 import {createStory} from './story.js?v=field1';
 import {exhibits} from './exhibits.js';
@@ -130,14 +131,16 @@ function init(audioContext){
   function quality(){
     const light=state.quality==='light',high=state.quality==='high';
     const pixels=innerWidth*innerHeight;
-    const cap=high?5_900_000:light?610_000:2_580_000;
-    maxScale=Math.min(high?3:light?.86:2,devicePixelRatio,Math.sqrt(cap/pixels));
-    minScale=Math.min(maxScale,innerWidth<800?1.25:1,Math.sqrt(1_450_000/pixels));
+    // Light saves work on shadows and distant detail first. Preserve
+    // readable signs and paving on dense phone and desktop displays.
+    const cap=high?5_900_000:light?1_450_000:2_580_000;
+    maxScale=Math.min(high?3:light?1.5:2,devicePixelRatio,Math.sqrt(cap/pixels));
+    minScale=Math.min(maxScale,mobileGraphics?1.5:1,Math.sqrt(1_450_000/pixels));
     scale=maxScale;
     bench=frames=fast=0;
     renderer.shadowMap.enabled=!light;
-    const res=Math.min(renderer.capabilities.maxTextureSize,high?4096:2048);
-    if(shadow.mapSize.x!==res){
+    const res=Math.min(renderer.capabilities.maxTextureSize,mobileGraphics?(high?2048:1024):(high?4096:2048));
+    if(shadow.mapSize.x!==res||(light&&shadow.map)){
       shadow.mapSize.setScalar(res);shadow.map?.dispose();shadow.map=null;
     }
     lighting(state.dusk);
@@ -153,7 +156,7 @@ function init(audioContext){
   function lighting(dusk){
     k.twilight=!!dusk;
     sun.color.set(dusk?0x99bdff:0xffe1ad);
-    sun.intensity=dusk?.63:state.quality==='light'?1.8:2.3;
+    sun.intensity=dusk?.63:state.quality==='light'?2.12:2.3;
     bounce.color.set(dusk?0x91b6ed:0xe4eeff);
     bounce.groundColor.set(dusk?0x987fa1:0xffcb9e);
     bounce.intensity=dusk?.48:1.59;

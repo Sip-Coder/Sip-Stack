@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // Ordered downstream. A landing opens a three-metre gap in the quay so
 // the stair, its rails and the approach on the bank stay clear.
 export const landings=[
@@ -17,7 +18,7 @@ const enamels=['#155178','#476129','#913f35','#186759','#632e51'];
 function marker(T,name,index){
   const canvas=document.createElement('canvas');
   canvas.width=512;canvas.height=640;
-  const c=canvas.getContext('2d');
+  const c=paintContext(canvas);
   c.fillStyle=enamels[index];c.fillRect(0,0,512,640);
   c.strokeStyle='#ffcf78';c.lineWidth=7;
   c.beginPath();c.roundRect(13,13,486,614,38);c.stroke();
@@ -36,8 +37,8 @@ function marker(T,name,index){
   c.fillStyle='#ffcf78';c.fillRect(51,484,410,4);
   c.font='bold 56px Georgia, serif';c.fillStyle='#fff2cc';
   c.fillText(name,256,574,437);
-  const map=new T.CanvasTexture(canvas);
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  const map=paintedTexture(canvas,4);
+  map.colorSpace=T.SRGBColorSpace;
   return new T.MeshBasicMaterial({map});
 }
 

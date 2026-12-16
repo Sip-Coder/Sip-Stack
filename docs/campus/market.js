@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // The striped market faces the river along both banks. A cross-lane at
 // z=30 runs between the flowers and the bakery toward the upper gardens.
 const stalls=[
@@ -18,7 +19,7 @@ function cloth(k,rand) {
   if(typeof document==='undefined') return null;
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=2048;
-  const c=canvas.getContext('2d');
+  const c=paintContext(canvas);
   function oval(x,y,w,h,r,color) {
     c.fillStyle=color;
     c.beginPath(); c.ellipse(x,y,w,h,r,0,PI*2); c.fill();
@@ -123,8 +124,8 @@ function cloth(k,rand) {
     }
     c.restore();
   });
-  const texture=new T.CanvasTexture(canvas);
-  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  const texture=paintedTexture(canvas,4);
+  texture.colorSpace=T.SRGBColorSpace;
   const positions=[],uv=[],indices=[];
   function panel(points,u,v,w,h){
     const i=positions.length/3;

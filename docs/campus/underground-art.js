@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // Painted in one atlas. Coordinates in the geometry refer to these panels,
 // so an entire platform, from its floor tiles to its clock, is a single draw.
 export const districts={
@@ -27,7 +28,7 @@ const {PI,sin,cos}=Math;
 export function atlas(T,stations){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=1024;
-  const c=canvas.getContext('2d'),uv={};
+  const c=paintContext(canvas),uv={};
   let seed=952;
   const noise=()=>((seed=seed*16807%2147483647)/2147483647);
   function panel(name,x,y,w,h,draw){
@@ -137,7 +138,7 @@ export function atlas(T,stations){
     fill(0,0,256,256,g);
     for(let i=0;i<500;i++)fill(noise()*256,noise()*256,noise()*7,noise()*160,noise()>.4?'#d4faff66':'#006fbd40');
   });
-  const map=new T.CanvasTexture(canvas);
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  const map=paintedTexture(canvas,4);
+  map.colorSpace=T.SRGBColorSpace;
   return {map,uv};
 }

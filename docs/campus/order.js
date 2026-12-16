@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 import {products} from './products.js';
 
 // The same consignment travels to four addresses. Keep the order visible
@@ -16,13 +17,13 @@ export function order(k,serviceX,serviceZ){
     [serviceX+.46,.51,serviceZ,'SERVICE',Math.PI/2],[-29.2,.59,31.66,'RETAIL']
   ]){
     const c=document.createElement('canvas');c.width=768;c.height=192;
-    const map=new T.CanvasTexture(c);
-    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+    const map=paintedTexture(c,4);
+    map.colorSpace=T.SRGBColorSpace;
     const label=new T.Mesh(new T.PlaneGeometry(1.32,.33),new T.MeshBasicMaterial({map}));
     label.position.set(x,y,z);label.rotation.y=yaw;
     box(x-.019*Math.sin(yaw),y,z-.019*Math.cos(yaw),1.36,.37,.034,0xb5893c,yaw);
     scene.add(label);
-    labels.push({map,stage,c:c.getContext('2d')});
+    labels.push({map,stage,c:paintContext(c)});
   }
   // The steward aims at the same point on the table for each presentation.
   const counter=new T.Group();
@@ -70,7 +71,9 @@ export function order(k,serviceX,serviceZ){
       c.textAlign='center';c.fillStyle='#ffd48b';c.font='bold 31px system-ui';
       c.fillText('LOT  '+String(n).padStart(2,'0')+'     /     '+stage,384,62);
       c.fillStyle='#fff6de';c.font='bold 61px Georgia, serif';
-      c.fillText(selection.product,384,145,701);map.needsUpdate=true;
+      c.fillText(selection.product,384,145,701);
+      const pixels=c.getImageData(0,0,768,192);
+      map.image.data.set(pixels.data);map.needsUpdate=true;
     }
   });
 }

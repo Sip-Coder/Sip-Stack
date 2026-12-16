@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 import {spots} from './world.js';
 
 const guildColor = {
@@ -17,7 +18,7 @@ function nameplates(k) {
   if(typeof document==='undefined') return null;
   const T=k.THREE, canvas=document.createElement('canvas');
   canvas.width=2048; canvas.height=960;
-  const c=canvas.getContext('2d');
+  const c=paintContext(canvas);
   const positions=[], uv=[], indices=[];
   let i=0;
   function plaque(s, h){
@@ -51,8 +52,8 @@ function nameplates(k) {
     i++;
   }
   function finish(){
-    const tex=new T.CanvasTexture(canvas);
-    tex.colorSpace=T.SRGBColorSpace; tex.anisotropy=4;
+    const tex=paintedTexture(canvas,4);
+    tex.colorSpace=T.SRGBColorSpace;
     const geom=new T.BufferGeometry();
     geom.setAttribute('position',new T.Float32BufferAttribute(positions,3));
     geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));

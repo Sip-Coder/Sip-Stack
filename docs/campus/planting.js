@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 import {farmPlots} from './farm.js';
 import {atLanding} from './river-steps.js';
 import {court,radius,ground,crossings,railZ,boreDepth,railEdge} from './world.js';
@@ -12,7 +13,7 @@ const pick=a=>a[Math.floor(rnd()*a.length)];
 // cypresses, hedges and vines are separate forms with volume at all angles.
 function leaves(type){
   const map=document.createElement('canvas');map.width=map.height=256;
-  const c=map.getContext('2d');
+  const c=paintContext(map);
   function leaf(x,y,r,l,a,shade){
     c.save();c.translate(x,y);c.rotate(a);
     const col=b=>'rgb('+b+','+b+','+b+')';
@@ -43,11 +44,11 @@ function leaves(type){
       leaf(x,y,7+rnd()*11,10+rnd()*14,a+PI*.5+rnd(),102+rnd()*90+64*(1-y/256));
     }
   }
-  const tex=new THREE.CanvasTexture(map);tex.colorSpace=THREE.SRGBColorSpace;
+  const tex=paintedTexture(map);tex.colorSpace=THREE.SRGBColorSpace;
   return new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide,alphaTest:.41});
 }
 
-export function planting(k,{shade,mask,isPath}){
+export function planting(k,{shade,finishMask,isPath}){
   const T=THREE, {box,cyl,block,rod,ball}=k;
   const mats=['canopy','spray','blossom'].map(leaves);
   const batches=new Map(), temp=new T.Object3D();
@@ -211,5 +212,5 @@ export function planting(k,{shade,mask,isPath}){
     k.scene.add(mesh);
     if(type)k.tick(()=>{mesh.visible=k.camera.position.distanceTo(mesh.boundingSphere.center)<mesh.boundingSphere.radius+67});
   }
-  mask.needsUpdate=true;
+  finishMask();
 }

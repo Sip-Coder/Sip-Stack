@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 import {court,spokes} from './world.js';
 
 const {PI,sin,cos}=Math;
@@ -17,7 +18,7 @@ const buildings={
 function enamel(k){
   const T=k.THREE, canvas=document.createElement('canvas');
   canvas.width=512;canvas.height=1024;
-  const pen=canvas.getContext('2d'), names=Object.keys(buildings);
+  const pen=paintContext(canvas), names=Object.keys(buildings);
   names.forEach((id,i)=>{
     pen.save();pen.translate(0,128*i);
     pen.fillStyle='#103c39';pen.fillRect(0,0,512,128);
@@ -42,8 +43,8 @@ function enamel(k){
     faces.push(n,n+1,n+2,n,n+2,n+3);
   }
   function finish(){
-    const map=new T.CanvasTexture(canvas);
-    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+    const map=paintedTexture(canvas,4);
+    map.colorSpace=T.SRGBColorSpace;
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));

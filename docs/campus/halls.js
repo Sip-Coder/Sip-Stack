@@ -1,10 +1,11 @@
+import {paintContext,paintedTexture,mobileGraphics} from './surface-texture.js';
 import {crossings} from './world.js';
 
 function paint(w, h, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
-  draw(canvas.getContext('2d'));
-  const tex = new THREE.CanvasTexture(canvas);
+  draw(paintContext(canvas));
+  const tex = paintedTexture(canvas,4);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -104,10 +105,11 @@ export function halls(k) {
       }
       c.putImageData(img,0,0);
     });
-    map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+    map.wrapS=map.wrapT=T.RepeatWrapping;
     const mat = new T.MeshLambertMaterial({map});
     mat.onBeforeCompile = shader => {
       shader.uniforms.weather={value:weather};
+      shader.uniforms.masonryTint={value:new T.Color(color)};
       shader.vertexShader = 'varying vec4 wallCoords;\n'+shader.vertexShader.replace('#include <uv_vertex>', `
         #include <uv_vertex>
         mat4 m = modelMatrix;
@@ -123,8 +125,9 @@ export function halls(k) {
         vMapUv = (an.y>.999 ? p.xz : an.y>.62 ? pitch : steep) * .31;
         wallCoords=vec4(p.x+p.z,p.y,uv.y,1.-an.y);
       `);
-      shader.fragmentShader='uniform sampler2D weather;varying vec4 wallCoords;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      shader.fragmentShader='uniform sampler2D weather;uniform vec3 masonryTint;varying vec4 wallCoords;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
         #include <map_fragment>
+        if(dot(diffuseColor.rgb,diffuseColor.rgb)<.000001) diffuseColor.rgb=masonryTint;
         vec2 q=wallCoords.xy;
         float age=texture2D(weather,q*.055).r;
         float rain=texture2D(weather,q*vec2(.49,.085)).r;
@@ -143,7 +146,7 @@ export function halls(k) {
         tiles = masonry('#415763','#1b2833',12,10,'slate');
 
   // An atlas of stained fanlights, paneled oak, enamel and folded pennants.
-  const detail = k.state.quality==='high'?2:innerWidth>720?1.5:1;
+  const detail = mobileGraphics?1:k.state.quality==='high'?2:innerWidth>720?1.5:1;
   const atlas = paint(2048*detail,1024*detail,c => {
     c.scale(detail,detail);
     function circle(x,y,r,col) {
@@ -316,7 +319,7 @@ export function halls(k) {
   });
   // Bake all flat inlays into one atlas draw. Use a separate UV row for
   // the fanlights so their semicircular heads fit the arches exactly.
-  atlas.anisotropy=4;
+
   const inlay = {pos:[], uv:[], indices:[], emissive:[]};
   const pools=[], dusk={value:0};
   // Sparse, local pools of reflected light. Set them against the actual
@@ -781,7 +784,7 @@ export function halls(k) {
     }
     c.fillStyle='#935722';c.beginPath();c.arc(128,554,9,0,PI*2);c.fill();
   });
-  enamel.wrapS=T.RepeatWrapping;enamel.anisotropy=4;
+  enamel.wrapS=T.RepeatWrapping;
   const verdigris=new T.MeshPhongMaterial({
     map:enamel,emissiveMap:enamel,emissive:0x322518,specular:0xffdb81,shininess:24
   });
@@ -825,7 +828,7 @@ export function halls(k) {
     }
     c.fillStyle='#f8c768';c.fillRect(0,239,384,8);c.fillRect(0,0,11,256);
   });
-  leaded.wrapS=T.RepeatWrapping;leaded.anisotropy=4;
+  leaded.wrapS=T.RepeatWrapping;
   const glass=new T.MeshBasicMaterial({map:leaded,color:0xdeab85});
   function cupola(x,y,z,r,h,drum,bays,open=false){
     const skirt=.932*r, base=y+drum;
@@ -1413,7 +1416,7 @@ export function readingRoom(k) {
     c.beginPath();c.moveTo(63,61);c.lineTo(70,85);c.lineTo(63,79);c.lineTo(56,85);c.fill();
     c.fillText('SIP EQUIP',106,336);
   });
-  plan.anisotropy=4;
+
   const carpet=paint(384,1152,c=>{
     c.fillStyle='#933929';c.fillRect(0,0,384,1152);
     for(let j=0;j<18;j++){
@@ -1434,7 +1437,7 @@ export function readingRoom(k) {
     c.fillStyle='#210c1526';
     for(let j=1;j<1152;j+=3)c.fillRect(0,j,384,1);
   });
-  carpet.anisotropy=4;
+
   furniture(0,.023,3.37,3.27,.006,9.87,new T.MeshLambertMaterial({map:carpet}));
   for(const side of [-1,1]){
     furniture(side*1.53,.028,3.37,.034,.005,9.87,brass);

@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 import { furnish } from './room-objects.js';
 
 // The outside doors lead to independent local scenes. Positive Z is the
@@ -42,8 +43,8 @@ export function buildInterior(k,id){
   // A small set of painted surfaces is shared throughout this visit.
   function painted(w,h,draw,lit=false){
     const c=document.createElement('canvas');c.width=w;c.height=h;
-    draw(c.getContext('2d'),w,h);
-    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+    draw(paintContext(c),w,h);
+    const map=paintedTexture(c,4);map.colorSpace=T.SRGBColorSpace;
     return lit?new T.MeshBasicMaterial({map}):new T.MeshLambertMaterial({map});
   }
   const hex=v=>'#'+v.toString(16).padStart(6,'0');
@@ -107,7 +108,7 @@ export function buildInterior(k,id){
       c.lineWidth=.42+.78*sin(i*11)**2;c.stroke();
     }
   });
-  stairOak.map.anisotropy=4;
+
   const windowGlass=painted(256,384,(c,w,h)=>{
     const grad=c.createLinearGradient(0,0,0,h);
     for(const [p,color] of [[0,'#549bb2'],[.34,'#cce7e1'],[.58,'#ffdda3'],[1,'#f2994b']])grad.addColorStop(p,color);

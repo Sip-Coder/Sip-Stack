@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture,mobileGraphics} from './surface-texture.js';
 // Compass Court. The survey, radial paving, six landings and towpath all
 // share the same bearings as the pedestrian graph.
 import {court,spokes,ground,bankHeight} from './world.js';
@@ -6,8 +7,8 @@ const {sin,cos,PI,abs,atan2,hypot}=Math, turn=2*PI;
 const direct=(a,r,d=0)=>[r*sin(a)+d*cos(a),court.z-r*cos(a)+d*sin(a)];
 function surface(T,high) {
   const canvas=document.createElement('canvas');
-  const n=canvas.width=canvas.height=high?4096:2560;
-  const c=canvas.getContext('2d'), w=2*court.island;
+  const n=canvas.width=canvas.height=mobileGraphics?1024:high?4096:2560;
+  const c=paintContext(canvas), w=2*court.island;
   c.translate(n/2,n/2);c.scale(n/w,n/w);
   const jade='#1d4348', deep='#0c2e35', gold='#dcaa59', bone='#fff1c9', brass='#ad743c';
   let seed=42529;
@@ -99,7 +100,7 @@ function surface(T,high) {
     p[i]+=q;p[i+1]+=q;p[i+2]+=q;
   }
   c.putImageData(pixels,0,0);
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+  const map=paintedTexture(canvas,8);map.colorSpace=T.SRGBColorSpace;
   return map;
 }
 
@@ -109,7 +110,7 @@ export function lamplight(k){
   const T=k.THREE, warm=[],azure=[], patches=[];
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=1024;
-  const ctx=canvas.getContext('2d');
+  const ctx=paintContext(canvas);
   ctx.fillStyle='black';ctx.fillRect(0,0,1024,1024);
   ctx.translate(512,512);ctx.scale(6,6);ctx.globalCompositeOperation='lighter';
   function pool(x,z,w,d,level,blue=false){
@@ -129,7 +130,7 @@ export function lamplight(k){
       [29,31,17,11],[-15,29,7,7],[-31,-48,18,8],[45,-37,21,6],[44,24,6,8],
       [24,0,8,12],[34,0,16,16],[0,court.z,9,9],[-23,0,7,7],[16,0,6,6]])pool(x,z,w,d,.57);
   for(let i=0;i<9;i++)pool(-16-i*6,-28,3,5,.44);
-  const map=new T.CanvasTexture(canvas);map.flipY=false;
+  let map;
   const night={value:0};
   const inventory=new WeakSet();
   function register(){
@@ -163,11 +164,11 @@ export function lamplight(k){
   function finish(){
     const c=document.createElement('canvas');
     c.width=c.height=128;
-    const g=c.getContext('2d'),bloom=g.createRadialGradient(64,64,0,64,64,64);
+    const g=paintContext(c),bloom=g.createRadialGradient(64,64,0,64,64,64);
     for(const [f,a] of [[0,1],[.036,1],[.08,.75],[.18,.33],[.42,.115],[.72,.026],[1,0]])
       bloom.addColorStop(f,'rgba(255,255,255,'+a+')');
     g.fillStyle=bloom;g.fillRect(0,0,128,128);
-    const flare=new T.CanvasTexture(c);
+    const flare=paintedTexture(c);
     for(const [array,tone,size] of [[warm,0xffaa42,5.65],[azure,0x45d9ff,3.6]]){
       const geometry=new T.BufferGeometry();
       geometry.setAttribute('position',new T.Float32BufferAttribute(array,3));
@@ -175,7 +176,7 @@ export function lamplight(k){
       const glow=new T.Points(geometry,mat);glow.renderOrder=12;
       k.scene.add(glow);patches.push(glow);
     }
-    map.needsUpdate=true;
+    map=paintedTexture(canvas);map.flipY=false;
     k.tick(()=>{
       night.value=k.twilight?1:0;
       for(const glow of patches)glow.visible=!!k.twilight;

@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // The processional road on the west bank follows the river to the court.
 export function welcome(k) {
   const {THREE:T,cyl,rod,box,mesh,ball,ground,block,beacon}=k;
@@ -7,7 +8,7 @@ export function welcome(k) {
   function lettering(x,y,z,w,h,heading,line='',bg='#103e39'){
     const canvas=document.createElement('canvas');
     canvas.width=1024;canvas.height=Math.round(1024*h/w);
-    const ctx=canvas.getContext('2d'),n=canvas.height;
+    const ctx=paintContext(canvas),n=canvas.height;
     ctx.fillStyle=bg;ctx.fillRect(0,0,1024,n);
     for(const t of [7,17]){
       ctx.strokeStyle=t===7?'#ac7936':'#f5cd80';ctx.lineWidth=t===7?6:2;ctx.strokeRect(t,t,1024-t*2,n-2*t);
@@ -22,7 +23,7 @@ export function welcome(k) {
       ctx.font='bold '+Math.floor(n*.144)+'px system-ui';
       ctx.fillStyle='#f4cb81';ctx.fillText(line,512,n*.745,896);
     }
-    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+    const map=paintedTexture(canvas,4);map.colorSpace=T.SRGBColorSpace;
     const mat=new T.MeshBasicMaterial({map,toneMapped:false});
     mesh(new T.PlaneGeometry(w,h),mat,x,y,z);
     box(x,y,z-.079,w+.07,h+.07,.13,gold);

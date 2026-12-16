@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // Two open workshops. The Source bays sit below the matching dairy, orchard
 // and spring doors. The two Cask lines share the malt mill and mash tun.
 const stops=[];
@@ -111,7 +112,7 @@ export function source(k) {
   // A shared atlas keeps the engraved maker's plates crisp at bench height.
   const atlas=document.createElement('canvas');
   atlas.width=2048;atlas.height=768;
-  const pen=atlas.getContext('2d'),plates=[],uvs=[],indices=[];
+  const pen=paintContext(atlas),plates=[],uvs=[],indices=[];
   const goldInk='#ffdda1';
   k.workers??=[];
   for(const stop of stops){
@@ -705,8 +706,8 @@ export function source(k) {
   plaques.setAttribute('position',new T.Float32BufferAttribute(plates,3));
   plaques.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
   plaques.setIndex(indices);
-  const map=new T.CanvasTexture(atlas);
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  const map=paintedTexture(atlas,4);
+  map.colorSpace=T.SRGBColorSpace;
   k.scene.add(new T.Mesh(plaques,new T.MeshBasicMaterial({map})));
 
   const g=new T.BufferGeometry();

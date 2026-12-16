@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // Steep guild winter garden. The footprint, aisle and stair surfaces load with
 // the valley. The specimen benches and planting detail load on approach.
 import {gardenGuide} from './botany.js';
@@ -746,14 +747,14 @@ export function interior(k){
   if(typeof document!=='undefined'){
     const sign=document.createElement('canvas');
     sign.width=512;sign.height=144;
-    const ctx=sign.getContext('2d');
+    const ctx=paintContext(sign);
     ctx.fillStyle='#ffecb0';ctx.fillRect(0,0,512,144);
     ctx.fillStyle=ctx.strokeStyle='#174236';
     ctx.lineWidth=4;ctx.strokeRect(6,6,500,132);
     ctx.textAlign='center';ctx.font='bold 46px Georgia,serif';
     ctx.fillText('Pipe repaired',256,62);
     ctx.font='bold 35px Georgia,serif';ctx.fillText('Water test pending',256,110);
-    const map=new T.CanvasTexture(sign);map.colorSpace=T.SRGBColorSpace;
+    const map=paintedTexture(sign);map.colorSpace=T.SRGBColorSpace;
     const label=new T.Mesh(new T.PlaneGeometry(1.14,.32),new T.MeshLambertMaterial({map}));
     label.position.set(30.81,.938,5);label.rotation.y=PI/2;fixed.add(label);
     for(const d of [-.37,.37]){
@@ -836,10 +837,10 @@ export function interior(k){
   const peel=new T.MeshPhongMaterial({vertexColors:true,specular:0x483713,shininess:18});
   if(typeof document!=='undefined'){
     const skin=document.createElement('canvas');skin.width=256;skin.height=128;
-    const ctx=skin.getContext('2d');ctx.fillStyle='#fffcf5';ctx.fillRect(0,0,256,128);
+    const ctx=paintContext(skin);ctx.fillStyle='#fffcf5';ctx.fillRect(0,0,256,128);
     ctx.fillStyle='#ae690f3b';
     for(let i=0;i<4300;i++)ctx.fillRect(peelSeed()*256,peelSeed()*128,1,.82);
-    peel.map=new T.CanvasTexture(skin);peel.map.colorSpace=T.SRGBColorSpace;
+    peel.map=paintedTexture(skin);peel.map.colorSpace=T.SRGBColorSpace;
   }
   for(let j=0;j<4;j++){
     const x=30.955+(j===3?0:.129*cos(TAU/3*j)),z=10.5+(j===3?0:.129*sin(TAU/3*j));
@@ -969,7 +970,7 @@ export function interior(k){
   function paintedWing(kind){
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=256;
-    const ctx=canvas.getContext('2d');
+    const ctx=paintContext(canvas);
     function paint(d,c){
       ctx.fillStyle=c;ctx.fill(new Path2D(d));
     }
@@ -1010,7 +1011,7 @@ export function interior(k){
       }
       if(swallow)paint('M42 66L71 96L62 61ZM92 43L116 80L117 31Z',ink);
     }
-    const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+    const tex=paintedTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
     return new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,alphaTest:.22,
       transparent:kind===2,depthWrite:kind!==2,opacity:kind===2?.58:1});
   }
@@ -1134,7 +1135,7 @@ export function interior(k){
     const random=seeded(4985),positions=[],uv=[];
     const canvas=document.createElement('canvas');
     canvas.width=512;canvas.height=512;
-    const ctx=canvas.getContext('2d');
+    const ctx=paintContext(canvas);
     const fade=ctx.createLinearGradient(0,0,0,256);
     for(const [at,a] of [[0,0],[.22,.8],[.56,.44],[1,0]])fade.addColorStop(at,'rgba(255,220,146,'+a+')');
     ctx.fillStyle=fade;ctx.fillRect(0,0,512,256);
@@ -1160,7 +1161,7 @@ export function interior(k){
       ctx.fillRect(x,0,random()*11,256);
       ctx.beginPath();ctx.ellipse(x,268+random()*225,4+random()*17,3+random()*5,random()*3,0,TAU);ctx.fill();
     }
-    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+    const map=paintedTexture(canvas);map.colorSpace=T.SRGBColorSpace;
     const shafts=[[34.6,10.9,7.6,1.9],[32.93,6.07,8.3,1.56],[33.93,-4.3,9.8,2.55],
       [34.4,-11.12,10.94,1.59],[39.14,-.58,13,1.86],[26.48,.655,8.34,1.88]];
     const corners=[[-1,0],[1,0],[-1,1],[-1,1],[1,0],[1,1]];
@@ -1244,7 +1245,7 @@ function labels(k){
   const {THREE:T,scene,box,rod}=k;
   const canvas=document.createElement('canvas');
   canvas.width=1024;canvas.height=1024;
-  const c=canvas.getContext('2d');
+  const c=paintContext(canvas);
   c.textAlign='center';c.textBaseline='middle';
   const green='#123b33',cream='#ffeaaf',edge='#e3ae54';
   function plate(x,y,w,h,title,size){
@@ -1279,8 +1280,8 @@ function labels(k){
     c.beginPath();c.ellipse(0,-118,14,48,0,0,TAU);c.fill();
     c.strokeStyle=cream;c.beginPath();c.moveTo(0,-7);c.lineTo(0,35);c.stroke();c.restore();
   }
-  const texture=new T.CanvasTexture(canvas);
-  texture.colorSpace=T.SRGBColorSpace; texture.anisotropy=4;
+  const texture=paintedTexture(canvas,4);
+  texture.colorSpace=T.SRGBColorSpace;
   const geometry=new T.BufferGeometry(),positions=[],uv=[];
   function panel(x,y,z,span,h,angle,l,t,w,d){
     const u=span*.5*cos(angle),v=-span*.5*sin(angle);
