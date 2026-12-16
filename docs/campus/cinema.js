@@ -1,3 +1,5 @@
+import {mobileGraphics} from './surface-texture.js';
+
 // Each take has its own physical dolly and target. Cuts between takes leave
 // the walker and the investigation untouched. Distances are world metres.
 export const shots=[
@@ -31,7 +33,6 @@ export function createFilm(k,{walk,lighting,prepare}){
   const seek=$('seek');
   function toggle(play){
     playing=play;stamp=0;
-    $('pause').textContent=play?'Ⅱ':'▶';
     $('pause').setAttribute('aria-label',play?'Pause film':'Play film');
   }
   function setTime(t){
@@ -90,7 +91,8 @@ export function createFilm(k,{walk,lighting,prepare}){
     camera.position.set(...eye);camera.lookAt(...focus);
     camera.fov=lens+Math.max(0,1.2-camera.aspect)*23;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
-    $('fade').style.opacity=state.reduced||!playing?0:Math.max(0,1-19*Math.min(u,1-u));
+    // On a phone a short dip to black can occupy an entire displayed frame.
+    if(!mobileGraphics)$('fade').style.opacity=state.reduced||!playing?0:Math.max(0,1-19*Math.min(u,1-u));
   }
   function key(key){
     if(key==='escape'||key==='f')close();

@@ -35,6 +35,8 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Watch campus film | F, Space to pause, arrow keys to change shots | Play, then use the playback bar |
 | Settings | H | Sliders |
 
+On mobile, tap the four corners in the top bar to hide the Sip-Stack menu. Tap again to bring it back. Your walk or film stays in place. When the browser blocks full screen, the Academy still fills the space below the browser controls.
+
 Outdoors, aim at the sun until its label appears. Clicking the sun opens the [Sipopedia Encyclopedia](https://sipopedia.com/#app/sipopedia) in another tab. Dragging across it turns the camera. A roof or tower can block your view. At blue hour, look toward the sunset above the mountains.
 
 You can steer while airborne. On touchscreens the Jump button turns mint while you have a second jump available. Landing restores both jumps. Reduced motion keeps the timing and halves the height.
@@ -63,6 +65,8 @@ The north stairs in the botanical garden lead to the **Upper Walk**. Follow the 
 
 Choose **Academy Map → Travel to…** for the vineyard, hop yard, dairy pasture or botanical garden. Walk between the vines and hop trellises. Greet a Highland cow and her calf near the hay shelter, then compare their coats with the Holsteins. Sheep and goats share the pasture.
 
+Look for the overlapping scales on the hop cones in the yard, at the kettle and in the Copper gallery. The gallery field notes include a close-up you can enlarge.
+
 Tap a plant to study its identifying features. **Field journal → Herbarium** collects 22 species, including the grapes and hops. Tap an image to see it enlarged. The photorealistic plant illustrations are generated study aids. Different life stages of one species share a journal entry.
 
 Students, animals, plants, equipment and landmarks have their own interactions. Tapping unmarked scenery leaves the view and the walk unchanged.
@@ -75,7 +79,7 @@ Music, birds and trolley bells start when you choose **Start** or **Resume** unl
 
 The film has 21 six-second shots. It keeps the current song, volume settings and mute state. During the film, use the sliders beside the speaker or press **H** to adjust the mix or change tracks. The picture holds while you listen. **Back to film** keeps the new mix and restores the previous playback state. **Back to walk** returns you to your previous position with the same sound settings. With reduced motion, ambient movement stops, the film opens paused, and equipment can be advanced by selecting an operation step.
 
-Settings include blue hour, reduced motion and three graphics options. Adaptive responds to frame time. Light keeps surface colours and nearby details while disabling dynamic shadows and limiting distant scenery. High uses a larger pixel budget. On touch devices the longest edge of each painted texture is capped at 1024 pixels, and High uses up to a 2048-pixel shadow map. On desktops without touch, reload after selecting High to regenerate the full 4096 × 2048 architectural texture sheet.
+Settings include blue hour, reduced motion and three graphics options. Adaptive changes resolution in response to sustained frame times. It keeps the current scale within the pixel budget as the browser controls move. Light keeps surface colours and nearby details while disabling dynamic shadows and limiting distant scenery. High uses a larger pixel budget. On touch devices the longest edge of each painted texture is capped at 1024 pixels, and High uses up to a 2048-pixel shadow map. On desktops without touch, reload after selecting High to regenerate the full 4096 × 2048 architectural texture sheet.
 
 Progress saves under `sip-equip.uni.v1` in the browser. The same URL and browser resume an existing walk. **Back to the path** returns to the riverside stall with notes intact. A confirmed reset clears the journal, walks and inspections and returns to the gate. Private browsing or disabled storage can discard a session.
 
@@ -118,6 +122,8 @@ CHROME=/usr/bin/chromium python3 tools/check-campus-encyclopedia.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-loop.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-bridges.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-surfaces.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-resize.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-fullscreen.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-explore.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-swim.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-wildlife.py

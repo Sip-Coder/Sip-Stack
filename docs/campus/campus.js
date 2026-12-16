@@ -1,3 +1,4 @@
+import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
 import {equipmentAtlas} from './equipment.js';
 import {academyWalks} from './walks.js?v=grade1';
@@ -11,7 +12,7 @@ import {makeKit} from './kit.js';
 import {bubbleTrail,arrivalBubble} from './trail.js?v=fizz2';
 import {guildDrawer} from './academy-map.js?v=grade1';
 import {campusLoop} from './campus-loop.js?v=field1';
-import {exploration} from './explore.js?v=river1';
+import {exploration} from './explore.js?v=steady1';
 import {landmarks} from './landmarks.js?v=surface1';
 import {encounters} from './encounters.js';
 import {boarding} from './boarding.js';
@@ -33,7 +34,7 @@ import {swimming,bankStart} from './swimming.js';
 import {wildlife} from './wildlife.js?v=river1';
 import {pasture} from './pasture.js?v=field1';
 import {market} from './market.js';
-import {createFilm} from './cinema.js?v=grade1';
+import {createFilm} from './cinema.js?v=steady1';
 import {soundscape,openCampusAudio} from './sound.js?v=mix2';
 
 const $=id=>document.getElementById(id), view=$('view');
@@ -127,31 +128,61 @@ function init(audioContext){
   let drag=null,stick=null,dx=0,dy=0,step=0,active=null,extra=false;
   let scale=1,minScale=1,maxScale=1,clock=0,dirty=true,paused=false,stableY=0;
   const keys=new Set();
-  let frames=0,bench=0,fast=0;
+  let width=0,height=0,density=0,resizeTimer=0;
+  let frames=0,bench=0,fast=0,slow=0;
+  function resetTiming(){bench=frames=fast=slow=0}
+  function projection(){
+    camera.aspect=innerWidth/innerHeight;
+    if(!state.film)camera.fov=60+clamp((1.2-camera.aspect)*22,0,17);
+    camera.updateProjectionMatrix();
+    dirty=true;
+  }
+  function sizeBudget(reset=false){
+    clearTimeout(resizeTimer);resizeTimer=0;
+    width=Math.max(1,innerWidth);height=Math.max(1,innerHeight);density=devicePixelRatio;
+    const light=state.quality==='light',high=state.quality==='high';
+    const cap=high?5_900_000:light?1_450_000:2_580_000;
+    maxScale=Math.min(high?3:light?1.5:2,density,Math.sqrt(cap/(width*height)));
+    minScale=Math.min(maxScale,mobileGraphics?1.5:1,Math.sqrt(1_450_000/(width*height)));
+    scale=reset||state.quality!=='auto'?maxScale:clamp(scale,minScale,maxScale);
+    resetTiming();dirty=true;
+  }
+  function viewportChanged(){
+    clearTimeout(resizeTimer);resizeTimer=0;
+    if(!innerWidth||!innerHeight)return;
+    // Follow the displayed aspect immediately. Keep the last buffer while
+    // the phone's address bar moves and retain the learned Adaptive scale.
+    const same=innerWidth===width&&innerHeight===height&&devicePixelRatio===density;
+    if(same&&camera.aspect===innerWidth/innerHeight)return;
+    projection();
+    if(same)return;
+    if((width>height)!==(innerWidth>innerHeight))sizeBudget();
+    else resizeTimer=setTimeout(sizeBudget,150);
+  }
+  function adapt(now,stopped){
+    if(stopped||resizeTimer||state.quality!=='auto'){resetTiming();return}
+    if(!bench){bench=now;return}
+    if(++frames<12)return;
+    const elapsed=now-bench;
+    bench=now;frames=0;
+    // A single expensive asset upload or scene cut shouldn't resize the view.
+    slow=elapsed>620?slow+1:0;
+    fast=elapsed<295?fast+1:0;
+    if(slow>=2&&scale>minScale){
+      scale=Math.max(minScale,scale*.82);slow=0;
+    }else if(fast>=6&&scale<maxScale){
+      scale=Math.min(maxScale,scale*1.1);fast=0;
+    }
+  }
   function quality(){
     const light=state.quality==='light',high=state.quality==='high';
-    const pixels=innerWidth*innerHeight;
-    // Light saves work on shadows and distant detail first. Preserve
-    // readable signs and paving on dense phone and desktop displays.
-    const cap=high?5_900_000:light?1_450_000:2_580_000;
-    maxScale=Math.min(high?3:light?1.5:2,devicePixelRatio,Math.sqrt(cap/pixels));
-    minScale=Math.min(maxScale,mobileGraphics?1.5:1,Math.sqrt(1_450_000/pixels));
-    scale=maxScale;
-    bench=frames=fast=0;
+    sizeBudget(true);
     renderer.shadowMap.enabled=!light;
     const res=Math.min(renderer.capabilities.maxTextureSize,mobileGraphics?(high?2048:1024):(high?4096:2048));
     if(shadow.mapSize.x!==res||(light&&shadow.map)){
       shadow.mapSize.setScalar(res);shadow.map?.dispose();shadow.map=null;
     }
     lighting(state.dusk);
-    resize();
-  }
-  function resize(){
-    camera.aspect=innerWidth/innerHeight;
-    camera.fov=60+clamp((1.2-camera.aspect)*22,0,17);
-    camera.updateProjectionMatrix();
-    renderer.setPixelRatio(scale);renderer.setSize(innerWidth,innerHeight,false);
-    renderer.shadowMap.needsUpdate=true;dirty=true;
   }
   function lighting(dusk){
     k.twilight=!!dusk;
@@ -164,8 +195,8 @@ function init(audioContext){
     scene.fog.density=dusk?.0069:.0063;
     dirty=true;
   }
-  quality();
-  window.addEventListener('resize',quality);
+  quality();projection();
+  window.addEventListener('resize',viewportChanged);
   k.workers=[];
   const lamps=lamplight(k);
   valley(k);halls(k);quay(k);glass(k);exhibits(k);
@@ -503,7 +534,7 @@ function init(audioContext){
   $('cancel').onclick=()=>go(null);
   $('interact').onclick=()=>interact();
   const film=createFilm(k,{
-    walk(){lighting(state.dusk);resize();view.focus();refresh()},
+    walk(){lighting(state.dusk);projection();view.focus();refresh()},
     lighting,prepare:loadInterior
   });
   $('cinema').onclick=()=>{
@@ -550,8 +581,8 @@ function init(audioContext){
     }
   });
   window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-  window.addEventListener('blur',()=>{resetInput();save()});
-  document.addEventListener('visibilitychange',()=>{resetInput();save()});
+  window.addEventListener('blur',()=>{resetInput();resetTiming();save()});
+  document.addEventListener('visibilitychange',()=>{resetInput();resetTiming();save()});
   window.addEventListener('pagehide',save);
   function look(a,b){
     if(overhead){orbit+=a;pitch=clamp(pitch+b,.18,1.43)}
@@ -856,6 +887,11 @@ function init(audioContext){
     if(overhead)showPins();
   }
   function drawWorld(t,dt){
+    // Changing either canvas dimension clears WebGL, even for an identical
+    // value. Apply one pending change only in a frame that will draw over it.
+    if(view.width!==Math.floor(width*scale)||view.height!==Math.floor(height*scale)){
+      renderer.setDrawingBufferSize(width,height,scale);
+    }
     const home=!overhead&&!state.film&&explore.home;
     swim.draw(overhead||state.film||loop.riding()||modal()?0:dt);
     trackSun(!overhead&&!home&&!state.film&&!loop.riding()&&!modal());
@@ -871,9 +907,9 @@ function init(audioContext){
   let last=0,updated=0,lastSave=0;
   function render(now){
     requestAnimationFrame(render);
-    if(document.hidden){last=0;return}
+    if(document.hidden){last=0;resetTiming();return}
     const stopped=modal(),live=training.live()||explore.animating;
-    if($('equipment').open){last=now;return}
+    if($('equipment').open){last=now;resetTiming();return}
     if(paused&&stopped&&!dirty&&!live){last=now;return}
     paused=stopped;
     const delta=last?Math.min(.5,(now-last)/1000):0;last=now;
@@ -899,19 +935,8 @@ function init(audioContext){
       sun.target.position.set(x,0,z);sun.target.updateMatrixWorld();
       sun.position.set(x-68,k.twilight?34:85,z+35);renderer.shadowMap.needsUpdate=true;
     }
+    adapt(now,stopped);
     drawWorld(clock,state.reduced?0:dt);dirty=false;
-    if(++frames===12){
-      if(state.quality==='auto'&&bench){
-        const elapsed=now-bench;
-        fast=elapsed<295?fast+1:0;
-        if(elapsed>620&&scale>minScale){
-          scale=Math.max(minScale,scale*.82);resize();
-        }else if(fast>=6&&scale<maxScale){
-          scale=Math.min(maxScale,scale*1.1);fast=0;resize();
-        }
-      }
-      bench=now;frames=0;
-    }
   }
   refresh();position(1);k.time=0;
   sun.target.position.set(p.x,0,p.z);sun.target.updateMatrixWorld();

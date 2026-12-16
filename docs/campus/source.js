@@ -1,3 +1,4 @@
+import {hopCrates} from './hops.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 // Two open workshops. The Source bays sit below the matching dairy, orchard
 // and spring doors. The two Cask lines share the malt mill and mash tun.
@@ -580,7 +581,7 @@ export function source(k) {
         gauge(-.293,.998,.677);
         tap(-.293,.59,.654);
         crate(.909,.18,.003,.81,.828);
-        for(let i=0;i<19;i++)ball(.91+.101*sin(7*i)+.22*cos(i),.548+.062*sin(i),.31*cos(4*i),.082,.115,.077,i%2?emerald:0x90ac49);
+        hopCrates(k,.173)(...pt(.909,.292,.003),side);
         // A cutaway exchanger sits on a frame above the hop crate.
         for(const x of [.54,1.303]){
           box(x,.548,-.46,.065,.737,.065,slate);

@@ -1,3 +1,4 @@
+import {hopCrates} from './hops.js';
 // Each floor has a working exhibit, two study bays and storage along the back.
 // [machine, name, observation, left study, right study]
 const collections={
@@ -41,35 +42,39 @@ const notes={
   wine:['Wine glasses','Look at the coloured rim of each pour. A thin edge lets more light through than the centre of the glass.'],
   rack:['Bottle library','Each row holds a different vintage. The dark shelf protects the bottles from light.'],
   malt:['Malt samples','Pale, amber and roasted malt begin as similar grains. Heat brings out deeper colours and toasted aromas.'],
-  hops:['Hop cones','The small green cones carry fragrant oils. Rub a fresh cone and the aroma becomes much easier to notice.'],
+  hops:['Hop cones','Look beneath the overlapping scales, called bracts. The tiny golden glands there contain lupulin, a powder rich in aromatic oils and bitter resins.','Hops'],
   water:['Mineral samples','Two waters can look identical and taste different. The mineral record beside each sample tells them apart.'],
   milk:['Dairy churns','A broad metal can is easy to clean and close. The handles let two people lift a full can together.'],
   fruit:['Orchard crates','Different apple varieties bring sweetness, tartness and structure. Blending changes the balance in a glass of juice.'],
   peas:['Pea protein','The pale powder comes from the protein fraction of yellow peas. The comparison jars show how fine particles can clump in water.'],
-  ginger:['Citrus and ginger','A slice of ginger adds warmth to a citrus blend. The peel of the fruit gives a different aroma from the juice.'],
+  ginger:['Citrus and ginger','Look for the rings where the ginger grew new shoots. The sliced rhizome adds warmth, while oils in the orange peel give the blend a bright citrus aroma.','Ginger'],
   dining:['Table setting','The side glass holds plain water for tasting between sips. A wide bowl releases more aroma above the drink.'],
   books:['Study collection','The gilt stripes mark related volumes. Each shelf brings together notes from a different season.'],
   maps:['Survey desk','The brass compass sits beside a north-up plan. Match the bend in the drawn river to the two banks on the model.'],
   sacks:['Grain sacks','The sacks rest on raised timber. Air can pass underneath, keeping the grain off the damp stone.']
 };
 export function furnish(k,id,p){
-  const {box,cyl,ball,rod,block,discover}=k;
+  const {THREE:T,box,cyl,ball,rod,mesh,block,discover}=k;
   const {brass,wood,iron,accent,light,lamp,rise}=p;
   const {cos,sin,PI}=Math;
   const polish=color=>new k.THREE.MeshPhongMaterial({color,specular:0xd4b272,shininess:19});
   const copper=polish(0xb85924),oak=0xb37235,steel=polish(0xabc4c1),cream=0xffefcb,glass=0x74bbbf;
-  function object(y,x,z,w,h,d,[name,detail],kind){
+  function object(y,x,z,w,h,d,[name,detail,photo],kind,focusY){
     block(x,z,w,d,y,y+h);
-    discover({x,y:y+h/2,z,w,h,d,name,kind,detail,action:'Examine'});
+    discover({x,y:y+h/2,z,w,h,d,name,kind,detail,photo,focusY,action:'Examine'});
   }
+  const samples=new Map();
+  let fillHops;
   for(const [index,[model,title,text,left,right]] of collections[id].entries()){
     const y=(index-1)*rise,kind=[p.lower,p.name,p.upper][index];
     object(y,0,-3.4,4.42,3.17,2.44,[title,text],kind);
-    object(y,-3.9,.36,2.42,1.92,1.73,notes[left],kind);
-    object(y,3.9,.36,2.42,1.92,1.73,notes[right],kind);
     display(model,y);
-    study(left,-3.9,y,.36);
-    study(right,3.9,y,.36);
+    for(const [type,x] of [[left,-3.9],[right,3.9]]){
+      // The hit box includes the table legs. Frame the samples on its top.
+      const focusY=['hops','fruit','ginger','peas','malt'].includes(type)?y+1.4:undefined;
+      object(y,x,.36,2.42,1.92,1.73,notes[type],kind,focusY);
+      study(type,x,y,.36);
+    }
   }
   function bench(x,y,z,w,d,top=oak){
     box(x,y+.87,z,w,.15,d,top);
@@ -127,6 +132,99 @@ export function furnish(k,id,p){
       ball(x+r*cos(a)*.57,y+.11*(j%3),z+r*sin(a)*.57,r*.49,r*.35,r*.49,[0x447444,0x81a342,0x487233][j%3],7);
     }
   }
+  // Each outline is shared across the trays on all three floors. The kit
+  // instances the shapes, including the different colours of each harvest.
+  function profile(name,points,sides=12,depth=1){
+    if(!samples.has(name)){
+      const shape=new T.LatheGeometry(points.map(([r,h])=>new T.Vector2(r,h)),sides);
+      if(depth!==1)shape.scale(1,1,depth);
+      shape.computeBoundingSphere();
+      samples.set(name,shape);
+    }
+    return samples.get(name);
+  }
+  function orchard(a,y,z,side,citrus){
+    const skin=citrus?[0xe9680e,0xf69919,0xffb619]:side<0?
+      [0xb82121,0xe54426,0xcb1828]:[0xa2bb33,0xdfbb2d,0xc5ce37];
+    const apple=!citrus&&profile('apple',[[0,.01],[.059,0],[.099,.027],[.135,.113],[.137,.161],
+      [.118,.213],[.078,.24],[.045,.234],[0,.201]]);
+    const leaf=profile('leaf',[[0,0],[.027,.033],[.034,.058],[.024,.092],[0,.14]],6,.19);
+    for(let i=0;i<9;i++){
+      const x=a+(i%3-1)*.283+.009*sin(i*5),b=z+(Math.floor(i/3)-1)*.283+.009*cos(i*3);
+      const tint=skin[(i+Math.floor(i/3))%3],turn=i*2.4+side;
+      if(citrus&&[1,5,6].includes(i)){
+        // Half an orange tipped towards the viewer, with pith between segments.
+        const tilt=.83+.24*sin(i),v=y+.134;
+        mesh(profile('rind',[[0,-.134],[.068,-.116],[.114,-.067],[.135,-.01],[.134,0],[0,0]],20),tint,x,v,b,0,tilt);
+        cyl(x,v+.002*cos(tilt),b+.002*sin(tilt),.124,.124,.006,cream,20,tilt);
+        if(!samples.has('segment'))samples.set('segment',new T.RingGeometry(.015,.11,3,1,.032,PI/5-.064));
+        for(let j=0;j<10;j++)
+          mesh(samples.get('segment'),j%2?0xffb51c:0xf9890c,x,v+.007*cos(tilt),b+.007*sin(tilt),0,tilt-PI/2,j*PI/5);
+        continue;
+      }
+      if(citrus)ball(x,y+.132,b,.137,.132,.137,tint,12);
+      else mesh(apple,tint,x,y,b,turn);
+      const h=y+(citrus?.26:.219),tip=[x+.029*cos(turn),h+.069,b-.029*sin(turn)];
+      rod([x,h-.023,b],tip,.009,0x633922);
+      if(i%3!==1)mesh(leaf,i%2?0x467926:0x6a9d27,...tip,turn,.32,-1.28);
+    }
+  }
+  function rhizomes(a,y,z){
+    const root=profile('ginger',[[0,-.17],[.054,-.154],[.083,-.113],[.078,-.073],[.066,-.067],
+      [.083,-.059],[.092,-.008],[.069,.045],[.065,.053],[.078,.058],[.075,.101],[.053,.143],[0,.154]],10);
+    // Jointed fingers branch off the central rhizome. Show the cut flesh
+    // beside the skin, as it appears in the citrus lesson.
+    for(const side of [-1,1]){
+      const b=z-.04+.17*side,h=y+.089,x=a+.039*side;
+      mesh(root,0xc58744,x-.118,h,b,.35*side,0,-1.5);
+      mesh(root,0xda9e53,x+.135,h,b,-.35*side,0,-1.65);
+      mesh(root,0xe5ac61,x-.161,h+.072,b+.083*side,.44,1.06*side);
+      mesh(root,0xb37838,x+.11,h+.062,b-.028*side,-.64,-1.06*side);
+      mesh(root,0xd99854,x+.195,h+.05,b+.066*side,1.13,.91*side);
+    }
+    for(let i=0;i<4;i++){
+      const x=a-.06+i*.087,b=z+.347-.009*i,h=y+.035+.018*i;
+      cyl(x,h,b,.088,.09,.035,0xba7735,14,.12,0,-.22);
+      cyl(x+.004,h+.018,b+.002,.08,.08,.004,0xffdc76,14,.12,0,-.22);
+    }
+  }
+  function protein(a,y,z){
+    for(const side of [-1,1]){
+      const x=a+.205*side,b=z-.149,h=y+.039;
+      cyl(x,h-.017,b,.159,.148,.044,steel,14);
+      cyl(x,h+.157,b,.151,.151,.314,side<0?0xedd79b:0xbfd6b7,14);
+      cyl(x,h+.338,b,.121,.151,.052,glass,14);
+      cyl(x,h+.387,b,.131,.131,.055,brass,14);
+      for(let i=0;i<5;i++)box(x+.07,h+.057*i+.048,b+.136,i%2?.027:.046,.01,.012,iron);
+      if(side>0)for(let i=0;i<8;i++){
+        const t=i*2.4;
+        ball(x+.132*sin(t),h+.151+.098*cos(t*1.5),b+.132*cos(t),.032,.026,.033,cream,7);
+      }
+    }
+    cyl(a-.139,y+.079,z+.222,.149,.116,.157,steel,14);
+    ball(a-.139,y+.15,z+.222,.143,.073,.143,0xffedb9,12);
+    box(a+.162,y+.127,z+.222,.36,.033,.073,wood);
+    box(a+.042,y+.129,z+.222,.083,.041,.079,brass);
+  }
+  function grain(a,y,z,peas,roast){
+    const swatches=peas?[0xfccc48,0xf2b630,0xf2d767]:roast?
+      [0x672b12,0x8b411a,0x4f2013]:[0xffcd72,0xe89a34,0xdeae53];
+    const kernel=!peas&&profile('malt',[[0,-.077],[.028,-.042],[.034,.005],[.027,.047],[0,.077]],6);
+    box(a,y+.041,z,.876,.082,.877,swatches[1]);
+    ball(a,y+.08,z,.433,.065,.433,swatches[1],10);
+    for(let i=0;i<81;i++){
+      const r=i*2.4,dx=(i%9-4)*.093+.021*sin(r),dz=(Math.floor(i/9)-4)*.093+.021*cos(r);
+      const x=a+dx,b=z+dz,h=y+.095+.071*cos(dx*4)*cos(dz*4)+.012*sin(i*6.9),c=swatches[(i+Math.floor(i/9))%3];
+      if(peas){
+        ball(x,h,b,.052,.048,.052,c,6);
+        if(i%3)ball(x+.024*sin(r),h+.038,b+.024*cos(r),.012,.006,.008,0xad691e,5);
+      }else{
+        mesh(kernel,c,x,h,b,r,PI/2);
+        const dx=.043*sin(r),dz=.043*cos(r);
+        rod([x-dx,h+.031,b-dz],[x+dx,h+.031,b+dz],.005,roast?0x38170c:0x9f571f,4);
+      }
+    }
+  }
   function study(type,x,y,z){
     if(type==='books'||type==='rack'){shelf(x,y,z,type==='books');return}
     if(type==='dining'){
@@ -177,17 +275,30 @@ export function furnish(k,id,p){
           cyl(a,v+.763,z,.145,.151,.08,wood);
           continue;
         }
-        for(let j=0;j<3;j++)for(const q of [-1,1]){
-          box(a,v+.079+j*.137,z+.471*q,.987,.097,.053,oak);
-          box(a+.468*q,v+.079+j*.137,z,.053,.097,.89,wood);
+        for(const q of [-1,1]){
+          for(const t of [-1,1]){
+            box(a+t*.405,v+.205,z+.402*q,.07,.41,.08,wood);
+            for(const h of [.079,.216,.353])
+              cyl(a+t*.405,v+h,z+.499*q,.012,.012,.008,brass,8,PI/2);
+          }
+          for(let j=0;j<3;j++){
+            const h=v+.079+j*.137;
+            box(a,h,z+.471*q,.987,.097,.053,[0x985529,oak,0xbe8045][j]);
+            box(a+.468*q,h,z,.053,.097,.89,wood);
+            box(a,h+.045,z+.496*q,.979,.008,.005,0xe0a361);
+          }
         }
         box(a,v+.29,z,.921,.069,.902,wood);
-        for(let n=0;n<16;n++){
-          const u=a+(n%4-1.5)*.212,b=z+(Math.floor(n/4)-1.5)*.212;
-          const tint=type==='fruit'?(s<0?0xd34428:0xec8f20):type==='hops'?0x7ba242:type==='ginger'?(s<0?0xe9b337:0xf19525):type==='peas'?0xe5cd7f:[0xecbd63,0x984919][s>0?1:0];
-          ball(u,v+.398+.04*sin(n*4),b,.115,type==='hops'?.186:.115,.121,tint,7);
-          if(type==='fruit')rod([u,v+.45,b],[u+.04,v+.583,b],.009,wood);
+        const bed=v+.3245;
+        if(type==='hops'){
+          fillHops??=hopCrates(k);
+          fillHops(a,bed,z,s);
         }
+        else if(type==='fruit')orchard(a,bed,z,s,false);
+        else if(type==='ginger'&&s>0)orchard(a,bed,z,s,true);
+        else if(type==='ginger')rhizomes(a,bed,z);
+        else if(type==='peas'&&s>0)protein(a,bed,z);
+        else grain(a,bed,z,type==='peas',s>0);
       }
     }
   }

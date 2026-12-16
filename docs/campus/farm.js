@@ -1,3 +1,4 @@
+import {hopCones} from './hops.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 // Teaching plots sit inside the walkable west slope. The grapes and hop
 // cones are shared geometry so a row needs no per-fruit scene objects.
@@ -25,29 +26,24 @@ export function farmSign(k,x,z,yaw,name,guild){
   k.block(x,z,abs(cos(yaw))*1.85+.08,abs(sin(yaw))*1.85+.08);
 }
 
-function cluster(k,hop){
+function grapeClusters(k){
   const T=k.THREE;
-  const shades=hop?[0xc6d954,0xb0ce49,0x93b13e]:[0x4a284d,0x713961,0x593870];
+  const shades=[0x4a284d,0x713961,0x593870];
   const parts=shades.map(()=>[]);
-  const bead=(hop?new T.OctahedronGeometry(1):new T.IcosahedronGeometry(1)).attributes.position;
-  // Each bract leans out from the one below it. Grape berries are rounder,
-  // darker and paired more loosely toward the tip of the bunch.
+  const bead=new T.IcosahedronGeometry(1).attributes.position;
   for(let layer=0;layer<4;layer++){
-    const count=(hop?[5,5,4,3]:[6,5,3,1])[layer];
+    const count=[6,5,3,1][layer];
     for(let j=0;j<count;j++){
-      const a=2*PI*j/count+layer*2.38,r=(count-1)*(hop?.009:.012);
+      const a=2*PI*j/count+layer*2.38,r=(count-1)*.012;
       const xyz=parts[(layer+j)%3];
       for(let v=0;v<bead.count;v++){
-        const z=bead.getZ(v)*(hop?.018:.041)+r;
-        const x=bead.getX(v)*(hop?.032:.041);
-        const y=bead.getY(v)*(hop?.058:.045);
-        const d=hop?z-.32*y:z;
-        xyz.push(d*sin(a)+x*cos(a),y-layer*(hop?.042:.056),d*cos(a)-x*sin(a));
+        const z=bead.getZ(v)*.041+r,x=bead.getX(v)*.041,y=bead.getY(v)*.045;
+        xyz.push(z*sin(a)+x*cos(a),y-layer*.056,z*cos(a)-x*sin(a));
       }
     }
   }
-  // Batch each shade with the kit's ordinary material. That gives berries
-  // and cones the same distance and frustum culling as other small details.
+  // Batch each shade with the kit's ordinary material. That gives the
+  // berries the same distance and frustum culling as other small details.
   const layers=parts.map(xyz=>{
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
@@ -78,7 +74,7 @@ export const crops=[
 export function farmPlots(k,{isPath,shade},clear,spray){
   const {ground,cyl,block,rod}=k;
   const [[hopName,hopKind],[vineName,vineKind]]=crops;
-  const cone=cluster(k,true),grapes=cluster(k,false);
+  const cone=hopCones(k,.218,true),grapes=grapeClusters(k);
   const timber=0x835933,cord=0x827452,wire=0x4b524b;
   farmSign(k,-59.91,-14.62,PI/2,'Hop Yard','CASK');
   farmSign(k,-59,4.1,PI/2,'Vineyard','CASK');
@@ -114,8 +110,10 @@ export function farmPlots(k,{isPath,shade},clear,spray){
           const side=j%2?1:-1;
           const end=[root+.16*sin(angle),h-.11,z+side*.37];
           rod(tip,end,.012,0x648328,4);
-          cone(...end,angle);
-          cone(end[0]+.116,h-.18,end[2]-.056*side,angle+.93);
+          const fork=[end[0]+.116,h-.18,end[2]-.056*side];
+          rod(end,fork,.005,0x829731,4);
+          cone(end[0],end[1]-.104,end[2],angle,PI-.093);
+          cone(fork[0],fork[1]-.104,fork[2],angle+.93,PI+.101);
         }
       }
       if(i%3===0){
