@@ -1,6 +1,7 @@
+import {lightAssembly} from './atlas-relief.js';
 import {buildMachine} from './machines.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
-import {reflections,finishMachine,contactShadow} from './machine-studio.js';
+import {reflections,finishMachine,contactShadow} from './machine-studio.js?v=relief1';
 
 const TAU=Math.PI*2;
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -75,8 +76,8 @@ function plinth(T,root,center,y,r){
 
 function studio(T,scene,center,span){
   scene.environment=reflections(T);
-  const ambient=new T.HemisphereLight(0xf0f7ff,0xa9764b,.44);
-  const key=new T.DirectionalLight(0xffeedc,2.17);
+  const ambient=new T.HemisphereLight(0xf0f7ff,0xa9764b,.35);
+  const key=new T.DirectionalLight(0xffeedc,2.26);
   key.position.copy(center).addScaledVector(new T.Vector3(-1.54,2.9,1.91),span);
   key.target.position.copy(center);
   key.castShadow=true;
@@ -87,7 +88,7 @@ function studio(T,scene,center,span){
   key.shadow.bias=-.00024;
   key.shadow.normalBias=span*.002;
   key.shadow.radius=2;
-  const fill=new T.DirectionalLight(0xe1efff,.58);
+  const fill=new T.DirectionalLight(0xe1efff,.46);
   fill.position.set(3,1,2);
   const rim=new T.DirectionalLight(0xffe8c2,1.48);
   rim.position.set(1,3,-3);
@@ -225,7 +226,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   // Fit the moving arm, raised press, etc. as well as the parked model.
   // The envelope is local to this station, independent of the building's
   // tour coordinates. Sweeping once also keeps the camera still during play.
-  const bounds=new T.Box3(),fitting=[];
+  const bounds=new T.Box3(),fitting=[],moving=new Set();
   const box=new T.Box3(),sweeps=new Map();
   for(const phase of [.24,.55,.79,0]){
     model.update(phase,phase*8);
@@ -242,7 +243,10 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
       if(geometry.boundingBox.isEmpty())return;
       box.copy(geometry.boundingBox).applyMatrix4(o.matrixWorld);
       if(!sweeps.has(o))sweeps.set(o,box.clone());
-      else sweeps.get(o).union(box);
+      else{
+        if(!sweeps.get(o).equals(box)||o.geometry.attributes.position.version)moving.add(o);
+        sweeps.get(o).union(box);
+      }
     });
   }
   for(const b of sweeps.values()){
@@ -261,6 +265,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   scene.add(base);
   studio(T,scene,center,span);
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+  const releaseLight=lightAssembly(T,root,bounds,moving,renderer.capabilities.isWebGL2);
   renderer.localClippingEnabled=true;
   renderer.shadowMap.enabled=true;
   // Orbit and pin navigation move only the camera, never the light.
@@ -268,7 +273,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.02;
+  renderer.toneMappingExposure=.975;
   Object.assign(canvas.style,{position:'absolute',inset:'0',display:'block',width:'100%',height:'100%',
     touchAction:'none',cursor:'grab',
     background:inPlace?'transparent':'radial-gradient(ellipse 77% 72% at 47% 39%, #fffdf4 3%, #f8edd5 64%, #e8d6b8 100%)'});
@@ -483,7 +488,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
     cancelAnimationFrame(frame);observer.disconnect();events.abort();
     for(const id of touches.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
     pins.dispose();
-    release();model.dispose();
+    releaseLight();release();model.dispose();
     const resources=new Set([scene.environment]);
     base.traverse(o=>{
       if(!o.isMesh)return;

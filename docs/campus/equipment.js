@@ -161,7 +161,7 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
     find('h2').focus({preventScroll:true});
     if(!read(r)){(state.inspected??=[]).push(key(r));save()}
     try{
-      const {turntable}=await import('./turntable.js');
+      const {turntable}=await import('./turntable.js?v=relief1');
       if(request!==epoch)return;
       deck=turntable({canvas:find('canvas'),room,index,station:s,inPlace:!!batch,reduced:state.reduced,onPin:selectPart});
       find('.preparing')?.remove();

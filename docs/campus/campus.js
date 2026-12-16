@@ -1,6 +1,6 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
-import {equipmentAtlas} from './equipment.js?v=craft1';
+import {equipmentAtlas} from './equipment.js?v=relief1';
 import {academyWalks} from './walks.js?v=craft1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
