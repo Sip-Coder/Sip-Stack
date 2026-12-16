@@ -26,7 +26,8 @@ const {catalog}=await import('../docs/campus/equipment-catalog.js');
 const {buildMachine}=await import('../docs/campus/machines.js');
 const {finishMachine}=await import('../docs/campus/machine-studio.js');
 const {lightAssembly}=await import('../docs/campus/atlas-relief.js');
-let count=0,compared=0,lit=0,peak=0;
+const {refineAssembly}=await import('../docs/campus/atlas-parts.js');
+let added=0,count=0,compared=0,lit=0,peak=0;
 const failures=[];
 for(const [academy,rooms] of Object.entries(catalog)){
   for(const room of rooms)for(const [i,s] of room.tour.stations.entries()){
@@ -34,6 +35,18 @@ for(const [academy,rooms] of Object.entries(catalog)){
     try{
       const model=s.build?s.build():buildMachine(room,i);
       const {root}=model;
+      const releaseParts=refineAssembly(T,model,s);
+      if(s.detail){
+        assert(s.comparison?.note?.trim()&&s.comparison?.label?.trim(),'Missing comparison');
+        assert.equal(new URL(s.comparison.url).protocol,'https:');
+        assert(!/undefined|\[object Object\]/.test(s.comparison.note),'Incomplete comparison');
+        let fittings=0;
+        root.traverse(o=>{
+          if(o.isMesh&&o.name.startsWith('Atlas fittings · '))fittings+=o.geometry.attributes.position.count;
+        });
+        assert(fittings>0,'Empty detail assembly');
+        added++;
+      }
       const release=finishMachine(T,root,!!s.build);
       const bounds=new T.Box3(),box=new T.Box3(),moving=new Set(),sweep=new Map();
       for(const phase of [.24,.55,.79,1,0]){
@@ -79,6 +92,7 @@ for(const [academy,rooms] of Object.entries(catalog)){
       }
       releaseLight();
       release();
+      releaseParts();
       model.dispose();
       if(s.comparison)compared++;
       count++;
@@ -87,7 +101,8 @@ for(const [academy,rooms] of Object.entries(catalog)){
     }
   }
 }
-console.log({count,lit,compared,peak,failed:failures.length});
+console.log({count,lit,compared,added,peak,failed:failures.length});
 assert.deepEqual(failures,[]);
 assert.equal(count,584);
 assert.equal(lit,count);
+assert.equal(added,188);
