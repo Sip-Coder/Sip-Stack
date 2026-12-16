@@ -3,10 +3,10 @@
 export function bubbleTrail({THREE:T,scene,tick}){
   const capacity=300;
   const geometry=new T.InstancedBufferGeometry();
-  // Three quads share a route point. Their local z selects the main bubble
-  // or one of the two flecks of fizz, including on older WebGL devices.
-  const vertices=[], indices=[];
-  for(let j=0;j<3;j++){
+  // One big guide, one halfway to the next guide, two smaller bubbles
+  // and four flecks of fizz. Their local z selects the bubble in the group.
+  const vertices=[], indices=[], bubblesPerStep=8;
+  for(let j=0;j<bubblesPerStep;j++){
     vertices.push(-1,-1,j, 1,-1,j, 1,1,j, -1,1,j);
     const v=j*4;
     indices.push(v,v+1,v+2, v,v+2,v+3);
@@ -16,6 +16,9 @@ export function bubbleTrail({THREE:T,scene,tick}){
   const anchors=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4);
   anchors.setUsage(T.DynamicDrawUsage);
   geometry.setAttribute('anchor',anchors);
+  const spans=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3);
+  spans.setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute('span',spans);
   geometry.instanceCount=0;
   const clock={value:0};
   const material=new T.ShaderMaterial({
@@ -24,35 +27,59 @@ export function bubbleTrail({THREE:T,scene,tick}){
     vertexShader:`
       uniform float clock;
       attribute vec4 anchor;
+      attribute vec3 span;
       varying vec2 disc;
       varying float strength;
       void main(){
         // Size, shimmer and lateral drift belong to the paving stone, not its
         // index in the route. They stay stable as the walk consumes waypoints.
         float seed=fract(dot(anchor.xz,vec2(.618034,.414214)));
-        float angle=seed*6.283185;
         float child=position.z;
-        float lift=.5+.5*sin(clock*2.2+anchor.w*1.19);
-        // w counts the remaining waypoints, so intermediate turns never
-        // receive the big bubble, even when a route is replanned.
+        float phase=fract(seed*7.39+child*.618034);
+        float variation=fract(seed*13.13+child*child*.2357+child*.73);
+        float angle=phase*6.283185;
+        // w counts remaining waypoints, including when the route replans.
         bool finish=anchor.w==1.;
-        float radius=finish?.41:.086+.087*seed;
+        float lift=.5+.5*sin(clock*(1.06+1.14*variation)+angle);
+        float radius=finish?.41:.093+.095*seed;
         vec3 center=anchor.xyz;
-        center.y+=finish?1.11+.095*lift:.201+.075*lift+.025*cos(angle);
-        vec3 across=vec3(cos(angle),0.,sin(angle));
-        if(!finish)center+=across*(.105+.04*sin(clock*1.45+angle));
+        center.y+=finish?1.11+.095*lift:.225+.095*lift+.028*cos(angle);
         float alpha=1.;
+        vec2 lateral=vec2(-span.z,span.x);
+        if(!finish)center.xz+=lateral*(.09*sin(angle+clock*(.7+.6*seed)));
+        if(child>0.){
+          // Offset each stream along the paving, including on sloping bridges.
+          // Slow, larger bubbles hold the line while the smaller ones rise.
+          bool middle=child==1.;
+          bool fine=child>=4.;
+          float gap=middle?.46+.12*seed:fract(phase*.6+child*.43);
+          float side=mod(child,2.)<1.?-1.:1.;
+          float rate=middle ? .17+.08*variation : (fine ? .53+.43*variation : .27+.21*variation);
+          float age=fract(clock*rate+phase);
+          float drift=sin(angle+age*6.283185);
+          float width=middle ? .145 : (fine ? .23 : .18);
+          float offset=side*(width*(.60+variation)+.11*age)+.067*drift;
+          center=anchor.xyz+span*gap;
+          center.xz+=lateral*offset;
+          center.y+=middle?.14+.18*lift:.095+age*(fine?.57+.46*phase:.36+.28*phase);
+          radius=middle ? .060+.046*variation : (fine ? .015+.016*variation : .034+.026*variation);
+          if(finish){
+            center.y+=.39+.72*age;
+            center.xz+=vec2(cos(angle),sin(angle))*(.37+.22*age);
+          }
+          if(!middle){
+            alpha=smoothstep(0.,.13,age)*(1.-smoothstep(.70,1.,age));
+            radius*=.53+.47*alpha;
+          }
+        }
         vec4 view=modelViewMatrix*vec4(center,1.);
         float d=length(view.xyz);
-        if(child>0.){
-          float age=fract(clock*.37+seed*3.2+child*.48);
-          float side=child==1.?1.:-1.;
-          view.x+=side*(radius+.051+.068*age+.025*sin(angle+age*5.));
-          view.y+=.45*age-.065;
-          radius*=finish?(child==1.?.23:.14):(child==1.?.41:.25);
-          alpha=smoothstep(0.,.18,age)*(1.-smoothstep(.76,1.,age));
-          radius*=.55+.45*alpha;
-          alpha*=1.-smoothstep(5.,10.,length(view.xyz));
+        // Fade out tiny, subpixel specks before they shimmer at a distance.
+        if(child>=2.){
+          float reach=child>=4.?10.:15.;
+          alpha*=1.-smoothstep(reach*.6,reach,d);
+          if(child>=4.)alpha*=1.32;
+          radius*=step(.01,alpha);
         }
         // Keep the route readable where successive points converge.
         float horizon=smoothstep(4.,12.,d)*(1.-smoothstep(.18,.65,abs(view.y)/max(d,.01)));
@@ -94,7 +121,7 @@ export function bubbleTrail({THREE:T,scene,tick}){
         col=mix(col,vec3(.76,1.,.90),.93*lip);
         col=mix(col,vec3(.97,1.,.96),max(max(gleam,star),glint*.95));
         float alpha=.31+.51*rim+.18*max(n.y,0.)+.78*gleam+star+.35*arc+.54*glint;
-        gl_FragColor=vec4(col,edge*strength*min(1.,alpha));
+        gl_FragColor=vec4(col,min(1.,edge*strength*min(1.,alpha)));
       }`
   });
   const bubbles=new T.Mesh(geometry,material);
@@ -107,11 +134,13 @@ export function bubbleTrail({THREE:T,scene,tick}){
     const count=Math.min(route.length,capacity);
     for(let i=0;i<count;i++){
       const {x,y,z}=route[i];
+      const next=route[i+1]||route[i];
       anchors.setXYZW(i,x,y,z,route.length-i);
+      spans.setXYZ(i,next.x-x,next.y-y,next.z-z);
     }
     geometry.instanceCount=count;
     bubbles.visible=count>0;
-    anchors.needsUpdate=true;
+    anchors.needsUpdate=spans.needsUpdate=true;
   };
 }
 

@@ -83,7 +83,7 @@ export function createFilm(k,{walk,lighting,prepare}){
       const tram=k.scene.getObjectByName('Hillside trolley');
       if(tram){
         const {x,y,z}=tram.position,a=-tram.rotation.y;
-        const side=-k.trolley.cameraSide(10-2*f),back=7+3*f;
+        const side=-k.trolley.cameraSide(7.5-1.5*f),back=7+3*f;
         eye=[x-back*cos(a)-side*sin(a),y+10,z-back*sin(a)+side*cos(a)];
         focus=[x,y+1.6,z];
       }

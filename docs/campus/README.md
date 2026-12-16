@@ -31,7 +31,7 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Watch campus film | F, Space to pause, arrow keys to change shots | Play, then use the playback bar |
 | Settings | H | Sliders |
 
-Choose the compass beside your objective to reveal a trail of mint bubbles. **Follow path** walks it for you. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
+Choose the compass beside your objective to reveal a trail of mint bubbles. Smaller bubbles rise at different speeds between the larger guides. **Follow path** walks it for you. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
 
 ### Academy Map and trolley
 

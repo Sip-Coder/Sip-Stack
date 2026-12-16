@@ -21,6 +21,20 @@ valley.PROBE += """
   const overlay = document.getElementById('arrival');
   const cues = window.arrivalTest = {
     pops:0, bursts:[], muted:() => !audio.enabled(),
+    trail() {
+      const mesh=scene.getObjectByName('Bubble trail'), g=mesh.geometry;
+      const {anchor,span}=g.attributes;
+      if(!mesh.visible || !g.instanceCount || g.instanceCount!==route.length)
+        throw Error('Missing route markers');
+      if(g.index.count!==8*6)throw Error('Expected eight bubbles per step');
+      for(let i=0;i<route.length;i++){
+        const here=route[i],next=route[i+1]||here;
+        const error=Math.hypot(here.x+span.getX(i)-next.x,
+          here.y+span.getY(i)-next.y,here.z+span.getZ(i)-next.z);
+        if(error>.0001 || anchor.getW(i)!==route.length-i)
+          throw Error('Bubble gap or misplaced finish at '+i);
+      }
+    },
     manual() {
       if (!keys.has('w') || auto || destination?.id !== 'stall')
         throw Error('Expected a manual walk to the stall');
@@ -84,6 +98,7 @@ def run(page):
     find("#academies").click()
     find("#walks [data-mystery]").click()
     assert page.evaluate("valleyTest.read().visible")
+    page.evaluate("arrivalTest.trail()")
     find("#cancel").click()
     find("#vista").click()
     find("#interact").click()
