@@ -5,10 +5,13 @@ import {clothMaterial,tailor} from './textiles.js';
 import {court,crossings,spokes} from './world.js';
 import {wardrobe,accessories} from './wardrobe.js';
 
+const {sin,cos,PI,hypot,min,max} = Math;
+const cotton=0xffebcc, ochre=0xc77c32, navy=0x293f58, teal=0x1a6666, claret=0x8b3644;
+const wool=0x4d433a, amber=0x995a35, clay=0x824328, ivy=0x406548;
+
 // TourPeople meshes are in metres, facing +Z. Students use field clothes,
 // satchels and aprons; their hands and props share the same pose targets.
 export function students(k) {
-  const {THREE:T, camera, scene, state} = k;
   // Match the 15 limestone treads in compassCourt. The torso follows the
   // smooth ramp while each sole settles on the highest tread under it.
   const start=court.island-.21, count=15, depth=(court.basin-court.island+.57)/count;
@@ -32,37 +35,17 @@ export function students(k) {
     if(Math.hypot(x-34,z)<1.8) return h+.02;
     return h;
   }
-  const {sin,cos,PI,hypot,min,max} = Math;
-  const cotton=0xffebcc, ochre=0xc77c32, navy=0x293f58, teal=0x1a6666, claret=0x8b3644;
-  const wool=0x4d433a, amber=0x995a35, clay=0x824328, ivy=0x406548;
+  people(k,ground,campusCast);
+}
+
+function campusCast(k,cast){
+  const T=k.THREE;
   const crew=(role,man,shirt,pants,skin,hair,apron,other={})=>
     ({role,man,shirt,pants,hair,skin,apron,leather:0x824323,style:2,...other});
   const student=(id,man,shirt,pants,skin,hair,extra={})=>
     ({museum:true,id,man,shirt,pants,skin,hair,longHair:!man,reader:true,style:2,
       scarf:teal,role:'visitor',leather:clay,shoe:0x472b24,...extra});
 
-  const actors=[];
-  function cast(name,x,z,yaw,spec,scale=1,end=null) {
-    spec=wardrobe(name,spec);
-    spec.identity=identity(name);
-    const obj=new T.Group();
-    obj.name=name;
-    obj.scale.setScalar(scale);
-    obj.rotation.y=yaw;
-    obj.position.set(x,spec.stall?.23:ground(x,z),z);
-    scene.add(obj);
-    const actor={obj,spec,scale,phase:actors.length*4.33,walk:0,cycle:0,last:-Infinity};
-    actor.dress=accessories(actor,T,tailor);
-    if(end) {
-      const curve=Array.isArray(end)
-        ?new T.LineCurve3(new T.Vector3(x,0,z),new T.Vector3(end[0],0,end[1])):end;
-      actor.route={curve,length:curve.getLength(),speed:.96*scale};
-    } else if(!spec.seated && !spec.stall) {
-      k.block(x,z,.44,.44);
-    }
-    actors.push(actor);
-    return actor;
-  }
   const chef=cast('Stall chef',-16.15,29,PI/2,
     crew('path',true,0xfff6e6,navy,0xcf895f,0x49342a,0x1d584e,{stall:true,hat:'toque',grips:['crate']}));
   cast('Water student',1,14.53,-.24,
@@ -157,6 +140,35 @@ export function students(k) {
   k.addWorker=addWorker;
   for(const w of k.workers??[])addWorker(w);
 
+  return chef;
+}
+
+// Each scene owns its actors, pose cache and contact shadows. The store
+// supplies a flat floor and registers its staff without the outdoor routes.
+export function people(k,ground,assemble){
+  const {THREE:T, camera, scene, state}=k;
+  const actors=[];
+  function cast(name,x,z,yaw,spec,scale=1,end=null) {
+    spec=spec.identity?spec:{...wardrobe(name,spec),identity:identity(name)};
+    const obj=new T.Group();
+    obj.name=name;
+    obj.scale.setScalar(scale);
+    obj.rotation.y=yaw;
+    obj.position.set(x,spec.stall?.23:ground(x,z),z);
+    scene.add(obj);
+    const actor={obj,spec,scale,phase:actors.length*4.33,walk:0,cycle:0,last:-Infinity};
+    actor.dress=accessories(actor,T,tailor);
+    if(end) {
+      const curve=Array.isArray(end)
+        ?new T.LineCurve3(new T.Vector3(x,0,z),new T.Vector3(end[0],0,end[1])):end;
+      actor.route={curve,length:curve.getLength(),speed:.96*scale};
+    } else if(!spec.seated && !spec.stall) {
+      k.block(x,z,.44,.44);
+    }
+    actors.push(actor);
+    return actor;
+  }
+  const first=assemble(k,cast);
   const fabric=clothMaterial(T);
   const uniform=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const linear=new Float32Array(256);
@@ -213,7 +225,7 @@ export function students(k) {
   // A near portrait uses ISG's full face, hair and hand meshes. Keep a
   // buffer around the viewing distance so a step back won't rebuild a rig.
   function detail(a) {
-    if(!a.spec.job&&a.spec.grips)return 2;
+    if(!a.action&&!a.spec.job&&a.spec.grips)return 2;
     if(state.quality!=='light'&&a.distance<(a.level===2?5.85:4.25))return 2;
     return a.distance<(a.level>0?12:9)?1:0;
   }
@@ -274,6 +286,7 @@ export function students(k) {
       a.followHead=hatAnchor(a.hat,next.rig,spec.man);
       obj.add(a.hat);
     }
+    if(a.action)return;
     if(spec.job)tools(a);
     else if(spec.stall) {
       a.spoon=accessory([[0,-.102,clay],[.015,-.10,clay],[.015,.09,0xcc9059],
@@ -498,6 +511,7 @@ export function students(k) {
   }
 
   function activity(a,time,eye) {
+    if(a.action)return a.action(time);
     if(a.spec.museum) return {studyArt:a.spec.reader?.31+.26*sin(.76*time):.14};
     const look=[0,1.6,2];
     if(a.distance<5&&!a.route){
@@ -673,7 +687,7 @@ export function students(k) {
   // Admit the nearest outfits first and stagger weight updates. Off-screen
   // walkers follow their routes without calculating a new skin every frame.
   // Prepare the chef so lamplight registers the shared fabric material.
-  outfit(chef,2);
+  if(first)outfit(first,2);
   const projection=new T.Matrix4(), frustum=new T.Frustum(), sphere=new T.Sphere(new T.Vector3(),1.18);
   k.tick((time,dt=0)=>{
     const t=state.reduced?0:time;
@@ -699,7 +713,8 @@ export function students(k) {
         outfit(a,level);
         built++;
       }
-      if(!a.rig)continue;
+      // Keep the handheld props hidden until their owner has a mesh.
+      if(!a.rig){a.obj.visible=false;continue}
       if(a.stream&&a.obj.name==='Beverage steward') {
         const serving=k.serving??claret;
         if(a.serving!==serving) {
@@ -715,4 +730,9 @@ export function students(k) {
     }
     shade.instanceMatrix.needsUpdate=true;
   });
+  // Detached outfits are outside the scene traversed at room teardown.
+  return ()=>{
+    for(const {geo} of resting.values())geo.dispose();
+    resting.clear();
+  };
 }

@@ -71,6 +71,10 @@ Look at a rack and choose **Study shelf**, press **E** or tap the stock. Open **
 
 The back wall has 36 numbered doors. Walk to the end of aisle 2 and choose **Study door** at number 9. Compare the single IPAs there with the packs behind door 10. The store map lists the six doors at the end of each aisle. Studying any one of those doors checks off the section.
 
+At checkout, face either cashier and choose **Talk to Mina** or **Talk to Ben**. Aim at the belt to study the scanner. Both cashiers can see the entrance from their stations.
+
+To follow a delivery, walk down aisle 6 toward cooler door 36 and turn right through **Receiving**. Watch Eli bring a pallet off the truck. With reduced motion or when resuming inside the warehouse, the pallet is already parked. At the desk between Drew and Rosa, choose **Check delivery**. Compare the paperwork with the load and find bay B2. Go back through **Sales Floor** to ask Rafi about restocking aisle 4.
+
 Red locks on the store map mark the Scotch and tequila cases at the middle crossing and the Fine Spirits counter beside the entrance. Choose **Study case** or **Study counter** to compare the labels behind glass with the main shelves. These extra displays leave the 30-section count and hunt progress unchanged.
 
 [See the floor plan, screenshots and teaching references](../../campus-review/shop.md).
