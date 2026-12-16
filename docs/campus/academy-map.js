@@ -15,10 +15,10 @@ export function guildDrawer(pins,arrive,state){
     return true;
   }
   function visit(s){
-    // Stand in the free aisle. Cask has a planted apron and Juice has a
-    // post directly opposite the exhibit, so those use the adjacent paving.
+    // Stand in the free aisle. Keep clear of the Cask planting beds,
+    // the Quayside rail cutting and the post facing the Juice exhibit.
     const x=s.x-(s.id==='juice'?1:0);
-    const z=s.z+(s.guild==='Cask'?-1.8:s.angle?-2.4:2.4);
+    const z=s.z+(s.guild==='Cask'||s.guild==='Culture'?-1.8:s.angle?-2.4:2.4);
     arrive({name:s.name+' Academy',start:{x,z},academy:s});
   }
   function show(pin,trigger){

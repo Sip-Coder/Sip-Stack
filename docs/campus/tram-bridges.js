@@ -1,78 +1,63 @@
-// Two elevated river crossings. The tunnels meet these portals at |x|=11.5.
-// Only the pier foundations reach the water. Both towpaths pass under the
-// projecting portal decks, with no columns or collision boxes in the lanes.
+// Two open river spans. On both banks an inclined approach carries the
+// same running line down from the glass canopy to the cut in the hillside.
+import {bankHeight,cutStart} from './world.js';
+
 const {PI,sin,cos}=Math;
 const iron=0x17383d,bronze=0x97592d,brass=0xeab559;
 const limestone=0xe6c190,sandstone=0xc69766,cream=0xffe3af,slate=0x264748;
-const sides=[-1,1],mouth=11.5,back=14.04;
-const heel=8.76;
-const bracket=(y,t,outer)=>y-.81-(outer?1.63:1.17)*(1-t)**2;
+const sides=[-1,1],mouth=11.5,heel=8.76;
+const bracket=u=>.91+1.32*Math.max(0,(mouth-u)/(mouth-heel))**2;
+const halfWidth=u=>1.93+.81*(Math.max(0,19-u)/(19-mouth))**2;
 
-export function tramBridges(k,crossings){
-  const T=k.THREE,caps=new T.Group();
-  caps.name='Campus Loop · exterior portal backs';
-  k.scene.add(caps);
-  const lights=new T.MeshBasicMaterial({color:0xffe3a0});
-  const hatch=new T.MeshBasicMaterial({color:0x131820});
-  const endWall=new T.BoxGeometry(.15,5.93,7.18);
-  const wall=new T.MeshLambertMaterial({color:limestone});
-  const rose=roseWindow(T);
-  for(const {z,railY:y} of crossings){
-    const north=z<0, enamel=north?0x145565:0x633249;
-    const roof=north?0x287578:0xa25b39;
+export function tramBridges(k,crossings,line){
+  const lights=new k.THREE.MeshBasicMaterial({color:0xffe3a0});
+  for(const c of crossings){
+    const {z,railY:y}=c, north=z<0;
+    const enamel=north?0x145565:0x633249,roof=north?0x287578:0xa25b39;
     span(k,y,z,enamel,lights);
     canopy(k,y,z,roof,north);
-    for(const hand of sides){
-      portal(k,y,z,hand,enamel,roof,lights);
-      // The exterior needs a short, dark recess behind the arch. During
-      // the ride the tunnel takes its place, with an unobstructed bore.
-      for(const [offset,material] of [[-.17,hatch],[0,wall]]){
-        const end=new T.Mesh(endWall,material);
-        end.position.set(hand*(back+offset),y+2.69,z);
-        caps.add(end);
-      }
-      const pane=rose.clone();
-      pane.position.set(hand*(back+.078),y+2.69,z);
-      pane.rotation.y=hand*PI/2;
-      caps.add(pane);
-    }
     const name=north?'Headwaters rail bridge':'Quayside rail bridge';
     const detail=north?
       'Follow the curve of the iron arch. It carries the weight of the trolley into the stone piers at the banks, leaving the middle of the river open.':
       'Watch the trolley pass beneath the curved glass. Light reaches the carriage through the roof while the iron ribs carry the panes from one side of the track to the other.';
-    const mark=(x,Y,w,h,d)=>k.discover?.({x,y:Y,z,w,h,d,name,kind:'Campus Loop',
+    const mark=(x,Y,Z,w,h,d)=>k.discover?.({x,y:Y,z:Z,w,h,d,name,kind:'Campus Loop',
       detail,action:'Study rail bridge',facade:true});
-    mark(0,y-.62,22.6,.89,5.7);
-    mark(0,y+4.48,22.6,1.58,5.54);
+    mark(0,y-.62,z,22.6,.89,5.7);
+    mark(0,y+4.48,z,22.6,1.58,5.54);
     for(const s of sides){
-      mark(s*8.68,y*.41,1.12,y+1.04,6.98);
-      mark(s*12.68,y+2.64,2.91,6.78,8.09);
+      frame(k,y,z,s,enamel,roof,lights);
+      mark(s*8.68,y*.41,z,1.12,y+1.04,6.98);
+      for(const side of sides)mark(s*11.4,y+2.22,z+side*2.67,.84,5.36,.78);
+      approach(k,line,c,s,enamel,mark);
     }
   }
-  // Walking stays open below the portals. On a double jump, protect
-  // the viewer's head at the lower edge of the curved iron brackets.
+  // Protect the camera on a double jump under either promenade. Beyond
+  // the first abutment the embankment itself prevents walking underneath.
   function ceiling(x,z){
     const u=Math.abs(x);
-    if(u>back+.6)return Infinity;
-    for(const crossing of crossings){
-      const dz=Math.abs(z-crossing.z);
-      if(dz>4.52)continue;
-      // The tower plinths extend a little beyond the deck, over the
-      // rising approach to the library on the north-east corner.
-      if(u>back+.32||dz>4.24)return crossing.railY-.5;
-      const t=Math.max(0,Math.min(1,(u-heel-.16)/(back-heel)));
-      return bracket(crossing.railY,t,true)-.18;
+    if(u>16.2)return Infinity;
+    for(const c of crossings){
+      if(Math.abs(z-c.z)>7)continue;
+      if(u<=mouth+.5){
+        if(Math.abs(z-c.z)<=3.37)return c.railY-bracket(Math.max(heel,u-.18))-.19;
+      }else{
+        const p=line.at(c.mid+(c.z<0?x:-x));
+        if(Math.abs(z-p.z)<=halfWidth(u)+.25){
+          const brace=c.z>0?Math.max(0,u-14.4)*.45:0;
+          return p.y-.72-brace;
+        }
+      }
     }
     return Infinity;
   }
-  return {caps,ceiling};
+  return {ceiling};
 }
 
 // Cast-iron ribs below the rails. Open spandrels between the curved
 // lower chord and the deck let the river and the old footbridges show.
 function span(k,y,z,enamel,lights){
   const {box,rod,cyl,ball}=k;
-  box(0,y-.48,z,23.16,.19,5.48,slate);
+  box(0,y-.48,z,23,.20,5.48,slate);
   for(let i=-7;i<=7;i++)box(i*1.52,y-.624,z,.17,.14,5.61,iron);
   for(const s of sides){
     const v=z+s*2.67;
@@ -175,113 +160,174 @@ function canopy(k,y,z,roof,north){
   }
 }
 
-// A short barrel vault and paired lantern towers announce each tunnel.
-// The arch follows the same spring line and half ellipse as the bore.
-function portal(k,y,z,s,enamel,roof,lights){
-  const {box,rod,cyl,ball}=k;
-  const x=s*12.71;
-  for(const [h,w,t,d,c] of [[-.72,5.93,.19,7.99,iron],[-.53,5.83,.22,8.17,enamel],
-    [-.4,5.99,.067,8.32,brass],[-.34,5.89,.079,8.23,slate]]){
-    box(s*11.24,y+h,z,w,t,d,c);
+// At each end, two open lantern standards support the vault. Their
+// cantilevers spring from the river piers, clear of the walking lanes.
+function frame(k,y,z,hand,enamel,roof,lights){
+  const {box,rod,cyl,ball}=k, x=hand*11.4;
+  for(const side of sides){
+    const v=z+side*2.67;
+    const pos=u=>[hand*u,y-bracket(u),v];
+    for(let i=0;i<6;i++){
+      const a=heel+(mouth-heel)*i/6,b=heel+(mouth-heel)*(i+1)/6;
+      rod(pos(a),pos(b),.15,iron,8);
+      const trim=u=>[hand*u,y-bracket(u),v+side*.142];
+      rod(trim(a),trim(b),.032,brass,6);
+      if(i<5)rod(pos(a),[hand*b,y-.81,v],.069,enamel,6);
+    }
+    box(x,y-.55,v,.88,.59,.72,iron);
+    box(x,y-.21,v,.93,.112,.77,brass);
+    box(x,y+.12,v,.77,.59,.64,limestone);
+    box(x,y+.43,v,.85,.097,.71,cream);
+    cyl(x,y+2.04,v,.14,.207,3.21,enamel,10);
+    for(const h of [.54,.73,3.29,3.56])cyl(x,y+h,v,.23,.23,.11,brass,10);
+    // A pair of delicate braces join the post and the longitudinal beam.
+    for(const dz of [-.068,.068]){
+      const point=a=>[x-hand*1.31*(1-cos(a)),y+2.44+1.09*sin(a),v+dz];
+      for(let i=0;i<6;i++)rod(point(i*PI/12),point((i+1)*PI/12),.044,iron,6);
+    }
+    for(const [h,a,b,d,c] of [
+      [3.69,.327,.428,.22,roof],[3.84,.33,.36,.083,brass],
+      [4.18,.297,.249,.63,lights],[4.51,.403,.36,.094,iron],
+      [4.72,.156,.46,.343,roof],[5.013,.019,.088,.41,brass]
+    ])cyl(x,y+h,v,a,b,d,c,8);
+    for(let i=0;i<8;i++){
+      const a=PI*i/4;
+      rod([x+.25*cos(a),y+3.84,v+.25*sin(a)],
+        [x+.31*cos(a),y+4.53,v+.31*sin(a)],.027,iron,5);
+    }
+    ball(x,y+4.92,v,.11,.111,.11,brass,8);
   }
-  for(const v of [-3.45,-1.54,1.54,3.45]){
-    // Cantilever brackets above the existing promenade and its string lights.
-    const outer=Math.abs(v)>3;
-    const pos=t=>[s*(heel+t*(back-heel)),bracket(y,t,outer),z+v];
-    for(let j=0;j<6;j++){
-      const [X,Y,Z]=pos(j/6),[u,b]=pos((j+1)/6);
-      const a=Math.atan2(s*(b-Y),Math.abs(u-X)),w=Math.hypot(u-X,b-Y)+.056;
-      box((u+X)/2,(Y+b)/2,Z,w,outer?.28:.18,outer?.48:.2,iron,0,0,a);
-      if(outer)box((u+X)/2,(Y+b)/2-.07,Z,w,.051,.51,brass,0,0,a);
-      if(y-.73-Y>.16)box(X,(y-.73+Y)/2,Z,.137,y-.73-Y,.238,bronze);
-      if(outer&&j<4)rod([X,Y,Z],[u,y-.78,Z],.072,enamel,6);
-    }
-  }
-  for(const h of sides){
-    const v=z+h*3.725;
-    box(x,y+1.93,v,2.89,4.47,.911,sandstone);
-    box(x,y+1.74,v+h*.48,2.06,3.51,.08,enamel);
-    for(const j of sides){
-      const b=x+j*1.22;
-      box(b,y+2.27,v,.55,5.16,1.058,limestone);
-      for(const a of [.36,.58,3.48,4.71])box(b,y+a,v,.64,.14,1.135,cream);
-      box(b,y+2.06,v+h*.55,.2,2.77,.106,brass);
-    }
-    for(const [a,t,w,c] of [[.04,.6,1.23,slate],[.36,.186,1.31,brass],
-      [3.39,.16,1.11,cream],[3.56,.14,1.24,brass],[4.11,.81,1.05,enamel],
-      [4.6,.21,1.26,limestone],[4.76,.09,1.39,brass],[4.9,.19,1.43,iron]]){
-      box(x,y+a,v,3.18,t,w,c);
-    }
-    const V=v+h*.574;
-    // Decorative metal grilles over warm windows on the side elevations.
-    box(x,y+1.97,V,1.47,2.43,.067,lights);
-    for(let j=-2;j<=2;j++)box(x+j*.369,y+1.97,V+h*.07,.062,2.56,.09,iron);
-    for(let j=-2;j<=2;j++)box(x,y+1.97+j*.602,V+h*.07,1.54,.065,.094,iron);
-    for(let j=0;j<4;j++){
-      const a=y+.763+j*.602;
-      for(const d of sides)rod([x+d*.737,a,V+h*.094],[x,a+.602,V+h*.094],.029,bronze,6);
-    }
-    // A flared, patinated copper cap and a lit eight-sided signal lantern.
-    for(const [a,r0,r1,t,c] of [[5.14,.582,.78,.43,roof],[5.42,.62,.64,.13,brass],
-      [5.75,.395,.395,.62,lights],[6.08,.49,.47,.083,iron],
-      [6.27,.31,.61,.29,roof],[6.56,.086,.34,.34,roof],[6.99,.018,.071,.66,brass]])
-      cyl(x,y+a,v,r0,r1,t,c,8);
-    for(let j=0;j<8;j++){
-      const q=j*PI/4;
-      cyl(x+.403*cos(q),y+5.76,v+.403*sin(q),.036,.036,.63,iron,5);
-    }
-    ball(x,y+6.73,v,.123,.15,.123,brass,8);
-    // A repeating crested rail joins the twin corner towers to the span.
-    for(const d of sides){
-      const a=x+d*1.599;
-      cyl(a,y+1.88,v,.186,.218,2.79,enamel,10);
-      for(const t of [.56,3.23])cyl(a,y+t,v,.248,.248,.179,brass,10);
-    }
-  }
-  const arch=(a,w,h)=>[y+3.45+h*cos(a),z+w*sin(a)];
-  function band(w,h,start,end,depth,weight,c,n){
-    for(let j=0;j<n;j++){
-      const [a,b]=arch(PI*(j/n-.5),w,h);
-      const [u,v]=arch(PI*((j+1)/n-.5),w,h);
-      box(s*(start+end)*.5,(a+u)*.5,(b+v)*.5,end-start,depth,Math.hypot(a-u,b-v)+weight,
-        Array.isArray(c)?c[j%c.length]:c,0,Math.atan2(a-u,v-b));
-    }
-  }
-  band(3.67,2.26,11.42,14.17,.68,.192,sandstone,21);
-  band(3.71,2.28,11.18,11.49,.647,.052,[limestone,cream],21);
-  band(3.39,1.99,11.14,11.41,.122,.05,brass,21);
-  band(4.02,2.66,11.05,14.42,.198,.071,roof,24);
-  for(const u of [11.05,12.74,14.42])band(4.06,2.76,u-.069,u+.069,.106,.027,brass,24);
-  box(s*11.103,y+5.78,z,.227,.92,.47,limestone);
-  box(s*11.001,y+5.83,z,.148,.42,.42,brass,0,PI/4);
-  box(x,y+6.29,z,3.53,.142,.225,brass);
+  const arc=t=>[x+hand*.086,y+3.67+1.52*cos(t),z+2.67*sin(t)];
+  for(let i=-6;i<6;i++)rod(arc(i*PI/12),arc((i+1)*PI/12),.052,brass,6);
 }
 
-// The shaded side of each portal reads as a lit iron-and-glass pavilion
-// from the footpaths. Only the passenger camera can see past these walls.
-function roseWindow(T){
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=512;
-  const c=canvas.getContext('2d');
-  c.fillStyle='#d8ad76';c.fillRect(0,0,512,512);
-  for(let i=0;i<22;i++){
-    c.fillStyle=i%2?'#d1a974':'#d9b782';c.fillRect(0,24*i,512,22);
-    c.fillStyle='#b89363';
-    for(let j=0;j<=9;j++)c.fillRect(64*j-(i%2)*32,24*i,2,23);
+function panels(k,name){
+  const T=k.THREE,vertices=[],colors=[],tint=new T.Color();
+  function quad(a,b,d,e,color){
+    tint.set(color);
+    for(const point of [a,b,d,a,d,e]){
+      vertices.push(...point);colors.push(tint.r,tint.g,tint.b);
+    }
   }
-  c.translate(256,236);
-  c.scale(5.929/7.17,1);
-  for(const [r,color] of [[208,'#825030'],[200,'#ffe19a'],[188,'#163535'],[166,'#d6a557'],[160,'#214b4b']]){
-    c.fillStyle=color;c.beginPath();c.arc(0,0,r,0,PI*2);c.fill();
+  function finish(){
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    geo.computeVertexNormals();
+    const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+    mesh.name=name;
+    mesh.castShadow=mesh.receiveShadow=true;
+    k.scene.add(mesh);
   }
-  for(let j=0;j<16;j++){
-    c.rotate(PI/8);c.fillStyle='#ffc055';
-    c.beginPath();c.arc(0,177,4,0,2*PI);c.fill();
-    c.fillStyle=j%2?'#dafafa':'#ffe0a1';
-    c.beginPath();c.ellipse(0,-97,17,56,0,0,2*PI);c.fill();
-    c.strokeStyle='#b77d43';c.lineWidth=3;c.stroke();
+  return {quad,finish};
+}
+
+// Sweep the deck between matching rail samples. Trapezoids share exact
+// corners even where the north-east track curves around the library.
+function approach(k,line,c,hand,enamel,mark){
+  const {rod,ball}=k, end=hand<0?c.edgeWest:c.edgeEast;
+  const at=u=>line.at(c.mid+(c.z<0?hand:-hand)*u);
+  const count=Math.ceil((end-mouth)/.74), step=(end-mouth)/count;
+  const {quad,finish}=panels(k,'Campus Loop · inclined deck');
+  function section(u){
+    const {x,y,z}=at(u),w=halfWidth(u);
+    return (side,h)=>[x,y+h,z+side*w];
   }
-  c.fillStyle='#fff6c4';c.beginPath();c.arc(0,0,33,0,2*PI);c.fill();
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
-  return new T.Mesh(new T.PlaneGeometry(7.17,5.929),new T.MeshBasicMaterial({map}));
+  let a=section(mouth);
+  for(let i=1;i<=count;i++){
+    const u=mouth+i*step,b=section(u);
+    quad(a(-1,-.38),a(1,-.38),b(1,-.38),b(-1,-.38),slate);
+    quad(a(-1,-.55),b(-1,-.55),b(1,-.55),a(1,-.55),iron);
+    for(const s of sides){
+      quad(a(s,-.55),a(s,-.38),b(s,-.38),b(s,-.55),enamel);
+      // A low crossed lattice leaves the entire carriage window line open.
+      const p=h=>a(s,h),q=h=>b(s,h);
+      rod(p(-.515),q(-.515),.053,iron,6);
+      rod(p(-.395),q(-.395),.038,brass,5);
+      rod(p(-.32),q(-.32),.096,enamel,6);
+      rod(p(-.25),q(.6),.032,enamel,5);
+      rod(p(.6),q(-.25),.032,enamel,5);
+      rod(p(.49),q(.49),.031,brass,5);
+      rod(p(.6),q(.6),.057,iron,6);
+      if(i%2===0||i===count){
+        rod(q(-.34),q(.6),.058,iron,6);
+        ball(...q(.623),.074,.077,.074,brass,6);
+      }
+    }
+    if(i%3===0||i===count){
+      const span=step*(i%3||3),p=at(u-span*.5);
+      mark(p.x,p.y-.17,p.z,span,.85,halfWidth(u)*2);
+    }
+    a=b;
+  }
+  finish();
+  retainingWalls(k,at,cutStart(hand,c.z),end);
+
+  // South has a long, level riverside green. The northern bank rises
+  // quickly to meet the line, so it only needs the first masonry pier.
+  const supports=c.z<0?[16.65]:[16.65,21.65,26.65];
+  for(const u of supports){
+    if(u>=end-.65)break;
+    const {x,y,z}=at(u),p=at(u-.6),q=at(u+.6);
+    const w=Math.min(halfWidth(u-.6)-Math.abs(p.z-z),halfWidth(u+.6)-Math.abs(q.z-z));
+    const top=Math.min(p.y,q.y)-.55;
+    const base=Math.min(-1,top-.7),h=top-base;
+    k.box(x,top-h*.5,z,.87,h,2*w-.61,sandstone);
+    for(const s of sides){
+      const v=z+s*(w-.34),rows=Math.ceil(h/.42);
+      for(let i=0;i<rows;i++){
+        k.box(x,base+h*(i+.5)/rows,v,.981,h/rows-.024,.49,
+          i%2?limestone:0xd2a174);
+      }
+      k.box(x,top-.34,v,1.07,.14,.54,cream);
+    }
+    k.box(x,top-.181,z,1.12,.216,2*w-.087,limestone);
+    const tilt=Math.atan2(hand*(q.y-p.y),1.2), bearing=.14+Math.abs(p.y-q.y);
+    k.box(x,y-.52-bearing*.5,z,1.19,bearing,2*w-.058,iron,0,0,tilt);
+    if(c.z>0&&u<26){
+      // Curved haunches carry each exposed girder down to its pier.
+      for(const s of sides)for(const d of sides){
+        const point=t=>{
+          const r=u+d*1.96*(1-cos(t)),p=at(r);
+          return [p.x,p.y-.59-1.06*(1-sin(t)),p.z+s*(halfWidth(r)-.465)];
+        };
+        for(let j=0;j<5;j++)rod(point(PI*j/10),point(PI*(j+1)/10),.104,iron,7);
+      }
+    }
+  }
+}
+
+// The inner face follows the rail bed and the coping follows the hillside.
+// Overlap the lip of the terrain cut and the first course of the tunnel.
+function retainingWalls(k,at,start,end){
+  const {quad,finish}=panels(k,'Campus Loop · cutting walls');
+  const n=Math.ceil((end-start+.36)/.64);
+  const sample=i=>at(start-.18+(end-start+.36)*i/n);
+  for(const s of sides){
+    function profile(i){
+      const {x,y,z}=sample(i),land=bankHeight(x,z+s*2.18);
+      const top=Math.max(land+.13,y-.31),bottom=Math.min(land-.3,y-.68);
+      return {top,bottom,point:(v,h)=>[x,h,z+s*v]};
+    }
+    let a=profile(0);
+    for(let i=1;i<=n;i++){
+      const b=profile(i),p=a.point,q=b.point;
+      const strip=(v,h,w,d,color)=>quad(p(v,a.top+h),q(v,b.top+h),q(w,b.top+d),p(w,a.top+d),color);
+      quad(p(2.044,a.bottom),q(2.044,b.bottom),q(2.044,b.top),p(2.044,a.top),bronze);
+      quad(p(2.18,a.bottom),q(2.18,b.bottom),q(2.18,b.top),p(2.18,a.top),sandstone);
+      for(let j=0;j*.31<Math.max(a.top-a.bottom,b.top-b.bottom);j++){
+        const h=-.134-j*.31;
+        strip(2.028,h,2.028,h-.288,(i+j)%2?limestone:0xcca378);
+      }
+      strip(2.018,0,2.206,0,cream);
+      strip(2.018,0,2.018,-.125,limestone);
+      strip(2.206,0,2.206,-.125,limestone);
+      const u=sample(i-1),v=sample(i);
+      quad(p(1.87,u.y-.53),q(1.87,v.y-.53),q(2.07,v.y-.53),p(2.07,u.y-.53),slate);
+      a=b;
+    }
+  }
+  const {x,y,z}=sample(0);
+  k.box(x,y-1.28,z,.34,1.58,4.14,sandstone);
+  finish();
 }

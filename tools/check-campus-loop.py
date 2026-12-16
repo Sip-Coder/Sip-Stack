@@ -44,6 +44,107 @@ valley.PROBE += """
         throw Error('Cannot board at '+origin+' from '+JSON.stringify(p));
       explore.visit(stop);
     },
+    async exterior(){
+      const {alignment}=await import('./trolley.js');
+      const line=alignment(),train=scene.getObjectByName('Hillside trolley');
+      const crossing=z=>line.crossings.find(c=>Math.sign(c.z)===Math.sign(z));
+      const edge=(c,x)=>x<0?c.edgeWest:c.edgeEast;
+      const bank=(c,x)=>(c.z<0?'N':'S')+(x<0?'W':'E');
+      const at=(c,x)=>line.at(c.mid+(c.z<0?x:-x));
+      // Inspect the shader hook too. The old portal discarded most of
+      // the car beyond x = ±13.78 even when the object itself was visible.
+      train.traverse(o=>{
+        if(!o.isMesh)return;
+        const shader={...T.ShaderLib.lambert};
+        o.material.onBeforeCompile(shader,renderer);
+        if(shader.fragmentShader.includes('13.78'))throw Error('Old portal clips the carriage');
+      });
+
+      // Check both ends of every top face against the rail alignment.
+      // Each span has two triangles on top, two below and four at the sides.
+      const decks=new Set();
+      scene.traverse(o=>{
+        if(o.name!=='Campus Loop · inclined deck')return;
+        const v=o.geometry.attributes.position;
+        const point=i=>new T.Vector3().fromBufferAttribute(v,i);
+        let last;
+        for(let i=0;i<v.count;i+=24){
+          const a=point(i).lerp(point(i+1),.5),b=point(i+2).lerp(point(i+5),.5);
+          const c=crossing(a.z);
+          if(last ? last.distanceTo(a)>.01 : Math.abs(Math.abs(a.x)-11.5)>.01)
+            throw Error('Gap in the inclined deck at '+a.x);
+          for(const q of [a,b]){
+            const r=at(c,q.x);
+            if(Math.hypot(q.x-r.x,q.y+.38-r.y,q.z-r.z)>.02)
+              throw Error('Deck left the rails at '+JSON.stringify(q));
+          }
+          last=b;
+        }
+        const c=crossing(last.z);
+        if(Math.abs(Math.abs(last.x)-edge(c,last.x))>.01)throw Error('Deck missed its portal');
+        decks.add(bank(c,last.x));
+      });
+      if(decks.size!==4)throw Error('Missing exterior deck');
+
+      // Put both bridges in the frustum before collecting the actual running
+      // rails. The kit removes off-camera instances from the draw buffers.
+      const fov=camera.fov;
+      camera.position.set(0,45,-6);camera.lookAt(0,0,-6);
+      camera.fov=90;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+      k.frame(0,0);
+      const rails=[],matrix=new T.Matrix4(),size=new T.Vector3();
+      for(const group of scene.children.filter(o=>o.name==='Campus Loop · river bridge')){
+        group.traverse(o=>{
+          if(!o.isInstancedMesh||o.geometry.type!=='BoxGeometry')return;
+          for(let i=0;i<o.count;i++){
+            o.getMatrixAt(i,matrix);
+            size.setFromMatrixScale(matrix);
+            if(Math.abs(size.y-.027)>.0001||Math.abs(size.z-.151)>.0001)continue;
+            const end=x=>new T.Vector3(x,0,0).applyMatrix4(matrix);
+            rails.push(new T.Line3(end(-.5),end(.5)));
+          }
+        });
+      }
+      // Test both running surfaces at 5 cm intervals, including the seams
+      // between level and sloped track, and the curves at offset portals.
+      const nearest=new T.Vector3();
+      for(const c of line.crossings){
+        if(![c.edgeWest,c.edgeEast].every(u=>Number.isFinite(u)&&u>19))throw Error('Missing approach');
+        for(let x=-c.edgeWest;x<=c.edgeEast+.001;x+=.05){
+          const r=at(c,x);
+          for(const offset of [-.73,.73]){
+            const top=new T.Vector3(r.x-Math.sin(r.yaw)*offset,r.y-.012,r.z+Math.cos(r.yaw)*offset);
+            if(!rails.some(s=>s.closestPointToPoint(top,true,nearest).distanceTo(top)<.035))
+              throw Error('Gap in running rail at '+JSON.stringify(top));
+          }
+        }
+      }
+
+      // Follow a full unattended service cycle. Positive local X is the
+      // forward axis of the carriage, including its pitch on an incline.
+      const slopes=new Set(),hidden=new Set(),previous=train.position.clone();
+      const direction=new T.Vector3(),velocity=new T.Vector3();
+      for(let i=0;i<1600;i++){
+        k.frame(i*.1,.1);
+        const {x,y,z}=train.position,c=crossing(z),u=Math.abs(x);
+        velocity.subVectors(train.position,previous);previous.copy(train.position);
+        if(!c||u<11.5||u>55)continue;
+        const id=bank(c,x),end=edge(c,x);
+        if(train.visible!==(u<end+6))throw Error('Incorrect visibility at '+id+' x='+x);
+        if(u>=end+6)hidden.add(id);
+        if(u>end)continue;
+        if(u<16)continue;
+        const r=at(c,x);
+        direction.set(1,0,0).applyQuaternion(train.quaternion);
+        if(Math.hypot(z-r.z,y-r.y)>.5||velocity.normalize().dot(direction)<.95)
+          throw Error('Car left its track or turned sideways at '+x);
+        const hill=Math.sign(x*z);
+        if(direction.y*hill<.035)throw Error('Incorrect pitch on '+id+' approach');
+        slopes.add(id);
+      }
+      if(slopes.size!==4||hidden.size!==4)throw Error('Incomplete exterior service cycle');
+      camera.fov=fov;camera.updateProjectionMatrix();position(1);
+    },
     riding:loop.riding,
     advance(limit=2000){
       const train=k.scene.getObjectByName('Hillside trolley');
@@ -101,6 +202,8 @@ def run(page):
     buttons = find("#line-map button")
     assert sorted(names) == sorted(valley.REGIONS) and buttons.all_text_contents() == names
     assert sorted(page.evaluate("rideTest.street")) == sorted(names)
+    page.evaluate("rideTest.exterior()")
+    print("All four track approaches, exterior carriage visibility and pitch passed", flush=True)
 
     def read():
         return page.evaluate("valleyTest.read()")

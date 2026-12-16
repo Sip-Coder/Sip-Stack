@@ -81,7 +81,7 @@ export function welcome(k) {
     [-19.69,10.8,'←  Wine works','V I N E Y A R D    •    C E L L A R'],
     [-21.5,32.9,'←  Merchant row','D I S P A T C H    •    S H O P'],
     [50.54,21.3,'Garden laboratory  ↑','E N E R G Y   G U I L D'],
-    [-19.44,-33.5,'←  Orchard works','S O U R C E   G U I L D'],
+    [-19.44,-31.25,'←  Orchard works','S O U R C E   G U I L D'],
     [-23.09,-15.84,'Malt house  ↑','C A S K   G U I L D'],
     [26.25,-17.6,'Botanical works  ↑','S T E E P   G U I L D'],
     [51,40.45,'Soda garden  ↑','C U L T U R E   G U I L D']
@@ -97,8 +97,8 @@ export function welcome(k) {
     cyl(px,y+1.91,pz,.08,.056,.13,bulb,7);
   }
   // Lantern garlands hang high enough to leave the clock tower visible.
-  // The first river-side post belongs on the quay, clear of the south ramp.
-  for(const [Z,width] of [[40,5.5],[34.8,5.5],[24,5.5]]){
+  // The last string sits just in front of the stall, south of the rail deck.
+  for(const [Z,width] of [[40,5.5],[34.8,5.5],[26.12,5.5]]){
     const pos=t=>[x+(t-.5)*width,3.92-.67*sin(t*PI),Z];
     for(const side of [-1,1]){
       const px=x+side*width*.5;

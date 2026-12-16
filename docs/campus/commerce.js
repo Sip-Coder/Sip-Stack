@@ -50,7 +50,7 @@ export const commerceStops=[
   stop('receiving','Distributor',-36,32.1,'Receiving supervisor',
     'The distributor checks condition, quantities and any required temperature on arrival. The team records the lot and splits the shipment between restaurant and shop orders.',
     'Delivery van, receiving ledger, temperature probe','Find the two orders marked in different colors by the van.'),
-  stop('sommelier','Restaurant service',34.4,24.8,'Beverage steward',
+  stop('sommelier','Restaurant service',20.55,31.55,'Beverage steward',
     'The steward checks the restaurant order, serving temperature and glassware. After explaining a pairing to the guest, the steward pours a measured serving.',
     'Service table, stemware, bottle cooler','Watch the steward tip the bottle toward the glass.'),
   stop('retail','Retail counter',-29.2,32.1,'Retail specialist',
@@ -525,24 +525,32 @@ export function commerce(k){
   for(let i=0;i<5;i++)box(shop+1.13+i*.098,1.16,32.016,.069,.027,.142,ivory);
   staff('Retail specialist',shop,32.871,'book',ruby);
 
-  // The pour target stays aligned with the steward's wrist in students.js.
-  bench(34.4,24.8,2.46,.94,ivory);
-  box(34.4,.811,24.8,2.48,.171,.949,ivory);
-  box(34.4,.901,24.8,.754,.011,.947,ruby);
-  order(k);
-  for(const u of [-.81,.81]){
-    cyl(34.4+u,.924,24.65,.235,.235,.047,ivory);
-    cyl(34.4+u,.95,24.65,.168,.168,.014,cream);
-    for(const d of sides){
-      box(34.4+u+d*.28,.911,24.67,.028,.022,.271,steel);
-      box(34.4+u+d*.28,.922,24.556,.052,.017,.122,steel);
-    }
-    for(let i=0;i<4;i++)ball(34.4+u+.059*Math.cos(i*1.56),.989,24.65+.061*Math.sin(i*1.56),.065,.063,.061,i%2?amber:lime);
+  // The east-facing counter sits between the bistro tables and the west
+  // awning of Sunset Terrace. The pour follows the steward's wrist.
+  const {x:tx,z:tz}=commerceStops.find(s=>s.id==='trade-sommelier');
+  block(tx,tz,.94,2.46);
+  box(tx,.405,tz,.81,.8,2.32,wood);
+  box(tx,.811,tz,.949,.171,2.48,ivory);
+  box(tx,.901,tz,.947,.011,.754,ruby);
+  for(const side of sides){
+    box(tx+side*.41,.418,tz,.051,.593,2.28,teal);
+    for(const y of [.12,.707])box(tx+side*.43,y,tz,.045,.042,2.32,brass);
+    for(const u of [-1.122,1.122])box(tx+side*.43,.412,tz+u,.049,.626,.049,brass);
   }
-  bottle(35.19,.902,25,teal);
-  cyl(33.59,1.059,25.01,.189,.189,.307,steel);
-  bottle(33.59,1.072,25.01,ruby);
-  staff('Beverage steward',34.4,25.53,'pour',ruby);
+  order(k,tx,tz);
+  for(const u of [-.81,.81]){
+    cyl(tx+.15,.924,tz+u,.235,.235,.047,ivory);
+    cyl(tx+.15,.95,tz+u,.168,.168,.014,cream);
+    for(const d of sides){
+      box(tx+.13,.911,tz+u+d*.28,.271,.022,.028,steel);
+      box(tx+.244,.922,tz+u+d*.28,.122,.017,.052,steel);
+    }
+    for(let i=0;i<4;i++)ball(tx+.15+.061*Math.cos(i*1.56),.989,tz+u+.059*Math.sin(i*1.56),.065,.063,.061,i%2?amber:lime);
+  }
+  bottle(tx-.2,.902,tz+.79,teal);
+  cyl(tx-.21,1.059,tz-.81,.189,.189,.307,steel);
+  bottle(tx-.21,1.072,tz-.81,ruby);
+  staff('Beverage steward',tx-.73,tz,'pour',ruby,pi/2);
 
   // Local animation batches. Each set is one draw, culled outside its workshop.
   function motion(geometry,n,x,z,update,{material,tint}={}){

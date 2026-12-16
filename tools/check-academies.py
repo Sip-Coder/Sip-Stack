@@ -165,7 +165,21 @@ def run(page, selected, guided=False):
                     assert product["finish"][TRADE.index(stop)] in stage.text_content(), stop
                 seen = page.evaluate("id => academyTest.savedStudy().seen[id]", academy)
                 assert seen == stops[:n], (academy, seen)
-                click("[data-branch]" if guided and stop == "trade-receiving" else "[data-next]")
+                if guided and stop == "trade-receiving":
+                    click("[data-branch]")
+                elif n == 1:
+                    # Enter on a focused control keeps its usual behavior.
+                    stage.locator("summary").press("Enter")
+                    assert stage.locator("details").evaluate("d => d.open")
+                    stage.locator("summary").press("Enter")
+                    dialog.locator("h2").focus()
+                    page.keyboard.press("Control+ArrowRight")
+                    assert stage.is_visible()
+                    page.keyboard.press("Enter")
+                elif n == 2 or n == len(stops):
+                    page.keyboard.press("ArrowRight")
+                else:
+                    click("[data-next]")
                 visits += 1
 
             phase = f"{academy} / retail question"

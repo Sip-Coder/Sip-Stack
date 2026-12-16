@@ -1,6 +1,6 @@
 import {farmPlots} from './farm.js';
 import {atLanding} from './river-steps.js';
-import {court,radius,ground,crossings} from './world.js';
+import {court,radius,ground,crossings,railZ,boreDepth,railEdge} from './world.js';
 const {sin,cos,PI,hypot,abs}=Math;
 const palette=[0x8baf49,0xa0b548,0x63874b,0x92a336,0x93b751,0xbabb47];
 const florets=[0xff7b80,0xffcf4b,0xb381dc,0xfff2d6,0xff6278,0x9285ea];
@@ -101,20 +101,29 @@ export function planting(k,{shade,mask,isPath}){
   for(const [x,z,h] of [[-16,9,6],[-19,-17,9],[17.3,8,6],[17,13,5.1],[17,-11,6],[18,-20,8],[-23,33,9],[-20,40,7],[-18,42,9],[16,44,9],[-16,-43,7],[-24,-43,7],[65,-29,7],[50,-29,8]]){
     if(radius(x,z)>20)cypress(x,z,h);
   }
-  for(const [x,z,h] of [[-18,19,6.3],[-19,-9,6.6],[17.5,-5.7,5.4],[16.8,4.6,5.5],[-23,25,8],[18,39.8,6.5],[-17,-32,9],[-40,23,6],[-47,22.5,9],[48,23,7],[57,21,6.5],[-23,-26.1,7]]){
-    if(radius(x,z)>20)tree(x,z,h,z===19||z===4.6?0xffbfc5:null);
+  for(const [x,z,h] of [[-18,17.32,4.68],[-19,-9,6.6],[17.5,-5.7,5.4],[16.8,4.6,5.5],[-23,29.59,3.7],[18,39.8,6.5],[-17.9,-26.3,6.5],[-45.5,27.9,5.6],[-48.1,22.5,9],[48,23,7],[57,21,6.5],[-23,-26.1,7]]){
+    if(radius(x,z)>20)tree(x,z,h,z===17.32||z===4.6?0xffbfc5:null);
   }
   // Matched rows of cypresses mark approaches to the quad and the farm.
   for(let i=0;i<6;i++){
-    cypress(38+i*6,-33,6+rnd()*2);
-    cypress(-26-i*5,-31,6+rnd()*3);
+    cypress(38+i*6,-33.6,6+rnd()*2);
+    cypress(-25-i*5,-30.81,5+rnd()*2);
+  }
+  // The first nine metres beyond each stone portal are a planted roof.
+  // Keep roots out of it and allow the full crown to clear a curving track.
+  function nearRail(x,z,r){
+    const crossing=z<0?-35:23;
+    if(abs(x)-r>railEdge(x,crossing)+boreDepth)return false;
+    const a=railZ(x-r,crossing),b=railZ(x+r,crossing);
+    return z+r>Math.min(a,b)-2.9&&z-r<Math.max(a,b)+2.9;
   }
   // Keep both gates and the lanes between crop rows open to walkers.
   const inFields=(x,z)=>x< -48&&z<25&&z> -38||x< -53&&z> -46&&z<=-38;
   for(let i=0;i<240;i++){
     const x=(rnd()>.48?-1:1)*(16+rnd()*63),z=-70+rnd()*136;
     if(inFields(x,z)||!clear(x,z,2))continue;
-    tree(x,z,4+rnd()*6,rnd()<.14?0xf4a9be:null);
+    const h=4+rnd()*6;
+    if(!nearRail(x,z,h*.61))tree(x,z,h,rnd()<.14?0xf4a9be:null);
   }
   farmPlots(k,{isPath,shade},clear,spray);
   // Herbs, wildflower drifts and shade patches just off the paved paths.
@@ -123,6 +132,7 @@ export function planting(k,{shade,mask,isPath}){
     if(inFields(x,z)||isPath(x,z)||x>18&&x<50&&abs(z)<17||hypot(x-23,z+46)<10.9)continue;
     if(!clear(x,z,.29))continue;
     const r=.38+rnd()*.81;
+    if(nearRail(x,z,r*1.1))continue;
     shade(x,z,r,r,.57);bush(x,ground(x,z)-.07,z,r,rnd()<.55?pick(florets):null);
   }
   for(const s of [-1,1]){
@@ -144,7 +154,7 @@ export function planting(k,{shade,mask,isPath}){
     }
   }
   // Glazed terracotta planters on either side of the arcade.
-  for(const [x,z] of [[-14.5,25],[-14.75,32.1],[-16,17.8],[-15.6,7],[-24,2.1],[-39.8,1.4],[16.4,12.1],[15,-4.1],[21,-34],[25,-34],[19,23],[47,16.9],[50,2.65],[37.7,18.4]]){
+  for(const [x,z] of [[-14.65,26.77],[-14.75,32.1],[-16,17.8],[-15.6,7],[-24,2.1],[-39.8,1.4],[16.4,12.1],[15,-4.1],[21,-34.7],[25,-34.7],[19,17.56],[47,16.9],[50,2.65],[37.7,18.4]]){
     if(radius(x,z)<20)continue;
     const y=ground(x,z);
     cyl(x,y+.39,z,.43,.28,.76,0xa34f30,14);
@@ -184,8 +194,8 @@ export function planting(k,{shade,mask,isPath}){
     }
   }
   for(const [x,z,h] of [[-31,3.94,5],[-25,3.94,3.9],[-43,3.94,4],[-36.5,3.94,0],
-    [22.5,15.7,5.3],[27,15.7,0],[17.3,21,4.3],[-15.52,38,5.5],[-15.3,51.7,4.3],
-    [-9.55,51.7,4.3],[-15.3,55,0],[-16.2,23,0],[-15.5,12.3,0]]){
+    [22.5,15.7,5.3],[27,15.7,0],[17.3,18.68,4.3],[-15.52,38,5.5],[-15.3,51.7,4.3],
+    [-9.55,51.7,4.3],[-15.3,55,0],[-21,19.11,0],[-15.5,12.3,0]]){
     parterre(x,z,h,0,0xb780ff);
   }
   for(const {type,items} of batches.values()){

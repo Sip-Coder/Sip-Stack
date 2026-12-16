@@ -1,6 +1,8 @@
 import {makeKit} from './kit.js';
 import {tunnels} from './underground.js';
 import {tramBridges} from './tram-bridges.js';
+import {cuttings} from './tram-cuttings.js';
+import {railZ,railEdge,boreDepth} from './world.js';
 
 // Distances on the plan run clockwise from the north-west tangent.
 // Only the two river crossings reach daylight. The longer underground
@@ -29,8 +31,12 @@ export function alignment(){
   const stop=name=>stations.push({name,x,y:platformY,z,yaw,at:length});
   function river(){
     const mid=length+61;
-    crossings.push({z,railY,from:mid-bank,to:mid+bank,mid});
-    span(61-bank);span(2*bank);span(61-bank);
+    const edgeWest=railEdge(-1,z),edgeEast=railEdge(1,z);
+    const entry=z<0?edgeWest:edgeEast,exit=z<0?edgeEast:edgeWest;
+    const from=mid-entry,to=mid+exit;
+    const trackFrom=from-boreDepth,trackTo=to+boreDepth;
+    crossings.push({z,railY,from,to,trackFrom,trackTo,mid,edgeWest,edgeEast});
+    span(trackFrom-length);span(trackTo-trackFrom);span(mid+61-trackTo);
   }
   span(11);stop('Source');
   span(26);stop('Compass Court');
@@ -55,14 +61,17 @@ export function alignment(){
     const span=spans.find(s=>d<s.to)||spans[0];
     const p=span.point(d-span.from);
     p.y=platformY;p.pitch=0;
-    for(const {mid} of crossings){
+    for(const {mid,z} of crossings){
       const u=d-mid,s=extent-abs(u);
       if(s<=0)continue;
+      const dz=(railZ(p.x+.02,z)-railZ(p.x-.02,z))/.04;
+      p.z=railZ(p.x,z);
+      p.yaw+=Math.atan(dz);
       if(s>=run){p.y=railY;break}
       p.y=s<ease ? platformY+slope*s*s/(2*ease) :
         s>run-ease ? railY-slope*(run-s)**2/(2*ease) :
         platformY+slope*(s-ease/2);
-      p.pitch=-Math.sign(u)*Math.atan(slope*Math.min(1,s/ease,(run-s)/ease));
+      p.pitch=-Math.sign(u)*Math.atan(slope*Math.min(1,s/ease,(run-s)/ease)/hypot(1,dz));
     }
     return p;
   }
@@ -105,63 +114,40 @@ function measures({length,at,crossings}){
 }
 
 // The same rail profile runs over both bridges and through every vault.
-function track(k,line,gauge,crossing){
-  for(const span of line.spans){
-    const bridge=line.crossings.find(c=>abs(span.from-c.from)<.00001);
-    if(bridge!==crossing)continue;
-    const d=span.to-span.from,count=Math.ceil(d/.64);
-    for(let j=0;j<count;j++){
-      const a=span.from+d*j/count,b=span.from+d*(j+1)/count;
-      const p=line.at(a),q=line.at(b),m=line.at((a+b)/2);
-      const w=hypot(q.x-p.x,q.y-p.y,q.z-p.z);
-      function section(z,h,width,height,depth,color){
-        k.box(m.x-sin(m.yaw)*z,m.y+h,m.z+cos(m.yaw)*z,width,height,depth,color,-m.yaw,0,m.pitch);
-      }
-      section(0,-.32,w+.084,.12,3.16,0x604f43);
-      section(0,-.193,.207,.135,2.33,0x92613f);
-      for(const side of [-1,1]){
-        const rail=w*(1-side*gauge*span.curvature)+.021;
-        section(side*gauge,-.075,rail,.099,.119,0x334247);
-        section(side*gauge,-.012,rail,.027,.151,0xd5c8a4);
-      }
+function lay(k,line,gauge,from,to){
+  const d=to-from,count=Math.ceil(d/.64);
+  for(let j=0;j<count;j++){
+    const a=from+d*j/count,b=from+d*(j+1)/count;
+    const p=line.at(a),q=line.at(b),m=line.at((a+b)/2);
+    const w=hypot(q.x-p.x,q.y-p.y,q.z-p.z);
+    k.box(m.x,m.y-.32,m.z,w+.084,.12,3.16,0x604f43,-m.yaw,0,m.pitch);
+    k.box(m.x,m.y-.193,m.z,.207,.135,2.33,0x92613f,-m.yaw,0,m.pitch);
+    // Offset the ends independently. On bends, the two running rails
+    // follow different lengths but adjacent sections share an endpoint.
+    for(const offset of [-gauge,gauge]){
+      const x=p.x-sin(p.yaw)*offset,z=p.z+cos(p.yaw)*offset;
+      const dx=q.x-sin(q.yaw)*offset-x,dz=q.z+cos(q.yaw)*offset-z,dy=q.y-p.y;
+      const yaw=Math.atan2(dz,dx),pitch=Math.atan2(dy,hypot(dx,dz));
+      const length=hypot(dx,dy,dz)+.021;
+      k.box(x+dx/2,p.y+dy/2-.075,z+dz/2,length,.099,.119,0x334247,-yaw,0,pitch);
+      k.box(x+dx/2,p.y+dy/2-.012,z+dz/2,length,.027,.151,0xd5c8a4,-yaw,0,pitch);
     }
   }
 }
 
-// Reuse the same bridge geometry from the bank and the driver's cab.
-// A short blind recess on the walking map hides the downward approach.
+// The exterior and cab share the entire open crossing, including the grades.
+// From outside, continue the rails under cover until buried in the bank.
 function buildBridge(k,line,gauge,c){
   const T=k.THREE,group=new T.Group();
   group.name='Campus Loop · river bridge';
   k.scene.add(group);
   const surface=makeKit(group,k.camera,k.state,{discover:k.discover});
-  const {caps,ceiling}=tramBridges(surface,[c]);
-  const backing=makeKit(caps,k.camera,k.state,{});
-  for(const side of [-1,1]){
-    const x=side*12.69;
-    backing.box(x,railY-.32,c.z,2.38,.12,3.16,0x604f43);
-    for(let j=-1;j<=1;j++)backing.box(x+j*.635,railY-.193,c.z,.207,.135,2.33,0x92613f);
-    for(const sign of [-1,1])backing.box(x,railY-.062,c.z+sign*gauge,2.38,.125,.151,0x877b64);
-  }
-  backing.flush();
-  track(surface,line,gauge,c);
+  const {ceiling}=tramBridges(surface,[c],line);
+  const haze=cuttings(surface,line,c);
+  lay(surface,line,gauge,c.trackFrom,c.trackTo);
   surface.flush();
   k.tick(surface.frame);
-  return {group,caps,ceiling};
-}
-
-// Only the visible part of the carriage passes out of a portal. Clip the
-// tail behind the masonry when viewed from above or from a towpath.
-function clipCar(car){
-  car.traverse(mesh=>{
-    if(!mesh.isMesh)return;
-    mesh.material.onBeforeCompile=shader=>{
-      shader.vertexShader='varying float bankX;\n'+shader.vertexShader.replace('#include <project_vertex>',
-        '#include <project_vertex>\n bankX=(modelMatrix*vec4(transformed,1.)).x;');
-      shader.fragmentShader='varying float bankX;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
-        '#include <clipping_planes_fragment>\n if(abs(bankX)>13.78)discard;');
-    };
-  });
+  return {group,haze,ceiling};
 }
 
 // A low driver's console and the two corner posts stay attached to the
@@ -228,18 +214,20 @@ function railway(k,line,gauge){
   const ambient=new T.HemisphereLight(0xffebcb,0xcdb493,.91);
   scene.add(light,ambient);
   scene.fog=new T.Fog(0x132425,10,38);
-  track(kit,line,gauge);
+  for(const span of line.spans){
+    if(!line.crossings.some(c=>abs(span.from-c.trackFrom)<.00001))lay(kit,line,gauge,span.from,span.to);
+  }
   tunnels(kit,line);
   kit.flush();
   const driver=cab(T);
   scene.add(driver.group);
   // Fade the sky in through the distant aperture before emerging. No
   // surface render is needed while the car is deep below the campus.
-  const veils=line.crossings.map(({z,from})=>{
+  const veils=line.crossings.map(({from})=>{
     const veil=new T.Mesh(new T.PlaneGeometry(6.57,5.8),
       new T.MeshBasicMaterial({color:scene.fog.color,transparent:true,depthWrite:false,side:T.DoubleSide}));
     const p=line.at(from);
-    veil.position.set(p.x,railY+2.46,z);veil.rotation.y=PI/2;
+    veil.position.set(p.x,p.y+2.46,p.z);veil.rotation.y=PI/2;
     scene.add(veil);
     return veil;
   });
@@ -266,7 +254,6 @@ export function trolleyLine(k,car,axles,gauge,radius){
   let elapsed=clock.between(stations[index].at,distance)/cruise+brakingTime*.5;
   let done=false,speed=cruise,velocity=0,hold=0,target=null;
   let tunnel=null,filming=false,daylight=false,nearBank=0;
-  clipCar(car);
 
   function pose(d=distance){
     const meters=arc.read(d);
@@ -277,7 +264,7 @@ export function trolleyLine(k,car,axles,gauge,radius){
     car.rotation.set(0,-yaw,pitch,'YXZ');
     axles[0].rotation.set(0,yaw-rear.yaw,-meters/radius,'YXZ');
     axles[1].rotation.set(0,yaw-front.yaw,-meters/radius,'YXZ');
-    car.visible=!target&&abs(car.position.x)<18.3;
+    car.visible=!target&&line.crossings.some(c=>d>=c.from-6&&d<=c.to+6);
     car.userData.station=!filming&&hold>0?stations[index].name:null;
   }
   function advance(dt){
@@ -319,8 +306,8 @@ export function trolleyLine(k,car,axles,gauge,radius){
   function cancel(){
     if(!target)return;
     target=null;done=false;
-    for(const {group,caps} of bridges){
-      caps.visible=true;
+    for(const {group,haze} of bridges){
+      haze.visible=true;
       if(group.parent!==k.scene)k.scene.add(group);
     }
     pose();
@@ -346,18 +333,18 @@ export function trolleyLine(k,car,axles,gauge,radius){
       veils[i].material.opacity=1-ease((approach-13.5)/17);
       // The other crossing stays in the campus scene, behind any buildings
       // on the far bank. Only the span ahead of the driver enters this pass.
-      const open=approach<=31&&head<c.to+.35;
-      const {group,caps}=bridges[i],parent=open?kit.scene:k.scene;
+      const open=approach<=31&&head<c.trackTo;
+      const {group,haze}=bridges[i],parent=open?kit.scene:k.scene;
       if(group.parent!==parent)parent.add(group);
-      caps.visible=!open;
+      haze.visible=!open;
       if(open){
         daylight=true;
         nearBank=Math.max(0,approach);
-        const cut=at(Math.max(c.to+.25,head+40));
+        const cut=at(Math.max(c.trackTo+2,head+40));
         end.position.set(cut.x,cut.y+2.46,cut.z);
         // North looks towards the waterfall. South looks back to the court.
         turn+=(i?1.42:-1.39)*ease((head-c.mid)/15);
-        sky=ease((head-c.mid)/26);
+        sky=ease((head-c.mid)/((head<c.mid?c.mid-c.from:c.to-c.mid)+13));
       }
     });
     end.visible=daylight;
@@ -391,9 +378,13 @@ export function trolleyLine(k,car,axles,gauge,radius){
       camera.updateProjectionMatrix();
       renderer.render(k.scene,camera);
       renderer.autoClear=false;
-      renderer.clearDepth();
-      camera.near=near;camera.far=Math.max(46,nearBank+32);
-      camera.updateProjectionMatrix();
+      // Only the uphill cutaway changes the near plane. In daylight
+      // preserve the terrain depth so the buried galleries stay buried.
+      if(nearBank>0){
+        renderer.clearDepth();
+        camera.near=near;camera.far=Math.max(46,nearBank+32);
+        camera.updateProjectionMatrix();
+      }
       renderer.render(scene,camera);
     }finally{
       renderer.autoClear=clear;
@@ -406,9 +397,10 @@ export function trolleyLine(k,car,axles,gauge,radius){
     if(f==null){filming=false;pose();return}
     filming=true;
     const north=line.crossings[0];
-    pose(north.mid-9.5+19*f);
-    return {eye:[-6+10*f,8.5+sin(f*PI)*.8,north.z+15-2*f],
-      focus:[car.position.x*.82,railY+1.4,north.z]};
+    pose(north.from+2+(north.to-north.from-4)*f);
+    const {x,y,z}=car.position;
+    return {eye:[x*.8-5+10*(1-f)**3,12+3*(1-f)**3,north.z+15],
+      focus:[x,y+1.4,z]};
   }
   pose();
   k.tick((t,dt)=>{if(!target&&!filming&&!k.state.reduced)advance(dt)});

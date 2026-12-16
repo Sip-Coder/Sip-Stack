@@ -176,21 +176,16 @@ def run(page):
         act(room, ("tap", "key", "button")[i % 3])
         floor = check(room)
         if not i:
-            # A touch also dispatches a compatibility click on some phones.
-            # It must leave the field lens open on the same patch of carpet.
+            # A tap on scenery must leave the view and controls alone.
             page.set_viewport_size({"width": 390, "height": 844})
             page.evaluate("tour.carpet()")
             page.touchscreen.tap(112, 494)
-            assert find("#field-lens").is_visible(), errors
-            assert find("#lens-range").text_content().endswith(" m")
-            assert page.evaluate("tour.magnification()") == 2
-            find("#lens-zoom").press("End")
-            assert page.evaluate("tour.magnification()") == 5
-            page.keyboard.press("Escape")
-            page.wait_for_function("tour.magnification()===1")
+            assert find("dialog[open]").count() == 0, errors
+            assert page.evaluate("tour.magnification()") == 1
+            assert find("#interact").is_visible()
             check(room, floor)
             page.set_viewport_size({"width": 1280, "height": 720})
-            print("Field lens opened by touch, magnified a detail and restored the view")
+            print("Scenery tap preserved normal view and controls")
         page.evaluate("tour.followPath([{x:0,z:-1}])")
         examine(page.evaluate("tour.exhibit()"), "key")
         # Both stairs lead to real floors accessible from the entrance.

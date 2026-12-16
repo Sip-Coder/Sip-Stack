@@ -1,28 +1,27 @@
 import {equipmentAtlas} from './equipment.js';
-import {academyWalks} from './walks.js?v=field1';
+import {academyWalks} from './walks.js?v=grade1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js';
-import {welcome} from './welcome.js?v=field1';
+import {welcome} from './welcome.js?v=grade1';
 import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
 import {makeKit} from './kit.js';
 import {bubbleTrail,arrivalBubble} from './trail.js?v=fizz2';
-import {guildDrawer} from './academy-map.js?v=academy1';
+import {guildDrawer} from './academy-map.js?v=grade1';
 import {campusLoop} from './campus-loop.js?v=field1';
 import {exploration} from './explore.js?v=river1';
 import {landmarks} from './landmarks.js?v=river1';
 import {encounters} from './encounters.js';
-import {fieldLens} from './field-lens.js';
 import {boarding} from './boarding.js';
-import {gardens} from './gardens.js?v=river1';
-import {planting} from './planting.js?v=river1';
-import {valley} from './valley.js?v=river1';
+import {gardens} from './gardens.js?v=grade1';
+import {planting} from './planting.js?v=grade1';
+import {valley} from './valley.js?v=grade1';
 import {sunLink} from './sun-link.js';
 import {halls,readingRoom} from './halls.js?v=river1';
-import {quay} from './quay.js?v=field1';
+import {quay} from './quay.js?v=grade1';
 import {glass,interior} from './glass.js?v=river1';
-import {students} from './students.js?v=field1';
+import {students} from './students.js?v=grade1';
 import {createStory} from './story.js?v=field1';
 import {exhibits} from './exhibits.js';
 
@@ -33,7 +32,7 @@ import {swimming,bankStart} from './swimming.js';
 import {wildlife} from './wildlife.js?v=river1';
 import {pasture} from './pasture.js?v=field1';
 import {market} from './market.js';
-import {createFilm} from './cinema.js?v=river1';
+import {createFilm} from './cinema.js?v=grade1';
 import {soundscape,openCampusAudio} from './sound.js?v=mix2';
 
 const $=id=>document.getElementById(id), view=$('view');
@@ -107,7 +106,6 @@ function init(audioContext){
       go(null);position(1);save();
     }
   });
-  const lens=fieldLens(k,{explore,pause,district,redraw(){dirty=true}});
   const resume=()=>{dirty=true;view.focus();refresh()};
   const story=createStory({state,save,go,close:resume,course:id=>training.detail(id)});
   let observe=null;
@@ -124,7 +122,7 @@ function init(audioContext){
     }
   }});
   story.target();
-  let route=[],destination=null,auto=false,pathRate=1,overhead=false,moved=false;
+  let route=[],destination=null,auto=false,overhead=false,moved=false;
   let drag=null,stick=null,dx=0,dy=0,step=0,active=null,extra=false;
   let scale=1,minScale=1,maxScale=1,clock=0,dirty=true,paused=false,stableY=0;
   const keys=new Set();
@@ -278,11 +276,11 @@ function init(audioContext){
     destination=lookup[id]||null;auto=false;
     plan();refresh();view.focus();
   }
-  function setAuto(on,rate=1){
+  function setAuto(on){
     if(!on)observe=null;
     if(on){if(overhead)toggleVista();plan()}
     auto=on&&route.length>0;
-    pathRate=rate;lookHold=0;
+    lookHold=0;
     $('follow').textContent=auto?'Pause walk':'Follow path';
     view.focus();
   }
@@ -488,7 +486,7 @@ function init(audioContext){
   // A deliberate pause keeps the guided lesson queued. Steering cancels it.
   follow.onclick=()=>{
     const resumeAt=observe;
-    setAuto(!auto,2);
+    setAuto(!auto);
     observe=resumeAt;
   };
   // A browser can suppress the click immediately after a thumbstick drag.
@@ -509,7 +507,7 @@ function init(audioContext){
     if(overhead)toggleVista();
     pause();film.open();
   };
-  const modal=()=>isReading()||lens.open||$('settings').open||$('line').open;
+  const modal=()=>isReading()||$('settings').open||$('line').open;
   window.addEventListener('keydown',e=>{
     if(!running||modal()||e.altKey||e.ctrlKey||e.metaKey)return;
     const a=e.key.toLowerCase();
@@ -571,7 +569,6 @@ function init(audioContext){
     if(e.currentTarget===encyclopedia)sunPan=!!drag;
     if(drag)return;
     drawer.close();
-    if(auto)setAuto(false);
     view.focus();e.currentTarget.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0};
   };
   view.onpointermove=encyclopedia.onpointermove=e=>{
@@ -588,6 +585,7 @@ function init(audioContext){
       sunPan=true;
     }
     drag.travel+=distance;
+    if(auto&&distance)lookHold=1.2;
     const rate=2.2/Math.max(430,Math.min(innerWidth,innerHeight));
     look((drag.x-e.clientX)*rate,(e.clientY-drag.y)*rate);
     drag.x=e.clientX;drag.y=e.clientY;
@@ -635,7 +633,7 @@ function init(audioContext){
     if(closest){
       if(destination===closest)reached();else go(null);
       watching=closest;faceBench(closest);interact(closest);
-    }else lens.inspect(tapRay);
+    }
   };
   view.onlostpointercapture=encyclopedia.onlostpointercapture=e=>{
     if(drag?.id===e.pointerId){drag=null;save()}
@@ -653,16 +651,19 @@ function init(audioContext){
   pad.onpointermove=joy;
   pad.onlostpointercapture=()=>{dx=dy=0;stick=null;pad.firstElementChild.style.transform='';save()};
   const held=a=>Number(keys.has(a));
+  const walkSpeed=3.45,guideSpeed=walkSpeed*2;
   function walk(dt){
-    // Repeat the same route step so turns and short waypoints also take
-    // half the time. Gravity and input still advance by one real frame.
-    const steps=auto?pathRate:1;
-    for(let i=0;i<steps;i++){
-      move(dt/steps,dt);
-      if(!auto)break;
+    if(!auto)return move(dt);
+    // Every guided leg shares the same pace. Carry unused time across a
+    // waypoint so corners and short stretches do not slow the runner.
+    while(auto&&route.length&&dt>0){
+      const {x,z}=route[0];
+      const slice=Math.min(dt,Math.hypot(x-p.x,z-p.z)/guideSpeed);
+      move(slice);
+      dt-=slice;
     }
   }
-  function move(dt,routeDt){
+  function move(dt){
     const a=held('d')-held('a')+dx,b=held('w')-held('s')+dy;
     const pan=held('arrowright')-held('arrowleft'),tilt=held('arrowup')-held('arrowdown');
     look(pan*dt*1.7,tilt*dt*1.35);
@@ -677,23 +678,23 @@ function init(audioContext){
     let vx=0,vz=0;
     if(auto&&route.length){
       const dest=route[0],x=dest.x-p.x,z=dest.z-p.z,dist=Math.hypot(x,z);
-      const speed=Math.min(routeDt*3.45,dist);
+      const speed=Math.min(dt*guideSpeed,dist);
       vx=x/(dist||1)*speed;vz=z/(dist||1)*speed;
       // Movement follows the waypoints independently of the camera. Leave
       // time to look around after releasing an arrow, then ease back toward
       // the path. Use real time for looking, even at double running speed.
-      if(pan||tilt)lookHold=1.2;
+      if(pan||tilt||drag?.travel>6)lookHold=1.2;
       if(lookHold>0)lookHold=Math.max(0,lookHold-dt);
       else{
         const aim=route[Math.min(3,route.length-1)];
         const turn=Math.atan2(aim.x-p.x,p.z-aim.z)-p.yaw;
         const angle=Math.atan2(Math.sin(turn),Math.cos(turn));
-        p.yaw+=clamp(angle*Math.min(1,routeDt*6),-dt*3.2,dt*3.2);
-        p.pitch+=clamp((-.06-p.pitch)*Math.min(1,routeDt*5),-dt*2,dt*2);
+        p.yaw+=clamp(angle*Math.min(1,dt*12),-dt*3.2,dt*3.2);
+        p.pitch+=clamp((-.06-p.pitch)*Math.min(1,dt*10),-dt*2,dt*2);
       }
       if(dist<=speed+.001){route.shift();drawRoute(route)}
     }else if(a||b){
-      const d=Math.max(1,Math.hypot(a,b)),v=dt*(held('shift')?6.5:3.45)/d;
+      const d=Math.max(1,Math.hypot(a,b)),v=dt*(held('shift')?6.5:walkSpeed)/d;
       vx=v*(a*Math.cos(p.yaw)+b*Math.sin(p.yaw));vz=v*(a*Math.sin(p.yaw)-b*Math.cos(p.yaw));
     }
     if(!(a||b||auto)){flight(dt);return}
@@ -849,7 +850,6 @@ function init(audioContext){
       explore.frame();
     }else if(camera.view?.enabled){camera.zoom=1;camera.clearViewOffset()}
     camera.updateMatrixWorld();
-    if(lens.open)lens.frame();
     if(overhead)showPins();
   }
   function drawWorld(t,dt){
@@ -878,7 +878,7 @@ function init(audioContext){
     if((!stopped||live)&&!state.reduced)clock+=delta;
     if(!stopped){
       if(!state.film&&!loop.riding()){
-        if(auto)for(let t=delta;t>0;t-=.08)walk(Math.min(.08,t));
+        if(auto)for(let t=delta;auto&&t>0;t-=.08)walk(Math.min(.08,t));
         else walk(dt);
       }
       if(!state.film&&!loop.riding()&&now-updated>220){

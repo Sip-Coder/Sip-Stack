@@ -45,6 +45,19 @@ export const clamp=(x,a,b)=>Math.min(b,Math.max(x,a));
 export function ramp(t) {
   const s=clamp(t,0,1); return s*s*(3-2*s);
 }
+// Distances from the river centre to the open ends of the rail tunnels.
+// Ease around the library terrace and the back of the wine arcade, then
+// straighten through each tunnel mouth before returning to station level.
+export const boreDepth=9;
+export const railEdge=(x,z)=>z<0?(x<0?24:29):32;
+export const cutStart=(x,z)=>z<0?(x<0?20:22):28;
+export function railZ(x,z){
+  const a=Math.abs(x),end=railEdge(x,z)+boreDepth;
+  const shift=z<0&&x>0 ? 5.55*ramp((a-11.5)/12.5)
+    : z>0&&x<0 ? 1.25*ramp((a-11.5)/11.5) : 0;
+  return z+shift*ramp((52-a)/(52-end));
+}
+
 // Bare terrain only. A bank under a footbridge must stay below its deck.
 export function bankHeight(x,z) {
   const a=Math.abs(x);
@@ -53,7 +66,9 @@ export function bankHeight(x,z) {
     // stairs. Ease the hill back in on the inland side of the path.
     const edge=11-.75*ramp((z-46)/4);
     const slope=ramp((a-edge)/(13-edge));
-    return ramp((a-13)/(9-5*ramp((-z-23)/18)))*(2*ramp((18-z)/12)+2*ramp((-z-23)/18))
+    // Ease the towpath through the north-west arch.
+    const width=9-5*ramp((-z-23)/18)+1.26*ramp((8-Math.abs(z+35))/4);
+    return ramp((a-13)/width)*(2*ramp((18-z)/12)+2*ramp((-z-23)/18))
       +4*ramp((a-57)/21)+2.6*ramp((z-41)/20)*slope;
   }
   // The north bridge meets a broad ramp up to the library forecourt.
@@ -75,7 +90,7 @@ export function ground(x,z) {
 }
 function onBridge(x,z) {
   const v=z-court.z;
-  return spokes.some(s=>x*s.x+v*s.z>0&&Math.abs(x*s.z-v*s.x)<1.80);
+  return spokes.some(s=>x*s.x+v*s.z>0&&Math.abs(x*s.z-v*s.x)<1.83);
 }
 
 export function navigation(){
@@ -93,6 +108,15 @@ export function navigation(){
     }
   }
   const floor=fn=>floors.push(fn);
+  // Leave both towpaths open under the spans. Beyond the abutments the
+  // paths skirt the walls of the open cuts and the covered approaches.
+  for(const z of [-35,23])for(const side of [-1,1]){
+    const edge=railEdge(side,z);
+    for(let u=16.25;u<edge+boreDepth;u+=.5){
+      const x=side*u,half=u>=edge-.3?2.52:2.3+.6*ramp((19-u)/3);
+      block(x,railZ(x,z),.5,2*half);
+    }
+  }
   block(0,court.z,1.05,1.05);
   block(-17.5,29,5,4.5);
   block(-34,-8,24,14);

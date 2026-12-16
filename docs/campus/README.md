@@ -4,7 +4,7 @@ Open the [Uni tab](https://sip-coder.github.io/Sip-Stack/#uni) or the [full-scre
 
 Meet Mira at the university arch, follow the lanterns to Theo and climb the steps to Inés beside the globe. Six stair bridges meet on the compass inlay at the centre of the river. The journal and graduation cap give access to two different activities.
 
-* **Academy walks** follow the people making a drink. Open the graduation cap, choose an academy and select **Follow the batch**. The guide walks to the next station and opens the lesson on arrival. Alternatively, choose **Walk at my pace** and use **See how it works** when you reach a bench. The worker keeps moving while you read. Select a numbered 3D tool to see its moving parts. Use × to watch the worker again or move on from the last tool. Visit both orders at the distributor and answer the field check to finish.
+* **Academy walks** follow the people making a drink. Open the graduation cap, choose an academy and select **Follow the batch**. The guide runs to the next station and opens the lesson on arrival. Alternatively, choose **Walk at my pace** and use **See how it works** when you reach a bench. The worker keeps moving while you read. Select a numbered 3D tool to see its moving parts. Use × to watch the worker again or move on from the last tool. Visit both orders at the distributor and answer the field check to finish.
 * **The Cloudy Current** starts with the chef at the striped riverside stall. Choose **Meet the chef** at the gate or select the story from Academy walks. The chef’s order, sketches from the 15 campus exhibits and recipe are in the field journal.
 
 ## Run locally
@@ -28,6 +28,7 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Sipopedia Encyclopedia | Look at the sun, then click it or focus it and press Enter | Look at the sun and tap it |
 | Talk, inspect or use | Click the subject or press E for the nearby action | Tap the subject or the gold action button |
 | Academy walks | G | Graduation cap |
+| Next lesson step | Right Arrow or Enter | Tap the green button |
 | Sip Equip atlas | I | Graduation cap, then Browse |
 | Field journal | J | Book |
 | Academy Map | V, drag to orbit and scroll to zoom | Mountains, then drag or use the stick |
@@ -38,7 +39,7 @@ Outdoors, aim at the sun until its label appears. Clicking the sun opens the [Si
 
 You can steer while airborne. On touchscreens the Jump button turns mint while you have a second jump available. Landing restores both jumps. Reduced motion keeps the timing and halves the height.
 
-Choose the compass beside your objective to reveal a trail of mint bubbles. Smaller bubbles rise at different speeds between the larger guides. **Follow path** runs the route at twice walking speed. Use the arrow keys to look left, right, up or down without interrupting the route. Release the keys to let the camera ease back toward the path. **Follow the batch** keeps the ordinary walking pace. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
+Choose the compass beside your objective to reveal a trail of mint bubbles. Smaller bubbles rise at different speeds between the larger guides. **Follow path** and all academy routes run at twice walking speed. Drag or use the arrow keys to look left, right, up or down without interrupting the route. Release the keys to let the camera ease back toward the path. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
 
 ### Swimming the campus river
 
@@ -52,7 +53,7 @@ Tap the koi, Atlantic salmon, manta rays, harbor seals, geese, ducks and swans f
 
 Click or tap a guild pin to open its three academies, or use **Guilds** for any guild outside the current view. Choose an academy to arrive facing its exhibit or the guild button to reach its entrance. The four other pins take you straight to their landmarks. **Travel to…** lists the nine stops, the entrances to seven buildings, five river stairs and four field destinations. Travel clears the walking trail and keeps your journal and academy progress. **Return to walk** closes the map and keeps your trail.
 
-Choose **Trolley** on the map to board at the closest landmark. You can also tap a green trolley sign in the street or the double doors in a cellar. These entrances transfer you to a first-person ride. The underground route uses a separate layout to give the ramps enough length. The train emerges into daylight on two dedicated bridges at Headwaters and Quayside. The tracks are for riding only. Pick a stop or **Ride the full loop**. The Campus Loop runs clockwise from Source through Compass Court, Library, Energy, Steep, Culture, Bridge, Stall and Cask, then returns to Source. **Arrive now** skips to the destination. **Back to map** or Escape cancels the trip and preserves your walk. Reduced motion takes you straight to the selected entrance.
+Choose **Trolley** on the map to board at the closest landmark. You can also tap a green trolley sign in the street or the double doors in a cellar. These entrances transfer you to a first-person ride. The underground route uses a separate layout to give the ramps enough length. The train emerges into daylight on two dedicated bridges at Headwaters and Quayside. From either towpath you can watch the train climb a slope, cross the river and descend into the opposite bank. The tracks are for riding only. Pick a stop or **Ride the full loop**. The Campus Loop runs clockwise from Source through Compass Court, Library, Energy, Steep, Culture, Bridge, Stall and Cask, then returns to Source. **Arrive now** skips to the destination. **Back to map** or Escape cancels the trip and preserves your walk. Reduced motion takes you straight to the selected entrance.
 
 ### Buildings and field study
 
@@ -64,7 +65,7 @@ Choose **Academy Map → Travel to…** for the vineyard, hop yard, dairy pastur
 
 Tap a plant to study its identifying features. **Field journal → Herbarium** collects 22 species, including the grapes and hops. Tap an image to see it enlarged. The photorealistic plant illustrations are generated study aids. Different life stages of one species share a journal entry.
 
-Students, animals, plants, equipment and landmarks have their own interactions. Tapping other solid scenery opens a field lens with magnification from 1× to 5×. The distant slopes beyond the walking area are scenery.
+Students, animals, plants, equipment and landmarks have their own interactions. Tapping unmarked scenery leaves the view and the walk unchanged.
 
 ### Sound and motion
 
@@ -90,7 +91,7 @@ Progress saves under `sip-equip.uni.v1` in the browser. The same URL and browser
 
 The 145 route steps use 72 physical stops. Dispatch, distribution, restaurant service and retail are shared locations. The lot name on each counter follows the selected walk. Wine also includes picking, sorting, destemming and crushing, punchdown, pressing, ageing, clarification and bottling.
 
-A guided line shows the equipment used for that particular drink. Previewing a later stop does not skip a prerequisite. **More about this station** opens background notes and a comparison of other methods. See [Production walks](PRODUCTION.md) for the examples, their sources and how to export the full sequence.
+A guided line shows the equipment used for that particular drink. In a station lesson, press **Right Arrow** or **Enter** to use the green next-step button. Previewing a later stop does not skip a prerequisite. **More about this station** opens background notes and a comparison of other methods. See [Production walks](PRODUCTION.md) for the examples, their sources and how to export the full sequence.
 
 The 3D atlas includes 554 equipment entries across 89 rooms plus 30 field visits. It uses the [Sipopedia Sip Equip integration](https://github.com/Sip-Coder/Sipopedia/tree/main/integrations/sip-equip), its exhibit corrections and the model factories from its imported Sip-Equip snapshot `63d0dc74691f431b6cba10b2af0da232e1757791`. The local snapshot is independent of the live site. The module build loads the catalogue on the first workshop visit or atlas search, then the interactive viewer on the first close-up. The standalone file embeds both. Soil displays use the built-in earth colours in place of optional remote photography.
 

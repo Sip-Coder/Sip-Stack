@@ -173,7 +173,7 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
         <div class="links"><button data-academy="${key}">Itinerary</button>
           <button data-dismiss>Keep watching</button></div>
         <div class="next-leg">
-          <button class="primary full" data-next="${next||''}">${alternate?'Restaurant order':nextLabel} →</button>
+          <button class="primary full" aria-keyshortcuts="ArrowRight Enter" title="Next step (Right Arrow or Enter)" data-next="${next||''}">${alternate?'Restaurant order':nextLabel} →</button>
           ${alternate?'<button class="full" data-branch="trade-retail">Shop order →</button>':''}
         </div>
       </div>`,true);
@@ -224,6 +224,18 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
       available.map(id=>`<button data-observe="${id}" data-station="${s.id}">${products[id].product}</button>`).join('')+'</div>');
   }
   panel.addEventListener('cancel',e=>{e.preventDefault();leave()});
+  panel.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    if(e.key!=='ArrowRight'&&e.key!=='Enter')return;
+    const next=panel.querySelector('[data-next]');
+    if(!next)return;
+    // Preserve native keyboard operation for details, tools and other orders.
+    if(e.target.closest('input,textarea,select,[contenteditable]'))return;
+    if(e.key==='Enter'&&e.target!==next&&e.target.closest('button,summary,a'))return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(!e.repeat)next.click();
+  });
   panel.onclick=e=>{
     const button=e.target.closest('button');
     if(!button)return;
