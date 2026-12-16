@@ -102,6 +102,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
   // A double-sided fixture carries two unrelated lessons. Only the shelf
   // facing the current aisle is within reach, even at a rack's corner.
   function facing(s){
+    if(s.reserve)return (p.z-s.z)*s.front> -s.d/2;
     if(!s.shelf)return true;
     const {cold,yaw}=s.shelf;
     const front=cold?p.z-s.z:(p.x-s.x)*Math.sin(yaw);
@@ -219,7 +220,10 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
       const fit=Math.min((side?b.left:innerWidth)/Math.max(s.w,s.d),(side?innerHeight:b.top)/s.h);
       // Keep the category header in frame on narrow displays. Preserve a
       // close view of the labels when the player approaches the shelf.
-      camera.zoom=s.shelf?Math.min(1,Math.max(.75,span*fit*.98/innerHeight)):Math.min(s.aquatic?3:1,Math.max(.54,span*fit*.82/innerHeight));
+      const scale=span*fit/innerHeight;
+      if(s.reserve)camera.zoom=Math.min(1,Math.max(.39,scale*.78));
+      else if(s.shelf)camera.zoom=Math.min(1,Math.max(.75,scale*.98));
+      else camera.zoom=Math.min(s.aquatic?3:1,Math.max(.54,scale*.82));
     }
     camera.setViewOffset(innerWidth,innerHeight,side?(innerWidth-b.left)*.5:0,
       side?0:(innerHeight-b.top)*.5,innerWidth,innerHeight);

@@ -27,6 +27,8 @@ valley.PROBE += """
     // interaction must never select the reverse side of the same rack.
     const item = explore.all().find(s => {
       const dx=s.x-p.x,dz=p.z-s.z;
+      if(side==='case'||side==='counter')
+        return s.reserve && Math.abs(dx)<.1 && (side==='case'?dz:-dz)>0 && Math.abs(dz)<3;
       if(side==='endcap')return Math.abs(dx)<.25 && dz>1 && dz<2.5;
       if(side==='checkout')return s.name==='Checkout' && dx>0 && dx<2.5;
       if(!s.shelf)return false;
@@ -44,7 +46,16 @@ valley.PROBE += """
       throw Error('Expected '+item.name+' at '+[p.x,p.z]+', got '+[near?.name,picked?.name]);
     if(document.elementFromPoint(innerWidth/2,innerHeight/2)!==view)
       throw Error('Controls cover '+item.name);
-    return {name:item.name,detail:item.detail,id:item.shelf?.id,styles:item.shelf?.styles};
+    return {name:item.name,detail:item.detail,id:item.shelf?.id,styles:item.shelf?.styles,
+            reserve:item.reserve,x:item.x,y:item.focusY??item.y,z:item.z};
+  };
+  tour.inView = item => {
+    position(1);
+    const point=new T.Vector3(item.x,item.y,item.z).project(camera);
+    const x=(point.x+1)*innerWidth/2,y=(1-point.y)*innerHeight/2;
+    const panel=$('discovery').getBoundingClientRect();
+    return Math.abs(point.z)<1 && x>0 && x<innerWidth && y>0 && y<innerHeight &&
+           (x<panel.left || y<panel.top);
   };
   tour.blocked = (x,z) => !explore.nav.valid(x,z,p.y);
   tour.arrive = () => {
@@ -91,13 +102,16 @@ def run(page):
 
     studied = set()
 
-    def read(side):
+    def read(side, *, reserve=None, mode=None):
         section = page.evaluate("side => tour.face(side)", side)
         assert find("#interact").is_enabled(), section
-        mode = len(studied) % 3
-        if mode == 0:
+        if reserve:
+            assert section.get("reserve") == reserve and not section.get("id"), section
+            assert find("#interact span").inner_text() == "Study " + side
+        mode = mode or ("tap", "key", "button")[len(studied) % 3]
+        if mode == "tap":
             page.touchscreen.tap(page.viewport_size["width"] / 2, page.viewport_size["height"] / 2)
-        elif mode == 1:
+        elif mode == "key":
             page.keyboard.press("e")
         else:
             find("#interact").tap()
@@ -118,11 +132,30 @@ def run(page):
                 assert compare.locator("dd").last.is_visible()
         else:
             assert find("#shop-labels").is_hidden()
+            assert find("#shop-result").is_hidden()
+        if reserve:
+            assert page.evaluate("section => tour.inView(section)", section), section
         feedback = find("#shop-result").inner_text()
         find("#discovery button[autofocus]").tap()
         assert find("#discovery").is_hidden()
         assert not errors, errors
         return feedback
+
+    def reserves(fixture, positions):
+        # A second placement of a style must not count as its main shelf,
+        # award a hunt clue or reveal a hint from the previous discovery.
+        z, approach = (-1.64, .6) if fixture == "case" else (14.25, 12)
+        score = page.evaluate("tour.score()")
+        clue = find("#goal").inner_text()
+        for x, style in positions:
+            walk((x, approach))
+            assert page.evaluate("point => tour.blocked(...point)", [x, z]), (fixture, style)
+            for mode in ("key", "tap"):
+                read(fixture, reserve=style, mode=mode)
+                assert find("#goal").inner_text() == clue
+                assert page.evaluate("tour.score()") == score
+                assert sorted(page.evaluate("tour.records()")) == sorted(studied)
+        print(f"Checked {len(positions)} reserve {fixture} displays by keyboard and touch")
 
     launch("#start")
     quay = page.evaluate("tour.approach('shop')")
@@ -153,6 +186,9 @@ def run(page):
         if not i:
             assert "Keep looking" in read(1)
             assert page.evaluate("tour.score()") == 0
+            reserves("counter", [(-12.5, "bourbon"), (-11, "scotch"), (-9.5, "brandy"),
+                                 (-8, "rum"), (-6.5, "agave")])
+            walk((x, 12), (x, 4.7))
         read(-1)
         read(1)
         walk((x, -4.7))
@@ -173,7 +209,9 @@ def run(page):
     print("Walked all six aisles both ways and studied 30 sections")
 
     # Traverse all three cross aisles without ever setting player position.
-    walk((12.5, 0), (-12.5, 0), (-12.5, -11), (-7.5, -11), (-7.5, -12.5))
+    walk((12.5, 0), (-12.5, 0))
+    reserves("case", [(-10, "scotch"), (-5, "agave")])
+    walk((-12.5, 0), (-12.5, -11), (-7.5, -11), (-7.5, -12.5))
     assert "All seven shelves found" in read(0)
     assert page.evaluate("tour.score()") == 7
     print("Found all seven shelf hunt targets, including the final chilled IPA")

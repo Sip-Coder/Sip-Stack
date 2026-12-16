@@ -1,3 +1,4 @@
+import {reserveCases,counterBays} from './shop-layout.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 
 const {PI,sin,cos}=Math;
@@ -31,6 +32,7 @@ function concrete(k,random){
       if(Math.abs(x)<11)shade(x,8.02,1.27,.83);
     }
     for(const x of [7,11])shade(x,12.2,.96,2.7);
+    for(const {x,z,w,d} of [...reserveCases,...counterBays])shade(x,z,w-.05,d-.04);
     shade(0,-14.6,29.6,1.16);
     c.lineWidth=.12;c.strokeStyle=c.fillStyle;c.strokeRect(-16,-15,32,30);
     const image=c.getImageData(0,0,w,h),p=image.data;
