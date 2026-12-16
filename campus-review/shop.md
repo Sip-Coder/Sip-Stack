@@ -14,6 +14,18 @@ Start at the sparkling wine display in front of aisle 4. Read the case display, 
 | --- | --- | --- |
 | ![Blue player arrow and wine aisle map](shop-map.jpg) | ![The first hunt clue solved at the American whiskey shelf](shop-study.jpg) | ![The three style notes for that shelf](shop-compare.jpg) |
 
+## Locked displays
+
+Look for **red locks** on the store map. Walk down aisle 2 to the middle crossing. The Scotch case is on the left and the tequila case on the right. Select **Study case** to see why staff retrieve some bottles on request. Look back at the open shelves to see where the rest of each category lives.
+
+| Middle crossing | Entrance wall |
+| --- | --- |
+| ![Two tall red cabinets with clear sides, sliding glass doors and locked handles](shop-cases.jpg) | ![Five illuminated cases along the Fine Spirits counter](shop-counter.jpg) |
+
+Return to the entrance and turn toward the **Fine Spirits** sign. Choose **Study counter** at the Scotch section. Which is older here, the single malt or the blend? Read the age on each package. The 18-year statement on the blend refers to its youngest whisky. The examples use fictional labels and ages.
+
+These seven displays are optional. They leave the main shelf count and the current hunt clue unchanged.
+
 ## Read the floor plan
 
 | Aisle | Near the entrance | Past the crossing | Cooler straight ahead |
@@ -31,6 +43,7 @@ The photographs inspired this example of a US discount store. Local rules and st
 
 ## Selected references for the shelf notes
 
-- The US [whisky standard](https://www.law.cornell.edu/cfr/text/27/5.143) lists the grains for bourbon and rye. The [Scotch Whisky Regulations](https://www.legislation.gov.uk/uksi/2009/2890/regulation/3/made) define single malt, blended malt and blended Scotch.
+- The US [whisky standard](https://www.law.cornell.edu/cfr/text/27/5.143) lists the grains for bourbon and rye. The [Scotch Whisky Regulations](https://www.legislation.gov.uk/uksi/2009/2890/regulation/3/made) define single malt, blended malt and blended Scotch. See [regulation 12](https://www.legislation.gov.uk/uksi/2009/2890/regulation/12/made) for age statements.
+- Mexico’s [tequila standard](https://www.dof.gob.mx/nota_detalle.php?codigo=5282165&fecha=13/12/2012) gives minimum maturation times for reposado and añejo in section 4.36.
 - Compare US definitions for [vodka](https://www.law.cornell.edu/cfr/text/27/5.142), [gin](https://www.law.cornell.edu/cfr/text/27/5.144), [rum](https://www.law.cornell.edu/cfr/text/27/5.147), [agave spirits](https://www.law.cornell.edu/cfr/text/27/5.148), [brandy](https://www.law.cornell.edu/cfr/text/27/5.145) and [cordials and liqueurs](https://www.law.cornell.edu/cfr/text/27/5.150).
 - Look up vermouth under [wine](https://www.law.cornell.edu/cfr/text/27/4.21). For the last aisle, see [juice percentage declarations](https://www.law.cornell.edu/cfr/text/21/101.30) and [bottled water](https://www.law.cornell.edu/cfr/text/21/165.110).

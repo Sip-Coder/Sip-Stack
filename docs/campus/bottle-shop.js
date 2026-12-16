@@ -2,6 +2,7 @@ import {shopGuide} from './shop-guide.js';
 import {shopShell} from './shop-shell.js';
 import {stockShelves} from './shop-stock.js';
 import {shopDisplays} from './shop-displays.js';
+import {reserveDisplays} from './shop-reserve.js';
 import {aisles,faces} from './shop-layout.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 
@@ -61,6 +62,7 @@ export function bottleShop(k){
   shopShell(k);
   stockShelves(k,faces);
   shopDisplays(k);
+  reserveDisplays(k);
   signs(k);
   for(const x of [-15.7,-10,-5,0,5,10,15.7]){
     for(const z of [-4.7,4.7])k.block(x,z,Math.abs(x)>15?.6:1.2,5.4);
@@ -95,6 +97,7 @@ export function bottleShop(k){
     guide:shopGuide(k.state),
     spawn:{x:0,z:13.5,y:0,yaw:k.camera.aspect<.94?.36:0,pitch:-.015},
     level(x,_y,z){
+      if(z>11.3&&x> -13.95&&x< -5.05)return 'Fine spirits counter';
       if(z>8.75)return x>5&&z>10.25?'Checkout':'Bottle shop';
       if(z< -9.2)return 'Cooler wall';
       if(Math.abs(z)<1.65)return 'Cross aisle';

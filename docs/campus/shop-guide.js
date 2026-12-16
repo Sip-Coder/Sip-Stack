@@ -1,4 +1,4 @@
-import {aisles,faces} from './shop-layout.js';
+import {aisles,faces,reserveCases,counterBays} from './shop-layout.js';
 
 // A floor plan with the same coordinates as the real fixtures. Looking
 // north from the entrance, left and right on the plan match the aisles.
@@ -17,12 +17,21 @@ function plan(player,selected){
       <rect x="-.5" y="2" width="1" height="5.4" rx=".18"/>
       ${Math.abs(x)<11?'<rect x="-.69" y="7.68" width="1.38" height=".79" fill="#b55c32" rx=".12"/>':''}
     </g>`).join('');
-  return `<svg viewBox="-16.7 -15.6 33.4 31.4" role="img" aria-label="Shop floor plan. You are the blue arrow." text-anchor="middle" fill="#1d4941">
+  const cabinets=[...reserveCases,...counterBays].map(({x,z,w,d})=>
+    `<rect x="${x-w/2}" y="${z-d/2}" width="${w}" height="${d}" fill="#ad263c"/>`).join('');
+  const locks=[...reserveCases,counterBays[2]].map(({x,z})=>
+    `<g transform="translate(${x} ${z-.4})" stroke="#881d35" stroke-width=".33" fill="none">
+      <path d="M-.53 0v-.65a.53.53 0 011.06 0V0"/>
+      <rect x="-.94" y="-.24" width="1.88" height="1.35" rx=".18" fill="#ad263c" stroke="#fff7df" stroke-width=".1"/>
+      <path d="M0 .18v.51" stroke="#fff7df"/>
+    </g>`).join('');
+  return `<svg viewBox="-16.7 -15.6 33.4 31.4" role="img" aria-label="Shop floor plan. You are the blue arrow. Locked cases are at the middle crossing and beside the entrance." text-anchor="middle" fill="#1d4941">
     <path d="M-2.1 15H-16V-15H16V15H2.1" stroke="#987552" stroke-width=".18" fill="#f7eacd"/>
     ${aisleMarks}<g fill="#a89b7b">${racks}</g>
     <g font-size="1" font-weight="700"><text y="-10.65">COOLER WALL</text>
-      <text y="10.7">FRONT DISPLAYS</text><text x="-8.6" y="13.72">ENTRANCE →</text>
+      <text y="10.7">FRONT DISPLAYS</text><text x="-5.4" y="12.35">ENTRANCE →</text>
       <text x="9" y="13">TILLS</text></g>
+    ${cabinets}${locks}
     <path d="M6.4 11v3m5.3-3v3" stroke="#885640" stroke-width="1"/>
     <path transform="translate(${player.x} ${player.z}) rotate(${player.yaw*180/Math.PI})" d="M0-1.53 1.03 1.1 0 .62-1.03 1.1Z" fill="#106599" stroke="white" stroke-linejoin="round" stroke-width=".23"/>
   </svg>`;
@@ -72,7 +81,7 @@ export function shopGuide(state){
       dialog.innerHTML=`<div class="shop-head"><div><small>Merchant row · ${seen().length} of 30 studied</small>
         <h2 id="shop-title">Store map</h2></div><button data-close aria-label="Close store map">×</button></div>
         <div class="shop-layout">${plan(p,aisle.number)}<div class="shop-index">${nav}</div></div>
-        <p class="shop-key">You’re the blue arrow. Face the coolers to read left and right.</p>
+        <p class="shop-key">Blue arrow · You &nbsp; <b style="color:#ad263c">Red locks · Fine spirits</b><br>Face the coolers for left and right.</p>
         <div class="shop-bays" aria-live="polite">${bays}</div>
         <div class="shop-game"><div><small>Shelf hunt · ${index()} / ${tasks.length}</small>
           <p>${task()?task()[1]:index()===tasks.length?'All seven shelves found.':'Follow seven clues and study the matching shelves.'}</p></div>
