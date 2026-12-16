@@ -101,6 +101,15 @@ def run(page, selected, guided=False):
             "items => items.map(item => item.dataset.academy)")
         assert dialog.is_visible() and sorted(ids) == sorted(ACADEMIES), ids
 
+    def continue_walk(academy, *, reload=False):
+        click('.head [data-dismiss]')
+        if reload:
+            page.reload(wait_until="domcontentloaded", timeout=60000)
+            ready(resume=True)
+        page.locator("#academies").click()
+        assert dialog.locator("[data-intro]").count() == 0
+        click(f'[data-continue="{academy}"]')
+
     def completed():
         return page.evaluate("academyTest.state.study.complete")
 
@@ -123,6 +132,10 @@ def run(page, selected, guided=False):
             visit(lead)
         chooser()
         assert completed() == []
+        click('[data-intro="juice"]')
+        assert dialog.locator('[data-run="juice"]').is_visible()
+        click('[data-all]')
+        chooser()
         print("Reached Compass Court from the university gate", flush=True)
 
         done = []
@@ -165,8 +178,20 @@ def run(page, selected, guided=False):
                     assert product["finish"][TRADE.index(stop)] in stage.text_content(), stop
                 seen = page.evaluate("id => academyTest.savedStudy().seen[id]", academy)
                 assert seen == stops[:n], (academy, seen)
+                if stop == "trade-receiving":
+                    assert dialog.locator("[data-branch]").is_visible()
+                    assert stage.locator("[data-next]").get_attribute("data-next") == "trade-sommelier"
+                    assert "Visit both" in stage.locator(".change").inner_text()
+                if stop in TRADE[-2:]:
+                    if academy in ("beer", "milk", "coffee", "tea"):
+                        assert "bottle" not in stage.locator(".look").inner_text().lower()
+                    remaining = stops[n] if n < len(stops) else ""
+                    assert stage.locator("[data-next]").get_attribute("data-next") == remaining
                 if guided and stop == "trade-receiving":
                     click("[data-branch]")
+                elif n == 3 and not done:
+                    # Continue must restore guided/manual mode, including on reload.
+                    continue_walk(academy, reload=guided)
                 elif n == 1:
                     # Enter on a focused control keeps its usual behavior.
                     stage.locator("summary").press("Enter")
@@ -188,6 +213,10 @@ def run(page, selected, guided=False):
             click('[data-answer="wrong"]')
             assert product["why"] in dialog.get_by_role("alert").inner_text()
             assert academy not in completed(), "Wrong answer granted completion"
+            if not done:
+                # Closing a pending field check must never restart the walk.
+                continue_walk(academy)
+                assert product["question"] in dialog.text_content()
             click('[data-answer="correct"]')
             done.append(academy)
             assert sorted(completed()) == sorted(done), completed()
@@ -205,7 +234,10 @@ def run(page, selected, guided=False):
                 visit(stop, True)
                 if stop == "trade-receiving":
                     assert dialog.locator("[data-branch]").is_visible()
-                click("[data-next]")
+                if stop == routes[academy][0]:
+                    continue_walk(academy)
+                else:
+                    click("[data-next]")
             click('[data-answer="correct"]')
             assert page.evaluate("id => academyTest.savedStudy().seen[id]", academy) == saved
             assert sorted(completed()) == sorted(done)

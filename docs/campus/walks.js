@@ -1,4 +1,5 @@
 import {plantPhoto} from './plant-photos.js';
+import {stationNotes} from './service-notes.js';
 import {products} from './products.js';
 import {lookup,spots} from './world.js';
 import {objectPlate} from './story.js?v=craft1';
@@ -11,7 +12,7 @@ const crops={
 };
 const guilds=['Source','Cask','Steep','Energy','Culture'];
 const guides={
-  welcome:['Mira','Welcome to Sip Academy','Follow the lanterns along this river road. Meet Theo beyond the striped stall. He’ll point you to the steps into Compass Court.','mentor','Walk with the welcome team'],
+  welcome:['Mira','Welcome to Sip Academy','Follow the lanterns along this river road. Meet Theo beyond the striped stall. He’ll point you to the steps into Compass Court.','mentor','Walk to Theo'],
   mentor:['Theo','Up the canal steps','Keep the river on your right and take the first stone steps onto the island. Look for Inés with the green book beside the brass globe.','guide','Walk to Compass Court']
 };
 export function academyWalks({state,save,pause,resume,equip,travel}){
@@ -19,7 +20,9 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
   const data=()=>state.study??={arrival:state.quest?.accepted?'': 'welcome',current:'',seen:{},complete:[]};
   // Replaying a finished batch has its own temporary itinerary. Previously
   // earned credit stays on disk even if the player leaves midway through.
-  let guided=false,replay=null;
+  let replay=null;
+  // Keep each academy’s opening preference across detours and page reloads.
+  const guided=()=>data().guided?.[data().current]===true;
   const visited=id=>replay?.id===id?replay.seen:data().seen[id]||[];
   const remaining=id=>routes[id].find(stop=>!visited(id).includes(stop));
   const number=n=>String(n).padStart(2,'0');
@@ -45,10 +48,11 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
     panel.className='';
     resume();
   }
-  function start(id){
+  function start(id,autoOpen){
     const study=data();
     if(replay?.id!==id)replay=null;
     study.current=id||'';study.arrival='';
+    if(autoOpen!==undefined)(study.guided??={})[id]=autoOpen;
     save();
   }
   function take(id,observe=false){
@@ -73,23 +77,27 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
         return `<button data-academy="${id}">${plate(id)}<span>${name}<i>${q.complete.includes(id)?'✓ Completed':n?n+' / '+routes[id].length+' stops':routes[id].length+' stops'}</i></span></button>`;
       }).join('')
     }</div></section>`).join('');
+    const starter=!q.complete.length&&!Object.values(q.seen).some(stops=>stops.length);
+    const first=q.current?
+      `<button class="primary full" data-continue="${q.current}">${remaining(q.current)?'Continue '+lesson(q.current):lesson(q.current)+' field check'} →</button>`:
+      starter?'<button class="primary full" data-intro="juice">Try Juice · Follow an orange from orchard to glass →</button>':'';
     show('Compass Court   /   '+q.complete.length+' of 15 complete','Academy walks',
       `<p>“Choose a drink and follow the people who make it, from its source to the table and shop.” <em>Inés, guild guide</em></p>`+
+      first+list+
       '<button class="shelf" data-equip="">Sip Equip · Browse 584 items in 3D</button>'+
-      (q.current?`<button class="primary full" data-start="${q.current}">Continue ${lesson(q.current)} →</button>`:'')+
-      list+`<div class="links"><button data-lead="guide">Find Compass Court</button><button data-mystery>The Cloudy Current</button></div>`);
+      `<div class="links"><button data-lead="guide">Find Compass Court</button><button data-mystery>The Cloudy Current</button></div>`);
   }
   function detail(id){
     const track=lines[id],info=products[id],seen=visited(id);
-    const destination=remaining(id);
+    const destination=remaining(id),finished=data().complete.includes(id);
     show(lookup[id].guild+' guild   /   '+lesson(id),info.product,
       `<div class="product">${plate(id)}<p>${info.start}</p></div>
       <div class="links">
-        <button class="primary" data-run="${id}">${destination?(seen.length?'Continue with batch':'Follow the batch'):'Replay the batch'} →</button>
-        <button data-start="${id}">${!destination?'Field check':'Walk at my pace'}</button>
+        ${destination||finished?`<button class="primary" data-run="${id}">${destination?(seen.length?'Continue with batch':'Follow the batch'):'Replay the batch'} →</button>`:''}
+        <button class="${destination||finished?'':'primary'}" data-start="${id}">${!destination?'Field check':'Open stations myself'}</button>
         <button data-all>All walks</button>
       </div>
-      <p class="route-tip">Follow the batch to open each station as you arrive. Steer or drag to take over.</p>
+      ${destination?'<p class="route-tip">Both options take you to each stop. Follow the batch opens each lesson on arrival. Drag or use the arrow keys to look around.</p>':''}
       <ol class="itinerary">`+
       track.map(({id:key,output},i)=>{
         const fork=branch(key);
@@ -136,9 +144,9 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
     }
   }
   function stop(s,key){
-    const {id,name,role,action,gear,watch}=s;
+    const {id,name,role}=s;
     const track=routes[key],j=track.indexOf(id),q=data(),stage=stageFor(key,id);
-    if(key!==q.current)guided=false;
+    const {action,gear,watch}=stationNotes(s,key,stage);
     start(key);
     q.seen[key]??=[];
     const done=visited(key);
@@ -151,7 +159,7 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
     const fork=branch(id);
     const alternate=!preview&&stage.to.length===2&&!done.includes('trade-retail')&&!done.includes('trade-sommelier');
     const nextLabel=!next?'Field check':preview?'Return to '+lookup[next].name:
-      fork&&branch(next)?'Visit the other order':next==='trade-sommelier'?'Follow the restaurant order':
+      next==='trade-sommelier'?'Follow the restaurant order':
       next==='trade-retail'?'Follow the shop order':'Walk to '+lookup[next].name;
     const movement=fork||('Stage '+number(j+1));
     const origin=preview?'Preview':('Lot '+lotNumber(key));
@@ -159,12 +167,12 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
       `<div data-stage="${id}">
         <div class="passage"><div><small>${fork?'From distributor':'Arrives as'}</small>${stage.input}</div>
         <b aria-hidden="true">→</b><div><small>${fork?'Ready for':'Leaves as'}</small>${stage.output}</div></div>
-        ${plantPhoto(crops[id])}<p class="change">${stage.note}</p>
+        ${plantPhoto(crops[id])}<p class="change">${stage.note}${alternate?' Visit both before the field check. You choose which comes first.':''}</p>
+        <div class="look">${watch}</div>
         <div class="equipment">
           <div class="role">${role} · Equipment in order</div>
           <ol class="tools" aria-label="Equipment in production order"><li>${gear}</li></ol>
         </div>
-        <div class="look">${watch}</div>
         <details class="background"><summary>More about this station</summary>
           <p>${action}</p><p>${gear}</p>
           <button class="shelf" data-equip="${key}" data-bench="${id}">Compare other equipment</button>
@@ -173,8 +181,8 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
         <div class="links"><button data-academy="${key}">Itinerary</button>
           <button data-dismiss>Keep watching</button></div>
         <div class="next-leg">
-          <button class="primary full" aria-keyshortcuts="ArrowRight Enter" title="Next step (Right Arrow or Enter)" data-next="${next||''}">${alternate?'Restaurant order':nextLabel} →</button>
-          ${alternate?'<button class="full" data-branch="trade-retail">Shop order →</button>':''}
+          <button class="primary full" aria-keyshortcuts="ArrowRight Enter" title="Next step (Right Arrow or Enter)" data-next="${next||''}">${alternate?'Restaurant first':nextLabel} →</button>
+          ${alternate?'<button class="full" data-branch="trade-retail">Shop first →</button>':''}
         </div>
       </div>`,true);
     loadTools(key,id);
@@ -182,7 +190,7 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
   function advance(){
     const button=panel.querySelector('[data-next]');
     if(!button)return;
-    if(button.dataset.next)take(button.dataset.next,guided);
+    if(button.dataset.next)take(button.dataset.next,guided());
     else check(data().current);
   }
   function check(id){
@@ -214,7 +222,7 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
       const [person,title,text,id,label]=guides[s.id];
       show('Welcome team   /   '+person,title,
         `<p>${text}</p><button class="primary full" data-lead="${id}">${label} →</button>
-        <div class="links"><button data-all>Academy walks</button><button data-mystery>Meet the chef</button></div>`,true);
+        <div class="links"><button data-all>Academy walks</button><button data-mystery>Chef’s mystery</button></div>`,true);
       return;
     }
     const available=s.academies;
@@ -243,22 +251,21 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
     if('dismiss' in d)leave();
     if('all' in d)open();
     if('equip' in d)equip(d.equip,d.bench,d.machine===undefined?undefined:Number(d.machine));
-    if(d.academy)detail(d.academy);
+    if(d.academy||d.intro)detail(d.academy||d.intro);
     if(d.lead){
       start('');data().arrival=d.lead;save();take(d.lead);
     }
     if(d.exhibit){start('');take(d.exhibit)}
     if('mystery' in d){start('');take(null)}
-    if(d.start||d.run){
-      const key=d.run||d.start;
-      guided=!!d.run;
-      replay=guided&&!remaining(key)?{id:key,seen:[]}:null;
-      start(key);
+    if(d.start||d.run||d.continue){
+      const key=d.run||d.start||d.continue;
+      if(d.run&&!remaining(key))replay={id:key,seen:[]};
+      start(key,d.continue?undefined:!!d.run);
       const id=remaining(key);
-      if(id)take(id,guided);else check(key);
+      if(id)take(id,guided());else check(key);
     }
-    if(d.stop){guided=false;replay=null;start(d.on);take(d.stop)}
-    if('branch' in d)take(d.branch,guided);
+    if(d.stop){start(d.on);take(d.stop,guided())}
+    if('branch' in d)take(d.branch,guided());
     if('next' in d)advance();
     if(d.observe)stop(lookup[d.station],d.observe);
     if(d.answer)answer(d.answer==='correct');
@@ -268,6 +275,7 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
     if(s.workshop)return 'See how it works';
     return ({welcome:'Meet Mira',mentor:'Meet Theo',guide:'Meet Inés',plaza:'Choose a guild'})[s.id];
   }
-  return {open,detail,interact,label,target,objective,advance,finish:()=>check(data().current),visit(id,stop){guided=false;replay=null;start(id);take(stop)},clear:()=>start(''),
+  return {open,detail,interact,label,target,objective,advance,guided,finish:()=>check(data().current),visit(id,stop){start(id);take(stop,guided())},clear:()=>start(''),
+    resetReplay(){replay=null},
     live:()=>panel.open&&panel.classList.contains('live')};
 }

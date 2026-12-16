@@ -21,6 +21,7 @@
 #walks .links button{flex:auto;font-size:13px}
 #walks .product{justify-content:flex-start;flex-wrap:nowrap;gap:16px}
 #walks .product .engraving{width:100px;flex-shrink:0}
+#walks .full:is([data-intro],[data-continue]){margin-bottom:10px;text-align:center;text-wrap:balance}
 #walks .faculty{display:grid;grid-template-columns:80px 1fr;padding:10px 0;border-top:1px solid var(--border)}
 #walks .faculty h3{margin:auto 0;font:20px Georgia,serif;color:#853919}
 #walks .faculty>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -35,7 +36,7 @@
 #walks .role{border-top:1px solid var(--border);padding-top:12px}
 #walks .look{color:#134a40;border-left:3px solid #b27e37;padding:7px 12px;background:#efdfbc80;font:italic 17px/1.32 Georgia,serif}
 #walks .trade{color:#7a3a16}
-#walks .equipment{font-size:13px;color:#60482d}
+#walks .equipment{margin-top:12px;font-size:13px;color:#60482d}
 #walks .options{display:grid;gap:8px;margin-top:12px}
 #walks [role=alert]{color:#8d3919}
 @media(max-width:760px){
@@ -91,7 +92,7 @@
 #walks .tools i{color:#8b5a24;font:italic 15px Georgia,serif}
 #walks .tools b{margin-left:auto;white-space:nowrap;color:#266253;font:700 12px system-ui,sans-serif}
 #walks .next-leg{display:flex;gap:6px;position:sticky;bottom:-23px;padding:10px 0 13px;background:#fff8e8;box-shadow:0 -6px 10px #fff8e8ea;margin-bottom:-13px}
-#walks.live .folio:has([data-stage]){padding-bottom:14px}
+#walks.live .folio:has([data-stage]){padding-bottom:14px;scroll-padding-bottom:88px}
 #walks.live .next-leg{bottom:-14px;margin-bottom:-14px}
 #walks.live .head button{position:sticky;right:0}
 #walks .links button{min-height:39px}

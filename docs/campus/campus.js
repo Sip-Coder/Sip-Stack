@@ -1,10 +1,10 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
 import {equipmentAtlas} from './equipment.js?v=fitting3';
-import {academyWalks} from './walks.js?v=fitting3';
+import {academyWalks} from './walks.js?v=guide1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
-import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
+import {routes,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
 import {welcome} from './welcome.js?v=compact1';
 import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
@@ -35,7 +35,7 @@ import {swimming,bankStart} from './swimming.js';
 import {wildlife} from './wildlife.js?v=river1';
 import {pasture} from './pasture.js?v=field1';
 import {market} from './market.js';
-import {createFilm} from './cinema.js?v=compact1';
+import {createFilm} from './cinema.js?v=guide1';
 import {soundscape,openCampusAudio} from './sound.js?v=mix2';
 
 const $=id=>document.getElementById(id), view=$('view');
@@ -52,9 +52,12 @@ function savedWalk(){
   const p=data?.player;
   if(!p||![p.x,p.z,p.yaw,p.pitch].every(Number.isFinite))return null;
   const q=data.quest,s=data.study;
-  if(q&&(typeof q!=='object'||Array.isArray(q)||(q.academy&&!Array.isArray(q.academy))))return null;
-  if(s&&(!Array.isArray(s.complete)||!s.seen||typeof s.seen!=='object'||
+  if(q!=null&&(typeof q!=='object'||Array.isArray(q)||(q.academy!=null&&!Array.isArray(q.academy))))return null;
+  if(s!=null&&(!Array.isArray(s.complete)||!s.seen||Array.isArray(s.seen)||typeof s.seen!=='object'||
     !Object.values(s.seen).every(Array.isArray)||(s.current&&!Array.isArray(routes[s.current]))))return null;
+  // A stale preference or inspection list needn't invalidate the whole walk.
+  if(s?.guided!=null&&(typeof s.guided!=='object'||Array.isArray(s.guided)))delete s.guided;
+  if(!Array.isArray(data.inspected))delete data.inspected;
   return data;
 }
 let noticeTimer;
@@ -319,12 +322,12 @@ function init(audioContext){
     destination=lookup[id]||null;auto=false;
     plan();refresh();view.focus();
   }
-  function setAuto(on){
-    if(!on)observe=null;
+  function setAuto(on,keepLesson=false){
+    if(!on&&!keepLesson)observe=null;
     if(on){if(overhead)toggleVista();plan()}
     auto=on&&route.length>0;
     lookHold=0;
-    $('follow').textContent=auto?'Pause walk':'Follow path';
+    refresh();
     view.focus();
   }
   function inRange(s){
@@ -341,23 +344,23 @@ function init(audioContext){
     }
     return best;
   }
-  function canInspect(sight){
-    return sight&&(!active||sight.enter&&!watching&&!active.workshop);
+  function canInspect(sight,near=active){
+    return sight&&(!near||sight.enter&&!watching&&!near.workshop);
   }
   function refresh(){
-    const near=nearest();
-    active=overhead?null:near;
+    // Passing another station on a guided walk should not advertise a different lesson.
+    active=overhead||auto?null:nearest();
     const target=training.target()||story.target();
     const inside=!overhead&&explore.inside;
     const sight=overhead||swim.active||auto?null:explore.nearby();
     const focus=canInspect(sight);
-    const entrance=pins.find(({start})=>Math.hypot(p.x-start.x,p.z-start.z)<3);
+    const entrance=approaches.find(({start})=>Math.hypot(p.x-start.x,p.z-start.z)<3);
     $('place').textContent=overhead?'Academy Map':active?.id==='welcome'?'Sip Academy':!state.quest.accepted&&active?.id==='stall'&&!destination?'The Cloudy Current':
       active?active.name+(active.guild?' Academy':''):destination?.name||entrance?.name||lookup[target]?.name||'Campus walk';
     $('district').textContent=overhead?'Five guilds  ·  15 academies':district(p);
     if(!overhead&&!inside&&!active&&!destination){
       if(sight&&!sight.station)$('place').textContent=sight.name;
-      else if(p.x< -55)$('place').textContent=district(p).split('·').pop().trim();
+      else if(!entrance&&p.x< -55)$('place').textContent=district(p).split('·').pop().trim();
     }
     if(inside){
       $('district').textContent=state.room.name+'  ·  '+(p.y>2.25?'Upper floor':p.y< -2.25?'Basement':'Ground floor');
@@ -386,9 +389,9 @@ function init(audioContext){
         $('goal').textContent=material+'  ·  '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m';
       }
     }
-    const command=!destination&&target==='check'?'Finish field check':'Show walking directions';
+    const command=destination?'Clear walking directions':target==='check'?'Finish field check':'Show walking directions';
     $('directions').title=command;$('directions').setAttribute('aria-label',command);
-    $('directions').hidden=overhead||!!inside||!(destination||target);
+    $('directions').hidden=overhead||!!inside||!destination&&(!target||active?.id===target);
     $('directions').setAttribute('aria-pressed',String(!!destination));
     $('course').hidden=!destination||overhead;
     $('interact').disabled=!overhead&&!active&&!sight;
@@ -458,16 +461,17 @@ function init(audioContext){
     keys.clear();dx=dy=0;stick=drag=null;
     $('stick').firstElementChild.style.transform='';
   }
-  function pause(){resetInput();setAuto(false);save()}
+  function pause(){resetInput();setAuto(false,true);save()}
   function interact(selected){
     if(overhead)return toggleVista();
     if(swim.active){swim.assist();refresh();view.focus();return}
-    active=selected?.id?selected:nearest();
+    const chosen=selected?.id?selected:nearest();
     const sight=explore.nearby();
-    if(!selected?.id&&canInspect(sight))return explore.visit(sight);
-    if(!active)return;
-    if(destination===active)reached();
+    if(!selected?.id&&canInspect(sight,chosen))return explore.visit(sight);
+    if(!chosen)return;
+    if(destination===chosen)reached();
     pause();
+    active=chosen;
     if(active.workshop)faceBench(active);
     if(training.label(active))training.interact(active);
     else {
@@ -508,7 +512,7 @@ function init(audioContext){
   $('reset').onclick=e=>{
     if(e.target.textContent!=='Confirm reset'){e.target.textContent='Confirm reset';return}
     const {quality:level,reduced,dusk,music,musicVolume,ambientVolume,sound}=state;
-    swim.clear();explore.leave(true);
+    swim.clear();explore.leave(true);training.resetReplay();
     Object.keys(state).forEach(prop=>delete state[prop]);
     watching=null;Object.assign(p,arrival(),{y:nav.height(spawn.x,spawn.z)});
     Object.assign(state,{player:p,quality:level,reduced,dusk,music,musicVolume,ambientVolume,sound});stableY=p.y;
@@ -523,17 +527,15 @@ function init(audioContext){
   };
   $('directions').onclick=()=>{
     const id=destination?null:training.target()||story.target();
-    if(id==='check')training.finish();else go(id);
+    if(id==='check')return training.finish();
+    go(id);
+    if(destination?.workshop&&training.guided())observe=destination;
   };
   const follow=$('follow');
   // A deliberate pause keeps the guided lesson queued. Steering cancels it.
-  follow.onclick=()=>{
-    const resumeAt=observe;
-    setAuto(!auto);
-    observe=resumeAt;
-  };
+  follow.onclick=()=>setAuto(!auto,true);
   // A quick swipe can suppress the next compatibility click on the route controls.
-  for(const button of [$('directions'),follow]){
+  for(const button of [$('directions'),follow,$('cancel'),$('interact')]){
     button.addEventListener('touchend',event=>{
       if(!event.cancelable)return;
       event.preventDefault();
@@ -563,10 +565,10 @@ function init(audioContext){
     if(a==='escape'&&drawer.close()){view.focus();return}
     if(state.film){
       if(a==='h'&&!e.repeat){settings();return}
-      if(e.target!==$('seek')||a==='escape'||a==='f'){
-        film.key(a);
-        if(a.startsWith('arrow')||a===' ')e.preventDefault();
-      }
+      // Let Space activate the focused control and arrows adjust the scrubber.
+      if(a===' '&&e.target.closest('button')||e.target===$('seek')&&a.startsWith('arrow'))return;
+      if(a.startsWith('arrow')||a===' ')e.preventDefault();
+      if(!e.repeat)film.key(a);
       return;
     }
     if(a===' '&&!overhead&&(e.target===view||e.target===document.body||e.target===jumpButton||e.target===encyclopedia)){
@@ -576,7 +578,7 @@ function init(audioContext){
     }
     if(!e.repeat){
       if(a==='f')$('cinema').click();
-      if(a==='e')interact();
+      if(a==='e'&&!auto)interact();
       if(a==='j')journal();
       if(a==='g')$('academies').click();
       if(a==='i'){if(overhead)toggleVista();equip()}
@@ -836,6 +838,7 @@ function init(audioContext){
   destinations('Building entrances',explore.doors().map(({name,x,z,outside})=>({
     name,start:{...outside,yaw:Math.atan2(x-outside.x,outside.z-z),pitch:.08}
   })));
+  const approaches=[...pins,...places.values()];
   boarding(k,pins);k.flush();
   const drawer=guildDrawer(pins,arrive,state);
   const loop=campusLoop(k,pins,arrive,pause,drawer);
@@ -844,7 +847,7 @@ function init(audioContext){
     if(stop)explore.visit(stop);
     else if(overhead)loop.open();
   };
-  travel.onkeydown=e=>e.stopPropagation();
+  travel.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()};
   travel.onfocus=()=>drawer.close();
   travel.onchange=()=>{
     const pin=pins.find(pin=>pin.name===travel.value)||places.get(travel.value);
@@ -931,7 +934,10 @@ function init(audioContext){
     paused=stopped;
     const delta=last?Math.min(.5,(now-last)/1000):0;last=now;
     const dt=Math.min(.12,delta);
-    if((!stopped||live)&&!state.reduced)clock+=delta;
+    // The river camera tracks wildlife on the world clock. Hold the entire
+    // shot on Pause, including the subject, its reflections and the camera.
+    const still=state.reduced||state.film&&!film.playing;
+    if((!stopped||live)&&!still)clock+=delta;
     if(!stopped){
       if(!state.film&&!loop.riding()){
         if(auto)for(let t=delta;auto&&t>0;t-=.08)walk(Math.min(.08,t));
@@ -953,7 +959,7 @@ function init(audioContext){
       sun.position.set(x-68,k.twilight?34:85,z+35);renderer.shadowMap.needsUpdate=true;
     }
     adapt(now,stopped);
-    drawWorld(clock,state.reduced?0:dt);dirty=false;
+    drawWorld(clock,still?0:dt);dirty=false;
   }
   refresh();position(1);k.time=0;
   sun.target.position.set(p.x,0,p.z);sun.target.updateMatrixWorld();

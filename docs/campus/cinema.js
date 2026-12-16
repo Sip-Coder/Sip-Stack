@@ -106,5 +106,5 @@ export function createFilm(k,{walk,lighting,prepare}){
   $('pause').onclick=()=>{if(playhead>=total)setTime(0);toggle(!playing)};
   $('end-film').onclick=close;
   seek.max=total;seek.oninput=()=>{setTime(+seek.value);stamp=0};
-  return {open,close,frame,key};
+  return {open,close,frame,key,get playing(){return playing}};
 }

@@ -141,7 +141,13 @@ export function navigation(){
     }else if(Math.abs(x)<9.38&&!crossings.some(c=>Math.abs(z-c)<1.83))return false;
     const y=height(x,z,prev);
     if(!Number.isFinite(y) || prev!=null && Math.abs(y-prev)>.53) return false;
-    for(const b of cells.get(cell(x)*100+cell(z))||[]) if(Math.abs(x-b.x)<b.w && Math.abs(z-b.z)<b.d && y+.23<b.top && y+1.6>b.bottom) return false;
+    // A path may touch the edge of a padded obstacle. Allow for rounding
+    // when several short strides add up to slightly more than one grid step.
+    const tolerance=1e-9;
+    for(const b of cells.get(cell(x)*100+cell(z))||[]){
+      if(Math.abs(x-b.x)<b.w-tolerance && Math.abs(z-b.z)<b.d-tolerance &&
+         y+.23<b.top && y+1.6>b.bottom)return false;
+    }
     return true;
   }
   // Validate full segments on the chosen route, including the narrow seam

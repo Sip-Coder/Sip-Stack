@@ -132,10 +132,16 @@ dialog::backdrop{background:#081e1b78}
 }
 @media (max-height:540px){
  #hint{display:none}h1{font-size:26px}#brief{font-size:12px}
- #location{max-width:54%}main{bottom:14px}
+ main{bottom:max(14px,env(safe-area-inset-bottom))}
  #course button{font-size:12px;min-width:35px;min-height:36px}
 }
-@media (max-height:540px) and (pointer:coarse),(max-height:540px) and (max-width:760px){
+@media (max-height:540px) and (max-width:599px){
+ #location{margin-bottom:7px}
+ #stick{width:76px;height:76px}
+ #interact,#jump{min-height:42px;padding-block:7px}
+ #pins:not([hidden])~main #brief{flex-wrap:wrap}
+}
+@media (max-height:540px) and (min-width:600px) and (pointer:coarse),(max-height:540px) and (min-width:600px) and (max-width:760px){
  #location{position:absolute;bottom:0;left:98px;max-width:calc(100% - 285px);margin:0}
  #stick{width:82px;height:82px}#interact{max-width:154px}
 }
