@@ -29,6 +29,21 @@ TRADE = ["trade-dispatch", "trade-receiving", "trade-sommelier", "trade-retail"]
 PROBE = """
   window.academyTest = {
     state, routes,
+    checkView() {
+      position(1);
+      const panel=document.querySelector('#walks.live').getBoundingClientRect();
+      const side=innerWidth>760||innerWidth>innerHeight;
+      const right=side?panel.left:innerWidth, bottom=side?innerHeight:panel.top;
+      const actor=operators.get(active);
+      const visible=(place,height)=>{
+        const point=new THREE.Vector3(place.x,ground(place.x,place.z)+height,place.z).project(camera);
+        const x=(1+point.x)*innerWidth/2, y=(1-point.y)*innerHeight/2;
+        if(!(x>8 && x<right-8 && y>8 && y<bottom-8 && Math.abs(point.z)<1))
+          throw Error(place.name+' cropped at '+active.id+' '+[x,y,right,bottom]);
+      };
+      visible(active,1.1);
+      if(actor)visible(actor,1.6);
+    },
     savedStudy() { return JSON.parse(localStorage.getItem(key)).study; },
     snapshot() {
       const {current, seen, complete} = state.study;
@@ -177,6 +192,9 @@ def run(page, selected, guided=False):
                 seconds += visit(stop, guided)
                 stage = dialog.locator(f'[data-stage="{stop}"]')
                 assert stage.is_visible(), stop
+                page.evaluate("academyTest.checkView()")
+                if stop not in TRADE[-2:]:
+                    assert stage.locator(".look").inner_text().endswith("?"), stop
                 stage.locator("[data-machine]").first.wait_for(state="attached")
                 assert stage.locator(".passage > div").count() == 2
                 assert "preview" not in dialog.locator(".head small").inner_text().lower()
@@ -274,6 +292,7 @@ if __name__ == "__main__":
     parser.add_argument("academy", nargs="*", help="Academy IDs, default all 15")
     parser.add_argument("--guided", action="store_true",
                         help="Auto-open each station, test a detour and take the shop branch first")
+    parser.add_argument("--phone", action="store_true", help="Check lesson framing in a portrait touch viewport")
     args = parser.parse_args()
     selected = args.academy or ACADEMIES
     if len(selected) != len(set(selected)) or set(selected) - set(ACADEMIES):
@@ -283,6 +302,7 @@ if __name__ == "__main__":
             executable_path=os.getenv("CHROME", "/usr/bin/chromium"),
             args=["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas", "--disable-dev-shm-usage"])
         try:
-            run(browser.new_page(reduced_motion="reduce"), selected, args.guided)
+            mobile = dict(viewport={"width":390, "height":715}, has_touch=True, is_mobile=True) if args.phone else {}
+            run(browser.new_page(reduced_motion="reduce", **mobile), selected, args.guided)
         finally:
             browser.close()

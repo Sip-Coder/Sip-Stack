@@ -1,4 +1,5 @@
 import {plantPhoto} from './plant-photos.js';
+import {stillQuestions} from './still-questions.js';
 import {stationNotes} from './service-notes.js';
 import {products} from './products.js';
 import {lookup,spots} from './world.js';
@@ -173,10 +174,10 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
         <div class="passage"><div><small>${fork?'From distributor':'Arrives as'}</small>${stage.input}</div>
         <b aria-hidden="true">→</b><div><small>${fork?'Ready for':'Leaves as'}</small>${stage.output}</div></div>
         ${plantPhoto(crops[id])}<p class="change">${stage.note}${alternate?' Visit both before the field check. You choose which comes first.':''}</p>
-        <div class="look">${watch}</div>
+        <div class="look">${state.reduced?(stillQuestions[id]??watch):watch}</div>
         ${state.quiet?'<details class="equipment"><summary>Explore the equipment</summary>':'<div class="equipment">'}
           <div class="role">${role} · Equipment in order</div>
-          <ol class="tools" aria-label="Equipment in production order"><li>${gear}</li></ol>
+          <ol class="tools" tabindex="-1" aria-label="Equipment in production order"><li>${gear}</li></ol>
         ${state.quiet?'</details>':'</div>'}
         <details class="background"><summary>More about this station</summary>
           <p>${action}</p><p>${gear}</p>
@@ -184,12 +185,25 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
         </details>
         ${preview?'<p class="route-tip">Your batch is still at '+lookup[next].name+'. You can explore this station now and return with the batch later.</p>':''}
         <div class="links"><button data-academy="${key}">Itinerary</button>
-          <button data-dismiss>Keep watching</button></div>
+          <button data-dismiss>${state.reduced?'Back to the bench':'Keep watching'}</button></div>
         <div class="next-leg">
           <button class="primary full" aria-keyshortcuts="ArrowRight Enter" title="Next step (Right Arrow or Enter)" data-next="${next||''}">${alternate?'Restaurant first':nextLabel} →</button>
           ${alternate?'<button class="full" data-branch="trade-retail">Shop first →</button>':''}
         </div>
       </div>`,true);
+    // A small screen can fit the explanation and the next step while
+    // concealing the entire equipment list below the fold.
+    const tools=panel.querySelector('.equipment');
+    const jump=document.createElement('button');
+    jump.className='show-tools';
+    jump.textContent='Tools ↓';
+    jump.setAttribute('aria-label','Go to equipment at this station');
+    jump.onclick=()=>{
+      if(tools.matches('details'))tools.open=true;
+      tools.querySelector('.tools').focus({preventScroll:true});
+      tools.scrollIntoView({block:'start'});
+    };
+    panel.querySelector('.head [data-dismiss]').before(jump);
     loadTools(key,id);
   }
   function advance(){
