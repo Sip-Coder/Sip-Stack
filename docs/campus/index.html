@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../assets/sip-crest-192.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/sip-crest.svg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/sip-crest-192.png">
-<link rel="stylesheet" href="campus.css?v=guide1">
+<link rel="stylesheet" href="campus.css?v=quiet1">
 <link rel="stylesheet" href="campus-loop.css">
 <link rel="stylesheet" href="explore.css?v=studio1">
 <link rel="stylesheet" href="story.css">
@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="equipment.css?v=studio1">
 <script defer src="../isg/three.min.js"></script>
 <script type="importmap">{"imports":{"./world.js":"./world.js?v=guide1","./boarding.js":"./boarding.js?v=surface1","./tram-bridges.js":"./tram-bridges.js?v=grade1","./underground.js":"./underground.js?v=grade1","./source.js":"./source.js?v=studio1","./commerce.js":"./commerce.js?v=studio1","./order.js":"./order.js?v=surface1","./wine.js":"./wine.js?v=studio1","./workshops.js":"./workshops.js?v=studio1","./kit.js":"./kit.js?v=steady1","./interiors.js?v=river1":"./interiors.js?v=studio1","./farm.js":"./farm.js?v=steady1","./river-steps.js":"./river-steps.js?v=surface1","./textiles.js":"./textiles.js?v=surface1","./cellar.js":"./cellar.js?v=surface1","./underground-art.js":"./underground-art.js?v=surface1","./trade-models.js":"./trade-models.js?v=surface1","./court.js":"./court.js?v=surface1","./exhibits.js":"./exhibits.js?v=surface1","./market.js":"./market.js?v=surface1","./turntable.js":"./turntable.js?v=studio1","./room-objects.js":"./room-objects.js?v=studio1","./equipment.js":"./equipment.js?v=studio1","./line-tools.js":"./line-tools.js?v=studio1","./infusions.js":"./infusions.js?v=studio1"}}</script>
-<script type="module" src="campus.js?v=guide1"></script>
+<script type="module" src="campus.js?v=quiet1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -33,6 +33,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.7 7M12 8v4l3 2"/></svg>Resume
       </button>
     </div>
+    <label class="quiet-choice">
+      <input id="entry-quiet" type="checkbox" autocomplete="off" aria-labelledby="quiet-label" aria-describedby="quiet-entry-info">
+      <span><b id="quiet-label">Quiet mode</b><em id="quiet-entry-info">Fewer controls, less motion, soft ambience</em></span>
+    </label>
     <p id="entry-note" role="status">Preparing the campus…</p>
     <p id="loading" role="status" hidden>Opening the campus…</p>
   </div>
@@ -64,18 +68,23 @@
     <div>Sip<small>Academy</small></div>
   </div>
   <nav aria-label="Campus tools">
-    <button id="academies" aria-keyshortcuts="G" title="Academy walks (G)" aria-label="Academy walks">
-      <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M22 8v8"/></svg>
+    <button id="tools-toggle" aria-controls="tool-list" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Tools
     </button>
-    <button id="journal" aria-keyshortcuts="J" aria-label="Field journal" title="Field journal (J)">
-      <svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20M17 4V11L19 9L20 10V5"/></svg>
-    </button>
-    <button id="cinema" aria-keyshortcuts="F" aria-label="Watch the campus film" title="Campus film (F)">
-      <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg>
-    </button>
-    <button id="vista" aria-keyshortcuts="V" aria-pressed="false" title="Academy Map (V)" aria-label="Academy Map">
-      <svg viewBox="0 0 24 24"><path d="m2 19 8-15 5 9 3-5 5 11ZM7 10l3 2 3-2M15 13l-3 6"/></svg>
-    </button>
+    <div id="tool-list">
+      <button id="academies" data-name="Walks" aria-keyshortcuts="G" title="Academy walks (G)" aria-label="Academy walks">
+        <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M22 8v8"/></svg>
+      </button>
+      <button id="journal" data-name="Journal" aria-keyshortcuts="J" aria-label="Field journal" title="Field journal (J)">
+        <svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20M17 4V11L19 9L20 10V5"/></svg>
+      </button>
+      <button id="cinema" data-name="Film" aria-keyshortcuts="F" aria-label="Watch the campus film" title="Campus film (F)">
+        <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg>
+      </button>
+      <button id="vista" data-name="Map" aria-keyshortcuts="V" aria-pressed="false" title="Academy Map (V)" aria-label="Academy Map">
+        <svg viewBox="0 0 24 24"><path d="m2 19 8-15 5 9 3-5 5 11ZM7 10l3 2 3-2M15 13l-3 6"/></svg>
+      </button>
+    </div>
     <button id="sound" aria-pressed="false" aria-label="Campus sound" title="Toggle all sound">
       <svg viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg>
     </button>
@@ -169,7 +178,7 @@
       <button id="close-line" aria-label="Close trolley map" autofocus>×</button>
       <small>Underground · Nine stops</small>
       <h2 id="line-title">Campus Loop</h2>
-      <p>Board at <b id="boarding"></b>. Pick a stop or ride through the tunnels and across both river bridges.</p>
+      <p>Board at <b id="boarding"></b>. <span id="ride-info">Pick a stop or ride through the tunnels and across both river bridges.</span></p>
       <button id="full-lap">Ride the full loop</button>
     </div>
     <div id="line-map" role="group" aria-label="Trolley stops">
@@ -211,6 +220,10 @@
   <form method="dialog">
     <button class="exit" aria-label="Resume walk">×</button>
     <small>Sip Academy &nbsp; / &nbsp; Uni</small><h2 id="guide">Campus settings</h2>
+    <label class="quiet-choice" id="quiet-setting">
+      <span>Quiet mode<em>Fewer controls, reduced motion and soft nature sounds</em></span>
+      <input id="quiet" type="checkbox" autocomplete="off" aria-label="Quiet mode">
+    </label>
     <label>Campus sound<input id="master-sound" type="checkbox" role="switch" autocomplete="off"></label>
     <label>Music<select id="music">
       <option value="highland">Highland techno</option>

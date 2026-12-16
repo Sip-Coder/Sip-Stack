@@ -28,10 +28,14 @@ export function campusLoop(k,pins,arrive,pause,drawer){
     pause();drawer.close();
     from=stops.find(s=>s.name===station)||stops.reduce((best,s)=>distance(s)<distance(best)?s:best);
     $('boarding').textContent=from.name;
+    const direct=k.state.reduced;
+    $('full-lap').hidden=direct;
+    $('ride-info').textContent=direct?'Pick a stop to arrive immediately. Reduced motion skips the ride.':
+      'Pick a stop or ride through the tunnels and across both river bridges.';
     buttons.forEach((button,i)=>{
       const here=stops[i]===from;
       button.classList.toggle('current',here);
-      button.setAttribute('aria-label',here?'Ride a loop from '+from.name:'Ride to '+stops[i].name);
+      button.setAttribute('aria-label',direct?'Go to '+stops[i].name:here?'Ride a loop from '+from.name:'Ride to '+stops[i].name);
     });
     panel.showModal();
   };

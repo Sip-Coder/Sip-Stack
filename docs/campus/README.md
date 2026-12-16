@@ -77,7 +77,11 @@ Students, animals, plants, equipment and landmarks have their own interactions. 
 
 ### Sound and motion
 
-Music, birds and trolley bells start when you choose **Start** or **Resume** unless you previously muted them. The speaker and the sound switch in Settings both control the full mix. Settings lets you choose **Highland techno**, **Piano & strings** or **Ambience only** and adjust two levels independently. **Music volume** controls songs and piano. **Ambience** controls birds, occasional rustling leaves and bells. The river and waterfall are silent. Both levels persist across walks. Lessons soften the music automatically. The arrival pop and quest cues follow the master speaker.
+Choose **Quiet mode** before starting or in Settings to keep only Tools, sound, settings and the available full-screen switch in the top bar. Open **Tools** for walks, the journal, the film and the Academy Map. Quiet mode uses a steady guide trail, hides arrival effects, folds the equipment list and pauses automatic motion. Select **Play** to animate an inspection. Trolley stops take you directly to your destination. Walking and looking around still work.
+
+Quiet mode keeps birds and leaves at 35% of your ambience setting. It pauses music and silences bells and event sounds. Switch it off to restore your saved settings. The selected song restarts at the beginning. Your browser’s reduced motion setting applies until you choose a motion level in Settings.
+
+By default, music, birds and trolley bells start when you choose **Start** or **Resume** unless you previously muted them. The speaker and the sound switch in Settings both control the full mix. Settings lets you choose **Highland techno**, **Piano & strings** or **Ambience only** and adjust two levels independently. **Music volume** controls songs and piano. **Ambience** controls birds, occasional rustling leaves and bells. The river and waterfall are silent. Both levels persist across walks. Lessons soften music and ambience while you read. The arrival pop and quest cues follow the Ambience slider and the master speaker.
 
 **Songs of the Valley** features nine original instrumental tracks. The album starts with *The Viaduct Reel* and plays through *Orchard Rain*, *Copper & Oak*, *Glasshouse Waltz*, *Spark at the Lab*, *Library at Blue Hour*, *Night Market Jig*, *Lanterns on the Bridge* and *Compass Rose* before repeating. Choose a tune or select **Next** in Settings. The campus fetches one song at a time and remembers the next one in this browser. The single-file review build embeds all nine.
 
@@ -138,6 +142,7 @@ CHROME=/usr/bin/chromium python3 tools/check-campus-explore.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-swim.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-wildlife.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-audio.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-quiet.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py --guided
 ```
