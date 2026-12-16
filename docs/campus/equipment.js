@@ -3,7 +3,7 @@
 import {stageFor,modelKey,lotNumber} from './production.js';
 import {products} from './products.js';
 import {lookup} from './world.js';
-import {routes} from './workshops.js';
+import {routes} from './workshops.js?v=craft1';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalized=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

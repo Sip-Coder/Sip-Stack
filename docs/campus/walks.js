@@ -1,8 +1,8 @@
 import {plantPhoto} from './plant-photos.js';
 import {products} from './products.js';
 import {lookup,spots} from './world.js';
-import {objectPlate} from './story.js?v=compact1';
-import {routes} from './workshops.js';
+import {objectPlate} from './story.js?v=craft1';
+import {routes} from './workshops.js?v=craft1';
 import {lines,stageFor,lotNumber,branch,references} from './production.js';
 
 const crops={

@@ -58,6 +58,31 @@ The counts above cover the reading lists. The [comparison notes and room labels]
 | Botanical milling | [Admix](https://admix.com/hygienic-sanitary-industrial-mixing-equipment/boston-shearmill-high-intensity-wet-mill-inline) shows a slotted rotor and stator in a continuous wet mill. The exhibit uses a simplified feed hopper and receiving tank. |
 | Outdoor processing lines | The [Dairy Processing Handbook](https://dairyprocessinghandbook.tetrapak.com/chapter/heat-exchangers) illustrates the plate pack and frame. Compare the [valves and connections](https://dairyprocessinghandbook.tetrapak.com/chapter/pipes-valves-and-fittings) with the sample lines. |
 
+## Outdoor display references
+
+[Compare the botanical still before and after, and see all 17 displays in Light mode](../../campus-review/academy-displays.jpg).
+
+The fifteen guild displays, infusion lab and dining terrace use their own [tabletop models](exhibits.js). These teaching pieces enlarge small parts and reduce industrial equipment to fit the same counter. The visual references below inform the shapes and the field notes. Dimensions, product markings and example readings are illustrative. The atlas inventory above counts a different set of assets.
+
+| Counter | What to look for | Reference |
+| --- | --- | --- |
+| Spirits | An onion dome and curved neck lead to a coil inside an open cooling tub. A separate spout ends over a glass receiver. This is a botanical alembic. The malt whisky walk uses larger equipment. | [Alembics](https://www.alembics.co.nz/product/traditional-alembic-3l/) and [Forsyths](https://www.forsyths.com/distillation/condensers) |
+| Wine | The staves curve out towards the middle. Six metal hoops follow that curve. The joined head sits inside the projecting ends of the staves. | [Saury](https://www.saury.com/en/our-skills/the-stages-of-barrel-making/) and [Seguin Moreau](https://www.seguin-moreau.fr/en/wine-ranges/barrels-wine/) |
+| Beer | A vent stack rises from the kettle hood. An inspection hatch sits on the slope below it. | [Vendome](https://vendomecopper.com/brewing-equipment/) and [Premier Stainless](https://www.premierstainless.com/small-micro-breweries/) |
+| Water | Capped glass sample cells sit beside a turbidity meter. The values in NTU match the river exercise. Turbidity alone cannot establish drinking water safety. | [Hanna Instruments](https://hannainst.com/hi98703-turbidity-portable-meter.html) and [EPA Method 180.1](https://www.epa.gov/sites/default/files/2015-08/documents/method_180-1_1993.pdf) |
+| Juice | The screw runs through the crossbeam above a slatted basket. The catch vessel sits below the drain. | [Pressfruit](https://pressfruit.co.uk/product/cross-beam-fruit-press-vgx12-12-litres/) |
+| Milk | The horizontal tank has a top agitator drive and a temperature controller. | [Fabdec](https://fabdec.com/en/kool-stor-dairy-tanks/) |
+| Coffee | The sampling trier, sight glass and discharge flap occupy the front of the drum. A separate cooling tray catches the beans. | [PROBAT](https://www.probat.com/en/products/shop-roaster/p-series/) |
+| Tea | Shoots rest in thin layers on open trays with room for air to circulate between levels. | [UK Tea & Infusions Association](https://www.tea.co.uk/tea-processing-and-blending) |
+| Kombucha | The wide jar has a cloth cover held by a band. The cellulose layer sits at the surface of the tea. | [Institute of Food Technologists](https://research.kombuchabrewers.org/wp-content/uploads/kk-research-files/kombucha-how-is-it-processed.pdf) |
+| Health, Energy and infusion lab | The ingredient panel and paired tea cards use the activity examples. The Energy display compares two portions of one example drink. Doubling the volume doubles both the calories and the mass of caffeine. The cards keep these quantities separate. | [FDA serving sizes](https://www.fda.gov/food/nutrition-facts-label/serving-size-nutrition-facts-label) and [FDA caffeine overview](https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much) |
+| Protein | Compare the graduated cup, hinged spout cover and loose wire mixing ball. | [BlenderBottle](https://www.blenderbottle.com/products/classic) |
+| Carbonated and dining terrace | Only the dispense tower, faucet, drip tray and service items are above the counter. The faucet illustrates a lever and shank shared by several types of dispenser. | [Micro Matic](https://www.micromatic.com/en-us/products/beverage-dispensing/water-on-tap) and [Perlick](https://www.perlick.com/commercial-posts/anatomy-and-physiology-of-the-perlick-630ss-faucet) |
+| Fermented | The ceramic crock has a water channel around the lid. Two separate glass weights show how vegetables can be held below brine. | [Stone Creek Trading](https://www.stonecreektrading.com/products/fermenting-crock-5-liter) |
+| Regional | The atlas pairs Mexico’s agua de jamaica with Valencia’s tiger nut horchata. The simplified mainland outlines use public-domain Natural Earth data. Each country fits its own page. | [D.O. Chufa de Valencia](https://chufadevalencia.org/la-horchata/) and [Natural Earth](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/) |
+
+Run `node tools/check-exhibits.mjs` to check the meshes, countertop bounds, detail levels and mobile texture sizes. For a visual check, walk to the Spirits counter on Vineyard Hill. Compare the view from the arcade with the view from the glasshouse side. Look down into the copper tub from above to see the winding pipe.
+
 ## Review scope
 
 The full inventory check covers source presence and structure. A separate text review examined station titles, source assignments, repeated descriptions and reused part labels. The examples above were checked against the documents themselves. Full claim-by-claim and visual validation remains open.

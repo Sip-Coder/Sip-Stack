@@ -34,53 +34,61 @@ const alert = (x,y) => group(`translate(${x} ${y})`, circle(0,0,12,'#fff4da')
 
 // Academy ID → object, practical use, thumbnail engraving in a 100-unit square.
 const plates = {
-  water: ['Sample gauge', 'Compare light scattered by particles in two sealed water samples. A clear sample alone cannot establish safety.',
-    path('M24 38H76V88H24Z',blue) + path('M35 38V13H65V38M33 13H67M37 25H64')
-      + circle(50,60,16,paper) + path('M40 60Q50 45 60 60M50 63L57 55M36 82H64')],
+  water: ['Turbidity meter', 'The meter reads light scattered by suspended particles. The bridge sample measures 18 NTU and the clearer upstream sample measures 2 NTU. Neither reading alone establishes that water is safe to drink.',
+    path('M35 27V14H65V27M30 27H70V86H30Z',teal)+path('M35 33H65V55H35Z',paper)
+      +path('M43 40Q51 34 51 42L43 48H51M55 48H56M60 39V48M38 62H62M38 79H62')
+      +times(3,i=>circle(40+i*10,70,3,gold))
+      +times(2,i=>group('translate('+(9+69*i)+' 0)',path('M0 51H13V84H0Z',paper)+path('M0 59H13V84H0Z',i?gold:blue)+path('M-1 45H14V51H-1Z',ink)))],
   juice: ['Fruit press', 'Squeeze crushed fruit so juice drains through the basket and the pulp stays behind.',
     path('M18 88V24H80V88M14 78H85M50 12V50M32 12H68M32 18L68 13')
       + path('M23 47H76L71 77H28Z','#d5985b')+path('M24 53H75M28 71H71M35 48L37 77M50 48V77M64 48L62 77M30 43H70')],
-  milk: ['Milk cooler', 'Slow spoilage by keeping milk cold. Read the temperature before accepting a delivery.',
-    path('M25 23Q24 9 44 9H55Q74 9 74 23V78Q50 90 25 78Z','#c4dad8')
-      + path('M25 27Q49 34 74 27M25 69Q50 76 74 69M38 82V89M61 82V89M39 15H60')
-      + circle(49,50,12,paper) + path('M49 42V58M42 46L56 54M42 54L56 46')],
-  wine: ['Oak barrel', 'Age wine in oak to soften texture and add aromas such as vanilla or toast.',
-    path('M28 17Q50 9 72 17Q88 49 72 84Q50 92 28 84Q12 49 28 17Z','#db9d5e')
-      + path('M25 25Q50 33 75 25M22 35Q50 43 78 35M22 64Q50 72 78 64M25 75Q50 83 75 75M50 14V88M37 16Q24 49 37 87M63 16Q76 49 63 87')+circle(50,49,5,paper)],
+  milk: ['Milk cooler', 'The motor on top drives a gentle agitator. The cooling jacket draws heat from the milk, and the display shows the tank temperature. Chilling slows spoilage.',
+    path('M26 28H74C93 28 93 76 74 76H26C7 76 7 28 26 28Z','#bdd4d0')
+      +path('M31 28V76M69 28V76M25 76V84H33V76M67 76V84H75V76M47 28V19H58V28M45 19V10H60V19Z',teal)
+      +path('M37 42H64V61H37Z',paper)+path('M43 46V52H51M49 46V57M55 56H56')+circle(59,48,2)],
+  wine: ['Oak barrel', 'Six metal hoops hold the curved oak staves together. Look for the bung on top and the recessed head at each end. The oak can lend wine aromas of vanilla or toast.',
+    path('M26 20Q45 11 75 21C94 25 94 71 75 76Q48 84 26 75Z','#c58a4d')
+      +path('M46 17C62 26 62 72 46 79M57 17C73 26 73 72 57 79M71 20C87 26 87 72 71 77M41 36H86M43 48H88M41 61H86')
+      +path('M29 20C56 20 56 76 29 76C2 76 2 20 29 20Z','#dda765')
+      +path('M29 25C49 25 49 71 29 71C9 71 9 25 29 25ZM17 36H41M14 49H44M17 61H41M46 16V12H54V16')],
   beer: ['Brew kettle', 'Boil the sweet liquid from grain with hops to draw out bitterness and aroma.',
     path('M43 11H57V29Q80 36 80 49V76Q52 89 20 76V49Q20 36 43 29Z','#e1a161')
       + path('M16 51H84M19 71Q50 78 81 71M29 42L36 36M32 80V88M68 80V88M43 23H57')
       + circle(50,43,5,paper)],
-  spirits: ['Botanical still', 'Carry aromatic compounds from botanicals into a distillate using vapor and condensation.',
-    path('M14 76Q11 59 28 47Q17 27 32 16L73 28V32L39 26Q47 36 39 47Q57 56 54 76Q40 88 14 76Z','#de9d60')
-      + path('M15 62H53M27 47H39M74 31V74M22 55L25 52')
-      + path('M63 36H85V66H63Z',blue)+path('M63 45L85 40M63 54L85 49M63 63L85 58M68 78H81V87H68Z')],
-  coffee: ['Drum roaster', 'Turn green coffee beans through hot air to develop sweetness and roast aromas evenly.',
+  spirits: ['Botanical still', 'Follow the curved copper neck from the onion-shaped head to the cooling tub. Inside the tub, vapor cools and condenses in a coiled pipe called a worm. Juniper berries and citrus peel are two sources of aroma.',
+    path('M22 44C10 34 27 31 28 23C30 11 39 9 49 12L73 19Q81 21 81 32H76Q76 25 70 24L46 17Q35 14 34 24C35 32 53 34 40 44Z','#d28050')
+      +path('M22 44C24 51 10 50 9 65Q7 84 31 84Q55 84 53 65C52 50 38 51 40 44Z','#df8f54')
+      +path('M21 45H41M22 48H40M10 67Q31 72 52 67M18 57Q12 60 14 65M51 13L49 18')
+      +path('M63 32H93L90 67H66Z','#bc6944')+path('M63 36H93M66 64H90M68 67L66 84M88 67L90 84M78 65V72')
+      +path('M78 36V39C58 41 89 48 89 44S65 39 67 48S90 56 89 52S66 48 68 56Q69 59 78 63','none','stroke="#ffdb8b" stroke-dasharray="2 2"')
+      +path('M75 75H81L85 85H71Z',blue)],
+  coffee: ['Drum roaster', 'The drum tumbles coffee beans as they roast. The roaster can pull a sample with the small trier. The beans then drop through the front flap into the cooling tray.',
     path('M33 31L17 10H66L50 31Z',gold)+path('M15 29H67V78H15Z','#c5703b')+path('M67 41H82V79H67ZM11 83H88')
       +circle(41,52,17,paper)+circle(41,52,11,amber)+path('M38 42Q50 53 39 63M41 72L64 81')],
   tea: ['Leaf tray', 'Spread fresh tea leaves in a thin layer to let them wilt evenly before rolling.',
     path('M14 43L60 20L89 50L41 78L14 51Z','#dfbf89')+path('M14 43L41 68L88 43M41 68V78')
       +group('translate(43 55) rotate(-15) scale(.7)',leaves)+group('translate(65 46) rotate(21) scale(.59)',leaves)],
-  kombucha: ['Fermentation jar', 'Hold sweet tea and a starter culture while microbes turn the sugars into acids.',
+  kombucha: ['Fermentation jar', 'The cloth cover lets air reach the surface while keeping insects out. A cellulose layer can form at the top as yeasts and bacteria transform sweet tea.',
     path('M27 24H73V33L78 40V81Q50 90 22 81V40L27 33Z',paper)
       +path('M23 47Q49 55 77 47V79Q49 87 23 79Z',gold)+path('M22 17Q50 7 78 17L82 29H18Z',leaf)
       +path('M22 23H78M23 54Q49 62 77 54')+circle(41,65,2)+circle(56,70,3)],
   health: ['Ingredient label', 'Check serving size, caffeine and allergens against a guest’s request before choosing a drink.',
     path('M22 11H77V89H22Z',paper)+path('M28 21H71M28 31H57M28 37H67M28 68H69M28 75H53M28 82H72')
       +path('M40 46H29V58H40Z',leaf)+path('M47 52H69')],
-  protein: ['Shaker', 'Disperse powder in liquid to break up clumps and create a smoother drink.',
+  protein: ['Shaker', 'The loose wire ball moves through the liquid as the bottle shakes. It helps break up clumps of powder. The marks on the cup show volume.',
     path('M24 31H76L68 88H32Z','#c5d6c5')+path('M20 21H80V31H20ZM33 11H52V21H33Z',gold)
       +path('M61 40H73M65 49H73M61 58H72M65 67H71M39 38L43 80')],
-  energy: ['Energy meter', 'Read the energy per serving and compare it with the stated portion. Check caffeine separately.',
-    path('M24 14Q50 8 76 14V85H24Z','#bdd4d0')+path('M31 23H69V52H31Z',paper)
-      +path('M37 43Q49 22 64 43M50 46L44 36M31 78H69')+circle(40,65,6,gold)+circle(60,65,6,teal)],
+  energy: ['Serving comparison', 'These glasses hold the same example drink. A 250 mL serving provides 80 kcal and 40 mg of caffeine. Double the portion and both amounts double. Calories measure energy, while milligrams tell you the mass of caffeine.',
+    times(2,i=>group('translate('+(12+i*43)+' 0)',path('M4 15H30V76H4Z',paper)
+      +path('M4 '+(i?23:49)+'H30V76H4Z',i?amber:gold)+path('M0 76H34V85H0Z',teal)
+      +times(5,j=>path('M4 '+(23+j*10)+'h6'))))],
   carbonated: ['Soda tap', 'Dispense sparkling water slowly into a tilted glass to preserve more of the dissolved carbon dioxide.',
     path('M22 85V32H70V46H37V85ZM15 85H44M63 46V53H73V46Z',gold)
       +path('M60 11H75L71 32H63Z',grape)+path('M56 61H81L77 85H61Z',blue)+circle(67,68,2)+circle(72,76,2)],
   fermented: ['Pickling crock', 'Keep vegetables submerged under brine with a fitted weight while lactic acid develops.',
     path('M25 31Q12 50 27 84Q50 92 73 84Q88 50 75 31Z','#d49265')
       +path('M20 22H80V31H20ZM40 15Q50 10 60 15V22H40Z',amber)+path('M21 47H79M22 54H78M25 76H75M32 37L28 42')],
-  regional: ['Regional atlas', 'Trace how rainfall, elevation and trade routes shape a region’s drinks.',
+  regional: ['Regional atlas', 'The atlas pairs Mexico’s agua de jamaica, made with hibiscus, with the tiger nut horchata of Valencia, Spain. The red dot marks Valencia.',
     path('M8 21Q28 11 50 23Q72 11 92 21V81Q71 74 50 85Q29 74 8 81Z',paper)
       +path('M50 23V85M13 65L28 43L38 56L44 49M58 32Q91 53 64 56T78 74')+circle(72,43,7,leaf)+circle(24,32,4,blue)]
 };
