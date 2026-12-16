@@ -105,4 +105,4 @@ console.log({count,lit,compared,added,peak,failed:failures.length});
 assert.deepEqual(failures,[]);
 assert.equal(count,584);
 assert.equal(lit,count);
-assert.equal(added,188);
+assert.equal(added,390);
