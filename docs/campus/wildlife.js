@@ -162,6 +162,7 @@ function makeWakes(T,scene,count){
       }`
   });
   const wakes=new T.InstancedMesh(patch,material,count);
+  wakes.renderOrder=7; // Draw the foam just above the river surface.
   wakes.name='Waterfowl wakes';wakes.frustumCulled=false;scene.add(wakes);
   return wakes;
 }

@@ -402,7 +402,9 @@ function river({THREE:T,scene},uniforms) {
   }
   // The fragment shader shares its shoreline dimensions with the geometry.
   const m=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,
+    // Keep depth writes so the Field Lens measures the surface, not
+    // the bed visible through it. The opaque fish have already rendered.
+    transparent:true,
     uniforms:{...uniforms, basin:{value:new T.Vector3(basinZ,basinR,islandR)},outfall:{value:outfallZ}},
     vertexShader:`uniform float clock; varying vec3 wp;
       void main() {
