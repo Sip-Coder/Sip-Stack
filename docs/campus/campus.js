@@ -24,7 +24,7 @@ import {halls,readingRoom} from './halls.js?v=surface1';
 import {quay} from './quay.js?v=compact1';
 import {glass,interior} from './glass.js?v=surface1';
 import {students} from './students.js?v=grade1';
-import {createStory} from './story.js?v=compact1';
+import {createStory} from './story.js?v=court2';
 import {exhibits} from './exhibits.js';
 
 import {riverSteps,landings} from './river-steps.js';
@@ -109,7 +109,11 @@ function init(audioContext){
     }
   });
   const resume=()=>{dirty=true;view.focus();refresh()};
-  const story=createStory({state,save,go,close:resume,course:id=>training.detail(id)});
+  const story=createStory({
+    state,save,close:resume,course:id=>training.detail(id),
+    go:id=>{if(overhead)toggleVista();go(id)},
+    visitCourt:()=>travelTo(courtLanding)
+  });
   let observe=null;
   const equip=equipmentAtlas({state,save,pause,resume,advance:()=>training.advance(),walk:(id,stop)=>training.visit(id,stop)});
   const training=academyWalks({state,save,pause,resume,equip,travel:(id,openOnArrival)=>{
@@ -773,8 +777,11 @@ function init(audioContext){
   }
   // Pins float over roofs and props. Land on the walkable approach facing each landmark.
   const travel=$('travel');
-  function arrive({name,start,academy}){
-    if(!overhead)return;
+  const courtLanding={name:lookup.plaza.name,start:{x:0,z:court.z+2.5,yaw:0,pitch:-.17}};
+  function arrive(pin){
+    if(overhead)travelTo(pin);
+  }
+  function travelTo({name,start,academy}){
     const {x,z}=start;
     loadInterior(x,z);
     if(!nav.valid(x,z))return note('The approach to '+name+' is blocked.');
@@ -783,7 +790,8 @@ function init(audioContext){
     if(academy)faceBench(academy);
     watching=null;moved=false;step=0;
     go(null);
-    toggleVista();
+    if(overhead)toggleVista();
+    else save();
     note('Arrived at '+name);
     celebrate();
   }
@@ -794,12 +802,12 @@ function init(audioContext){
     ['Energy',[62,11,-7],{x:57,z:6.2,yaw:.20,pitch:.18}],
     ['Culture',[30,10,33],{x:29,z:19.5,yaw:3.09,pitch:.17}],
     ['Library',[23,20,-45],{x:23,z:-33.2,yaw:0,pitch:.36}],
-    ['Compass Court',[0,3,court.z],{x:0,z:court.z+2.5,yaw:0,pitch:-.17}],
+    [courtLanding.name,[0,3,court.z],courtLanding.start],
     ['Stall',[-18,5,29],{x:-12.6,z:30.8,yaw:-1.1,pitch:-.05}],
     ['Bridge',[0,3,14],{x:-.15,z:16.4,yaw:.55,pitch:-.14}]
   ].map(([name,anchor,start])=>{
     const btn=document.createElement('button');
-    const pin={name,start,btn,point:new T.Vector3(...anchor),edge:name==='Compass Court'?64:37};
+    const pin={name,start,btn,point:new T.Vector3(...anchor),edge:name===courtLanding.name?64:37};
     btn.textContent=name;
     $('pins').append(btn);
     travel.add(new Option(name,name));
