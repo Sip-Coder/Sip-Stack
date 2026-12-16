@@ -1,4 +1,4 @@
-# Uni · Sip Studies Academy
+# Uni · Sip Academy
 
 Open the [Uni tab](https://sip-coder.github.io/Sip-Stack/#uni) or the [full-screen campus](https://sip-coder.github.io/Sip-Stack/campus/). Choose **Start** to enter at Welcome Road. Once you have a saved walk, **Resume** returns you to your last position with your journal and academy progress. Saves stay in this browser. Starting over requires confirmation and keeps your graphics and motion settings.
 

@@ -71,7 +71,7 @@ export function welcome(k) {
     box(px,py-.044,z+.244,.267,.25,.068,jade,0,0,angle);
     box(px,py-.044,z+.282,.267,.038,.024,gold,0,0,angle);
   }
-  lettering(x,4.745,z+.347,4.2,.85,'Sip Studies Academy','C O M P A S S   C O U R T');
+  lettering(x,4.745,z+.347,4.2,.85,'Sip Academy','C O M P A S S   C O U R T');
   // A miniature of the armillary waiting at the far end of the path.
   ball(x,5.62,z,.274,.274,.274,jade,16);
   for(const a of [0,1.57,2.45])mesh(new T.TorusGeometry(.394,.027,5,32),gold,x,5.62,z,a,.46);

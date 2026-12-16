@@ -4,27 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#113c37">
-<title>Sip Studies Academy | Sip-Stack</title>
+<title>Sip Academy | Sip-Stack</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/sip-crest-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../assets/sip-crest-192.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/sip-crest.svg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/sip-crest-192.png">
-<link rel="stylesheet" href="campus.css?v=screen1">
+<link rel="stylesheet" href="campus.css?v=compact1">
 <link rel="stylesheet" href="campus-loop.css">
 <link rel="stylesheet" href="explore.css?v=grade1">
 <link rel="stylesheet" href="story.css">
-<link rel="stylesheet" href="walks.css?v=field1">
+<link rel="stylesheet" href="walks.css?v=compact1">
 <link rel="stylesheet" href="equipment.css">
 <script defer src="../isg/three.min.js"></script>
 <script type="importmap">{"imports":{"./world.js":"./world.js?v=grade1","./boarding.js":"./boarding.js?v=surface1","./tram-bridges.js":"./tram-bridges.js?v=grade1","./underground.js":"./underground.js?v=grade1","./source.js":"./source.js?v=steady1","./commerce.js":"./commerce.js?v=grade1","./order.js":"./order.js?v=surface1","./wine.js":"./wine.js?v=surface1","./workshops.js":"./workshops.js?v=grade1","./kit.js":"./kit.js?v=steady1","./interiors.js?v=river1":"./interiors.js?v=surface1","./farm.js":"./farm.js?v=steady1","./river-steps.js":"./river-steps.js?v=surface1","./textiles.js":"./textiles.js?v=surface1","./cellar.js":"./cellar.js?v=surface1","./underground-art.js":"./underground-art.js?v=surface1","./trade-models.js":"./trade-models.js?v=surface1","./court.js":"./court.js?v=surface1","./exhibits.js":"./exhibits.js?v=surface1","./market.js":"./market.js?v=surface1","./turntable.js":"./turntable.js?v=steady1","./room-objects.js":"./room-objects.js?v=steady1"}}</script>
-<script type="module" src="campus.js?v=steady1"></script>
+<script type="module" src="campus.js?v=compact1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
   <img src="compass-court.jpg?v=field1" alt="" fetchpriority="high">
   <div class="invitation">
     <small>Five guilds &nbsp; · &nbsp; Fifteen academies</small>
-    <h1 id="welcome-title">Sip Studies <em>Academy</em></h1>
+    <h1 id="welcome-title">Sip <em>Academy</em></h1>
     <div class="choices">
       <button id="start" aria-describedby="entry-note" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></svg>Start
@@ -47,7 +47,7 @@
     </div>
   </form>
 </dialog>
-<canvas id="view" tabindex="0" aria-label="Sip Studies Academy. Drag to look and use WASD to walk. Press Space to jump and again in the air to double jump. Press E to interact, J for your journal or G for academy walks."></canvas>
+<canvas id="view" tabindex="0" aria-label="Sip Academy. Drag to look and use WASD to walk. Press Space to jump and again in the air to double jump. Press E to interact, J for your journal or G for academy walks."></canvas>
 <div id="veil"></div>
 <a hidden id="encyclopedia" href="https://sipopedia.com/#app/sipopedia" target="_blank" rel="noopener noreferrer"
    aria-label="Open Sipopedia Encyclopedia in a new tab" draggable="false">
@@ -61,25 +61,25 @@
       <path d="M9 37Q0 33 2 24Q8 27 9 37M13 44Q4 44 3 37Q10 37 13 44M21 49Q15 55 9 47Q17 45 21 49M47 37Q56 33 54 24Q48 27 47 37M43 44Q52 44 53 37Q46 37 43 44M35 49Q41 55 47 47Q39 45 35 49" fill="currentColor" stroke="none"/>
       <path d="m28 49 3 4-3 4-3-4Z" fill="currentColor"/>
     </svg>
-    <div>Sip Studies<small>Academy</small></div>
+    <div>Sip<small>Academy</small></div>
   </div>
   <nav aria-label="Campus tools">
-    <button id="academies" title="Academy walks (G)" aria-label="Academy walks">
-      <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M22 8v8"/></svg><span>Academy walks</span>
+    <button id="academies" aria-keyshortcuts="G" title="Academy walks (G)" aria-label="Academy walks">
+      <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M22 8v8"/></svg>
     </button>
-    <button id="journal" aria-label="Field journal" title="Field journal (J)">
-      <svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20M17 4V11L19 9L20 10V5"/></svg><span>Field journal</span>
+    <button id="journal" aria-keyshortcuts="J" aria-label="Field journal" title="Field journal (J)">
+      <svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20M17 4V11L19 9L20 10V5"/></svg>
     </button>
-    <button id="cinema" aria-label="Watch the campus film" title="Campus film (F)">
-      <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg><span>Campus film</span>
+    <button id="cinema" aria-keyshortcuts="F" aria-label="Watch the campus film" title="Campus film (F)">
+      <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg>
     </button>
-    <button id="vista" aria-pressed="false" title="Academy Map (V)" aria-label="Academy Map">
+    <button id="vista" aria-keyshortcuts="V" aria-pressed="false" title="Academy Map (V)" aria-label="Academy Map">
       <svg viewBox="0 0 24 24"><path d="m2 19 8-15 5 9 3-5 5 11ZM7 10l3 2 3-2M15 13l-3 6"/></svg>
     </button>
     <button id="sound" aria-pressed="false" aria-label="Campus sound" title="Toggle all sound">
       <svg viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg>
     </button>
-    <button id="options" title="Music, ambience and walk settings" aria-label="Walk controls and settings">
+    <button id="options" aria-keyshortcuts="H" title="Settings (H)" aria-label="Walk controls and settings">
       <svg viewBox="0 0 24 24"><path d="M3 7H7M12 7H21M3 17H13M18 17H21"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
     </button>
     <button id="fullscreen" type="button" aria-label="Full screen" aria-pressed="false" hidden>
@@ -209,7 +209,7 @@
 <dialog id="settings" aria-labelledby="guide">
   <form method="dialog">
     <button class="exit" aria-label="Resume walk">×</button>
-    <small>Sip Studies &nbsp; / &nbsp; Uni</small><h2 id="guide">Campus settings</h2>
+    <small>Sip Academy &nbsp; / &nbsp; Uni</small><h2 id="guide">Campus settings</h2>
     <label>Campus sound<input id="master-sound" type="checkbox" role="switch" autocomplete="off"></label>
     <label>Music<select id="music">
       <option value="highland">Highland techno</option>

@@ -107,7 +107,7 @@ export function quay(k) {
     }
     c.fillStyle=green; c.strokeStyle=green;
     c.textAlign='center'; c.font='bold italic 147px Georgia,serif';
-    c.fillText('Sip Studies',512,253,641);
+    c.fillText('Sip Academy',512,253,641);
     c.font='bold 28px Georgia,serif'; c.fillText('C I T R U S    ·    S P R I T Z',512,318);
     c.lineWidth=7; c.beginPath(); c.moveTo(471,81); c.quadraticCurveTo(507,164,546,81);
     c.closePath(); c.stroke();

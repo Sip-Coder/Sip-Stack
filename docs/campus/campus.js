@@ -1,11 +1,11 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
 import {equipmentAtlas} from './equipment.js';
-import {academyWalks} from './walks.js?v=grade1';
+import {academyWalks} from './walks.js?v=compact1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js';
-import {welcome} from './welcome.js?v=surface1';
+import {welcome} from './welcome.js?v=compact1';
 import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
 import {makeKit} from './kit.js';
@@ -21,20 +21,20 @@ import {planting} from './planting.js?v=surface1';
 import {valley} from './valley.js?v=surface1';
 import {sunLink} from './sun-link.js';
 import {halls,readingRoom} from './halls.js?v=surface1';
-import {quay} from './quay.js?v=surface1';
+import {quay} from './quay.js?v=compact1';
 import {glass,interior} from './glass.js?v=surface1';
 import {students} from './students.js?v=grade1';
-import {createStory} from './story.js?v=field1';
+import {createStory} from './story.js?v=compact1';
 import {exhibits} from './exhibits.js';
 
 import {riverSteps,landings} from './river-steps.js';
-import {riverVisitors} from './river-visitors.js';
+import {riverVisitors} from './river-visitors.js?v=compact1';
 import {riverFish} from './river-fish.js';
 import {swimming,bankStart} from './swimming.js';
 import {wildlife} from './wildlife.js?v=river1';
 import {pasture} from './pasture.js?v=field1';
 import {market} from './market.js';
-import {createFilm} from './cinema.js?v=steady1';
+import {createFilm} from './cinema.js?v=compact1';
 import {soundscape,openCampusAudio} from './sound.js?v=mix2';
 
 const $=id=>document.getElementById(id), view=$('view');
@@ -69,7 +69,7 @@ function save(){
   }
 }
 function district(p){
-  if(p.x<0&&p.z>40)return 'Sip Studies  ·  Welcome road';
+  if(p.x<0&&p.z>40)return 'Sip Academy  ·  Welcome road';
   if(p.x< -24&&p.z>24&&p.z<38)return 'West quay  ·  Merchant row';
   if(p.x>49&&p.z>22)return 'Culture  ·  Soda garden';
   if(radius(p.x,p.z)<court.island)return 'Compass Court  ·  University square';
@@ -83,7 +83,7 @@ function district(p){
   if(p.x>48)return 'Energy  ·  Garden laboratory';
   if(p.x>0&&p.z>16)return 'Culture  ·  Riverfront';
   if(p.x<-17&&p.z<17)return 'Cask  ·  Vineyard hill';
-  return 'Sip Studies  ·  Riverside';
+  return 'Sip Academy  ·  Riverside';
 }
 function init(audioContext){
   const renderer=new T.WebGLRenderer({canvas:view,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -343,7 +343,7 @@ function init(audioContext){
     const sight=overhead||swim.active||auto?null:explore.nearby();
     const focus=canInspect(sight);
     const entrance=pins.find(({start})=>Math.hypot(p.x-start.x,p.z-start.z)<3);
-    $('place').textContent=overhead?'Academy Map':active?.id==='welcome'?'Sip Studies Academy':!state.quest.accepted&&active?.id==='stall'&&!destination?'The Cloudy Current':
+    $('place').textContent=overhead?'Academy Map':active?.id==='welcome'?'Sip Academy':!state.quest.accepted&&active?.id==='stall'&&!destination?'The Cloudy Current':
       active?active.name+(active.guild?' Academy':''):destination?.name||entrance?.name||lookup[target]?.name||'Campus walk';
     $('district').textContent=overhead?'Five guilds  ·  15 academies':district(p);
     if(!overhead&&!inside&&!active&&!destination){
