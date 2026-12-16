@@ -1,4 +1,6 @@
 import {buildMachine} from './machines.js';
+import {paintContext,paintedTexture} from './surface-texture.js';
+import {reflections,finishMachine,contactShadow} from './machine-studio.js';
 
 const TAU=Math.PI*2;
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -6,51 +8,29 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 function texture(T,w,h,draw){
   const sheet=document.createElement('canvas');
   sheet.width=w;sheet.height=h;
-  draw(sheet.getContext('2d'));
-  const map=new T.CanvasTexture(sheet);
+  draw(paintContext(sheet));
+  const map=paintedTexture(sheet);
   map.colorSpace=T.SRGBColorSpace;
   return map;
 }
 
-// Soft windows in a dark studio leave bright and dark bands on polished
-// fittings. Three filters this small panorama for each material's roughness.
-function reflections(T){
-  const map=texture(T,512,256,c=>{
-    const sky=c.createLinearGradient(0,0,0,256);
-    for(const [offset,color] of [[0,'#fffbeb'],[.28,'#dacdc1'],[.51,'#665649'],
-      [.55,'#2b3736'],[.72,'#6c6250'],[1,'#e2cfaa']])sky.addColorStop(offset,color);
-    c.fillStyle=sky;c.fillRect(0,0,512,256);
-    for(const [x,y,w,h,col] of [[32,54,96,90,'#fffbef'],[147,31,12,103,'#fff6d9'],
-      [204,42,66,108,'#222522'],[286,50,54,89,'#e5f3ff'],[380,52,52,96,'#333b3b'],
-      [456,12,30,106,'#fff5d9']]){
-      c.fillStyle=col;c.fillRect(x,y,w,h);
-      if(w>45){
-        c.fillStyle='#47302561';
-        c.fillRect(x+w*.35,y,2,h);c.fillRect(x,y+h*.7,w,2);
-      }
-    }
-  });
-  map.mapping=T.EquirectangularReflectionMapping;
-  return map;
-}
-
-// A wood and enamel mount. The engraved divisions are painted once, not
+// A turned brass and enamel mount. The engraved divisions are painted once, not
 // rendered as hundreds of little meshes when the student turns the machine.
-function plinth(T,center,y,r){
+function plinth(T,root,center,y,r){
   const base=new T.Group();
   base.position.set(center.x,y,center.z);
   const deck=texture(T,1024,1024,c=>{
     c.translate(512,512);
     const surface=c.createRadialGradient(-102,-165,5,0,0,519);
-    surface.addColorStop(0,'#fff5da');surface.addColorStop(.76,'#f2e1be');surface.addColorStop(1,'#d4b588');
+    surface.addColorStop(0,'#eee2c7');surface.addColorStop(.76,'#d3bd95');surface.addColorStop(1,'#b4976c');
     c.fillStyle=surface;c.fillRect(-512,-512,1024,1024);
     for(const radius of [443,448,494,501]){
-      c.strokeStyle=radius<480?'#b088537c':'#8a6530';c.lineWidth=2;
+      c.strokeStyle=radius<480?'#88592fa6':'#684322';c.lineWidth=2;
       c.beginPath();c.arc(0,0,radius,0,TAU);c.stroke();
     }
     for(let j=0;j<120;j++){
       const major=j%10===0;
-      c.fillStyle=major?'#694522':'#95703c';
+      c.fillStyle=major?'#694522':'#754923';
       c.fillRect(major?-2:-1,455,major?4:2,major?29:j%5===0?22:13);
       if(major){
         c.save();c.translate(0,435);c.rotate(Math.PI/4);
@@ -58,6 +38,7 @@ function plinth(T,center,y,r){
       }
       c.rotate(TAU/120);
     }
+    c.drawImage(contactShadow(T,root,center,y,r),-512,-512,1024,1024);
   });
   deck.anisotropy=4;
   const shade=texture(T,128,128,c=>{
@@ -73,30 +54,29 @@ function plinth(T,center,y,r){
     base.add(m);
     return m;
   };
-  const brass=new T.MeshStandardMaterial({color:0xd19c55,metalness:.54,roughness:.34});
-  const enamel=new T.MeshStandardMaterial({color:0x18483f,metalness:.14,roughness:.4});
-  const band=(radius,top,bottom,material)=>
-    add(new T.CylinderGeometry(radius*r,radius*r,(top-bottom)*r,96,1,true),material,(top+bottom)/2);
-  band(1,.0,-.018,brass);
-  band(.999,-.018,-.059,enamel);
-  band(1,-.059,-.066,brass);
-  band(.986,-.066,-.082,enamel);
-  add(new T.CircleGeometry(r,96),new T.MeshStandardMaterial({map:deck,roughness:.74}),0,true).receiveShadow=true;
+  const brass=new T.MeshStandardMaterial({color:0xe2ad60,metalness:.88,roughness:.25});
+  const enamel=new T.MeshStandardMaterial({color:0x16493f,metalness:.22,roughness:.32});
+  const band=(material,profile)=>add(new T.LatheGeometry(
+    profile.map(([x,h])=>new T.Vector2(x*r,h*r)),96),material,0);
+  band(enamel,[[.957,-.082],[.98,-.079],[.988,-.071],[.988,-.013]]);
+  band(brass,[[.984,-.069],[.996,-.067],[1,-.064],[1,-.059],[.996,-.056],[.984,-.055]]);
+  band(brass,[[.984,-.02],[.995,-.019],[1,-.013],[1,-.006],[.996,-.001],[.991,0]]);
+  add(new T.CircleGeometry(.991*r,96),new T.MeshStandardMaterial({map:deck,roughness:.74}),0,true).receiveShadow=true;
   function contact(w,h,strength){
     const m=add(new T.PlaneGeometry(w*r,w*r),new T.MeshBasicMaterial({
       map:shade,opacity:strength,transparent:true,depthWrite:false,toneMapped:false
     }),h,true);
     m.renderOrder=-1;
   }
-  contact(2.68,-.086,.73);
-  contact(1.76,.001,.24);
+  contact(2.52,-.086,.61);
+  contact(2.19,-.083,.91);
   return base;
 }
 
 function studio(T,scene,center,span){
   scene.environment=reflections(T);
-  const ambient=new T.HemisphereLight(0xfffbef,0xab8567,1.06);
-  const key=new T.DirectionalLight(0xffefda,2.25);
+  const ambient=new T.HemisphereLight(0xf0f7ff,0xa9764b,.44);
+  const key=new T.DirectionalLight(0xffeedc,2.17);
   key.position.copy(center).addScaledVector(new T.Vector3(-1.54,2.9,1.91),span);
   key.target.position.copy(center);
   key.castShadow=true;
@@ -107,9 +87,9 @@ function studio(T,scene,center,span){
   key.shadow.bias=-.00024;
   key.shadow.normalBias=span*.002;
   key.shadow.radius=2;
-  const fill=new T.DirectionalLight(0xe4f2ff,1.18);
+  const fill=new T.DirectionalLight(0xe1efff,.58);
   fill.position.set(3,1,2);
-  const rim=new T.DirectionalLight(0xffdeaa,1.87);
+  const rim=new T.DirectionalLight(0xffe8c2,1.48);
   rim.position.set(1,3,-3);
   scene.add(ambient,key,key.target,fill,rim);
 }
@@ -240,6 +220,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   const camera=new T.PerspectiveCamera(31,1,.01,150);
   const model=station.build?station.build():buildMachine(room,index);
   const {root,partRoot=root}=model;
+  const release=finishMachine(T,root,!!station.build);
   scene.add(root);
   // Fit the moving arm, raised press, etc. as well as the parked model.
   // The envelope is local to this station, independent of the building's
@@ -276,16 +257,18 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   const radius=Math.max(Math.hypot(size.x,size.z)*.542,size.y*.246,.025);
   const seat=bounds.min.y-radius*.0025;
   const span=Math.max(size.y,radius*1.4);
-  const base=plinth(T,center,seat,radius);
+  const base=plinth(T,root,center,seat,radius);
   scene.add(base);
   studio(T,scene,center,span);
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.localClippingEnabled=true;
   renderer.shadowMap.enabled=true;
+  // Orbit and pin navigation move only the camera, never the light.
+  renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.035;
+  renderer.toneMappingExposure=1.02;
   Object.assign(canvas.style,{position:'absolute',inset:'0',display:'block',width:'100%',height:'100%',
     touchAction:'none',cursor:'grab',
     background:inPlace?'transparent':'radial-gradient(ellipse 77% 72% at 47% 39%, #fffdf4 3%, #f8edd5 64%, #e8d6b8 100%)'});
@@ -296,7 +279,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   const points=parts.map(()=>new T.Vector3());
   const pivot=center.clone();
   const target=pivot.clone();
-  const rest={yaw:.326,pitch:.248,zoom:1};
+  const rest={yaw:.326,pitch:model.pitch??.248,zoom:1};
   const view={...rest},goal={...rest};
   const look=pivot.clone();
   for(const point of fitting)point.sub(pivot);
@@ -362,6 +345,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
     if(dirty){
       model.update(phase,time);
       root.updateMatrixWorld(true);
+      renderer.shadowMap.needsUpdate=true;
       dirty=false;
     }
     const step=reduced?1:1-Math.exp(-13*(dt||1/60));
@@ -499,7 +483,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
     cancelAnimationFrame(frame);observer.disconnect();events.abort();
     for(const id of touches.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
     pins.dispose();
-    model.dispose();
+    release();model.dispose();
     const resources=new Set([scene.environment]);
     base.traverse(o=>{
       if(!o.isMesh)return;
@@ -508,6 +492,11 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
     });
     for(const item of resources)item.dispose();
     scene.traverse(o=>o.shadow?.dispose());
+    // Painted labels use flipY. WebGL2 requires both flags cleared when
+    // the next renderer initializes its 3D textures on a reused canvas.
+    const gl=renderer.getContext();
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     renderer.dispose();
     // Next/previous mount a fresh canvas. Retire the old GL context
     // once its canvas has actually left the document, allowing reuse.

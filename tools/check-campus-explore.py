@@ -150,6 +150,12 @@ def run(page):
         assert find("#specimen-name").text_content() == name, (name, find("#specimen-name").text_content())
         detail = find("#specimen-detail").text_content()
         assert detail == aim["detail"] and len(detail) > 30, (name, detail)
+        reference = find("#specimen-reference")
+        if name == "Mash tun and brew kettle":
+            assert reference.is_visible()
+            assert reference.get_attribute("href").startswith("https://www.premierstainless.com/")
+        elif name == "Hop cones":
+            assert reference.is_hidden(), "A plant inherited the previous machine's source"
         if photo or find("#species").is_visible():
             plate = find("#specimen-photo .plant-photo")
             assert plate.is_visible() and plate.get_attribute("data-photo") == (photo or name)

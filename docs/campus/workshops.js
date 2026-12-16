@@ -1,3 +1,4 @@
+import {workshopMetal} from './workshop-metal.js';
 import {wine,wineStops} from './wine.js';
 import {commerce,commerceStops,commerceRoutes} from './commerce.js';
 import {source,sourceFacing,sourceRoutes,sourceStops} from './source.js';
@@ -26,7 +27,9 @@ function viewingSide(s) {
   return -1;
 }
 export function buildWorkshops(k){
-  wine(k);source(k);infusions(k);commerce(k);
+  const metal=workshopMetal(k);
+  wine(k,metal);source(k,metal);infusions(k,metal);commerce(k,metal);
+  metal.finish();
   for(const s of workshops)if(!s.id.startsWith('wine-'))k.pool(s.x,s.z,3.5,3.5,.45);
 }
 export function aimForBench(k){

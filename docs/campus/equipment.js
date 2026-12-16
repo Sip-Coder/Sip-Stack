@@ -8,6 +8,7 @@ import {routes} from './workshops.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalized=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const number=n=>String(n).padStart(2,'0');
+const sourceLink=ref=>'<a href="'+escape(ref.url)+'" target="_blank" rel="noopener noreferrer">'+escape(ref.label)+' ↗</a>';
 const exits='<button class="exit-atlas" data-leave aria-label="Return to campus">×</button>';
 const icon='<svg class="atlas-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 9 16 2l13 7v14l-13 7L3 23zM3 9l13 7 13-7M16 16v14M10 5l13 7v6"/></svg>';
 
@@ -124,6 +125,8 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
     const details=batch&&id!==academy?[]:(room.items?.[index]?.details??[]).filter(d=>!(s.parts||[]).some(p=>p.note===d.body)),i=list.indexOf(r);
     if(s.walk&&(!batch||id===academy))details.push({title:'Field notes · '+s.walk.title,body:s.walk.description+' '+s.walk.demoSteps.join(' ')});
     const sources=room.items?.[index]?.sources?.length?room.items[index].sources:room.tour.sources;
+    const comparison=s.comparison;
+    const reading=sources?.filter(ref=>ref.url!==comparison?.url);
     const near=batch?'':scope||r.stops[0];
     const stage=batch&&stageFor(academy,scope);
     const heading=stage?'<button data-leave>‹ &nbsp; '+escape(lookup[scope].name)+'</button>':'<button data-shelves>‹ &nbsp; Equipment atlas</button>';
@@ -149,9 +152,10 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
       '<div class="playbar"><button data-play disabled>▷  Play</button><span>Drag to rotate · Pinch or scroll to zoom</span><button data-home disabled>Reset view</button></div></div>'+
       '<div class="notes">'+explanation+
       (pins?'<h3>Parts &amp; details</h3><div class="parts">'+pins+'</div><p class="part-note" aria-live="polite">'+escape(s.parts[0].note)+'</p>':'')+
+      (comparison?'<aside class="comparison"><small>Compare the equipment</small><p>'+escape(comparison.note)+'</p>'+sourceLink(comparison)+'</aside>':'')+
       (s.demoSteps?.length?'<h3>How it works</h3><ol>'+s.demoSteps.map((line,j)=>'<li><button data-step="'+j+'"><i>'+number(j+1)+'</i>'+escape(line)+'</button></li>').join('')+'</ol>':'')+
       details.map(d=>'<details><summary>'+escape(d.title)+'</summary><p>'+escape(d.body)+'</p></details>').join('')+
-      (sources?.length?'<details><summary>Reading list</summary><ul>'+sources.map(ref=>'<li>'+escape(ref.label)+'</li>').join('')+'</ul></details>':'')+
+      (reading?.length?'<details><summary>Reading list</summary><ul>'+reading.map(ref=>'<li>'+sourceLink(ref)+'</li>').join('')+'</ul></details>':'')+
       (near?'<button class="visit" data-visit="'+near+'">Walk to '+escape(lookup[near].name)+' →</button>':'')+
       '</div><div class="browse-controls">'+controls+'</div></div>';
     find('h2').focus({preventScroll:true});
@@ -220,7 +224,7 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
         return inspect(row[machine]);
       }
       if(!byAcademy){
-        const [{catalog},{stationEquipment}]=await Promise.all([import('./equipment-data.js'),import('./station-equipment.js')]);
+        const [{catalog},{stationEquipment}]=await Promise.all([import('./equipment-catalog.js'),import('./station-equipment.js')]);
         if(request!==epoch)return;
         prepare(catalog,stationEquipment);
       }

@@ -12,12 +12,12 @@ import {makeKit} from './kit.js';
 import {bubbleTrail,arrivalBubble} from './trail.js?v=fizz2';
 import {guildDrawer} from './academy-map.js?v=grade1';
 import {campusLoop} from './campus-loop.js?v=field1';
-import {exploration} from './explore.js?v=steady1';
+import {exploration} from './explore.js?v=studio1';
 import {landmarks} from './landmarks.js?v=surface1';
 import {encounters} from './encounters.js';
 import {boarding} from './boarding.js';
 import {gardens} from './gardens.js?v=surface1';
-import {planting} from './planting.js?v=surface1';
+import {planting} from './planting.js?v=studio1';
 import {valley} from './valley.js?v=surface1';
 import {sunLink} from './sun-link.js';
 import {halls,readingRoom} from './halls.js?v=surface1';
@@ -283,6 +283,9 @@ function init(audioContext){
     extra=true;interior(k);k.flush();lamps.register();renderer.shadowMap.needsUpdate=true;
   }
   explore.restore();swim.restore();
+  // A resumed indoor walk can see the adjoining conservatory and library
+  // before the player has approached either building on foot.
+  if(explore.inside)loadInterior(state.room.outside.x,state.room.outside.z);
   if(!explore.inside&&!swim.active){
     if(!nav.valid(p.x,p.z))Object.assign(p,arrival());
     p.y=nav.height(p.x,p.z);
@@ -896,6 +899,7 @@ function init(audioContext){
     swim.draw(overhead||state.film||loop.riding()||modal()?0:dt);
     trackSun(!overhead&&!home&&!state.film&&!loop.riding()&&!modal());
     if(home){
+      explore.windows.draw(k,renderer,t,dt);
       home.frame(t,dt);
       renderer.render(home.scene,camera);
     }else{

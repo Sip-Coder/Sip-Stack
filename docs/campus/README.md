@@ -61,6 +61,8 @@ Choose **Trolley** on the map to board at the closest landmark. You can also tap
 
 Look for an enamel nameplate at the Brewhouse, Source Hall, Clocktower Hall, Watermill, Globe Archives, Garden Laboratory or Sunset Terrace. Click a door to enter, or walk up and use **E**. Each building loads a separate interior with a central hall, three exhibits per floor and two staircases. From the entrance, take the left staircase down to the cellar or the right staircase up to the gallery. Use the main door, **Exit** or Escape to return to the street. You can resume a saved walk on any floor.
 
+Ground and gallery windows look out on the live campus from the position and orientation of each building. Walk past two panes to see a continuous view. Blue hour, passing people and moving vehicles follow the outdoor scene. The interior floor plan is scaled to the building footprint. The windows share one render target, with a smaller image and fewer updates on Light graphics. Cellars have solid walls.
+
 The north stairs in the botanical garden lead to the **Upper Walk**. Follow the railing past the jasmine to the Garden Laboratory door. **Enter studio** brings you straight to the upstairs citrus collection. The **Upper Walk** door returns to the glasshouse. Take the lab stairs down to use its street door instead.
 
 Choose **Academy Map → Travel to…** for the vineyard, hop yard, dairy pasture or botanical garden. Walk between the vines and hop trellises. Greet a Highland cow and her calf near the hay shelter, then compare their coats with the Holsteins. Sheep and goats share the pasture.
@@ -99,6 +101,8 @@ A guided line shows the equipment used for that particular drink. In a station l
 
 The 3D atlas includes 554 equipment entries across 89 rooms plus 30 field visits. It uses the [Sipopedia Sip Equip integration](https://github.com/Sip-Coder/Sipopedia/tree/main/integrations/sip-equip), its exhibit corrections and the model factories from its imported Sip-Equip snapshot `63d0dc74691f431b6cba10b2af0da232e1757791`. The local snapshot is independent of the live site. The module build loads the catalogue on the first workshop visit or atlas search, then the interactive viewer on the first close-up. The standalone file embeds both. Soil displays use the built-in earth colours in place of optional remote photography.
 
+Open **Reading list** for technical references. Selected exhibits in every academy also include **Compare the equipment** with a detail to look for and a linked source. Some hall exhibits have a source directly on their field notes. The models demonstrate equipment families and vary in detail. They are illustrative and have no certified dimensions. See the [equipment reference audit](EQUIPMENT-SOURCES.md) for coverage, corrections and limitations. The catalogue applies these editorial changes after loading the generated snapshot.
+
 Search across all academies or select an academy and open an item. Rotate by dragging, zoom by pinching or scrolling, and select a numbered part or its name. Select a step to pause at that part of the demonstration. Some additional notes lack a source marker position. Those are presented in text. The atlas includes related processes and alternative products such as kefir and horchata. A related item can lead back to the applicable campus stop.
 
 The glasshouse and library interiors load on approach. Other areas include open workshops, teaching stations and exterior exhibits. The 70 people on campus have individually assigned facial profiles, hair and clothing on a local variant of the shared tour rig. See [the character study](CAST.md) for the comparisons, visual references and motion checks. Production actions are illustrative loops. Water reflections are approximate.
@@ -113,6 +117,7 @@ Use Node 24 for the offline inventory checks. The browser checks require Python 
 node tools/build-people.mjs --check
 node tools/check-campus-motion.mjs
 node tools/check-equipment.mjs
+node tools/check-equipment-sources.mjs
 node tools/check-production.mjs --csv Uni-production-order.csv
 CHROME=/usr/bin/chromium python3 tools/check-campus.py
 CHROME=/usr/bin/chromium python3 tools/check-valley.py
