@@ -47,7 +47,22 @@ Each academy has six original core entries using a shared room list. The remaini
 
 ## Model comparisons
 
-The counts above cover the reading lists. The [comparison notes and room labels](machine-reading.js) also link selected exhibits to documented examples. Each academy has a comparison. The examples illustrate a principle or part. The 3D models use simplified proportions, cutaways, indicative dials and simulated finishes.
+The reading lists above are separate from the in-viewer comparisons. Each of the 584 entries now has its own comparison and a primary or technical reference. The comparisons cite 248 distinct addresses. A public request returned HTTP 200 for each during this review. Access can vary by region, browser and publisher. The Cascade hop comparison uses an [indexed abstract](https://openalex.org/works/W2885644910) for the [published study](https://doi.org/10.1021/acs.jafc.8b03563).
+
+[Browse all 15 illustrated review sheets](../../campus-review/atlas.md). Each image shows a single frame with the numbered pins hidden. In Sip Academy, select **Academy walks**, choose an academy, and open its equipment list to rotate the model or follow a part through its motion.
+
+The [atlas index](atlas-studies.js) selects geometry by equipment family and the comparison by station. Shared designs can perform different jobs across academies. The source for a comparison may document the mechanism, a particular example or a different installation with the same feature. The models use illustrative proportions, cutaways, enlarged details, indicative dials and simulated finishes.
+
+| Group | Entries | Examples |
+| --- | ---: | --- |
+| [Core](atlas-core.js) | 90 | Copper pot still, grain mill, membrane housings |
+| [Processing lines](atlas-generic.js) | 112 | Disc-stack separator, filling heads, fruit presses |
+| [Instruments and process equipment](atlas-process.js) | 104 | Observation wells, meters, pumps, sample benches |
+| [Cellar and cooperage](atlas-cellar.js) | 76 | Barrel raising, maturation vessels, wine laboratory |
+| [Field and preparation](atlas-harvest.js) | 93 | Vine tools, harvesters, root-zone sensors |
+| [Service and tasting](atlas-service.js) | 109 | Glasswashers, stout dispense, tasting flights |
+
+The [room labels and earlier comparison examples](machine-reading.js) illustrate related features.
 
 | Exhibit | Detail to compare |
 | --- | --- |
@@ -85,7 +100,7 @@ Run `node tools/check-exhibits.mjs` to check the meshes, countertop bounds, deta
 
 ## Review scope
 
-The full inventory check covers source presence and structure. A separate text review examined station titles, source assignments, repeated descriptions and reused part labels. The examples above were checked against the documents themselves. Full claim-by-claim and visual validation remains open.
+The full inventory check covers source presence and structure. A separate text review examined station titles, source assignments, repeated descriptions and reused part labels. The examples above were checked against the documents themselves. The browser sweep rendered every entry. Independent engineering review of every dimension and every claim remains open.
 
 - The imported description template covered 92 service entries. Eight stations shared the same three culture-vessel notes, including an incorrect finished-beverage outlet on the yeast and parchment exhibits. Nine laboratory stations shared generic labels for the sample, instrument and readout. The [catalogue corrections](equipment-catalog.js) revise the service text and distinguish the vessel contents and test instruments. [New instrument assemblies](special-instruments.js) replace generic shapes on seven stations.
 - The field comparison tables inherit broad bibliographies. Thirteen imported lists contained more than 20 references. A bibliography of an entire academy gives weak support for a specific tasting claim. The wine table also included the same propagation PDF twice. The overlay removes exact duplicate URLs.
@@ -93,10 +108,11 @@ The full inventory check covers source presence and structure. A separate text r
 
 ## Reproduce the audit
 
-Run from the repository root with Node 24. The checks work offline and the JSON report lists every station, its academy-qualified key, the origin of its reading list and all displayed references.
+Run from the repository root with Node 24. The offline model check exercises five animation positions, geometry, shading and resource disposal. Its JSON report pairs each equipment ID with the comparison and source from the inspector. The separate reading-list report records the original item or room bibliography with host corrections.
 
 ```sh
 node tools/check-equipment.mjs
+node tools/check-atlas-models.mjs --json > atlas-comparisons.json
 node tools/check-equipment-sources.mjs --snapshot
 node tools/check-equipment-sources.mjs
 node tools/check-equipment-sources.mjs --json > equipment-readings.json

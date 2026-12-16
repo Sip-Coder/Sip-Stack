@@ -161,7 +161,7 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
     find('h2').focus({preventScroll:true});
     if(!read(r)){(state.inspected??=[]).push(key(r));save()}
     try{
-      const {turntable}=await import('./turntable.js?v=fitting2');
+      const {turntable}=await import('./turntable.js?v=fitting3');
       if(request!==epoch)return;
       deck=turntable({canvas:find('canvas'),room,index,station:s,inPlace:!!batch,reduced:state.reduced,onPin:selectPart});
       find('.preparing')?.remove();
@@ -213,7 +213,7 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
     const request=epoch;
     try{
       if(machine!==undefined){
-        const {toolsAt}=await import('./line-tools.js?v=fitting2');
+        const {toolsAt}=await import('./line-tools.js?v=fitting3');
         if(request!==epoch)return;
         const row=toolsAt(id,stop);
         const chooseOrder=!!document.querySelector('#walks [data-branch]');
@@ -224,7 +224,7 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
         return inspect(row[machine]);
       }
       if(!byAcademy){
-        const [{catalog},{stationEquipment}]=await Promise.all([import('./equipment-catalog.js?v=fitting2'),import('./station-equipment.js')]);
+        const [{catalog},{stationEquipment}]=await Promise.all([import('./equipment-catalog.js?v=fitting3'),import('./station-equipment.js')]);
         if(request!==epoch)return;
         prepare(catalog,stationEquipment);
       }

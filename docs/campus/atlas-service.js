@@ -39,13 +39,39 @@ const infusions = {
   energy:'orange slices and red berries', regional:'orange and lime slices'
 }
 const notes = {
-  hand:'The two dispensers give the hand basin its own soap and paper towels. Under the FDA Food Code a handwashing sink must stay accessible and dedicated to handwashing.',
-  wash:a=>{
-    const shape = a==='wine' ? 'Watch the tall stems clear the raised hood.' : a==='spirits' ? 'Look for the short stems under the broad feet of the inverted glasses.' :
-      a==='beer' ? 'The widest part of each inverted beer glass sits close to the rack floor.' :
-      ['tea','health','coffee','fermented'].includes(a) ? 'The shallow cups sit mouth down in individual bays.' :
-      ['water','milk','energy','carbonated'].includes(a) ? 'Each narrow glass stands on its rim between dividers.' : 'Each tapered tumbler sits widest end down.'
-    return shape+' The open grid lets spray reach the insides and water drain back out.'
+  hand:{
+    water:'Trace the supply to the spout and the separate waste pipe below the bowl. The gap between the outlet and the basin helps protect the water supply from backflow.',
+    juice:'The backsplash rises behind the bowl, just below the dispensers. Fruit preparation needs a separate sink so the hand basin stays free even during a busy pressing session.',
+    milk:'Compare the sensor tap with the pitcher rinser. Both can deliver water without turning a handle, but only this basin is reserved for washing hands.',
+    wine:'Notice the open space below the towel slot. A rack of stemware left in front of the bowl would block access, even with the tap and dispensers working.',
+    beer:'The soap and towel dispensers sit within reach of the tap. Beer glasses have their own washer so a rack of returns never has to occupy this basin.',
+    spirits:'The high side panels help confine splashes to the sink. At a cocktail station the garnish board and exposed ice also need protection from splash.',
+    coffee:'Compare the tap sensor with the pressure plate on the pitcher rinser. A hand approaching the spout starts this flow without pressing a vessel against the fitting.',
+    tea:'The separate towel dispenser presents a clean sheet. FDA Food Code §6-301.12 also recognises a continuous system that supplies a fresh towel to each user.',
+    kombucha:'The tap faces the centre of a single open bowl. A second tap or a larger bowl would still leave this a dedicated hand sink, with bottles cleaned elsewhere.',
+    health:'Look for the dispenser beside the tap. The FDA Food Code allows several forms of soap, and an automatic tap still needs a supply of hand cleanser.',
+    protein:'The small basin is clear of measuring cups and shaker lids. A nearby warewashing station keeps those items out of the sink reserved for staff.',
+    energy:'Watch the tap switch on as the sensor activates. The sensor controls flow, while a separate supply or mixing arrangement determines water temperature.',
+    carbonated:'Follow the stream through the bowl and clear drain section. The tower’s drip tray has a similar drainage job but cannot replace a handwashing basin.',
+    fermented:'The towel slot shows one way to dry hands at the sink. A heated-air or air-knife dryer is another option listed in FDA Food Code §6-301.12.',
+    regional:'The high splashback carries soap and towels above the bowl. The location of the basin also matters, since staff need convenient access from the dispensing area.'
+  },
+  wash:{
+    water:'Look down through the inverted glasses. The rack holds each rim over an opening so spray can enter and water can drain.',
+    juice:'The tumblers taper towards their bases. Stacking one inside another would shield both surfaces from the spray, even if the pair fitted under the hood.',
+    milk:'Each tall glass occupies its own bay. Look at the open space under the rim where wash water and loosened residue can escape.',
+    wine:'Watch the tall stems clear the raised hood. The dividers keep the inverted bowls apart while the rack travels through the chamber.',
+    beer:'The widest part of each inverted beer glass sits close to the rack floor. The spacing there determines how many glasses fit without blocking adjacent openings.',
+    spirits:'Look for the short stems under the broad feet of the inverted glasses. A jet from below reaches the bowl through the open grid.',
+    coffee:'The shallow cups rest mouth down in separate bays. A solid tray under the cups would interrupt the spray path and slow drainage.',
+    tea:'Watch the rack leave the hood. The cups remain inverted on the clean side so water can drain as they air-dry.',
+    kombucha:'The fluted drainboards sit on opposite sides of the hood. One receives the incoming rack while the other gives washed tumblers a separate landing.',
+    health:'The rotating arm sweeps over several cups during a turn. Separating the cups exposes more surface to the jets than nesting them together.',
+    protein:'Look between the tumblers and the wire grid. Spray needs an open path into each vessel, especially where a dense drink has left residue against the base.',
+    energy:'Follow a glass from the loading side to the drainboard. The open rack supports its rim throughout the cycle without turning the glass upright.',
+    carbonated:'The rack walls rise beside the narrow glasses. Their height helps steady the load as it moves, while the open floor lets the glasses drain.',
+    fermented:'The shallow cups sit below the spray arm. Their open mouths face the rack floor so the bowl of each cup empties before unloading.',
+    regional:'The broad mouths of the tumblers determine the spacing in the rack. The channels on the landing carry runoff towards the strainer.'
   },
   cold:a=>'Notice the gaps around the '+bottle[a]+'. Overpacking a shelf can restrict air circulation even when the display shows a cold cabinet.',
   ice:a=>'The '+rail[a]+' bottles sit in the rail outside the well. The FDA Food Code keeps ice used to chill bottle exteriors out of drinks.',
@@ -73,7 +99,10 @@ const notes = {
   },
   grind:'The fork supports the portafilter below the chute. On the Mahlkönig E65S the spout itself can be adjusted to direct grounds into different baskets.',
   espresso:'The two streams beneath the left group come from one portafilter. Compare the separate wand at the right, which delivers steam from a different circuit.',
-  milk:'An inverted pitcher lets rinse water run out through the same opening the jets enter. Rhino’s Spinjet adds rotation to the spray and a grate below to drain the runoff.',
+  milk:{
+    milk:'An inverted pitcher lets rinse water run out through the same opening the jets enter. Rhino’s Spinjet adds rotation to the spray and a grate below to drain the runoff.',
+    coffee:'The rim of the milk pitcher rests on the actuator above the drip tray. Compare the rotating Spinjet with the fixed stream at the hand basin.'
+  },
   wine:'Compare the width of the liquid surface in the bottle neck and the broad decanter. A shallow pool in the wide bowl exposes more wine to air.',
   cellar:'Here the bottle slides along fixed supports. EuroCave also offers sliding shelves that bring the bottles forward together for individual access.',
   'nitrogenated-stout-pour':'Inside a stout faucet, small holes in a restrictor plate help dissolved nitrogen break out as fine bubbles. Look for the pale head that develops during the pause between pours.',
