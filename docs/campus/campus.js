@@ -24,7 +24,7 @@ import {wildlife} from './wildlife.js';
 import {pasture} from './pasture.js';
 import {market} from './market.js';
 import {createFilm} from './cinema.js?v=loop1';
-import {soundscape,openCampusAudio} from './sound.js?v=valley1';
+import {soundscape,openCampusAudio} from './sound.js?v=mix2';
 
 const $=id=>document.getElementById(id), view=$('view');
 const key='sip-equip.uni.v1', T=window.THREE;
@@ -148,7 +148,8 @@ function init(audioContext){
   valley(k);halls(k);quay(k);glass(k);exhibits(k);
   pasture(k);market(k);wildlife(k);
   const isReading=()=>$('equipment').open||$('walks').open||story.isOpen();
-  const music=$('music'), volume=$('music-volume'), track=$('track');
+  const music=$('music'), track=$('track');
+  const sliders=[[$('music-volume'),'musicVolume'],[$('ambient-volume'),'ambientVolume']];
   const tracks=Array.from(track.options,option=>option.dataset.track);
   // Keep the album bookmark independent of quest progress. A muted walk
   // never consumes a song, and frequent short visits still hear the album.
@@ -174,16 +175,30 @@ function init(audioContext){
     music.value=state.music;
     $('album').hidden=state.music!=='highland';
     $('track-number').textContent=(track.selectedIndex+1)+' / '+tracks.length;
-    volume.value=state.musicVolume;
-    volume.disabled=state.music==='ambience';
+    for(const [input,field] of sliders){
+      input.value=state[field];
+      showLevel(input);
+    }
+    $('music-volume').disabled=state.music==='ambience';
     $('music-note').textContent=!audio.enabled()?'Tap the speaker in the walk to turn on sound.':
-      volume.disabled?'Only campus sounds are on.':'Music softens during lessons.';
+      state.music==='ambience'?'Only campus sounds are on.':'Ambience includes birds, leaves and bells.';
   }
   music.onchange=()=>{state.music=music.value;musicOptions();audio.refresh();save()};
   track.onchange=()=>{selectTrack(track.selectedIndex);audio.refresh()};
   $('next-track').onclick=()=>{selectTrack((track.selectedIndex+1)%tracks.length);audio.refresh()};
-  volume.oninput=()=>{state.musicVolume=volume.valueAsNumber};
-  volume.onchange=save;
+  function showLevel(input){
+    const level=input.value+'%';
+    input.nextElementSibling.textContent=level;
+    input.setAttribute('aria-valuetext',level);
+  }
+  for(const [input,field] of sliders){
+    input.oninput=()=>{
+      state[field]=input.valueAsNumber;
+      showLevel(input);
+      audio.refresh();
+    };
+    input.onchange=save;
+  }
   $('sound').onclick=()=>{
     state.sound=audio.toggle();
     $('sound').setAttribute('aria-pressed',String(state.sound));
@@ -325,10 +340,10 @@ function init(audioContext){
   };
   $('reset').onclick=e=>{
     if(e.target.textContent!=='Confirm reset'){e.target.textContent='Confirm reset';return}
-    const {quality:level,reduced,dusk,music,musicVolume,sound}=state;
+    const {quality:level,reduced,dusk,music,musicVolume,ambientVolume,sound}=state;
     Object.keys(state).forEach(prop=>delete state[prop]);
     watching=null;Object.assign(p,arrival(),{y:nav.height(spawn.x,spawn.z)});
-    Object.assign(state,{player:p,quality:level,reduced,dusk,music,musicVolume,sound});stableY=p.y;
+    Object.assign(state,{player:p,quality:level,reduced,dusk,music,musicVolume,ambientVolume,sound});stableY=p.y;
     story.target();
     overhead=false;$('pins').hidden=true;$('vista').setAttribute('aria-pressed','false');go(null);
     $('settings').close();save();note('New walk from the university gate.');
@@ -678,10 +693,11 @@ function entrance(){
     requestAnimationFrame(()=>setTimeout(()=>{
       state=continuing?saved:fresh();
       if(!continuing&&saved){
-        for(const pref of ['quality','reduced','dusk','music','musicVolume'])if(pref in saved)state[pref]=saved[pref];
+        for(const pref of ['quality','reduced','dusk','music','musicVolume','ambientVolume'])if(pref in saved)state[pref]=saved[pref];
       }
       if(!['highland','piano','ambience'].includes(state.music))state.music='highland';
       state.musicVolume=Number.isFinite(state.musicVolume)?clamp(state.musicVolume,0,100):65;
+      state.ambientVolume=Number.isFinite(state.ambientVolume)?clamp(state.ambientVolume,0,100):60;
       state.sound=sound.checked;
       try{
         init(audioContext);

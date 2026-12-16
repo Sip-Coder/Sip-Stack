@@ -59,7 +59,16 @@ dialog::backdrop{background:#081e1b78}
 #settings small{color:#885f26}
 #settings label{display:flex;align-items:center;justify-content:space-between;border-block-start:1px solid #1a555222;min-height:49px;font-weight:600}
 #settings input{accent-color:#164e44;width:20px;height:20px}
-#settings #music-volume{width:49%;height:42px;margin:0;touch-action:pan-y}
+#settings label.mix{display:grid;grid-template-columns:7.4em 1fr 3em;gap:7px}
+#settings .mix input{width:100%;min-width:0;height:44px;margin:0;touch-action:pan-y}
+#settings .mix span{font-size:.86rem;font-variant-numeric:tabular-nums;text-align:right}
+#settings .mix input:disabled+span{opacity:.48}
+#settings details{padding:13px 0;margin:0 0 8px;border-top:1px solid #1a555222}
+#settings summary{font-weight:600;cursor:pointer}
+@media(max-width:410px){
+ #settings{padding:18px}
+ #settings label.mix{grid-template-columns:6.9em 1fr 3em;font-size:14px}
+}
 #settings #music-note{margin:0 0 10px;font-size:.87rem}
 #settings #music{max-width:69%;min-height:40px}
 #album{padding:10px 0 14px}

@@ -41,7 +41,7 @@ Choose **Trolley** to board at the closest landmark. Pick a stop or **Ride the f
 
 ### Sound and motion
 
-Leave sound on when choosing **Start** or **Resume** to hear the music, birds, river and trolley bells. The speaker toggles all sound. Settings lets you choose **Highland techno**, **Piano & strings** or **Ambience only** and adjust music volume. Lessons lower the music automatically.
+Leave sound on when choosing **Start** or **Resume** to hear the music, birds and trolley bells. The speaker toggles all sound. Settings lets you choose **Highland techno**, **Piano & strings** or **Ambience only** and adjust two levels independently. **Music volume** controls songs and piano. **Ambience** controls birds, occasional rustling leaves and bells. The river and waterfall are silent. Both levels persist across walks. Lessons soften the music automatically. The arrival pop and quest cues follow the master speaker.
 
 **Songs of the Valley** features nine original instrumental tracks. The album starts with *The Viaduct Reel* and plays through *Orchard Rain*, *Copper & Oak*, *Glasshouse Waltz*, *Spark at the Lab*, *Library at Blue Hour*, *Night Market Jig*, *Lanterns on the Bridge* and *Compass Rose* before repeating. Choose a tune or select **Next** in Settings. The campus fetches one song at a time and remembers the next one in this browser. The single-file review build embeds all nine.
 

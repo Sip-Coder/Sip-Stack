@@ -172,6 +172,9 @@ function build(c,k,{album,isReading,fallback},signal) {
   const out=gain(0,c.destination);
   out.gain.setTargetAtTime(1.56,c.currentTime,.25);
   const hall=gain(1,out), score=gain(0,hall), reel=gain(0,out);
+  // Birds, leaves and bells share a fader. Arrival and quest cues still
+  // reach the master when the listener turns the background down.
+  const ambient=gain(k.state.ambientVolume/100,hall);
   // The recorded mix already has its own space. Keep it out of the valley
   // reverb and share the scene's suspend, resume and master mute controls.
   const playAlbum=albumPlayer(c,k,album,reel,fallback,signal);
@@ -190,24 +193,21 @@ function build(c,k,{album,isReading,fallback},signal) {
   const warmth=filter('lowpass',3800,.62);
   hall.connect(reverb);reverb.connect(warmth);warmth.connect(gain(.29,out));
 
-  // One noise recording synthesized in memory. The separated offsets and
-  // moving filter bands keep the breeze, whitewater and shallows distinct.
-  const noise=c.createBuffer(1,Math.round(c.sampleRate*4.73),c.sampleRate);
-  const white=noise.getChannelData(0);
-  for(let i=0;i<white.length;i++)white[i]=2*random()-1;
-  function stream(freq,q,offset){
-    const src=c.createBufferSource(), f=filter('bandpass',freq,q);
-    const place=pan(0,out), level=gain(0,place);
-    src.buffer=noise;src.loop=true;src.connect(f);f.connect(level);src.start(0,offset);
-    return (vol,lr,hz)=>{
-      const t=c.currentTime;
-      level.gain.setTargetAtTime(vol,t,.46);
-      place.pan.setTargetAtTime(lr,t,.27);
-      f.frequency.setTargetAtTime(hz,t,.57);
-    };
+  // A short rustle with a silent tail. No continuous noise sources.
+  const leaves=c.createBuffer(1,Math.round(c.sampleRate*.84),c.sampleRate);
+  const samples=leaves.getChannelData(0);
+  for(let i=0;i<samples.length;i++){
+    const t=i/samples.length;
+    samples[i]=(2*random()-1)*sin(Math.PI*t)**2*(.6+.4*sin(23*t));
   }
-  const river=stream(970,.71,0), foam=stream(3100,.96,1.8);
-  const falls=stream(285,.72,2.9), leaves=stream(500,1.21,.75);
+  function rustle(at){
+    const src=c.createBufferSource(), tone=filter('bandpass',1450,.93);
+    src.buffer=leaves;
+    src.playbackRate.value=.83+random()*.36;
+    src.connect(tone);
+    tone.connect(gain(.022,pan(random()*1.4-.7,ambient)));
+    src.start(at);
+  }
 
   const wave=harmonics=>c.createPeriodicWave(new Float32Array(harmonics.length),Float32Array.from(harmonics));
   const felt=wave([0,1,.38,.15,.066,.025,.032,.013]);
@@ -264,13 +264,13 @@ function build(c,k,{album,isReading,fallback},signal) {
     bar++;
   }
   function chime(at,note,level,side){
-    const place=pan(side,hall);
+    const place=pan(side,ambient);
     for(const [ratio,strength,decay] of [[1,1,3.9],[2.006,.41,2],[2.76,.16,1.16],[4.08,.09,.58]]){
       partial(place,hz(note)*ratio,at,level*strength,.008,decay);
     }
   }
   function call(at,lr,level){
-    const place=pan(lr,hall), f=1650+random()*870;
+    const place=pan(lr,ambient), f=1650+random()*870;
     const n=random()>.43?3:2;
     for(let i=0;i<n;i++){
       const t=at+i*.218, span=.131+random()*.052;
@@ -299,7 +299,7 @@ function build(c,k,{album,isReading,fallback},signal) {
     partial(hall,hz(93),at+.087,.012,.012,.35);
   }
 
-  let nextBar=.25, bird=1.7, lastStop=null, tower=17, served=!!k.state.quest?.served;
+  let nextBar=.25, bird=1.7, breeze=8, lastStop=null, tower=17, served=!!k.state.quest?.served;
   let car, greenhouse=false, canopy=0;
   function update(){
     const now=c.currentTime, {x,y,z}=k.camera.position;
@@ -307,14 +307,12 @@ function build(c,k,{album,isReading,fallback},signal) {
     const right=k.camera.matrixWorld.elements;
     const side=(u,v)=>.76*((u-x)*right[0]+(v-z)*right[2])/hypot(u-x,v-z,4);
     const near=(d,r)=>1/(1+(d/r)**2);
-    const bank=near(hypot(Math.max(0,Math.abs(x)-8),y+1),11);
-    const cascade=near(hypot(x,z+77,y-4),24);
+    ambient.gain.setTargetAtTime(k.state.ambientVolume/100,now,.036);
     const glass=near(hypot(x-34,z),12);
-    const gust=.68+.18*sin(.67*now)+.1*sin(1.74*now)+.04*sin(3.06*now);
-    river(.062*bank,side(0,z),730+gust*390);
-    foam(.029*bank+.06*cascade,side(0,z-13),2470+620*gust);
-    falls(.34*cascade,side(0,-77),289+86*gust);
-    leaves((.032+.04*gust)*(1-.72*glass),.34*sin(now*.33),450+200*gust);
+    if(now>=breeze){
+      if(glass<.48 && k.state.ambientVolume>0)rustle(now+.04);
+      breeze=now+13+random()*17;
+    }
     const progress=Math.max(0,Math.min(1,filmProgress??.5));
     const lift=film?sin(Math.PI*progress):0;
     // Begin the flight on the current harmony without interrupting a ringing

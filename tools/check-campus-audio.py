@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Songs of the Valley with Chromium and the local campus harness.
+"""Check Songs of the Valley and the independent campus ambience mix.
 
     CHROME=/usr/bin/chromium python3 tools/check-campus-audio.py
 
@@ -23,6 +23,8 @@ PROBE = """
 window.heard = [];
 window.clocks = [];
 window.shorten = 0;
+window.looped = 0;
+window.panTargets = new Set();
 window.AudioContext = class extends AudioContext {
   constructor() {
     super();
@@ -39,16 +41,20 @@ window.AudioContext = class extends AudioContext {
     gain.connect = dest => { gain.output = dest; return connect(dest); };
     return gain;
   }
+  createStereoPanner() {
+    const pan = super.createStereoPanner(), connect = pan.connect.bind(pan);
+    pan.connect = dest => { panTargets.add(dest); return connect(dest); };
+    return pan;
+  }
   createBufferSource() {
     const node = super.createBufferSource(), start = node.start.bind(node);
     const connect = node.connect.bind(node);
-    node.connect = dest => {
-      if (!node.loop) window.trackLevel = dest;
-      return connect(dest);
-    };
+    node.connect = dest => { node.output = dest; return connect(dest); };
     node.start = (...args) => {
-      if (node.loop) return start(...args); // The river uses looping noise.
+      if (node.loop) looped++;
       if (!node.buffer.duration) throw Error("empty recording");
+      if (node.buffer.duration < 2) return start(...args); // Brief leaf rustles.
+      window.trackLevel = node.output;
       heard.push(node.buffer.duration);
       return heard.length <= shorten ? start(0, 0, .5) : start(...args);
     };
@@ -80,11 +86,27 @@ def run(page):
     wait = page.wait_for_function
 
     def gate(enabled=True):
+        if page.url == campus.URL:
+            assert page.evaluate("looped===0"), "Unexpected looping audio source"
         page.goto(campus.URL, wait_until="domcontentloaded")
         find("#start:enabled").wait_for()
         assert find("#entry-sound").is_checked() == enabled
         assert page.evaluate("!clocks.length && !heard.length")
         assert not requests
+
+    def mix(music, ambient):
+        # Follow the real signal paths. During album playback the birds and
+        # bells feed a common gain via stereo panners, separate from the song.
+        wait("""([song,field]) => {
+          const bus = window.fieldBus ||= [...panTargets].find(node =>
+            node.gain && Math.abs(node.gain.value - field) < .005);
+          return bus && Math.abs(bus.gain.value - field) < .005 &&
+            Math.abs(trackLevel.output.gain.value - song) < .005;
+        }""", arg=[.31 * music / 100, ambient / 100])
+        assert page.evaluate("[campusTest.state.musicVolume, campusTest.state.ambientVolume]") == [music, ambient]
+        assert find("#music-volume").input_value() == str(music)
+        assert find("#ambient-volume").input_value() == str(ambient)
+        assert page.evaluate("looped===0")
 
     gate()
     names = find("#track option").evaluate_all("options=>options.map(x=>x.dataset.track)")
@@ -104,6 +126,16 @@ def run(page):
     print("Reading volume reduction and restoration passed", flush=True)
 
     find("#options").tap()
+    mix(65, 60)
+    find("#ambient-volume").fill("0")
+    mix(65, 0)
+    find("#ambient-volume").fill("28")
+    mix(65, 28)
+    find("#music-volume").fill("0")
+    mix(0, 28)
+    find("#music-volume").fill("42")
+    mix(42, 28)
+    print("Independent ambience and music gains, separate mutes and no loops passed", flush=True)
     find("#next-track").tap()
     wait("heard.length===11")
     assert requests[-1] == names[1]
@@ -124,6 +156,8 @@ def run(page):
     page.evaluate("clocks[0].suspend()")
     find("#options").tap()
     wait("clocks[0].state==='running'")
+    mix(42, 28)
+    print("Music and ambience levels restored after reload and Resume", flush=True)
     page.evaluate("window.hold=true")
     find("#next-track").tap()
     wait("typeof window.release==='function'")
@@ -148,6 +182,8 @@ def run(page):
     assert find("#album").is_hidden()
     find("#music").select_option("ambience")
     assert find("#music-volume").is_disabled()
+    assert find("#ambient-volume").is_enabled()
+    assert page.evaluate("looped===0")
     assert not errors, errors
     print("Muted Resume, bounded failures, piano fallback and ambience passed", flush=True)
 
