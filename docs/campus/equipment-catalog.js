@@ -1,5 +1,6 @@
 // Preserve the generated Sip Equip snapshot. Apply the same corrections to
 // the atlas, the guided viewer, search, and the standalone build on import.
+import {attachStudy} from './atlas-studies.js?v=fitting1';
 import {catalog} from './equipment-data.js';
 import {refineInstruments} from './special-instruments.js';
 import {reviseReferences} from './equipment-references.js';
@@ -98,6 +99,7 @@ for(const [academy,rooms] of Object.entries(catalog)){
       });
     }
     if(comparisons[key])station.comparison=comparisons[key];
+    attachStudy(academy,room,station,i);
   });
 }
 export {catalog};

@@ -1,3 +1,4 @@
+import {refineAssembly} from './atlas-parts.js';
 import {lightAssembly} from './atlas-relief.js';
 import {buildMachine} from './machines.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
@@ -221,6 +222,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   const camera=new T.PerspectiveCamera(31,1,.01,150);
   const model=station.build?station.build():buildMachine(room,index);
   const {root,partRoot=root}=model;
+  const releaseParts=refineAssembly(T,model,station);
   const release=finishMachine(T,root,!!station.build);
   scene.add(root);
   // Fit the moving arm, raised press, etc. as well as the parked model.
@@ -488,7 +490,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
     cancelAnimationFrame(frame);observer.disconnect();events.abort();
     for(const id of touches.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
     pins.dispose();
-    releaseLight();release();model.dispose();
+    releaseLight();release();releaseParts();model.dispose();
     const resources=new Set([scene.environment]);
     base.traverse(o=>{
       if(!o.isMesh)return;
