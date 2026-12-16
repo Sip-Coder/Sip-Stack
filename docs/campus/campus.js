@@ -526,14 +526,15 @@ function init(audioContext){
     setAuto(!auto);
     observe=resumeAt;
   };
-  // A browser can suppress the click immediately after a thumbstick drag.
-  // Handle an actual tap release once, leaving keyboard and mouse intact.
-  follow.addEventListener('touchend',event=>{
-    if(!event.cancelable)return;
-    event.preventDefault();
-    const touch=event.changedTouches[0];
-    if(document.elementFromPoint(touch.clientX,touch.clientY)===follow)follow.click();
-  },{passive:false});
+  // A quick swipe can suppress the next compatibility click on the route controls.
+  for(const button of [$('directions'),follow]){
+    button.addEventListener('touchend',event=>{
+      if(!event.cancelable)return;
+      event.preventDefault();
+      const touch=event.changedTouches[0];
+      if(button.contains(document.elementFromPoint(touch.clientX,touch.clientY)))button.click();
+    },{passive:false});
+  }
   $('cancel').onclick=()=>go(null);
   $('interact').onclick=()=>interact();
   const film=createFilm(k,{
@@ -623,8 +624,10 @@ function init(audioContext){
     }
     drag.travel+=distance;
     if(auto&&distance)lookHold=1.2;
-    const rate=2.2/Math.max(430,Math.min(innerWidth,innerHeight));
-    look((drag.x-e.clientX)*rate,(e.clientY-drag.y)*rate);
+    // A first-person swipe turns toward the finger. Mouse and map drags pull the scene.
+    const direction=e.pointerType==='touch'&&!overhead?1:-1;
+    const rate=direction*2.2/Math.max(430,Math.min(innerWidth,innerHeight));
+    look((e.clientX-drag.x)*rate,(drag.y-e.clientY)*rate);
     drag.x=e.clientX;drag.y=e.clientY;
   };
   function faceBench(s){
@@ -637,7 +640,7 @@ function init(audioContext){
   const tapRay=new T.Raycaster(),tapBox=new T.Box3(),hit=new T.Vector3();
   // The touch compatibility click otherwise lands on the newly opened
   // dialog, sometimes right on its Close button. Canvas taps use pointerup.
-  view.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+  view.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
   view.onpointerup=e=>{
     if(!drag||e.pointerId!==drag.id||drag.travel>6||overhead||modal()||state.film||e.button!==0)return;
     const b=view.getBoundingClientRect();

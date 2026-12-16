@@ -24,7 +24,7 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Walk | WASD, hold Shift to run | Drag the lower-left stick |
 | Jump | Press Space, then press again in midair to double jump | Tap Jump, then tap it again in midair |
 | Swim | WASD to steer, E for the next exit | Steer with the stick or tap **Swim to exit** |
-| Look | Drag or arrow keys | Drag the scene |
+| Look | Drag or arrow keys | Swipe right to look right or up to look up. The scenery moves opposite the swipe. |
 | Sipopedia Encyclopedia | Look at the sun, then click it or focus it and press Enter | Look at the sun and tap it |
 | Talk, inspect or use | Click the subject or press E for the nearby action | Tap the subject or the gold action button |
 | Academy walks | G | Graduation cap |
