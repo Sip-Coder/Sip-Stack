@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Check Songs of the Valley and the independent campus ambience mix.
+
+    CHROME=/usr/bin/chromium python3 tools/check-campus-audio.py
+
+The first nine sources play for half a second each to exercise natural ends.
+All tracks are decoded by real Web Audio. Set AUDIO_FIXTURE=1 to substitute
+the first MP3 for missing recordings while working on new tracks.
+"""
+from importlib.util import module_from_spec, spec_from_file_location
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright
+
+
+spec = spec_from_file_location("campus", Path(__file__).with_name("check-campus.py"))
+campus = module_from_spec(spec)
+spec.loader.exec_module(campus)
+
+PROBE = """
+window.heard = [];
+window.clocks = [];
+window.shorten = 0;
+window.looped = 0;
+window.panTargets = new Set();
+window.AudioContext = class extends AudioContext {
+  constructor() {
+    super();
+    clocks.push(this);
+    if (!navigator.userActivation.isActive) throw Error("no launch gesture");
+  }
+  async decodeAudioData(data) {
+    const decoded = await super.decodeAudioData(data);
+    if (window.hold) await new Promise(resolve => window.release = resolve);
+    return decoded;
+  }
+  createGain() {
+    const gain = super.createGain(), connect = gain.connect.bind(gain);
+    gain.connect = dest => { gain.output = dest; return connect(dest); };
+    return gain;
+  }
+  createStereoPanner() {
+    const pan = super.createStereoPanner(), connect = pan.connect.bind(pan);
+    pan.connect = dest => { panTargets.add(dest); return connect(dest); };
+    return pan;
+  }
+  createBufferSource() {
+    const node = super.createBufferSource(), start = node.start.bind(node);
+    const connect = node.connect.bind(node);
+    node.connect = dest => { node.output = dest; return connect(dest); };
+    node.start = (...args) => {
+      if (node.loop) looped++;
+      if (!node.buffer.duration) throw Error("empty recording");
+      if (node.buffer.duration < 2) return start(...args); // Brief leaf rustles.
+      window.trackLevel = node.output;
+      heard.push(node.buffer.duration);
+      return heard.length <= shorten ? start(0, 0, .5) : start(...args);
+    };
+    return node;
+  }
+};
+"""
+
+
+def run(page):
+    requests, errors, broken = [], [], set()
+
+    def serve(route):
+        path = Path(urlsplit(route.request.url).path)
+        if path.suffix == ".mp3":
+            requests.append(path.name)
+            if path.name in broken:
+                return route.fulfill(status=404)
+            root = campus.DOCS / "campus"
+            if os.getenv("AUDIO_FIXTURE") == "1" and not (root / path.name).exists():
+                return route.fulfill(path=root / names[0])
+        return campus.serve(route)
+
+    page.route("**/*", serve)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script(PROBE)
+    page.set_default_timeout(30000)
+    find = page.locator
+    wait = page.wait_for_function
+
+    def gate(enabled=True):
+        if page.url == campus.URL:
+            assert page.evaluate("looped===0"), "Unexpected looping audio source"
+        page.goto(campus.URL, wait_until="domcontentloaded")
+        find("#start:enabled").wait_for()
+        assert find("#entry-sound").is_checked() == enabled
+        assert page.evaluate("!clocks.length && !heard.length")
+        assert not requests
+
+    def mix(music, ambient):
+        # Follow the real signal paths. During album playback the birds and
+        # bells feed a common gain via stereo panners, separate from the song.
+        wait("""([song,field]) => {
+          const bus = window.fieldBus ||= [...panTargets].find(node =>
+            node.gain && Math.abs(node.gain.value - field) < .005);
+          return bus && Math.abs(bus.gain.value - field) < .005 &&
+            Math.abs(trackLevel.output.gain.value - song) < .005;
+        }""", arg=[.31 * music / 100, ambient / 100])
+        assert page.evaluate("[campusTest.state.musicVolume, campusTest.state.ambientVolume]") == [music, ambient]
+        assert find("#music-volume").input_value() == str(music)
+        assert find("#ambient-volume").input_value() == str(ambient)
+        assert page.evaluate("looped===0")
+
+    gate()
+    names = find("#track option").evaluate_all("options=>options.map(x=>x.dataset.track)")
+    assert len(set(names)) == len(names) == 9 and names[0] == "Viaduct-Reel.mp3"
+    page.evaluate("shorten=9")
+    find("#start").tap()
+    wait("heard.length===10")
+    assert requests == names + [names[0]], requests
+    assert page.evaluate("clocks.length===1 && clocks[0].state==='running'")
+    print("Silent gate, gesture launch, nine distinct songs and wrap passed", flush=True)
+
+    wait("trackLevel.output.gain.value > .19")
+    find("#journal").tap()
+    wait("trackLevel.output.gain.value < .105")
+    page.keyboard.press("Escape")
+    wait("trackLevel.output.gain.value > .19")
+    print("Reading volume reduction and restoration passed", flush=True)
+
+    find("#options").tap()
+    mix(65, 60)
+    find("#ambient-volume").fill("0")
+    mix(65, 0)
+    find("#ambient-volume").fill("28")
+    mix(65, 28)
+    find("#music-volume").fill("0")
+    mix(0, 28)
+    find("#music-volume").fill("42")
+    mix(42, 28)
+    print("Independent ambience and music gains, separate mutes and no loops passed", flush=True)
+    find("#next-track").tap()
+    wait("heard.length===11")
+    assert requests[-1] == names[1]
+    broken.add(names[5])
+    find("#track").select_option(index=5)
+    wait("heard.length===12")
+    assert requests[-2:] == names[5:7]
+    assert find("#track").evaluate("e=>e.selectedIndex") == 6
+    assert find("#track-number").inner_text() == "7 / 9"
+    broken.clear()
+    print("Next, direct selection and skip on missing song passed", flush=True)
+
+    requests.clear()
+    gate()
+    find("#resume-walk").tap()
+    wait("heard.length===1")
+    assert requests == [names[7]]
+    page.evaluate("clocks[0].suspend()")
+    find("#options").tap()
+    wait("clocks[0].state==='running'")
+    mix(42, 28)
+    print("Music and ambience levels restored after reload and Resume", flush=True)
+    page.evaluate("window.hold=true")
+    find("#next-track").tap()
+    wait("typeof window.release==='function'")
+    find("#resume").tap()
+    find("#sound").tap()
+    wait("clocks[0].state==='closed'")
+    page.evaluate("window.release()")
+    assert page.evaluate("heard.length===1 && campusTest.state.music==='highland'")
+    print("Saved album position, mobile resume and mute during decode passed", flush=True)
+
+    requests.clear()
+    gate(False)
+    find("#resume-walk").tap()
+    find("#entry").wait_for(state="detached")
+    assert page.evaluate("!clocks.length") and not requests
+    broken.update(names)
+    find("#sound").tap()
+    wait("campusTest.state.music==='piano'")
+    assert len(requests) == len(set(requests)) == 9
+    assert page.evaluate("!heard.length")
+    find("#options").tap()
+    assert find("#album").is_hidden()
+    find("#music").select_option("ambience")
+    assert find("#music-volume").is_disabled()
+    assert find("#ambient-volume").is_enabled()
+    assert page.evaluate("looped===0")
+    assert not errors, errors
+    print("Muted Resume, bounded failures, piano fallback and ambience passed", flush=True)
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            executable_path=os.getenv("CHROME", "/usr/bin/chromium"),
+            args=["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas",
+                  "--disable-dev-shm-usage", "--autoplay-policy=user-gesture-required"])
+        try:
+            run(browser.new_page(has_touch=True, is_mobile=True,
+                                 viewport={"width": 384, "height": 854}))
+        finally:
+            browser.close()

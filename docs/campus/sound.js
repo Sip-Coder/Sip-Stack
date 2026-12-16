@@ -1,42 +1,80 @@
+// Open a silent clock inside the actual tap. WebGL initialization runs in a
+// later task, after some mobile browsers have released the user gesture.
+export function openCampusAudio(){
+  const Audio=window.AudioContext || window.webkitAudioContext;
+  if(!Audio)return null;
+  let context;
+  try {
+    context=new Audio();
+    context.resume().catch(()=>{});
+    return context;
+  }catch{
+    context?.close().catch(()=>{});
+    return null;
+  }
+}
+
 // The valley has its own audio clock. A slow graphics frame should never
 // stretch a piano phrase or cut a birdsong short.
-export function soundscape(k) {
-  const Audio=window.AudioContext || window.webkitAudioContext;
-  let ctx, timer, update;
+export function soundscape(k,options) {
+  let ctx, timer, mixer, request;
   function pause(){
     clearInterval(timer);
     if(ctx && ctx.state!=='closed')ctx.suspend().catch(()=>{});
   }
   function stop(){
     clearInterval(timer);
-    if(ctx)ctx.close().catch(()=>{});
-    ctx=update=null;
+    request?.abort();
+    if(ctx){
+      ctx.onstatechange=null;
+      ctx.close().catch(()=>{});
+    }
+    ctx=mixer=request=null;
+  }
+  function onState(){
+    clearInterval(timer);
+    if(ctx?.state==='running' && !document.hidden){
+      mixer.update();
+      timer=setInterval(mixer.update,140);
+    }
   }
   function sync(){
     if(!ctx)return;
     if(document.hidden)return pause();
-    const current=ctx;
-    current.resume().then(()=>{
-      if(ctx!==current || document.hidden)return;
-      clearInterval(timer);
-      update(); timer=setInterval(update,140);
-    }).catch(()=>{ if(ctx===current)stop() });
+    if(ctx.state==='running')onState();
+    else ctx.resume().catch(()=>{});
   }
+  function start(context){
+    if(!context)return false;
+    try {
+      ctx=context;
+      request=new AbortController();
+      mixer=build(ctx,k,options,request.signal);
+      ctx.onstatechange=onState;
+      sync();
+    }catch {stop()}
+    return !!ctx;
+  }
+  // An interrupted mobile session may need another real gesture to resume.
+  function retry(){
+    if(ctx && ctx.state!=='running' && !document.hidden)sync();
+  }
+  document.addEventListener('pointerup',retry,true);
+  document.addEventListener('keydown',retry,true);
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('pagehide',pause);
   window.addEventListener('pageshow',sync);
   return {
+    start,
     enabled:()=>!!ctx,
+    refresh(){if(ctx?.state==='running' && !document.hidden)mixer.update()},
+    pop(){
+      if(ctx?.state==='running' && !document.hidden)mixer.pop();
+    },
     toggle(){
-      if(ctx)stop();
-      else if(Audio){
-        try {
-          ctx=new Audio();
-          update=build(ctx,k);
-          sync();
-        }catch {stop()}
-      }
-      return !!ctx;
+      if(!ctx)return start(openCampusAudio());
+      stop();
+      return false;
     }
   };
 }
@@ -50,7 +88,77 @@ const chords=[
 const turn=[[2,3,4],[4,3],[3,2,1],[2],[1,2,3],[3,4],[4,2],[3,2]];
 const hz=note=>440*2**((note-69)/12);
 const {sin,hypot,random}=Math;
-function build(c,k) {
+// Decode on demand. A song owns its request and its Web Audio source until
+// it ends or the listener changes the selection. Never loop a single buffer.
+function albumPlayer(c,k,album,destination,fallback,signal){
+  let selected=-1,last=-1,request,source,level,decoding;
+  function stop(){
+    request?.abort();
+    if(source && album.current()===selected)album.select((selected+1)%album.tracks.length);
+    request=null;selected=-1;
+    if(!source)return;
+    source.onended=null;
+    level.gain.setTargetAtTime(0,c.currentTime,.024);
+    source.stop(c.currentTime+.12);
+    source=level=null;
+  }
+  signal.addEventListener('abort',stop,{once:true});
+  async function play(first,controller){
+    const active=()=>!controller.signal.aborted && k.state.music==='highland' && album.current()===first;
+    const songs=album.tracks;
+    for(let n=0;n<songs.length && active();n++){
+      const index=(first+n)%songs.length;
+      // With only one working file, switch to piano instead of looping it.
+      if(n && index===last)continue;
+      let buffer;
+      try{
+        // A stalled mobile connection should not strand the playlist.
+        const deadline=AbortSignal.any && AbortSignal.timeout?
+          AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]):controller.signal;
+        const response=await fetch(songs[index],{signal:deadline});
+        if(!response.ok)continue;
+        const bytes=await response.arrayBuffer();
+        // Rapid skips can cancel fetch but cannot cancel decodeAudioData.
+        // Serialize decodes so multiple full-length tracks never queue up.
+        if(decoding)await decoding.catch(()=>{});
+        if(!active())return;
+        decoding=c.decodeAudioData(bytes);
+        try{buffer=await decoding}finally{decoding=null}
+      }catch{continue}
+      // A late result must stay silent after a skip or mute.
+      if(!active())return;
+      source=c.createBufferSource();
+      source.buffer=buffer;
+      level=c.createGain();
+      level.gain.setValueAtTime(0,c.currentTime);
+      level.gain.linearRampToValueAtTime(1,c.currentTime+.04);
+      source.connect(level);level.connect(destination);
+      source.onended=()=>{
+        source=level=request=null;selected=-1;
+        album.select((index+1)%songs.length);
+      };
+      source.start();
+      selected=last=index;
+      album.select(index,true);
+      return;
+    }
+    if(active())fallback();
+  }
+  return function update(){
+    const index=k.state.music==='highland'?album.current():-1;
+    if(index!==selected){
+      stop();
+      if(index>=0){
+        selected=index;
+        request=new AbortController();
+        play(index,request);
+      }
+    }
+    return !!source;
+  };
+}
+
+function build(c,k,{album,isReading,fallback},signal) {
   function gain(value,dest){
     const g=c.createGain();g.gain.value=value;g.connect(dest);return g;
   }
@@ -63,7 +171,14 @@ function build(c,k) {
   }
   const out=gain(0,c.destination);
   out.gain.setTargetAtTime(1.56,c.currentTime,.25);
-  const hall=gain(1,out), score=gain(.7,hall);
+  const hall=gain(1,out), score=gain(0,hall), reel=gain(0,out);
+  // Birds, leaves and bells share a fader. Arrival and quest cues still
+  // reach the master when the listener turns the background down.
+  const ambient=gain(k.state.ambientVolume/100,hall);
+  // The recorded mix already has its own space. Keep it out of the valley
+  // reverb and share the scene's suspend, resume and master mute controls.
+  const playAlbum=albumPlayer(c,k,album,reel,fallback,signal);
+  let piano=false;
   // Short stereo early reflections and a diffuse tail, shared by all notes.
   const reverb=c.createConvolver();
   const ir=c.createBuffer(2,Math.floor(c.sampleRate*1.68),c.sampleRate);
@@ -78,24 +193,21 @@ function build(c,k) {
   const warmth=filter('lowpass',3800,.62);
   hall.connect(reverb);reverb.connect(warmth);warmth.connect(gain(.29,out));
 
-  // One noise recording synthesized in memory. The separated offsets and
-  // moving filter bands keep the breeze, whitewater and shallows distinct.
-  const noise=c.createBuffer(1,Math.round(c.sampleRate*4.73),c.sampleRate);
-  const white=noise.getChannelData(0);
-  for(let i=0;i<white.length;i++)white[i]=2*random()-1;
-  function stream(freq,q,offset){
-    const src=c.createBufferSource(), f=filter('bandpass',freq,q);
-    const place=pan(0,out), level=gain(0,place);
-    src.buffer=noise;src.loop=true;src.connect(f);f.connect(level);src.start(0,offset);
-    return (vol,lr,hz)=>{
-      const t=c.currentTime;
-      level.gain.setTargetAtTime(vol,t,.46);
-      place.pan.setTargetAtTime(lr,t,.27);
-      f.frequency.setTargetAtTime(hz,t,.57);
-    };
+  // A short rustle with a silent tail. No continuous noise sources.
+  const leaves=c.createBuffer(1,Math.round(c.sampleRate*.84),c.sampleRate);
+  const samples=leaves.getChannelData(0);
+  for(let i=0;i<samples.length;i++){
+    const t=i/samples.length;
+    samples[i]=(2*random()-1)*sin(Math.PI*t)**2*(.6+.4*sin(23*t));
   }
-  const river=stream(970,.71,0), foam=stream(3100,.96,1.8);
-  const falls=stream(285,.72,2.9), leaves=stream(500,1.21,.75);
+  function rustle(at){
+    const src=c.createBufferSource(), tone=filter('bandpass',1450,.93);
+    src.buffer=leaves;
+    src.playbackRate.value=.83+random()*.36;
+    src.connect(tone);
+    tone.connect(gain(.022,pan(random()*1.4-.7,ambient)));
+    src.start(at);
+  }
 
   const wave=harmonics=>c.createPeriodicWave(new Float32Array(harmonics.length),Float32Array.from(harmonics));
   const felt=wave([0,1,.38,.15,.066,.025,.032,.013]);
@@ -110,8 +222,8 @@ function build(c,k) {
     osc.connect(amp);osc.start(at);osc.stop(at+attack+decay+.02);
     return osc;
   }
-  function key(note,at,amp){
-    const f=hz(note), place=pan((note-62)/70,score);
+  function key(note,at,amp,dest=score){
+    const f=hz(note), place=pan((note-62)/70,dest);
     const duration=4.4-(note-48)*.064;
     // Coupled strings settle at very slightly different rates. The hammer
     // partials die sooner than the round, sustained fundamental.
@@ -152,13 +264,13 @@ function build(c,k) {
     bar++;
   }
   function chime(at,note,level,side){
-    const place=pan(side,hall);
+    const place=pan(side,ambient);
     for(const [ratio,strength,decay] of [[1,1,3.9],[2.006,.41,2],[2.76,.16,1.16],[4.08,.09,.58]]){
       partial(place,hz(note)*ratio,at,level*strength,.008,decay);
     }
   }
   function call(at,lr,level){
-    const place=pan(lr,hall), f=1650+random()*870;
+    const place=pan(lr,ambient), f=1650+random()*870;
     const n=random()>.43?3:2;
     for(let i=0;i<n;i++){
       const t=at+i*.218, span=.131+random()*.052;
@@ -169,22 +281,38 @@ function build(c,k) {
     }
   }
 
-  let nextBar=.25, bird=1.7, lastStop=0, tower=17, served=!!k.state.quest?.served;
+  // A bubble contracts as it bursts, lifting its pitch. A smaller droplet
+  // answers a moment later, leaving a quiet D–A glint in the shared hall.
+  let nextPop=0;
+  function pop(){
+    const at=c.currentTime+.008;
+    if(at<nextPop)return;
+    nextPop=at+.12;
+    const body=partial(hall,294,at,.145,.005,.156,felt);
+    body.frequency.setValueAtTime(294,at);
+    body.frequency.exponentialRampToValueAtTime(875,at+.023);
+    body.frequency.exponentialRampToValueAtTime(1175,at+.046);
+    const bead=partial(pan(.14,hall),587,at+.043,.061,.004,.112);
+    bead.frequency.setValueAtTime(587,at+.043);
+    bead.frequency.exponentialRampToValueAtTime(1760,at+.062);
+    partial(pan(-.14,hall),hz(86),at+.067,.024,.009,.47);
+    partial(hall,hz(93),at+.087,.012,.012,.35);
+  }
+
+  let nextBar=.25, bird=1.7, breeze=8, lastStop=null, tower=17, served=!!k.state.quest?.served;
   let car, greenhouse=false, canopy=0;
-  return ()=>{
+  function update(){
     const now=c.currentTime, {x,y,z}=k.camera.position;
     const {film,filmProgress,quest}=k.state;
     const right=k.camera.matrixWorld.elements;
     const side=(u,v)=>.76*((u-x)*right[0]+(v-z)*right[2])/hypot(u-x,v-z,4);
     const near=(d,r)=>1/(1+(d/r)**2);
-    const bank=near(hypot(Math.max(0,Math.abs(x)-8),y+1),11);
-    const cascade=near(hypot(x,z+77,y-4),24);
+    ambient.gain.setTargetAtTime(k.state.ambientVolume/100,now,.036);
     const glass=near(hypot(x-34,z),12);
-    const gust=.68+.18*sin(.67*now)+.1*sin(1.74*now)+.04*sin(3.06*now);
-    river(.062*bank,side(0,z),730+gust*390);
-    foam(.029*bank+.06*cascade,side(0,z-13),2470+620*gust);
-    falls(.34*cascade,side(0,-77),289+86*gust);
-    leaves((.032+.04*gust)*(1-.72*glass),.34*sin(now*.33),450+200*gust);
+    if(now>=breeze){
+      if(glass<.48 && k.state.ambientVolume>0)rustle(now+.04);
+      breeze=now+13+random()*17;
+    }
     const progress=Math.max(0,Math.min(1,filmProgress??.5));
     const lift=film?sin(Math.PI*progress):0;
     // Begin the flight on the current harmony without interrupting a ringing
@@ -202,8 +330,13 @@ function build(c,k) {
       strings(62,at,.012,.18);
       nextBar=at+3.6;bar=0;
     }
-    score.gain.setTargetAtTime(film ? .91+.56*lift : .71,now,.8);
-    if(now+.31>=nextBar && !(film && coda)){
+    const highland=k.state.music==='highland',ready=playAlbum();
+    // Let the piano continue until the replacement track has decoded.
+    if(!highland || ready)piano=k.state.music==='piano';
+    const volume=k.state.musicVolume/100*(isReading() ? .48 : 1);
+    reel.gain.setTargetAtTime(highland && ready ? .31*volume : 0,now,.18);
+    score.gain.setTargetAtTime(piano ? volume/.65*(film ? .91+.56*lift : .71) : 0,now,.18);
+    if(piano && now+.31>=nextBar && !(film && coda)){
       const at=Math.max(now+.035,nextBar);
       phrase(at,film,lift,quest?.served);
       nextBar=at+3.15;
@@ -223,12 +356,12 @@ function build(c,k) {
     greenhouse=inside;
     car??=k.scene.getObjectByName('Hillside trolley');
     if(car){
-      const u=car.position.x;
-      const stop=u< -63?-1:u> -21?1:0;
-      if(stop && !lastStop && now>1){
-        const level=.058*near(hypot(x-u,z+28,y-12),18);
-        chime(now+.05,81,level,side(u,-28));
-        chime(now+.34,81,level*.62,side(u,-28));
+      const stop=car.userData.station;
+      if(stop && stop!==lastStop && now>1){
+        const p=car.position;
+        const level=.058*near(hypot(x-p.x,y-p.y,z-p.z),18);
+        chime(now+.05,81,level,side(p.x,p.z));
+        chime(now+.34,81,level*.62,side(p.x,p.z));
       }
       lastStop=stop;
     }
@@ -237,8 +370,9 @@ function build(c,k) {
       tower+=79;
     }
     if(!served && quest?.served){
-      [62,69,78,85].forEach((n,j)=>key(n,now+.12+j*.21,.041));
+      [62,69,78,85].forEach((n,j)=>key(n,now+.12+j*.21,.029,hall));
     }
     served=!!quest?.served;
-  };
+  }
+  return {update,pop};
 }

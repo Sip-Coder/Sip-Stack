@@ -27,11 +27,25 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Academy walks | G | Graduation cap |
 | Sip Equip atlas | I | Graduation cap, then Browse |
 | Field journal | J | Book |
-| Valley view | V, drag to orbit and scroll to zoom | Mountains, then drag or use the stick |
+| Academy Map | V, drag to orbit and scroll to zoom | Mountains, then drag or use the stick |
 | Watch campus film | F, Space to pause, arrow keys to change shots | Play, then use the playback bar |
 | Settings | H | Sliders |
 
-Choose the compass beside your objective to reveal a trail. **Follow path** walks it for you. Manual movement or dragging the view returns control to you. Select a landmark in the valley view for directions. The speaker enables music, birds, the river and the trolley. The film has 21 six-second shots. Use **Back to walk** to return to your previous position. With reduced motion, ambient movement stops, the film opens paused, and equipment can be advanced by selecting an operation step.
+Choose the compass beside your objective to reveal a trail of mint bubbles. Smaller bubbles rise at different speeds between the larger guides. **Follow path** walks it for you. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
+
+### Academy Map and trolley
+
+Click or tap a guild pin to open its three academies, or use **Guilds** for any guild outside the current view. Choose an academy to arrive facing its exhibit or the guild button to reach its entrance. The four other pins take you straight to their landmarks. **Travel to…** lists all nine entrances. Travel clears the walking trail and keeps your journal and academy progress. **Return to walk** closes the map and keeps your trail.
+
+Choose **Trolley** to board at the closest landmark. Pick a stop or **Ride the full loop**. The Campus Loop runs clockwise from Source through Compass Court, Library, Energy, Steep, Culture, Bridge, Stall and Cask, then returns to Source. **Arrive now** skips to the destination. **Back to map** or Escape cancels the trip and preserves your walk. Reduced motion takes you straight to the selected entrance.
+
+### Sound and motion
+
+Leave sound on when choosing **Start** or **Resume** to hear the music, birds and trolley bells. The speaker toggles all sound. Settings lets you choose **Highland techno**, **Piano & strings** or **Ambience only** and adjust two levels independently. **Music volume** controls songs and piano. **Ambience** controls birds, occasional rustling leaves and bells. The river and waterfall are silent. Both levels persist across walks. Lessons soften the music automatically. The arrival pop and quest cues follow the master speaker.
+
+**Songs of the Valley** features nine original instrumental tracks. The album starts with *The Viaduct Reel* and plays through *Orchard Rain*, *Copper & Oak*, *Glasshouse Waltz*, *Spark at the Lab*, *Library at Blue Hour*, *Night Market Jig*, *Lanterns on the Bridge* and *Compass Rose* before repeating. Choose a tune or select **Next** in Settings. The campus fetches one song at a time and remembers the next one in this browser. The single-file review build embeds all nine.
+
+The film has 21 six-second shots. Use **Back to walk** to return to your previous position. With reduced motion, ambient movement stops, the film opens paused, and equipment can be advanced by selecting an operation step.
 
 Settings include blue hour, reduced motion and three graphics options. Adaptive responds to frame time. Light turns off shadows and reduces fine detail. High uses a larger pixel budget and up to a 4096-pixel shadow map on supported devices. Reload after selecting High to regenerate the full 4096 × 2048 architectural texture sheet.
 
@@ -55,13 +69,13 @@ The 3D atlas includes 554 equipment entries across 89 rooms plus 30 field visits
 
 Search across all academies or select an academy and open an item. Rotate by dragging, zoom by pinching or scrolling, and select a numbered part or its name. Select a step to pause at that part of the demonstration. Some additional notes lack a source marker position. Those are presented in text. The atlas includes related processes and alternative products such as kefir and horchata. A related item can lead back to the applicable campus stop.
 
-The glasshouse and library interiors load on approach. Other areas include open workshops, teaching stations and exterior exhibits. The 70 people on campus have individually assigned facial profiles, hair and clothing on a local variant of the shared tour rig. See [the character study](CAST.md) for the comparisons, visual references and motion checks. Production actions are illustrative loops. The trolley is scenic. Water reflections are approximate.
+The glasshouse and library interiors load on approach. Other areas include open workshops, teaching stations and exterior exhibits. The 70 people on campus have individually assigned facial profiles, hair and clothing on a local variant of the shared tour rig. See [the character study](CAST.md) for the comparisons, visual references and motion checks. Production actions are illustrative loops. Water reflections are approximate.
 
 ## Source and checks
 
 The entry is `docs/campus/index.html`. It loads the existing `docs/isg/three.min.js` and the generated local module `docs/campus/people.js`. The source rig in `docs/tour-people.js` is used only by the generator. See `docs/isg/THREE-LICENSE.txt`. The main site mounts Uni in its own frame and releases the frame when you switch tabs. The other tours and the Sipopedia repository are independent.
 
-Use Node 24 for the offline inventory checks. The two walk regressions require Python Playwright and Chromium. They serve the checkout locally, advance the walking code at fixed intervals and skip graphics.
+Use Node 24 for the offline inventory checks. The browser checks require Python Playwright and Chromium. They serve the checkout locally, advance the walking code at fixed intervals and skip graphics.
 
 ```sh
 node tools/build-people.mjs --check
@@ -69,6 +83,10 @@ node tools/check-campus-motion.mjs
 node tools/check-equipment.mjs
 node tools/check-production.mjs --csv Uni-production-order.csv
 CHROME=/usr/bin/chromium python3 tools/check-campus.py
+CHROME=/usr/bin/chromium python3 tools/check-valley.py
+CHROME=/usr/bin/chromium python3 tools/check-arrival.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-loop.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-audio.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py --guided
 ```

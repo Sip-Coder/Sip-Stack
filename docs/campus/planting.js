@@ -74,6 +74,8 @@ export function planting(k,{shade,mask,isPath}){
   }
   const trees=[];
   function tree(x,z,h,blossom){
+    // Keep the canopies below the north viaduct, including the space between piers.
+    if(abs(z+28)<3 && abs(x)<69)h=Math.min(h,7);
     const y=ground(x,z),bark=0x61412f,base=[x,y+h*.24,z],r=h*.29;
     trees.push([x,z]);shade(x,z,r*1.3,r*1.3,.53);block(x,z,h*.08,h*.08);
     cyl(x,y+h*.16,z,h*.018,h*.038,h*.36,bark,7);
@@ -94,7 +96,7 @@ export function planting(k,{shade,mask,isPath}){
     if(trees.some(([u,v])=>hypot(u-x,v-z)<pad+1.7))return false;
     return !k.boxes.some(b=>abs(x-b.x)<b.w+pad&&abs(z-b.z)<b.d+pad);
   }
-  for(const [x,z,h] of [[-16,9,6],[-19,-17,9],[17.3,8,6],[17,13,5.1],[17,-11,6],[18,-20,8],[-23,33,9],[-20,40,7],[-18,42,9],[16,44,9],[-16,-43,7],[-24,-43,7],[65,-29,9],[50,-29,8]]){
+  for(const [x,z,h] of [[-16,9,6],[-19,-17,9],[17.3,8,6],[17,13,5.1],[17,-11,6],[18,-20,8],[-23,33,9],[-20,40,7],[-18,42,9],[16,44,9],[-16,-43,7],[-24,-43,7],[65,-29,7],[50,-29,8]]){
     if(radius(x,z)>20)cypress(x,z,h);
   }
   for(const [x,z,h] of [[-18,19,6.3],[-19,-9,6.6],[17.5,-5.7,5.4],[16.8,4.6,5.5],[-23,25,8],[18,39.8,6.5],[-17,-32,9],[-40,23,6],[-47,22.5,9],[48,23,7],[57,21,6.5],[-23,-26.1,7]]){
