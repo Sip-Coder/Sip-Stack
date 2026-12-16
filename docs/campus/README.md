@@ -45,7 +45,7 @@ Leave sound on when choosing **Start** or **Resume** to hear the music, birds an
 
 **Songs of the Valley** features nine original instrumental tracks. The album starts with *The Viaduct Reel* and plays through *Orchard Rain*, *Copper & Oak*, *Glasshouse Waltz*, *Spark at the Lab*, *Library at Blue Hour*, *Night Market Jig*, *Lanterns on the Bridge* and *Compass Rose* before repeating. Choose a tune or select **Next** in Settings. The campus fetches one song at a time and remembers the next one in this browser. The single-file review build embeds all nine.
 
-The film has 21 six-second shots. Use **Back to walk** to return to your previous position. With reduced motion, ambient movement stops, the film opens paused, and equipment can be advanced by selecting an operation step.
+The film has 21 six-second shots. It keeps the current song, volume settings and mute state. During the film, use the sliders beside the speaker or press **H** to adjust the mix or change tracks. The picture holds while you listen. **Back to film** keeps the new mix and restores the previous playback state. **Back to walk** returns you to your previous position with the same sound settings. With reduced motion, ambient movement stops, the film opens paused, and equipment can be advanced by selecting an operation step.
 
 Settings include blue hour, reduced motion and three graphics options. Adaptive responds to frame time. Light turns off shadows and reduces fine detail. High uses a larger pixel budget and up to a 4096-pixel shadow map on supported devices. Reload after selecting High to regenerate the full 4096 × 2048 architectural texture sheet.
 

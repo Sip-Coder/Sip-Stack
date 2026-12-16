@@ -23,7 +23,7 @@ import {exhibits} from './exhibits.js';
 import {wildlife} from './wildlife.js';
 import {pasture} from './pasture.js';
 import {market} from './market.js';
-import {createFilm} from './cinema.js?v=loop1';
+import {createFilm} from './cinema.js?v=filmMix1';
 import {soundscape,openCampusAudio} from './sound.js?v=mix2';
 
 const $=id=>document.getElementById(id), view=$('view');
@@ -180,7 +180,7 @@ function init(audioContext){
       showLevel(input);
     }
     $('music-volume').disabled=state.music==='ambience';
-    $('music-note').textContent=!audio.enabled()?'Tap the speaker in the walk to turn on sound.':
+    $('music-note').textContent=!audio.enabled()?'Tap the speaker to turn on sound.':
       state.music==='ambience'?'Only campus sounds are on.':'Ambience includes birds, leaves and bells.';
   }
   music.onchange=()=>{state.music=music.value;musicOptions();audio.refresh();save()};
@@ -322,14 +322,17 @@ function init(audioContext){
   }
   function journal(){pause();story.journal()}
   function settings(){
-    pause();
+    if(!state.film)pause();
+    $('guide').textContent=state.film?'Film sound':'Campus settings';
+    $('resume').textContent=state.film?'Back to film':'Resume walk';
+    $('settings').querySelector('.exit').setAttribute('aria-label',$('resume').textContent);
     $('saved').textContent=storage?'Progress saves automatically in this browser.':'Local storage is unavailable in this browser.';
     $('dusk').checked=!!state.dusk;
     $('motion').checked=state.reduced;$('quality').value=state.quality;
     musicOptions();
     $('reset').textContent='Reset progress';$('settings').showModal();
   }
-  $('settings').onclose=()=>view.focus();
+  $('settings').onclose=()=>{if(state.film)$('options').focus();else view.focus()};
   $('quality').onchange=e=>{state.quality=e.target.value;quality();save()};
   $('dusk').onchange=e=>{state.dusk=e.target.checked;lighting(state.dusk);save()};
   $('motion').onchange=e=>{state.reduced=e.target.checked;save()};
@@ -393,6 +396,7 @@ function init(audioContext){
     if(a==='tab')return;
     if(a==='escape'&&drawer.close()){view.focus();return}
     if(state.film){
+      if(a==='h'&&!e.repeat){settings();return}
       if(e.target!==$('seek')||a==='escape'||a==='f'){
         film.key(a);
         if(a.startsWith('arrow')||a===' ')e.preventDefault();
