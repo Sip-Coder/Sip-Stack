@@ -69,9 +69,10 @@ def check(browser):
     expect(find("#arrival")).to_be_hidden()
     expect(find(".equipment summary")).to_be_visible()
     expect(find("[data-machine]").first).to_be_hidden()
-    find(".equipment summary").tap()
-    expect(find("[data-machine]").first).to_be_visible()
-    page.keyboard.press("Enter")  # Toggle the focused disclosure without skipping a lesson.
+    find(".show-tools").tap()
+    expect(find("[data-machine]").first).to_be_in_viewport()
+    find(".equipment summary").press("Enter")  # Collapse without skipping the lesson.
+    expect(find("[data-machine]").first).to_be_hidden()
     expect(find('[data-stage="source-sort"]')).to_be_visible()
     page.keyboard.press("ArrowRight")
     assert find("#view").evaluate("()=>valleyTest.arrive()") == "source-press"

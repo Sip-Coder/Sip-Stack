@@ -1,10 +1,10 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
 import {equipmentAtlas} from './equipment.js?v=viewer1';
-import {academyWalks} from './walks.js?v=viewer1';
+import {academyWalks} from './walks.js?v=learn1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
-import {routes,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
+import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
 import {welcome} from './welcome.js?v=compact1';
 import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
@@ -297,6 +297,18 @@ function init(audioContext){
   };
   compassCourt(k);welcome(k);
   buildWorkshops(k,instruments);
+  // Pair nearby operators with their benches once. Keep the crew positions
+  // local to this scene so a new walk starts with a fresh cast.
+  const operators=new Map();
+  for(const worker of k.workers){
+    let nearestBench,range=2.1;
+    for(const bench of workshops){
+      const distance=Math.hypot(bench.x-worker.x,bench.z-worker.z);
+      if(distance<range){nearestBench=bench;range=distance}
+    }
+    if(nearestBench)operators.set(nearestBench,worker);
+  }
+  const shoulder=new T.Vector3();
   riverSteps(k);riverFish(k);riverVisitors(k);
   const swim=swimming(k,nav,()=>{
     stableY=p.y;step=0;refresh();save();
@@ -921,19 +933,37 @@ function init(audioContext){
       const b=$('walks').getBoundingClientRect();
       const side=innerWidth>760||innerWidth>innerHeight;
       camera.zoom=1;
+      let shift=0;
       if(active?.workshop){
         // Keep the product and the operator inside the unobscured viewport.
         // A raised eye gives a view into open tanks without stepping backwards
         // through a second bench. The player's saved eye and yaw stay fixed.
         const x=active.x,z=active.z,y=ground(x,z);
-        const available=Math.min((side?b.left:innerWidth)/3.65,(side?innerHeight:b.top)/2.95);
+        const width=side?b.left:innerWidth;
         camera.position.y+=.37;
         camera.lookAt(x,y+1.10,z);
         const distance=Math.hypot(x-p.x,z-p.z,y+1.10-camera.position.y);
         const span=2*Math.tan(camera.fov*Math.PI/360)*distance;
-        camera.zoom=clamp(span*available/innerHeight,.39,1);
+        // Project the operator onto the plane of the display. Reserve room
+        // for their shoulders without cutting the other end off the table.
+        let left=-1.55,right=1.55;
+        const actor=operators.get(active);
+        if(actor){
+          camera.updateMatrixWorld();
+          shoulder.set(actor.x,ground(actor.x,actor.z)+1.52,actor.z).applyMatrix4(camera.matrixWorldInverse);
+          if(shoulder.z<-.4){
+            const scale=distance/-shoulder.z;
+            left=clamp((shoulder.x-.43)*scale,-2.85,left);
+            right=clamp((shoulder.x+.43)*scale,right,2.85);
+          }
+        }
+        const available=Math.min(width/Math.max(3.65,right-left),(side?innerHeight:b.top)/2.95);
+        camera.zoom=clamp(span*available/innerHeight,.34,1);
+        const pixels=innerHeight*camera.zoom/span;
+        shift=Math.min(0,left*pixels+width/2)+Math.max(0,right*pixels-width/2);
+        shift=clamp(shift,-width*.17,width*.17);
       }
-      camera.setViewOffset(innerWidth,innerHeight,side?(innerWidth-b.left)*.5:0,
+      camera.setViewOffset(innerWidth,innerHeight,(side?(innerWidth-b.left)*.5:0)+shift,
         side?0:(innerHeight-b.top)*.5,innerWidth,innerHeight);
     }else if($('discovery').open){
       explore.frame();

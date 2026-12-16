@@ -95,7 +95,12 @@
 #walks .next-leg{display:flex;gap:6px;position:sticky;bottom:-23px;padding:10px 0 13px;background:#fff8e8;box-shadow:0 -6px 10px #fff8e8ea;margin-bottom:-13px}
 #walks.live .folio:has([data-stage]){padding-bottom:14px;scroll-padding-bottom:88px}
 #walks.live .next-leg{bottom:-14px;margin-bottom:-14px}
-#walks.live .head button{position:sticky;right:0}
+#walks.live .head [data-dismiss]{position:sticky;right:0}
+#walks .head .show-tools{display:none}
+@media(max-width:760px),(max-height:640px){
+ #walks .head:has(.show-tools) small{flex:1;min-width:0}
+ #walks .head .show-tools{display:inline-flex;margin:0;font-size:13px;padding:0 5px;border-radius:7px;text-decoration:underline;text-underline-offset:3px}
+}
 #walks .links button{min-height:39px}
 #walks .background p{font-size:14px}
 @media(max-width:760px){

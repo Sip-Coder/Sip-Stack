@@ -7,6 +7,8 @@ Meet Mira at the university arch, follow the lanterns to Theo and climb the step
 * **Academy walks** follow the people making a drink. Open the graduation cap, choose an academy and select **Follow the batch**. The guide runs to the next station and opens the lesson on arrival. Alternatively, choose **Open stations myself** and use **See how it works** when you reach a bench. Continue remembers your choice for each academy. The worker keeps moving while you read unless motion is reduced. Select a numbered 3D tool to see its moving parts. Use × to watch the worker again or move on from the last tool. Visit both orders at the distributor and answer the field check to finish.
 * **The Cloudy Current** starts with the chef at the striped riverside stall. Choose **Chef’s mystery** with Mira or select the story from Academy walks. The chef’s order, sketches from the 15 campus exhibits and recipe are in the field journal.
 
+For a first walk, choose **Try Juice** in Academy walks. Read the [first-visit playtest](../../campus-review/playtest.md) for phone screenshots and the differences between the standard and quiet layouts.
+
 ## Run locally
 
 From the repository root or the extracted source package, run
@@ -103,7 +105,7 @@ Progress saves under `sip-equip.uni.v1` in the browser. The same URL and browser
 
 The 145 route steps use 72 physical stops. Dispatch, distribution, restaurant service and retail are shared locations. The lot name on each counter follows the selected walk. Wine also includes picking, sorting, destemming and crushing, punchdown, pressing, ageing, clarification and bottling.
 
-A guided line shows the equipment used for that particular drink. In a station lesson, press **Right Arrow** or **Enter** to use the green next-step button. Previewing a later stop does not skip a prerequisite. **More about this station** opens background notes and a comparison of other methods. See [Production walks](PRODUCTION.md) for the examples, their sources and how to export the full sequence.
+A guided line shows the equipment used for that particular drink. On small screens, **Tools ↓** jumps to that list. With reduced motion, the lesson asks a question you can answer while the scene is still. In a station lesson, press **Right Arrow** or **Enter** to use the green next-step button. Previewing a later stop does not skip a prerequisite. **More about this station** opens background notes and a comparison of other methods. See [Production walks](PRODUCTION.md) for the examples, their sources and how to export the full sequence.
 
 At the academy entrances, inspect a tabletop model to collect its sketch. See [outdoor display references](EQUIPMENT-SOURCES.md#outdoor-display-references) for the parts to look for across all five guilds.
 
@@ -147,6 +149,7 @@ CHROME=/usr/bin/chromium python3 tools/check-campus-audio.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-quiet.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py --guided
+CHROME=/usr/bin/chromium python3 tools/check-academies.py --guided --phone
 ```
 
 Both generated equipment files are included. To verify them against a separate, trusted Sipopedia checkout, use Node 24 with esbuild 0.25.12 and Three 0.170.0 available from the working directory. Use `ESBUILD` to set the binary path when needed. The campus uses its local Three build at runtime. The generated machinery bundle includes the licence for its additional geometry helpers.
