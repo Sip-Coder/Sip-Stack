@@ -12,7 +12,7 @@ import {makeKit} from './kit.js';
 import {bubbleTrail,arrivalBubble} from './trail.js?v=quiet1';
 import {guildDrawer} from './academy-map.js?v=grade1';
 import {campusLoop} from './campus-loop.js?v=quiet1';
-import {exploration} from './explore.js?v=shop1';
+import {exploration} from './explore.js?v=shelves1';
 import {landmarks} from './landmarks.js?v=shop1';
 import {encounters} from './encounters.js';
 import {boarding} from './boarding.js';
@@ -123,7 +123,7 @@ function init(audioContext){
   document.addEventListener('focusin',dismissTools);
   const nav=navigation(), k=makeKit(scene,camera,state,nav), p=state.player;
   const explore=exploration(k,nav,{
-    pause,save,district,
+    pause,save,district,redraw:()=>{dirty=true},
     board(station){if(!overhead)toggleVista();loop.open(station)},
     changed(){
       if(!explore.inside)loadInterior();

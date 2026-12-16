@@ -44,7 +44,7 @@ valley.PROBE += """
       throw Error('Expected '+item.name+' at '+[p.x,p.z]+', got '+[near?.name,picked?.name]);
     if(document.elementFromPoint(innerWidth/2,innerHeight/2)!==view)
       throw Error('Controls cover '+item.name);
-    return {name:item.name,detail:item.detail,id:item.shelf?.id};
+    return {name:item.name,detail:item.detail,id:item.shelf?.id,styles:item.shelf?.styles};
   };
   tour.blocked = (x,z) => !explore.nav.valid(x,z,p.y);
   tour.arrive = () => {
@@ -108,6 +108,16 @@ def run(page):
         if section.get("id"):
             studied.add(section["id"])
             assert sorted(page.evaluate("tour.records()")) == sorted(studied)
+            compare = find("#shop-labels")
+            assert compare.is_visible() and not compare.evaluate("el => el.open")
+            assert compare.locator("dt").all_text_contents() == section["styles"]
+            meanings = compare.locator("dd").all_text_contents()
+            assert len(set(meanings)) == 3 and all(len(t) > 25 for t in meanings)
+            if section["id"] in ("american", "fortified", "cold-wine"):
+                compare.locator("summary").tap()
+                assert compare.locator("dd").last.is_visible()
+        else:
+            assert find("#shop-labels").is_hidden()
         feedback = find("#shop-result").inner_text()
         find("#discovery button[autofocus]").tap()
         assert find("#discovery").is_hidden()
