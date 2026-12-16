@@ -17,6 +17,18 @@ spec = spec_from_file_location("valley", Path(__file__).with_name("check-valley.
 valley = module_from_spec(spec)
 spec.loader.exec_module(valley)
 valley.PROBE += """
+  window.underBridge = z => {
+    for(let x=9;x<16;x+=.125){
+      if(!nav.valid(x,z))continue;
+      const y=nav.height(x,z),limit=k.trolley.ceiling(x,z)-y-1.72;
+      if(!(limit>.3&&limit<2.1))continue;
+      Object.assign(p,{x,z,y,yaw:0,pitch:0});
+      stableY=y;
+      position(0);
+      return limit;
+    }
+    throw Error('No walkable approach below trolley bridge '+z);
+  };
   window.stairStart = x => {
     Object.assign(p,{x,z:-13.5,yaw:Math.PI/2,pitch:0});
     loadInterior();
@@ -53,7 +65,6 @@ def run(page, touch):
     jump = find("#jump")
 
     def launch(button):
-        find("#entry-sound").uncheck()
         find(button).click(timeout=60000)
         find("#entry").wait_for(state="detached", timeout=60000)
         assert not errors, errors
@@ -123,6 +134,14 @@ def run(page, touch):
     print("Academy Map and film keyboard isolation passed", flush=True)
 
     if not touch:
+        for z in (-35, 23):
+            limit = page.evaluate("underBridge", z)
+            keyboard.press("Space")
+            keyboard.press("Space")
+            peak = max(step())
+            assert 0 < peak < limit, (peak, limit)
+            landed()
+        print("Both trolley bridges kept the double jump below the ironwork")
         assert jump.is_hidden()
         print("Keyboard controls without a desktop jump button passed", flush=True)
         assert not errors, errors

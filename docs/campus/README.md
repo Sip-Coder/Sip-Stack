@@ -1,8 +1,8 @@
-# Uni · Sip Equip Campus
+# Uni · Sip Studies Academy
 
 Open the [Uni tab](https://sip-coder.github.io/Sip-Stack/#uni) or the [full-screen campus](https://sip-coder.github.io/Sip-Stack/campus/). Choose **Start** to enter at Welcome Road. Once you have a saved walk, **Resume** returns you to your last position with your journal and academy progress. Saves stay in this browser. Starting over requires confirmation and keeps your graphics and motion settings.
 
-Meet Mira at the university arch, follow the lanterns to Theo and climb the steps to Inés beside the globe. Six stair bridges meet on the compass inlay at the centre of the river. The book and graduation cap give access to two different activities.
+Meet Mira at the university arch, follow the lanterns to Theo and climb the steps to Inés beside the globe. Six stair bridges meet on the compass inlay at the centre of the river. The journal and graduation cap give access to two different activities.
 
 * **Academy walks** follow the people making a drink. Open the graduation cap, choose an academy and select **Follow the batch**. The guide walks to the next station and opens the lesson on arrival. Alternatively, choose **Walk at my pace** and use **See how it works** when you reach a bench. The worker keeps moving while you read. Select a numbered 3D tool to see its moving parts. Use × to watch the worker again or move on from the last tool. Visit both orders at the distributor and answer the field check to finish.
 * **The Cloudy Current** starts with the chef at the striped riverside stall. Choose **Meet the chef** at the gate or select the story from Academy walks. The chef’s order, sketches from the 15 campus exhibits and recipe are in the field journal.
@@ -24,8 +24,8 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Walk | WASD, hold Shift to run | Drag the lower-left stick |
 | Jump | Press Space, then press again in midair to double jump | Tap Jump, then tap it again in midair |
 | Look | Drag or arrow keys | Drag the scene |
-| Sipopedia Encyclopedia | Click the center book or focus it and press Enter | Tap the center book |
-| Talk, inspect or use | E | Gold action button |
+| Sipopedia Encyclopedia | Look at the sun, then click it or focus it and press Enter | Look at the sun and tap it |
+| Talk, inspect or use | Click the subject or press E for the nearby action | Tap the subject or the gold action button |
 | Academy walks | G | Graduation cap |
 | Sip Equip atlas | I | Graduation cap, then Browse |
 | Field journal | J | Book |
@@ -33,21 +33,31 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Watch campus film | F, Space to pause, arrow keys to change shots | Play, then use the playback bar |
 | Settings | H | Sliders |
 
-The center book opens the [Sipopedia Encyclopedia](https://sipopedia.com/#app/sipopedia) in another tab. Dragging from the book turns the camera.
+Outdoors, aim at the sun until its label appears. Clicking the sun opens the [Sipopedia Encyclopedia](https://sipopedia.com/#app/sipopedia) in another tab. Dragging across it turns the camera. A roof or tower can block your view. At blue hour, look toward the sunset above the mountains.
 
 You can steer while airborne. On touchscreens the Jump button turns mint while you have a second jump available. Landing restores both jumps. Reduced motion keeps the timing and halves the height.
 
-Choose the compass beside your objective to reveal a trail of mint bubbles. Smaller bubbles rise at different speeds between the larger guides. **Follow path** walks it for you. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
+Choose the compass beside your objective to reveal a trail of mint bubbles. Smaller bubbles rise at different speeds between the larger guides. **Follow path** runs the route at twice walking speed. **Follow the batch** keeps the ordinary walking pace. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
 
 ### Academy Map and trolley
 
-Click or tap a guild pin to open its three academies, or use **Guilds** for any guild outside the current view. Choose an academy to arrive facing its exhibit or the guild button to reach its entrance. The four other pins take you straight to their landmarks. **Travel to…** lists all nine entrances. Travel clears the walking trail and keeps your journal and academy progress. **Return to walk** closes the map and keeps your trail.
+Click or tap a guild pin to open its three academies, or use **Guilds** for any guild outside the current view. Choose an academy to arrive facing its exhibit or the guild button to reach its entrance. The four other pins take you straight to their landmarks. **Travel to…** lists the nine stops, the entrances to seven buildings, and four field destinations. Travel clears the walking trail and keeps your journal and academy progress. **Return to walk** closes the map and keeps your trail.
 
-Choose **Trolley** to board at the closest landmark. Pick a stop or **Ride the full loop**. The Campus Loop runs clockwise from Source through Compass Court, Library, Energy, Steep, Culture, Bridge, Stall and Cask, then returns to Source. **Arrive now** skips to the destination. **Back to map** or Escape cancels the trip and preserves your walk. Reduced motion takes you straight to the selected entrance.
+Choose **Trolley** on the map to board at the closest landmark. You can also tap a green trolley sign in the street or the double doors in a cellar. These entrances transfer you to a first-person ride. The underground route uses a separate layout to give the ramps enough length. The train emerges into daylight on two dedicated bridges at Headwaters and Quayside. The tracks are for riding only. Pick a stop or **Ride the full loop**. The Campus Loop runs clockwise from Source through Compass Court, Library, Energy, Steep, Culture, Bridge, Stall and Cask, then returns to Source. **Arrive now** skips to the destination. **Back to map** or Escape cancels the trip and preserves your walk. Reduced motion takes you straight to the selected entrance.
+
+### Buildings and field study
+
+Look for an enamel nameplate at the Brewhouse, Source Hall, Clocktower Hall, Watermill, Globe Archives, Garden Laboratory or Sunset Terrace. Click a door to enter, or walk up and use **E**. Each building loads a separate interior with a central hall, three exhibits per floor and two staircases. From the entrance, take the left staircase down to the cellar or the right staircase up to the gallery. Use the main door, **Exit** or Escape to return to the street. You can resume a saved walk on any floor.
+
+Choose **Academy Map → Travel to…** for the vineyard, hop yard, dairy pasture or botanical garden. Walk between the vines and hop trellises. Greet a Highland cow and her calf near the hay shelter, then compare their coats with the Holsteins. Sheep and goats share the pasture.
+
+Tap a plant to study its identifying features. **Field journal → Herbarium** collects 22 species, including the grapes and hops. Tap an image to see it enlarged. The photorealistic plant illustrations are generated study aids. Different life stages of one species share a journal entry.
+
+Students, animals, plants, equipment and landmarks have their own interactions. Tapping other solid scenery opens a field lens with magnification from 1× to 5×. The distant slopes beyond the walking area are scenery.
 
 ### Sound and motion
 
-Leave sound on when choosing **Start** or **Resume** to hear the music, birds and trolley bells. The speaker toggles all sound. Settings lets you choose **Highland techno**, **Piano & strings** or **Ambience only** and adjust two levels independently. **Music volume** controls songs and piano. **Ambience** controls birds, occasional rustling leaves and bells. The river and waterfall are silent. Both levels persist across walks. Lessons soften the music automatically. The arrival pop and quest cues follow the master speaker.
+Music, birds and trolley bells start when you choose **Start** or **Resume** unless you previously muted them. The speaker and the sound switch in Settings both control the full mix. Settings lets you choose **Highland techno**, **Piano & strings** or **Ambience only** and adjust two levels independently. **Music volume** controls songs and piano. **Ambience** controls birds, occasional rustling leaves and bells. The river and waterfall are silent. Both levels persist across walks. Lessons soften the music automatically. The arrival pop and quest cues follow the master speaker.
 
 **Songs of the Valley** features nine original instrumental tracks. The album starts with *The Viaduct Reel* and plays through *Orchard Rain*, *Copper & Oak*, *Glasshouse Waltz*, *Spark at the Lab*, *Library at Blue Hour*, *Night Market Jig*, *Lanterns on the Bridge* and *Compass Rose* before repeating. Choose a tune or select **Next** in Settings. The campus fetches one song at a time and remembers the next one in this browser. The single-file review build embeds all nine.
 
@@ -81,7 +91,7 @@ The glasshouse and library interiors load on approach. Other areas include open 
 
 The entry is `docs/campus/index.html`. It loads the existing `docs/isg/three.min.js` and the generated local module `docs/campus/people.js`. The source rig in `docs/tour-people.js` is used only by the generator. See `docs/isg/THREE-LICENSE.txt`. The main site mounts Uni in its own frame and releases the frame when you switch tabs. The other tours and the Sipopedia repository are independent.
 
-Use Node 24 for the offline inventory checks. The browser checks require Python Playwright and Chromium. They serve the checkout locally, advance the walking code at fixed intervals and skip graphics.
+Use Node 24 for the offline inventory checks. The browser checks require Python Playwright and Chromium. They serve the checkout locally and advance the walking code at fixed intervals. The bridge and sun checks also exercise WebGL.
 
 ```sh
 node tools/build-people.mjs --check
@@ -94,6 +104,8 @@ CHROME=/usr/bin/chromium python3 tools/check-arrival.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-jump.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-encyclopedia.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-loop.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-bridges.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-explore.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-audio.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py --guided

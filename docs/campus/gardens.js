@@ -1,4 +1,4 @@
-import {bankHeight,court,radius,spokes,ground,crossings,ramp,spots} from './world.js';
+import {bankHeight,bridgeHeight,court,radius,spokes,ground,crossings,ramp,spots} from './world.js';
 
 const {sin,cos,hypot,abs,PI}=Math;
 let seed=3957;
@@ -138,11 +138,12 @@ export function gardens(k) {
   };
   for(const s of [-1,1]){
     const geo=new T.PlaneGeometry(73,180,73,180);
+    geo.name='Riverbank';
     geo.rotateX(-PI/2);geo.translate(s*45.5,0,10);
     const p=geo.attributes.position;
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i);
-      const y=bankHeight(x,crossings.some(c=>abs(z-c)<3)&&abs(x)<11?z+8:z);
+      const y=bankHeight(x,z);
       p.setY(i,y-.01);geo.attributes.uv.setXY(i,.5+x/204.8,.5+z/204.8);
     }
     geo.computeVertexNormals();
@@ -192,18 +193,31 @@ export function gardens(k) {
       '#include <color_fragment>\n diffuseColor.rgb*=texture2D(rock,vec2(facade.x+facade.z,-facade.y)*.45).rgb;');
   };
   const bridgeTile=new T.MeshLambertMaterial({map:pavers});
+  // Match the vault to the same cross sections as the paved walk. Flat
+  // individual blocks used to break through the sloping top at every joint.
+  const vault=new T.BoxGeometry(22,1,4.66,48,1,1);
+  vault.name='Footbridge vault';
+  const vertices=vault.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i);
+    vertices.setY(i,vertices.getY(i)>0?bridgeHeight(x):.68-3.1*(x/8)**2);
+  }
+  vault.computeVertexNormals();
   for(const z of crossings){
+    mesh(vault,masonry,0,0,z);
     const deck=new T.PlaneGeometry(22,4.8,48,1).rotateX(-PI/2);
+    deck.name='Footbridge paving';
     for(let i=0;i<deck.attributes.position.count;i++){
       const p=deck.attributes.position,x=p.getX(i);
-      p.setY(i,ground(x,z)+.009);
+      p.setY(i,bridgeHeight(x)+.009);
       deck.attributes.uv.setXY(i,x/4,p.getZ(i)/4);
     }
     deck.computeVertexNormals();
     const walk=new T.Mesh(deck,bridgeTile);walk.position.z=z;walk.receiveShadow=true;scene.add(walk);
+    // Include the short stretches of parapet over land as well as water.
+    for(const s of [-1,1])block(0,z+s*2.18,22,.46);
     for(let i=-24;i<24;i++){
-      const x=(i+.5)*11/24,y=ground(x,z),under=.68-3.1*(x/8)**2,ang=Math.atan(-3.1*x/121);
-      box(x,(y+under)*.5,z,.47,y-under,4.66,masonry);
+      const x=(i+.5)*11/24,y=bridgeHeight(x),under=.68-3.1*(x/8)**2,ang=Math.atan(-3.1*x/121);
       for(const s of [-1,1]){
         const side=z+2.18*s;
         box(x,under+.19,side,.46,.45,.45,cream,0,0,Math.atan(-6.2*x/64));

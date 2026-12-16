@@ -83,7 +83,7 @@ def serve(route):
         start, marker, end = code.rpartition("requestAnimationFrame(render);")
         draw = "renderer.render(scene,camera);"
         assert marker and draw in start, "Update the Academy Map test probe"
-        return route.fulfill(body=start.replace(draw, "") + PROBE + end,
+        return route.fulfill(body=start.replace(draw, "{}").replace("renderer.render(home.scene,camera);", "").replace("k.trolley.render(renderer);", "{}") + PROBE + end,
                              content_type="text/javascript")
     route.fulfill(path=path)
 
@@ -99,9 +99,6 @@ def run(page):
 
     def start(button):
         page.goto(URL, wait_until="domcontentloaded", timeout=60000)
-        # Map travel runs with sound disabled, including after a saved walk.
-        if find("#entry-sound").count():
-            find("#entry-sound").uncheck()
         find(button).click(timeout=60000)
         find("#entry").wait_for(state="detached", timeout=60000)
         assert not errors, errors
@@ -124,7 +121,7 @@ def run(page):
     assert sorted(pins.all_text_contents()) == sorted(REGIONS)
     travel = find("#travel")
     assert travel.is_hidden()
-    options = travel.locator("option").evaluate_all(
+    options = travel.locator(":scope > option").evaluate_all(
         "items => items.map(o => [o.value, o.textContent, o.disabled])")
     assert options[0][0] == "" and options[0][2]
     assert sorted(options[1:]) == sorted([name, name, False] for name in REGIONS)
@@ -221,6 +218,16 @@ def run(page):
         assert travel.is_hidden() and travel.input_value() == "", name
         assert jump["progress"] == jump["stored"] == progress, name
     print("All nine phone menu choices match the pins and reset", flush=True)
+
+    outdoor = travel.locator('optgroup option').all_text_contents()
+    assert outdoor == ["Vineyard", "Hop yard", "Dairy pasture", "Botanical garden", "Brewhouse",
+                       "Source Hall", "Garden Laboratory", "Sunset Terrace", "Clocktower Hall",
+                       "Globe Archives", "Watermill"], outdoor
+    for name in outdoor:
+        find("#vista").click()
+        travel.select_option(value=name)
+        assert check_landing(name)["player"], name
+    print("All garden, farm and building approaches are walkable on mobile", flush=True)
 
     for guild, academies in GUILDS.items():
         for academy in academies:

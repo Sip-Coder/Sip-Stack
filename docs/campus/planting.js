@@ -1,3 +1,4 @@
+import {farmPlots} from './farm.js';
 import {court,radius,ground,crossings} from './world.js';
 const {sin,cos,PI,hypot,abs}=Math;
 const palette=[0x8baf49,0xa0b548,0x63874b,0x92a336,0x93b751,0xbabb47];
@@ -74,7 +75,7 @@ export function planting(k,{shade,mask,isPath}){
   }
   const trees=[];
   function tree(x,z,h,blossom){
-    // Keep the canopies below the north viaduct, including the space between piers.
+    // Keep the canopies low along the northern approach.
     if(abs(z+28)<3 && abs(x)<69)h=Math.min(h,7);
     const y=ground(x,z),bark=0x61412f,base=[x,y+h*.24,z],r=h*.29;
     trees.push([x,z]);shade(x,z,r*1.3,r*1.3,.53);block(x,z,h*.08,h*.08);
@@ -107,27 +108,18 @@ export function planting(k,{shade,mask,isPath}){
     cypress(38+i*6,-33,6+rnd()*2);
     cypress(-26-i*5,-31,6+rnd()*3);
   }
+  // Keep both gates and the lanes between crop rows open to walkers.
+  const inFields=(x,z)=>x< -48&&z<25&&z> -38||x< -53&&z> -46&&z<=-38;
   for(let i=0;i<240;i++){
     const x=(rnd()>.48?-1:1)*(16+rnd()*63),z=-70+rnd()*136;
-    if(x<-48&&z<25&&z>-24||!clear(x,z,2))continue;
+    if(inFields(x,z)||!clear(x,z,2))continue;
     tree(x,z,4+rnd()*6,rnd()<.14?0xf4a9be:null);
   }
-  // Trellised vines run in staggered rows up the west slope.
-  for(let line=0;line<9;line++){
-    const x=-50.2-2.86*line;
-    for(let i=0;i<32;i++){
-      const z=-23+i*1.43,y=ground(x,z);
-      if(isPath(x,z)||!clear(x,z,.33))continue;
-      cyl(x,y+.7,z,.045,.052,1.52,0x68452f,5);
-      block(x,z,.18,.18);
-      for(let a=0;a<4;a++)spray(0,x,y+1.26,z,1.95,1.24,PI/2+a*.75,.38,.5<rnd()?0x87a52c:0xa8ba3e);
-      for(let a=0;a<3;a++)spray(2,x+.31,y+.99,z,.22,.32,a*1.2,0,0x693754);
-    }
-  }
+  farmPlots(k,{isPath,shade},clear,spray);
   // Herbs, wildflower drifts and shade patches just off the paved paths.
   for(let i=0;i<1070;i++){
     const x=(rnd()<.5?-1:1)*(15.4+rnd()*55),z=58-rnd()*123;
-    if(isPath(x,z)||x>18&&x<50&&abs(z)<17||hypot(x-23,z+46)<10.9)continue;
+    if(inFields(x,z)||isPath(x,z)||x>18&&x<50&&abs(z)<17||hypot(x-23,z+46)<10.9)continue;
     if(!clear(x,z,.29))continue;
     const r=.38+rnd()*.81;
     shade(x,z,r,r,.57);bush(x,ground(x,z)-.07,z,r,rnd()<.55?pick(florets):null);

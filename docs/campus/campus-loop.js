@@ -3,10 +3,10 @@
 export function campusLoop(k,pins,arrive,pause,drawer){
   const $=id=>document.getElementById(id);
   const panel=$('line'),map=$('line-map'),ride=$('ride'),line=k.trolley;
-  const player=k.state.player;
+  const player=()=>k.state.room?.outside||k.state.player;
   const stops=line.stations.map(s=>pins.find(pin=>pin.name===s.name));
   let from,to,total,next;
-  const distance=({start})=>Math.hypot(start.x-player.x,start.z-player.z);
+  const distance=({start})=>Math.hypot(start.x-player().x,start.z-player().z);
   const angle=360/stops.length;
   // Put the northern edge of the line across the top of the diagram.
   const north=stops.findIndex(s=>s.name==='Compass Court');
@@ -24,9 +24,9 @@ export function campusLoop(k,pins,arrive,pause,drawer){
     $('line-arrows').append(arrow);
     return button;
   });
-  $('trolley').onclick=()=>{
+  function open(station){
     pause();drawer.close();
-    from=stops.reduce((best,s)=>distance(s)<distance(best)?s:best);
+    from=stops.find(s=>s.name===station)||stops.reduce((best,s)=>distance(s)<distance(best)?s:best);
     $('boarding').textContent=from.name;
     buttons.forEach((button,i)=>{
       const here=stops[i]===from;
@@ -71,5 +71,5 @@ export function campusLoop(k,pins,arrive,pause,drawer){
     }
     $('ride-distance').value=1-line.remaining()/total;
   }
-  return {riding:()=>!!to,frame,cancel:()=>end(false)};
+  return {open,riding:()=>!!to,frame,cancel:()=>end(false)};
 }

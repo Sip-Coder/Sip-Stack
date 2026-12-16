@@ -45,18 +45,26 @@ export const clamp=(x,a,b)=>Math.min(b,Math.max(x,a));
 export function ramp(t) {
   const s=clamp(t,0,1); return s*s*(3-2*s);
 }
+// Bare terrain only. A bank under a footbridge must stay below its deck.
 export function bankHeight(x,z) {
   const a=Math.abs(x);
-  if(a<11 && crossings.some(c=>Math.abs(z-c)<2.65)) return 1.55*(1-(x/11)**2);
-  if(x<0) return ramp((a-13)/(9-5*ramp((-z-23)/18)))*(2*ramp((18-z)/12)+2*ramp((-z-23)/18))
-    +4*ramp((a-57)/21)+2.6*ramp((z-41)/20);
+  if(x<0) {
+    // Leave the west landing flat through the last row of paving at z=46.
+    // Blend the gate hill back in across the adjoining towpath.
+    const slope=1-(1-ramp((a-11)/2))*(1-ramp((z-46)/3));
+    return ramp((a-13)/(9-5*ramp((-z-23)/18)))*(2*ramp((18-z)/12)+2*ramp((-z-23)/18))
+      +4*ramp((a-57)/21)+2.6*ramp((z-41)/20)*slope;
+  }
   // The north bridge meets a broad ramp up to the library forecourt.
   const width=10-8*ramp((-z-34)/11);
   return ramp((a-11)/width)*(3*ramp((-z-17)/16)+3*ramp((z-46)/15));
 }
 
+export const bridgeHeight=x=>1.55*(1-(x/11)**2);
+
 // A continuous walking surface smooths the shallow treads on the six ramps.
 export function ground(x,z) {
+  if(Math.abs(x)<=11&&crossings.some(c=>Math.abs(z-c)<=2.4))return bridgeHeight(x);
   const r=radius(x,z);
   if(r<=court.island)return court.deck;
   const land=bankHeight(x,z);

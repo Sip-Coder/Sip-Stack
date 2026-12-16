@@ -4,22 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#113c37">
-<title>Uni · Sip Equip Campus | Sip Studies</title>
+<title>Sip Studies Academy | Sip-Stack</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='0' width='30' height='30' rx='8' fill='%23123936'/%3E%3Cpath d='M5 10H22Q22 23 14 23T5 10M21 11Q30 10 21 17M5 25H23' fill='none' stroke='%23ffd68f' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="campus.css?v=academy1">
+<link rel="stylesheet" href="campus.css?v=field1">
 <link rel="stylesheet" href="campus-loop.css">
+<link rel="stylesheet" href="explore.css">
 <link rel="stylesheet" href="story.css">
-<link rel="stylesheet" href="walks.css">
+<link rel="stylesheet" href="walks.css?v=field1">
 <link rel="stylesheet" href="equipment.css">
 <script defer src="../isg/three.min.js"></script>
-<script type="module" src="campus.js?v=academy1"></script>
+<script type="importmap">{"imports":{"./world.js":"./world.js?v=field1"}}</script>
+<script type="module" src="campus.js?v=field1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
-  <img src="compass-court.jpg" alt="" fetchpriority="high">
+  <img src="compass-court.jpg?v=field1" alt="" fetchpriority="high">
   <div class="invitation">
     <small>Five guilds &nbsp; · &nbsp; Fifteen academies</small>
-    <h1 id="welcome-title">Welcome to <em>Uni</em></h1>
+    <h1 id="welcome-title">Sip Studies <em>Academy</em></h1>
     <div class="choices">
       <button id="start" aria-describedby="entry-note" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></svg>Start
@@ -28,10 +30,6 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.7 7M12 8v4l3 2"/></svg>Resume
       </button>
     </div>
-    <label class="entry-audio">
-      <input id="entry-sound" type="checkbox" role="switch" checked autocomplete="off">
-      <span>Sound · <span id="entry-track">Highland techno</span></span>
-    </label>
     <p id="entry-note" role="status">Preparing the campus…</p>
     <p id="loading" role="status" hidden>Opening the campus…</p>
   </div>
@@ -46,15 +44,10 @@
     </div>
   </form>
 </dialog>
-<canvas id="view" tabindex="0" aria-label="Sip Equip campus. Drag to look and use WASD to walk. Press Space to jump and again in the air to double jump. Press E to interact, J for your journal or G for academy walks."></canvas>
+<canvas id="view" tabindex="0" aria-label="Sip Studies Academy. Drag to look and use WASD to walk. Press Space to jump and again in the air to double jump. Press E to interact, J for your journal or G for academy walks."></canvas>
 <div id="veil"></div>
-<a id="encyclopedia" href="https://sipopedia.com/#app/sipopedia" target="_blank" rel="noopener noreferrer"
+<a hidden id="encyclopedia" href="https://sipopedia.com/#app/sipopedia" target="_blank" rel="noopener noreferrer"
    aria-label="Open Sipopedia Encyclopedia in a new tab" draggable="false">
-  <svg viewBox="0 0 32 32" aria-hidden="true">
-    <circle cx="16" cy="16" r="15"/>
-    <path d="M16 12Q12 9 7 10v11q5-1 9 2 4-3 9-2V10q-5-1-9 2v11"/>
-    <path d="M16 4.5 17 7l2.5 1-2.5 1-1 2.5L15 9l-2.5-1L15 7Z"/>
-  </svg>
   <span>Sipopedia Encyclopedia ↗</span>
 </a>
 <div id="arrival" aria-hidden="true" hidden><div class="orb"></div></div>
@@ -65,7 +58,7 @@
       <path d="M9 37Q0 33 2 24Q8 27 9 37M13 44Q4 44 3 37Q10 37 13 44M21 49Q15 55 9 47Q17 45 21 49M47 37Q56 33 54 24Q48 27 47 37M43 44Q52 44 53 37Q46 37 43 44M35 49Q41 55 47 47Q39 45 35 49" fill="currentColor" stroke="none"/>
       <path d="m28 49 3 4-3 4-3-4Z" fill="currentColor"/>
     </svg>
-    <div>Sip Equip<small>University campus</small></div>
+    <div>Sip Studies<small>Academy</small></div>
   </div>
   <nav aria-label="Campus tools">
     <button id="academies" title="Academy walks (G)" aria-label="Academy walks">
@@ -112,6 +105,9 @@
       <select id="travel" aria-label="Travel to a landmark" hidden>
         <option value="" disabled selected>Travel to…</option>
       </select>
+      <button id="outdoors" hidden title="Return to campus (Escape)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6V3H4v18h10v-3M9 12h12m-5-5 5 5-5 5"/></svg>Exit
+      </button>
       <button id="directions" aria-pressed="false" title="Show walking directions" aria-label="Show walking directions">
         <svg viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7Z"/></svg>
       </button>
@@ -137,13 +133,35 @@
   <div id="academy-stops"></div>
   <button id="guild-entrance"></button>
 </aside>
+<dialog id="field-lens" aria-labelledby="lens-subject">
+  <form method="dialog">
+    <div><small>Field lens · <span id="lens-range"></span></small><span id="lens-subject"></span></div>
+    <label><input id="lens-zoom" type="range" min="1" max="5" step=".25" value="2" aria-label="Magnification"><output id="lens-power" for="lens-zoom">2×</output></label>
+    <button autofocus>Close</button>
+  </form>
+</dialog>
+<dialog id="discovery" aria-labelledby="specimen-name" aria-describedby="specimen-detail">
+  <form method="dialog">
+    <small>Campus field notes</small>
+    <h2 id="specimen-name"></h2>
+    <p id="specimen-kind"></p>
+    <div id="specimen-photo"></div>
+    <p id="specimen-detail"></p>
+    <div id="species" hidden></div>
+    <button autofocus>Back to walk</button>
+  </form>
+</dialog>
+<dialog id="botanical-view" aria-labelledby="plant-title">
+  <figure></figure>
+  <form method="dialog"><h2 id="plant-title"></h2><button autofocus>Close</button></form>
+</dialog>
 <dialog id="line" aria-labelledby="line-title">
   <div class="line-layout">
     <div class="line-info">
       <button id="close-line" aria-label="Close trolley map" autofocus>×</button>
-      <small>Clockwise · Nine stops</small>
+      <small>Underground · Nine stops</small>
       <h2 id="line-title">Campus Loop</h2>
-      <p>Board at <b id="boarding"></b>. Choose a stop to ride there.</p>
+      <p>Board at <b id="boarding"></b>. Pick a stop or ride through the tunnels and across both river bridges.</p>
       <button id="full-lap">Ride the full loop</button>
     </div>
     <div id="line-map" role="group" aria-label="Trolley stops">
@@ -185,6 +203,7 @@
   <form method="dialog">
     <button class="exit" aria-label="Resume walk">×</button>
     <small>Sip Studies &nbsp; / &nbsp; Uni</small><h2 id="guide">Campus settings</h2>
+    <label>Campus sound<input id="master-sound" type="checkbox" role="switch" autocomplete="off"></label>
     <label>Music<select id="music">
       <option value="highland">Highland techno</option>
       <option value="piano">Piano &amp; strings</option>
@@ -216,9 +235,11 @@
     <label>Reduce motion<input type="checkbox" id="motion"></label>
     <details><summary>Walk and map controls</summary>
     <p>Drag to look around. Walk with the thumbstick or WASD. Hold Shift to run. Tap Jump or press Space to jump. Do it again in midair for a double jump. Use the arrow keys to look, E to interact, J for your journal, G for academy walks and I for equipment.</p>
+    <p>Tap a door or face it and press E to enter a building. Take the stairs on your left down to the cellar or the stairs on your right up to the gallery. Use the door, Exit or Escape to leave.</p>
+    <p>Tap a plant to add it to your herbarium, greet pasture animals or study an exhibit. Tap scenery to magnify it with the field lens. Look under Travel to… on the Academy Map for the fields and building entrances.</p>
     <p>For a guided walk, choose the compass beside your objective and select Follow path. Moving on your own stops the guided walk.</p>
-    <p>Tap the book at the center of the view to open the Sipopedia Encyclopedia in a new tab. Drag across it to keep looking around.</p>
-    <p>Open the Academy Map with the mountains or V. Select a guild to visit an academy, or choose Trolley to ride the Campus Loop.</p>
+    <p>Look up at the sun outdoors. When the Sipopedia label appears, tap the sun to open the Encyclopedia in a new tab. Dragging across it turns the view.</p>
+    <p>Open the Academy Map with the mountains or V. Select a guild to visit an academy, or choose Trolley to ride the Campus Loop. You can also tap a green street sign or the double doors in a cellar to board.</p>
     </details>
     <div class="row"><button id="rescue">Back to the path</button><button type="button" id="reset">Reset progress</button></div>
     <p id="saved"></p>

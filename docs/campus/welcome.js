@@ -70,7 +70,7 @@ export function welcome(k) {
     box(px,py-.044,z+.244,.267,.25,.068,jade,0,0,angle);
     box(px,py-.044,z+.282,.267,.038,.024,gold,0,0,angle);
   }
-  lettering(x,4.745,z+.347,4.2,.85,'Sip Equip University','S I P   S T U D I E S     •     C O M P A S S   C O U R T');
+  lettering(x,4.745,z+.347,4.2,.85,'Sip Studies Academy','C O M P A S S   C O U R T');
   // A miniature of the armillary waiting at the far end of the path.
   ball(x,5.62,z,.274,.274,.274,jade,16);
   for(const a of [0,1.57,2.45])mesh(new T.TorusGeometry(.394,.027,5,32),gold,x,5.62,z,a,.46);
@@ -97,7 +97,8 @@ export function welcome(k) {
     cyl(px,y+1.91,pz,.08,.056,.13,bulb,7);
   }
   // Lantern garlands hang high enough to leave the clock tower visible.
-  for(const [Z,width] of [[41.8,5.5],[34.8,5.5],[24,5.5]]){
+  // The first river-side post belongs on the quay, clear of the south ramp.
+  for(const [Z,width] of [[40,5.5],[34.8,5.5],[24,5.5]]){
     const pos=t=>[x+(t-.5)*width,3.92-.67*sin(t*PI),Z];
     for(const side of [-1,1]){
       const px=x+side*width*.5;

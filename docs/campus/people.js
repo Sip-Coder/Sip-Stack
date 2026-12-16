@@ -2785,6 +2785,7 @@ export const TourPeople = (() => {
         42,
         B,
       )
+      if (crewArm) groups.at(-1).fingers = V.length
       for (let j = 0; j < 4; j++) {
         let d = (1.5 - j) * 1.79,
           v = [7.11, 7.94, 7.17, 5.44][j],
@@ -2816,6 +2817,7 @@ export const TourPeople = (() => {
           25,
         )
       }
+      if (crewArm) groups.at(-1).thumb = V.length
       let th = [
         hand(1.52, 2.46, -0.31),
         hand(2.77, 3.93, -0.45),
@@ -2991,21 +2993,36 @@ export const TourPeople = (() => {
   }
   // The action solver works in bind-pose centimetres. The hand follows the
   // handle's local +Z axis, with +Y running from the palm towards the wrist.
+  function freeArm(m, side, root, rest, motion) {
+    const {lift, spread, bend, drift, wave, roll, open} = motion
+    const frame = (pitch, angle, twist = 0) => {
+      const a = side * S(angle), b = C(angle)
+      const y = [-a, b * C(pitch), -b * S(pitch)]
+      const x = [b, a * C(pitch), -a * S(pitch)]
+      const z = cross(x, y)
+      return [add(mul(x, C(twist)), mul(z, S(twist))), y, sub(mul(z, C(twist)), mul(x, S(twist)))]
+    }
+    const upper = frame(lift, spread)
+    const lower = frame(lift + bend, drift)
+    const hand = frame(lift + bend + 0.105 * open, drift + wave, roll)
+    const elbow = sub(root, mul(upper[1], m.man ? 30 : 28))
+    const wrist = sub(elbow, mul(lower[1], 26.4))
+    return {root, rest, elbow, wrist, upper, lower, hand, roll, open, flex: cl(0.65 * (1 - dot(upper[1], lower[1])))}
+  }
+
   function workArm(m, action, side, shoulder, rest) {
     const key = side > 0 ? 'left' : 'right'
+    if (action[key].free) return freeArm(m, side, shoulder, rest, action[key])
     const target = mul(action[key], 100)
     const grip = action.grip?.[key]
     const carrying = m.spec.role === 'carrier'
-    const overhand = m.spec.role === 'cellar' && side > 0
     const pouring = m.spec.role === 'pour' && side < 0
     // Reach down over the crate handles. The pouring arm lifts outward
     // to counter the bottle tilt while the supporting hand stays low.
-    let poleDirection = [side * 0.78, -0.94, -0.72]
-    if (carrying) poleDirection = [side, -0.32, 0.25]
-    if (pouring) poleDirection = [side, -0.29, 0.57]
+    let poleDirection = [side * 0.39, -1.0, -0.67]
+    if (carrying) poleDirection = [side * 0.64, 0.18, 0.97]
+    if (pouring) poleDirection = [side * 0.55, -0.82, -0.32]
     if (m.spec.role === 'press' && side > 0) poleDirection = [0.36, -1, -0.45]
-    // Raise the turning elbow to reach over the tap and keep the wrist clear.
-    if (overhand) poleDirection = [1, 0.62, 0]
     const axis = grip?.axis && unit(grip.axis)
     const handLength = m.man ? 8.25 : 7.5
     const length = (v) => Q(dot(v, v))
@@ -3035,8 +3052,8 @@ export const TourPeople = (() => {
       palm = unit(sub(elbow, target))
       if (axis) {
         const projected = reject(palm, axis)
-        const bias = reject(pouring ? [side, -0.48, 0.31] : [side * 0.86, -0.56, -0.69], axis)
-        palm = unit(add(projected, mul(bias, pouring ? 0.72 : 0.06 + 0.4 * sm((0.45 - length(projected)) / 0.45))))
+        const bias = reject(pouring ? [side * 0.38, -0.48, -0.82] : [side * 0.86, -0.56, -0.69], axis)
+        palm = unit(add(projected, mul(bias, pouring ? 0.25 : 0.06 + 0.4 * sm((0.45 - length(projected)) / 0.45))))
       }
       wrist = add(target, mul(palm, handLength))
       elbow = solve(wrist, foreLength)
@@ -3082,10 +3099,26 @@ export const TourPeople = (() => {
         rz = x * st + z * ct
       const fore = sm((5.3 - y) / 10.6)
       const palm = sm((wy + 4.9 - m.V[v + 1]) / 5.1)
+      let hx = x, hy = y + 26.4, hz = z
+      if (v >= group.fingers) {
+        const open = arm.open ?? 0.36
+        if (v >= group.thumb) {
+          const tip = sm((-hy - 3.2) / 7)
+          hz += 2.1 * open * tip
+          hy += 1.1 * open * tip
+          hx += s * 0.8 * open * tip
+        } else {
+          const tip = sm((-hy - 7.3) / 8)
+          const curl = (1 - open) * tip
+          hx += s * (1.2 * open * tip - 2.15 * curl)
+          hy += 1.4 * curl
+          hz += z * tip * (0.36 * open - 0.075)
+        }
+      }
       for (let k = 0; k < 3; k++) {
         const a = mix(elbow[k], root[k], u) + ux * upper[0][k] + uz * upper[2][k]
         const b = mix(elbow[k], wrist[k], f) + rx * lower[0][k] + rz * lower[2][k]
-        const c = wrist[k] + x * hand[0][k] + (y + 26.4) * hand[1][k] + z * hand[2][k]
+        const c = wrist[k] + hx * hand[0][k] + hy * hand[1][k] + hz * hand[2][k]
         D[v + k] = 0.01 * mix(mix(a, b, fore), c, palm)
       }
     }
@@ -3244,8 +3277,9 @@ export const TourPeople = (() => {
         }
         continue
       }
-      const upper = walk * (0.251 * s * C(phase - 0.31) + 0.028),
-        fore = upper + walk * (-0.098 + 0.115 * s * C(phase - 0.49))
+      const upper = walk * (0.225 * s * C(phase - 0.31) + 0.076) + rest * 0.047,
+        fore = upper + walk * (-0.205 + 0.101 * s * C(phase - 0.57)) - rest * (0.139 + 0.021 * g)
+      const lag = arm && !held ? walk * 0.072 * s * S(phase - 0.52) : 0
       const uC = C(upper),
         uS = S(upper),
         fC = C(fore),
@@ -3285,6 +3319,11 @@ export const TourPeople = (() => {
             z0 = z + 1.68,
             dy = y0 + 25.1,
             dz = z0 - 0.21
+          if (lag && dy < -26.4) {
+            const wristY = dy + 26.4
+            dy -= lag * dz
+            dz += lag * wristY
+          }
           const cuff = weights[i + 1]
           z =
             mix(dy * fS + dz * fC - 25.1 * uS + 0.21 * uC, y0 * uS + z0 * uC, r) -

@@ -23,9 +23,13 @@ def bundle(destination):
     html = re.sub(r'<link rel="stylesheet" href="([\w.-]+\.css)(?:\?[^"]*)?">', include_style, html)
     html = re.sub(r'<script [^>]+></script>', '', html)
     poster = base64.b64encode((root / 'compass-court.jpg').read_bytes()).decode('ascii')
-    html = html.replace('src="compass-court.jpg"', f'src="data:image/jpeg;base64,{poster}"')
-    drinks = base64.b64encode((root / 'academy-drinks.webp').read_bytes()).decode('ascii')
-    html = html.replace('url(academy-drinks.webp)', f'url(data:image/webp;base64,{drinks})')
+    html = html.replace('src="compass-court.jpg?v=field1"', f'src="data:image/jpeg;base64,{poster}"')
+    def include_image(match):
+        data = base64.b64encode((root / match[1]).read_bytes()).decode('ascii')
+        return f'url(data:image/webp;base64,{data})'
+
+    html = re.sub(r'url\(([\w.-]+\.webp)\)', include_image, html)
+    html = re.sub(r'<script type="importmap">.*?</script>', '', html)
 
     def include_track(match):
         track = base64.b64encode((root / match[1]).read_bytes()).decode('ascii')

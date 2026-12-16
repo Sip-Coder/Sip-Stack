@@ -1,0 +1,176 @@
+import {plantPhoto} from './plant-photos.js';
+import {herbarium} from './botany.js';
+import {cellarGate} from './boarding.js';
+import {makeKit} from './kit.js';
+import {buildInterior} from './interiors.js';
+
+// Rooms have independent coordinates. Their stairs supply a continuous floor
+// and their furniture blocks only the storey on which it stands.
+function roomSurface(){
+  const walls=[],floors=[];
+  function block(x,z,w,d,low=-Infinity,high=Infinity){
+    walls.push({x,z,w:w/2+.28,d:d/2+.28,low,high});
+  }
+  function height(x,z,prev){
+    for(const floor of floors){
+      const y=floor(x,z,prev);
+      if(y!=null)return y;
+    }
+    return NaN;
+  }
+  function valid(x,z,prev){
+    const y=height(x,z,prev);
+    return Number.isFinite(y)&&Math.abs(y)<=4.5&&(prev==null||Math.abs(y-prev)<=.53)&&
+      !walls.some(b=>Math.abs(x-b.x)<b.w&&Math.abs(z-b.z)<b.d&&y+.23<b.high&&y+1.6>b.low);
+  }
+  return {block,floor:fn=>floors.push(fn),height,valid};
+}
+
+// Only the visited house occupies GPU memory. Its kit owns its geometries,
+// materials and painted textures. None are shared with the outdoor scene.
+function release(scene){
+  const resources=new Set();
+  scene.traverse(obj=>{
+    if(!obj.isMesh)return;
+    if(obj.isInstancedMesh)resources.add(obj);
+    resources.add(obj.geometry);
+    for(const m of [obj.material].flat()){
+      resources.add(m);
+      if(m.map)resources.add(m.map);
+    }
+  });
+  for(const res of resources)res.dispose();
+  scene.clear();
+}
+
+export function exploration(k,nav,{pause,changed,save,board,district}){
+  const {THREE:T,camera,state}=k, p=state.player;
+  const $=id=>document.getElementById(id);
+  const dialog=$('discovery'), outdoors=[], bounds=new T.Box3(),point=new T.Vector3();
+  k.discover=entry=>outdoors.push(entry);
+  let room=null,specimen=null;
+  const all=()=>room?.items||outdoors;
+  const level=()=>room?.level(p.x,p.y,p.z);
+  const doors=()=>outdoors.filter(e=>e.enter&&!e.facade);
+  function enter(door,saved){
+    const scene=new T.Scene(), surface=roomSurface(), items=[];
+    const home=makeKit(scene,camera,state,surface);
+    home.discover=entry=>items.push(entry);
+    const light=new T.DirectionalLight(0xffedcd,1.65);
+    light.position.set(-6,9,5);
+    scene.add(light,new T.HemisphereLight(0xfff3dc,0xeac5a8,1.9));
+    scene.background=new T.Color(0x30291e);
+    const layout=buildInterior(home,door.enter);
+    cellarGate(home,door.enter);
+    home.flush();
+    room={...layout,items,scene,kit:home,nav:surface,door};
+    state.room={id:door.enter,outside:door.outside,name:door.name};
+    if(!saved||!Number.isFinite(p.y)||!surface.valid(p.x,p.z,p.y))Object.assign(p,layout.spawn);
+    p.y=surface.height(p.x,p.z,p.y);
+    if(!saved)changed();
+  }
+  function restore(){
+    const remembered=state.room;
+    if(!remembered)return;
+    const choices=doors().filter(e=>e.enter===remembered.id);
+    const door=choices.find(e=>e.outside.x===remembered.outside?.x&&e.outside.z===remembered.outside?.z)||choices[0];
+    if(door)enter(door,true);
+    else{delete state.room;Object.assign(p,{x:0,z:-4.75,yaw:0,pitch:0})}
+  }
+  function leave(silent=false){
+    if(!room)return;
+    const {door,scene}=room;
+    release(scene);
+    room=null;
+    delete state.room;
+    Object.assign(p,door.outside);
+    p.y=nav.height(p.x,p.z);
+    if(!silent)changed();
+  }
+  // A probe uses the actual depth along the ray. Small plants and tools
+  // take precedence over the surrounding bed, shelf or building envelope.
+  function pick(ray,max=36){
+    let result=null,best=max;
+    for(const s of all()){
+      if(s.hidden)continue;
+      bounds.min.set(s.x-s.w/2,s.y-s.h/2,s.z-s.d/2);
+      bounds.max.set(s.x+s.w/2,s.y+s.h/2,s.z+s.d/2);
+      if(!ray.intersectBox(bounds,point))continue;
+      const distance=point.distanceTo(ray.origin);
+      if(room&&Math.abs(s.y-p.y-1.6)>3.5)continue;
+      const cost=distance+(s.facade?.48:0)+Math.min(.65,.035*(s.w+s.d+s.h));
+      if(cost<best){result=s;best=cost}
+    }
+    return result;
+  }
+  function nearby(){
+    const fx=Math.sin(p.yaw),fz=-Math.cos(p.yaw);
+    let best=Infinity,target=null;
+    for(const s of all()){
+      if(s.facade||s.person||s.hidden)continue;
+      const dx=s.x-p.x,dz=s.z-p.z,dy=s.y-p.y-1.6;
+      if(Math.abs(dx)>s.w/2+3||Math.abs(dz)>s.d/2+3||Math.abs(dy)>s.h/2+2)continue;
+      const d=Math.hypot(dx,dz);
+      const dot=(dx*fx+dz*fz)/(d||1);
+      if(dot<.52||d>Math.min(5,2.7+Math.max(s.w,s.d)/2))continue;
+      const score=d+Math.abs(dy-.5-d*Math.tan(p.pitch))*.45+(1-dot)*4-(s.enter||s.exit?1.45:0);
+      if(score<best){target=s;best=score}
+    }
+    return target;
+  }
+  function station(){
+    return all().find(s=>s.station&&Math.abs(p.y+1.5-s.y)<1.6&&Math.hypot(p.x-s.x,p.z-s.z)<(room?15:4.25));
+  }
+  function visit(s){
+    pause();
+    if(s.exit)return leave();
+    if(s.enter)return enter(s);
+    if(s.station)return board(s.station);
+    s.onVisit?.();
+    show(s);
+    save();
+  }
+  function show(s){
+    specimen=s;
+    $('specimen-name').textContent=s.name;
+    $('specimen-kind').textContent=s.kind||level()||district(p);
+    $('specimen-detail').textContent=s.detail;
+    $('specimen-photo').innerHTML=s.plant?plantPhoto(s.name):'';
+    $('species').hidden=!s.plant;
+    if(s.plant){
+      const found=new Set(Array.isArray(state.flora)?state.flora:[]);
+      const known=found.has(s.kind);
+      found.add(s.kind);state.flora=Array.from(found);
+      const total=herbarium.size;
+      $('species').textContent=(known?'In your herbarium':'Added to herbarium')+' · '+found.size+' / '+total+' species';
+    }
+    if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;
+  }
+  // Keep the selected specimen in the clear part of the frame, without
+  // turning the walker or saving a different heading on the next visit.
+  function frame(){
+    const b=dialog.getBoundingClientRect(),side=innerWidth>=760||innerWidth>innerHeight;
+    const s=specimen;
+    if(s&&!s.facade&&Math.hypot(s.x-p.x,s.z-p.z)>.2){
+      camera.lookAt(s.x,s.y,s.z);
+      const distance=camera.position.distanceTo(point.set(s.x,s.y,s.z));
+      const span=2*Math.tan(camera.fov*Math.PI/360)*distance;
+      const fit=Math.min((side?b.left:innerWidth)/Math.max(s.w,s.d),(side?innerHeight:b.top)/s.h);
+      camera.zoom=Math.min(1,Math.max(.54,span*fit*.82/innerHeight));
+    }
+    camera.setViewOffset(innerWidth,innerHeight,side?(innerWidth-b.left)*.5:0,
+      side?0:(innerHeight-b.top)*.5,innerWidth,innerHeight);
+  }
+  dialog.onclose=()=>{
+    specimen=null;
+    $('view').focus({preventScroll:true});
+  };
+  $('outdoors').onclick=()=>{pause();leave()};
+  return {all,doors,station,restore,leave,visit,level,nearby,pick,frame,
+    get animating(){return dialog.open&&!!specimen?.onVisit&&!state.reduced},
+    get nav(){return room?.nav||nav},
+    get inside(){return room?.door.enter||null},
+    get home(){return room?.kit}
+  };
+}

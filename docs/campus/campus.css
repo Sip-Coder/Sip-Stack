@@ -5,33 +5,26 @@ body{margin:0;overflow:hidden;overscroll-behavior:none}
 canvas,#veil{position:fixed;inset:0;width:100%;height:100%}
 canvas{outline:0;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
 #veil{pointer-events:none;background:linear-gradient(180deg,#0d1e2ac2,transparent 19%,transparent 63%,#14201a55 80%,#0b1c18d9),radial-gradient(ellipse 65% 39% at left bottom,#061b17b8,transparent)}
-/* Leave the sightline open around a small book with a full touch target. */
+/* The target is transparent. The actual sun shines through it. */
 #encyclopedia{
- position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:62px;height:62px;
- display:grid;place-items:center;touch-action:none;user-select:none;color:var(--ivory);border-radius:50%
+ position:fixed;transform:translate(-50%,-50%);width:clamp(56px,8vh,88px);aspect-ratio:1;
+ display:grid;place-items:center;touch-action:none;user-select:none;color:var(--ivory);border-radius:50%;
+ border:1px solid #fff2c6bf;box-shadow:0 0 16px #ffd6766e,inset 0 0 12px #ffde8677
 }
-#encyclopedia svg{width:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;
- pointer-events:none;filter:drop-shadow(0 1px 2px #142d28a6)}
-#encyclopedia circle{fill:#103a34ab;stroke:#ffe2a9cb;stroke-width:1}
-#encyclopedia path:last-child{fill:var(--sand);stroke:none}
 #encyclopedia span{
- position:absolute;top:calc(50% + 22px);white-space:nowrap;pointer-events:none;
- background:#102f2cf2;border:1px solid #ffde9a77;padding:6px 12px;border-radius:22px;
- font-size:13px;font-weight:600;opacity:0
+ position:absolute;top:calc(100% + 10px);white-space:nowrap;pointer-events:none;
+ background:#102f2ce8;border:1px solid #ffde9ab3;padding:6px 12px;border-radius:22px;
+ font-size:13px;font-weight:600;box-shadow:0 3px 12px #152a3636
 }
-#encyclopedia:focus-visible{outline:2px solid var(--sand);outline-offset:-10px}
-#encyclopedia:focus-visible span{opacity:1}
-@media(hover:hover){
- #encyclopedia:hover span{opacity:1}
- #encyclopedia:hover circle{fill:#113f38;stroke:var(--sand)}
-}
+#encyclopedia:is(:hover,:focus-visible){outline:2px solid var(--sand);outline-offset:4px}
+#encyclopedia:is(:hover,:focus-visible) span{background:var(--sand);color:var(--ink)}
 :is(.watching,.riding) #encyclopedia,body:has(dialog[open]) #encyclopedia{display:none}
 header,main{position:fixed;left:var(--pad);right:var(--pad);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 header{top:calc(env(safe-area-inset-top) + clamp(16px,3.5vh,46px))}
 #wordmark{display:flex;align-items:center;gap:.7rem;font:clamp(24px,2.3vw,40px)/1 Georgia,serif;letter-spacing:-.04em;text-shadow:0 2px 5px #0b211de0}
 #wordmark svg{width:clamp(42px,4vw,64px);color:#ffd58b;filter:drop-shadow(0 1px 3px #291b0a)}
 small,#district{display:block;font:700 10px/1.35 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.19em}
-#wordmark small{font-size:clamp(8px,.65vw,12px);margin-top:6px}
+#wordmark small{font-size:clamp(8px,.65vw,12px);margin-top:5px;letter-spacing:.31em}
 nav,.row,#controls,#brief,#course{display:flex;align-items:center;gap:9px}
 button,select,input,#stick{pointer-events:auto;touch-action:manipulation;cursor:pointer;font:inherit}
 button{background:#0e2c27db;border-radius:40px;border:1px solid #fff4ce73;display:inline-flex;align-items:center;justify-content:center;gap:.58em;min-height:44px;min-width:44px;color:var(--ivory);font-size:.89rem;font-weight:600;padding:0;box-shadow:0 3px 9px #10261828}
@@ -89,6 +82,11 @@ dialog::backdrop{background:#081e1b78}
 #settings small{color:#885f26}
 #settings label{display:flex;align-items:center;justify-content:space-between;border-block-start:1px solid #1a555222;min-height:49px;font-weight:600}
 #settings input{accent-color:#164e44;width:20px;height:20px}
+#settings #master-sound{appearance:none;box-sizing:border-box;margin:0;width:44px;height:26px;padding:3px;border:1px solid #746e5e;border-radius:20px;background:#e3decd;color:#685f50;cursor:pointer}
+#master-sound:before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:currentColor}
+#settings #master-sound:checked{background:#164e44;color:#ffda91;border-color:#164e44}
+#master-sound:checked:before{transform:translateX(18px)}
+@media(forced-colors:active){#settings #master-sound{appearance:auto}#master-sound:before{display:none}}
 #settings label.mix{display:grid;grid-template-columns:7.4em 1fr 3em;gap:7px}
 #settings .mix input{width:100%;min-width:0;height:44px;margin:0;touch-action:pan-y}
 #settings .mix span{font-size:.86rem;font-variant-numeric:tabular-nums;text-align:right}
@@ -133,7 +131,7 @@ dialog::backdrop{background:#081e1b78}
  nav{gap:5px}button{min-height:41px;min-width:41px}
 }
 @media (max-height:540px){
- #hint,#wordmark small{display:none}h1{font-size:26px}#brief{font-size:12px}
+ #hint{display:none}h1{font-size:26px}#brief{font-size:12px}
  #location{max-width:54%}main{bottom:14px}
  #course{top:12px}#course button{font-size:12px;min-width:35px;min-height:36px}
 }
@@ -169,7 +167,7 @@ dialog::backdrop{background:#081e1b78}
 }
 @media(max-width:540px){
  :root{--pad:14px}
- #wordmark small{display:none}
+ #wordmark small{font-size:7px;margin-top:3px}
  #wordmark{gap:4px;font-size:19px}
  #wordmark svg{width:27px}
  nav{gap:4px}
@@ -179,7 +177,7 @@ dialog::backdrop{background:#081e1b78}
  #course{top:68px}
 }
 @media(max-width:355px){
- #wordmark svg{display:none}
+ #wordmark svg{width:21px}
 }
 @media(max-height:520px){#caption{bottom:23%}}
 /* Keep walking directions clear of the toolbar on tablets and when rotated. */
@@ -214,13 +212,7 @@ dialog::backdrop{background:#081e1b78}
 .choices button:disabled{cursor:default;border-color:#f7efdb6b;background:#122624c9;color:#afbcb8}
 #entry:not(.returning) #start,.returning #resume-walk,#start-over{color:#17342d;border-color:#ffe1a0;background:linear-gradient(110deg,#fff1c7,#fac773)}
 #entry:not(.returning) #start:enabled:hover,.returning #resume-walk:enabled:hover,#start-over:hover{background:#fff2c9}
-.entry-audio{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;cursor:pointer;font-size:clamp(14px,1vw,17px);font-weight:600}
-#entry-sound{appearance:none;margin:0;box-sizing:border-box;width:40px;height:23px;padding:3px;border:1px solid #fff1c79c;border-radius:24px;background:#102d30;color:var(--sand)}
-#entry-sound:before{content:"";display:block;width:15px;height:15px;border-radius:50%;background:currentColor}
-#entry-sound:checked{background:#ffda91;color:#17342d}
-#entry-sound:checked:before{transform:translateX(17px)}
-@media(forced-colors:active){#entry-sound{appearance:auto}}
-.invitation p{font-size:clamp(13px,1vw,16px);color:#f4f2e5;margin:.2em 0 0}
+.invitation p{font-size:clamp(13px,1vw,16px);color:#f4f2e5;margin:1em 0 0}
 #new-walk{border:1px solid #dcc99e;border-radius:20px;padding:clamp(21px,4vw,34px);width:min(430px,92vw);background:var(--ivory);color:var(--ink);box-shadow:0 14px 54px #03161180}
 #new-walk::backdrop{background:#031c1cc4}
 #new-walk h2{font:normal 30px Georgia,serif;margin:0;letter-spacing:-.03em}
@@ -240,7 +232,7 @@ dialog::backdrop{background:#081e1b78}
  .invitation{padding-bottom:max(5vh,env(safe-area-inset-bottom))}
  .invitation h1{font-size:min(11vh,10vw);margin:.16em 0 .34em}
  .invitation button{min-height:44px}
- .entry-audio,.invitation p{margin-top:0}
+ .invitation p{margin-top:.5em}
 }
 
 /* Academy Map. Keep the panel attached to the lower edge on touch screens. */

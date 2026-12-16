@@ -19,7 +19,7 @@ function noiseSource() {
   }
   return {random,noise};
 }
-function dome(T,scene,noise,{dusk,clock}) {
+function dome(T,scene,noise,{dusk,clock,daySun,eveningSun}) {
   // Compute a cloud layer once on a wrapped cylinder. Billows have a
   // salmon shadow, pale cream top, and thin sunlit rim.
   const w=1024,h=192, pixels=new Uint8Array(w*h*4);
@@ -37,13 +37,13 @@ function dome(T,scene,noise,{dusk,clock}) {
   const skyTex=new T.DataTexture(pixels,w,h);
   skyTex.wrapS=T.RepeatWrapping; skyTex.magFilter=skyTex.minFilter=T.LinearFilter; skyTex.needsUpdate=true;
   const sky=new T.Mesh(new T.SphereGeometry(1,40,20),new T.ShaderMaterial({
-    uniforms:{skyTex:{value:skyTex},dusk,clock},side:T.BackSide,depthWrite:false,
+    uniforms:{skyTex:{value:skyTex},dusk,clock,daySun,eveningSun},side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 dir;
       void main(){
         dir=position;
         gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
       }`,
-    fragmentShader:`uniform float dusk,clock; uniform sampler2D skyTex; varying vec3 dir;
+    fragmentShader:`uniform float dusk,clock; uniform sampler2D skyTex; uniform vec3 daySun,eveningSun; varying vec3 dir;
       // Equatorial star chart with sub-pixel cores and low scintillation.
       float stars(vec3 p, float haze) {
         vec2 cells=vec2(atan(p.z,p.x),asin(p.y))*vec2(46.47324,42.);
@@ -62,12 +62,12 @@ function dome(T,scene,noise,{dusk,clock}) {
         float h=clamp(p.y,0.,1.);
         vec3 sky=mix(vec3(1.,.875,.731),vec3(.423,.722,.938),smoothstep(.035,.49,h));
         sky=mix(sky,vec3(.143,.375,.722),smoothstep(.38,1.,h));
-        float sun=max(0.,dot(p,normalize(vec3(-68.,85.,35.))));
+        float sun=max(0.,dot(p,daySun));
         vec4 clouds=texture2D(skyTex,vec2(atan(p.z,p.x)*.15915494,h));
         sky=mix(sky,clouds.rgb,clouds.a);
         sky+=vec3(1.,.82,.53)*(.26*pow(sun,6.)+.7*pow(sun,80.)+1.5*pow(sun,2900.));
         if(dusk>.5){
-          vec3 sunset=normalize(vec3(.312,.278,-1.));
+          vec3 sunset=eveningSun;
           float radius=distance(p,sunset);
           float west=exp(-radius*2.5);
           vec3 halo=mix(vec3(.375,.494,.805),vec3(1.,.543,.261),min(1.,west*1.66));
@@ -777,6 +777,9 @@ export function valley(k) {
   const {THREE:T,scene,tick,ground,state}=k;
   const {random,noise}=noiseSource();
   const uniforms={dusk:{value:k.twilight?1:0},clock:{value:0},amber:{value:1},fleck:{value:turbulence(T,random)}};
+  uniforms.daySun={value:new T.Vector3(-68,85,35).normalize()};
+  uniforms.eveningSun={value:new T.Vector3(.312,.278,-1).normalize()};
+  k.sunDirection=()=>k.twilight?uniforms.eveningSun.value:uniforms.daySun.value;
   dome(T,scene,noise,uniforms);
   landscape(T,scene,noise,random,ground,uniforms.fleck,uniforms.dusk);
   retainingWalls(k,random);

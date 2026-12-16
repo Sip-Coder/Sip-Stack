@@ -1,0 +1,103 @@
+#outdoors{padding:0 14px;color:var(--sand);border-color:#f5d38c99;flex:none}
+#outdoors:hover{background:var(--sand);color:var(--ink)}
+#discovery{
+ position:fixed;inset:auto 0 max(env(safe-area-inset-bottom),2.5dvh);margin:0 auto;
+ width:min(460px,94vw);color:var(--ink);background:linear-gradient(120deg,#fffdf4,#fff2d3);
+ border:1px solid #f4d69c;border-radius:22px;max-height:50dvh;padding:20px;overflow:auto;
+ box-shadow:0 18px 70px #0218116e;
+}
+#discovery::backdrop{background:linear-gradient(transparent 45%,#10261948)}
+@media(min-width:760px),(orientation:landscape){
+ #discovery{inset:0 max(2vw,env(safe-area-inset-right)) 0 auto;margin:auto 0;width:min(414px,45vw);max-height:92dvh}
+ #discovery::backdrop{background:linear-gradient(90deg,transparent 45%,#10261948)}
+}
+#discovery small{color:#91512c;letter-spacing:.15em}
+#specimen-kind{margin:.25em 0 0;font:italic 17px/1.15 Georgia,serif;color:#66512b}
+#specimen-name{font:normal clamp(28px,7vw,37px)/1.03 Georgia,serif;letter-spacing:-.04em;margin:.25em 0 0;text-wrap:balance}
+#specimen-detail{font-size:16px;line-height:1.53;margin:16px 0}
+#species{border-top:1px solid #dcc394;padding:12px 0;color:#205848;font-size:14px;font-weight:600}
+#discovery button{width:100%;border:0;min-height:46px;font-size:15px;background:var(--ink)}
+#discovery button:hover{background:#206458}
+#travel optgroup{color:var(--ink);background:var(--sand)}
+@media(max-height:540px){
+ #discovery{padding:14px 18px}
+ #specimen-name{font-size:25px}
+ #specimen-detail{font-size:14px;margin:9px 0}
+}
+#story .herbarium details{padding:10px 0;border-top:1px solid var(--rule)}
+#story .herbarium summary{cursor:pointer;font-size:17px;font-weight:600}
+#story .herbarium i{font:italic 16px Georgia,serif;color:#845524}
+#story .herbarium p{margin-bottom:0}
+@media(max-width:480px){
+ #story .chapters button{flex:1 0 50%;min-height:42px}
+ #story .herbarium i{display:block;margin:3px 0 0 19px}
+}
+/* Reserve a separate line for the nearest trolley entrance on small screens. */
+@media(max-width:760px),(pointer:coarse){
+ #pins[hidden]~main #brief:has(#trolley:not([hidden])){flex-wrap:wrap;gap:6px}
+ #pins[hidden]~main #brief:has(#trolley:not([hidden])) #goal{flex-basis:100%;line-height:1.2}
+}
+#field-lens{
+ position:fixed;inset:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
+ color:var(--ivory);border:0;background:radial-gradient(circle,transparent 42%,#061d19b8 100%)
+}
+#field-lens::backdrop{background:none}
+#field-lens:before,#field-lens:after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+ border:1px solid #fff3c791;border-radius:50%;width:clamp(104px,25vmin,218px);aspect-ratio:1;box-shadow:0 0 2px #34433f66;pointer-events:none}
+#field-lens:after{width:5px;background:#fff3c7}
+#field-lens form{position:absolute;bottom:max(env(safe-area-inset-bottom),5vh);left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:20px;padding:14px 18px;max-width:94vw;width:max-content;background:#0e322efa;
+ border:1px solid #ffe4a088;box-shadow:0 4px 30px #0c221d52;border-radius:20px}
+#field-lens small{color:var(--sand)}
+#lens-subject{display:block;font:24px/1.15 Georgia,serif;margin-top:4px}
+#field-lens label{display:flex;align-items:center;gap:9px}
+#lens-zoom{width:min(160px,32vw);accent-color:#ffdf91;height:44px}
+#lens-power{min-width:2.6em;font-weight:600}
+#field-lens button{color:var(--ink);background:var(--sand);padding:0 16px}
+body:has(#field-lens[open],#discovery[open]) :is(main,header,#course,#notice,#hint,#veil,#stick,#jump){visibility:hidden}
+@media(max-width:580px){
+ #field-lens form{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:11px 16px}
+ #field-lens form div{grid-column:1/-1}
+ #lens-subject{font-size:21px}
+}
+
+/* Each plant can be enlarged without leaving the current lesson. */
+.plant-image{display:block;width:100%;aspect-ratio:1;background-size:307% 205%;background-repeat:no-repeat}
+.plant-image.citrus{background-image:url(botanical-citrus.webp)}
+.plant-image.harvest{background-image:url(botanical-harvest.webp)}
+.plant-image.spice{background-image:url(botanical-spice.webp)}
+.plant-image.bloom{background-image:url(botanical-bloom.webp)}
+.plant-image.herbs{background-image:url(botanical-herbs.webp)}
+:is(#story,#walks,#discovery) button.plant-photo{
+ display:block;position:relative;width:min(100%,248px,33dvh);padding:0;margin:4px auto 10px;
+ overflow:hidden;cursor:zoom-in;border:1px solid #92744380;border-radius:13px;background:#edf0df;
+ box-shadow:0 2px 6px #63381817
+}
+.plant-photo::after{
+ content:"⤢";display:grid;place-items:center;position:absolute;bottom:6px;right:6px;
+ width:30px;height:30px;border-radius:50%;background:#0d3129c9;color:#fff7db;border:1px solid #ffe9b977;
+ font:22px/1 system-ui,sans-serif
+}
+.plant-photo:hover::after{background:var(--sand);color:var(--ink)}
+:is(#discovery,#story .herbarium,#walks) button.plant-photo{
+ float:right;width:clamp(95px,32%,142px);margin:12px 0 8px 14px
+}
+#story .herbarium details{display:flow-root}
+#story .herbarium p{margin-top:10px}
+#discovery #species,#walks .equipment{clear:both}
+#story #story-heading:focus{outline:none}
+#botanical-view{color:var(--ink);border:1px solid var(--sand);padding:0;background:#fff7e1;border-radius:18px;max-width:95vw;max-height:96dvh}
+#botanical-view::backdrop{background:#071f1ccd}
+#botanical-view figure{width:min(90vw,72dvh,540px);margin:0}
+#botanical-view form{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+#botanical-view h2{margin:0;font:normal clamp(18px,4vw,28px)/1.1 Georgia,serif}
+#botanical-view button{padding:0 15px}
+#story .infusions{display:flex;gap:6px}
+#story .infusions button.plant-photo{width:100%;margin:2px 0;padding:0 0 6px;font-size:13px}
+#story .infusions .plant-image{margin-bottom:4px}
+#story .infusions .plant-photo::after{top:5px;right:5px;bottom:auto;width:23px;height:23px;font-size:16px}
+@media(max-width:580px){
+ #story figure button.plant-photo{width:min(100%,26dvh)}
+ #discovery:has(.plant-image){padding:15px 17px}
+ #discovery:has(.plant-image) #specimen-detail{font-size:15px;line-height:1.4;margin:12px 0}
+}

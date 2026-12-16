@@ -1,29 +1,35 @@
 import {equipmentAtlas} from './equipment.js';
-import {academyWalks} from './walks.js';
+import {academyWalks} from './walks.js?v=field1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js';
-import {welcome} from './welcome.js';
+import {welcome} from './welcome.js?v=field1';
 import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
 import {makeKit} from './kit.js';
 import {bubbleTrail,arrivalBubble} from './trail.js?v=fizz2';
 import {guildDrawer} from './academy-map.js?v=academy1';
-import {campusLoop} from './campus-loop.js';
-import {gardens} from './gardens.js';
-import {planting} from './planting.js?v=loop1';
-import {valley} from './valley.js';
+import {campusLoop} from './campus-loop.js?v=field1';
+import {exploration} from './explore.js';
+import {landmarks} from './landmarks.js';
+import {encounters} from './encounters.js';
+import {fieldLens} from './field-lens.js';
+import {boarding} from './boarding.js';
+import {gardens} from './gardens.js?v=field1';
+import {planting} from './planting.js?v=field1';
+import {valley} from './valley.js?v=field1';
+import {sunLink} from './sun-link.js';
 import {halls,readingRoom} from './halls.js';
-import {quay} from './quay.js?v=loop1';
-import {glass,interior} from './glass.js';
-import {students} from './students.js';
-import {createStory} from './story.js';
+import {quay} from './quay.js?v=field1';
+import {glass,interior} from './glass.js?v=field1';
+import {students} from './students.js?v=field1';
+import {createStory} from './story.js?v=field1';
 import {exhibits} from './exhibits.js';
 
 import {wildlife} from './wildlife.js';
-import {pasture} from './pasture.js';
+import {pasture} from './pasture.js?v=field1';
 import {market} from './market.js';
-import {createFilm} from './cinema.js?v=filmMix1';
+import {createFilm} from './cinema.js?v=field1';
 import {soundscape,openCampusAudio} from './sound.js?v=mix2';
 
 const $=id=>document.getElementById(id), view=$('view');
@@ -64,6 +70,8 @@ function district(p){
   if(radius(p.x,p.z)<court.island)return 'Compass Court  ·  University square';
   if(radius(p.x,p.z)<court.basin)return 'Compass Court  ·  Canal steps';
   if(Math.abs(p.x)<10)return 'Pedestrian crossing';
+  if(p.x< -55&&p.z< -38)return 'Source  ·  Dairy pasture';
+  if(p.x< -55&&p.z> -25&&p.z< -6)return 'Cask  ·  Hop yard';
   if(p.z<-35&&p.x<0)return 'Source  ·  Orchard heights';
   if(p.z<-23&&p.x>0)return p.x<38?'Globe library':'University court';
   if(p.x>18&&p.x<49&&Math.abs(p.z)<16)return 'Steep  ·  Conservatory';
@@ -86,6 +94,15 @@ function init(audioContext){
   const bounce=new T.HemisphereLight(0xe0eeff,0xffd1a9,1.68);
   scene.add(sun,sun.target,bounce);
   const nav=navigation(), k=makeKit(scene,camera,state,nav), p=state.player;
+  const explore=exploration(k,nav,{
+    pause,save,district,
+    board(station){if(!overhead)toggleVista();loop.open(station)},
+    changed(){
+      stableY=p.y;step=0;watching=null;dirty=true;
+      go(null);position(1);save();
+    }
+  });
+  const lens=fieldLens(k,{explore,pause,district,redraw(){dirty=true}});
   const resume=()=>{dirty=true;view.focus();refresh()};
   const story=createStory({state,save,go,close:resume,course:id=>training.detail(id)});
   let observe=null;
@@ -102,7 +119,7 @@ function init(audioContext){
     }
   }});
   story.target();
-  let route=[],destination=null,auto=false,overhead=false,moved=false;
+  let route=[],destination=null,auto=false,pathRate=1,overhead=false,moved=false;
   let drag=null,stick=null,dx=0,dy=0,step=0,active=null,extra=false;
   let scale=1,minScale=1,maxScale=1,clock=0,dirty=true,paused=false,stableY=0;
   const keys=new Set();
@@ -147,7 +164,7 @@ function init(audioContext){
   const lamps=lamplight(k);
   valley(k);halls(k);quay(k);glass(k);exhibits(k);
   pasture(k);market(k);wildlife(k);
-  const isReading=()=>$('equipment').open||$('walks').open||story.isOpen();
+  const isReading=()=>$('equipment').open||$('walks').open||story.isOpen()||$('discovery').open;
   const music=$('music'), track=$('track');
   const sliders=[[$('music-volume'),'musicVolume'],[$('ambient-volume'),'ambientVolume']];
   const tracks=Array.from(track.options,option=>option.dataset.track);
@@ -172,6 +189,8 @@ function init(audioContext){
     }
   });
   function musicOptions(){
+    $('master-sound').checked=audio.enabled();
+    $('sound').setAttribute('aria-pressed',String(audio.enabled()));
     music.value=state.music;
     $('album').hidden=state.music!=='highland';
     $('track-number').textContent=(track.selectedIndex+1)+' / '+tracks.length;
@@ -180,7 +199,7 @@ function init(audioContext){
       showLevel(input);
     }
     $('music-volume').disabled=state.music==='ambience';
-    $('music-note').textContent=!audio.enabled()?'Tap the speaker to turn on sound.':
+    $('music-note').textContent=!audio.enabled()?(state.sound?'Sound unavailable. Try turning it on again.':'Campus sound is off.'):
       state.music==='ambience'?'Only campus sounds are on.':'Ambience includes birds, leaves and bells.';
   }
   music.onchange=()=>{state.music=music.value;musicOptions();audio.refresh();save()};
@@ -199,16 +218,21 @@ function init(audioContext){
     };
     input.onchange=save;
   }
-  $('sound').onclick=()=>{
-    state.sound=audio.toggle();
-    $('sound').setAttribute('aria-pressed',String(state.sound));
+  function setSound(enabled){
+    state.sound=enabled;
+    if(audio.enabled()!==enabled)audio.toggle();
+    musicOptions();
     save();
+  }
+  $('master-sound').onchange=e=>setSound(e.target.checked);
+  $('sound').onclick=()=>{
+    setSound(!audio.enabled());
     if(!state.film)view.focus();
   };
   compassCourt(k);welcome(k);
   buildWorkshops(k);
   const garden=gardens(k);planting(k,garden);
-  students(k);aimForBench(k);transfers(k,lines);k.flush();lamps.finish();
+  students(k);landmarks(k);aimForBench(k);transfers(k,lines);encounters(k);k.flush();lamps.finish();
   let reading=false;
   function loadInterior(x=p.x,z=p.z){
     if(!reading&&Math.hypot(x-23,z+46)<25){
@@ -217,9 +241,13 @@ function init(audioContext){
     if(extra || Math.hypot(x-34,z)>29)return;
     extra=true;interior(k);k.flush();lamps.register();renderer.shadowMap.needsUpdate=true;
   }
-  if(!nav.valid(p.x,p.z)) Object.assign(p,arrival());
-  p.y=stableY=nav.height(p.x,p.z);
-  loadInterior();
+  explore.restore();
+  if(!explore.inside){
+    if(!nav.valid(p.x,p.z))Object.assign(p,arrival());
+    p.y=nav.height(p.x,p.z);
+    loadInterior();
+  }
+  stableY=p.y;
   const drawRoute=bubbleTrail(k);
   const celebrate=arrivalBubble($('arrival'),state,audio);
   function plan(){
@@ -234,15 +262,17 @@ function init(audioContext){
     celebrate();
   }
   function go(id){
+    if(id&&explore.inside){explore.leave(true);stableY=p.y;dirty=true}
     observe=null;
     if(id)watching=null;
     destination=lookup[id]||null;auto=false;
     plan();refresh();view.focus();
   }
-  function setAuto(on){
+  function setAuto(on,rate=1){
     if(!on)observe=null;
     if(on){if(overhead)toggleVista();plan()}
     auto=on&&route.length>0;
+    pathRate=rate;
     $('follow').textContent=auto?'Pause walk':'Follow path';
     view.focus();
   }
@@ -250,6 +280,7 @@ function init(audioContext){
     return Math.abs(ground(s.x,s.z)-p.y)<2.07 && Math.hypot(s.x-p.x,s.z-p.z)<(s.id==='stall'||s.id==='welcome'?5:3.48);
   }
   function nearest(){
+    if(explore.inside)return null;
     if(watching&&inRange(watching))return watching;
     let best=null, dist=100;
     for(const s of spots){
@@ -259,20 +290,39 @@ function init(audioContext){
     }
     return best;
   }
+  function canInspect(sight){
+    return sight&&(!active||sight.enter&&!watching&&!active.workshop);
+  }
   function refresh(){
     const near=nearest();
     active=overhead?null:near;
     const target=training.target()||story.target();
+    const inside=!overhead&&explore.inside;
+    const sight=overhead||auto?null:explore.nearby();
+    const focus=canInspect(sight);
     const entrance=pins.find(({start})=>Math.hypot(p.x-start.x,p.z-start.z)<3);
-    $('place').textContent=overhead?'Academy Map':active?.id==='welcome'?'Welcome to Uni':!state.quest.accepted&&active?.id==='stall'&&!destination?'The Cloudy Current':
+    $('place').textContent=overhead?'Academy Map':active?.id==='welcome'?'Sip Studies Academy':!state.quest.accepted&&active?.id==='stall'&&!destination?'The Cloudy Current':
       active?active.name+(active.guild?' Academy':''):destination?.name||entrance?.name||lookup[target]?.name||'Campus walk';
     $('district').textContent=overhead?'Five guilds  ·  15 academies':district(p);
+    if(!overhead&&!inside&&!active&&!destination){
+      if(sight&&!sight.station)$('place').textContent=sight.name;
+      else if(p.x< -55)$('place').textContent=district(p).split('·').pop().trim();
+    }
+    if(inside){
+      $('district').textContent=state.room.name+'  ·  '+(p.y>2.25?'Upper floor':p.y< -2.25?'Basement':'Ground floor');
+      $('place').textContent=explore.level();
+    }
+    $('outdoors').hidden=!inside;
     travel.hidden=!overhead;
     $('guilds').hidden=!overhead;
-    $('trolley').hidden=!overhead;
-    jumpButton.hidden=encyclopedia.hidden=overhead;
+    const stop=overhead?null:explore.station();
+    $('trolley').hidden=!overhead&&!stop;
+    $('trolley').title=stop?'Board at '+stop.station:'Campus Loop';
+    jumpButton.hidden=overhead;
+    if(overhead||inside)encyclopedia.hidden=true;
     if(!overhead)drawer.close();
-    $('goal').textContent=overhead?'Drag to orbit':destination?
+    $('goal').textContent=overhead?'Drag to orbit':inside?
+      (sight?.name||(Math.abs(p.y)<.2?'Left stairs down · Right stairs up':p.y< -4?'Green doors to the trolley · Stairs to the hall':'Take the stairs back to the hall')):destination?
        destination.name+' · '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m':training.objective()||story.objective();
     if(!overhead&&destination?.workshop&&auto){
       const id=state.study?.current,stage=stageFor(id,destination.id);
@@ -286,11 +336,11 @@ function init(audioContext){
     }
     const command=!destination&&target==='check'?'Finish field check':'Show walking directions';
     $('directions').title=command;$('directions').setAttribute('aria-label',command);
-    $('directions').hidden=overhead||!(destination||target);
+    $('directions').hidden=overhead||!!inside||!(destination||target);
     $('directions').setAttribute('aria-pressed',String(!!destination));
     $('course').hidden=!destination||overhead;
-    $('interact').disabled=!overhead&&!active;
-    $('interact').querySelector('span').textContent=overhead?'Return to walk':!active?'Interact':active.guild?'Inspect '+active.name:training.label(active)||
+    $('interact').disabled=!overhead&&!active&&!sight;
+    $('interact').querySelector('span').textContent=overhead?'Return to walk':focus?sight.action||'Study '+sight.name:!active?'Interact':active.guild?'Inspect '+active.name:training.label(active)||
       ({plaza:'Choose a guild',stall:'Talk to chef',bridge:'Talk to student',cellar:'Study the crest',library:'Read the plan',service:'Make a spritz',lab:'Read labels',aroma:'Compare aromas',leak:'Inspect pipe',citrus:'Pick citrus'})[active.id];
     $('follow').textContent=auto?'Pause walk':'Follow path';
   }
@@ -325,6 +375,10 @@ function init(audioContext){
     const gravity=state.reduced?9:18;
     feet+=dt*(up-.5*gravity*dt);
     up-=gravity*dt;
+    if(!explore.inside){
+      const ceiling=k.trolley.ceiling(p.x,p.z)-1.86;
+      if(feet>ceiling){feet=ceiling;up=Math.min(0,up)}
+    }
     if(feet<=p.y)land();
   }
   // Listen to the second thumb even while the stick captures the first.
@@ -341,9 +395,11 @@ function init(audioContext){
     $('stick').firstElementChild.style.transform='';
   }
   function pause(){resetInput();setAuto(false);save()}
-  function interact(){
+  function interact(selected){
     if(overhead)return toggleVista();
-    active=nearest();
+    active=selected?.id?selected:nearest();
+    const sight=explore.nearby();
+    if(!selected?.id&&canInspect(sight))return explore.visit(sight);
     if(!active)return;
     if(destination===active)reached();
     pause();
@@ -380,13 +436,14 @@ function init(audioContext){
   $('dusk').onchange=e=>{state.dusk=e.target.checked;lighting(state.dusk);save()};
   $('motion').onchange=e=>{state.reduced=e.target.checked;save()};
   $('rescue').onclick=()=>{
-    watching=null;Object.assign(p,riverside);p.y=stableY=nav.height(p.x,p.z);
+    explore.leave(true);watching=null;Object.assign(p,riverside);p.y=stableY=nav.height(p.x,p.z);
     overhead=false;$('pins').hidden=true;$('vista').setAttribute('aria-pressed','false');
     go(null);save();note('Back at the riverside stall. Your journal is safe.');
   };
   $('reset').onclick=e=>{
     if(e.target.textContent!=='Confirm reset'){e.target.textContent='Confirm reset';return}
     const {quality:level,reduced,dusk,music,musicVolume,ambientVolume,sound}=state;
+    explore.leave(true);
     Object.keys(state).forEach(prop=>delete state[prop]);
     watching=null;Object.assign(p,arrival(),{y:nav.height(spawn.x,spawn.z)});
     Object.assign(state,{player:p,quality:level,reduced,dusk,music,musicVolume,ambientVolume,sound});stableY=p.y;
@@ -407,7 +464,7 @@ function init(audioContext){
   // A deliberate pause keeps the guided lesson queued. Steering cancels it.
   follow.onclick=()=>{
     const resumeAt=observe;
-    setAuto(!auto);
+    setAuto(!auto,2);
     observe=resumeAt;
   };
   // A browser can suppress the click immediately after a thumbstick drag.
@@ -419,7 +476,7 @@ function init(audioContext){
     if(document.elementFromPoint(touch.clientX,touch.clientY)===follow)follow.click();
   },{passive:false});
   $('cancel').onclick=()=>go(null);
-  $('interact').onclick=interact;
+  $('interact').onclick=()=>interact();
   const film=createFilm(k,{
     walk(){lighting(state.dusk);resize();view.focus();refresh()},
     lighting,prepare:loadInterior
@@ -428,7 +485,7 @@ function init(audioContext){
     if(overhead)toggleVista();
     pause();film.open();
   };
-  const modal=()=>isReading()||$('settings').open||$('line').open;
+  const modal=()=>isReading()||lens.open||$('settings').open||$('line').open;
   window.addEventListener('keydown',e=>{
     if(!running||modal()||e.altKey||e.ctrlKey||e.metaKey)return;
     const a=e.key.toLowerCase();
@@ -459,7 +516,7 @@ function init(audioContext){
       if(a==='i'){if(overhead)toggleVista();equip()}
       if(a==='v')toggleVista();
       if(a==='h')settings();
-      if(a==='escape'){if(overhead)toggleVista();else if(destination)go(null);else settings()}
+      if(a==='escape'){if(overhead)toggleVista();else if(explore.inside){pause();explore.leave()}else if(destination)go(null);else settings()}
     }
     if(/^[wasd]$|^arrow|^shift/.test(a)){
       keys.add(a);if(auto)setAuto(false);e.preventDefault();
@@ -473,27 +530,32 @@ function init(audioContext){
     if(overhead){orbit+=a;pitch=clamp(pitch+b,.18,1.43)}
     else {p.yaw+=a;p.pitch=clamp(p.pitch+b,-1.25,1.18)}
   }
-  // The center book is a native link. Keep the same camera drag on both
-  // surfaces and suppress navigation after a pan, even across the book.
+  // Let a look drag start on the sun without following its link.
   const encyclopedia=$('encyclopedia');
-  let bookPan=false;
+  const trackSun=sunLink(k,renderer,encyclopedia);
+  let sunPan=false;
   encyclopedia.onclick=e=>{
-    if(e.detail&&bookPan){e.preventDefault();return}
+    if(encyclopedia.hidden||e.detail&&sunPan){e.preventDefault();return}
     save();
   };
   view.onpointerdown=encyclopedia.onpointerdown=e=>{
-    if(e.currentTarget===encyclopedia)bookPan=!!drag;
+    if(e.currentTarget===encyclopedia)sunPan=!!drag;
     if(drag)return;
     drawer.close();
     if(auto)setAuto(false);
     view.focus();e.currentTarget.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0};
   };
   view.onpointermove=encyclopedia.onpointermove=e=>{
+    if(!drag&&e.pointerType==='mouse'&&e.currentTarget===view){
+      if(overhead||modal()||state.film){view.style.cursor='';return}
+      tapRay.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},camera);
+      view.style.cursor=explore.pick(tapRay.ray)?'pointer':'';
+    }
     if(!drag||drag.id!==e.pointerId)return;
     const distance=Math.hypot(drag.x-e.clientX,drag.y-e.clientY);
-    if(e.currentTarget===encyclopedia&&!bookPan){
+    if(e.currentTarget===encyclopedia&&!sunPan){
       if(distance<=6)return;
-      bookPan=true;
+      sunPan=true;
     }
     drag.travel+=distance;
     const rate=2.2/Math.max(430,Math.min(innerWidth,innerHeight));
@@ -508,24 +570,37 @@ function init(audioContext){
   // A tap on a nearby machine works even where two approach zones overlap.
   // Keep the gold action and E as alternatives to precise pointing.
   const tapRay=new T.Raycaster(),tapBox=new T.Box3(),hit=new T.Vector3();
+  // The touch compatibility click otherwise lands on the newly opened
+  // dialog, sometimes right on its Close button. Canvas taps use pointerup.
+  view.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
   view.onpointerup=e=>{
     if(!drag||e.pointerId!==drag.id||drag.travel>6||overhead||modal()||state.film||e.button!==0)return;
     const b=view.getBoundingClientRect();
     tapRay.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},camera);
     let closest=null,distance=Infinity;
-    for(const s of workshops){
+    if(!explore.inside)for(const s of spots){
       if(!inRange(s))continue;
       const y=ground(s.x,s.z);
-      tapBox.min.set(s.x-1.12,y+.25,s.z-.74);
-      tapBox.max.set(s.x+1.12,y+2.15,s.z+.74);
+      const w=s.workshop?1.12:s.guild?.83:.48,d=s.workshop?.74:.48;
+      tapBox.min.set(s.x-w,y+.25,s.z-d);
+      tapBox.max.set(s.x+w,y+2.15,s.z+d);
       if(!tapRay.ray.intersectBox(tapBox,hit))continue;
-      const d=hit.distanceTo(camera.position);
-      if(d<distance){distance=d;closest=s}
+      const gap=hit.distanceTo(camera.position);
+      if(gap<distance){distance=gap;closest=s}
+    }
+    // Plant cuttings share the aroma and citrus benches. Tapping a specimen
+    // studies it, while E and the gold action still serve the recipe.
+    const shared=closest?.id==='aroma'||closest?.id==='citrus';
+    const sight=explore.pick(tapRay.ray,Math.min(distance+(shared?2:0),36));
+    if(sight&&(!shared||sight.plant)){
+      const host=lookup[sight.spot];
+      if(host&&inRange(host))return interact(host);
+      return explore.visit(sight);
     }
     if(closest){
       if(destination===closest)reached();else go(null);
-      watching=closest;faceBench(closest);interact();
-    }
+      watching=closest;faceBench(closest);interact(closest);
+    }else lens.inspect(tapRay);
   };
   view.onlostpointercapture=encyclopedia.onlostpointercapture=e=>{
     if(drag?.id===e.pointerId){drag=null;save()}
@@ -544,6 +619,15 @@ function init(audioContext){
   pad.onlostpointercapture=()=>{dx=dy=0;stick=null;pad.firstElementChild.style.transform='';save()};
   const held=a=>Number(keys.has(a));
   function walk(dt){
+    // Repeat the same route step so turns and short waypoints also take
+    // half the time. Gravity and input still advance by one real frame.
+    const steps=auto?pathRate:1;
+    for(let i=0;i<steps;i++){
+      move(dt/steps,dt);
+      if(!auto)break;
+    }
+  }
+  function move(dt,routeDt){
     const a=held('d')-held('a')+dx,b=held('w')-held('s')+dy;
     look((held('arrowright')-held('arrowleft'))*dt*1.7,(held('arrowup')-held('arrowdown'))*dt*1.35);
     if(overhead){
@@ -553,12 +637,12 @@ function init(audioContext){
     let vx=0,vz=0;
     if(auto&&route.length){
       const dest=route[0],x=dest.x-p.x,z=dest.z-p.z,dist=Math.hypot(x,z);
-      const speed=Math.min(dt*3.45,dist);
+      const speed=Math.min(routeDt*3.45,dist);
       vx=x/(dist||1)*speed;vz=z/(dist||1)*speed;
       const aim=route[Math.min(3,route.length-1)];
       const turn=Math.atan2(aim.x-p.x,p.z-aim.z)-p.yaw;
-      p.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*6);
-      p.pitch+=(-.06-p.pitch)*Math.min(1,dt*5);
+      p.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,routeDt*6);
+      p.pitch+=(-.06-p.pitch)*Math.min(1,routeDt*5);
       if(dist<=speed+.001){route.shift();drawRoute(route)}
     }else if(a||b){
       const d=Math.max(1,Math.hypot(a,b)),v=dt*(held('shift')?6.5:3.45)/d;
@@ -566,13 +650,14 @@ function init(audioContext){
     }
     if(!(a||b||auto)){flight(dt);return}
     watching=null;moved=true;$('hint').hidden=true;
+    const surface=explore.nav;
     const count=Math.max(1,Math.ceil(Math.hypot(vx,vz)/.12));
     for(let i=0;i<count;i++){
       const x=p.x+vx/count,z=p.z+vz/count;
-      if(nav.valid(x,z,p.y)){p.x=x;p.z=z}
-      else if(nav.valid(x,p.z,p.y))p.x=x;
-      else if(nav.valid(p.x,z,p.y))p.z=z;
-      p.y=nav.height(p.x,p.z,p.y);
+      if(surface.valid(x,z,p.y)){p.x=x;p.z=z}
+      else if(surface.valid(x,p.z,p.y))p.x=x;
+      else if(surface.valid(p.x,z,p.y))p.z=z;
+      p.y=surface.height(p.x,p.z,p.y);
       flight(dt/count);
     }
     step+=Math.hypot(vx,vz)*2.65;
@@ -590,7 +675,7 @@ function init(audioContext){
       reached();
       if(open&&watching?.workshop)interact();
     }else if(!auto&&destination&&nearest()===destination)reached();
-    loadInterior();
+    if(!explore.inside)loadInterior();
   }
   // Pins float over roofs and props. Land on the walkable approach facing each landmark.
   const travel=$('travel');
@@ -599,7 +684,7 @@ function init(audioContext){
     const {x,z}=start;
     loadInterior(x,z);
     if(!nav.valid(x,z))return note('The approach to '+name+' is blocked.');
-    Object.assign(p,start);
+    explore.leave(true);Object.assign(p,start);
     p.y=stableY=nav.height(x,z);
     if(academy)faceBench(academy);
     watching=null;moved=false;step=0;
@@ -626,12 +711,38 @@ function init(audioContext){
     travel.add(new Option(name,name));
     return pin;
   });
+  const places=new Map();
+  function destinations(label,items){
+    const group=document.createElement('optgroup');
+    group.label=label;
+    for(const {name,start} of items){
+      if(places.has(name))continue;
+      places.set(name,{name,start});
+      group.append(new Option(name,name));
+    }
+    travel.append(group);
+  }
+  destinations('Fields and gardens',[
+    {name:'Vineyard',start:{x:-57,z:6,yaw:-2.9,pitch:-.16}},
+    {name:'Hop yard',start:{x:-57,z:-13,yaw:-1.57,pitch:.04}},
+    {name:'Dairy pasture',start:{x:-56,z:-43.2,yaw:-1.57,pitch:-.08}},
+    {name:'Botanical garden',start:{x:33,z:-7,yaw:-1.57,pitch:-.29}}
+  ]);
+  destinations('Building entrances',explore.doors().map(({name,x,z,outside})=>({
+    name,start:{...outside,yaw:Math.atan2(x-outside.x,outside.z-z),pitch:.08}
+  })));
+  boarding(k,pins);k.flush();
   const drawer=guildDrawer(pins,arrive,state);
   const loop=campusLoop(k,pins,arrive,pause,drawer);
+  $('trolley').onclick=()=>{
+    const stop=!overhead&&explore.station();
+    if(stop)explore.visit(stop);
+    else if(overhead)loop.open();
+  };
   travel.onkeydown=e=>e.stopPropagation();
   travel.onfocus=()=>drawer.close();
   travel.onchange=()=>{
-    const pin=pins.find(pin=>pin.name===travel.value);
+    const pin=pins.find(pin=>pin.name===travel.value)||places.get(travel.value);
     travel.value='';
     if(pin)arrive(pin);
   };
@@ -640,11 +751,12 @@ function init(audioContext){
   const projected=new T.Vector3();
   function showPins(){
     const shown=[];
-    const hud=$('location').getBoundingClientRect();
+    const hud=$('location').getBoundingClientRect(),sheet=$('guild-drawer');
     for(const {btn,point,edge} of pinOrder){
       const v=projected.copy(point).project(camera),x=innerWidth*(v.x+1)*.5,y=innerHeight*(1-v.y)*.5;
       const inHud=hud.width&&x>hud.left-edge&&x<hud.right+edge&&y>hud.top-14;
       btn.hidden=v.z>=1||x<edge||x>innerWidth-edge||y<100||y>innerHeight*.79||inHud||
+        !sheet.hidden&&x>sheet.offsetLeft-edge&&x<sheet.offsetLeft+sheet.offsetWidth+edge&&y>sheet.offsetTop-12||
         shown.some(([a,b,w])=>Math.abs(x-a)<edge+w&&Math.abs(y-b)<45);
       if(!btn.hidden){shown.push([x,y,edge]);btn.style.left=x+'px';btn.style.top=y+'px'}
     }
@@ -656,7 +768,7 @@ function init(audioContext){
       camera.lookAt(0,5.6,court.z);
     }else{
       stableY+=(p.y-stableY)*Math.min(1,dt*11);
-      const eyeBase=jumps?feet:stableY+(state.reduced?0:.018*Math.sin(step));
+      const eyeBase=jumps?(explore.inside?Math.min(feet,p.y+1.2):feet):stableY+(state.reduced?0:.018*Math.sin(step));
       camera.position.set(p.x,eyeBase+1.72,p.z);
       camera.rotation.set(p.pitch,-p.yaw,0,'YXZ');
     }
@@ -679,21 +791,36 @@ function init(audioContext){
       }
       camera.setViewOffset(innerWidth,innerHeight,side?(innerWidth-b.left)*.5:0,
         side?0:(innerHeight-b.top)*.5,innerWidth,innerHeight);
+    }else if($('discovery').open){
+      explore.frame();
     }else if(camera.view?.enabled){camera.zoom=1;camera.clearViewOffset()}
     camera.updateMatrixWorld();
+    if(lens.open)lens.frame();
     if(overhead)showPins();
+  }
+  function drawWorld(t,dt){
+    const home=!overhead&&!state.film&&explore.home;
+    trackSun(!overhead&&!home&&!state.film&&!loop.riding()&&!modal());
+    if(home){
+      home.frame(t,dt);
+      renderer.render(home.scene,camera);
+    }else{
+      k.frame(t,dt);
+      if(loop.riding())k.trolley.render(renderer);
+      else {renderer.render(scene,camera);}
+    }
   }
   let last=0,updated=0,lastSave=0;
   function render(now){
     requestAnimationFrame(render);
     if(document.hidden){last=0;return}
-    const stopped=modal();
+    const stopped=modal(),live=training.live()||explore.animating;
     if($('equipment').open){last=now;return}
-    if(paused&&stopped&&!dirty&&!training.live()){last=now;return}
+    if(paused&&stopped&&!dirty&&!live){last=now;return}
     paused=stopped;
     const delta=last?Math.min(.5,(now-last)/1000):0;last=now;
     const dt=Math.min(.12,delta);
-    if((!stopped||training.live())&&!state.reduced)clock+=delta;
+    if((!stopped||live)&&!state.reduced)clock+=delta;
     if(!stopped){
       if(!state.film&&!loop.riding()){
         if(auto)for(let t=delta;t>0;t-=.08)walk(Math.min(.08,t));
@@ -708,14 +835,13 @@ function init(audioContext){
     k.time=clock;
     if(loop.riding())loop.frame(dt);
     if(state.film)film.frame(now);else if(!loop.riding())position(dt);
-    k.frame(clock,state.reduced?0:dt);
     const mapView=overhead&&!loop.riding();
     const x=mapView?0:camera.position.x,z=mapView?0:camera.position.z;
     if(Math.hypot(x-sun.target.position.x,z-sun.target.position.z)>24||dirty){
       sun.target.position.set(x,0,z);sun.target.updateMatrixWorld();
       sun.position.set(x-68,k.twilight?34:85,z+35);renderer.shadowMap.needsUpdate=true;
     }
-    renderer.render(scene,camera);dirty=false;
+    drawWorld(clock,state.reduced?0:dt);dirty=false;
     if(++frames===12){
       if(state.quality==='auto'&&bench){
         const elapsed=now-bench;
@@ -729,12 +855,13 @@ function init(audioContext){
       bench=now;frames=0;
     }
   }
-  refresh();position(1);k.time=0;k.frame(0,0);
+  refresh();position(1);k.time=0;
   sun.target.position.set(p.x,0,p.z);sun.target.updateMatrixWorld();
   sun.position.set(p.x-68,k.twilight?34:85,p.z+35);
-  renderer.render(scene,camera);
+  drawWorld(0,0);
   dirty=false;
-  if(audioContext)$('sound').setAttribute('aria-pressed',String(audio.start(audioContext)));
+  if(audioContext)audio.start(audioContext);
+  musicOptions();
   requestAnimationFrame(render);
 }
 
@@ -743,20 +870,18 @@ function init(audioContext){
 function entrance(){
   const start=$('start'),resume=$('resume-walk'),confirm=$('new-walk');
   const saved=savedWalk();
-  const sound=$('entry-sound');
-  sound.checked=saved?.sound!==false;
-  $('entry-track').textContent=saved?.music==='ambience'||saved?.musicVolume===0?'Ambience only':
-    saved?.music==='piano'?'Piano & strings':'Highland techno';
+  const sound=saved?.sound!==false;
   start.disabled=false;
   resume.disabled=!saved;
   $('entry').classList.toggle('returning',!!saved);
-  $('entry-note').textContent=saved?'Saved walk · '+district(saved.player).split('·').pop().trim():
+  $('entry-note').textContent=saved?'Saved walk · '+(saved.room?.name||district(saved.player).split('·').pop().trim()):
     storage?'Your walk saves automatically in this browser.':'Saving is unavailable in this browser.';
 
   function launch(continuing){
     if(start.disabled)return;
-    start.disabled=resume.disabled=sound.disabled=true;
-    const audioContext=sound.checked?openCampusAudio():null;
+    start.disabled=resume.disabled=true;
+    // Unlock Web Audio during the tap, before yielding for the loading paint.
+    const audioContext=sound?openCampusAudio():null;
     $('entry-note').hidden=true;
     $('loading').hidden=false;
     // Let the loading message paint before the first WebGL frame.
@@ -768,7 +893,7 @@ function entrance(){
       if(!['highland','piano','ambience'].includes(state.music))state.music='highland';
       state.musicVolume=Number.isFinite(state.musicVolume)?clamp(state.musicVolume,0,100):65;
       state.ambientVolume=Number.isFinite(state.ambientVolume)?clamp(state.ambientVolume,0,100):60;
-      state.sound=sound.checked;
+      state.sound=sound;
       try{
         init(audioContext);
         running=true;
@@ -776,7 +901,7 @@ function entrance(){
         $('entry').remove();
         document.body.classList.remove('at-gate');
         view.focus();
-        if(continuing)note('Walk resumed · '+district(state.player));
+        if(continuing)note('Walk resumed · '+(state.room?.name||district(state.player)));
         save();
       }catch(error){
         audioContext?.close().catch(()=>{});

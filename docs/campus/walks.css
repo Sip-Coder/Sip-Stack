@@ -62,12 +62,13 @@
  #walks p{margin:.52rem 0}
 }
 @media(max-width:395px){
- #wordmark svg{display:none}
+ #wordmark svg{width:24px}
  nav{gap:2px}
  #wordmark{font-size:17px}
  nav button{min-width:35px}
 }
-@media(max-width:330px){#wordmark{display:none}header{justify-content:center}}
+@media(max-width:365px){#wordmark svg{display:none}#wordmark{font-size:15px}}
+@media(max-width:319px){#wordmark{display:none}header{justify-content:center}}
 @media(min-width:1201px) and (max-width:1580px){#course{top:calc(env(safe-area-inset-top) + 89px)}}
 
 @media(max-width:760px) and (orientation:landscape){

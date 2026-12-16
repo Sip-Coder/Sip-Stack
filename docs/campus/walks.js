@@ -1,12 +1,17 @@
+import {plantPhoto} from './plant-photos.js';
 import {products} from './products.js';
 import {lookup,spots} from './world.js';
-import {objectPlate} from './story.js';
+import {objectPlate} from './story.js?v=field1';
 import {routes} from './workshops.js';
 import {lines,stageFor,lotNumber,branch,references} from './production.js';
 
+const crops={
+  'source-sort':'Sweet orange','wine-pick':'Wine grapes','source-mill':'Barley','source-kettle':'Hops',
+  'leaf-cherry':'Arabica coffee','leaf-tips':'Tea bush','leaf-citrus':'Ginger','trade-lime':'Persian lime'
+};
 const guilds=['Source','Cask','Steep','Energy','Culture'];
 const guides={
-  welcome:['Mira','Welcome to Sip Equip','Follow the lanterns along this river road. Meet Theo beyond the striped stall. He’ll point you to the steps into Compass Court.','mentor','Walk with the welcome team'],
+  welcome:['Mira','Welcome to Sip Studies Academy','Follow the lanterns along this river road. Meet Theo beyond the striped stall. He’ll point you to the steps into Compass Court.','mentor','Walk with the welcome team'],
   mentor:['Theo','Up the canal steps','Keep the river on your right and take the first stone steps onto the island. Look for Inés with the green book beside the brass globe.','guide','Walk to Compass Court']
 };
 export function academyWalks({state,save,pause,resume,equip,travel}){
@@ -154,7 +159,7 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
       `<div data-stage="${id}">
         <div class="passage"><div><small>${fork?'From distributor':'Arrives as'}</small>${stage.input}</div>
         <b aria-hidden="true">→</b><div><small>${fork?'Ready for':'Leaves as'}</small>${stage.output}</div></div>
-        <p class="change">${stage.note}</p>
+        ${plantPhoto(crops[id])}<p class="change">${stage.note}</p>
         <div class="equipment">
           <div class="role">${role} · Equipment in order</div>
           <ol class="tools" aria-label="Equipment in production order"><li>${gear}</li></ol>
