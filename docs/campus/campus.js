@@ -270,6 +270,7 @@ function init(audioContext){
     travel.hidden=!overhead;
     $('guilds').hidden=!overhead;
     $('trolley').hidden=!overhead;
+    jumpButton.hidden=encyclopedia.hidden=overhead;
     if(!overhead)drawer.close();
     $('goal').textContent=overhead?'Drag to orbit':destination?
        destination.name+' · '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m':training.objective()||story.objective();
@@ -293,7 +294,49 @@ function init(audioContext){
       ({plaza:'Choose a guild',stall:'Talk to chef',bridge:'Talk to student',cellar:'Study the crest',library:'Read the plan',service:'Make a spritz',lab:'Read labels',aroma:'Compare aromas',leak:'Inspect pipe',citrus:'Pick citrus'})[active.id];
     $('follow').textContent=auto?'Pause walk':'Follow path';
   }
+  // Navigation, routes and saves always use the ground below the player.
+  // Integrate the airborne feet in world space so stairs can meet a jump
+  // on the way up and descending slopes can extend the flight.
+  const jumpButton=$('jump');
+  let jumps=0,feet=0,up=0;
+  function setJumps(count){
+    jumps=count;
+    jumpButton.dataset.jumps=String(count);
+    jumpButton.setAttribute('aria-disabled',String(count===2));
+    jumpButton.setAttribute('aria-label',count===1?'Double jump':'Jump');
+  }
+  function land(){
+    if(!jumps)return;
+    stableY=p.y;
+    setJumps(0);
+  }
+  function jump(){
+    if(!running||overhead||state.film||modal()||jumps===2)return;
+    if(!jumps){feet=p.y;up=0}
+    // A quick second tap still supplies a full boost. A late one first
+    // arrests the fall. Reduced motion shortens the arc at the same tempo.
+    up=Math.hypot(Math.max(0,up),6.4*(state.reduced?.5:1));
+    setJumps(jumps+1);
+    $('hint').hidden=true;
+    view.focus({preventScroll:true});
+  }
+  function flight(dt){
+    if(!jumps||dt<=0)return;
+    const gravity=state.reduced?9:18;
+    feet+=dt*(up-.5*gravity*dt);
+    up-=gravity*dt;
+    if(feet<=p.y)land();
+  }
+  // Listen to the second thumb even while the stick captures the first.
+  // Reserve click activation for keyboards and assistive technology.
+  jumpButton.onpointerdown=e=>{
+    if(e.button!==0)return;
+    e.preventDefault();
+    jump();
+  };
+  jumpButton.onclick=e=>{if(e.detail===0&&!e.pointerType)jump()};
   function resetInput(){
+    land();
     keys.clear();dx=dy=0;stick=drag=null;
     $('stick').firstElementChild.style.transform='';
   }
@@ -403,6 +446,11 @@ function init(audioContext){
       }
       return;
     }
+    if(a===' '&&!overhead&&(e.target===view||e.target===document.body||e.target===jumpButton||e.target===encyclopedia)){
+      e.preventDefault();
+      if(!e.repeat)jump();
+      return;
+    }
     if(!e.repeat){
       if(a==='f')$('cinema').click();
       if(a==='e')interact();
@@ -425,15 +473,29 @@ function init(audioContext){
     if(overhead){orbit+=a;pitch=clamp(pitch+b,.18,1.43)}
     else {p.yaw+=a;p.pitch=clamp(p.pitch+b,-1.25,1.18)}
   }
-  view.onpointerdown=e=>{
+  // The center book is a native link. Keep the same camera drag on both
+  // surfaces and suppress navigation after a pan, even across the book.
+  const encyclopedia=$('encyclopedia');
+  let bookPan=false;
+  encyclopedia.onclick=e=>{
+    if(e.detail&&bookPan){e.preventDefault();return}
+    save();
+  };
+  view.onpointerdown=encyclopedia.onpointerdown=e=>{
+    if(e.currentTarget===encyclopedia)bookPan=!!drag;
     if(drag)return;
     drawer.close();
     if(auto)setAuto(false);
-    view.focus();view.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0};
+    view.focus();e.currentTarget.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0};
   };
-  view.onpointermove=e=>{
+  view.onpointermove=encyclopedia.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return;
-    drag.travel+=Math.hypot(drag.x-e.clientX,drag.y-e.clientY);
+    const distance=Math.hypot(drag.x-e.clientX,drag.y-e.clientY);
+    if(e.currentTarget===encyclopedia&&!bookPan){
+      if(distance<=6)return;
+      bookPan=true;
+    }
+    drag.travel+=distance;
     const rate=2.2/Math.max(430,Math.min(innerWidth,innerHeight));
     look((drag.x-e.clientX)*rate,(e.clientY-drag.y)*rate);
     drag.x=e.clientX;drag.y=e.clientY;
@@ -465,7 +527,9 @@ function init(audioContext){
       watching=closest;faceBench(closest);interact();
     }
   };
-  view.onlostpointercapture=()=>{drag=null;save()};
+  view.onlostpointercapture=encyclopedia.onlostpointercapture=e=>{
+    if(drag?.id===e.pointerId){drag=null;save()}
+  };
   view.onwheel=e=>{if(overhead)zoom=clamp(zoom+e.deltaY*.05,55,164)};
   const pad=$('stick');
   function joy(e){
@@ -500,7 +564,7 @@ function init(audioContext){
       const d=Math.max(1,Math.hypot(a,b)),v=dt*(held('shift')?6.5:3.45)/d;
       vx=v*(a*Math.cos(p.yaw)+b*Math.sin(p.yaw));vz=v*(a*Math.sin(p.yaw)-b*Math.cos(p.yaw));
     }
-    if(!(a||b||auto))return;
+    if(!(a||b||auto)){flight(dt);return}
     watching=null;moved=true;$('hint').hidden=true;
     const count=Math.max(1,Math.ceil(Math.hypot(vx,vz)/.12));
     for(let i=0;i<count;i++){
@@ -509,6 +573,7 @@ function init(audioContext){
       else if(nav.valid(x,p.z,p.y))p.x=x;
       else if(nav.valid(p.x,z,p.y))p.z=z;
       p.y=nav.height(p.x,p.z,p.y);
+      flight(dt/count);
     }
     step+=Math.hypot(vx,vz)*2.65;
     if(auto&&!route.length){
@@ -591,7 +656,8 @@ function init(audioContext){
       camera.lookAt(0,5.6,court.z);
     }else{
       stableY+=(p.y-stableY)*Math.min(1,dt*11);
-      camera.position.set(p.x,stableY+1.72+(state.reduced?0:.018*Math.sin(step)),p.z);
+      const eyeBase=jumps?feet:stableY+(state.reduced?0:.018*Math.sin(step));
+      camera.position.set(p.x,eyeBase+1.72,p.z);
       camera.rotation.set(p.pitch,-p.yaw,0,'YXZ');
     }
     // Reframe a live bench while the observation notes are open.

@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#113c37">
 <title>Uni · Sip Equip Campus | Sip Studies</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='0' width='30' height='30' rx='8' fill='%23123936'/%3E%3Cpath d='M5 10H22Q22 23 14 23T5 10M21 11Q30 10 21 17M5 25H23' fill='none' stroke='%23ffd68f' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="campus.css?v=filmMix1">
+<link rel="stylesheet" href="campus.css?v=jump1">
 <link rel="stylesheet" href="campus-loop.css">
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="walks.css">
 <link rel="stylesheet" href="equipment.css">
 <script defer src="../isg/three.min.js"></script>
-<script type="module" src="campus.js?v=filmMix1"></script>
+<script type="module" src="campus.js?v=jump1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -46,8 +46,17 @@
     </div>
   </form>
 </dialog>
-<canvas id="view" tabindex="0" aria-label="Sip Equip campus. Drag to look and use WASD to walk. Press E to interact, J for your journal or G for academy walks."></canvas>
+<canvas id="view" tabindex="0" aria-label="Sip Equip campus. Drag to look and use WASD to walk. Press Space to jump and again in the air to double jump. Press E to interact, J for your journal or G for academy walks."></canvas>
 <div id="veil"></div>
+<a id="encyclopedia" href="https://sipopedia.com/#app/sipopedia" target="_blank" rel="noopener noreferrer"
+   aria-label="Open Sipopedia Encyclopedia in a new tab" draggable="false">
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <circle cx="16" cy="16" r="15"/>
+    <path d="M16 12Q12 9 7 10v11q5-1 9 2 4-3 9-2V10q-5-1-9 2v11"/>
+    <path d="M16 4.5 17 7l2.5 1-2.5 1-1 2.5L15 9l-2.5-1L15 7Z"/>
+  </svg>
+  <span>Sipopedia Encyclopedia ↗</span>
+</a>
 <div id="arrival" aria-hidden="true" hidden><div class="orb"></div></div>
 <header>
   <div id="wordmark">
@@ -110,7 +119,13 @@
   </div>
   <div id="controls">
     <div id="stick" role="group" aria-label="Drag thumbstick to walk"><i></i></div>
-    <button id="interact"><kbd>E</kbd><span>Interact</span></button>
+    <div id="actions">
+      <button id="jump" type="button" aria-label="Jump" aria-keyshortcuts="Space" title="Jump · Press again in midair to double jump" data-jumps="0">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 11 7-7 7 7"/><path d="m5 19 7-7 7 7"/></svg>
+        Jump
+      </button>
+      <button id="interact"><kbd>E</kbd><span>Interact</span></button>
+    </div>
   </div>
 </main>
 <aside id="guild-drawer" hidden aria-labelledby="guild-title">
@@ -158,7 +173,7 @@
     <button id="skip-ride">Arrive now</button>
   </div>
 </section>
-<div id="hint">WASD to walk &nbsp; · &nbsp; Drag to look</div>
+<div id="hint">WASD to walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; Space to jump, twice to double jump</div>
 <div id="course" hidden>
   <button id="follow">Follow path</button><button id="cancel" aria-label="Stop directions">×</button>
 </div>
@@ -200,8 +215,9 @@
     <label>Blue hour lighting<input type="checkbox" id="dusk"></label>
     <label>Reduce motion<input type="checkbox" id="motion"></label>
     <details><summary>Walk and map controls</summary>
-    <p>Drag to look around. Walk with the thumbstick or WASD. Hold Shift to run. Use the arrow keys to look, E to interact, J for your journal, G for academy walks and I for equipment.</p>
+    <p>Drag to look around. Walk with the thumbstick or WASD. Hold Shift to run. Tap Jump or press Space to jump. Do it again in midair for a double jump. Use the arrow keys to look, E to interact, J for your journal, G for academy walks and I for equipment.</p>
     <p>For a guided walk, choose the compass beside your objective and select Follow path. Moving on your own stops the guided walk.</p>
+    <p>Tap the book at the center of the view to open the Sipopedia Encyclopedia in a new tab. Drag across it to keep looking around.</p>
     <p>Open the Academy Map with the mountains or V. Select a guild to visit an academy, or choose Trolley to ride the Campus Loop.</p>
     </details>
     <div class="row"><button id="rescue">Back to the path</button><button type="button" id="reset">Reset progress</button></div>
