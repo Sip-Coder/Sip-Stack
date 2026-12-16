@@ -26,8 +26,7 @@ function viewingSide(s) {
   if(s.id.startsWith('leaf-'))return s.z<0?(s.z< -23?1:-1):(s.z<14?1:-1);
   return -1;
 }
-export function buildWorkshops(k){
-  const metal=workshopMetal(k);
+export function buildWorkshops(k,metal=workshopMetal(k)){
   wine(k,metal);source(k,metal);infusions(k,metal);commerce(k,metal);
   metal.finish();
   for(const s of workshops)if(!s.id.startsWith('wine-'))k.pool(s.x,s.z,3.5,3.5,.45);

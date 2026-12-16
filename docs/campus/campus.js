@@ -1,10 +1,10 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
-import {equipmentAtlas} from './equipment.js';
-import {academyWalks} from './walks.js?v=compact1';
+import {equipmentAtlas} from './equipment.js?v=craft1';
+import {academyWalks} from './walks.js?v=craft1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
-import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js';
+import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
 import {welcome} from './welcome.js?v=compact1';
 import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
@@ -17,15 +17,16 @@ import {landmarks} from './landmarks.js?v=surface1';
 import {encounters} from './encounters.js';
 import {boarding} from './boarding.js';
 import {gardens} from './gardens.js?v=surface1';
-import {planting} from './planting.js?v=studio1';
+import {planting} from './planting.js?v=craft1';
 import {valley} from './valley.js?v=surface1';
 import {sunLink} from './sun-link.js';
 import {halls,readingRoom} from './halls.js?v=surface1';
 import {quay} from './quay.js?v=compact1';
 import {glass,interior} from './glass.js?v=surface1';
 import {students} from './students.js?v=carry1';
-import {createStory} from './story.js?v=court2';
-import {exhibits} from './exhibits.js';
+import {createStory} from './story.js?v=craft1';
+import {exhibits} from './exhibits.js?v=craft1';
+import {workshopMetal} from './workshop-metal.js';
 
 import {riverSteps,landings} from './river-steps.js';
 import {riverVisitors} from './river-visitors.js?v=compact1';
@@ -203,7 +204,8 @@ function init(audioContext){
   window.addEventListener('resize',viewportChanged);
   k.workers=[];
   const lamps=lamplight(k);
-  valley(k);halls(k);quay(k);glass(k);exhibits(k);
+  const instruments=workshopMetal(k);
+  valley(k);halls(k);quay(k);glass(k);exhibits(k,instruments);
   pasture(k);market(k);wildlife(k);
   const isReading=()=>$('equipment').open||$('walks').open||story.isOpen()||$('discovery').open;
   const music=$('music'), track=$('track');
@@ -271,7 +273,7 @@ function init(audioContext){
     if(!state.film)view.focus();
   };
   compassCourt(k);welcome(k);
-  buildWorkshops(k);
+  buildWorkshops(k,instruments);
   riverSteps(k);riverFish(k);riverVisitors(k);
   const swim=swimming(k,nav,()=>{
     stableY=p.y;step=0;refresh();save();

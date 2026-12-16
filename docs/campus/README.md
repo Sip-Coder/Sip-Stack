@@ -101,6 +101,8 @@ The 145 route steps use 72 physical stops. Dispatch, distribution, restaurant se
 
 A guided line shows the equipment used for that particular drink. In a station lesson, press **Right Arrow** or **Enter** to use the green next-step button. Previewing a later stop does not skip a prerequisite. **More about this station** opens background notes and a comparison of other methods. See [Production walks](PRODUCTION.md) for the examples, their sources and how to export the full sequence.
 
+At the academy entrances, inspect a tabletop model to collect its sketch. See [outdoor display references](EQUIPMENT-SOURCES.md#outdoor-display-references) for the parts to look for across all five guilds.
+
 The 3D atlas includes 554 equipment entries across 89 rooms plus 30 field visits. It uses the [Sipopedia Sip Equip integration](https://github.com/Sip-Coder/Sipopedia/tree/main/integrations/sip-equip), its exhibit corrections and the model factories from its imported Sip-Equip snapshot `63d0dc74691f431b6cba10b2af0da232e1757791`. The local snapshot is independent of the live site. The module build loads the catalogue on the first workshop visit or atlas search, then the interactive viewer on the first close-up. The standalone file embeds both. Soil displays use the built-in earth colours in place of optional remote photography.
 
 Open **Reading list** for technical references. Selected exhibits in every academy also include **Compare the equipment** with a detail to look for and a linked source. Some hall exhibits have a source directly on their field notes. The models demonstrate equipment families and vary in detail. They are illustrative and have no certified dimensions. See the [equipment reference audit](EQUIPMENT-SOURCES.md) for coverage, corrections and limitations. The catalogue applies these editorial changes after loading the generated snapshot.
@@ -119,6 +121,7 @@ Use Node 24 for the offline inventory checks. The browser checks require Python 
 node tools/build-people.mjs --check
 node tools/check-campus-motion.mjs
 node tools/check-equipment.mjs
+node tools/check-exhibits.mjs
 node tools/check-equipment-sources.mjs
 node tools/check-production.mjs --csv Uni-production-order.csv
 CHROME=/usr/bin/chromium python3 tools/check-campus.py
