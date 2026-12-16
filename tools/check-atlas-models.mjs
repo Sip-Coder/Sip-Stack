@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+// Exercise the actual model factories and shader hooks without a GPU.
+// Canvas text rasterization and WebGL compilation still need a browser.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInThisContext} from 'node:vm';
+
+runInThisContext(readFileSync(new URL('../docs/isg/three.min.js',import.meta.url),'utf8'));
+const T=globalThis.THREE;
+globalThis.window=globalThis;
+globalThis.innerWidth=1100;
+globalThis.innerHeight=800;
+globalThis.matchMedia=()=>({matches:false});
+globalThis.Path2D=class{};
+globalThis.document={createElement:()=>({
+  getContext(){
+    const image=(w,h)=>({data:new Uint8ClampedArray(w*h*4)});
+    const context=new Proxy({
+      canvas:this,createImageData:image,getImageData:(x,y,w,h)=>image(w,h),
+      measureText:t=>({width:t.length*14}),createRadialGradient:()=>context,createLinearGradient:()=>context
+    },{get:(obj,key)=>obj[key]||(()=>{})});
+    return context;
+  }
+})};
+const {catalog}=await import('../docs/campus/equipment-catalog.js');
+const {buildMachine}=await import('../docs/campus/machines.js');
+const {finishMachine}=await import('../docs/campus/machine-studio.js');
+const {lightAssembly}=await import('../docs/campus/atlas-relief.js');
+let count=0,compared=0,lit=0,peak=0;
+const failures=[];
+for(const [academy,rooms] of Object.entries(catalog)){
+  for(const room of rooms)for(const [i,s] of room.tour.stations.entries()){
+    const key=academy+'/'+s.id;
+    try{
+      const model=s.build?s.build():buildMachine(room,i);
+      const {root}=model;
+      const release=finishMachine(T,root,!!s.build);
+      const bounds=new T.Box3(),box=new T.Box3(),moving=new Set(),sweep=new Map();
+      for(const phase of [.24,.55,.79,1,0]){
+        model.update(phase,phase*8);
+        root.updateMatrixWorld(true);
+        root.traverseVisible(o=>{
+          if(!o.isMesh)return;
+          const g=o.isInstancedMesh?o:o.geometry;
+          g.computeBoundingBox();
+          box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+          if(box.isEmpty())return;
+          if(sweep.has(o)&&!sweep.get(o).equals(box))moving.add(o);
+          sweep.set(o,box.clone());
+          bounds.union(box);
+        });
+      }
+      assert(!bounds.isEmpty()&&[...bounds.min,...bounds.max].every(Number.isFinite),'Bad animation bounds');
+      const releaseLight=lightAssembly(T,root,bounds,moving,true);
+      const fields=new Set();
+      let tris=0;
+      root.traverse(o=>{
+        if(!o.isMesh)return;
+        const g=o.geometry;
+        tris+=(g.index?.count??g.attributes.position.count)/3;
+        for(const attr of Object.values(g.attributes)){
+          if(!attr.array.every(Number.isFinite))throw Error('Invalid vertex data on '+o.name);
+        }
+        for(const mat of [].concat(o.material)){
+          if(!mat.customProgramCacheKey().endsWith('|relief1'))continue;
+          const shader={...T.ShaderLib.standard,uniforms:{}};
+          mat.onBeforeCompile(shader);
+          assert(shader.fragmentShader.includes('textureLod(shells'),'Missing relief shader');
+          fields.add(shader.uniforms.shells.value);
+        }
+      });
+      assert(tris>0,'No geometry');
+      peak=Math.max(peak,Math.ceil(tris));
+      if(fields.size){
+        assert.equal(fields.size,1,'Per-material volume allocation');
+        const [field]=fields;
+        assert(field.image.data.some((v,i)=>i%4===0&&v===255),'Empty occupancy field');
+        field.addEventListener('dispose',()=>lit++);
+      }
+      releaseLight();
+      release();
+      model.dispose();
+      if(s.comparison)compared++;
+      count++;
+    }catch(error){
+      failures.push(key+' '+error.message);
+    }
+  }
+}
+console.log({count,lit,compared,peak,failed:failures.length});
+assert.deepEqual(failures,[]);
+assert.equal(count,584);
+assert.equal(lit,count);

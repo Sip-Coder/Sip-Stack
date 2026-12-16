@@ -132,8 +132,8 @@ export function finishMachine(T,root,bench){
       m.bumpMap=m.roughnessMap=metal.surface;
       m.bumpScale=copper?.003:.0013;
       m.metalness=max(m.metalness,.83);
-      m.roughness=copper?.335:brass?.245:hex===0xe0e1d1?.255:.36;
-      m.envMapIntensity=1.08;
+      m.roughness=copper?.31:brass?.245:hex===0xe0e1d1?.255:.335;
+      m.envMapIntensity=1.17;
       if(copper)m.color.setHex(0xe49c70);
       if(brass)m.color.setHex(0xe9bd70);
     }else if(tag==='wood'||bench&&(hex===0x95512b||hex===0xc28a4d)){
@@ -144,10 +144,10 @@ export function finishMachine(T,root,bench){
     }else if(tag==='paint'){
       const rubber=hex===0x263136;
       m.metalness=rubber?0:.11;
-      m.roughness=rubber?.92:.36;
+      m.roughness=rubber?.91:.30;
       m.bumpScale=rubber?.006:.0018;
     }else if(m.name==='Machined hardware finish'){
-      m.roughness=.27;m.metalness=.78;
+      m.roughness=.25;m.metalness=.84;m.envMapIntensity=1.12;
     }else if(hex===0x551b30&&m.roughness===.38){
       // The visible cross-section of the cellar's red wine.
       m.roughness=.17;m.envMapIntensity=1.45;
