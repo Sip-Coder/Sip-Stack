@@ -8,13 +8,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='0' width='30' height='30' rx='8' fill='%23123936'/%3E%3Cpath d='M5 10H22Q22 23 14 23T5 10M21 11Q30 10 21 17M5 25H23' fill='none' stroke='%23ffd68f' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="campus.css?v=field1">
 <link rel="stylesheet" href="campus-loop.css">
-<link rel="stylesheet" href="explore.css">
+<link rel="stylesheet" href="explore.css?v=grade1">
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="walks.css?v=field1">
 <link rel="stylesheet" href="equipment.css">
 <script defer src="../isg/three.min.js"></script>
-<script type="importmap">{"imports":{"./world.js":"./world.js?v=river1"}}</script>
-<script type="module" src="campus.js?v=river1"></script>
+<script type="importmap">{"imports":{"./world.js":"./world.js?v=grade1","./boarding.js":"./boarding.js?v=grade1","./tram-bridges.js":"./tram-bridges.js?v=grade1","./underground.js":"./underground.js?v=grade1","./source.js":"./source.js?v=grade1","./commerce.js":"./commerce.js?v=grade1","./order.js":"./order.js?v=grade1","./wine.js":"./wine.js?v=grade1","./workshops.js":"./workshops.js?v=grade1"}}</script>
+<script type="module" src="campus.js?v=grade1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -133,13 +133,6 @@
   <div id="academy-stops"></div>
   <button id="guild-entrance"></button>
 </aside>
-<dialog id="field-lens" aria-labelledby="lens-subject">
-  <form method="dialog">
-    <div><small>Field lens · <span id="lens-range"></span></small><span id="lens-subject"></span></div>
-    <label><input id="lens-zoom" type="range" min="1" max="5" step=".25" value="2" aria-label="Magnification"><output id="lens-power" for="lens-zoom">2×</output></label>
-    <button autofocus>Close</button>
-  </form>
-</dialog>
 <dialog id="discovery" aria-labelledby="specimen-name" aria-describedby="specimen-detail">
   <form method="dialog">
     <small>Campus field notes</small>
@@ -236,9 +229,9 @@
     <details><summary>Walk and map controls</summary>
     <p>Drag to look around. Walk with the thumbstick or WASD. Hold Shift to run. Tap Jump or press Space to jump. Do it again in midair for a double jump. Use the arrow keys to look, E to interact, J for your journal, G for academy walks and I for equipment.</p>
     <p>Tap a door or face it and press E to enter a building. Take the stairs on your left down to the cellar or the stairs on your right up to the gallery. Use the door, Exit or Escape to leave.</p>
-    <p>Tap a plant to add it to your herbarium, greet pasture animals or study an exhibit. Tap scenery to magnify it with the field lens. Look under Travel to… on the Academy Map for the fields and building entrances.</p>
+    <p>Tap a plant to add it to your herbarium, greet pasture animals or study an exhibit. Look under Travel to… on the Academy Map for the fields and building entrances.</p>
     <p>Jump from a bridge or riverbank, or walk down the marked stairs. Drift with the current or swim with WASD or the stick. Tap wildlife to learn about it. Swim up the steps or choose Swim to exit.</p>
-    <p>For a guided walk, choose the compass beside your objective and select Follow path. Use the arrow keys to look around as you run. WASD or the thumbstick takes over walking.</p>
+    <p>For a guided walk, choose the compass beside your objective and select Follow path. All guided routes run at twice walking speed. Drag or use the arrow keys to look around as you run. At a lesson, press Right Arrow or Enter for the next step. WASD or the thumbstick takes over walking.</p>
     <p>Look up at the sun outdoors. When the Sipopedia label appears, tap the sun to open the Encyclopedia in a new tab. Dragging across it turns the view.</p>
     <p>Open the Academy Map with the mountains or V. Select a guild to visit an academy, or choose Trolley to ride the Campus Loop. You can also tap a green street sign or the double doors in a cellar to board.</p>
     </details>

@@ -1,3 +1,5 @@
+import {barrelGallery} from './cellar.js';
+
 // A red-wine lot, followed from bunches on the vine to a corked bottle.
 // The viewing lane runs between the crush pad and the barrel gallery.
 export const wineStops = [
@@ -390,8 +392,7 @@ export function wine(k) {
       hat:'cap',apron:heart,skin:0x8f563b});
   }
 
-  // A cutaway cellar with four vaulted bays. Individual stave joints and
-  // hoop rivets are baked into one small repeating oak texture.
+  // Individual stave joints and hoop rivets share one repeating oak texture.
   function texture(draw){
     const canvas=document.createElement('canvas');
     canvas.width=768;canvas.height=384;draw(canvas.getContext('2d'));
@@ -423,14 +424,46 @@ export function wine(k) {
   });
   const cask=new T.LatheGeometry([[-.53,.346],[-.485,.375],[-.262,.413],[0,.432],
     [.262,.413],[.485,.375],[.53,.346]].map(([y,r])=>new T.Vector2(r,y)),18);
+  // Two coopered heads share an atlas. The cellar stamps selected lots with
+  // a bunch of grapes, leaving the tapped barrel clear for the sampling demo.
+  const endGrain=texture(c=>{
+    for(let i=0;i<12;i++){
+      const x=i*64;
+      c.fillStyle=['#c68042','#e9ac66','#d39451','#d89b5d','#c6874b'][i%5];
+      c.fillRect(x,0,64,384);
+      for(let j=0;j<23;j++){
+        const u=x+2+j*2.6,v=134+193*sin(i*23+j*137);
+        c.strokeStyle=j%2?'#773a255e':'#ffdd9e6b';c.lineWidth=1.6;
+        c.beginPath();c.moveTo(u,v);
+        c.bezierCurveTo(u+6,v+112,u-8,v+103,u+1,v+235);c.stroke();
+      }
+      c.fillStyle='#593524';c.fillRect(x,0,3,384);
+      c.fillStyle='#ffde96';c.fillRect(x+3,0,2,384);
+    }
+    for(const x of [192,576]){
+      const shade=c.createRadialGradient(x,192,108,x,192,192);
+      shade.addColorStop(0,'#48191d00');shade.addColorStop(.87,'#48191d38');
+      shade.addColorStop(1,'#281921db');c.fillStyle=shade;c.fillRect(x-192,0,384,384);
+    }
+    c.fillStyle=c.strokeStyle='#5e1f2fd6';c.lineWidth=7;
+    c.beginPath();c.arc(576,192,84,0,2*PI);c.stroke();
+    for(let i=0;i<3;i++)for(let j=i;j<3;j++){
+      c.beginPath();c.arc(576+33*(j-i/2-1),172+i*31,14,0,2*PI);c.fill();
+    }
+    c.beginPath();c.moveTo(576,163);c.quadraticCurveTo(574,131,603,132);c.stroke();
+    c.beginPath();c.ellipse(561,141,21,9,.57,0,2*PI);c.fill();
+  });
+  const heads=[0,1].map(i=>{
+    const g=new T.CircleGeometry(.318,24),uv=g.attributes.uv;
+    for(let j=0;j<uv.count;j++)uv.setX(j,(uv.getX(j)+i)/2);
+    return g;
+  });
   function barrel(x,y,z,spigot=false){
     mesh(cask,cooperage,x,y,z,0,PI/2);
     cyl(x,y,z,.349,.349,1.04,wood,12,PI/2);
     cyl(x,y,z-.528,.327,.327,.033,honey,16,PI/2);
-    for(let i=-2;i<=2;i++){
-      const u=.113*i,l=Math.sqrt(.316*.316-u*u);
-      box(x+u,y,z-.547,.005,2*l,.005,oak);
-    }
+    const stamped=!spigot&&Math.round(2*x+3*y)%3===0;
+    mesh(heads[stamped?1:0],endGrain,x,y,z-.548,PI);
     cyl(x,y+.436,z,.066,.051,.059,heart,8);
     if(spigot){
       cyl(x,y-.103,z-.627,.048,.048,.168,brass,10,PI/2);
@@ -443,82 +476,7 @@ export function wine(k) {
     }
   }
   function cellar({x,z}){
-    const face=16.64,back=20.75;
-    const brick=texture(c=>{
-      c.fillStyle='#dbb990';c.fillRect(0,0,768,384);
-      for(let i=0;i<12;i++)for(let j=-1;j<10;j++){
-        const u=(j+(i%2)/2)*76.8,v=32*i;
-        c.fillStyle=['#b7643e','#ac5536','#a45737','#ad613d'][~~(rand()*4)];
-        c.fillRect(u,v,74,29.4);
-        c.fillStyle='#724128';c.fillRect(u,v+27,74,2.3);
-        c.fillStyle='#ffc27c';c.fillRect(u,v,74,1.3);
-      }
-    });
-    brick.map.repeat.set(5.6,2.25);
-    box(-32.68,2.16,back,18.24,4.54,.32,brick);
-    block(-32.68,back,18.24,.32);
-    box(-41.62,2.21,18.72,.38,4.55,4.1,stone);
-    block(-41.62,18.72,.38,4.1);
-    const tiles=texture(c=>{
-      c.fillStyle='#512b22';c.fillRect(0,0,768,384);
-      for(let j=0;j<11;j++)for(let i=0;i<23;i++){
-        const w=768/23,h=384/11,u=i*w,v=j*h;
-        const tile=c.createLinearGradient(u,0,u+w,0);
-        ['#963e24','#c76238','#f29158','#ba5d38','#75331f'].forEach((r,m)=>tile.addColorStop(m/4,r));
-        c.fillStyle=tile;c.fillRect(u,v,w,h-2.1);
-        c.fillStyle='#4b291a50';c.fillRect(u,v,w,5);
-      }
-    });
-    tiles.map.repeat.x=4;
-    for(const s of [-1,1]){
-      box(-32.69,4.731,18.585+s*1.329,18.82,.183,2.886,tiles,0,s*.249);
-      box(-32.69,4.38,18.585+s*2.682,18.85,.156,.102,oak);
-      box(-32.69,4.351,18.585+s*2.726,18.88,.062,.06,brass);
-      for(const side of [-1,1])
-        box(-32.69+side*9.366,4.664,18.585+s*1.329,.155,.159,2.915,wood,0,s*.249);
-    }
-    rod([-42.177,5.149,18.585],[-23.23,5.149,18.585],.129,oak,8);
-    box(-32.69,4.454,18.58,18.34,.119,5.19,oak);
-    const tri=new T.Shape();
-    tri.moveTo(-2.56,0);tri.lineTo(2.56,0);tri.lineTo(0,.686);tri.closePath();
-    const endwall=new T.ExtrudeGeometry(tri,{depth:.094,bevelEnabled:false});
-    for(const side of [-1,1])
-      mesh(endwall,stone,-32.69+side*9.14,4.398,18.585,PI/2);
-    box(-32.69,4.31,16.06,18.79,.27,.2,oak);
-    box(-32.69,4.45,16.02,18.82,.083,.26,honey);
-    box(-32.69,2.82,back-.23,17.83,.23,.21,heart);
-    box(-40.49,3.34,18.62,2.33,1.81,4.43,stone);
-    const shape=new T.Shape();
-    shape.moveTo(-1.95,4.39);shape.lineTo(-1.95,2.47);shape.lineTo(-1.726,2.47);
-    shape.absarc(0,2.47,1.726,PI,0,true);shape.lineTo(1.95,2.47);
-    shape.lineTo(1.95,4.39);shape.closePath();
-    const vault=new T.ExtrudeGeometry(shape,{depth:4.42,bevelEnabled:false,curveSegments:12});
-    const plaster=new T.MeshLambertMaterial({color:0xc08c62,emissive:0x271408});
-    for(let i=0;i<=4;i++){
-      const u=-39.2+3.9*i;
-      box(u,1.29,face,.432,2.62,.55,stone);
-      for(const h of [.257,2.34,2.47])box(u,h,face,.559,.168,.679,cream);
-      block(u,face,.43,.55);
-      if(i===4)continue;
-      const center=u+1.95;
-      mesh(vault,plaster,center,0,16.28);
-      for(let n=-6;n<=6;n++){
-        const a=n*PI/13;
-        box(center+1.864*sin(a),2.47+1.864*cos(a),16.205,.431,n===0?.43:.289,.21,
-          n%2?0xdfb685:0xedc89e,0,0,-a);
-      }
-      // Each pool of amber light sits directly over the workstation.
-      cyl(center,3.73,18.05,.019,.019,1.08,iron,5);
-      cyl(center,3.081,18.05,.202,.346,.217,green,12);
-      ball(center,2.942,18.05,.175,.147,.175,warm,8);
-      cyl(center,2.976,18.05,.318,.318,.024,brass,12);
-      k.beacon?.(center,2.86,18.05,.935);
-      // Brass glints on the arch bosses and oak string course.
-      cyl(center,4.305,16.066,.099,.099,.086,brass,10,PI/2);
-      for(let j=-4;j<=4;j++)
-        box(center+j*.413,4.201,16.073,.121,.178,.147,wood);
-      for(const d of [-1.43,1.43])box(center+d,1.47,back-.208,.127,2.88,.154,oak);
-    }
+    barrelGallery(k);
     // Racks in the shaded rear bay, one working barrel on the near cradle.
     for(const row of [0,1,2]){
       const count=7-row;

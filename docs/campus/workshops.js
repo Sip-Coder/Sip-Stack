@@ -1,6 +1,6 @@
 import {wine,wineStops} from './wine.js';
 import {commerce,commerceStops,commerceRoutes} from './commerce.js';
-import {source,sourceRoutes,sourceStops} from './source.js';
+import {source,sourceFacing,sourceRoutes,sourceStops} from './source.js';
 import {infusions,infusionRoutes,infusionStops} from './infusions.js';
 import {spots,lookup} from './world.js';
 
@@ -21,7 +21,7 @@ for(const s of workshops){
 function viewingSide(s) {
   if(s.id==='wine-ferment'||s.id==='wine-pick')return -1;
   if(s.id.startsWith('wine-'))return s.z>15?-1:1;
-  if(s.id.startsWith('source-'))return s.z< -30?(s.z< -38?1:-1):(s.z< -20?1:-1);
+  if(s.id.startsWith('source-'))return sourceFacing(s.z);
   if(s.id.startsWith('leaf-'))return s.z<0?(s.z< -23?1:-1):(s.z<14?1:-1);
   return -1;
 }
@@ -36,7 +36,9 @@ export function aimForBench(k){
     for(let x=Math.round(s.x)-3;x<=s.x+3;x++)for(let z=Math.round(s.z)-3;z<=s.z+3;z++){
       const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz);
       if(d>3.12||d<1.52||!k.valid(x,z)||Math.abs(k.height(x,z)-floor)>.98)continue;
-      const cost=Math.abs(dx)*1.35+Math.abs(2.28-dz*side)+Math.abs(k.height(x,z)-floor)*1.6;
+      // The east side of the service counter looks out across the bistro.
+      const [across,ahead]=s.id==='trade-sommelier'?[dz,dx]:[dx,dz*side];
+      const cost=Math.abs(across)*1.35+Math.abs(2.28-ahead)+Math.abs(k.height(x,z)-floor)*1.6;
       seen.push({cost,x,z});
     }
     seen.sort((a,b)=>a.cost-b.cost);

@@ -1,6 +1,8 @@
 // Two open workshops. The Source bays sit below the matching dairy, orchard
 // and spring doors. The two Cask lines share the malt mill and mash tun.
 const stops=[];
+// Bottling and treatment face the paved aisle south of the rail cutting.
+const treatmentRow=-29.45;
 function stop(key,name,x,z,role,action,gear,watch) {
   const id='source-'+key;
   stops.push({id,name,x,z,role,action,gear,watch});
@@ -27,10 +29,10 @@ const juice=[
   stop('press','Citrus extractor',-32.8,-40.5,'Press operator',
     'A ribbed reamer turns against the flesh inside the orange half. The peel stays in the upper cup while the juice drains through a screen.',
     'Citrus reamer, finishing screen, juice catch pan','Watch the orange descend onto the rotating cone and follow the juice into the pan.'),
-  stop('juice-heat','Juice pasteurizer',-32.8,-35,'Juice technician',
+  stop('juice-heat','Juice pasteurizer',-32.8,treatmentRow,'Juice technician',
     'The technician checks the heating record against the treatment established for this juice. Rapid cooling helps preserve aroma on the way to the filling line.',
     'Balance tank, heat exchanger, holding tube, temperature dial','Follow the amber markers through the copper loop above the plates.'),
-  stop('juice-pack','Orange juice bottler',-36.8,-35,'Juice packer',
+  stop('juice-pack','Orange juice bottler',-36.8,treatmentRow,'Juice packer',
     'The packer checks the level and cap on each bottle before the chilled juice goes into delivery crates.',
     'Bottle rinser, filling head, capper, crate','Follow one amber bottle along the moving belt.')
 ];
@@ -41,10 +43,10 @@ const water=[
   stop('filter','Sand and carbon',-23,-40.5,'Filter operator',
     'Sand traps suspended particles. Activated carbon helps remove unwanted tastes and odors before the water reaches its final treatment.',
     'Sand filter, carbon vessel, turbidity meter','Look for water moving through the sandy bed on the left and the dark carbon on the right.'),
-  stop('uv','Water quality check',-23,-35,'Water technician',
+  stop('uv','Water quality check',-23,treatmentRow,'Water technician',
     'Water passes through an enclosed ultraviolet chamber. The technician checks the lamp monitor and holds each lot for water quality clearance.',
     'Shielded UV chamber, flow meter, sample tap','Find the blue status light on the outside of the enclosed chamber.'),
-  stop('water-pack','Still water bottler',-27,-35,'Bottling operator',
+  stop('water-pack','Still water bottler',-27,treatmentRow,'Bottling operator',
     'The operator checks clean glass bottles as the filler dispenses still spring water. A sealed cap and lot code keep the source traceable.',
     'Inspection gate, measured filler, capper, labeling roller, crate','Watch the blue bottles pass under the brass filling head.')
 ];
@@ -90,6 +92,8 @@ const spirits=[mill,mash,
 ];
 export const sourceStops=stops;
 export const sourceRoutes={water,juice,milk,beer,spirits};
+// The equipment, its crew and the viewer must agree on the working face.
+export const sourceFacing=z=>z===-35||z===-18.5?-1:1;
 
 const {PI,sin,cos}=Math, turn=PI*2;
 const brass=0xe0a34a, gold=0xffd584, copper=0xc46630, bronze=0x813d22, iron=0x393843,
@@ -112,7 +116,7 @@ export function source(k) {
   k.workers??=[];
   for(const stop of stops){
     const product=Object.keys(sourceRoutes).find(key=>sourceRoutes[key].includes(stop.id));
-    const {x:X,z:Z}=stop, side=Z===-35||Z===-18.5?-1:1;
+    const {x:X,z:Z}=stop, side=sourceFacing(Z);
     const Y=k.ground(X,Z), enamel=finishes[product];
     const pt=(x,y,z)=>[X+side*x,Y+y,Z+side*z];
     const box=(x,y,z,w,h,d,c,yaw=0,pitch=0,roll=0)=>k.box(...pt(x,y,z),w,h,d,c,yaw+(side<0?PI:0),pitch,roll);
@@ -500,7 +504,7 @@ export function source(k) {
         gauge(.554,1.51,.225);
         tap(-1.1,1.2,.192);
         k.beacon?.(...pt(0,1.22,.432),.32,true);
-        worker('Inez',-1.73,.024,'sample');
+        worker('Inez',1.73,.024,'sample',false,-1);
         break;
       case 'mill':
         box(-.38,.854,0,1.12,1.329,.76,enamel);

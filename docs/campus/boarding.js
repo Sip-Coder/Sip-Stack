@@ -2,7 +2,7 @@
 // the academy entrances, the bridge parapet and the walking students.
 const stops={
   Source:[-29.52,-46.56], Cask:[-32.34,4.98], Steep:[33.3,10.65],
-  Energy:[58.2,3.76], Culture:[28.45,22.3], Library:[23.8,-35.75],
+  Energy:[58.2,3.76], Culture:[28.45,19.55], Library:[23.8,-35.75],
   'Compass Court':[1.02,-7.35], Stall:[-14.57,30.37], Bridge:[1.86,14.45]
 };
 

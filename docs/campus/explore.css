@@ -37,29 +37,7 @@
  #pins[hidden]~main #brief:has(#trolley:not([hidden])){flex-wrap:wrap;gap:6px}
  #pins[hidden]~main #brief:has(#trolley:not([hidden])) #goal{flex-basis:100%;line-height:1.2}
 }
-#field-lens{
- position:fixed;inset:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
- color:var(--ivory);border:0;background:radial-gradient(circle,transparent 42%,#061d19b8 100%)
-}
-#field-lens::backdrop{background:none}
-#field-lens:before,#field-lens:after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
- border:1px solid #fff3c791;border-radius:50%;width:clamp(104px,25vmin,218px);aspect-ratio:1;box-shadow:0 0 2px #34433f66;pointer-events:none}
-#field-lens:after{width:5px;background:#fff3c7}
-#field-lens form{position:absolute;bottom:max(env(safe-area-inset-bottom),5vh);left:50%;transform:translateX(-50%);
- display:flex;align-items:center;gap:20px;padding:14px 18px;max-width:94vw;width:max-content;background:#0e322efa;
- border:1px solid #ffe4a088;box-shadow:0 4px 30px #0c221d52;border-radius:20px}
-#field-lens small{color:var(--sand)}
-#lens-subject{display:block;font:24px/1.15 Georgia,serif;margin-top:4px}
-#field-lens label{display:flex;align-items:center;gap:9px}
-#lens-zoom{width:min(160px,32vw);accent-color:#ffdf91;height:44px}
-#lens-power{min-width:2.6em;font-weight:600}
-#field-lens button{color:var(--ink);background:var(--sand);padding:0 16px}
-body:has(#field-lens[open],#discovery[open]) :is(main,header,#course,#notice,#hint,#veil,#stick,#jump){visibility:hidden}
-@media(max-width:580px){
- #field-lens form{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:11px 16px}
- #field-lens form div{grid-column:1/-1}
- #lens-subject{font-size:21px}
-}
+body:has(#discovery[open]) :is(main,header,#course,#notice,#hint,#veil,#stick,#jump){visibility:hidden}
 
 /* Each plant can be enlarged without leaving the current lesson. */
 .plant-image{display:block;width:100%;aspect-ratio:1;background-size:307% 205%;background-repeat:no-repeat}

@@ -37,11 +37,11 @@ valley.PROBE += """
       }
       throw Error('No clear route segment');
     },
-    look(axis,sign) {
+    look(axis,sign,id='bridge') {
       const before=p[axis], path=route;
       this.pace(6.9);
       this.pace(6.9);
-      if(!auto || route!==path || destination?.id!=='bridge')
+      if(!auto || route!==path || destination?.id!==id)
         throw Error('Looking interrupted Follow path');
       if((p[axis]-before)*sign<.07)
         throw Error('Arrow did not change '+axis+' in the requested direction');
@@ -183,10 +183,31 @@ def run(page):
     find("#academies").click()
     find('#walks [data-academy="tea"]').click()
     find('#walks [data-run="tea"]').click()
-    page.evaluate("arrivalTest.pace(3.45)")
+    # Looking by drag is also independent of the automatic movement.
+    yaw = page.evaluate("valleyTest.read().player.yaw")
+    page.mouse.move(500, 320)
+    page.mouse.down()
+    page.mouse.move(625, 320, steps=3)
+    page.evaluate("arrivalTest.pace(6.9)")
+    page.mouse.up()
+    assert abs(page.evaluate("valleyTest.read().player.yaw") - yaw) > .1
+    for key, axis, sign in (("ArrowLeft", "yaw", -1), ("ArrowRight", "yaw", 1),
+                            ("ArrowDown", "pitch", -1), ("ArrowUp", "pitch", 1)):
+        page.keyboard.down(key)
+        page.evaluate("args => arrivalTest.look(...args)", [axis, sign, "leaf-tips"])
+        page.keyboard.up(key)
     assert page.evaluate("valleyTest.arrive()") == "leaf-tips"
     assert find("#walks.live").is_visible()
     check(4, "Guided arrival beside an open tea lesson")
+    page.keyboard.press("Enter")
+    page.keyboard.down("ArrowRight")
+    page.evaluate("arrivalTest.look('yaw',1,'leaf-roll')")
+    assert page.evaluate("valleyTest.arrive()") == "leaf-roll"
+    # A held look key must not immediately skip the next lesson.
+    page.keyboard.down("ArrowRight")
+    page.keyboard.up("ArrowRight")
+    assert find('#walks [data-stage="leaf-roll"]').is_visible()
+    check(5, "Lesson-to-lesson 2x pace and uninterrupted arrow look")
     find("#walks .head [data-dismiss]").click()
 
     find("#options").click()
@@ -194,7 +215,7 @@ def run(page):
     find("#resume").click()
     find("#vista").click()
     find("#travel").select_option(value="Source")
-    check(5, "Reduced-motion menu arrival", reduced=True)
+    check(6, "Reduced-motion menu arrival", reduced=True)
 
 
 if __name__ == "__main__":

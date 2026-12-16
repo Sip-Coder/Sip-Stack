@@ -1,4 +1,4 @@
-import {bankHeight,bridgeHeight,court,radius,spokes,ground,crossings,ramp,spots} from './world.js';
+import {railZ,boreDepth,railEdge,cutStart,bankHeight,bridgeHeight,court,radius,spokes,ground,crossings,ramp,spots} from './world.js';
 import {atLanding} from './river-steps.js';
 
 const {sin,cos,hypot,abs,PI}=Math;
@@ -95,7 +95,7 @@ export function gardens(k) {
   for(const s of spokes)path(5,[s.x*13,court.z+s.z*13],[s.x*22,court.z+s.z*22]);
   // Paved workshop aisles, public approaches and the delivery yard.
   g.fillStyle='#fff';
-  for(const rect of [[-51,-43,32,11],[-49,-25.8,26,10],[-51,7.1,29,14],[-45,27,19,9],
+  for(const rect of [[-51,-43,32,11],[-49,-25.8,26,10],[-39,-31.5,18,6],[25,-35.8,13,3.6],[-51,7.1,29,14],[-45,27,19,9],
     [20,-29.5,28,11],[52,8,22,11],[50,23,24,16]])g.fillRect(...rect);
   path(4,[-12,43],[-27,34],[-33,19],[-36,9],[-36,3]);
   path(5,[-25,-37],[-25,-26],[-21,-12],[-21,4],[-25,12]);
@@ -125,7 +125,10 @@ export function gardens(k) {
   green.onBeforeCompile=shader=>{
     shader.uniforms.cobbles={value:pavers};
     shader.uniforms.turf={value:grass};
-    shader.fragmentShader='uniform sampler2D cobbles,turf;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.vertexShader='attribute vec2 cutting; varying vec2 clearance;\n'+
+      shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n clearance=cutting;');
+    shader.fragmentShader='varying vec2 clearance; uniform sampler2D cobbles,turf;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      if(min(clearance.x,clearance.y)>0.) discard;
       vec2 p=(vMapUv-.5)*204.8;
       float ring=length(p-vec2(0.,${court.z}));
       if (ring<${court.basin}-.035) discard;
@@ -141,9 +144,13 @@ export function gardens(k) {
     const geo=new T.PlaneGeometry(73,180,73,180);
     geo.name='Riverbank';
     geo.rotateX(-PI/2);geo.translate(s*45.5,0,10);
-    const p=geo.attributes.position;
+    // Interpolate the two signed clearances separately so the terrain
+    // opening follows the track and ends square underneath the masonry.
+    const p=geo.attributes.position,cut=new T.BufferAttribute(new Float32Array(p.count*2),2);
+    geo.setAttribute('cutting',cut);
     for(let i=0;i<p.count;i++){
-      const x=p.getX(i),z=p.getZ(i);
+      const x=p.getX(i),z=p.getZ(i),bank=z<0?-35:23;
+      cut.setXY(i,2.145-abs(z-railZ(x,bank)),Math.min(abs(x)-cutStart(x,bank),railEdge(x,bank)+boreDepth-abs(x)));
       const y=bankHeight(x,z);
       p.setY(i,y-.01);geo.attributes.uv.setXY(i,.5+x/204.8,.5+z/204.8);
     }
@@ -254,7 +261,7 @@ export function gardens(k) {
 
     }
   }
-  for(const [x,z] of [[-15,23],[-15,12],[-18,-4],[-13,-34],[17,-7],[16,21],[16,-24],[26,23],[37,23],[50,8],[66,4],[-42,7],[-27,7],[-18,-41]]){
+  for(const [x,z] of [[-16.92,19.64],[-15,12],[-18,-4],[-13,-38.45],[17,-7],[15.45,19.56],[16,-24],[26,19.7],[37,19.7],[50,8],[66,4],[-42,7],[-27,7],[-18,-41]]){
     if(radius(x,z)<court.basin+2.5)continue;
     lamp(x,ground(x,z),z);block(x,z,.32,.32);
   }

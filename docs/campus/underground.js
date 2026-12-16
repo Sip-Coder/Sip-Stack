@@ -66,7 +66,7 @@ function masonry(k,line,material,uv,lights,chunks){
   return {begin,finish,quad,box,face,panel,glow,drop};
 }
 
-// The tunnel's ellipse matches the cast portal on both river bridges.
+// Elliptical ribs in the underground galleries.
 function arc(x,i,inset=0){
   const a=PI*(i/16-.5);
   return [x,spring+(rise-inset)*cos(a),(radius-inset)*sin(a)];
@@ -238,8 +238,20 @@ export function tunnels(k,line){
     const start=stop.at+bay,end=next.at-bay+(i===line.stations.length-1?line.length:0);
     const bridge=line.crossings.find(span=>span.from>start&&span.to<end);
     if(!bridge)return passage(g,start,end,next.name);
-    passage(g,start,bridge.from+.15,stop.name);
-    passage(g,bridge.to-.15,end,next.name);
+    passage(g,start,bridge.trackFrom+.15,stop.name);
+    passage(g,bridge.trackTo-.15,end,next.name);
+    // Join the wider tiled galleries to the narrow planted bores. The
+    // opening here matches the flat lintel under each bank.
+    for(const at of [bridge.trackFrom,bridge.trackTo]){
+      g.begin(at);
+      for(const side of sides){
+        g.box(0,1.86,side*2.58,.22,4.69,1.34,iron);
+        g.box(0,1.86,side*1.965,.26,4.64,.094,brass);
+      }
+      g.box(0,4.75,0,.22,1.16,6.5,iron);
+      g.box(0,4.23,0,.26,.096,3.94,brass);
+      g.finish('Tunnel lining');
+    }
   });
   const sprites=document.createElement('canvas');
   sprites.width=sprites.height=64;

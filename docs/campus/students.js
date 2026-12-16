@@ -83,12 +83,12 @@ export function students(k) {
   cast('Tea break',14.66,26.4,-PI/2,crew('garden',false,claret,wool,0xe1a36a,0x864725,null,{seated:true}));
   cast('Cask walk',-26,5.8,0,crew('pour',false,cotton,navy,0x754330,0x221916,claret),1,[-47,5.8]);
   cast('Orchard walk',-19,-44,0,crew('garden',true,cotton,wool,0xd18f66,0x5a3721,ivy,{hat:'straw'}),1.03,[-47,-44]);
-  cast('Campus walk',16,-29,0,student(19,true,0xc78f5a,navy,0xa16841,0x412321,{style:1,pack:true}),1.02,[33,-29]);
+  cast('Campus walk',27.5,-34.1,0,student(19,true,0xc78f5a,navy,0xa16841,0x412321,{style:1,pack:true}),1.02,[36.5,-34.1]);
   cast('Palm walk',34.5,-11,0,crew('carrier',false,cotton,wool,0xe09e68,0x64311f,ivy),1,[34.5,11]);
   cast('Pond walk',24,.44,0,student(0,false,0xf5dbb1,0x2a443a,0x754733,0x261d1e),1,[46,.44]);
   cast('Lab walk',52,5.25,0,crew('hall',true,0xe2cf9d,navy,0x774434,0x272121,teal),.98,[73,5.25]);
-  cast('Café walk',23,21.5,0,crew('garden',true,cotton,navy,0x9b6541,0x351e1c,amber,{hat:'straw'}),1,[44,21.5]);
-  cast('Market walk',25,23.72,0,student(20,false,ochre,wool,0xd59a6a,0x774b2e,{reader:false,pack:true}),.99,[40,23.72]);
+  cast('Café walk',24.6,30.4,0,crew('garden',true,cotton,navy,0x9b6541,0x351e1c,amber,{hat:'straw'}),1,[41.5,30.4]);
+  cast('Market walk',22.7,18.45,0,student(20,false,ochre,wool,0xd59a6a,0x774b2e,{reader:false,pack:true}),.99,[36.2,18.45]);
   cast('Orchard crossing',-9,-29,0,student(8,true,claret,wool,0x9b6742,0x251d1b,{pack:true}),1.01,[9,-29]);
   cast('Dining crossing',10,43,0,crew('stir',false,cotton,navy,0xb7794a,0x68301b,teal),.97,[-10,43]);
   // Two open lanes beside the stall frame the walk towards the first clue.

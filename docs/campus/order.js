@@ -8,25 +8,26 @@ const liquid={
   energy:0xf0c54f,carbonated:0xbfec9f,fermented:0xddab42,regional:0xb91341
 };
 
-export function order(k){
+export function order(k,serviceX,serviceZ){
   const {THREE:T,scene,box}=k;
   const labels=[];
-  for(const [x,y,z,stage] of [
+  for(const [x,y,z,stage,yaw=Math.PI] of [
     [-41.6,1.29,31.46,'DISPATCH'],[-36,.59,31.68,'DISTRIBUTION'],
-    [34.4,.62,24.30,'SERVICE'],[-29.2,.59,31.66,'RETAIL']
+    [serviceX+.46,.51,serviceZ,'SERVICE',Math.PI/2],[-29.2,.59,31.66,'RETAIL']
   ]){
     const c=document.createElement('canvas');c.width=768;c.height=192;
     const map=new T.CanvasTexture(c);
     map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
     const label=new T.Mesh(new T.PlaneGeometry(1.32,.33),new T.MeshBasicMaterial({map}));
-    label.position.set(x,y,z);label.rotation.y=Math.PI;
-    box(x,y,z+.019,1.36,.37,.034,0xb5893c);
+    label.position.set(x,y,z);label.rotation.y=yaw;
+    box(x-.019*Math.sin(yaw),y,z-.019*Math.cos(yaw),1.36,.37,.034,0xb5893c,yaw);
     scene.add(label);
     labels.push({map,stage,c:c.getContext('2d')});
   }
   // The steward aims at the same point on the table for each presentation.
   const counter=new T.Group();
-  counter.position.set(34.4,.907,25.11);
+  counter.position.set(serviceX-.31,.907,serviceZ);
+  counter.rotation.y=-Math.PI/2;
   scene.add(counter);
   const finish=(color,alpha=1)=>new T.MeshLambertMaterial({color,transparent:alpha<1,opacity:alpha,side:T.DoubleSide,depthWrite:alpha===1});
   const clear=finish(0xbfe2ed,.34),white=finish(0xfff1cd),gold=finish(0xd1a146);
