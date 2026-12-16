@@ -285,9 +285,9 @@ function marketStreet(k){
   note(k,'Merchant row','Dispatch dock','Study dock',
     'A shipping manifest connects a delivery to its batch. Matching the code at the loading bay and at the shop makes a shipment traceable.',
     [[-41.6,3.46,32.1,4.71,.69,3.2]]);
-  note(k,'Merchant row','Campus shop','Browse shop',
-    'Notice the chilled cabinet at the end of the display. A label tells the shop which drinks need cold storage and which can stay on the shelf.',
-    [[-29.2,3.46,33.29,6.29,.69,3.2],[-29.2,1.48,34.65,5.66,2.94,.44]]);
+  k.discover({name:'Bottle shop',kind:'Merchant row',enter:'shop',action:'Enter shop',
+    x:-29.2,y:1.26,z:32.1,w:2.24,h:2.51,d:.22,
+    outside:{x:-29.2,z:29,yaw:-1.52,pitch:.02}});
   const tables=[];
   for(const z of [26.4,30.5,34.6,38.7]){
     tables.push([13.75,.5,z,2.18,1.01,1.29]);

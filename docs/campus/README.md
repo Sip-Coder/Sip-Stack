@@ -57,9 +57,17 @@ Tap the koi, Atlantic salmon, manta rays, harbor seals, geese, ducks and swans f
 
 ### Academy Map and trolley
 
-Click or tap a guild pin to open its three academies, or use **Guilds** for any guild outside the current view. Choose an academy to arrive facing its exhibit or the guild button to reach its entrance. The four other pins take you straight to their landmarks. **Travel to…** lists the nine stops, the entrances to seven buildings, five river stairs and four field destinations. Travel clears the walking trail and keeps your journal and academy progress. **Return to walk** closes the map and keeps your trail.
+Click or tap a guild pin to open its three academies, or use **Guilds** for any guild outside the current view. Choose an academy to arrive facing its exhibit or the guild button to reach its entrance. The four other pins take you straight to their landmarks. **Travel to…** lists the nine stops, the entrances to eight buildings, five river stairs and four field destinations. Travel clears the walking trail and keeps your journal and academy progress. **Return to walk** closes the map and keeps your trail.
 
 Choose **Trolley** on the map to board at the closest landmark. You can also tap a green trolley sign in the street or the double doors in a cellar. These entrances transfer you to a first-person ride. The underground route uses a separate layout to give the ramps enough length. The train emerges into daylight on two dedicated bridges at Headwaters and Quayside. From either towpath you can watch the train climb a slope, cross the river and descend into the opposite bank. The tracks are for riding only. Pick a stop or **Ride the full loop**. The Campus Loop runs clockwise from Source through Compass Court, Library, Energy, Steep, Culture, Bridge, Stall and Cask, then returns to Source. **Arrive now** skips to the destination. **Back to map** or Escape cancels the trip and preserves your walk. Reduced motion takes you straight to the selected entrance.
+
+### Bottle shop
+
+Choose **Academy Map → Travel to… → Bottle shop**. Tap the doors on Merchant Row or use **Enter shop**. During an Academy walk, open **Shop order → Browse aisles** from the retail stop. Browsing is optional and keeps your place in the batch.
+
+In **Store map**, the blue arrow marks your position and heading. Select an aisle number to see its four shelf sections and the cooler at the end. Facing the coolers, the departments run left to right from whiskey through spirits, liqueurs, wine, beer and cider, then mixers and more. This is one example of a US store layout. Local rules and shopping habits affect where retailers put categories.
+
+Look at a rack and choose **Study shelf**, press **E** or tap the stock. Compare the main shelves with the front case displays and chilled selection. Try **Shelf hunt** on the map to find seven products by style. The browser remembers studied sections and your current clue. The stock uses generic category labels.
 
 ### Buildings and field study
 
@@ -143,6 +151,7 @@ CHROME=/usr/bin/chromium python3 tools/check-campus-surfaces.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-resize.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-fullscreen.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-explore.py
+CHROME=/usr/bin/chromium python3 tools/check-bottle-shop.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-swim.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-wildlife.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-audio.py

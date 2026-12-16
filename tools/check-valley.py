@@ -254,7 +254,7 @@ def run(page):
     assert outdoor == ["Vineyard", "Hop yard", "Dairy pasture", "Botanical garden",
                        "Mill Reach", "Orchard", "Riverside Stall", "Terrace", "South Gate", "Brewhouse",
                        "Source Hall", "Garden Laboratory", "Sunset Terrace", "Clocktower Hall",
-                       "Globe Archives", "Watermill"], outdoor
+                       "Globe Archives", "Watermill", "Bottle shop"], outdoor
     for name in outdoor:
         find("#vista").click()
         travel.select_option(value=name)

@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="walks.css?v=learn1">
 <link rel="stylesheet" href="equipment.css?v=viewer1">
+<link rel="stylesheet" href="shop.css">
 <script defer src="../isg/three.min.js"></script>
 <script type="importmap">{
   "imports": {
@@ -23,8 +24,9 @@
     "./tram-bridges.js": "./tram-bridges.js?v=grade1",
     "./underground.js": "./underground.js?v=grade1",
     "./source.js": "./source.js?v=studio1",
-    "./commerce.js": "./commerce.js?v=studio1",
-    "./order.js": "./order.js?v=surface1",
+    "./workshops.js?v=craft1": "./workshops.js?v=shop1",
+    "./commerce.js": "./commerce.js?v=shop1",
+    "./order.js": "./order.js?v=shop1",
     "./wine.js": "./wine.js?v=studio1",
     "./kit.js": "./kit.js?v=steady1",
     "./interiors.js?v=river1": "./interiors.js?v=studio1",
@@ -40,7 +42,7 @@
     "./infusions.js": "./infusions.js?v=studio1"
   }
 }</script>
-<script type="module" src="campus.js?v=learn1"></script>
+<script type="module" src="campus.js?v=shop1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -151,6 +153,9 @@
       <select id="travel" aria-label="Travel to a landmark" hidden>
         <option value="" disabled selected>Travel to…</option>
       </select>
+      <button id="shop-plan" aria-haspopup="dialog" aria-controls="shop-guide" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2ZM9 3v16m6-14v16"/></svg>Store map
+      </button>
       <button id="outdoors" hidden title="Return to campus (Escape)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6V3H4v18h10v-3M9 12h12m-5-5 5 5-5 5"/></svg>Exit
       </button>
@@ -179,6 +184,7 @@
   <div id="academy-stops"></div>
   <button id="guild-entrance"></button>
 </aside>
+<dialog id="shop-guide" aria-labelledby="shop-title"></dialog>
 <dialog id="discovery" aria-labelledby="specimen-name" aria-describedby="specimen-detail">
   <form method="dialog">
     <small>Campus field notes</small>
@@ -187,6 +193,7 @@
     <div id="specimen-photo"></div>
     <p id="specimen-detail"></p>
     <a id="specimen-reference" hidden target="_blank" rel="noopener noreferrer"></a>
+    <p id="shop-result" role="status" hidden></p>
     <div id="species" hidden></div>
     <button autofocus>Back to walk</button>
   </form>
