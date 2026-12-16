@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 import {barrelGallery} from './cellar.js';
 
 // A red-wine lot, followed from bunches on the vine to a corked bottle.
@@ -395,9 +396,9 @@ export function wine(k) {
   // Individual stave joints and hoop rivets share one repeating oak texture.
   function texture(draw){
     const canvas=document.createElement('canvas');
-    canvas.width=768;canvas.height=384;draw(canvas.getContext('2d'));
-    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
-    map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+    canvas.width=768;canvas.height=384;draw(paintContext(canvas));
+    const map=paintedTexture(canvas,4);map.colorSpace=T.SRGBColorSpace;
+    map.wrapS=map.wrapT=T.RepeatWrapping;
     return new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0x51352b});
   }
   const cooperage=texture(c=>{

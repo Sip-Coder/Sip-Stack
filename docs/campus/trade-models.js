@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 import {products} from './products.js';
 import {lotNumber,stageFor} from './production.js';
 
@@ -99,13 +100,13 @@ function buildTrade(id,academy,product,lot,cold){
     if(typeof document!=='undefined'){
       const sheet=document.createElement('canvas');
       sheet.width=512;sheet.height=Math.round(512*h/w);
-      const ctx=sheet.getContext('2d');
+      const ctx=paintContext(sheet);
       ctx.fillStyle=bg;ctx.fillRect(0,0,512,sheet.height);
       ctx.strokeStyle=fg;ctx.lineWidth=3;ctx.strokeRect(6,6,500,sheet.height-12);
       ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font='bold '+Math.round(sheet.height*.54)+'px Georgia, serif';
       ctx.fillText(text,256,sheet.height*.52,465);
-      const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;
+      const map=paintedTexture(sheet);map.colorSpace=T.SRGBColorSpace;
       resources.add(map);mat=new T.MeshBasicMaterial({map});
     }
     return mesh(p,new T.PlaneGeometry(w,h),mat,x,y,z);

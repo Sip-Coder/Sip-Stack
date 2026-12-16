@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // The valley beyond the footpaths. Distances and elevations are in metres.
 import {court} from './world.js';
 
@@ -558,7 +559,7 @@ function river({THREE:T,scene},uniforms) {
 
 function retainingWalls({THREE:T,scene,box,cyl},rnd) {
   const canvas=document.createElement('canvas'); canvas.width=1024; canvas.height=256;
-  const g=canvas.getContext('2d');
+  const g=paintContext(canvas);
   const palette=['#b79873','#af9279','#b69b8e','#97877c','#aea08c','#c6a884','#ae8e75'];
   g.fillStyle='#4a4843';g.fillRect(0,0,1024,256);
   for(let i=0;i<5;i++){
@@ -583,8 +584,8 @@ function retainingWalls({THREE:T,scene,box,cyl},rnd) {
   damp.addColorStop(.88,'rgba(14,56,51,.83)');
   damp.addColorStop(1,'rgba(3,24,21,.92)');
   g.fillStyle=damp;g.fillRect(0,0,1024,256);
-  const map=new T.CanvasTexture(canvas);
-  map.wrapS=T.RepeatWrapping;map.anisotropy=4;
+  const map=paintedTexture(canvas,4);
+  map.wrapS=T.RepeatWrapping;
   map.colorSpace=T.SRGBColorSpace;
   const mat=new T.MeshLambertMaterial({map});
   const junction=sqrt(basinR*basinR-9*9);

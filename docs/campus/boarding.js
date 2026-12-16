@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // Street signs face the arrival point. Keep the footings to one side of
 // the academy entrances, the bridge parapet and the walking students.
 const stops={
@@ -10,7 +11,7 @@ const stops={
 function roundel(T){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=256;
-  const c=canvas.getContext('2d'),green='#0b423b',gold='#ffce70',ivory='#fff6cb';
+  const c=paintContext(canvas),green='#0b423b',gold='#ffce70',ivory='#fff6cb';
   c.translate(128,128);
   c.fillStyle=green;c.fillRect(-128,-128,256,256);
   c.strokeStyle=gold;c.lineWidth=4;
@@ -32,8 +33,8 @@ function roundel(T){
   }
   c.fillStyle=gold;c.font='bold 30px sans-serif';c.textAlign='center';
   c.fillText('TROLLEY',0,83,132);
-  const map=new T.CanvasTexture(canvas);
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  const map=paintedTexture(canvas,4);
+  map.colorSpace=T.SRGBColorSpace;
   return new T.MeshBasicMaterial({map});
 }
 

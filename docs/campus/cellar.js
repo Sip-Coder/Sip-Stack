@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 // Open barrel gallery on the vineyard side of the Cask guild. All dimensions
 // are in metres. The five front arches open into one continuous room.
 export function barrelGallery(k){
@@ -12,9 +13,9 @@ export function barrelGallery(k){
   function paint(w,h,draw){
     const canvas=document.createElement('canvas');
     canvas.width=w;canvas.height=h;
-    draw(canvas.getContext('2d'),w,h);
-    const map=new T.CanvasTexture(canvas);
-    map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+    draw(paintContext(canvas),w,h);
+    const map=paintedTexture(canvas,4);
+    map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;
     return map;
   }
 

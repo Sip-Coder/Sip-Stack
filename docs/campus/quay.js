@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 import {trolleyLine} from './trolley.js?v=grade1';
 
 // Riverside teaching kitchen, dining terrace and the Campus Loop carriage.
@@ -83,9 +84,9 @@ export function quay(k) {
   function painted(w,h,paint) {
     const canvas=document.createElement('canvas');
     canvas.width=w; canvas.height=h;
-    paint(canvas.getContext('2d'),w,h);
-    const map=new T.CanvasTexture(canvas);
-    map.colorSpace=T.SRGBColorSpace; map.anisotropy=4;
+    paint(paintContext(canvas),w,h);
+    const map=paintedTexture(canvas,4);
+    map.colorSpace=T.SRGBColorSpace;
     return new T.MeshStandardMaterial({map,roughness:.9,side:T.DoubleSide});
   }
   function board(c,w,h,color) {

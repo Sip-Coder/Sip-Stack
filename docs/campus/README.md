@@ -75,7 +75,7 @@ Music, birds and trolley bells start when you choose **Start** or **Resume** unl
 
 The film has 21 six-second shots. It keeps the current song, volume settings and mute state. During the film, use the sliders beside the speaker or press **H** to adjust the mix or change tracks. The picture holds while you listen. **Back to film** keeps the new mix and restores the previous playback state. **Back to walk** returns you to your previous position with the same sound settings. With reduced motion, ambient movement stops, the film opens paused, and equipment can be advanced by selecting an operation step.
 
-Settings include blue hour, reduced motion and three graphics options. Adaptive responds to frame time. Light turns off shadows and reduces fine detail. High uses a larger pixel budget and up to a 4096-pixel shadow map on supported devices. Reload after selecting High to regenerate the full 4096 × 2048 architectural texture sheet.
+Settings include blue hour, reduced motion and three graphics options. Adaptive responds to frame time. Light keeps surface colours and nearby details while disabling dynamic shadows and limiting distant scenery. High uses a larger pixel budget. On touch devices the longest edge of each painted texture is capped at 1024 pixels, and High uses up to a 2048-pixel shadow map. On desktops without touch, reload after selecting High to regenerate the full 4096 × 2048 architectural texture sheet.
 
 Progress saves under `sip-equip.uni.v1` in the browser. The same URL and browser resume an existing walk. **Back to the path** returns to the riverside stall with notes intact. A confirmed reset clears the journal, walks and inspections and returns to the gate. Private browsing or disabled storage can discard a session.
 
@@ -103,7 +103,7 @@ The glasshouse and library interiors load on approach. Other areas include open 
 
 The entry is `docs/campus/index.html`. It loads the existing `docs/isg/three.min.js` and the generated local module `docs/campus/people.js`. The source rig in `docs/tour-people.js` is used only by the generator. See `docs/isg/THREE-LICENSE.txt`. The main site mounts Uni in its own frame and releases the frame when you switch tabs. The other tours and the Sipopedia repository are independent.
 
-Use Node 24 for the offline inventory checks. The browser checks require Python Playwright and Chromium. They serve the checkout locally and advance the walking code at fixed intervals. The bridge and sun checks also exercise WebGL.
+Use Node 24 for the offline inventory checks. The browser checks require Python Playwright and Chromium. They serve the checkout locally and advance the walking code at fixed intervals. The bridge, sun and surface checks also exercise WebGL. The surface check samples daylight film frames and the walk at all three graphics settings, then simulates missing texture uploads.
 
 ```sh
 node tools/build-people.mjs --check
@@ -117,6 +117,7 @@ CHROME=/usr/bin/chromium python3 tools/check-campus-jump.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-encyclopedia.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-loop.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-bridges.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-surfaces.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-explore.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-swim.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-wildlife.py

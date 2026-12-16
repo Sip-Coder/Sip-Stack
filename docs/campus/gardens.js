@@ -1,3 +1,4 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
 import {railZ,boreDepth,railEdge,cutStart,bankHeight,bridgeHeight,court,radius,spokes,ground,crossings,ramp,spots} from './world.js';
 import {atLanding} from './river-steps.js';
 
@@ -6,8 +7,8 @@ let seed=3957;
 const rnd=()=> (seed=seed*16807%2147483647)/2147483647;
 function paint(n,draw){
   const c=document.createElement('canvas');c.width=c.height=n;
-  draw(c.getContext('2d'),n);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+  draw(paintContext(c),n);
+  const t=paintedTexture(c,4);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 
 function pavement() {
@@ -56,7 +57,7 @@ export function gardens(k) {
   const cream=0xf1d5ad,stone=0xcaa17d,bronze=0x5a4325,brass=0xc68d39,iron=0x243f36;
   const pavers=pavement(), grass=turf();
   const n=2048,c=document.createElement('canvas');c.width=c.height=n;
-  const g=c.getContext('2d',{willReadFrequently:true});
+  const g=paintContext(c);
   // Texture coordinates are in world metres, so winding paths meet the quays
   // and exhibit plinths at the same points as the collision surfaces.
   g.translate(1024,1024);g.scale(10,10);
@@ -120,21 +121,32 @@ export function gardens(k) {
   for(const b of k.boxes)shade(b.x,b.z,b.w*1.3+.7,b.d*1.3+.7);
   for(const s of spots)shade(s.x,s.z,1.6,1.2,.55);
 
-  const mask=new T.CanvasTexture(c);mask.flipY=false;
-  const green=new T.MeshLambertMaterial({map:mask});
+  const green=new T.MeshLambertMaterial();
+  // Planting adds the final patches of shade before the mask is uploaded.
+  function finishMask(){
+    green.map=paintedTexture(c);
+    green.map.flipY=false;
+  }
   green.onBeforeCompile=shader=>{
     shader.uniforms.cobbles={value:pavers};
     shader.uniforms.turf={value:grass};
-    shader.vertexShader='attribute vec2 cutting; varying vec2 clearance;\n'+
+    shader.vertexShader='attribute vec3 cutting; varying vec3 clearance;\n'+
       shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n clearance=cutting;');
-    shader.fragmentShader='varying vec2 clearance; uniform sampler2D cobbles,turf;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader='varying vec3 clearance; uniform sampler2D cobbles,turf;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       if(min(clearance.x,clearance.y)>0.) discard;
       vec2 p=(vMapUv-.5)*204.8;
       float ring=length(p-vec2(0.,${court.z}));
       if (ring<${court.basin}-.035) discard;
       vec2 lane=texture2D(map,vMapUv).rg;
-      vec3 grass=texture2D(turf,p*.28).rgb*(.95+.15*sin(p.x*.76+sin(p.y))+.14*cos(p.y*.57));
-      vec3 paving=texture2D(cobbles,p/4.).rgb*(.96+.05*sin(p.x*1.8-p.y)+.04*cos(p.y*2.13));
+      // A missing mask must not turn both banks black. The mesh also
+      // carries the path layout at metre resolution for that case.
+      if(lane.g<.001)lane=vec2(clearance.z,.9);
+      vec3 grass=texture2D(turf,p*.28).rgb;
+      if(dot(grass,grass)<.000001)grass=vec3(.19,.29,.047);
+      grass*=(.95+.15*sin(p.x*.76+sin(p.y))+.14*cos(p.y*.57));
+      vec3 paving=texture2D(cobbles,p/4.).rgb;
+      if(dot(paving,paving)<.000001)paving=vec3(.52,.375,.25);
+      paving*=(.96+.05*sin(p.x*1.8-p.y)+.04*cos(p.y*2.13));
       float edge=1.-smoothstep(.035,.067,abs(abs(ring-19.5)-1.62));
       paving=mix(paving,vec3(.57,.32,.099),edge);
       diffuseColor.rgb*=mix(grass,paving,smoothstep(.12,.83,lane.r))*lane.g;
@@ -146,11 +158,11 @@ export function gardens(k) {
     geo.rotateX(-PI/2);geo.translate(s*45.5,0,10);
     // Interpolate the two signed clearances separately so the terrain
     // opening follows the track and ends square underneath the masonry.
-    const p=geo.attributes.position,cut=new T.BufferAttribute(new Float32Array(p.count*2),2);
+    const p=geo.attributes.position,cut=new T.BufferAttribute(new Float32Array(p.count*3),3);
     geo.setAttribute('cutting',cut);
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i),bank=z<0?-35:23;
-      cut.setXY(i,2.145-abs(z-railZ(x,bank)),Math.min(abs(x)-cutStart(x,bank),railEdge(x,bank)+boreDepth-abs(x)));
+      cut.setXYZ(i,2.145-abs(z-railZ(x,bank)),Math.min(abs(x)-cutStart(x,bank),railEdge(x,bank)+boreDepth-abs(x)),isPath(x,z)?1:0);
       const y=bankHeight(x,z);
       p.setY(i,y-.01);geo.attributes.uv.setXY(i,.5+x/204.8,.5+z/204.8);
     }
@@ -265,5 +277,5 @@ export function gardens(k) {
     if(radius(x,z)<court.basin+2.5)continue;
     lamp(x,ground(x,z),z);block(x,z,.32,.32);
   }
-  return {isPath,shade,mask};
+  return {isPath,shade,finishMask};
 }

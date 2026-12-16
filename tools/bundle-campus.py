@@ -21,6 +21,13 @@ def bundle(destination):
         return '<style>\n' + (root / match[1]).read_text(encoding='utf-8') + '\n</style>'
 
     html = re.sub(r'<link rel="stylesheet" href="([\w.-]+\.css)(?:\?[^"]*)?">', include_style, html)
+    def include_icon(match):
+        icon = docs / 'assets' / match[1]
+        mime = 'image/svg+xml' if icon.suffix == '.svg' else 'image/png'
+        data = base64.b64encode(icon.read_bytes()).decode('ascii')
+        return f'href="data:{mime};base64,{data}"'
+
+    html = re.sub(r'href="\.\./assets/(sip-crest[\d-]*\.(?:svg|png))"', include_icon, html)
     html = re.sub(r'<script [^>]+></script>', '', html)
     poster = base64.b64encode((root / 'compass-court.jpg').read_bytes()).decode('ascii')
     html = html.replace('src="compass-court.jpg?v=field1"', f'src="data:image/jpeg;base64,{poster}"')
