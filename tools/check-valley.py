@@ -148,6 +148,15 @@ def run(page):
         stops = find("#academy-stops button[data-stop]").evaluate_all(
             "items => items.map(item => item.dataset.stop)")
         assert sorted(stops) == sorted(GUILDS[name]), (name, stops)
+        cards = find("#academy-stops button").evaluate_all("""items => items.map(button => {
+          const art = getComputedStyle(button, '::before');
+          return [art.backgroundImage, art.backgroundPosition, button.textContent,
+                  button.getAttribute('aria-label'), button.clientWidth, button.scrollWidth];
+        })""")
+        assert len({card[1] for card in cards}) == len(stops), (name, cards)
+        for image, _, label, action, width, scroll in cards:
+            assert 'academy-drinks.webp' in image and action == f'Travel to {label} Academy'
+            assert width >= 44 and width >= scroll, (label, width, scroll)
         assert read() == before, f"Opening {name} changed the walk"
 
     def check_landing(name):

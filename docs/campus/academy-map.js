@@ -1,5 +1,4 @@
 import {spots} from './world.js';
-import {objectPlate} from './story.js';
 
 // The same school roster drives the field journal, walks and map.
 export function guildDrawer(pins,arrive,state){
@@ -37,12 +36,12 @@ export function guildDrawer(pins,arrive,state){
       const button=document.createElement('button');
       button.dataset.stop=s.id;
       button.setAttribute('aria-label','Travel to '+s.name+' Academy');
-      button.innerHTML=objectPlate(s.id);
-      button.append(s.name);
+      button.textContent=s.name;
       button.onclick=()=>visit(s);
       return button;
     });
     $('academy-stops').replaceChildren(...entries);
+    panel.toggleAttribute('data-reduced',state.reduced);
     panel.hidden=false;
     if(opening&&!state.reduced)panel.animate(
       [{transform:'translateY(100%)'},{transform:'translateY(0)'}],
