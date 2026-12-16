@@ -106,7 +106,7 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
   async function loadTools(key,id){
     const rail=panel.querySelector('.tools');
     try{
-      const {toolsAt}=await import('./line-tools.js?v=fitting1');
+      const {toolsAt}=await import('./line-tools.js?v=fitting2');
       if(!rail.isConnected)return;
       const items=toolsAt(key,id);
       const fragment=document.createDocumentFragment();
