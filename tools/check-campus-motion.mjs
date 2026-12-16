@@ -52,7 +52,7 @@ assert.ok(rig.includes('group.solved='),'Could not instrument poseArm');
 const asModule=text=>'data:text/javascript;base64,'+Buffer.from(text).toString('base64');
 const probe=readFileSync(source,'utf8')
   .replace(imports,(_,name)=>'from '+(name.split('?')[0]==='./people.js'?JSON.stringify(asModule(rig)):absolute(source,name)))
-  .replace('const projection=new','k.audit={actors,outfit,animate,walk,activity}; const projection=new');
+  .replace('const projection=new','k.audit={actors,outfit,animate,walk,activity,crateGrip}; const projection=new');
 assert.ok(probe.includes('k.audit='),'Could not instrument students.js');
 const {students}=await import(asModule(probe));
 const camera=new T.PerspectiveCamera(60,1,.1,100);
@@ -61,7 +61,7 @@ k.workers=[];
 k.beacon=k.pool=noop;
 buildWorkshops(k);
 students(k);
-const {actors,outfit,animate,walk,activity}=k.audit;
+const {actors,outfit,animate,walk,activity,crateGrip}=k.audit;
 assert.equal(actors.length,70,'Review the expected campus cast size');
 assert.equal(new Set(actors.map(a=>a.obj.name)).size,actors.length,'Duplicate actor names');
 // A coordinate hash can differ on one vertex. Also check that the authored
@@ -119,6 +119,10 @@ function joints(arm,prior,stats,side,man){
   const {upper,lower,hand,root,elbow,wrist}=arm;
   const upperCm=vector(root).distanceTo(vector(elbow)),foreCm=vector(elbow).distanceTo(vector(wrist));
   stats.boneError=Math.max(stats.boneError,10*Math.abs(upperCm-(man?30:28)),10*Math.abs(foreCm-26.4));
+  // The authored actions all bend forward in local +Z. An inverted elbow
+  // can pass both the unsigned flexion test and the segment length checks.
+  const bend=upper[1][1]*lower[1][2]-upper[1][2]*lower[1][1];
+  assert.ok(bend<=.01,'Elbow bent backwards');
   stats.flex=Math.max(stats.flex,angle(upper[1],lower[1]));
   stats.wrist=Math.max(stats.wrist,angle(lower[1],hand[1]));
   stats.elbowRise=Math.max(stats.elbowRise,elbow[1]-root[1]);
@@ -129,6 +133,22 @@ function joints(arm,prior,stats,side,man){
   }
   if(prior)for(const name of ['upper','lower','hand'])for(let i=0;i<3;i++)
     stats.rotation=Math.max(stats.rotation,angle(arm[name][i],prior[name][i]));
+}
+
+function checkCarry(a,hands,stats){
+  assert.equal(hands.length,2,'Expected two hands on the crate');
+  for(const {side,solved} of hands){
+    const {root,elbow,wrist,hand}=solved;
+    // Joint coordinates are in cm. Keep the upper arms down and the
+    // forearms directed forward with a nearly straight wrist.
+    assert.ok(root[1]-elbow[1]>20,'Crate elbow lifted away from the ribs');
+    assert.ok(wrist[2]-elbow[2]>20,'Forearm does not reach forward to the crate');
+    assert.ok(stats.wrist<25,'Crate wrist bent more than 25 degrees');
+    assert.ok(hand[2][1]>.99,'Crate grip is not upright');
+    const palm=vector(wrist).addScaledVector(vector(hand[1]),a.spec.man?-8.25:-7.5).multiplyScalar(.01);
+    const handle=new T.Vector3(side*crateGrip,0,0).applyQuaternion(a.tool.quaternion).add(a.tool.position);
+    stats.toolErr=Math.max(stats.toolErr,1000*palm.distanceTo(handle));
+  }
 }
 
 function measure(id){
@@ -196,6 +216,7 @@ function measure(id){
       }
       prev.set(g,center);
     }
+    if(a.spec.job==='carrier')checkCarry(a,arms.filter(g=>g.name.startsWith('Hand')),stats);
     // Check both requested grasp positions in the current paddle frame.
     // Actual finger-to-handle contact needs a separate visual inspection.
     if(a.spec.job==='stir'){
@@ -221,7 +242,7 @@ for(const id of selected){
     if(ids.length)console.log(JSON.stringify(stats,round));
     assert.ok(Number.isFinite(stats.chinMin),'No chin/neck cross section sampled');
     assert.ok(stats.chinMin>0,'Chin penetrated neck');
-    assert.ok(stats.toolErr<.1,'Paddle missed grip target by >= 0.1 mm');
+    assert.ok(stats.toolErr<.1,'Tool missed grip target by >= 0.1 mm');
     assert.ok(stats.offs<2,'Face span changed by >= 2 mm');
     assert.ok(stats.wristGap<35,'Wrist proxy exceeded 35 mm');
     if(!wide)assert.ok(stats.jump<90,'Arm center moved >= 90 mm in one frame');

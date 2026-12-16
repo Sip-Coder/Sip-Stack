@@ -3015,12 +3015,10 @@ export const TourPeople = (() => {
     if (action[key].free) return freeArm(m, side, shoulder, rest, action[key])
     const target = mul(action[key], 100)
     const grip = action.grip?.[key]
-    const carrying = m.spec.role === 'carrier'
     const pouring = m.spec.role === 'pour' && side < 0
-    // Reach down over the crate handles. The pouring arm lifts outward
+    // The pouring arm lifts outward
     // to counter the bottle tilt while the supporting hand stays low.
     let poleDirection = [side * 0.39, -1.0, -0.67]
-    if (carrying) poleDirection = [side * 0.64, 0.18, 0.97]
     if (pouring) poleDirection = [side * 0.55, -0.82, -0.32]
     if (m.spec.role === 'press' && side > 0) poleDirection = [0.36, -1, -0.45]
     const axis = grip?.axis && unit(grip.axis)
