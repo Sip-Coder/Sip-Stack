@@ -1,7 +1,7 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
 import {equipmentAtlas} from './equipment.js?v=viewer1';
-import {academyWalks} from './walks.js?v=learn1';
+import {academyWalks} from './walks.js?v=shop1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
@@ -12,8 +12,8 @@ import {makeKit} from './kit.js';
 import {bubbleTrail,arrivalBubble} from './trail.js?v=quiet1';
 import {guildDrawer} from './academy-map.js?v=grade1';
 import {campusLoop} from './campus-loop.js?v=quiet1';
-import {exploration} from './explore.js?v=studio1';
-import {landmarks} from './landmarks.js?v=surface1';
+import {exploration} from './explore.js?v=shop1';
+import {landmarks} from './landmarks.js?v=shop1';
 import {encounters} from './encounters.js';
 import {boarding} from './boarding.js';
 import {gardens} from './gardens.js?v=surface1';
@@ -66,6 +66,7 @@ function savedWalk(){
   if(s?.guided!=null&&(typeof s.guided!=='object'||Array.isArray(s.guided)))delete s.guided;
   if(s?.paused&&!Array.isArray(routes[s.paused]))delete s.paused;
   if(!Array.isArray(data.inspected))delete data.inspected;
+  if(!Array.isArray(data.shelves))delete data.shelves;
   return data;
 }
 let noticeTimer;
@@ -138,7 +139,10 @@ function init(audioContext){
   });
   let observe=null;
   const equip=equipmentAtlas({state,save,pause,resume,advance:()=>training.advance(),walk:(id,stop)=>training.visit(id,stop)});
-  const training=academyWalks({state,save,pause,resume,equip,travel:(id,openOnArrival)=>{
+  function enterShop(){
+    explore.visit(explore.doors().find(d=>d.enter==='shop'));
+  }
+  const training=academyWalks({state,save,pause,resume,equip,enterShop,travel:(id,openOnArrival)=>{
     go(id||story.target()||'stall');setAuto(true);
     if(openOnArrival){
       observe=destination;
@@ -228,7 +232,7 @@ function init(audioContext){
   const instruments=workshopMetal(k);
   valley(k);halls(k);quay(k);glass(k);exhibits(k,instruments);
   pasture(k);market(k);wildlife(k);
-  const isReading=()=>$('equipment').open||$('walks').open||story.isOpen()||$('discovery').open;
+  const isReading=()=>$('equipment').open||$('walks').open||story.isOpen()||$('discovery').open||$('shop-guide').open;
   const music=$('music'), track=$('track');
   const sliders=[[$('music-volume'),'musicVolume'],[$('ambient-volume'),'ambientVolume']];
   const tracks=Array.from(track.options,option=>option.dataset.track);
@@ -401,6 +405,7 @@ function init(audioContext){
       $('place').textContent=explore.level();
     }
     $('outdoors').hidden=!inside;
+    $('shop-plan').hidden=inside!=='shop';
     travel.hidden=!overhead;
     $('guilds').hidden=!overhead;
     const stop=overhead||swim.active?null:explore.station();
@@ -413,6 +418,13 @@ function init(audioContext){
     $('goal').textContent=overhead?'Drag to orbit':inside?
       (sight?.name||(Math.abs(p.y)<.2?'Left stairs down · Right stairs up':p.y< -4?'Green doors to the trolley · Stairs to the hall':'Take the stairs back to the hall')):destination?
        destination.name+' · '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m':training.objective()||story.objective();
+    if(active?.id==='trade-retail'&&!state.study?.current&&!destination){
+      $('goal').textContent='Explore six aisles and the cooler wall';
+    }
+    if(inside==='shop'){
+      $('district').textContent='Merchant row  ·  Retail';
+      $('goal').textContent=explore.shop.hint(sight);
+    }
     if(!overhead&&destination?.workshop&&auto){
       const id=state.study?.current,stage=stageFor(id,destination.id);
       if(stage){
@@ -505,6 +517,7 @@ function init(audioContext){
     if(!chosen)return;
     if(destination===chosen)reached();
     pause();
+    if(chosen.id==='trade-retail'&&!state.study?.current)return enterShop();
     active=chosen;
     if(active.workshop)faceBench(active);
     if(training.label(active))training.interact(active);
@@ -564,6 +577,9 @@ function init(audioContext){
     story.target();
     overhead=false;$('pins').hidden=true;$('vista').setAttribute('aria-pressed','false');go(null);
     $('settings').close();save();note('New walk from the university gate.');
+  };
+  $('shop-plan').onclick=()=>{
+    if(explore.shop){pause();explore.shop.open(resume,save)}
   };
   $('options').onclick=settings;$('journal').onclick=journal;$('vista').onclick=toggleVista;
   $('academies').onclick=()=>{
@@ -981,7 +997,7 @@ function init(audioContext){
     swim.draw(overhead||state.film||loop.riding()||modal()?0:dt);
     trackSun(!overhead&&!home&&!state.film&&!loop.riding()&&!modal());
     if(home){
-      explore.windows.draw(k,renderer,t,dt);
+      explore.windows?.draw(k,renderer,t,dt);
       home.frame(t,dt);
       renderer.render(home.scene,camera);
     }else{

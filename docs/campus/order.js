@@ -14,7 +14,7 @@ export function order(k,serviceX,serviceZ){
   const labels=[];
   for(const [x,y,z,stage,yaw=Math.PI] of [
     [-41.6,1.29,31.46,'DISPATCH'],[-36,.59,31.68,'DISTRIBUTION'],
-    [serviceX+.46,.51,serviceZ,'SERVICE',Math.PI/2],[-29.2,.59,31.66,'RETAIL']
+    [serviceX+.46,.51,serviceZ,'SERVICE',Math.PI/2],[-27.08,.50,31.66,'RETAIL']
   ]){
     const c=document.createElement('canvas');c.width=768;c.height=192;
     const map=paintedTexture(c,4);

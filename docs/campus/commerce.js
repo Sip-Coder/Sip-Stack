@@ -1,3 +1,4 @@
+import {shopFront} from './shop-front.js';
 import {order} from './order.js';
 // Three drinks made side by side. Cases from every faculty meet on the west quay.
 const stop=(id,name,x,z,role,action,gear,watch)=>({id:'trade-'+id,name,x,z,role,action,gear,watch});
@@ -53,9 +54,9 @@ export const commerceStops=[
   stop('sommelier','Restaurant service',20.55,31.55,'Beverage steward',
     'The steward checks the restaurant order, serving temperature and glassware. After explaining a pairing to the guest, the steward pours a measured serving.',
     'Service table, stemware, bottle cooler','Watch the steward tip the bottle toward the glass.'),
-  stop('retail','Retail counter',-29.2,32.1,'Retail specialist',
-    'The shop receives the other order. The specialist checks labels, price and storage needs, rotates stock by date and helps customers choose a drink.',
-    'Display shelves, chilled cabinet, register','Look for the shelf labels below each group of bottles.')
+  stop('retail','Bottle shop',-29.2,32.1,'Retail specialist',
+    'The shop receives its share of the lot in sealed packs. Inside, compare the aisle signs with the labels on the shelves. Which drinks need the cooler along the back wall?',
+    'Aisle signs, shelf labels, glass-door coolers, checkout','Find the aisle for this drink. Look for the package size and storage instructions.')
 ];
 const ids=(...names)=>names.map(name=>'trade-'+name);
 const checked=(...line)=>ids(...line,'release','fill');
@@ -522,34 +523,9 @@ export function commerce(k,hardware){
   box(-36.13,.978,32.312,.25,.13,.107,cold);
   rod([-36.02,.973,32.313],[-35.59,.98,32.313],.013,iron);
 
-  // An open shop with a cold case at the west end and price strips on the shelves.
-  const shop=-29.2;
-  canopy(shop,33.29,5.98,ruby);
-  block(shop,34.55,5.66,.76);
-  box(shop,1.54,34.865,5.71,3.08,.164,wood);
-  box(shop-1.9,1.381,34.73,1.78,2.599,.147,cold);
-  for(const u of [-2.82,-.92,.92,2.82])box(shop+u,1.44,34.49,.103,2.88,.69,teal);
-  for(let j=0;j<4;j++){
-    const y=.341+j*.589;
-    box(shop,y,34.49,5.6,.08,.687,oak);
-    box(shop,y,34.14,5.6,.06,.032,brass);
-    for(let i=0;i<3;i++){
-      const x=shop+(i-1)*1.882;
-      box(x,y,34.114,.384,.113,.031,ivory);
-      box(x,y,34.095,.212,.025,.011,wood);
-      for(let l=-2;l<=2;l++)bottle(x+l*.266,y+.041,34.42,[teal,copper,ruby,rim][(j+i)%4],i===1?teal:brass);
-    }
-  }
-  box(shop-1.89,2.674,34.41,1.72,.054,.418,light);
-  k.quayGlow?.(shop-1.89,2.62,34.11,1.9,.4);
-  bench(shop,32.1,3.63,.94,ruby);
-  for(const u of [-1.46,-1.17,-.88,.48,.79])bottle(shop+u,.9,32.1,u<0?teal:ruby);
-  sheet(shop,.9,32.1);
-  box(shop+1.34,1.029,32.1,.57,.249,.56,teal);
-  box(shop+1.34,1.249,32.23,.53,.231,.138,iron);
-  box(shop+1.34,1.249,32.151,.426,.115,.026,light);
-  for(let i=0;i<5;i++)box(shop+1.13+i*.098,1.16,32.016,.069,.027,.142,ivory);
-  staff('Retail specialist',shop,32.871,'book',ruby);
+  const shop=commerceStops.find(s=>s.id==='trade-retail');
+  shopFront(k,shop);
+  staff(shop.role,shop.x-1.72,shop.z-.84,'book',ruby,.81*pi);
 
   // The east-facing counter sits between the bistro tables and the west
   // awning of Sunset Terrace. The pour follows the steward's wrist.

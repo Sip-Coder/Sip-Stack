@@ -45,6 +45,9 @@ export function aimForBench(k){
     }
     seen.sort((a,b)=>a.cost-b.cost);
     s.view=seen[0];
+    // The shop replaces a narrow counter. Step back from the sliding
+    // doors so the staff member at the side fits in a portrait lesson.
+    if(s.id==='trade-retail'&&k.valid(s.x,29))s.view={x:s.x,z:29};
     if(s.id==='wine-pick'&&k.valid(-49,8))s.view={x:-49,z:8};
   }
 }

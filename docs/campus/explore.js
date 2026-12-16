@@ -1,3 +1,4 @@
+import {bottleShop} from './bottle-shop.js';
 import {roomReading} from './machine-reading.js';
 import {plantPhoto} from './plant-photos.js';
 import {herbarium} from './botany.js';
@@ -57,12 +58,13 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     const scene=new T.Scene(), surface=roomSurface(), items=[];
     const home=makeKit(scene,camera,state,surface);
     home.discover=entry=>items.push(entry);
-    const light=new T.DirectionalLight(0xffedcd,1.65);
+    const shop=door.enter==='shop';
+    const light=new T.DirectionalLight(shop?0xfffaf0:0xffedcd,shop?1.32:1.65);
     light.position.set(-6,9,5);
-    scene.add(light,new T.HemisphereLight(0xfff3dc,0xeac5a8,1.9));
+    scene.add(light,shop?new T.HemisphereLight(0xf5f9ff,0xe5ded1,2.08):new T.HemisphereLight(0xfff3dc,0xeac5a8,1.9));
     scene.background=new T.Color(0x30291e);
-    const layout=buildInterior(home,door.enter);
-    cellarGate(home,door.enter);
+    const layout=shop?bottleShop(home):buildInterior(home,door.enter);
+    if(!shop)cellarGate(home,door.enter);
     home.flush();
     room={...layout,items,scene,kit:home,nav:surface,door};
     state.room={id:door.enter,outside:door.outside,name:door.name};
@@ -81,7 +83,7 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
   function leave(silent=false,exit=room?.door){
     if(!room)return;
     const {scene}=room;
-    room.windows.dispose();
+    room.windows?.dispose();
     release(scene);
     room=null;
     delete state.room;
@@ -89,17 +91,25 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     p.y=nav.height(p.x,p.z);
     if(!silent)changed();
   }
+  // A double-sided fixture carries two unrelated lessons. Only the shelf
+  // facing the current aisle is within reach, even at a rack's corner.
+  function facing(s){
+    if(!s.shelf)return true;
+    const {cold,yaw}=s.shelf;
+    const front=cold?p.z-s.z:(p.x-s.x)*Math.sin(yaw);
+    return front>0&&front<4.4;
+  }
   // A probe uses the actual depth along the ray. Small plants and tools
   // take precedence over the surrounding bed, shelf or building envelope.
   function pick(ray,max=36){
     let result=null,best=max,river=null,animal=null,bestAim=Infinity;
     for(const s of all()){
-      if(s.hidden)continue;
+      if(s.hidden||!facing(s))continue;
       bounds.min.set(s.x-s.w/2,s.y-s.h/2,s.z-s.d/2);
       bounds.max.set(s.x+s.w/2,s.y+s.h/2,s.z+s.d/2);
       if(!ray.intersectBox(bounds,point))continue;
       const distance=point.distanceTo(ray.origin);
-      if(distance>max||room&&Math.abs(s.y-p.y-1.6)>3.5)continue;
+      if(distance>max||s.shelf&&distance>5||room&&Math.abs(s.y-p.y-1.6)>3.5)continue;
       if(s.aquatic){
         // A wing's generous touch bounds can cover a fish below it.
         // Prefer the animal nearest the pointer within overlapping boxes.
@@ -121,8 +131,14 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     const fx=Math.sin(p.yaw),fz=-Math.cos(p.yaw);
     let best=Infinity,target=null;
     for(const s of all()){
-      if(s.facade||s.person||s.hidden||s.aquatic)continue;
-      const dx=s.x-p.x,dz=s.z-p.z,dy=s.y-p.y-1.6;
+      if(s.facade||s.person||s.hidden||s.aquatic||!facing(s))continue;
+      let dx=s.x-p.x,dz=s.z-p.z;
+      const dy=s.y-p.y-1.6;
+      if(s.shelf){
+        // Use the nearest point on a long shelf, not its distant midpoint.
+        dx-=Math.max(-s.w*.47,Math.min(s.w*.47,dx));
+        dz-=Math.max(-s.d*.47,Math.min(s.d*.47,dz));
+      }
       const reach=s.upper?4:3;
       if(Math.abs(dx)>s.w/2+reach||Math.abs(dz)>s.d/2+reach||Math.abs(dy)>s.h/2+2)continue;
       const d=Math.hypot(dx,dz);
@@ -154,6 +170,9 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     specimen=s;
     dialog.querySelector('button[autofocus]').textContent=state.swimming?'Back to swim':'Back to walk';
     $('specimen-name').textContent=s.name;
+    const result=$('shop-result');
+    result.hidden=!s.shelf;
+    if(s.shelf)result.textContent=room.guide.feedback(s.shelf);
     $('specimen-kind').textContent=s.kind||level()||district(p);
     $('specimen-detail').textContent=s.detail;
     const link=$('specimen-reference'),ref=roomReading[s.model];
@@ -181,11 +200,17 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     const s=specimen;
     if(s&&!s.facade&&Math.hypot(s.x-p.x,s.z-p.z)>.2){
       point.set(s.x,s.focusY??s.y,s.z);
+      if(s.shelf){
+        if(s.shelf.cold)point.x=Math.max(s.x-1.8,Math.min(s.x+1.8,p.x));
+        else point.z=Math.max(s.z-2,Math.min(s.z+2,p.z));
+      }
       camera.lookAt(point);
       const distance=camera.position.distanceTo(point);
       const span=2*Math.tan(camera.fov*Math.PI/360)*distance;
       const fit=Math.min((side?b.left:innerWidth)/Math.max(s.w,s.d),(side?innerHeight:b.top)/s.h);
-      camera.zoom=Math.min(s.aquatic?3:1,Math.max(.54,span*fit*.82/innerHeight));
+      // Keep the category header in frame on narrow displays. Preserve a
+      // close view of the labels when the player approaches the shelf.
+      camera.zoom=s.shelf?Math.min(1,Math.max(.75,span*fit*.98/innerHeight)):Math.min(s.aquatic?3:1,Math.max(.54,span*fit*.82/innerHeight));
     }
     camera.setViewOffset(innerWidth,innerHeight,side?(innerWidth-b.left)*.5:0,
       side?0:(innerHeight-b.top)*.5,innerWidth,innerHeight);
@@ -200,6 +225,7 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     get nav(){return room?.nav||nav},
     get inside(){return room?.door.enter||null},
     get home(){return room?.kit},
+    get shop(){return room?.guide},
     get windows(){return room?.windows}
   };
 }

@@ -16,7 +16,7 @@ const guides={
   welcome:['Mira','Welcome to Sip Academy','Choose a drink and follow it from the first ingredient to the glass. Meet Theo just past the striped stall. He’ll show you the way to Compass Court.','mentor','Walk to Theo'],
   mentor:['Theo','Up the canal steps','Keep the river on your right and take the first stone steps onto the island. Look for Inés with the green book beside the brass globe.','guide','Walk to Compass Court']
 };
-export function academyWalks({state,save,pause,resume,equip,travel}){
+export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
   const panel=document.getElementById('walks');
   const data=()=>state.study??={arrival:state.quest?.accepted?'': 'welcome',current:'',seen:{},complete:[]};
   // Replaying a finished batch has its own temporary itinerary. Previously
@@ -185,8 +185,9 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
         </details>
         ${preview?'<p class="route-tip">Your batch is still at '+lookup[next].name+'. You can explore this station now and return with the batch later.</p>':''}
         <div class="links"><button data-academy="${key}">Itinerary</button>
-          <button data-dismiss>${state.reduced?'Back to the bench':'Keep watching'}</button></div>
+          ${id==='trade-retail'?'':'<button data-dismiss>'+(state.reduced?'Back to the bench':'Keep watching')+'</button>'}</div>
         <div class="next-leg">
+          ${id==='trade-retail'?'<button class="full" data-shop>Browse aisles</button>':''}
           <button class="primary full" aria-keyshortcuts="ArrowRight Enter" title="Next step (Right Arrow or Enter)" data-next="${next||''}">${alternate?'Restaurant first':nextLabel} →</button>
           ${alternate?'<button class="full" data-branch="trade-retail">Shop first →</button>':''}
         </div>
@@ -267,6 +268,7 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
     const button=e.target.closest('button');
     if(!button)return;
     const d=button.dataset;
+    if('shop' in d){leave();return enterShop()}
     if('dismiss' in d)leave();
     if('all' in d)open();
     if('equip' in d)equip(d.equip,d.bench,d.machine===undefined?undefined:Number(d.machine));
@@ -291,6 +293,7 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
   };
   function label(s){
     if(!s)return '';
+    if(s.id==='trade-retail')return data().current?'Shop order':'Enter shop';
     if(s.workshop)return 'See how it works';
     return ({welcome:'Meet Mira',mentor:'Meet Theo',guide:'Meet Inés',plaza:'Choose a guild'})[s.id];
   }
