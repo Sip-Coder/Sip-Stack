@@ -82,8 +82,8 @@ const notes={
     'The cooler groups pink wines together despite differences in sweetness. Compare them with the dry rosé in aisle 4.',
     'Look for the style or region. A cold bottle could be Champagne, Cava or another sparkling wine.'],
   beer:[
-    'The lager family includes both pale and dark styles. Find more examples in cooler 1.',
-    'Pale ale, IPA and stout are grouped here. Look in cooler 2 for chilled examples.',
+    'The lager family includes both pale and dark styles. Find more examples behind doors 1–6.',
+    'Pale ale, IPA and stout are grouped here. Find chilled examples behind doors 7–12.',
     'Wheat is part of the grain mix. Look for styles such as Weissbier or witbier.'],
   cider:[
     'Here the apple juice has fermented. Check the alcohol declaration, since “cider” can also mean unfermented juice in the US.',
@@ -123,7 +123,16 @@ const notes={
     'This example is a refrigerated fermented tea. Check storage instructions and alcohol information on the package.']
 };
 
-export function compareLabels(container,face){
+export function doorNote(face,door){
+  const style=notes[face.id][door.slot];
+  if(face.id!=='lager'&&face.id!=='ale')return style;
+  const number=door.number;
+  return style+(number%2?
+    ' Compare the singles here with the same style in packs behind door '+(number+1)+'.':
+    ' Compare the packs here with the single cans and bottles behind door '+(number-1)+'.');
+}
+
+export function compareLabels(container,face,door){
   container.open=false;
   container.hidden=!face;
   if(!face)return;
@@ -132,7 +141,13 @@ export function compareLabels(container,face){
   face.styles.forEach((style,i)=>{
     const term=document.createElement('dt'),meaning=document.createElement('dd');
     term.textContent=style;
-    meaning.textContent=notes[face.id][i];
+    if(face.cold){
+      const first=face.doors[2*i].number;
+      term.textContent+=' · Doors '+first+'–'+(first+1);
+    }
+    // The open door already gives its own tasting or label clue.
+    // Use that row for context about the section instead of repeating it.
+    meaning.textContent=door?.slot===i?face.detail:notes[face.id][i];
     list.append(term,meaning);
   });
 }

@@ -12,7 +12,7 @@ const rows=[
     bay('world','World whisky','amber',['Canadian','Japanese','Indian malt'],
       'These bottles are grouped by origin. A Canadian whisky can be called rye without meeting the American rye grain rule. Check the country before interpreting the style.'),
     bay('lager','Cold lager','beer',['Pilsner','Helles','Dark lager'],
-      'The cooler repeats some of the beer aisle. Lager describes a family of beers, not a color. Compare pale pilsner with dark lager, then look for larger packs in aisle 5.')],
+      'Compare the pale lagers with the dark ones. The lager family spans both ends of this color range.')],
   ['Spirits',0x175755,
     bay('vodka','Vodka','clear',['Grain vodka','Potato vodka','Citrus vodka'],
       'Look for vodka on the label. Different starting materials can produce a similarly neutral spirit. Flavored versions often sit at one end of the same shelf.'),
@@ -23,7 +23,7 @@ const rows=[
     bay('agave','Tequila & mezcal','clear',['Blanco','Reposado','Mezcal'],
       'Tequila uses blue Weber agave. Mezcal can use several agave species. These Mexican spirits share a shelf here, with tequila grouped by styles such as blanco and reposado.'),
     bay('ale','Cold ale','can',['Pale ale','IPA','Stout'],
-      'Pale ale, IPA and stout all belong to the ale family. Refrigeration helps preserve freshness. The style name on a can tells you more than its packaging does.')],
+      'All three styles in these six doors are ales. Check aisle 5 for the main beer selection.')],
   ['Liqueurs',0x763753,
     bay('cordial','Cordials & liqueurs','liqueur',['Orange','Coffee','Herbal'],
       'Look for a sweetened, flavored spirit. In US liquor stores, cordial and liqueur often mean the same thing. Compare orange liqueur here with citrus vodka in aisle 2.'),
@@ -75,7 +75,13 @@ export const aisles=rows.map(([name,color,...bays],i)=>{
   const faces=bays.map((bay,j)=>{
     const cold=j===4, side=j%2?1:-1;
     const wall=i===0&&side===-1||i===rows.length-1&&side===1;
-    return {...bay,number,color,cold,width:cold?4.9:5.4,
+    // Each style has two adjacent doors. The frames, stock, tap targets
+    // and study guide all use these positions and store-wide numbers.
+    const doors=cold?Array.from({length:6},(_,j)=>{
+      const slot=Math.floor(j/2),width=5/6;
+      return {number:6*i+j+1,slot,style:bay.styles[slot],width,x:x+(j-2.5)*width};
+    }):null;
+    return {...bay,number,color,cold,doors,width:cold?5:5.4,
       x:cold?x:x+side*(wall?2.9:1.9),z:cold?-14:j<2?4.7:-4.7,
       yaw:cold?0:-side*Math.PI/2};
   });

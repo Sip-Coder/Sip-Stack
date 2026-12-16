@@ -1,3 +1,4 @@
+import {doorNote} from './shop-labels.js';
 import {shopGuide} from './shop-guide.js';
 import {shopShell} from './shop-shell.js';
 import {stockShelves} from './shop-stock.js';
@@ -39,9 +40,9 @@ function signs(k){
       }
     }
   });
-  faces.forEach(({x,z,yaw,name,color,cold},i)=>{
+  faces.filter(f=>!f.cold).forEach(({x,z,yaw,name,color},i)=>{
     const u=i%2*512,v=392+Math.floor(i/2)*42;
-    const y=cold?2.53:2.115;
+    const y=2.115;
     c.fillStyle=ink(color);c.fillRect(u,v,512,42);
     c.fillStyle='#fff7de';c.font='bold 31px Arial,sans-serif';
     c.fillText(name.toUpperCase(),u+256,v+22,455);
@@ -69,13 +70,20 @@ export function bottleShop(k){
   }
   for(const face of faces){
     const {x,z,cold,name,number,styles,detail,width}=face;
-    const location=cold?'Cooler '+number:'Aisle '+number;
-    k.discover({x,z,y:1.14,w:cold?width:.22,d:cold?.22:width,h:cold?2.8:2.28,
-      shelf:face,name,kind:location+' · '+styles.join(' / '),detail,action:'Study shelf',
-      onVisit(){
-        const records=k.state.shelves??=[];
-        if(!records.includes(face.id))records.push(face.id);
-      }});
+    const onVisit=()=>{
+      const records=k.state.shelves??=[];
+      if(!records.includes(face.id))records.push(face.id);
+    };
+    if(cold){
+      for(const door of face.doors){
+        k.discover({x:door.x,y:1.34,z,w:door.width,d:.012,h:2.68,shelf:face,door,
+          name:door.style,kind:'Door '+door.number+' · '+name,detail:doorNote(face,door),
+          action:'Study door',onVisit});
+      }
+    }else{
+      k.discover({x,z,y:1.14,w:.22,d:width,h:2.28,shelf:face,name,detail,onVisit,
+        kind:'Aisle '+number+' · '+styles.join(' / '),action:'Study shelf'});
+    }
   }
   // The display at the end of an aisle features a single type. It points
   // back to that type's main shelf in the aisle guide.

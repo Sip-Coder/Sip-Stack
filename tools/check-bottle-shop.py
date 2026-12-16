@@ -18,7 +18,12 @@ explore = module_from_spec(spec)
 spec.loader.exec_module(explore)
 valley = explore.valley
 valley.PROBE += """
-  tour.shelfCount = () => explore.all().filter(s => s.shelf).length;
+  tour.inventory = () => {
+    const items=explore.all().filter(s=>s.shelf);
+    return {sections:new Set(items.map(s=>s.shelf.id)).size,
+            fixtures:items.length,
+            doors:items.filter(s=>s.door && s.shelf.cold).length};
+  };
   tour.records = () => JSON.parse(localStorage.getItem(key)).shelves;
   tour.study = () => JSON.parse(localStorage.getItem(key)).study;
   tour.score = () => JSON.parse(localStorage.getItem(key)).shopScore || 0;
@@ -32,7 +37,7 @@ valley.PROBE += """
       if(side==='endcap')return Math.abs(dx)<.25 && dz>1 && dz<2.5;
       if(side==='checkout')return s.name==='Checkout' && dx>0 && dx<2.5;
       if(!s.shelf)return false;
-      if(side===0)return Math.abs(dx)<.25 && dz>0 && dz<2.5;
+      if(side==='door')return s.door && Math.abs(dx)<.1 && dz>0 && dz<2.5;
       return Math.abs(dz)<.25 && dx*side>1 && dx*side<3;
     });
     if (!item) throw Error('Missing fixture at '+[p.x,p.z,side]);
@@ -47,7 +52,7 @@ valley.PROBE += """
     if(document.elementFromPoint(innerWidth/2,innerHeight/2)!==view)
       throw Error('Controls cover '+item.name);
     return {name:item.name,detail:item.detail,id:item.shelf?.id,styles:item.shelf?.styles,
-            reserve:item.reserve,x:item.x,y:item.focusY??item.y,z:item.z};
+            reserve:item.reserve,door:item.door,x:item.x,y:item.focusY??item.y,z:item.z};
   };
   tour.inView = item => {
     position(1);
@@ -102,9 +107,21 @@ def run(page):
 
     studied = set()
 
-    def read(side, *, reserve=None, mode=None):
+    def read(side, *, reserve=None, door=None, mode=None):
         section = page.evaluate("side => tour.face(side)", side)
         assert find("#interact").is_enabled(), section
+        if door:
+            slot = (door - 1) % 6 // 2
+            target = section["door"]
+            assert target["number"] == door and target["slot"] == slot, section
+            assert target["style"] == section["styles"][slot] == section["name"], section
+            if door <= 6:
+                assert section["name"] == ("Pilsner", "Helles", "Dark lager")[slot], section
+            if 7 <= door <= 12:
+                assert section["name"] == ("Pale ale", "IPA", "Stout")[slot], section
+            assert abs(target["width"] - 5 / 6) < .001, section
+            assert abs(target["x"] - section["x"]) < .01, section
+            assert find("#interact span").inner_text() == "Study door"
         if reserve:
             assert section.get("reserve") == reserve and not section.get("id"), section
             assert find("#interact span").inner_text() == "Study " + side
@@ -117,23 +134,37 @@ def run(page):
             find("#interact").tap()
         assert find("#discovery").is_visible(), section
         assert find("#specimen-name").text_content() == section["name"]
+        if door:
+            heading = find("#specimen-kind").text_content()
+            assert heading.startswith(f"Door {door} · "), (door, heading)
         note = find("#specimen-detail").text_content()
         assert note == section["detail"] and len(note) > 40, section
         if section.get("id"):
+            first = section["id"] not in studied
             studied.add(section["id"])
             assert sorted(page.evaluate("tour.records()")) == sorted(studied)
             compare = find("#shop-labels")
             assert compare.is_visible() and not compare.evaluate("el => el.open")
-            assert compare.locator("dt").all_text_contents() == section["styles"]
+            labels = section["styles"]
+            if door:
+                start = (door - 1) // 6 * 6 + 1
+                labels = [f"{name} · Doors {n}–{n + 1}"
+                          for name, n in zip(labels, range(start, start + 6, 2))]
+            assert compare.locator("dt").all_text_contents() == labels
             meanings = compare.locator("dd").all_text_contents()
             assert len(set(meanings)) == 3 and all(len(t) > 25 for t in meanings)
-            if section["id"] in ("american", "fortified", "cold-wine"):
+            if door:
+                assert all(text not in note for text in meanings)
+                if door <= 12:
+                    neighbor = door + 1 if door % 2 else door - 1
+                    assert f"door {neighbor}." in note, note
+            if first and section["id"] in ("american", "fortified", "cold-wine"):
                 compare.locator("summary").tap()
                 assert compare.locator("dd").last.is_visible()
         else:
             assert find("#shop-labels").is_hidden()
             assert find("#shop-result").is_hidden()
-        if reserve:
+        if reserve or door:
             assert page.evaluate("section => tour.inView(section)", section), section
         feedback = find("#shop-result").inner_text()
         find("#discovery button[autofocus]").tap()
@@ -157,15 +188,26 @@ def run(page):
                 assert sorted(page.evaluate("tour.records()")) == sorted(studied)
         print(f"Checked {len(positions)} reserve {fixture} displays by keyboard and touch")
 
+    def cooler(number, mode):
+        # Compute the approach independently of the target coordinates. Door
+        # numbers increase from left to right when facing the cooler wall.
+        x = -15 + (number - .5) * 5 / 6
+        walk((x, -12.5))
+        return read("door", door=number, mode=mode)
+
     launch("#start")
     quay = page.evaluate("tour.approach('shop')")
     page.evaluate("tour.aim('shop')")
     page.keyboard.press("e")
     spawn = check(True)
-    assert page.evaluate("tour.shelfCount()") == 30
+    assert page.evaluate("tour.inventory()") == {"sections": 30, "fixtures": 60, "doors": 36}
     find("#shop-plan").click()
     assert find("#shop-guide").is_visible()
     assert find("#shop-guide [data-aisle]").count() == 6
+    for aisle in range(1, 7):
+        find(f'#shop-guide [data-aisle="{aisle:02d}"]').click()
+        span = find("#shop-guide .shop-bays div:last-child small").text_content()
+        assert span == f"Doors {6 * aisle - 5}–{6 * aisle}", (aisle, span)
     find("#shop-guide [data-hunt]").click()
     assert find("#shop-guide").is_hidden()
     check(True, spawn)
@@ -203,16 +245,27 @@ def run(page):
             read(1)  # Revisiting the same shelf must not count twice.
             print("Resumed at the same shelf on a phone")
         walk((x, -12.5))
-        read(0)
-        walk((x, front))
+        # Every door opens independently, but a cooler bank only earns
+        # one entry in the student's shelf record.
+        before = len(studied)
+        for number in range(i * 6 + 1, i * 6 + 7):
+            for mode in ("key", "tap"):
+                cooler(number, mode)
+                assert len(studied) == before + 1, number
+        walk((x, -12.5), (x, front))
     assert len(studied) == 30
-    print("Walked all six aisles both ways and studied 30 sections")
+    print("Walked all six aisles both ways and studied 30 sections including all 36 cooler doors")
 
     # Traverse all three cross aisles without ever setting player position.
     walk((12.5, 0), (-12.5, 0))
     reserves("case", [(-10, "scotch"), (-5, "agave")])
     walk((-12.5, 0), (-12.5, -11), (-7.5, -11), (-7.5, -12.5))
-    assert "All seven shelves found" in read(0)
+    # Pale ale and stout are in the same cooler as IPA. Neither should
+    # finish the hunt just because the parent section is correct.
+    for number in (7, 12):
+        assert "Keep looking" in cooler(number, "key")
+        assert page.evaluate("tour.score()") == 6
+    assert "All seven shelves found" in cooler(9, "tap")
     assert page.evaluate("tour.score()") == 7
     print("Found all seven shelf hunt targets, including the final chilled IPA")
     walk((-7.5, -11), (12.5, -11), (12.5, front), (-12.5, front))
