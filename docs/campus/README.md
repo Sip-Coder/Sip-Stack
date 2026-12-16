@@ -69,6 +69,8 @@ In **Store map**, the blue arrow marks your position and heading. Select an aisl
 
 Look at a rack and choose **Study shelf**, press **E** or tap the stock. Open **Compare the labels** for three examples in shelf order. Compare the main shelves with the front case displays and chilled selection. Try **Shelf hunt** on the map to find seven products by style. The browser remembers studied sections and your current clue. The stock uses generic category labels.
 
+The back wall has 36 numbered doors. Walk to the end of aisle 2 and choose **Study door** at number 9. Compare the single IPAs there with the packs behind door 10. The store map lists the six doors at the end of each aisle. Studying any one of those doors checks off the section.
+
 Red locks on the store map mark the Scotch and tequila cases at the middle crossing and the Fine Spirits counter beside the entrance. Choose **Study case** or **Study counter** to compare the labels behind glass with the main shelves. These extra displays leave the 30-section count and hunt progress unchanged.
 
 [See the floor plan, screenshots and teaching references](../../campus-review/shop.md).

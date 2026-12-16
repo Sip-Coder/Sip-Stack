@@ -143,6 +143,12 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
       if(s.facade||s.person||s.hidden||s.aquatic||!facing(s))continue;
       let dx=s.x-p.x,dz=s.z-p.z;
       const dy=s.y-p.y-1.6;
+      // A wall of identical doors is easiest to aim at by looking
+      // straight through a pane. Project the heading onto the door line.
+      if(s.door){
+        if(fz<-.12 && dz/fz<4.4 && Math.abs(dx-fx*dz/fz)<=s.w/2+1e-6)return s;
+        continue;
+      }
       if(s.shelf){
         // Use the nearest point on a long shelf, not its distant midpoint.
         dx-=Math.max(-s.w*.47,Math.min(s.w*.47,dx));
@@ -181,8 +187,8 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     $('specimen-name').textContent=s.name;
     const result=$('shop-result');
     result.hidden=!s.shelf;
-    if(s.shelf)result.textContent=room.guide.feedback(s.shelf);
-    compareLabels(labels,s.shelf);
+    if(s.shelf)result.textContent=room.guide.feedback(s.shelf,s.door);
+    compareLabels(labels,s.shelf,s.door);
     $('specimen-kind').textContent=s.kind||level()||district(p);
     $('specimen-detail').textContent=s.detail;
     const link=$('specimen-reference'),ref=roomReading[s.model];
@@ -210,10 +216,11 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     const s=specimen;
     if(s&&!s.facade&&Math.hypot(s.x-p.x,s.z-p.z)>.2){
       point.set(s.x,s.focusY??s.y,s.z);
-      if(s.shelf){
-        if(s.shelf.cold)point.x=Math.max(s.x-1.8,Math.min(s.x+1.8,p.x));
-        else point.z=Math.max(s.z-2,Math.min(s.z+2,p.z));
-      }
+      if(s.door){
+        // Keep the selected number and bottom shelf in view even when
+        // standing against the glass. The saved walk stays in place.
+        camera.position.set(s.x,1.48,s.z+2.1);
+      }else if(s.shelf)point.z=Math.max(s.z-2,Math.min(s.z+2,p.z));
       camera.lookAt(point);
       const distance=camera.position.distanceTo(point);
       const span=2*Math.tan(camera.fov*Math.PI/360)*distance;
@@ -221,7 +228,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
       // Keep the category header in frame on narrow displays. Preserve a
       // close view of the labels when the player approaches the shelf.
       const scale=span*fit/innerHeight;
-      if(s.reserve)camera.zoom=Math.min(1,Math.max(.39,scale*.78));
+      if(s.reserve||s.door)camera.zoom=Math.min(1,Math.max(.39,scale*.78));
       else if(s.shelf)camera.zoom=Math.min(1,Math.max(.75,scale*.98));
       else camera.zoom=Math.min(s.aquatic?3:1,Math.max(.54,scale*.82));
     }
@@ -229,6 +236,8 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
       side?0:(innerHeight-b.top)*.5,innerWidth,innerHeight);
   }
   dialog.onclose=()=>{
+    // A queued close event may arrive after another study has opened.
+    if(dialog.open)return;
     specimen=null;
     $('view').focus({preventScroll:true});
   };

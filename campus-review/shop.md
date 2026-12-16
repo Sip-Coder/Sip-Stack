@@ -12,7 +12,19 @@ Start at the sparkling wine display in front of aisle 4. Read the case display, 
 
 | Find the aisle | Study a section | Compare the labels |
 | --- | --- | --- |
-| ![Blue player arrow and wine aisle map](shop-map.jpg) | ![The first hunt clue solved at the American whiskey shelf](shop-study.jpg) | ![The three style notes for that shelf](shop-compare.jpg) |
+| ![Blue player arrow near the cold ale doors at the end of aisle 2](shop-map.jpg) | ![The first hunt clue solved at the American whiskey shelf](shop-study.jpg) | ![The three style notes for that shelf](shop-compare.jpg) |
+
+## Beer cooler
+
+![Numbered glass doors, shelf labels and chilled packs along the back wall of the Bottle shop](shop-cooler.jpg)
+
+Walk down aisle 2 to the back wall and look for the red **9**. Tap the glass or press **E** to study the single IPA cans and bottles. Look one door to the right. What stayed the same when the packaging changed?
+
+![Studying the IPA singles at door 9 on a phone](shop-ipa.jpg)
+
+In this shop the first 12 doors come in pairs. Each odd number has singles and the next even number has packs of the same style. Find pilsner, Helles and dark lager behind doors 1–6. Pale ale, IPA and stout follow behind doors 7–12. Open **Compare the labels** for the neighboring styles, then try finding the same beer family on the main shelves in aisle 5.
+
+Each six-door section counts once in your journal. For the last **Shelf hunt** clue, either IPA door works.
 
 ## Locked displays
 
@@ -30,12 +42,12 @@ These seven displays are optional. They leave the main shelf count and the curre
 
 | Aisle | Near the entrance | Past the crossing | Cooler straight ahead |
 | --- | --- | --- | --- |
-| 01 Whiskey | American whiskey and Scotch | Irish and world whiskies | Lager |
-| 02 Spirits | Vodka and gin | Rum, tequila and mezcal | Ale |
-| 03 Liqueurs | Cordials and creams | Brandy, aperitifs and amari | Cider |
-| 04 Wine | Reds, whites and rosé | Sparkling and fortified wines | Wine |
-| 05 Beer & cider | Beer, hard cider and perry | Canned cocktails and hard seltzer | Cans and mixed packs |
-| 06 Mixers & more | Mixers and alcohol-free drinks | Coffee, tea, water and soda | Juice, milk and kombucha |
+| 01 Whiskey | American whiskey and Scotch | Irish and world whiskies | 1–6 · Lager |
+| 02 Spirits | Vodka and gin | Rum, tequila and mezcal | 7–12 · Ale |
+| 03 Liqueurs | Cordials and creams | Brandy, aperitifs and amari | 13–18 · Cider |
+| 04 Wine | Reds, whites and rosé | Sparkling and fortified wines | 19–24 · Wine |
+| 05 Beer & cider | Beer, hard cider and perry | Canned cocktails and hard seltzer | 25–30 · Cans and mixed packs |
+| 06 Mixers & more | Mixers and alcohol-free drinks | Coffee, tea, water and soda | 31–36 · Juice, milk and kombucha |
 
 The cooler wall has its own sequence. For example, the main beer selection is in aisle 5, while chilled ales are at the back of aisle 2. The department signs describe where this shop puts things. Brandy is a distilled spirit even though it sits near liqueurs here.
 

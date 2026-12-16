@@ -1,3 +1,5 @@
+import {coolerWall} from './shop-cooler.js';
+import {beerStock} from './shop-beer.js';
 import {paintContext,paintedTexture,mobileGraphics} from './surface-texture.js';
 
 // Every bay uses its own three style names, in the same order on the
@@ -224,7 +226,7 @@ function packages(k,face,start,rows,lathe,material){
       const tall=form==='wine'||form==='sparkling';
       for(let row=0;row<rows.length;row++){
         const seq=style*37+row*7;
-        const count=id==='pantry'?11:cold?13:tall?16:14+seq%2;
+        const count=id==='pantry'?11:cold?12:tall?16:14+seq%2;
         const step=(span-.094)/count;
         for(let j=0;j<count;j++){
           const n=seq+Math.floor(j/4)*13;
@@ -234,7 +236,8 @@ function packages(k,face,start,rows,lathe,material){
           const radius=step*(box?.467:can?.354:.38+.016*(n%4));
           const height=can?.202+.013*(n%4):tall?.304+.004*(n%3):.255+.012*(n%5);
           const neck=id==='pantry'&&!slot?1.3:box?1.1:can?.93:tall?.34:.32+.035*(n%5);
-          const u=(slot-1)*span+(j-(count-1)/2)*step;
+          const u=cold?face.doors[2*slot+(j<6?0:1)].x-x+((j%6)-2.5)*.118:
+            (slot-1)*span+(j-(count-1)/2)*step;
           const d=-(cold?.2:.112)-layer*.15;
           pose.push(u,rows[row],d,height);
           cut.push(radius,neck,box||can?0:shoulder,style);
@@ -280,13 +283,13 @@ export function stockShelves(k,faces){
   const lathe=profile(T),material=packaging(T,labels);
   const lit=new T.MeshBasicMaterial({color:0xfff7db});
   const led=new T.MeshBasicMaterial({color:0xe2f9ff});
-  const door=new T.MeshPhongMaterial({color:0xa6dcf9,transparent:true,opacity:.095,depthWrite:false,shininess:72});
+  coolerWall(k,faces.filter(f=>f.cold));
   const points=[],uv=[];
   faces.forEach((face,i)=>{
     const {x,z,yaw,width,cold}=face,span=width/3;
     const c=Math.cos(yaw),s=Math.sin(yaw);
     const h=cold?2.35:1.94,depth=cold?.86:.58,lip=cold?-.11:0;
-    const shelves=Array.from({length:cold?6:5},(_,r)=>cold?.135+r*.348:.129+r*.354);
+    const shelves=Array.from({length:cold?6:5},(_,r)=>cold?.18+r*.345:.129+r*.354);
     const steel=0x282c2e,edge=0x545d60;
     function box(u,y,d,w,b,l,paint){
       k.box(x+u*c+d*s,y,z-u*s+d*c,w,b,l,paint,yaw);
@@ -309,22 +312,18 @@ export function stockShelves(k,faces){
       if(j===0||j===3)box(u,h/2,-depth/2,.043,h,depth,steel);
     }
     for(const y of shelves){
-      box(0,y-.016,(lip-depth)/2,width,.032,depth+lip-.008,0x222529);
-      box(0,y-.024,lip-.024,width,.05,.048,0x141619);
-      for(let bay=0;bay<3;bay++)for(let j=-1;j<=1;j++)
-        railTag((bay-1)*span+j*span*.332,y-.024,i*3+bay);
-    }
-    if(cold){
-      for(let j=0;j<6;j++){
-        const u=(j-2.5)*width/6;
-        box(u,1.15,-.054,width/6-.035,2.1,.014,door);
-        box(u+(j%2?-1:1)*(width/12-.083),1.14,-.026,.029,.69,.046,edge);
-        box(u-width/12+.021,1.15,-.055,.041,2.13,.073,steel);
-        if(j%2===0)box(u-width/12+.052,1.15,-.097,.013,2.07,.015,led);
+      box(0,y-.016,(lip-depth)/2,width,.032,depth+lip-.008,cold?0x848688:0x222529);
+      box(0,y-.024,lip-.024,width,.05,.048,cold?0x494845:0x141619);
+      if(cold){
+        for(const {x:doorX,slot} of face.doors)for(const side of [-1,1])
+          railTag(doorX-x+side*.183,y-.024,i*3+slot);
+      }else{
+        for(let bay=0;bay<3;bay++)for(let j=-1;j<=1;j++)
+          railTag((bay-1)*span+j*span*.332,y-.024,i*3+bay);
       }
-      for(let j=0;j<4;j++)box(0,2.24+.03*j,-.046,width-.064,.018,.08,0x101419);
     }
-    packages(k,face,i*3,shelves,lathe,material);
+    if(face.id==='lager'||face.id==='ale')beerStock(k,face,shelves);
+    else packages(k,face,i*3,shelves,lathe,material);
   });
   const tags=new T.BufferGeometry();
   tags.setAttribute('position',new T.Float32BufferAttribute(points,3));

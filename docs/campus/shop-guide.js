@@ -46,7 +46,7 @@ const tasks=[
   ['fortified','Find vermouth in the wine aisle.','Look for fortified wine past the cross aisle.'],
   ['cider','Find perry outside the coolers.','Look for fermented pear drinks beside beer.'],
   ['mixers','Find tonic water.','Find the mixers across from the alcohol-free drinks.'],
-  ['ale','Find a chilled IPA.','Find the cold ale doors along the back wall.']
+  ['ale','Find a chilled IPA.','Look for IPA behind door 9 or 10 on the back wall.','IPA']
 ];
 export function shopGuide(state){
   const dialog=document.getElementById('shop-guide');
@@ -55,12 +55,14 @@ export function shopGuide(state){
   const task=()=>state.findShelf&&tasks[index()];
   function hint(sight){
     if(task())return task()[1];
+    if(sight?.door)return 'Door '+sight.door.number+' · '+sight.name;
     return sight?.name||'Face a shelf to study it';
   }
-  function feedback(face){
+  function feedback(face,door){
     const count=seen().length+' / '+faces.length+' sections studied';
     if(!task())return count;
-    if(face.id!==task()[0])return 'Keep looking. '+task()[2];
+    const [id,,clue,style]=task();
+    if(face.id!==id||(style&&door?.style!==style))return 'Keep looking. '+clue;
     state.shopScore=index()+1;
     if(!task()){
       delete state.findShelf;
@@ -75,10 +77,10 @@ export function shopGuide(state){
     function draw(){
       const nav=aisles.map(a=>`<button data-aisle="${a.number}" style="--dept:#${a.color.toString(16).padStart(6,'0')}" aria-pressed="${a===aisle}">
         <b>${a.number}</b>${a.name}</button>`).join('');
-      const bays=aisle.faces.map(({name,id},j)=>
-        `<div><small>${['Front left','Front right','Back left','Back right','Cooler'][j]}</small>
+      const bays=aisle.faces.map(({name,id,doors},j)=>
+        `<div><small>${doors?'Doors '+doors[0].number+'–'+doors[doors.length-1].number:['Front left','Front right','Back left','Back right'][j]}</small>
           <span>${name}${seen().includes(id)?' <b aria-label="studied">✓</b>':''}</span></div>`).join('');
-      dialog.innerHTML=`<div class="shop-head"><div><small>Merchant row · ${seen().length} of 30 studied</small>
+      dialog.innerHTML=`<div class="shop-head"><div><small>Merchant row · ${seen().length} of ${faces.length} studied</small>
         <h2 id="shop-title">Store map</h2></div><button data-close aria-label="Close store map">×</button></div>
         <div class="shop-layout">${plan(p,aisle.number)}<div class="shop-index">${nav}</div></div>
         <p class="shop-key">Blue arrow · You &nbsp; <b style="color:#ad263c">Red locks · Fine spirits</b><br>Face the coolers for left and right.</p>
