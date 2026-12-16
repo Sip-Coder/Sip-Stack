@@ -28,7 +28,7 @@ const {finishMachine}=await import('../docs/campus/machine-studio.js');
 const {lightAssembly}=await import('../docs/campus/atlas-relief.js');
 const {refineAssembly}=await import('../docs/campus/atlas-parts.js');
 let added=0,count=0,compared=0,lit=0,peak=0;
-const failures=[];
+const failures=[],studies=[];
 for(const [academy,rooms] of Object.entries(catalog)){
   for(const room of rooms)for(const [i,s] of room.tour.stations.entries()){
     const key=academy+'/'+s.id;
@@ -45,6 +45,7 @@ for(const [academy,rooms] of Object.entries(catalog)){
           if(o.isMesh&&o.name.startsWith('Atlas fittings · '))fittings+=o.geometry.attributes.position.count;
         });
         assert(fittings>0,'Empty detail assembly');
+        studies.push({key,title:s.title,...s.comparison});
         added++;
       }
       const release=finishMachine(T,root,!!s.build);
@@ -101,8 +102,13 @@ for(const [academy,rooms] of Object.entries(catalog)){
     }
   }
 }
-console.log({count,lit,compared,added,peak,failed:failures.length});
+const notes=new Set(studies.map(s=>s.note)),sources=new Set(studies.map(s=>s.url));
+if(!process.argv.includes('--json'))console.log({count,lit,compared,added,peak,
+  notes:notes.size,sources:sources.size,failed:failures.length});
 assert.deepEqual(failures,[]);
 assert.equal(count,584);
 assert.equal(lit,count);
-assert.equal(added,390);
+assert.equal(added,count);
+assert.equal(compared,count);
+assert.equal(notes.size,count,'Review repeated comparison text across academy variants');
+if(process.argv.includes('--json'))console.log(JSON.stringify(studies,null,2));

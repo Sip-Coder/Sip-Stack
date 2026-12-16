@@ -1,7 +1,7 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
-import {equipmentAtlas} from './equipment.js?v=fitting2';
-import {academyWalks} from './walks.js?v=fitting2';
+import {equipmentAtlas} from './equipment.js?v=fitting3';
+import {academyWalks} from './walks.js?v=fitting3';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js?v=craft1';

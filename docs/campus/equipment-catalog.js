@@ -1,6 +1,6 @@
 // Preserve the generated Sip Equip snapshot. Apply the same corrections to
 // the atlas, the guided viewer, search, and the standalone build on import.
-import {attachStudy} from './atlas-studies.js?v=fitting2';
+import {attachStudy} from './atlas-studies.js?v=fitting3';
 import {catalog} from './equipment-data.js';
 import {refineInstruments} from './special-instruments.js';
 import {reviseReferences} from './equipment-references.js';
