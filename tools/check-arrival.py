@@ -190,7 +190,7 @@ def run(page):
     page.mouse.move(625, 320, steps=3)
     page.evaluate("arrivalTest.pace(6.9)")
     page.mouse.up()
-    assert abs(page.evaluate("valleyTest.read().player.yaw") - yaw) > .1
+    assert page.evaluate("valleyTest.read().player.yaw") < yaw - .1
     for key, axis, sign in (("ArrowLeft", "yaw", -1), ("ArrowRight", "yaw", 1),
                             ("ArrowDown", "pitch", -1), ("ArrowUp", "pitch", 1)):
         page.keyboard.down(key)
@@ -218,12 +218,50 @@ def run(page):
     check(6, "Reduced-motion menu arrival", reduced=True)
 
 
+def check_touch_look(page):
+    """Swipe the actual canvas on foot and while following a route."""
+    page.route("**/*", valley.serve)
+    page.goto(valley.URL, wait_until="domcontentloaded", timeout=60000)
+    page.locator("#start").tap(timeout=60000)
+    page.locator("#entry").wait_for(state="detached", timeout=60000)
+    page.set_default_timeout(6000)
+    session = page.context.new_cdp_session(page)
+
+    def swipe(dx, dy):
+        size = page.viewport_size
+        x, y = size["width"] // 2, size["height"] // 2
+        before = page.evaluate("valleyTest.read()")
+        for event, points in (("touchStart", [{"x": x, "y": y}]),
+                              ("touchMove", [{"x": x + dx, "y": y + dy}]),
+                              ("touchEnd", [])):
+            session.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
+        after = page.evaluate("valleyTest.read()")
+        a, b = before["player"], after["player"]
+        assert (b["yaw"] - a["yaw"]) * dx > 0, (dx, a, b)
+        assert (b["pitch"] - a["pitch"]) * dy < 0, (dy, a, b)
+        assert (a["x"], a["z"]) == (b["x"], b["z"])
+        assert after["auto"] == before["auto"]
+
+    swipe(64, -48)
+    swipe(-64, 48)
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.locator("#directions").tap()
+    page.locator("#follow").tap()
+    assert page.evaluate("valleyTest.read().auto")
+    swipe(64, -48)
+    swipe(-64, 48)
+    page.evaluate("arrivalTest.pace(6.9)")
+    page.close()
+    print("Portrait and landscape touch look and continued 2x walking passed", flush=True)
+
+
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
             executable_path=os.getenv("CHROME", "/usr/bin/chromium"),
             args=["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas", "--disable-dev-shm-usage"])
         try:
+            check_touch_look(browser.new_page(has_touch=True, is_mobile=True, viewport={"width": 390, "height": 844}))
             run(browser.new_page(reduced_motion="no-preference"))
         finally:
             browser.close()
