@@ -38,9 +38,10 @@ export const wineStops = [
     watch:'Trace one bottle along the line. Look for the cork and cream label on the finished bottles.'}
 ];
 
-export function wine(k) {
+export function wine(k,hardware) {
   const T=k.THREE, {box,cyl,ball,mesh,rod,ground,block}=k;
   const {PI,sin,cos,hypot}=Math;
+  const {drum,frame,gauge,union}=hardware.site(-1);
   const oak=0x834428,wood=0xae6237,honey=0xd0904f,heart=0x512c20,
     steel=0x9caaa9,iron=0x30403f,cream=0xffdfa4,brass=0xe9a34a,
     red=0x78223c,leaf=0x60772a,green=0x163f31,stone=0xc19069;
@@ -229,7 +230,11 @@ export function wine(k) {
     for(const i of [-1,1])for(const j of [-1,1]){
       box(x+i*.77,y+.603,z+j*.35,.108,.86,.108,iron);
     }
-    cyl(x+.12,y+1.23,z,.307,.307,1.28,steel,16,0,0,PI/2);
+    drum(x+.12,y+1.23,z,.307,1.28,steel,2);
+    for(const side of [-1,1]){
+      drum(x+.12+side*.586,y+1.23,z,.313,.034,iron,2);
+      box(x-.38,y+1.771,z+side*.407,1.06,.031,.048,iron);
+    }
     for(const side of [-1,1]){
       box(x,y+.973,z+side*.36,1.68,.136,.124,green);
       cyl(x+.12+side*.624,y+1.23,z,.327,.327,.061,iron,16,0,0,PI/2);
@@ -243,7 +248,7 @@ export function wine(k) {
     mesh(new T.TorusGeometry(.343,.043,6,24),red,u,y+1.205,v);
     cyl(u,y+1.205,v,.092,.092,.24,brass,10,PI/2);
     for(let i=0;i<3;i++)animate(2,red,(t,p)=>p(u,y+1.205,v,.66,.039,.048,t*2.38+i*PI/3));
-    for(let i=0;i<5;i++)box(x-.31+i*.132,y+1.207,z+.28,.026,.403,.033,iron);
+    for(let i=0;i<5;i++)box(x-.31+i*.132,y+1.207,z+.303,.026,.403,.033,iron);
     box(x-.252,y+.793,z+.252,.449,.119,.506,steel,0,.15);
     box(x-.252,y+.354,z+.383,.799,.278,.558,iron);
     box(x-.252,y+.492,z+.383,.748,.024,.509,red);
@@ -295,6 +300,7 @@ export function wine(k) {
       c.fillStyle='#404743';
       for(let j=0;j<12;j++)c.fillRect(64*j,0,1.4,384);
     });
+    hardware.brushed(brushed);
     brushed.side=T.DoubleSide;
     mesh(wall,brushed,x,y+.646,z);
     for(const h of [.25,.33,.829,1.045]){
@@ -311,15 +317,13 @@ export function wine(k) {
       const a=j*PI/6;
       ball(x+.533*sin(a),y+.766,z+.533*cos(a),.014,.014,.014,iron,5);
     }
-    cyl(x,y+.588,z+.544,.105,.105,.083,iron,16,PI/2);
-    cyl(x,y+.588,z+.591,.09,.09,.018,cream,16,PI/2);
-    for(let j=-4;j<=4;j++){
-      const a=j*.557;
-      box(x+.073*sin(a),y+.588+.073*cos(a),z+.602,.007,.018,.004,iron,0,0,-a);
-    }
-    box(x+.019,y+.61,z+.604,.104,.013,.006,red,0,0,.78);
-    cyl(x,y+.337,z+.603,.042,.042,.212,brass,8,PI/2);
-    box(x,y+.397,z+.682,.167,.035,.034,red);
+    // The sample valve and dial face the viewing lane, clear of the paddle.
+    gauge(x,y+.588,z-.555,.104,'cool');
+    drum(x,y+.337,z-.603,.033,.212,steel,1);
+    union(x,y+.337,z-.594,.033,1);
+    cyl(x,y+.394,z-.674,.014,.014,.102,brass);
+    box(x,y+.444,z-.674,.136,.024,.029,red);
+    drum(x,y+.303,z-.699,.034,.101,steel);
     worker('Fermentation lead','stir',x-.76,z,PI/2,{reach:.76,man:false,skin:0xd89b6c,hair:0x542c22});
 
     // This is the same motion as the worker's two-handed paddle. Each
@@ -353,7 +357,17 @@ export function wine(k) {
     cyl(u,b+.973,v,.357,.357,1.49,brushed,24);
     cyl(u,b+1.809,v,.093,.36,.188,steel,24);
     for(const h of [.304,1.639,1.705])cyl(u,b+h,v,.371,.371,.044,iron,20);
-    cyl(u,b+1.94,v,.117,.117,.116,brass,12);
+    drum(u,b+1.94,v,.117,.116,brass);
+    drum(u,b+1.991,v,.133,.026,iron);
+    // Sampling port above the separate low racking connection.
+    drum(u,b+.75,v-.398,.033,.161,steel,1);
+    union(u,b+.75,v-.395,.033,1);
+    drum(u,b+.716,v-.476,.032,.11,steel);
+    cyl(u,b+.822,v-.465,.019,.019,.095,brass);
+    box(u,b+.873,v-.465,.123,.02,.034,red);
+    drum(u,b+.382,v-.395,.043,.13,steel,1);
+    union(u,b+.382,v-.421,.043,1);
+    drum(u,b+.382,v-.468,.045,.021,iron,1);
     const hose=[[u,b+.48,v+.35],[u-.097,b+.279,v+.608],[u-.414,b+.227,v+.607],[x+.493,y+.345,z+.058]];
     for(let i=1;i<hose.length;i++)rod(hose[i-1],hose[i],.032,red,7);
   }
@@ -374,7 +388,11 @@ export function wine(k) {
       box(x+s*.635,y+1.901,z,.176,.224,.239,iron);
     }
     box(x,y+1.923,z,1.489,.169,.242,red);
-    cyl(x,y+1.909,z,.138,.138,.283,brass,12);
+    drum(x,y+1.909,z,.138,.283,brass);
+    for(const s of [-1,1]){
+      drum(x,y+1.909+s*.115,z,.15,.039,iron);
+      cyl(x+s*.635,y+1.923,z+.132,.044,.044,.041,steel,6,PI/2);
+    }
     animate(1,oak,(t,p)=>p(x,y+1.508+.122*cos(t*1.1),z,.469,.128,.469));
     animate(1,iron,(t,p)=>p(x,y+1.884+.122*cos(t*1.1),z,.066,.831,.066));
     for(let i=0;i<7;i++)
@@ -518,13 +536,14 @@ export function wine(k) {
     for(let j=0;j<7;j++)box(u+.073,1.172+.091*j,z-.364,.055,.012,.01,cream);
     const pipe=[[u+.24,1.56,z],[u+.52,1.56,z],[u+.52,1.27,z],[x+.059,1.27,z]];
     for(let j=1;j<pipe.length;j++)rod(pipe[j-1],pipe[j],.033,brass,8);
+    box(x+.112,1.161,z,.591,.382,.436,iron);
     for(let i=0;i<8;i++){
       box(x-.144+i*.073,1.161,z,.064,.404,.451,i%2?iron:cream);
     }
-    for(const sign of [-1,1])rod([x-.238,1.242,z+.228*sign],[x+.467,1.242,z+.228*sign],.021,brass);
-    cyl(x+.11,1.456,z,.132,.132,.105,iron,14,PI/2);
-    cyl(x+.11,1.456,z-.058,.11,.11,.018,cream,14,PI/2);
-    box(x+.14,1.473,z-.077,.094,.017,.014,red,0,0,.54);
+    for(const a of [-.207,.431])box(x+a,1.166,z,.053,.487,.579,green);
+    frame(x-.2335,x+.4575,1.019,1.324,z,.251,.016);
+    rod([x+.11,1.254,z],[x+.11,1.457,z],.029,steel);
+    gauge(x+.11,1.478,z-.048,.129);
     // Filtered sample enters a small comparison cell behind the trial glasses.
     rod([x+.33,1.302,z+.115],[x+.768,1.302,z+.115],.026,brass);
     box(x+.843,1.064,z+.179,.412,.287,.274,green);
@@ -551,7 +570,10 @@ export function wine(k) {
       box(x,.913,z+s*.153,w,.065,.032,steel);
       box(x+s*.405,1.327,z+.232,.124,1.103,.093,green);
       box(x+s*.405,1.79,z+.106,.17,.115,.38,steel);
-      cyl(x+s*.405,1.723,z,.077,.077,.207,brass,12);
+      drum(x+s*.405,1.723,z,.077,.207,steel);
+      drum(x+s*.405,1.659,z,.089,.026,iron);
+      drum(x+s*1.271,.839,z,.052,.416,steel,1);
+      cyl(x+s*1.271,.839,z-.221,.03,.03,.034,iron,8,PI/2);
       const h=s<0?1.207:1.419;
       cyl(x+s*.405,h,z+.303,.073,.073,.097,brass,10);
     }

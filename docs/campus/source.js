@@ -103,12 +103,11 @@ const brass=0xe0a34a, gold=0xffd584, copper=0xc46630, bronze=0x813d22, iron=0x39
   cool=0x377ba4, aqua=0x49ddeb, red=0xb93726, juiceGold=0xff9721, emerald=0x3c7839, oat=0xd8ad61;
 const finishes={milk:0x36768a,juice:0xb9551b,water:0x156660,beer:0x8e3821,spirits:0x533655};
 
-export function source(k) {
+export function source(k,hardware) {
   const T=k.THREE;
   const moving={box:[],sphere:[],cylinder:[]};
-  const metal=new T.MeshPhongMaterial({vertexColors:true,specular:0xffdbad,shininess:38});
-  // Bake turned metalwork into one set of indexed rings. Colors across the
-  // rings pick up the pale sky, dark paving and the warm neighboring sheds.
+  const metal=hardware.brushed(new T.MeshPhongMaterial({vertexColors:true,specular:0x8a715b,shininess:47}));
+  // Bake the custom copper and steel profiles into a single indexed mesh.
   const positions=[],colors=[],faces=[];
   // A shared atlas keeps the engraved maker's plates crisp at bench height.
   const atlas=document.createElement('canvas');
@@ -121,6 +120,8 @@ export function source(k) {
     const {x:X,z:Z}=stop, side=sourceFacing(Z);
     const Y=k.ground(X,Z), enamel=finishes[product];
     const pt=(x,y,z)=>[X+side*x,Y+y,Z+side*z];
+    const fittings=hardware.site(side,pt);
+    const {drum,union}=fittings;
     const box=(x,y,z,w,h,d,c,yaw=0,pitch=0,roll=0)=>k.box(...pt(x,y,z),w,h,d,c,yaw+(side<0?PI:0),pitch,roll);
     const cyl=(x,y,z,r,h,c,axis=0,base=r)=>k.cyl(...pt(x,y,z),r,base,h,c,12,axis===1?PI/2:0,side<0?PI:0,axis===2?PI/2:0);
     const ball=(x,y,z,w,h,d,c)=>k.ball(...pt(x,y,z),w,h,d,c,8);
@@ -133,7 +134,7 @@ export function source(k) {
     }
     function curved(path,r,c){
       const curve=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...pt(...p))));
-      const tube=new T.TubeGeometry(curve,path.length*2,r,6,false);
+      const tube=new T.TubeGeometry(curve,path.length*3,r,9,false);
       const first=positions.length/3,tone=new T.Color(c);
       positions.push(...tube.attributes.position.array);
       for(let i=0;i<tube.attributes.position.count;i++)colors.push(tone.r,tone.g,tone.b);
@@ -146,15 +147,15 @@ export function source(k) {
         skin:[0xa56342,0xe0a781,0xb97953,0x81472f][name.length%4],yaw:dir*side*PI/2});
     };
     // The radius can change abruptly at flanges, lids and collars.
-    function turnMetal(x,z,profile,c) {
-      const n=20,tone=new T.Color(c);
+    function turnMetal(x,z,profile,c,offset=0,arc=turn) {
+      const segments=Math.round(28*arc/turn),n=arc<turn?segments+1:segments,tone=new T.Color(c);
       for(const [row,[h,r]] of profile.entries()){
         const start=positions.length/3;
         for(let i=0;i<n;i++) {
-          const a=i*turn/n,shade=.85+.16*sin(3*a)+.18*cos(7*a)+.12*sin(a);
+          const a=offset+i*arc/segments,shade=.98+.046*cos(7*a)+.021*sin(13*a);
           positions.push(...pt(x+sin(a)*r,h,z+cos(a)*r));
           colors.push(tone.r*shade,tone.g*shade,tone.b*shade);
-          if(!row)continue;
+          if(!row||i===segments)continue;
           const j=start+i,q=start+(i+1)%n;
           faces.push(j-n,q-n,j,j,q-n,q);
         }
@@ -164,38 +165,60 @@ export function source(k) {
       turnMetal(x,z,[[y-h/2,r-.05],[y-h/2,r],[y+h/2,r],[y+h/2,r-.05]],c);
     }
     function tap(x,y,z) {
-      cyl(x,y,z,.049,.28,brass,1);
-      cyl(x,y-.062,z+.116,.05,.16,brass);
+      drum(x,y,z,.045,.28,steel,1);
+      union(x,y,z-.017,.045,1);
+      drum(x,y-.062,z+.116,.05,.16,steel);
+      cyl(x,y-.142,z+.116,.036,.008,iron);
       cyl(x,y+.058,z,.024,.15,iron);
       box(x,y+.14,z,.21,.042,.048,red);
     }
-    function gauge(x,y,z) {
-      cyl(x,y,z,.147,.094,bronze,1);
-      cyl(x,y,z+.046,.119,.017,white,1);
-      for(let i=-2;i<=2;i++)box(x+sin(i*.66)*.095,y+cos(i*.66)*.095,z+.057,.009,.026,.005,iron,0,0,-i*.66);
-      box(x+.02,y+.031,z+.061,.013,.118,.01,red,0,0,-.63);
-      cyl(x,y,z+.067,.018,.015,iron,1);
-    }
+    const gauge=(x,y,z,scale='bar')=>fittings.gauge(x,y,z,.137,scale);
     function tank(x,z,r,h,c,conical=false){
-      const lo=conical?.81:.48;
-      for(let i=0;i<3;i++)cyl(x+sin(i*turn/3)*r*.78,lo*.55,z+cos(i*turn/3)*r*.78,.054,lo,slate);
-      turnMetal(x,z,[[.32,.075],[lo,r*.95],[lo+.04,r],[h-.17,r],[h-.08,r*.92],[h-.015,r*.55],[h,.13],[h,0]],c);
-      for(const y of [lo+.075,h-.225])hoop(x,y,z,r+.017,brass);
-      for(let i=-2;i<=2;i++){
-        const a=i*.43;
-        ball(x+r*sin(a),lo+.154,z+r*cos(a),.022,.022,.022,gold);
+      // Dished lower heads on storage tanks. The ale cone terminates in
+      // a separate low drain, clear of the sample cock above the shoulder.
+      const lo=conical?1.066:.48;
+      for(const s of [-1,1])for(const d of [-1,1]){
+        const a=x+s*r*.64,b=z+d*r*.53,leg=r<.32?.03:.047;
+        cyl(a,(.21+lo)/2,b,leg,lo-.21,steel);
+        cyl(a,.212,b,leg*1.47,.052,slate);
       }
-      cyl(x,h+.044,z,.15,.098,slate);
-      cyl(x,h+.106,z,.194,.03,gold);
-      gauge(x,h-.47,z+r);
-      const outlet=conical?.711:.739;
-      pipe([x,outlet,z],[x,outlet,z+r+.079],.044,brass);
-      tap(x,outlet,z+r+.064);
+      const bottom=conical?[[.427,.073],[lo-.066,r*.967]]:
+        [[.32,.075],[.333,r*.56],[.395,r*.894],[lo-.025,r*.981]];
+      turnMetal(x,z,[...bottom,[lo,r],[h-.17,r],[h-.118,r*.977],[h-.071,r*.881],
+        [h-.036,r*.744],[h-.008,r*.47],[h,.116],[h,0]],c);
+      const rim=c===copper?brass:steel;
+      for(const y of [lo+.043,h-.206])hoop(x,y,z,r+.013,rim,.029);
+      // Gasket, clamping band and two swing catches on the top cover.
+      const lid=Math.min(.198,r*.46);
+      drum(x,h+.022,z,lid*.87,.066,slate);
+      drum(x,h+.072,z,lid,.046,rim);
+      drum(x,h+.1,z,lid*.875,.019,c);
+      for(const s of [-1,1])box(x+s*lid*.94,h+.065,z,.042,.108,.046,slate);
+      const scale=product==='water'||stop.id==='source-bright'?'bar':
+        stop.id==='source-chill'?'cold':conical||product==='spirits'||stop.id==='source-cream'?'cool':'hot';
+      if(r>.24)gauge(x,h-.47,z+r,scale);
+      const outlet=conical?1.258:.713;
+      if(conical){
+        line([[x,.439,z],[x,.325,z],[x,.325,z+.57],[x,.238,z+.57]],.055,steel);
+        union(x,.325,z+.34,.055,1);
+        box(x+.114,.401,z+.34,.246,.037,.052,red);
+      }
+      if(stop.id!=='source-filter'&&r>.24){
+        pipe([x,outlet,z],[x,outlet,z+r+.079],.044,steel);
+        tap(x,outlet,z+r+.064);
+      }
     }
     function level(x,z,b,t,c){
-      box(x,(b+t)*.5,z,.135,t-b,.083,slate);
-      box(x,(b+t)*.5,z+.052,.065,t-b,.028,c);
-      for(let i=0;i<7;i++)box(x+.02,b+(t-b)*i/6,z+.068,i%3?.04:.095,.012,.02,white);
+      // A protected sight tube is connected at both ends. Put the scale on
+      // its backing strip so it doesn't obscure the moving bubbles.
+      const mid=(b+t)*.5;
+      box(x,mid,z,.149,t-b,.036,slate);
+      cyl(x-.016,mid,z+.041,.037,t-b,c);
+      for(const h of [b,t]){
+        pipe([x-.016,h,z-.186],[x-.016,h,z+.046],.031,steel);
+        cyl(x-.016,h,z+.041,.053,.065,steel);
+      }
+      for(let i=1;i<12;i++)box(x+.053,b+(t-b)*i/12,z+.021,i%3?.022:.044,.009,.011,white);
     }
     function bench(x,z,w,d=.72) {
       for(const s of [-1,1])for(const a of [-1,1])box(x+s*(w/2-.08),.52,z+a*(d/2-.08),.094,.73,.091,wood);
@@ -228,7 +251,9 @@ export function source(k) {
       bench(0,-.05,2.74,.92);
       box(0,.933,0,2.72,.089,.608,slate);
       for(const s of [-1,1]){
-        cyl(1.31*s,.928,0,.107,.64,steel,1);
+        drum(1.31*s,.928,0,.107,.64,steel,1);
+        cyl(1.31*s,.928,.336,.048,.046,slate,1);
+        for(const d of [-1,1])box(1.178*s,.972,d*.226,.032,.167,.029,slate);
         pipe([-1.32,1.041,s*.199],[1.32,1.041,s*.199],.025,brass);
         box(.60*s,1.4,-.36,.146,1.04,.156,steel);
       }
@@ -237,7 +262,9 @@ export function source(k) {
       turnMetal(-.33,-.12,[[1.97,.12],[2.1,.29],[2.46,.29],[2.51,.21],[2.51,0]],steel);
       for(const i of [-1,0,1])cyl(i*.145,1.93,.239,.03,.022,i===0?emerald:gold,1);
       for(const p of [-.6,.6]) {
-        cyl(p,1.693,0,.083,.236,steel);
+        drum(p,1.693,0,.083,.236,steel);
+        drum(p,1.624,0,.096,.032,slate);
+        drum(p,1.756,0,.102,.035,steel);
         move('cylinder',brass,t=>[p,1.549-.095*cos(t*turn),0,p<0?.039:.106,.207,p<0?.039:.106]);
       }
       for(let i=0;i<7;i++){
@@ -335,12 +362,12 @@ export function source(k) {
       case 'juice-heat': {
         const color=product==='milk'?white:juiceGold;
         tank(.91,-.09,.43,1.88,steel);
-        level(.71,.402,.66,1.54,color);
-        for(const s of [-1,1]){
-          box(-.55+s*.78,.926,0,.129,1.46,.856,enamel);
-          for(const d of [-1,1])pipe([-1.42,1+s*.45,d*.365],[.31,1+s*.45,d*.365],.039,brass);
-        }
-        for(let i=0;i<14;i++)box(-1.21+i*.101,.994,0,.072,1.01,.691,i%2?steel:slate);
+        level(.637,.296,.646,1.54,color);
+        for(const s of [-1,1])box(-.55+s*.78,.926,0,.129,1.46,.856,enamel);
+        fittings.frame(-1.395,.295,.55,1.45,0,.378,.027);
+        // The recessed gaskets close each narrow gap between plates.
+        box(-.55,.994,0,1.441,.978,.66,iron);
+        for(let i=0;i<14;i++)box(-1.21+i*.101,.994,0,.083,1.01,.691,i%2?steel:slate);
         // The product traverses the holding loop. The blue coolant circuit
         // stays on the opposite side of the heat-transfer plates.
         const hold=[[-1.29,1.46,.14],[-1.29,1.86,.14],[.11,1.86,.14],
@@ -357,7 +384,8 @@ export function source(k) {
         }
         line([[-1.3,.52,.14],[-1.3,.65,.49],[.294,.65,.49],[.294,.65,.21]],.046,cool);
         line([[.79,1.65,.103],[.79,1.65,.485],[-1.29,1.65,.485],[-1.29,1.54,.33]],.04,steel);
-        gauge(-1.28,1.61,.543);
+        for(const x of [-.861,-.074])union(x,1.65,.485,.04,2);
+        gauge(-1.28,1.61,.543,'hot');
         if(product==='milk')worker('Arlo',-1.8,.13,'sample',true);
         break;
       }
@@ -460,9 +488,9 @@ export function source(k) {
         }
         cyl(0,1.368,-.092,.225,.123,brass,1);
         cyl(0,1.368,.107,.084,.389,slate,1);
-        cyl(0,.462,.24,.493,.533,0xcba671);
-        cyl(0,.73,.24,.436,.022,0x2a94a9);
-        hoop(0,.712,.24,.503,brass);
+        cyl(0,.462,.142,.433,.533,0xcba671);
+        cyl(0,.73,.142,.398,.022,0x2a94a9);
+        hoop(0,.712,.142,.443,brass);
         for(let i=0;i<12;i++){
           const a=i*2.38;
           ball(.51*cos(a),.225,.18+.48*sin(a),.096,.088,.091,i%2?emerald:0x69882a);
@@ -495,14 +523,20 @@ export function source(k) {
         break;
       case 'uv':
         bench(0,0,2.77);
-        cyl(0,1.218,0,.314,2.038,steel,2);
+        drum(0,1.218,0,.314,2.038,steel,2);
         for(const x of [-.94,.94]){
-          cyl(x,1.218,0,.359,.111,slate,2);
+          drum(x,1.218,0,.359,.111,slate,2);
+          for(let j=0;j<8;j++){
+            const a=j*PI/4;
+            cyl(x,1.218+.327*cos(a),.327*sin(a),.023,.159,steel,2);
+          }
           box(x,.984,0,.186,.195,.497,enamel);
-          cyl(1.16*x,1.218,0,.126,.29,brass,2);
+          drum(1.16*x,1.218,0,.092,.29,steel,2);
+          union(1.19*x,1.218,0,.092,2);
         }
         box(0,1.218,.32,.87,.197,.062,enamel);
         box(0,1.218,.357,.772,.071,.033,aqua);
+        pipe([.554,1.404,.137],[.554,1.51,.225],.043,steel);
         gauge(.554,1.51,.225);
         tap(-1.1,1.2,.192);
         k.beacon?.(...pt(0,1.22,.432),.32,true);
@@ -511,6 +545,9 @@ export function source(k) {
       case 'mill':
         box(-.38,.854,0,1.12,1.329,.76,enamel);
         turnMetal(-.38,0,[[1.48,.18],[2.029,.595],[2.195,.598],[2.195,0]],copper);
+        hoop(-.38,2.19,0,.613,brass,.026);
+        for(const s of [-1,1])box(-.38+s*.261,1.381,.393,.058,.278,.028,slate);
+        box(-.38,1.437,.41,.453,.051,.071,steel);
         ball(-.38,2.171,0,.568,.142,.568,oat);
         wheel(-.38,.93,.466,.433,bronze);
         cyl(-.38,.924,.339,.125,.342,steel,1);
@@ -561,13 +598,16 @@ export function source(k) {
           line([[x+.291,.42,0],[-.257,.42,0],[-.257,1.716,0],[.517,1.716,0],[.517,1.438,0]],.047,brass);
           wheel(-.257,.739,.081,.189,red);
         } else {
-          level(.709,.164,.319,1.406,juiceGold);
+          level(.529,.413,.319,1.406,juiceGold);
           bench(-1.12,0,.611);
           cyl(-1.12,1.074,0,.139,.336,copper);
           // Whisky wort bypasses the hop kettle. Its own plate cooler
           // discharges into the washback before fermentation begins.
           for(const x of [.93,1.298])box(x,.536,-.175,.062,.714,.339,slate);
+          box(1.116,1.075,-.175,.459,.528,.391,iron);
           for(let i=0;i<8;i++)box(.92+i*.056,1.075,-.175,.049,.553,.406,i%2?steel:bronze);
+          for(const x of [.879,1.353])box(x,1.075,-.175,.035,.624,.521,slate);
+          fittings.frame(.861,1.371,.866,1.286,-.175,.229,.016);
           line([[1.499,.184,-.148],[1.499,.911,-.148],[1.299,.911,-.148]],.041,copper);
           line([[.933,1.206,-.16],[.797,1.206,-.16],[.797,1.732,-.16],[.419,1.732,-.16],[.419,1.559,-.16]],.038,brass);
           line([[1.301,1.274,-.306],[1.437,1.274,-.306],[1.437,.184,-.306]],.032,cool);
@@ -575,11 +615,22 @@ export function source(k) {
         break;
       }
       case 'kettle':
-        turnMetal(-.293,0,[[.186,.492],[.28,.657],[1.26,.657],[1.417,.569],[1.711,.192],[1.891,.127],[2.698,.138],[2.743,.19],[2.743,0]],copper);
-        for(const y of [.31,1.228])hoop(-.293,y,0,.676,brass);
-        cyl(-.293,2.77,0,.206,.079,bronze);
-        gauge(-.293,.998,.677);
-        tap(-.293,.59,.654);
+        // A copper dome feeds the vapour stack. Leave the stack open
+        // below its weather cowl and keep the thermowell below liquid level.
+        turnMetal(-.293,0,[[.186,.492],[.218,.61],[.28,.657],[1.232,.657],[1.307,.647],
+          [1.42,.602],[1.526,.512],[1.613,.374],[1.664,.212],[1.714,.131],
+          [1.747,.119],[2.629,.119],[2.659,.139],[2.667,.139],[2.667,.108],[2.56,.108]],copper);
+        for(const y of [.31,1.222])hoop(-.293,y,0,.676,brass);
+        for(const y of [1.747,2.479])hoop(-.293,y,0,.132,bronze,.03);
+        for(const s of [-1,1])cyl(-.293+s*.112,2.697,0,.014,.211,slate);
+        turnMetal(-.293,0,[[2.747,0],[2.747,.219],[2.779,.219],[2.87,0]],copper);
+        fittings.port(-.293,1.298,.643,.207,brass);
+        gauge(-.293,.89,.668,'kettle');
+        tap(-.293,.558,.654);
+        // Tangential inlet returns wort at the side of the kettle.
+        curved([[-.63,.55,.476],[-.862,.55,.463],[-1.07,.642,.39],
+          [-1.074,1.218,.34],[-.94,1.295,.307],[-.781,1.294,.246]],.037,steel);
+        union(-1.075,.909,.369,.038);
         crate(.909,.18,.003,.81,.828);
         hopCrates(k,.173)(...pt(.909,.292,.003),side);
         // A cutaway exchanger sits on a frame above the hop crate.
@@ -587,7 +638,10 @@ export function source(k) {
           box(x,.548,-.46,.065,.737,.065,slate);
           box(x,.899,-.09,.067,.071,.803,slate);
         }
-        for(let i=0;i<11;i++)box(.54+i*.076,1.171,-.071,.065,.52,.54,i===0||i===10?bronze:i%2?steel:slate);
+        box(.92,1.171,-.071,.7,.502,.529,iron);
+        for(let i=1;i<10;i++)box(.54+i*.076,1.171,-.071,.065,.52,.54,i%2?steel:slate);
+        for(const x of [.54,1.3])box(x,1.171,-.071,.065,.563,.685,enamel);
+        fittings.frame(.507,1.333,.961,1.38,-.071,.304,.018);
         line([[.223,.721,-.16],[.428,.721,-.16],[.428,1.302,-.16],[.565,1.302,-.16]],.043,copper);
         line([[1.285,1.329,-.166],[1.427,1.329,-.166],[1.427,.244,-.166]],.04,cool);
         line([[.571,1.036,.069],[.431,1.036,.069],[.431,.262,.069]],.033,cool);
@@ -599,7 +653,11 @@ export function source(k) {
         tank(.02,-.04,.639,2.35,steel,true);
         level(-.388,.495,1.071,2.04,juiceGold);
         line([[.02,2.42,-.04],[.02,2.81,-.04],[.68,2.81,-.04],[.68,2.423,-.04]],.046,brass);
-        cyl(.679,2.468,-.04,.103,.396,0x398ba5);
+        union(.02,2.582,-.04,.046);
+        drum(.679,2.468,-.04,.103,.396,0x398ba5);
+        for(const y of [2.279,2.651])drum(.679,y,-.04,.111,.029,steel);
+        // A stay on the shoulder supports the gas lock.
+        pipe([.417,2.195,-.04],[.678,2.293,-.04],.026,slate);
         for(let i=0;i<3;i++)move('sphere',white,t=>[.676,2.329+.321*((i/3+t)%1),.053,.031,.031,.031]);
         worker('Ellis',-1.76,.012,'sample',true);
         break;
@@ -607,21 +665,37 @@ export function source(k) {
         tank(0,-.03,.626,1.994,steel);
         level(.539,.463,.527,1.83,juiceGold);
         for(let i=0;i<8;i++)move('sphere',white,t=>[
-          .538+.017*cos(i*4+t),.562+1.184*((t*.416+i*.341)%1),.532,.01,.013,.01]);
+          .523+.015*cos(i*4+t),.562+1.184*((t*.416+i*.341)%1),.543,.01,.013,.01]);
         for(const x of [-.929,.929]) {
-          cyl(x,.786,-.042,.163,.966,slate);
-          ball(x,1.245,-.042,.159,.159,.159,slate);
+          drum(x,.729,-.042,.163,1.026,slate);
+          fittings.dome(x,1.24,-.042,.163,.148,slate);
+          drum(x,.226,-.042,.176,.08,iron);
+          drum(x,1.097,-.042,.173,.052,steel);
+          pipe([x,1.097,-.042],[x*.62,1.097,-.042],.026,steel);
           line([[x,1.316,-.042],[x,1.623,-.042],[x*.58,1.623,-.042]],.04,brass);
+          drum(x,1.428,-.042,.077,.102,brass);
+          fittings.gauge(x,1.531,.031,.09);
+          union(x*.798,1.623,-.042,.039,2);
         }
+        pipe([-.665,.914,.241],[-.402,.914,.241],.045,steel);
         wheel(-.665,.914,.386,.202,red);
         break;
       case 'keg':
         box(.1,.29,0,1.13,.206,.96,slate);
         for(const x of [-1,.1,1.076]){
           const h=x===.1?.4:.184;
-          turnMetal(x,0,[[h,.275],[h+.099,.336],[h+.826,.336],[h+.911,.288],[h+.911,0]],steel);
-          for(const a of [.121,.411,.774])cyl(x,h+a,0,.344,.042,slate);
-          cyl(x,h+.946,0,.125,.079,brass);
+          // Rolled upper and lower chimes protect the valve and the base.
+          turnMetal(x,0,[[h,.296],[h+.019,.323],[h+.113,.323],[h+.132,.34],
+            [h+.733,.34],[h+.752,.32],[h+.776,.268],[h+.805,.11],[h+.805,0]],steel);
+          for(const a of [.282,.609])hoop(x,h+a,0,.354,steel,.058);
+          for(const a of [.021,.754,.967])hoop(x,h+a,0,.328,steel,.038);
+          turnMetal(x,0,[[h+.758,.318],[h+.82,.318],[h+.82,.309],[h+.774,.309]],steel);
+          // The two gaps under the top roll are the handholds.
+          for(const a of [0,PI]){
+            turnMetal(x,0,[[h+.81,.318],[h+.958,.318],[h+.958,.307],[h+.81,.307]],steel,a+.283,PI-.566);
+          }
+          drum(x,h+.888,0,.094,.18,steel);
+          drum(x,h+.974,0,.071,.026,slate);
         }
         box(.1,1.18,-.531,.233,1.98,.182,enamel);
         box(.1,2.085,-.205,.336,.167,.859,enamel);
@@ -637,12 +711,16 @@ export function source(k) {
         cyl(-.31,.259,0,.593,.139,bronze);
         hoop(-.31,.814,0,.736,brass);
         for(const [h,r] of [[1.23,.294],[1.574,.314],[1.92,.187]])hoop(-.31,h,0,r,bronze,.039);
-        cyl(-.31,.853,.702,.225,.092,brass,1);
-        cyl(-.31,.853,.76,.16,.038,iron,1);
+        fittings.port(-.31,.853,.69,.225,brass);
         curved([[-.31,2.524,0],[-.227,2.73,0],[.012,2.82,0],[.821,2.669,0],[1.038,2.55,0],[1.038,1.357,0]],.09,copper);
         for(const h of [1.423,2.113])cyl(1.038,h,0,.121,.062,gold);
-        cyl(1.038,.78,0,.287,1.198,steel);
-        gauge(1.038,.998,.276);
+        drum(1.038,.78,0,.287,1.198,steel);
+        for(const y of [.324,1.326]){
+          drum(1.038,y,0,.301,.045,slate);
+          pipe([1.249,y,0],[1.459,y,0],.043,cool);
+          union(1.363,y,0,.043,2);
+        }
+        gauge(1.038,.998,.276,'cool');
         break;
       case 'coil':
         box(-.448,.533,0,1.131,.688,.949,enamel);
@@ -652,7 +730,7 @@ export function source(k) {
         cyl(-1.32,.551,-.05,.093,.74,slate);
         cyl(-1.32,.897,-.05,.11,.068,gold);
         for(const h of [.251,.794])box(-.448,h,0,1.167,.052,.981,brass);
-        gauge(-.438,.526,.497);
+        gauge(-.438,.526,.497,'cool');
         for(const h of [1.707,2.437]){
           cyl(-.448,h,0,.466,.054,bronze);
           cyl(-.448,h+.024,0,.382,.019,cool);

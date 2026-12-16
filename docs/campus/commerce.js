@@ -66,13 +66,15 @@ export const commerceRoutes={
   finish:ids('dispatch','receiving','sommelier','retail')
 };
 
-export function commerce(k){
+export function commerce(k,hardware){
   const {box,cyl,ball,rod,block,THREE:T}=k, pi=Math.PI, sides=[-1,1];
   const oak=0x9d5832,wood=0x603623,brass=0xd49a44,cream=0xffe6b2,ivory=0xfff6d9,
     steel=0xa9c7c9,rim=0x577780,iron=0x26383b,teal=0x176561,copper=0xb65d32,
     lime=0x8ab448,amber=0xeaa333,ruby=0x9c2644,cold=0x4099ac,glass=0xc7e5e6;
   const light=new T.MeshBasicMaterial({color:0xffdb86});
   const workers=k.workers??=[];
+  const {drum,dome,union,frame,gauge}=hardware.site();
+  const north=hardware.site(-1);
   const staff=(name,x,z,role,apron,yaw=pi,hat)=>workers.push({name,x,z,role,apron,yaw,hat});
   function post(x,z,h){
     block(x,z,.18,.18);
@@ -137,16 +139,10 @@ export function commerce(k){
     for(let i=0;i<4;i++)box(x,y+.025,z+i*.05-.09,.29,.003,.012,rim);
     box(x+.148,y+.036,z,.016,.018,.22,copper,.3);
   }
-  function dial(x,y,z){
-    cyl(x,y,z,.17,.17,.16,rim,12,pi/2);
-    for(const d of sides){
-      cyl(x,y,z+d*.084,.143,.143,.012,ivory,12,pi/2);
-      for(let i=-4;i<=4;i++){
-        const a=i*.45;
-        box(x+.116*Math.sin(a),y+.116*Math.cos(a),z+d*.091,.01,.029,.008,i===4?ruby:iron,0,0,-a);
-      }
-      rod([x,y,z+d*.095],[x+.07,y+.085,z+d*.095],.014,ruby);
-    }
+  // The production aisles on both sides must show legible instruments.
+  function dial(x,y,z,offset,scale='bar'){
+    gauge(x,y,z+offset,.142,scale);
+    north.gauge(x,y,z-offset,.142,scale);
   }
   function pipe(points,r=.033,c=brass){
     points.forEach((p,i)=>{
@@ -203,7 +199,11 @@ export function commerce(k){
     const x=56.5;
     block(x,z,2.66,1.23);
     box(x,.34,z,1.53,.68,1.13,teal);
-    cyl(x,.712,z,.64,.64,.086,steel);
+    drum(x,.712,z,.64,.086);
+    for(const s of sides){
+      drum(x+s*.65,.798,z,.103,.083,steel);
+      cyl(x+s*.65,2.282,z,.089,.064,steel,6);
+    }
     for(const d of sides)box(x+d*.65,1.48,z,.11,1.5,.11,rim);
     box(x,2.16,z,1.52,.19,.38,rim);
     cyl(x,2.31,z,.173,.173,.21,teal);
@@ -226,7 +226,7 @@ export function commerce(k){
         for(let i=0;i<5;i++)box(x-1.072+i*.046,.825,z+.388*d,.018,.107,.012,iron);
       }
     }else{
-      cyl(x,.92,z,.515,.515,.34,steel);
+      drum(x,.92,z,.515,.34);
       cyl(x,1.242,z,.032,.32,.332,cream);
       ball(x,1.42,z,.355,.194,.33,lime);
       for(let j=0;j<8;j++){
@@ -244,7 +244,7 @@ export function commerce(k){
       for(let i=0;i<14;i++)ball(x+.516*Math.sin(i*pi/7),.94,z+.516*Math.cos(i*pi/7),.026,.029,.026,rim);
     }
     rod([x+.46,.756,z],[x+1.06,.64,z],.075,steel);
-    cyl(x+1.06,.22,z,.278,.278,.44,steel);
+    drum(x+1.06,.22,z,.278,.44);
     cyl(x+1.06,.444,z,.249,.249,.017,fruit);
     for(const d of sides){
       box(x+1.06,.241,z+d*.274,.084,.317,.014,rim);
@@ -256,22 +256,34 @@ export function commerce(k){
 
   function tank(x,z,c,chill=false){
     block(x,z,2.44,1.4);
-    for(const d of sides)for(const s of sides)box(x+d*.38,.25,z+s*.38,.093,.5,.093,iron);
-    cyl(x,1.12,z,.641,.641,1.44,steel);
-    ball(x,1.82,z,.64,.23,.64,steel);
-    cyl(x,2.07,z,.203,.203,.116,rim);
-    for(const y of [.46,1.77])cyl(x,y,z,.664,.664,.071,rim);
-    if(chill)for(let i=0;i<5;i++)cyl(x,.69+i*.18,z,.668,.668,.066,cold);
+    for(const d of sides)for(const s of sides){
+      cyl(x+d*.38,.25,z+s*.38,.049,.049,.5,steel);
+      cyl(x+d*.38,.02,z+s*.38,.075,.075,.04,rim);
+    }
+    drum(x,1.12,z,.641,1.44);
+    dome(x,1.824,z,.641,.23);
+    dome(x,.427,z,.641,.111);
+    drum(x,2.07,z,.203,.116,rim);
+    drum(x,2.111,z,.217,.027);
+    for(const y of [.46,1.77])drum(x,y,z,.653,.049,rim);
+    if(chill){
+      for(let i=0;i<5;i++)drum(x,.72+i*.187,z,.655,.046,cold);
+      // Supply and return stubs connect the jacket to the blue riser.
+      pipe([[x+.594,.72,z],[x+.727,.72,z],[x+.727,1.468,z],[x+.594,1.468,z]],.029,cold);
+      for(const y of [.841,1.354])union(x+.727,y,z,.029);
+    }
     pipe([[x,.55,z],[x,.55,z-.8],[x,.4,z-.8]]);
     pipe([[x,.55,z],[x,.55,z+.8],[x,.4,z+.8]]);
     for(const d of sides){
       box(x,1.21,z+d*.661,.17,.97,.062,rim);
       box(x,1.175,z+d*.695,.079,.798,.03,c);
+      for(const y of [.788,1.569])cyl(x,y,z+d*.681,.058,.058,.047,steel);
       for(let i=0;i<9;i++)box(x+.061,.849+i*.085,z+d*.7,i%2?.02:.04,.009,.029,ivory);
       box(x,.676,z+d*.799,.16,.032,.047,ruby);
       cyl(x,.612,z+d*.799,.019,.019,.126,brass);
-      dial(x,1.81,z+d*.64);
+      union(x,.55,z+d*.704,.033,1);
     }
+    dial(x,1.824,z,.665,chill?'cold':c===amber?'cool':'bar');
   }
   tank(60.5,26,lime,true);
   tank(60.5,31,amber);
@@ -292,12 +304,14 @@ export function commerce(k){
   }
   // Compact plate cooler beside the strainer. Separate runs lead from
   // the basket and back into the blue-banded cold holding tank.
+  box(59.698,1.032,36,.451,.738,.637,iron);
   for(let i=0;i<9;i++)box(59.49+i*.052,1.032,36,.035,.764,.65,i%2?steel:rim);
   box(59.7,.595,36,.518,.1,.68,teal);
   for(const d of sides){
     box(59.7,.309,36+d*.24,.372,.496,.069,iron);
-    for(const y of [.749,1.314])rod([59.431,y,36+.341*d],[59.965,y,36+.341*d],.019,brass);
+    box(59.698+d*.243,1.032,36,.046,.808,.778,teal);
   }
+  frame(59.432,59.964,.749,1.314,36,.355,.018);
   pipe([[60.19,2.31,36],[59.69,2.31,36],[59.69,1.402,36]],.032,rim);
   pipe([[59.917,.866,36],[60.144,.866,36]],.037,steel);
   pipe([[59.5,1.403,36.226],[59.5,1.58,36.226],[60.104,1.58,36.226]],.032,cold);
@@ -312,22 +326,33 @@ export function commerce(k){
     box(60.5,2.566,36+j*.065,w,.011,.01,steel);
   }
   for(let i=0;i<11;i++)ball(60.5+.313*Math.cos(2.4*i),2.591,36+.279*Math.sin(2.4*i),.061,.037,.048,i%2?0x6d1134:ruby);
-  cyl(63.5,.81,26,.2,.2,1.62,teal);
-  ball(63.5,1.59,26,.2,.19,.2,teal);
+  drum(63.5,.81,26,.2,1.62,teal);
+  dome(63.5,1.59,26,.2,.19,teal);
+  drum(63.5,.089,26,.215,.054,rim);
+  drum(63.5,1.192,26,.215,.062,steel);
+  rod([63.671,1.192,26],[63.99,1.192,26],.036,steel);
   cyl(63.5,1.8,26,.092,.092,.13,brass);
   pipe([[63.5,1.86,26],[63.5,2.36,26],[64.5,2.36,26],[64.5,2.08,26]]);
-  dial(63.5,1.98,26);
+  dial(63.5,1.98,26,.049);
+  union(63.991,2.36,26,.033,2);
 
   bench(64.5,31);
-  for(const d of sides)rod([63.45,1.21,31+d*.34],[65.25,1.21,31+d*.34],.036,brass);
-  for(let i=0;i<11;i++)box(63.51+.13*i,1.245,31,.089,.69,.65,i%2?rim:ivory);
+  for(const x of [63.405,64.915])box(x,1.253,31,.089,.705,.815,teal);
+  frame(63.36,64.96,1.021,1.481,31,.367,.019);
+  // Screw and fixed support apply pressure across the stacked sheets.
+  box(65.221,1.254,31,.083,.707,.109,teal);
+  drum(65.112,1.341,31,.049,.381,steel,2);
+  for(let j=0;j<6;j++)cyl(64.981+.035*j,1.341,31,.057,.057,.013,iron,8,0,0,pi/2);
+  rod([65.309,1.341,30.791],[65.309,1.341,31.209],.023,brass);
+  box(64.16,1.245,31,1.43,.677,.632,iron);
+  for(let i=0;i<11;i++)box(63.51+.13*i,1.245,31,.116,.69,.65,i%2?rim:ivory);
   pipe([[64.83,1.41,31],[65.45,1.41,31],[65.45,1.26,31]]);
   goblet(65.45,.9,31,amber);
   staff('Cider taster',65.54,30.03,'sample',copper,0);
 
   bench(52.5,36,2.7,1.04,ruby);
   cyl(53.12,1.07,36,.18,.18,.34,teal);
-  dial(53.12,1.084,36);
+  dial(53.12,1.084,36,.184,'mass');
   cyl(53.12,1.28,36,.292,.292,.092,brass);
   box(52,.96,36,.98,.12,.77,wood);
   for(let i=0;i<34;i++){
@@ -338,8 +363,8 @@ export function commerce(k){
   sheet(51.65,1.02,35.79);
   block(56.5,36,1.04,1.04);
   cyl(56.5,.206,36,.4,.4,.412,iron);
-  cyl(56.5,.627,36,.493,.493,.614,copper);
-  for(const h of [.37,.832])cyl(56.5,h,36,.504,.504,.041,brass);
+  drum(56.5,.627,36,.493,.614,copper);
+  for(const h of [.37,.832])drum(56.5,h,36,.504,.041,brass);
   cyl(56.5,.937,36,.469,.469,.014,ruby);
   // Open rim above the liquid, with handles outside the paddle stroke.
   for(let i=0;i<16;i++){
@@ -354,8 +379,8 @@ export function commerce(k){
   box(64.36,.936,36,.94,.067,.45,wood);
   for(const [u,c] of [[64.09,0x6e1c39],[64.36,ruby],[64.63,0xd25161]])goblet(u,.971,36,c);
   sheet(65.35,.9,36);
-  cyl(63.516,1.251,36,.277,.277,.697,steel);
-  for(const y of [.956,1.558])cyl(63.516,y,36,.289,.289,.055,rim);
+  drum(63.516,1.251,36,.277,.697);
+  for(const y of [.956,1.558])drum(63.516,y,36,.289,.055,rim);
   cyl(63.516,1.605,36,.242,.242,.018,ruby);
   cyl(63.516,1.764,36,.023,.023,.318,iron);
   cyl(63.516,1.947,36,.101,.101,.137,teal);
@@ -381,7 +406,7 @@ export function commerce(k){
   box(69.76,1.01,27,.6,.22,.63,cold);
   box(69.87,1.18,27,.41,.21,.32,ivory);
   rod([69.74,1.26,27],[69.46,1.53,27],.078,iron);
-  dial(70.6,1.48,27);
+  dial(70.6,1.451,27,.048);
   cyl(70.6,1.11,27,.13,.13,.42,copper);
   sheet(71.15,.9,27);
   // Twin channels distinguish a density reading from the alcohol result.
@@ -408,10 +433,11 @@ export function commerce(k){
   }
   // Three stations share an indexed conveyor. Guide rollers leave the
   // bottle lane clear, with the coder and label feed downstream of the cap.
-  cyl(69.163,2.334,34.4,.314,.314,.457,steel);
+  drum(69.163,2.334,34.4,.314,.457);
   cyl(69.163,2.563,34.4,.324,.324,.061,teal);
   pipe([[69.163,2.591,34.4],[69.163,2.772,34.4],[68.669,2.772,34.4],[68.669,1.374,34.68]],.038,rim);
-  dial(69.163,2.355,34.4);
+  dial(69.163,2.355,34.4,.338);
+  union(68.871,2.772,34.4,.038,2);
   for(const d of sides){
     cyl(70.74,1.111,34.4+d*.18,.088,.088,.30,rim);
     cyl(70.74,1.113,34.4+d*.18,.092,.092,.142,cream);

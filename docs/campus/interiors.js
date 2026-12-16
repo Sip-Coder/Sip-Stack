@@ -1,4 +1,5 @@
 import {paintContext,paintedTexture} from './surface-texture.js';
+import {roomWindows} from './room-windows.js';
 import { furnish } from './room-objects.js';
 
 // The outside doors lead to independent local scenes. Positive Z is the
@@ -109,27 +110,7 @@ export function buildInterior(k,id){
     }
   });
 
-  const windowGlass=painted(256,384,(c,w,h)=>{
-    const grad=c.createLinearGradient(0,0,0,h);
-    for(const [p,color] of [[0,'#549bb2'],[.34,'#cce7e1'],[.58,'#ffdda3'],[1,'#f2994b']])grad.addColorStop(p,color);
-    c.fillStyle=grad;c.fillRect(0,0,w,h);
-    for(let n=0;n<3;n++){
-      c.fillStyle=['#8fa4ae','#849580','#597857'][n];
-      c.beginPath();c.moveTo(0,h);
-      for(let i=-1;i<=9;i++)c.lineTo(i*32,210+53*n+rand()*63);
-      c.lineTo(w,h);c.fill();
-    }
-    for(let j=0;j<12;j++){
-      const x=rand()*w,b=320+rand()*78;
-      c.fillStyle='#355a49';c.beginPath();c.moveTo(x-11,b);
-      c.lineTo(x,b-42-rand()*56);c.lineTo(x+11,b);c.fill();
-    }
-    c.strokeStyle='#42332290';c.lineWidth=2;
-    for(let n=-10;n<=10;n++)for(const side of [-1,1]){
-      c.beginPath();c.moveTo(n*48,0);c.lineTo(n*48+side*w,h);c.stroke();
-    }
-    c.lineWidth=9;c.strokeStyle='#ffd071';c.strokeRect(9,9,w-18,h-18);
-  },true);
+  const windows=roomWindows(T,id);
   const carpet=painted(320,896,(c,w,h)=>{
     c.fillStyle=hex(accent);c.fillRect(0,0,w,h);
     c.strokeStyle='#f2be6b';
@@ -211,11 +192,13 @@ export function buildInterior(k,id){
       lantern(x+dx,y+3.08,z+dz);
     }
   }
+  const bezel=new T.RingGeometry(.308,.332,8);
+  const gilt=new T.MeshLambertMaterial({color:brass});
   function windowBay(x,y,z,angle,w){
     function trim(u,v,f,b,h,d,color){
       box(x+u*cos(angle)+f*sin(angle),y+v,z-u*sin(angle)+f*cos(angle),b,h,d,color,angle);
     }
-    trim(0,2.31,0,w,2.72,.08,windowGlass);
+    trim(0,2.31,0,w,2.72,.08,windows.pane(x,y+2.31,z,w,angle));
     for(const side of [-1,1]){
       trim(side*w/2,2.3,.053,.12,2.89,.17,wood);
       trim(side*w*.195,2.3,.05,.052,2.65,.093,iron);
@@ -223,6 +206,8 @@ export function buildInterior(k,id){
     for(const v of [1,2.8,3.68])trim(0,v,.076,w+.22,v===2.8?.067:.127,.2,wood);
     trim(0,.87,.118,w+.46,.108,.37,light);
     trim(0,3.81,.102,w+.43,.105,.25,brass);
+    trim(0,3.22,.057,w,.029,.025,iron);
+    k.mesh(bezel,gilt,x+.07*sin(angle),y+3.22,z+.07*cos(angle),angle);
     for(let i=0;i<8;i++){
       const a=i*PI/4;
       trim(.32*cos(a),3.22+.32*sin(a),.081,.095,.095,.074,brass);
@@ -294,5 +279,5 @@ export function buildInterior(k,id){
   if(id==='energy')exitDoor(rise,true);
   furnish(k,id,{name,lower,upper,accent,wood,brass,iron,light,lamp,rise});
   const spawn={x:0,y:0,z:6.65,yaw:0,pitch:-.042};
-  return {spawn,upperSpawn:{...spawn,y:rise},level};
+  return {spawn,upperSpawn:{...spawn,y:rise},level,windows};
 }

@@ -39,6 +39,11 @@
 #equipment .playbar button{white-space:nowrap;padding:9px 12px}
 #equipment .notes{position:relative;padding:var(--air);border-left:1px solid var(--line)}
 #equipment .notes small{color:var(--wine)}
+#equipment .notes a{display:inline-block;color:#14554b;font-size:14px;text-underline-offset:3px;line-height:1.5;padding-block:5px;overflow-wrap:anywhere}
+#equipment .notes a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#equipment .notes ul{margin:0;padding-left:18px}
+#equipment .comparison{border-left:3px solid #bb7f37;background:#f5ead2;padding:12px 14px;margin-top:14px}
+#equipment .notes .comparison p{margin:6px 0;font-size:15px}
 #equipment .notes h3{margin:22px 0 10px}
 #equipment .notes p{line-height:1.55;margin:12px 0}
 #equipment .parts{display:flex;gap:6px;flex-wrap:wrap}

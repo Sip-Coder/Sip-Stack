@@ -108,7 +108,9 @@ export function planting(k,{shade,finishMask,isPath}){
   // Matched rows of cypresses mark approaches to the quad and the farm.
   for(let i=0;i<6;i++){
     cypress(38+i*6,-33.6,6+rnd()*2);
-    cypress(-25-i*5,-30.81,5+rnd()*2);
+    // Keep the crowns clear of the water and juice transfer lines.
+    const height=5+rnd()*2;
+    if(i>=3)cypress(-25-i*5,-30.81,height);
   }
   // The first nine metres beyond each stone portal are a planted roof.
   // Keep roots out of it and allow the full crown to clear a curving track.

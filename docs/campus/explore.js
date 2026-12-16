@@ -1,3 +1,4 @@
+import {roomReading} from './machine-reading.js';
 import {plantPhoto} from './plant-photos.js';
 import {herbarium} from './botany.js';
 import {cellarGate} from './boarding.js';
@@ -80,6 +81,7 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
   function leave(silent=false,exit=room?.door){
     if(!room)return;
     const {scene}=room;
+    room.windows.dispose();
     release(scene);
     room=null;
     delete state.room;
@@ -154,6 +156,12 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     $('specimen-name').textContent=s.name;
     $('specimen-kind').textContent=s.kind||level()||district(p);
     $('specimen-detail').textContent=s.detail;
+    const link=$('specimen-reference'),ref=roomReading[s.model];
+    link.hidden=!ref;
+    if(ref){
+      link.href=ref.url;
+      link.textContent=ref.label+' ↗';
+    }
     $('specimen-photo').innerHTML=plantPhoto(s.photo||(s.plant?s.name:''));
     $('species').hidden=!s.plant;
     if(s.plant){
@@ -191,6 +199,7 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     get animating(){return dialog.open&&!!specimen?.onVisit&&!state.reduced},
     get nav(){return room?.nav||nav},
     get inside(){return room?.door.enter||null},
-    get home(){return room?.kit}
+    get home(){return room?.kit},
+    get windows(){return room?.windows}
   };
 }

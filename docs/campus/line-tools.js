@@ -1,6 +1,6 @@
 // Loaded on the first visit to a workshop. A production list is deliberately
 // smaller than the atlas. Borrowed machines keep their original catalogue IDs.
-import {catalog} from './equipment-data.js';
+import {catalog} from './equipment-catalog.js';
 import {stageFor,modelKey} from './production.js';
 import {benchModel} from './bench-models.js';
 import {tradeModel} from './trade-models.js';
