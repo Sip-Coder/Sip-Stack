@@ -35,6 +35,8 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Watch campus film | F, Space to pause, arrow keys to change shots | Play, then use the playback bar |
 | Settings | H | Sliders |
 
+In the **Field journal**, enlarge the campus map and tap **Go to Compass Court** or the compass rose to travel there immediately. **Show directions** returns to your walk with a trail to the marked objective.
+
 On mobile, tap the four corners in the top bar to hide the Sip-Stack menu. Tap again to bring it back. Your walk or film stays in place. When the browser blocks full screen, the Academy still fills the space below the browser controls.
 
 Outdoors, aim at the sun until its label appears. Clicking the sun opens the [Sipopedia Encyclopedia](https://sipopedia.com/#app/sipopedia) in another tab. Dragging across it turns the camera. A roof or tower can block your view. At blue hour, look toward the sunset above the mountains.

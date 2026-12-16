@@ -299,7 +299,7 @@ const specimenNotes = {
   Angelica:'Pale, branching roots with an earthy scent.'
 };
 
-export function createStory({ state, save, close: focusWorld, go, course }) {
+export function createStory({ state, save, close: focusWorld, go, visitCourt, course }) {
   const dialog = document.getElementById('story');
   const actions = new Map();
   const quest = () => {
@@ -367,11 +367,12 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
     const label = id ? 'Red mark · '+spot(id).name : 'Campus plan';
     const openMap = () => {
       actions.clear();
+      const toCourt = () => { close(); visitCourt(); };
       page('Sip Academy  /  Field journal','Campus plan',
         figure(journalMap(id,(state.room?.outside||state.player),true),label)+whereabouts()
-        +choices(directions(id),directions('plaza','Go to Compass Court')),
+        +choices(directions(id),button('go-plaza','Go to Compass Court',toCourt)),
         button('fold','Fold map',back,'secondary'));
-      actions.set('compass-rose',actions.get('go-plaza'));
+      actions.set('compass-rose',toCourt);
     };
     const map = button('map',journalMap(id,(state.room?.outside||state.player))+'<span style="text-decoration:underline;font-size:13px">Enlarge map</span>',openMap)
       .replace('data-action','aria-label="Enlarge campus map" style="display:block;width:100%;padding:0 0 4px;border:0;background:none;cursor:zoom-in" data-action');

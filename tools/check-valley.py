@@ -219,6 +219,37 @@ def run(page):
         assert jump["progress"] == jump["stored"] == progress, name
     print("All nine phone menu choices match the pins and reset", flush=True)
 
+    # The Field Journal can be opened on foot or over the Academy Map.
+    def campus_plan():
+        find("#journal").click()
+        find('#story [data-action="map"]').click()
+        assert find("#story-heading").inner_text() == "Campus plan"
+
+    find("#vista").click()
+    campus_plan()
+    find("#story").get_by_role("button", name="Go to Compass Court").click()
+    assert find("#story").is_hidden()
+    assert check_landing("journal button")["player"] == arrivals["Compass Court"]
+    assert find("#place").inner_text() == "Compass Court"
+    start("#resume-walk")
+    assert check_landing("resumed court")["player"] == arrivals["Compass Court"]
+
+    # Directions should reveal the trail without changing position.
+    find("#vista").click()
+    campus_plan()
+    find("#story").get_by_role("button", name="Show directions").click()
+    preview = read()
+    assert preview["player"] == arrivals["Compass Court"]
+    assert not preview["overhead"] and not preview["auto"] and preview["visible"]
+    assert preview["destination"] == "bridge" and find("#follow").is_visible()
+
+    find("#follow").click()
+    assert page.evaluate("valleyTest.arrive()") == "bridge"
+    campus_plan()
+    find('#story [data-action="compass-rose"]').click()
+    assert check_landing("journal compass rose")["player"] == arrivals["Compass Court"]
+    print("Journal court travel, saved arrival, directions and compass rose passed", flush=True)
+
     outdoor = travel.locator('optgroup option').all_text_contents()
     assert outdoor == ["Vineyard", "Hop yard", "Dairy pasture", "Botanical garden",
                        "Mill Reach", "Orchard", "Riverside Stall", "Terrace", "South Gate", "Brewhouse",
