@@ -107,6 +107,14 @@ def run(page, selected, guided=False):
             page.reload(wait_until="domcontentloaded", timeout=60000)
             ready(resume=True)
         page.locator("#academies").click()
+        if reload:
+            click("[data-mystery]")
+            page.locator("#cancel").click()
+            page.locator("#journal").click()
+            page.locator('[data-action="tab-fields"]').click()
+            page.locator('[data-action="itinerary"]').click()
+            assert dialog.locator(f'[data-run="{academy}"]').is_visible()
+            click("[data-all]")
         assert dialog.locator("[data-intro]").count() == 0
         click(f'[data-continue="{academy}"]')
 

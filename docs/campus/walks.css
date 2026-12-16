@@ -43,6 +43,7 @@
  #walks .folio{padding:9px 13px 14px}
  #walks.live{margin:0 auto;inset:auto 0 max(5px,env(safe-area-inset-bottom));width:95vw;font-size:14px}
  #walks.live .folio{max-height:calc(53dvh - 14px);padding:6px 11px 8px}
+ #walks.live .folio:has([data-stage]){max-height:calc(58dvh - 14px)}
  #walks.live .links{margin-top:6px}
  #walks.live h2{margin-bottom:7px}
  #walks.live .role{padding-top:7px}
@@ -68,7 +69,7 @@
 
 @media(max-width:760px) and (orientation:landscape){
  #walks.live{inset:0 max(7px,env(safe-area-inset-right)) 0 auto;width:44vw;margin:auto 0}
- #walks.live .folio{max-height:calc(95dvh - 14px)}
+ #walks.live .folio,#walks.live .folio:has([data-stage]){max-height:calc(95dvh - 14px)}
 }
 
 /* One batch unfolds from its first ingredient. The two final cards are

@@ -35,7 +35,7 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Watch campus film | F, Space to pause, arrow keys to change shots | Play, then use the playback bar |
 | Settings | H | Sliders |
 
-In the **Field journal**, enlarge the campus map and tap **Go to Compass Court** or the compass rose to travel there immediately. **Show directions** returns to your walk with a trail to the marked objective.
+The **Mystery** tab in the Field journal follows the optional chef’s order. **Academies** separates completed walks from collected sketches and links back to your current itinerary. Enlarge the campus map and tap **Go to Compass Court** or the compass rose to travel there immediately. **Show directions** returns to your walk with a trail to the marked objective.
 
 On mobile, tap the four corners in the top bar to hide the Sip-Stack menu. Tap again to bring it back. Your walk or film stays in place. When the browser blocks full screen, the Academy still fills the space below the browser controls.
 
@@ -111,7 +111,7 @@ The 3D atlas includes 554 equipment entries across 89 rooms plus 30 field visits
 
 Open **Reading list** for technical references. Selected exhibits in every academy also include **Compare the equipment** with a detail to look for and a linked source. Some hall exhibits have a source directly on their field notes. The models demonstrate equipment families and vary in detail. They are illustrative and have no certified dimensions. See the [equipment reference audit](EQUIPMENT-SOURCES.md) for coverage, corrections and limitations. The catalogue applies these editorial changes after loading the generated snapshot.
 
-Search across all academies or select an academy and open an item. Rotate by dragging, zoom by pinching or scrolling, and select a numbered part or its name. Select a step to pause at that part of the demonstration. Some additional notes lack a source marker position. Those are presented in text. The atlas includes related processes and alternative products such as kefir and horchata. A related item can lead back to the applicable campus stop.
+Search across all academies or select an academy and open an item. Rotate by dragging, zoom by pinching or scrolling, and select a numbered part or its name. Select a step to pause at that part of the demonstration. Some additional notes lack a source marker position. Those are presented in text. The atlas includes related processes and alternative products such as kefir and horchata. For an item used at multiple stops, choose a station before walking there. A comparison at the current bench returns directly to the lesson. Arrow keys change tools when the 3D canvas has no focus. If the model fails to load, the notes stay available and **Reload model** retries. The atlas records an inspection after the first successful draw.
 
 The glasshouse and library interiors load on approach. Other areas include open workshops, teaching stations and exterior exhibits. The 70 people on campus have individually assigned facial profiles, hair and clothing on a local variant of the shared tour rig. See [the character study](CAST.md) for the comparisons, visual references and motion checks. Production actions are illustrative loops. Water reflections are approximate.
 
@@ -125,6 +125,8 @@ Use Node 24 for the offline inventory checks. The browser checks require Python 
 node tools/build-people.mjs --check
 node tools/check-campus-motion.mjs
 node tools/check-equipment.mjs
+node tools/check-atlas-models.mjs
+CHROME=/usr/bin/chromium python3 tools/check-equipment-viewer.py
 node tools/check-exhibits.mjs
 node tools/check-equipment-sources.mjs
 node tools/check-production.mjs --csv Uni-production-order.csv

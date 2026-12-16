@@ -442,7 +442,7 @@ function wax(d){
   }
   const b=root.children.find(o=>o.isGroup)
   if(!b)return
-  const [body,neck,cap,label,seal,...runs]=b.children
+  const [body,neck,,label,seal,...runs]=b.children
   if(!body||!seal||runs.length!==7)return
   // Superellipse sections take a rounded rectangular flask into a round
   // neck. Drips are modelled along this same taper instead of passing

@@ -2,7 +2,7 @@ import {farmSign} from './farm.js';
 // Source meadow. Each animal is a single articulated mesh; the distant
 // hillside keeps the same silhouettes without evaluating individual poses.
 export function pasture(k) {
-  const {THREE:T,scene,camera,ground,box,cyl,rod,ball} = k;
+  const {THREE:T,scene,camera,ground,box,cyl,rod} = k;
   const {sin,cos,PI,min,max,hypot,atan2,acos}=Math;
   const oak=0x946239,heart=0x6f442a,rye=0xd49a3a,straw=0xf1bd54,iron=0x475557,brass=0xe09b36;
   const ink=0x262526,ivory=0xfff7e2,rose=0xdb876e,peach=0xf7b696;

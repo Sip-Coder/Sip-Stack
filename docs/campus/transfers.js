@@ -275,7 +275,7 @@ export function transfers(k,lines) {
     }
   }
   update();
-  k.tick((t,dt)=>{
+  k.tick((_t,dt)=>{
     if(!state.reduced)clock.value+=dt;
     update();
   });

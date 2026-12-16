@@ -3,7 +3,7 @@ import {paintContext,paintedTexture,mobileGraphics} from './surface-texture.js';
 // share the same bearings as the pedestrian graph.
 import {court,spokes,ground,bankHeight} from './world.js';
 
-const {sin,cos,PI,abs,atan2,hypot}=Math, turn=2*PI;
+const {sin,cos,PI}=Math, turn=2*PI;
 const direct=(a,r,d=0)=>[r*sin(a)+d*cos(a),court.z-r*cos(a)+d*sin(a)];
 function surface(T,high) {
   const canvas=document.createElement('canvas');

@@ -36,7 +36,7 @@ def bundle(destination):
         return f'url(data:image/webp;base64,{data})'
 
     html = re.sub(r'url\(([\w.-]+\.webp)\)', include_image, html)
-    html = re.sub(r'<script type="importmap">.*?</script>', '', html)
+    html = re.sub(r'<script type="importmap">.*?</script>', '', html, flags=re.DOTALL)
 
     def include_track(match):
         track = base64.b64encode((root / match[1]).read_bytes()).decode('ascii')

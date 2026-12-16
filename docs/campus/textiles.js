@@ -37,7 +37,7 @@ export function tailor(T,geo,rig,spec){
   return {cloth,dye:colour};
 }
 
-function fabrics(T){
+function fabrics(){
   // Six shirtings, denim, straw, twill and leather share one mip chain
   // with the six embroidered faculty marks.
   const tile=512,canvas=document.createElement('canvas');
@@ -131,7 +131,7 @@ function fabrics(T){
 }
 
 export function clothMaterial(T){
-  const tex=fabrics(T);
+  const tex=fabrics();
   const m=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x241b13,shininess:16});
   m.customProgramCacheKey=()=> 'uni-wardrobe-v2';
   m.onBeforeCompile=shader=>{

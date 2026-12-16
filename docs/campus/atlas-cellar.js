@@ -433,7 +433,7 @@ function ageing(d,{model:k},{steel,dark,brass}){
 // Closed ricks carry flattened steel hoops and timber chocks. The travelling
 // cask must carry its own bands with it when the warehouse switches tiers.
 function warehouse(d,{station},{steel,dark,brass}){
-  const {root,T}=d;
+  const {root}=d;
   const rotation=station.id==='rickhouse-rotation';
   for(const cask of root.children){
     if(!cask.isGroup||!cask.children.some(o=>o.geometry?.type==='TorusGeometry'))continue;
@@ -500,7 +500,7 @@ function warehouse(d,{station},{steel,dark,brass}){
   }
 }
 
-function lab(d,{model:k},{steel,dark,brass}){
+function lab(d,{model:k},{steel,dark}){
   // The dedicated binocular microscope uses a different origin and no bench.
   if(k==='wine-microscope'){
     // Aperture lever and concentric iris markings under the stage.

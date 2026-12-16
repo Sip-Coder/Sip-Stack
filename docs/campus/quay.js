@@ -747,7 +747,7 @@ export function quay(k) {
   });
   const wheelRadius=.36;
   const axles=[-2.5,2.5].map(x=>{
-    const wheel=model('Running axle',(b,part)=>{
+    const wheel=model('Running axle',(_box,part)=>{
       part(new T.CylinderGeometry(.067,.067,2.002,8),0,0,0,iron,pi/2);
       for(const s of [-1,1]){
         part(new T.CylinderGeometry(wheelRadius,wheelRadius,.159,48),0,0,s*halfGauge,iron,pi/2);
