@@ -5,6 +5,27 @@ body{margin:0;overflow:hidden;overscroll-behavior:none}
 canvas,#veil{position:fixed;inset:0;width:100%;height:100%}
 canvas{outline:0;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
 #veil{pointer-events:none;background:linear-gradient(180deg,#0d1e2ac2,transparent 19%,transparent 63%,#14201a55 80%,#0b1c18d9),radial-gradient(ellipse 65% 39% at left bottom,#061b17b8,transparent)}
+/* Leave the sightline open around a small book with a full touch target. */
+#encyclopedia{
+ position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:62px;height:62px;
+ display:grid;place-items:center;touch-action:none;user-select:none;color:var(--ivory);border-radius:50%
+}
+#encyclopedia svg{width:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;
+ pointer-events:none;filter:drop-shadow(0 1px 2px #142d28a6)}
+#encyclopedia circle{fill:#103a34ab;stroke:#ffe2a9cb;stroke-width:1}
+#encyclopedia path:last-child{fill:var(--sand);stroke:none}
+#encyclopedia span{
+ position:absolute;top:calc(50% + 22px);white-space:nowrap;pointer-events:none;
+ background:#102f2cf2;border:1px solid #ffde9a77;padding:6px 12px;border-radius:22px;
+ font-size:13px;font-weight:600;opacity:0
+}
+#encyclopedia:focus-visible{outline:2px solid var(--sand);outline-offset:-10px}
+#encyclopedia:focus-visible span{opacity:1}
+@media(hover:hover){
+ #encyclopedia:hover span{opacity:1}
+ #encyclopedia:hover circle{fill:#113f38;stroke:var(--sand)}
+}
+:is(.watching,.riding) #encyclopedia,body:has(dialog[open]) #encyclopedia{display:none}
 header,main{position:fixed;left:var(--pad);right:var(--pad);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 header{top:calc(env(safe-area-inset-top) + clamp(16px,3.5vh,46px))}
 #wordmark{display:flex;align-items:center;gap:.7rem;font:clamp(24px,2.3vw,40px)/1 Georgia,serif;letter-spacing:-.04em;text-shadow:0 2px 5px #0b211de0}
@@ -29,6 +50,15 @@ h1{font:400 clamp(32px,4.15vw,80px)/1.1 Georgia,serif;letter-spacing:-.044em;mar
 #pins:not([hidden])~#hint{display:none}
 #directions{min-width:33px;min-height:33px;align-self:center;background:#102e2973}
 #directions svg{width:17px}
+#actions{display:flex;align-items:center;gap:10px}
+#jump{display:none;touch-action:none;user-select:none;-webkit-touch-callout:none}
+@media(pointer:coarse){#jump{display:inline-flex}}
+#jump svg{width:18px;color:#ffda97;stroke-width:2.5}
+#jump:hover{border-color:var(--sand)}
+#jump[data-jumps="1"]{background:#b6f2c6;color:var(--ink);border-color:#e3ffe6}
+#jump[data-jumps="1"] svg{color:var(--ink)}
+#jump[data-jumps="1"] path:last-child{opacity:.24}
+#jump[data-jumps="2"]{opacity:.55;cursor:default}
 #interact,#resume{color:#1f3126;background:linear-gradient(120deg,#fff1c7,#f8cd83);font-weight:700;border-color:#fff1c4;box-shadow:0 4px 21px #16171344}
 #interact{padding:10px 21px 10px 12px;font-size:1rem;min-height:53px}
 kbd{display:grid;place-items:center;border:1px solid #593d1b80;border-radius:7px;width:29px;height:29px;font:600 14px system-ui}
@@ -87,7 +117,9 @@ dialog::backdrop{background:#081e1b78}
 #stick{display:none;touch-action:none;border-radius:50%;width:96px;height:96px;border:1px solid #fff5ccab;background:#14352e73;place-items:center}
 #stick i{background:#fff5d3ce;border-radius:50%;width:42px;height:42px;box-shadow:0 3px 10px #17271872}
 @media (pointer:coarse),(max-width:760px){
- #stick{display:grid}#controls{width:100%;justify-content:space-between}
+ #actions{flex-direction:column;align-items:flex-end;gap:8px;min-width:0}
+ #jump{min-height:47px;padding:0 18px;font-size:.92rem}
+ #stick{display:grid;flex:none}#controls{width:100%;justify-content:space-between}
  #hint,kbd,#journal span{display:none}#journal{padding:0}
  main{display:block;bottom:calc(env(safe-area-inset-bottom) + 16px)}
  #location{margin-bottom:14px;max-width:100%}

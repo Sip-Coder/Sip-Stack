@@ -22,7 +22,9 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Action | Desktop | Touch |
 | --- | --- | --- |
 | Walk | WASD, hold Shift to run | Drag the lower-left stick |
+| Jump | Press Space, then press again in midair to double jump | Tap Jump, then tap it again in midair |
 | Look | Drag or arrow keys | Drag the scene |
+| Sipopedia Encyclopedia | Click the center book or focus it and press Enter | Tap the center book |
 | Talk, inspect or use | E | Gold action button |
 | Academy walks | G | Graduation cap |
 | Sip Equip atlas | I | Graduation cap, then Browse |
@@ -30,6 +32,10 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Academy Map | V, drag to orbit and scroll to zoom | Mountains, then drag or use the stick |
 | Watch campus film | F, Space to pause, arrow keys to change shots | Play, then use the playback bar |
 | Settings | H | Sliders |
+
+The center book opens the [Sipopedia Encyclopedia](https://sipopedia.com/#app/sipopedia) in another tab. Dragging from the book turns the camera.
+
+You can steer while airborne. On touchscreens the Jump button turns mint while you have a second jump available. Landing restores both jumps. Reduced motion keeps the timing and halves the height.
 
 Choose the compass beside your objective to reveal a trail of mint bubbles. Smaller bubbles rise at different speeds between the larger guides. **Follow path** walks it for you. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
 
@@ -85,6 +91,8 @@ node tools/check-production.mjs --csv Uni-production-order.csv
 CHROME=/usr/bin/chromium python3 tools/check-campus.py
 CHROME=/usr/bin/chromium python3 tools/check-valley.py
 CHROME=/usr/bin/chromium python3 tools/check-arrival.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-jump.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-encyclopedia.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-loop.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-audio.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py
