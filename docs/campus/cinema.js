@@ -3,7 +3,7 @@ import {mobileGraphics} from './surface-texture.js';
 // Each take has its own physical dolly and target. Cuts between takes leave
 // the walker and the investigation untouched. Distances are world metres.
 export const shots=[
-  ['Compass Court','Sip Studies Academy', [-19,47,57],[-29,35,47], [0,7,-8],[0,8,-9], 52],
+  ['Compass Court','Sip Academy', [-19,47,57],[-29,35,47], [0,7,-8],[0,8,-9], 52],
   ['The welcome road','Arrival',[-12.2,3.38,55.6],[-11.86,2.61,49.2],[-12.4,3.45,43],[-12.65,3.08,40],61],
   ['A bend in the river','Waterways',[-8.1,.32,29.1],[-6.5,-.14,30],[-4,-.8,24],[-2,-.75,24],45],
   ['Headwaters','Source guild',[2.4,4,-39],[-1.5,4,-52],[1,8,-79],[2,9.5,-80],40],
@@ -23,7 +23,7 @@ export const shots=[
   ['From the kitchen','Culture guild',[23.3,1.75,30.45],[22.65,1.75,31.95],[20.35,1.2,31.55],[20.35,1.23,31.55],54],
   ['At the restaurant','Culture guild',[8,10,18],[20,8,18],[28,7,36],[31,6,36],56],
   ['Across the current','Flower bridge',[5,3.3,29],[-1,2.8,25],[-9,4,9],[-9,3.1,11],56],
-  ['The valley at dusk','Sip Studies',[-24,27,42],[-33,48,57],[0,8,-7.25],[0,8,-7.25],50],
+  ['The valley at dusk','Sip Academy',[-24,27,42],[-33,48,57],[0,8,-7.25],[0,8,-7.25],50],
 ];
 export function createFilm(k,{walk,lighting,prepare}){
   const {camera,state}=k, $=id=>document.getElementById(id);

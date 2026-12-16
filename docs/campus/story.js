@@ -367,7 +367,7 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
     const label = id ? 'Red mark · '+spot(id).name : 'Campus plan';
     const openMap = () => {
       actions.clear();
-      page('Sip Studies Academy  /  Field journal','Campus plan',
+      page('Sip Academy  /  Field journal','Campus plan',
         figure(journalMap(id,(state.room?.outside||state.player),true),label)+whereabouts()
         +choices(directions(id),directions('plaza','Go to Compass Court')),
         button('fold','Fold map',back,'secondary'));
@@ -425,7 +425,7 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
         <li><b>Carbonation</b> · ${fizz[q.fizz]||'Set at the terrace'}</li></ul>`)
         +(q.citrus ? hint(drinks.find(([v])=>v===q.citrus)[2]) : '');
     }
-    page('Sip Studies Academy  /  Field journal',title[tab],chapters+contents,
+    page('Sip Academy  /  Field journal',title[tab],chapters+contents,
       `<span class="number">${q.academy.length} / 15 academies</span>`);
   }
 
@@ -483,7 +483,7 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
         'One caffeine-free citrus spritz, please. The water for service comes from the kitchen. Your field journal has the latest notes.');
       return task('The Cloudy Current',spritz({citrus:'peel'},true),'Order 01  ·  Sunset service',
         '“First shift? Our sunset guest would love a caffeine-free citrus spritz. I’ve set aside kitchen water. See that amber streak in the river? The Water Academy student on the bridge needs a hand.”',
-        [mark('accept','Accept the order',{accepted:true},true),button('later','Explore first',close)],'Sip Studies Academy');
+        [mark('accept','Accept the order',{accepted:true},true),button('later','Explore first',close)],'Sip Academy');
     }
 
     if(id==='bridge') {

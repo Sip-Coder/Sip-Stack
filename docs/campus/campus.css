@@ -20,7 +20,8 @@ canvas{outline:0;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
 #encyclopedia:is(:hover,:focus-visible) span{background:var(--sand);color:var(--ink)}
 :is(.watching,.riding) #encyclopedia,body:has(dialog[open]) #encyclopedia{display:none}
 header,main{position:fixed;left:var(--pad);right:var(--pad);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-header{top:calc(env(safe-area-inset-top) + clamp(16px,3.5vh,46px))}
+:root{--header-top:calc(env(safe-area-inset-top) + clamp(16px,3.5vh,46px))}
+header{top:var(--header-top)}
 #wordmark{display:flex;align-items:center;gap:.7rem;font:clamp(24px,2.3vw,40px)/1 Georgia,serif;letter-spacing:-.04em;text-shadow:0 2px 5px #0b211de0}
 #wordmark svg{width:clamp(42px,4vw,64px);color:#ffd58b;filter:drop-shadow(0 1px 3px #291b0a)}
 small,#district{display:block;font:700 10px/1.35 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.19em}
@@ -31,7 +32,8 @@ button{background:#0e2c27db;border-radius:40px;border:1px solid #fff4ce73;displa
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffbb45;outline-offset:3px}
 nav button:hover,nav button[aria-pressed=true],#directions:hover,#directions[aria-pressed=true],#course button:hover{background:var(--sand);color:var(--ink)}
 button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
-#journal,#follow{padding:0 18px}
+nav button{border-radius:50%;aspect-ratio:1}
+#follow{padding:0 18px}
 main{bottom:calc(env(safe-area-inset-bottom) + clamp(23px,5.6vh,76px));align-items:flex-end}
 #location{text-shadow:0 2px 8px #10180c;max-width:61%}
 #district{color:#ffdb93;font-size:clamp(10px,.78vw,14px);display:flex;align-items:center;gap:12px}
@@ -59,7 +61,7 @@ kbd{display:grid;place-items:center;border:1px solid #593d1b80;border-radius:7px
 #interact:enabled:hover,#resume:hover{background:#fff7d6}
 #hint,#notice,#course{position:fixed;left:50%;transform:translateX(-50%);font-size:.82rem;white-space:nowrap;text-shadow:0 1px 3px #232517}
 #hint{bottom:1.8vh;opacity:.85;pointer-events:none}
-#course{top:calc(env(safe-area-inset-top) + 3vh)}
+#course{top:var(--header-top)}
 #notice{top:calc(env(safe-area-inset-top) + 15vh);background:#0c342eed;padding:9px 18px;border-radius:28px;white-space:normal;text-align:center;max-width:95%;width:max-content;pointer-events:none}
 #notice:empty{display:none}
 #arrival{position:fixed;pointer-events:none;transform:translate(-50%,-50%);width:clamp(88px,25vmin,188px);aspect-ratio:1}
@@ -118,12 +120,10 @@ dialog::backdrop{background:#081e1b78}
  #actions{flex-direction:column;align-items:flex-end;gap:8px;min-width:0}
  #jump{min-height:47px;padding:0 18px;font-size:.92rem}
  #stick{display:grid;flex:none}#controls{width:100%;justify-content:space-between}
- #hint,kbd,#journal span{display:none}#journal{padding:0}
+ #hint,kbd{display:none}
  main{display:block;bottom:calc(env(safe-area-inset-bottom) + 16px)}
  #location{margin-bottom:14px;max-width:100%}
  #interact{padding:12px 18px;font-size:.9rem}
- #course{top:calc(env(safe-area-inset-top) + 83px)}
- #notice{top:calc(env(safe-area-inset-top) + 138px)}
  #veil{background:linear-gradient(#0c241ccc,transparent 23%,transparent 49%,#0c2117d6 90%)}
 }
 @media (max-width:550px){
@@ -133,13 +133,12 @@ dialog::backdrop{background:#081e1b78}
 @media (max-height:540px){
  #hint{display:none}h1{font-size:26px}#brief{font-size:12px}
  #location{max-width:54%}main{bottom:14px}
- #course{top:12px}#course button{font-size:12px;min-width:35px;min-height:36px}
+ #course button{font-size:12px;min-width:35px;min-height:36px}
 }
 @media (max-height:540px) and (pointer:coarse),(max-height:540px) and (max-width:760px){
  #location{position:absolute;bottom:0;left:98px;max-width:calc(100% - 285px);margin:0}
  #stick{width:82px;height:82px}#interact{max-width:154px}
 }
-#cinema{padding:0 16px}
 #cinema svg{width:16px;fill:currentColor}
 #sound[aria-pressed="true"] .mute,#sound[aria-pressed="false"] .waves{display:none}
 #pins button{position:fixed;transform:translate(-50%,-100%);min-height:33px;background:#113830e6;font-size:12px;padding:5px 13px;border-radius:9px;box-shadow:0 4px 14px #0005;white-space:nowrap}
@@ -162,10 +161,6 @@ dialog::backdrop{background:#081e1b78}
 .watching header{z-index:1;top:9%;display:block}
 .watching nav{width:max-content}
 .watching #walk-settings{display:none}
-@media(max-width:950px){
- #cinema span,#journal span{display:none}
- #cinema,#journal{padding:0}
-}
 @media(max-width:540px){
  :root{--pad:14px}
  #wordmark small{font-size:7px;margin-top:3px}
@@ -175,24 +170,20 @@ dialog::backdrop{background:#081e1b78}
  nav button{min-width:36px;min-height:38px}
  nav svg{width:18px}
  #pins button{padding:4px 7px;min-height:29px;font-size:11px}
- #course{top:68px}
 }
 @media(max-width:355px){
  #wordmark svg{width:21px}
 }
 @media(max-height:520px){#caption{bottom:23%}}
 /* Keep walking directions clear of the toolbar on tablets and when rotated. */
-@media(min-width:951px) and (max-width:1230px),(max-height:540px) and (max-width:810px){
- #course{top:calc(env(safe-area-inset-top) + 74px)}
- #notice{top:calc(env(safe-area-inset-top) + 128px)}
+@media(pointer:coarse),(max-width:950px){
+ #course{top:calc(var(--header-top) + 60px)}
+ #notice{top:calc(var(--header-top) + 114px)}
 }
 @media(pointer:coarse){
  #directions{min-width:40px;min-height:40px}
  #pins button:before{content:"";position:absolute;inset:-7px -2px}
  header,main{left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right))}
-}
-@media(max-width:540px){
- #course{top:calc(env(safe-area-inset-top) + 76px)}
 }
 
 /* Only the screen toggle is available before a walk is chosen. */
@@ -207,12 +198,9 @@ body.riding nav #fullscreen{display:inline-flex}
   gap:8px;--tool-size:clamp(34px,calc((100vw - 86px)/7),44px)
  }
  header:has(#fullscreen:not([hidden])) nav{gap:3px}
- header:has(#fullscreen:not([hidden])) nav button{min-width:var(--tool-size,44px);min-height:max(38px,var(--tool-size,44px))}
+ header:has(#fullscreen:not([hidden])) nav button{min-width:var(--tool-size,44px);min-height:var(--tool-size,44px)}
  body:not(.at-gate,.watching,.riding) header:has(#fullscreen:not([hidden])) #wordmark div{display:none}
  header:has(#fullscreen:not([hidden])) #wordmark svg{display:block;width:clamp(22px,7.5vw,32px)}
-}
-@media(max-height:540px){
- body:has(#fullscreen:not([hidden])) #course{top:calc(env(safe-area-inset-top) + 72px)}
 }
 #entry{position:fixed;inset:0;display:flex;align-items:flex-end;overflow:auto;isolation:isolate;background:#122c30}
 #entry img,#entry:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:54% 50%;pointer-events:none}

@@ -169,7 +169,7 @@ export function riverVisitors(k){
       get x(){return p.x},get y(){return p.y+(ray?0:.17)},get z(){return p.z},
       get w(){return c*length+s*depth},get d(){return s*length+c*depth},h:ray?1.02:1.06,
       name:mesh.name,kind:'River wildlife',aquatic:true,action:ray?'Watch manta':'Watch seal',
-      detail:ray?'The broad wings are pectoral fins. Two smaller fins beside the mouth guide plankton into it. Mantas live in the ocean and visit this river only in the fictional world of Sip Studies.':
+      detail:ray?'The broad wings are pectoral fins. Two smaller fins beside the mouth guide plankton into it. Mantas live in the ocean and visit this river only in the fictional world of Sip Academy.':
         'A harbor seal can follow the faint trail of moving water left by a fish. Its sensitive whiskers detect those tiny currents, even when the water is cloudy.'
     });
   }

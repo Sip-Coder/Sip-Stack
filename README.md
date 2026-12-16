@@ -33,7 +33,7 @@ Home: Sip Studios › Ai Edu · Through-line: Somm Support water accessibility
 
 - **[ISG](https://sip-coder.github.io/Sip-Stack/#isg)** opens the Isabella Stewart Gardner Museum walk.
 
-- **[Uni](https://sip-coder.github.io/Sip-Stack/#uni)** opens Sip Studies Academy. Meet the welcome team, choose from 15 academy walks and follow a batch through production, distribution, service and retail. [Enter the full-screen campus](https://sip-coder.github.io/Sip-Stack/campus/) or [read the controls and walkthrough](docs/campus/README.md).
+- **[Uni](https://sip-coder.github.io/Sip-Stack/#uni)** opens Sip Academy. Meet the welcome team, choose from 15 academy walks and follow a batch through production, distribution, service and retail. [Enter the full-screen campus](https://sip-coder.github.io/Sip-Stack/campus/) or [read the controls and walkthrough](docs/campus/README.md).
 
 Use the eight tabs to change views. Each Outline chart has an **Open in World** button that goes back to its card. You can link to a view directly with `#world/02`, `#cathedral`, `#outline/05`, `#village/auger`, `#heros`, `#astra`, `#isg` or `#uni`. Files: `docs/index.html`, `docs/assets/sip-stack.css`, `docs/assets/sip-app.js`, `docs/assets/sip-world.js`.
 

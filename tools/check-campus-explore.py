@@ -162,12 +162,19 @@ def run(page):
         return aim["kind"]
 
     launch("#start")
-    assert find("#wordmark div").inner_text().splitlines() == ["Sip Studies", "ACADEMY"]
+    assert find("#wordmark div").inner_text().splitlines() == ["Sip", "ACADEMY"]
+    # The desktop toolbar uses the same icons as mobile and keeps its names.
+    tools = find('header nav button:visible').evaluate_all("""buttons => buttons.map(b => ({
+        id: b.id, name: b.getAttribute('aria-label'), tip: b.title,
+        compact: !b.innerText.trim() && !!b.querySelector("svg") && b.offsetWidth === b.offsetHeight
+    }))""")
+    assert [t["id"] for t in tools[:6]] == ["academies", "journal", "cinema", "vista", "sound", "options"]
+    assert all(t["name"] and t["tip"] and t["compact"] for t in tools), tools
     cast = page.evaluate("tour.cast()")
     assert len(cast) == 70 and all(name and kind and len(detail) > 30 for name, kind, detail, _ in cast)
     assert {spot: name for name, _, _, spot in cast if spot in ("welcome", "mentor", "guide")} == {
         "welcome": "Mira", "mentor": "Theo", "guide": "Inés"}
-    print("Checked the Sip Studies Academy wordmark and 70 campus encounters")
+    print("Checked the Sip Academy wordmark and 70 campus encounters")
     for i, room in enumerate(("cask", "source", "clocktower", "mill", "library", "energy", "culture")):
         outside = page.evaluate("id => tour.approach(id)", room)
         if not i:
