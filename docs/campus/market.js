@@ -10,7 +10,7 @@ const stalls=[
 const {sin,cos,PI}=Math;
 const oak=0x95542b, wood=0x63371e, heartwood=0x442718, maple=0xc57c38, birch=0xe5b16d;
 const green=0x245b42, gold=0xe6a64a, bronze=0x9a5626, brass=0xfdd77b, iron=0x233633;
-const chalk=0xfff2ce, shadow=0x33261d, teal=0x156361, rose=0x91303e;
+const chalk=0xfff2ce, teal=0x156361, rose=0x91303e;
 
 // One painted sheet for the linen, signwriting, shutter boards, woven
 // baskets and trailing flowers. It is shared by all four market stalls.

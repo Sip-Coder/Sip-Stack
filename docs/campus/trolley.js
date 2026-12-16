@@ -241,7 +241,7 @@ function railway(k,line,gauge){
 }
 
 export function trolleyLine(k,car,axles,gauge,radius){
-  const line=alignment(),{stations,at,length}=line;
+  const line=alignment(),{stations,at}=line;
   const bridges=line.crossings.map(c=>buildBridge(k,line,gauge,c));
   const {arc,clock}=measures(line);
   const {camera}=k;
@@ -403,7 +403,7 @@ export function trolleyLine(k,car,axles,gauge,radius){
       focus:[x,y+1.4,z]};
   }
   pose();
-  k.tick((t,dt)=>{if(!target&&!filming&&!k.state.reduced)advance(dt)});
+  k.tick((_t,dt)=>{if(!target&&!filming&&!k.state.reduced)advance(dt)});
   return {
     stations,ride,updateRide,cancel,render,film,
     ceiling:(x,z)=>Math.min(...bridges.map(b=>b.ceiling(x,z))),

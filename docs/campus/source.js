@@ -722,7 +722,7 @@ export function source(k,hardware) {
         }
         gauge(1.038,.998,.276,'cool');
         break;
-      case 'coil':
+      case 'coil':{
         box(-.448,.533,0,1.131,.688,.949,enamel);
         for(const x of [-.917,.023])cyl(x,1.565,-.363,.051,1.579,brass);
         const coil=Array.from({length:61},(_,j)=>[-.448+.381*cos(j*PI/6),2.379-j*.0105,.381*sin(j*PI/6)]);
@@ -748,6 +748,7 @@ export function source(k,hardware) {
         });
         for(let i=0;i<5;i++)box(1.009,1.121-i*.038,.137,i%2?.025:.05,.009,.01,white);
         break;
+      }
       case 'oak':
         for(const z of [-.381,.381])box(-.389,.302,z,2.149,.222,.192,wood);
         for(const [x,y] of [[-.989,.937],[.141,.937],[-.426,1.918]]){

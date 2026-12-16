@@ -1,8 +1,8 @@
 import {paintContext,paintedTexture} from './surface-texture.js';
-import {railZ,boreDepth,railEdge,cutStart,bankHeight,bridgeHeight,court,radius,spokes,ground,crossings,ramp,spots} from './world.js';
+import {railZ,boreDepth,railEdge,cutStart,bankHeight,bridgeHeight,court,radius,spokes,ground,crossings,spots} from './world.js';
 import {atLanding} from './river-steps.js';
 
-const {sin,cos,hypot,abs,PI}=Math;
+const {sin,cos,abs,PI}=Math;
 let seed=3957;
 const rnd=()=> (seed=seed*16807%2147483647)/2147483647;
 function paint(n,draw){
@@ -54,7 +54,7 @@ function turf() {
 }
 export function gardens(k) {
   const {scene,box,rod,ball,cyl,mesh,block}=k,T=THREE;
-  const cream=0xf1d5ad,stone=0xcaa17d,bronze=0x5a4325,brass=0xc68d39,iron=0x243f36;
+  const cream=0xf1d5ad,stone=0xcaa17d,brass=0xc68d39,iron=0x243f36;
   const pavers=pavement(), grass=turf();
   const n=2048,c=document.createElement('canvas');c.width=c.height=n;
   const g=paintContext(c);

@@ -9,7 +9,7 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const normalized=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const number=n=>String(n).padStart(2,'0');
 const sourceLink=ref=>'<a href="'+escape(ref.url)+'" target="_blank" rel="noopener noreferrer">'+escape(ref.label)+' ↗</a>';
-const exits='<button class="exit-atlas" data-leave aria-label="Return to campus">×</button>';
+const exits=()=>'<button class="exit-atlas" data-leave aria-label="'+(document.getElementById('walks').open?'Return to walk':'Return to campus')+'">×</button>';
 const icon='<svg class="atlas-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 9 16 2l13 7v14l-13 7L3 23zM3 9l13 7 13-7M16 16v14M10 5l13 7v6"/></svg>';
 
 export function equipmentAtlas({state,save,pause,resume,walk,advance}){
@@ -84,7 +84,7 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
   function browse(focus=false){
     const last=current;
     dispose();
-    panel.innerHTML='<div class="shelf-view"><div class="atlas-head"><div><small>Sip Equip · '+items.length+' items</small><h2>Equipment atlas</h2></div>'+exits+'</div>'+
+    panel.innerHTML='<div class="shelf-view"><div class="atlas-head"><div><small>Sip Equip · '+items.length+' items</small><h2>Equipment atlas</h2></div>'+exits()+'</div>'+
       '<div class="browse-tools"><input type="search" placeholder="Search by tool, process or part" aria-label="Search equipment" maxlength="96">'+
       '<select aria-label="Choose academy"><option value="">All academies</option>'+
       [...byAcademy.keys()].map(id=>'<option value="'+id+'">'+escape(lookup[id].name)+' Academy</option>').join('')+
@@ -111,12 +111,33 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
     const button=find('[data-part="'+index+'"]');
     if(!button)return;
     for(const el of panel.querySelectorAll('[data-part]'))el.setAttribute('aria-pressed',String(el===button));
-    find('.part-note').textContent=current.station.parts[index].note;
-    if(deck&&current.station.parts[index].position)deck.focus(index);
+    const note=find('.part-note'),part=current.station.parts[index];
+    note.querySelector('strong').textContent=part.name;
+    note.querySelector('span').textContent=part.note;
+    deck?.focus(index);
     if(!reveal)return;
     const notes=find('.notes');
-    const bounds=notes.getBoundingClientRect(),target=button.getBoundingClientRect();
-    if(target.top<bounds.top||find('.part-note').getBoundingClientRect().bottom>bounds.bottom)notes.scrollTop=button.offsetTop-16;
+    const bounds=notes.getBoundingClientRect(),target=button.getBoundingClientRect(),text=note.getBoundingClientRect();
+    if(target.top>=bounds.top&&text.bottom<=bounds.bottom)return;
+    // On a short screen, three stacked buttons can push the entire explanation
+    // below the fold. Keep the selected name with the note as it scrolls in.
+    const start=text.bottom-target.top<=notes.clientHeight-16||button.matches(':focus-visible')
+      ?target.top:text.top;
+    notes.scrollTop+=start-bounds.top-8;
+  }
+  function destinations(r){
+    if(batch)return '';
+    const id=scope?academy:r.id,stops=scope?[scope]:r.stops;
+    const here=state.study?.current===id&&document.querySelector('#walks[open] [data-stage]')?.dataset.stage;
+    const chosen=stops.includes(here)?here:stops[0];
+    if(!chosen)return '';
+    const select=stops.length>1?'<label class="choose-stop">Visit a station<select data-stop-choice>'+
+      stops.map(stop=>'<option value="'+stop+'"'+(stop===chosen?' selected':'')+'>'+escape(lookup[stop].name)+'</option>').join('')+
+      '</select></label>':'';
+    return select+'<button class="visit" data-visit="'+chosen+'" data-here="'+(here||'')+'">'+escape(visitLabel(chosen,here))+'</button>';
+  }
+  function visitLabel(stop,here){
+    return stop===here?'‹ Back to '+lookup[stop].name:'Walk to '+lookup[stop].name+' →';
   }
   async function inspect(r){
     if(!r)return;
@@ -127,53 +148,86 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
     const sources=room.items?.[index]?.sources?.length?room.items[index].sources:room.tour.sources;
     const comparison=s.comparison;
     const reading=sources?.filter(ref=>ref.url!==comparison?.url);
-    const near=batch?'':scope||r.stops[0];
     const stage=batch&&stageFor(academy,scope);
     const heading=stage?'<button data-leave>‹ &nbsp; '+escape(lookup[scope].name)+'</button>':'<button data-shelves>‹ &nbsp; Equipment atlas</button>';
     const caption=stage?'Lot '+lotNumber(academy)+' · '+products[academy].product:lookup[id].name+'   /   '+room.name;
     const origin=stage?(id===academy?'':'<p class="example">Shared equipment · The 3D example comes from '+escape(lookup[id].name)+' Academy.</p>'):'';
-    const explanation=stage?'<small>'+escape(caption)+'</small><h2 tabindex="-1">'+escape(s.title)+'</h2>'+
+    const explanation=stage?'<small>'+escape(caption)+' · Whole stage</small>'+
       '<div class="material"><span>'+escape(stage.input)+'</span><b>→</b><span>'+escape(stage.output)+'</span></div>'+origin+
-      '<p>'+escape(s.description)+'</p>':
+      '<h2 tabindex="-1">'+escape(s.title)+'</h2><p>'+escape(s.description)+'</p>':
       '<small>'+escape(lookup[id].name)+' Academy   ·   '+escape(room.tour.product||room.name)+'</small>'+
       '<h2 tabindex="-1">'+escape(s.title)+'</h2><p>'+escape(s.description)+'</p>';
     const controls=stage?
       (i?'<button data-shift="-1">‹ Previous tool</button>':'<button data-leave>‹ Station</button>')+
-      '<small>'+number(i+1)+' / '+number(list.length)+'</small>'+
+      '<small>3D view '+(i+1)+' / '+list.length+'</small>'+
       (i+1<list.length?'<button class="forward" data-shift="1">Next tool ›</button>':
       '<button class="forward" data-advance>'+escape(batch.next)+'</button>'):
       '<button data-shift="-1" '+(i?'':'disabled')+'>‹ &nbsp; Previous</button><small>'+(i+1)+' / '+list.length+'</small>'+
       '<button data-shift="1" '+(i+1<list.length?'':'disabled')+'>Next &nbsp; ›</button>';
     const pins=(s.parts||[]).map((part,j)=>'<button data-part="'+j+'" aria-pressed="'+(j===0)+'"><i>'+(j+1)+'</i>'+escape(part.name)+'</button>').join('');
     panel.innerHTML='<div class="inspect-view"><div class="atlas-head">'+heading+
-      '<small>'+escape(caption)+'</small>'+exits+'</div>'+
+      '<small>'+escape(caption)+'</small>'+exits()+'</div>'+
       '<div class="studio"><div class="studio-scene"><canvas aria-label="Drag to rotate '+escape(s.title)+'. Pinch or scroll to zoom."></canvas>'+
       '<div class="preparing" role="status">Preparing model…</div></div>'+
       '<div class="playbar"><button data-play disabled>▷  Play</button><span>Drag to rotate · Pinch or scroll to zoom</span><button data-home disabled>Reset view</button></div></div>'+
       '<div class="notes">'+explanation+
-      (pins?'<h3>Parts &amp; details</h3><div class="parts">'+pins+'</div><p class="part-note" aria-live="polite">'+escape(s.parts[0].note)+'</p>':'')+
+      (pins?'<h3>Parts &amp; details</h3><div class="parts">'+pins+'</div><p class="part-note" aria-live="polite" aria-atomic="true"><strong>'+escape(s.parts[0].name)+'</strong><span>'+escape(s.parts[0].note)+'</span></p>':'')+
       (comparison?'<aside class="comparison"><small>Compare the equipment</small><p>'+escape(comparison.note)+'</p>'+sourceLink(comparison)+'</aside>':'')+
-      (s.demoSteps?.length?'<h3>How it works</h3><ol>'+s.demoSteps.map((line,j)=>'<li><button data-step="'+j+'"><i>'+number(j+1)+'</i>'+escape(line)+'</button></li>').join('')+'</ol>':'')+
+      (s.demoSteps?.length?'<h3>How it works</h3><ol>'+s.demoSteps.map((line,j)=>'<li><button data-step="'+j+'" disabled><i>'+number(j+1)+'</i>'+escape(line)+'</button></li>').join('')+'</ol>':'')+
       details.map(d=>'<details><summary>'+escape(d.title)+'</summary><p>'+escape(d.body)+'</p></details>').join('')+
       (reading?.length?'<details><summary>Reading list</summary><ul>'+reading.map(ref=>'<li>'+sourceLink(ref)+'</li>').join('')+'</ul></details>':'')+
-      (near?'<button class="visit" data-visit="'+near+'">Walk to '+escape(lookup[near].name)+' →</button>':'')+
+      destinations(r)+
       '</div><div class="browse-controls">'+controls+'</div></div>';
     find('h2').focus({preventScroll:true});
-    if(!read(r)){(state.inspected??=[]).push(key(r));save()}
-    try{
-      const {turntable}=await import('./turntable.js?v=fitting3');
+    const next=find('[data-shift="1"]:enabled,[data-advance]');
+    next?.setAttribute('aria-keyshortcuts','ArrowRight Enter');
+    function status(message){
       if(request!==epoch)return;
-      deck=turntable({canvas:find('canvas'),room,index,station:s,inPlace:!!batch,reduced:state.reduced,onPin:selectPart});
-      find('.preparing')?.remove();
-      find('[data-play]').disabled=find('[data-home]').disabled=false;
+      const waiting=!!message;
+      for(const control of panel.querySelectorAll('[data-play],[data-home],[data-step]'))control.disabled=waiting;
+      const loading=find('.preparing');
+      if(waiting){
+        const notice=loading??document.createElement('div');
+        notice.className='preparing';
+        notice.setAttribute('role','status');
+        notice.innerHTML='<span>'+escape(message)+'</span><button data-retry>Reload model</button>';
+        if(!loading)find('.studio-scene').append(notice);
+      }else{
+        loading?.remove();
+        if(!read(r)){(state.inspected??=[]).push(key(r));save()}
+      }
+    }
+    if(r.pin!=null)selectPart(r.pin,false);
+    try{
+      const {turntable}=await import('./turntable.js?v=viewer1');
+      if(request!==epoch)return;
+      deck=turntable({canvas:find('canvas'),room,index,station:s,inPlace:!!batch,reduced:state.reduced,onPin:selectPart,onStatus:status});
       setPlaying(!state.reduced);
-      if(r.pin!=null)selectPart(r.pin,false);
+      const active=find('[data-part][aria-pressed=true]')?.dataset.part;
+      if(active!=null&&(r.pin!=null||Number(active)))deck.focus(Number(active));
     }catch(error){
       if(request!==epoch)return;
       console.error(error);
-      if(find('.preparing'))find('.preparing').textContent='The model could not load. You can still explore the parts and notes.';
+      status('The 3D model could not load. The parts and notes are still available.');
     }
   }
+  panel.addEventListener('change',e=>{
+    if(!e.target.matches('[data-stop-choice]'))return;
+    const button=find('[data-visit]');
+    button.dataset.visit=e.target.value;
+    button.textContent=visitLabel(e.target.value,button.dataset.here);
+  });
+  panel.addEventListener('keydown',e=>{
+    if(!current||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    if(!['Enter','ArrowLeft','ArrowRight'].includes(e.key))return;
+    if(e.target.closest('canvas,input,select,textarea,[contenteditable]'))return;
+    if(e.key==='Enter'&&e.target.closest('button,summary,a'))return;
+    const action=e.key==='ArrowLeft'?find('[data-shift="-1"]:enabled'):find('[data-shift="1"]:enabled,[data-advance]');
+    if(!action)return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(!e.repeat)action.click();
+  });
   panel.addEventListener('click',e=>{
     const b=e.target.closest('button');
     if(!b)return;
@@ -193,6 +247,7 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
     if('shelves' in d)return browse(true);
     if('look' in d){scroll=find('.shelves').scrollTop;return inspect(list[+d.look])}
     if(!current)return;
+    if('retry' in d)return inspect(current);
     if('shift' in d)return inspect(list[list.indexOf(current)+Number(d.shift)]);
     if('play' in d)setPlaying(!playing);
     if('home' in d)deck?.home();
@@ -202,13 +257,17 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
       deck?.play((Number(d.step)+.5)/current.station.demoSteps.length);
       for(const el of panel.querySelectorAll('[data-step]'))el.setAttribute('aria-pressed',String(el===b));
     }
-    if('visit' in d){const id=scope?academy:current.id;leave();walk(id,d.visit)}
+    if('visit' in d){
+      const id=scope?academy:current.id;
+      leave();
+      if(d.visit!==d.here)walk(id,d.visit);
+    }
   });
   return async function open(id='',stop='',machine){
     pause();dispose();
     academy=id;scope=stop;scroll=0;query='';batch=null;
     panel.classList.toggle('batch-inspect',machine!==undefined);
-    panel.innerHTML='<div class="preparing" role="status">'+icon+'Opening Sip Equip…'+exits+'</div>';
+    panel.innerHTML='<div class="preparing" role="status">'+icon+'Opening Sip Equip…'+exits()+'</div>';
     panel.showModal();
     const request=epoch;
     try{
@@ -232,7 +291,7 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
     }catch(error){
       if(request!==epoch)return;
       console.error(error);
-      panel.innerHTML='<div class="preparing">The equipment list could not load. Close and try again.'+exits+'</div>';
+      panel.innerHTML='<div class="preparing">The equipment list could not load. Close and try again.'+exits()+'</div>';
     }
   }
 }

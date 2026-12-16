@@ -218,7 +218,7 @@ function tools(d,id) {
   }
 }
 
-function instruments(d,family,id) {
+function instruments(d,family) {
   const {box,disc,tube,metal,ring,rod,glass}=d
   const steel=metal(0xa8babc)
   if(family==='soil-survey'){
@@ -340,7 +340,7 @@ function cabDetails(d,family,id) {
 }
 
 function vineyard(d,id){
-  const {box,disc,tube,ring,rod,pipe,metal,root,mount}=d
+  const {box,ring,rod,pipe,metal,root,mount}=d
   const steel=metal(0xb9c6cd), brass=metal(0xbe8846)
   if(id==='cane-ties' || id==='trellis-structure'){
     mount(root)
@@ -397,7 +397,7 @@ function fastener(d,x,y,z,rad){
 }
 
 function farm(d,family,id) {
-  const {mount,root,metal,box,ring,rod,tube,disc,pipe}=d
+  const {mount,root,metal,box,ring,tube,disc,pipe}=d
   const steel=metal(0xa5b5b8), brass=metal(0xb38244)
   if(family==='farm-support'){
     for(const s of sides)for(const y of id==='hop-trellis'?[2.61]:[.82,1.52]){
@@ -597,7 +597,7 @@ function teaDetails(d,id) {
 }
 
 function coffeeDetails(d,id){
-  const {mount,root,metal,box,disc,ring,rod}=d
+  const {mount,root,metal,box,ring,rod}=d
   const steel=metal(0xb2c1c6)
   if(id==='selective-picking'){
     mount(root.getObjectByName('Woven basket'))
@@ -727,7 +727,7 @@ export function detail(d,{item,station,model}) {
   const family=item.exhibitFamily,id=station.id
   switch(family){
     case 'weather-field': case 'soil-survey': case 'orchard-drip':
-      return instruments(d,family,id)
+      return instruments(d,family)
     case 'field-implements': case 'field-machines': case 'grain-combine':
       return cabDetails(d,family,id)
     case 'vineyard-care':

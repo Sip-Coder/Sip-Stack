@@ -2,7 +2,7 @@ import {plantPhoto} from './plant-photos.js';
 import {stationNotes} from './service-notes.js';
 import {products} from './products.js';
 import {lookup,spots} from './world.js';
-import {objectPlate} from './story.js?v=craft1';
+import {objectPlate} from './story.js?v=viewer1';
 import {routes} from './workshops.js?v=craft1';
 import {lines,stageFor,lotNumber,branch,references} from './production.js';
 
@@ -12,7 +12,7 @@ const crops={
 };
 const guilds=['Source','Cask','Steep','Energy','Culture'];
 const guides={
-  welcome:['Mira','Welcome to Sip Academy','Follow the lanterns along this river road. Meet Theo beyond the striped stall. He’ll point you to the steps into Compass Court.','mentor','Walk to Theo'],
+  welcome:['Mira','Welcome to Sip Academy','Choose a drink and follow it from the first ingredient to the glass. Meet Theo just past the striped stall. He’ll show you the way to Compass Court.','mentor','Walk to Theo'],
   mentor:['Theo','Up the canal steps','Keep the river on your right and take the first stone steps onto the island. Look for Inés with the green book beside the brass globe.','guide','Walk to Compass Court']
 };
 export function academyWalks({state,save,pause,resume,equip,travel}){
@@ -50,6 +50,10 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
   }
   function start(id,autoOpen){
     const study=data();
+    // An optional mystery or exhibit can take over the compass without
+    // losing the way back to an unfinished course.
+    if(id)delete study.paused;
+    else if(study.current&&!study.complete.includes(study.current))study.paused=study.current;
     if(replay?.id!==id)replay=null;
     study.current=id||'';study.arrival='';
     if(autoOpen!==undefined)(study.guided??={})[id]=autoOpen;
@@ -78,8 +82,9 @@ export function academyWalks({state,save,pause,resume,equip,travel}){
       }).join('')
     }</div></section>`).join('');
     const starter=!q.complete.length&&!Object.values(q.seen).some(stops=>stops.length);
-    const first=q.current?
-      `<button class="primary full" data-continue="${q.current}">${remaining(q.current)?'Continue '+lesson(q.current):lesson(q.current)+' field check'} →</button>`:
+    const course=q.current||q.paused;
+    const first=course?
+      `<button class="primary full" data-continue="${course}">${remaining(course)?'Continue '+lesson(course):lesson(course)+' field check'} →</button>`:
       starter?'<button class="primary full" data-intro="juice">Try Juice · Follow an orange from orchard to glass →</button>':'';
     show('Compass Court   /   '+q.complete.length+' of 15 complete','Academy walks',
       `<p>“Choose a drink and follow the people who make it, from its source to the table and shop.” <em>Inés, guild guide</em></p>`+

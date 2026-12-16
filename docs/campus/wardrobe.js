@@ -129,7 +129,7 @@ function tailoring(T,spec,tailor,material) {
     const rows=[[man?-.371:-.341,.171,.132,0],[-.297,.168,.132,0],[-.22,.173,.137,0],
       [-.154,.18,.142,0],[-.095,.19,.146,.165],[-.032,.196,.132,.37],
       [.006,.19,.114,.48],[.039,.174,.099,.56],[.057,.14,.084,.67]];
-    for(const side of [-1,1])panel(40,rows.length-1,(u,v,i,j)=>{
+    for(const side of [-1,1])panel(40,rows.length-1,(_u,v,i,j)=>{
       const [y,w,d,opening]=rows[j];
       const distance=[0,.012,.022,.037,.094][i]??Math.PI*(i-3)/37;
       const a=opening+(Math.PI-opening)*distance/Math.PI;

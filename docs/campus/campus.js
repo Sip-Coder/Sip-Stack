@@ -1,7 +1,7 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
-import {equipmentAtlas} from './equipment.js?v=fitting3';
-import {academyWalks} from './walks.js?v=quiet1';
+import {equipmentAtlas} from './equipment.js?v=viewer1';
+import {academyWalks} from './walks.js?v=viewer1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
@@ -24,7 +24,7 @@ import {halls,readingRoom} from './halls.js?v=surface1';
 import {quay} from './quay.js?v=compact1';
 import {glass,interior} from './glass.js?v=surface1';
 import {students} from './students.js?v=carry1';
-import {createStory} from './story.js?v=craft1';
+import {createStory} from './story.js?v=viewer1';
 import {exhibits} from './exhibits.js?v=craft1';
 import {workshopMetal} from './workshop-metal.js';
 
@@ -35,7 +35,7 @@ import {swimming,bankStart} from './swimming.js';
 import {wildlife} from './wildlife.js?v=river1';
 import {pasture} from './pasture.js?v=field1';
 import {market} from './market.js';
-import {createFilm} from './cinema.js?v=guide1';
+import {createFilm} from './cinema.js?v=viewer1';
 import {soundscape,openCampusAudio} from './sound.js?v=quiet1';
 
 const $=id=>document.getElementById(id), view=$('view');
@@ -64,6 +64,7 @@ function savedWalk(){
     !Object.values(s.seen).every(Array.isArray)||(s.current&&!Array.isArray(routes[s.current]))))return null;
   // A stale preference or inspection list needn't invalidate the whole walk.
   if(s?.guided!=null&&(typeof s.guided!=='object'||Array.isArray(s.guided)))delete s.guided;
+  if(s?.paused&&!Array.isArray(routes[s.paused]))delete s.paused;
   if(!Array.isArray(data.inspected))delete data.inspected;
   return data;
 }

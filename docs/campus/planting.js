@@ -49,7 +49,7 @@ function leaves(type){
 }
 
 export function planting(k,{shade,finishMask,isPath}){
-  const T=THREE, {box,cyl,block,rod,ball}=k;
+  const T=THREE, {cyl,block,rod}=k;
   const mats=['canopy','spray','blossom'].map(leaves);
   const batches=new Map(), temp=new T.Object3D();
   const quad=new T.PlaneGeometry(1,1);

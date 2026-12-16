@@ -390,10 +390,10 @@ export function createStory({ state, save, close: focusWorld, go, visitCourt, co
   function journal(tab='case') {
     actions.clear();
     const q = quest();
-    const chapters = '<div class="chapters">'+[['case','Current'],['fields','Academies'],['flora','Herbarium'],['drink','Recipe']]
+    const chapters = '<div class="chapters">'+[['case','Mystery'],['fields','Academies'],['flora','Herbarium'],['drink','Recipe']]
       .map(([key,label])=>button('tab-'+key,label,()=>journal(key),'',key===tab)).join('')+'</div>';
     const title = { case:'The Cloudy Current', fields:'Academy sketches', flora:'My herbarium', drink:q.reward?'Sunset spritz':'Kitchen notes' };
-    let contents = '';
+    let contents;
     if(tab==='case') {
       const notes = [
         [q.accepted,'The order','Make a caffeine-free citrus spritz for sunset. Use approved kitchen water.'],
@@ -406,6 +406,7 @@ export function createStory({ state, save, close: focusWorld, go, visitCourt, co
         [q.reward,'Chef’s sketch','The recipe is on the last leaf of this book.']
       ].filter(([ok])=>ok);
       contents = spread(foldedMap(target(),()=>journal()),
+        (q.accepted?'':hint('Optional mystery · Find out why the river turned cloudy and make a citrus spritz.'))+
         `<h3>${objective()}</h3><p>${next()?.[3] ?? 'Return to a favorite guild, or complete your collection of field sketches.'}</p>`
         + whereabouts() + (target() ? choices(directions(target())) :
             choices(button('more','Visit the academies',()=>journal('fields')), q.matched?'':directions('aroma','Find the aroma bench'))))
@@ -418,7 +419,9 @@ export function createStory({ state, save, close: focusWorld, go, visitCourt, co
         +'<div class="herbarium">'+collected.map(([name,kind,detail])=>
           '<details><summary>'+name+' <i>'+kind+'</i></summary>'+plantPhoto(name)+'<p>'+detail+'</p></details>').join('')+'</div>';
     } else if(tab==='fields') {
-      contents = hint(`${q.academy.length} of 15 sketched. Choose an academy for its location or your field note.`)
+      const study=state.study, current=study?.current||study?.paused;
+      contents = hint(`${study?.complete.length||0} walks complete · ${q.academy.length} exhibits sketched. Choose a sketch for directions or field notes.`)
+        + (current&&course?choices(primary('itinerary',spot(current).name+' Academy · View itinerary',()=>{close();course(current)})):'')
         + '<div class="entries">' + Object.keys(plates).map((id,n)=>{
           const found = q.academy.includes(id);
           const picture = found ? objectPlate(id) : `<span class="blank">${String(n+1).padStart(2,'0')}</span>`;
@@ -647,5 +650,5 @@ export function createStory({ state, save, close: focusWorld, go, visitCourt, co
         [mark('serve','Serve the guest',{served:true},true)]);
     }
   }
-  return { interact, journal, objective, target, isOpen:()=>dialog.open, close };
+  return { interact, journal, objective, target, isOpen:()=>dialog.open };
 }

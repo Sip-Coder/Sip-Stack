@@ -81,7 +81,7 @@ export const infusionRoutes={
   energy:[...line('guarana','dose'),...finish]
 };
 
-const {PI,sin,cos}=Math, tau=2*PI;
+const {PI,sin,cos}=Math;
 const brass=0xe3ac49,copper=0xbf622e,bronze=0x87512f,iron=0x193538,
   silver=0xc1cfd0,slate=0x57787a,white=0xffe7bd,oak=0xac6934,walnut=0x643b29,
   red=0xc12f20,leaf=0x447933,sprout=0x94b449,maize=0xffc23a,tea=0x9b4620;

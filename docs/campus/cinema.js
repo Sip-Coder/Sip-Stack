@@ -7,22 +7,22 @@ export const shots=[
   ['The welcome road','Arrival',[-12.2,3.38,55.6],[-11.86,2.61,49.2],[-12.4,3.45,43],[-12.65,3.08,40],61],
   ['A bend in the river','Waterways',[-8.1,.32,29.1],[-6.5,-.14,30],[-4,-.8,24],[-2,-.75,24],45],
   ['Headwaters','Source guild',[2.4,4,-39],[-1.5,4,-52],[1,8,-79],[2,9.5,-80],40],
-  ['The dairy meadow','Source guild',[-55.8,6.2,-42.1],[-56.5,6.42,-45],[-60.8,5,-46.2],[-61,5,-47],43],
+  ['The dairy meadow','Source guild',[-65.62,7.77,-42.34],[-65.28,7.34,-44.1],[-60.15,5.2,-47.04],[-60.1,5.1,-47.1],49],
   ['Headwaters crossing','Campus trolley',[-6,8.5,-20],[4,8.5,-22],[-8,6.2,-35],[8,6.2,-35],53],
-  ['At the sorting table','Juice Academy',[-38.6,5.79,-37.98],[-37.1,5.51,-38.32],[-37.52,5.1,-40.5],[-37.43,5.15,-40.5],56],
+  ['At the sorting table','Juice Academy',[-37.95,5.79,-37.7],[-36.3,5.51,-38.03],[-37.9,5.1,-40.5],[-37.96,5.15,-40.5],56],
   ['Copper & oak','Cask guild',[-25,7.5,15],[-29,6.15,11],[-35,7.5,-2],[-35,7.4,-1],61],
-  ['The crush pad','Wine Academy',[-38.45,3.9,7.9],[-37.7,3.57,8.4],[-37.96,2.46,10.4],[-37.92,2.48,10.4],54],
+  ['Punching down the cap','Wine Academy',[-38.45,3.9,7.9],[-37.7,3.57,8.4],[-37.96,2.46,10.4],[-37.92,2.48,10.4],54],
   ['Inside the barrel vault','Wine Academy',[-32.5,1.91,15.36],[-33.57,1.64,15.84],[-33.74,1.02,18],[-33.72,.91,18],56],
   ['The globe library','University court',[-3,16,-25],[3,17,-23],[23,13,-46],[28,13,-44],54],
   ['The first flush','Tea Academy',[37.36,3.85,-23.7],[39.12,3.54,-23.76],[38.24,2.94,-26],[38.3,2.88,-26],56],
   ['The iron gallery','Steep guild',[47.5,6.14,-8.4],[45,5.78,-6.52],[33,1.8,7],[36,1.9,7],66],
-  ['Under glass','Steep guild',[34,1.8,13.3],[34,1.67,7],[33.5,3.2,-5],[33.7,3.8,-12],69],
-  ['Garden laboratory','Energy guild',[54,5.8,11],[59,4.5,9],[60,4,-4],[63,3.5,-4],58],
-  ['Citrus and ginger','Health Academy',[53.68,1.89,12.1],[55.01,1.69,12.24],[54.29,1.17,10],[54.31,1.16,10],55],
+  ['Under glass','Steep guild',[34,2.8,13.3],[34,3.25,7],[33.5,3.7,-5],[33.7,4.5,-12],69],
+  ['Garden laboratory','Energy guild',[54,6.7,12],[59,5.7,10],[60,6,-4],[63,5.5,-4],58],
+  ['Citrus and ginger','Health Academy',[53.68,1.89,12.6],[55.01,1.69,12.68],[54.29,1.17,10],[54.31,1.16,10],55],
   ['The hibiscus kettle','Regional Academy',[55.8,1.9,33.6],[57.1,1.55,34.3],[56.5,1.15,36],[56.5,1.18,36],58],
-  ['From the kitchen','Culture guild',[23.3,1.75,30.45],[22.65,1.75,31.95],[20.35,1.2,31.55],[20.35,1.23,31.55],54],
-  ['At the restaurant','Culture guild',[8,10,18],[20,8,18],[28,7,36],[31,6,36],56],
-  ['Across the current','Flower bridge',[5,3.3,29],[-1,2.8,25],[-9,4,9],[-9,3.1,11],56],
+  ['Wine service','Culture guild',[22.17,1.62,31.03],[21.92,1.56,31.91],[20.1,1.35,31.56],[20.11,1.31,31.55],54],
+  ['At the restaurant','Culture guild',[10.5,15.5,18],[20,12.6,18],[28,7,36],[31,6,36],56],
+  ['Across the current','Flower bridge',[-4.5,4.35,6.7],[1,2.8,6.1],[-.75,1.95,16],[.4,2.04,16],61],
   ['The valley at dusk','Sip Academy',[-24,27,42],[-33,48,57],[0,8,-7.25],[0,8,-7.25],50],
 ];
 export function createFilm(k,{walk,lighting,prepare}){
@@ -82,9 +82,11 @@ export function createFilm(k,{walk,lighting,prepare}){
     if(i===2){
       const a=-k.time*.163+4.27;
       const x=-2.4+2.98*cos(a-.055),z=25.15+2.59*sin(a-.055);
-      eye=[x+4.7*sin(a-.82+.48*f),-.21+.42*f,z+4.7*cos(a-.82+.48*f)];
-      eye[0]=Math.max(-8,Math.min(6,eye[0]));
-      eye[2]=Math.max(19.2,Math.min(31.3,eye[2]));
+      // Look back along the birds' lanes. A sideways view can put the
+      // two necks on top of each other. Clear the west landing on the turn.
+      const ahead=a-.48+.26*f, bankZ=z-4.15*cos(ahead);
+      const west=-5.05-.82*Math.max(0,27.2-bankZ);
+      eye=[Math.max(west,x+4.15*sin(ahead)),.08+.42*f,bankZ];
       focus=[x,-.76,z];
     }
     if(i===5)({eye,focus}=k.trolley.film(f));

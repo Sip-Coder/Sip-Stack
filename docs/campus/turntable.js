@@ -208,10 +208,10 @@ function annotations(host,parts,select){
       }
     }
   }
-  return {marks,project,highlight,dispose:()=>layer.remove()};
+  return {marks,project,highlight,hide:value=>{layer.hidden=value},dispose:()=>layer.remove()};
 }
 
-export function turntable({canvas,room,index,station=room.tour.stations[index],reduced=false,inPlace=false,onPin}){
+export function turntable({canvas,room,index,station=room.tour.stations[index],reduced=false,inPlace=false,onPin,onStatus}){
   const T=window.THREE;
   const parts=station.parts??[];
   const host=canvas.parentElement;
@@ -282,7 +282,8 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   canvas.tabIndex=0;
   canvas.setAttribute('aria-label',`${station.title} in 3D. Use arrow keys to rotate, plus and minus to zoom, and Home to reset.`);
 
-  const pins=annotations(host,parts,i=>{focus(i);onPin?.(i)});
+  const pins=annotations(host,parts,onPin??focus);
+  pins.hide(true);
   const points=parts.map(()=>new T.Vector3());
   const pivot=center.clone();
   const target=pivot.clone();
@@ -335,14 +336,22 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
     camera.updateMatrixWorld();
   }
 
-  let phase=0,time=0,playing=false,last=0,frame=0,dirty=true,disposed=false;
+  let phase=0,time=0,playing=false,last=0,frame=0,dirty=true,disposed=false,unavailable=false,ready=false;
   const duration=Math.max(6,(station.demoSteps?.length||3)*2.65);
   function request(){
-    if(!disposed&&!frame&&width&&height)frame=requestAnimationFrame(draw);
+    if(!disposed&&!unavailable&&!frame&&width&&height)frame=requestAnimationFrame(draw);
   }
   function draw(now){
     frame=0;
-    if(disposed||!width||!height)return;
+    if(disposed||unavailable||!width||!height)return;
+    try{
+      render(now);
+    }catch(error){
+      console.error(error);
+      suspend('The model could not be drawn. The parts and notes are still available.');
+    }
+  }
+  function render(now){
     const dt=last?clamp((now-last)/1000,0,.08):0;
     last=now;
     if(playing&&dt){
@@ -374,6 +383,11 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
       renderer.setDrawingBufferSize(width,height,scale);
     }
     renderer.render(scene,camera);
+    if(!ready&&!renderer.getContext().isContextLost()){
+      ready=true;
+      pins.hide(false);
+      onStatus?.();
+    }
     if(playing||moving)request();
     else last=0;
   }
@@ -423,6 +437,39 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   function listen(type,handler){
     canvas.addEventListener(type,handler,{signal:events.signal,passive:false});
   }
+  function suspend(message){
+    unavailable=true;ready=false;last=0;
+    cancelAnimationFrame(frame);frame=0;
+    touches.clear();canvas.style.cursor='grab';
+    pins.hide(true);
+    onStatus?.(message);
+  }
+  // A suspended mobile tab can lose GPU resources even with a paused model.
+  // Wait for Three to restore its context, then draw a fresh frame at the
+  // same playhead and camera position before showing interactive pins.
+  listen('webglcontextlost',event=>{
+    event.preventDefault();
+    suspend('3D view interrupted. Waiting for graphics to recover…');
+    // Retire this context's GPU handles before Three binds fresh ones.
+    // The resource objects and CPU data stay on the scene for the redraw.
+    releaseLight(); // The relief volume is a shader uniform, outside the mesh maps.
+    const stale=new Set([scene.environment]);
+    scene.traverse(o=>{
+      if(o.geometry)stale.add(o.geometry);
+      if(o.isInstancedMesh)stale.add(o);
+      if(o.shadow)stale.add(o.shadow);
+      const materials=Array.isArray(o.material)?o.material:[o.material];
+      for(const m of materials)if(m){
+        stale.add(m);
+        for(const v of Object.values(m))if(v?.isTexture)stale.add(v);
+      }
+    });
+    for(const item of stale)item.dispose();
+  });
+  listen('webglcontextrestored',()=>{
+    unavailable=false;dirty=true;resizePending=true;
+    request();
+  });
   function orbit(dx,dy){
     goal.yaw-=dx;
     goal.pitch=clamp(goal.pitch+dy,.035,1.42);
@@ -438,8 +485,9 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   });
   listen('blur',()=>{canvas.style.outline=''});
   listen('pointerdown',e=>{
-    if(e.button!==0||!width||!height)return;
+    if(unavailable||e.button!==0||!width||!height)return;
     e.preventDefault();
+    canvas.focus({preventScroll:true});
     canvas.setPointerCapture(e.pointerId);
     canvas.style.cursor='grabbing';
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -507,7 +555,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
     renderer.dispose();
     // Next/previous mount a fresh canvas. Retire the old GL context
     // once its canvas has actually left the document, allowing reuse.
-    queueMicrotask(()=>{if(!canvas.isConnected)renderer.forceContextLoss()});
+    queueMicrotask(()=>{if(!canvas.isConnected&&!gl.isContextLost())renderer.forceContextLoss()});
     canvas.style.cssText=originalStyle;
     for(const [name,value] of [['tabindex',originalTabIndex],['aria-label',originalLabel]]){
       if(value===null)canvas.removeAttribute(name);

@@ -301,11 +301,10 @@ export function glass(k){
         const n=span*2;
         for(let j=0;j<n;j++){
           const a=j*PI/n,b=(j+1)*PI/n;
-          rod(point(a),point(b),.064,iron,6);
-          const [u,v,z]=point(a);
-          if(j)rod(point(a),[u,7.68,z],.035,j%2?iron:gold,5);
-          const p=t=>[x,point(t)[1]-.114,point(t)[2]];
-          rod(p(a),p(b),.027,gold,5);
+          const start=point(a),end=point(b);
+          rod(start,end,.064,iron,6);
+          if(j)rod(start,[x,7.68,start[2]],.035,j%2?iron:gold,5);
+          rod([x,start[1]-.114,start[2]],[x,end[1]-.114,end[2]],.027,gold,5);
         }
       }
     }
