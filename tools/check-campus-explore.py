@@ -144,17 +144,17 @@ def run(page):
         assert not errors, errors
         return aim
 
-    def examine(name, mode="tap"):
+    def examine(name, mode="tap", photo=None):
         aim = act(name, mode)
         assert find("#discovery").is_visible(), (name, aim)
         assert find("#specimen-name").text_content() == name, (name, find("#specimen-name").text_content())
         detail = find("#specimen-detail").text_content()
         assert detail == aim["detail"] and len(detail) > 30, (name, detail)
-        if find("#species").is_visible():
+        if photo or find("#species").is_visible():
             plate = find("#specimen-photo .plant-photo")
-            assert plate.is_visible() and plate.get_attribute("data-photo") == name
+            assert plate.is_visible() and plate.get_attribute("data-photo") == (photo or name)
             plate.tap()
-            assert find("#botanical-view h2").inner_text() == name
+            assert find("#botanical-view h2").inner_text() == (photo or name)
             find("#botanical-view button").tap()
             assert find("#discovery").is_visible()
         find("#discovery button[autofocus]").click()
@@ -188,6 +188,14 @@ def run(page):
             print("Scenery tap preserved normal view and controls")
         page.evaluate("tour.followPath([{x:0,z:-1}])")
         examine(page.evaluate("tour.exhibit()"), "key")
+        if room in ("cask", "energy"):
+            # Looking at a harvested sample should not unlock a live plant.
+            before = page.evaluate("tour.flora()")
+            if room == "cask":
+                examine("Hop cones", photo="Hops")
+            else:
+                examine("Citrus and ginger", photo="Ginger")
+            assert page.evaluate("tour.flora()") == before
         # Both stairs lead to real floors accessible from the entrance.
         for side in (-1, 1):
             assert page.evaluate("side => tour.stairs(side,false)", side) == side * 4.5

@@ -10,7 +10,7 @@ export function makeKit(scene,camera,state,nav) {
     const mat=c?.isMaterial?c:white, color=c?.isMaterial?0xffffff:c;
     const a=matrix.elements, size=geo.boundingSphere?.radius??1;
     const span=Math.max(Math.hypot(a[0],a[1],a[2]),Math.hypot(a[4],a[5],a[6]),Math.hypot(a[8],a[9],a[10]))*size;
-    const fine=span<.52 && mat===white;
+    const fine=span<.52 && (mat===white || mat.userData.fineDetail);
     const bucket=fine?Math.floor((a[12]+12)/32)+','+Math.floor((a[14]+12)/32):'';
     const id=geo.id+'/'+mat.id+'/'+bucket;
     let g=calls.get(id);

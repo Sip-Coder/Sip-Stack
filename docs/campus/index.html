@@ -9,15 +9,15 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../assets/sip-crest-192.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/sip-crest.svg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/sip-crest-192.png">
-<link rel="stylesheet" href="campus.css?v=field1">
+<link rel="stylesheet" href="campus.css?v=screen1">
 <link rel="stylesheet" href="campus-loop.css">
 <link rel="stylesheet" href="explore.css?v=grade1">
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="walks.css?v=field1">
 <link rel="stylesheet" href="equipment.css">
 <script defer src="../isg/three.min.js"></script>
-<script type="importmap">{"imports":{"./world.js":"./world.js?v=grade1","./boarding.js":"./boarding.js?v=surface1","./tram-bridges.js":"./tram-bridges.js?v=grade1","./underground.js":"./underground.js?v=grade1","./source.js":"./source.js?v=surface1","./commerce.js":"./commerce.js?v=grade1","./order.js":"./order.js?v=surface1","./wine.js":"./wine.js?v=surface1","./workshops.js":"./workshops.js?v=grade1","./kit.js":"./kit.js?v=surface1","./interiors.js?v=river1":"./interiors.js?v=surface1","./farm.js":"./farm.js?v=surface1","./river-steps.js":"./river-steps.js?v=surface1","./textiles.js":"./textiles.js?v=surface1","./cellar.js":"./cellar.js?v=surface1","./underground-art.js":"./underground-art.js?v=surface1","./trade-models.js":"./trade-models.js?v=surface1","./court.js":"./court.js?v=surface1","./exhibits.js":"./exhibits.js?v=surface1","./market.js":"./market.js?v=surface1"}}</script>
-<script type="module" src="campus.js?v=surface1"></script>
+<script type="importmap">{"imports":{"./world.js":"./world.js?v=grade1","./boarding.js":"./boarding.js?v=surface1","./tram-bridges.js":"./tram-bridges.js?v=grade1","./underground.js":"./underground.js?v=grade1","./source.js":"./source.js?v=steady1","./commerce.js":"./commerce.js?v=grade1","./order.js":"./order.js?v=surface1","./wine.js":"./wine.js?v=surface1","./workshops.js":"./workshops.js?v=grade1","./kit.js":"./kit.js?v=steady1","./interiors.js?v=river1":"./interiors.js?v=surface1","./farm.js":"./farm.js?v=steady1","./river-steps.js":"./river-steps.js?v=surface1","./textiles.js":"./textiles.js?v=surface1","./cellar.js":"./cellar.js?v=surface1","./underground-art.js":"./underground-art.js?v=surface1","./trade-models.js":"./trade-models.js?v=surface1","./court.js":"./court.js?v=surface1","./exhibits.js":"./exhibits.js?v=surface1","./market.js":"./market.js?v=surface1","./turntable.js":"./turntable.js?v=steady1","./room-objects.js":"./room-objects.js?v=steady1"}}</script>
+<script type="module" src="campus.js?v=steady1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -82,6 +82,12 @@
     <button id="options" title="Music, ambience and walk settings" aria-label="Walk controls and settings">
       <svg viewBox="0 0 24 24"><path d="M3 7H7M12 7H21M3 17H13M18 17H21"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
     </button>
+    <button id="fullscreen" type="button" aria-label="Full screen" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+        <path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
+      </svg>
+    </button>
   </nav>
 </header>
 <div id="pins" hidden></div>
@@ -91,7 +97,12 @@
   <div id="caption"><small id="chapter"></small><h2 id="shot"></h2></div>
   <div id="transport">
     <button id="rewind" aria-label="Previous scene">‹</button>
-    <button id="pause" aria-label="Pause film">Ⅱ</button>
+    <button id="pause" aria-label="Pause film">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M5 3h3.5v14H5zm6.5 0H15v14h-3.5z"/>
+        <path d="M5 2.5 17 10 5 17.5Z"/>
+      </svg>
+    </button>
     <button id="forward" aria-label="Next scene">›</button>
     <input id="seek" type="range" min="0" max="126" value="0" step="0.05" aria-label="Film position">
   </div>

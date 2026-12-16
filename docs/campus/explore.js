@@ -154,7 +154,7 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     $('specimen-name').textContent=s.name;
     $('specimen-kind').textContent=s.kind||level()||district(p);
     $('specimen-detail').textContent=s.detail;
-    $('specimen-photo').innerHTML=s.plant?plantPhoto(s.name):'';
+    $('specimen-photo').innerHTML=plantPhoto(s.photo||(s.plant?s.name:''));
     $('species').hidden=!s.plant;
     if(s.plant){
       const found=new Set(Array.isArray(state.flora)?state.flora:[]);
@@ -172,8 +172,9 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     const b=dialog.getBoundingClientRect(),side=innerWidth>=760||innerWidth>innerHeight;
     const s=specimen;
     if(s&&!s.facade&&Math.hypot(s.x-p.x,s.z-p.z)>.2){
-      camera.lookAt(s.x,s.y,s.z);
-      const distance=camera.position.distanceTo(point.set(s.x,s.y,s.z));
+      point.set(s.x,s.focusY??s.y,s.z);
+      camera.lookAt(point);
+      const distance=camera.position.distanceTo(point);
       const span=2*Math.tan(camera.fov*Math.PI/360)*distance;
       const fit=Math.min((side?b.left:innerWidth)/Math.max(s.w,s.d),(side?innerHeight:b.top)/s.h);
       camera.zoom=Math.min(s.aquatic?3:1,Math.max(.54,span*fit*.82/innerHeight));

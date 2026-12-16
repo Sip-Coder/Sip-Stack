@@ -310,7 +310,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
   }
   const eye=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
   const offset=new T.Vector3(),framed=new T.Vector3();
-  let width=0,height=0,distance=0,prevYaw,prevPitch;
+  let width=0,height=0,distance=0,prevYaw,prevPitch,resizePending=false;
   function fit(yaw,pitch){
     eye.setFromSphericalCoords(1,Math.PI/2-pitch,yaw);
     right.crossVectors(camera.up,eye).normalize();
@@ -377,6 +377,11 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
       partRoot.localToWorld(points[i].fromArray(parts[i].position));
     }
     pins.project(points,camera,width,height);
+    if(resizePending){
+      resizePending=false;
+      const scale=Math.min(window.devicePixelRatio||1,2,Math.sqrt(2100000/(width*height)));
+      renderer.setDrawingBufferSize(width,height,scale);
+    }
     renderer.render(scene,camera);
     if(playing||moving)request();
     else last=0;
@@ -387,8 +392,7 @@ export function turntable({canvas,room,index,station=room.tour.stations[index],r
     width=w;height=h;distance=0;
     if(!w||!h)return;
     camera.aspect=w/h;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2,Math.sqrt(2100000/(w*h))));
-    renderer.setSize(w,h,false);
+    resizePending=true;
     request();
   }
   const observer=new ResizeObserver(resize);
