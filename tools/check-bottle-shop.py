@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Walk every bottle shop aisle, read each section and return to the quay.
+"""Walk every bottle shop aisle, visit receiving and return to the quay.
 
     CHROME=/usr/bin/chromium python3 -B tools/check-bottle-shop.py
 
@@ -7,6 +7,7 @@ Use the exploration harness to advance the real walker without rendering
 WebGL frames. Check both the action prompt and the ray behind a screen tap.
 """
 from importlib.util import module_from_spec, spec_from_file_location
+from math import cos, hypot, sin
 import os
 from pathlib import Path
 
@@ -24,6 +25,22 @@ valley.PROBE += """
             fixtures:items.length,
             doors:items.filter(s=>s.door && s.shelf.cold).length};
   };
+  tour.shopFloor = () => explore.all()
+    .filter(s=>s.exit || s.role || s.name==='Checkout')
+    .map(({x,z,role,exit})=>{
+      if(!role)return {x,z,role:exit?'Exit':'Checkout'};
+      const actor=explore.home.scene.children.find(obj=>obj.isGroup &&
+        Math.hypot(x-obj.position.x,z-obj.position.z)<.1);
+      if(!actor)throw Error('Missing '+role+' model at '+[x,z]);
+      return {x:actor.position.x,z:actor.position.z,yaw:actor.rotation.y,role};
+    });
+  // The harness normally skips the animation loop. Sample the actual
+  // shop frame so the load, driver and interaction targets must agree.
+  tour.delivery = time => {
+    explore.home.frame(time,0);
+    const target=name=>explore.all().find(s=>s.name===name).z;
+    return [target('Receiving dock'),explore.home.scene.getObjectByName('Eli').position.z,target('Eli')];
+  };
   tour.records = () => JSON.parse(localStorage.getItem(key)).shelves;
   tour.study = () => JSON.parse(localStorage.getItem(key)).study;
   tour.score = () => JSON.parse(localStorage.getItem(key)).shopScore || 0;
@@ -35,7 +52,10 @@ valley.PROBE += """
       if(side==='case'||side==='counter')
         return s.reserve && Math.abs(dx)<.1 && (side==='case'?dz:-dz)>0 && Math.abs(dz)<3;
       if(side==='endcap')return Math.abs(dx)<.25 && dz>1 && dz<2.5;
-      if(side==='checkout')return s.name==='Checkout' && dx>0 && dx<2.5;
+      if(side==='checkout')return s.name==='Checkout' && Math.abs(dx)<.1 && dz<0 && dz>-3;
+      if(typeof side==='string' && side!=='door')
+        return (s.role===side || s.name===side) && Math.hypot(dx,dz)<3 &&
+               (Math.abs(dz)<.4 || Math.abs(dx)<.4);
       if(!s.shelf)return false;
       if(side==='door')return s.door && Math.abs(dx)<.1 && dz>0 && dz<2.5;
       return Math.abs(dz)<.25 && dx*side>1 && dx*side<3;
@@ -51,7 +71,7 @@ valley.PROBE += """
       throw Error('Expected '+item.name+' at '+[p.x,p.z]+', got '+[near?.name,picked?.name]);
     if(document.elementFromPoint(innerWidth/2,innerHeight/2)!==view)
       throw Error('Controls cover '+item.name);
-    return {name:item.name,detail:item.detail,id:item.shelf?.id,styles:item.shelf?.styles,
+    return {name:item.name,detail:item.detail,role:item.role,id:item.shelf?.id,styles:item.shelf?.styles,
             reserve:item.reserve,door:item.door,x:item.x,y:item.focusY??item.y,z:item.z};
   };
   tour.inView = item => {
@@ -125,6 +145,9 @@ def run(page):
         if reserve:
             assert section.get("reserve") == reserve and not section.get("id"), section
             assert find("#interact span").inner_text() == "Study " + side
+        if section.get("role"):
+            assert section["role"] == side
+            assert section["name"] in find("#interact span").inner_text()
         mode = mode or ("tap", "key", "button")[len(studied) % 3]
         if mode == "tap":
             page.touchscreen.tap(page.viewport_size["width"] / 2, page.viewport_size["height"] / 2)
@@ -164,7 +187,7 @@ def run(page):
         else:
             assert find("#shop-labels").is_hidden()
             assert find("#shop-result").is_hidden()
-        if reserve or door:
+        if reserve or door or section.get("role"):
             assert page.evaluate("section => tour.inView(section)", section), section
         feedback = find("#shop-result").inner_text()
         find("#discovery button[autofocus]").tap()
@@ -195,11 +218,84 @@ def run(page):
         walk((x, -12.5))
         return read("door", door=number, mode=mode)
 
+    def check_staff():
+        floor = page.evaluate("tour.shopFloor()")
+
+        def by_role(role):
+            return [s for s in floor if s["role"] == role]
+
+        assert len(by_role("Customer")) >= 2 and len(by_role("Stocker")) == 2, floor
+        assert all(s["x"] < 16 for s in by_role("Customer") + by_role("Stocker")), floor
+        assert len(by_role("Vendor")) == 2 and len(by_role("Receiver")) == 1, floor
+        assert all(s["x"] > 16 for s in by_role("Vendor") + by_role("Receiver")), floor
+        (entrance,) = by_role("Exit")
+        assert len(by_role("Checkout")) == len(by_role("Cashier")) == 2, floor
+        for till in by_role("Checkout"):
+            (cashier,) = [s for s in by_role("Cashier")
+                          if hypot(s["x"] - till["x"], s["z"] - till["z"]) < 1.5]
+            # TourPeople faces +Z at yaw zero. Look toward the actual doorway
+            # from across the register, even if a counter is moved later.
+            dx, dz = entrance["x"] - cashier["x"], entrance["z"] - cashier["z"]
+            facing = dx * sin(cashier["yaw"]) + dz * cos(cashier["yaw"])
+            assert facing > .8 * hypot(dx, dz), (cashier, entrance)
+            assert entrance["x"] < till["x"] < cashier["x"], (till, cashier)
+        print("Checked the store cast and both cashiers facing the entrance")
+
+    def check_delivery(time, expected):
+        pallet, driver, target = page.evaluate("tour.delivery", time)
+        assert abs(pallet - expected) < .01, (time, pallet)
+        assert abs(driver - pallet - 2.35) < .01 and target == driver, (pallet, driver, target)
+
+    def receiving():
+        # Aisle six leads to a real back room. Walk through the opening
+        # and around the receiving desk without leaving the retail lesson.
+        clue = find("#goal").inner_text()
+        walk((12.5, -11.5), (18.6, -11.5), (20, -11.35))
+        assert find("#place").inner_text() == "Receiving warehouse"
+        check_delivery(0, -15.54)
+        check_delivery(2.9, -14.025)
+        check_delivery(6, -12.51)
+        for point in [(16, -9), (16, -13.5), (21.9, -11.35), (25.5, -15.2)]:
+            assert page.evaluate("point => tour.blocked(...point)", point), point
+        read("Delivery check", mode="tap")
+        saved = check(True)
+        launch("#resume-walk")
+        check(True, saved)
+        check_delivery(0, -12.51)
+        assert find("#place").inner_text() == "Receiving warehouse"
+        find("#shop-plan").tap()
+        guide = find("#shop-guide")
+        assert "receiving" in guide.inner_text().lower()
+        assert guide.locator('svg [aria-label="You"]').evaluate("""arrow => {
+            const bounds = arrow.ownerSVGElement.getBoundingClientRect();
+            const mark = arrow.getBoundingClientRect();
+            return mark.width > 0 && mark.height > 0 && mark.left >= bounds.left &&
+                   mark.top >= bounds.top && mark.right <= bounds.right && mark.bottom <= bounds.bottom;
+        }""")
+        guide.locator("[data-close]").first.tap()
+        walk((19.6, -12.04))
+        read("Vendor", mode="key")
+        walk((19.6, -10.66))
+        read("Receiver", mode="tap")
+        walk((19.6, -9), (23.65, -9), (23.65, -10.16))
+        read("Vendor", mode="tap")
+        walk((23.65, -12.51))
+        read("Receiving dock", mode="key")
+        walk((23.65, -8), (26.8, -8), (26.8, -9.9))
+        read("Wine backstock", mode="button")
+        assert sorted(page.evaluate("tour.records()")) == sorted(studied)
+        assert page.evaluate("tour.score()") == 6
+        walk((26.8, -8), (18.6, -8), (18.6, -11.5), (12.5, -11.5))
+        assert find("#place").inner_text() == "Cooler wall"
+        assert find("#goal").inner_text() == clue
+        print("Visited receiving, reloaded at the desk, met both vendors and returned to the hunt")
+
     launch("#start")
     quay = page.evaluate("tour.approach('shop')")
     page.evaluate("tour.aim('shop')")
     page.keyboard.press("e")
     spawn = check(True)
+    check_staff()
     assert page.evaluate("tour.inventory()") == {"sections": 30, "fixtures": 60, "doors": 36}
     find("#shop-plan").click()
     assert find("#shop-guide").is_visible()
@@ -224,7 +320,11 @@ def run(page):
     for i, x in enumerate(lanes):
         if i == 3:
             page.set_viewport_size({"width": 390, "height": 844})
-        walk((x, front), (x, 4.7))
+        walk((x, front))
+        if x in (-7.5, 2.5):
+            walk((x, 6.12))
+            read("Stocker", mode="tap" if x < 0 else "key")
+        walk((x, 4.7))
         if not i:
             assert "Keep looking" in read(1)
             assert page.evaluate("tour.score()") == 0
@@ -239,6 +339,7 @@ def run(page):
         assert page.evaluate("tour.score()") == i + 1
         if i == 3:
             saved = check(True)
+            page.emulate_media(reduced_motion="no-preference")
             launch("#resume-walk")
             check(True, saved)
             assert page.evaluate("tour.score()") == 4
@@ -252,10 +353,13 @@ def run(page):
             for mode in ("key", "tap"):
                 cooler(number, mode)
                 assert len(studied) == before + 1, number
+        if i == len(lanes) - 1:
+            receiving()
         walk((x, -12.5), (x, front))
     assert len(studied) == 30
     print("Walked all six aisles both ways and studied 30 sections including all 36 cooler doors")
 
+    page.emulate_media(reduced_motion="reduce")
     # Traverse all three cross aisles without ever setting player position.
     walk((12.5, 0), (-12.5, 0))
     reserves("case", [(-10, "scotch"), (-5, "agave")])
@@ -272,11 +376,17 @@ def run(page):
     for x in (-10, -5, 0, 5, 10):
         walk((x, front))
         read("endcap")
-    walk((9, front), (9, 12.2))
-    read("checkout")
+    # From the belt end, aim at each person and the intervening scanner.
+    for x, mode in [(7, "tap"), (11, "key")]:
+        walk((x - .87, front))
+        read("Customer", mode=mode)
+        walk((x, front))
+        read("checkout", mode=mode)
+        walk((x + .82, front))
+        read("Cashier", mode=mode)
     assert sorted(page.evaluate("tour.records()")) == sorted(studied)
-    print("Checked five endcap displays and the checkout")
-    walk((9, front), (0, front), (0, 13.5))
+    print("Checked five endcap displays and both checkouts")
+    walk((0, front), (0, 13.5))
     target = page.evaluate("tour.aim('exit')")
     page.touchscreen.tap(target["x"], target["y"])
     check(False, quay)
@@ -286,6 +396,7 @@ def run(page):
     check(False, quay)
     find("#interact").tap()
     check(True, spawn)
+    check_delivery(0, -12.51)
     find("#outdoors").tap()
     check(False, quay)
     print("Cross aisles, physical exit, mobile map entry and Exit control passed")

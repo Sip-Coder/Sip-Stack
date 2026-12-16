@@ -4,6 +4,24 @@
 
 ![Entrance looking toward the liqueurs and wine aisles with a case display of orange liqueur](shop-hall.jpg)
 
+## Checkout and receiving
+
+Look to your right as you come in. Mina and Ben face the entrance from behind the registers. Talk to a cashier, then aim at the belt and choose **Study checkout**. Why might the barcode on one bottle ring up the wrong quantity for a sealed pack?
+
+![Both cashiers facing the front doors as shoppers check out with a basket and a phone](shop-checkout.jpg)
+
+Walk down **aisle 6** to cooler door **36**. Turn right through the double doors marked **Receiving**. At dock 01, Eli pulls a pallet of red wine off the truck. The pallet is already parked if you use reduced motion or resume a saved walk in the warehouse.
+
+| Turn right at the cooler | Watch the unloading area |
+| --- | --- |
+| ![Receiving doors beside cooler 36](shop-receiving.jpg) | ![Eli bringing a load out of the trailer on a pallet jack](shop-dock.jpg) |
+
+At the desk, talk to Drew, the vendor, and Rosa, the store receiver. Aim at the papers and choose **Check delivery**. Do the item, pack size and case count agree? Count the cases on the pallet before reading the answer.
+
+![Packing slip and purchase order 2048 side by side at the receiving desk](shop-delivery.jpg)
+
+Find **B2** on the red wine rack. Follow the **Sales Floor** sign back to aisle 4 and ask Rafi how those bottles reach the shelf. Compare that with how Ada checks vodka labels in aisle 2.
+
 ## Find the same drink in two places
 
 Start at the sparkling wine display in front of aisle 4. Read the case display, then walk down the wine aisle past the middle crossing. Turn left and choose **Study shelf**. Compare Champagne, Cava and Prosecco. Now keep walking to the cooler at the back. Which wines sit alongside the sparkling bottles there? What changed about how the store grouped them?
@@ -12,7 +30,7 @@ Start at the sparkling wine display in front of aisle 4. Read the case display, 
 
 | Find the aisle | Study a section | Compare the labels |
 | --- | --- | --- |
-| ![Blue player arrow near the cold ale doors at the end of aisle 2](shop-map.jpg) | ![The first hunt clue solved at the American whiskey shelf](shop-study.jpg) | ![The three style notes for that shelf](shop-compare.jpg) |
+| ![Blue player arrow in the receiving warehouse beside aisle 6](shop-map.jpg) | ![The first hunt clue solved at the American whiskey shelf](shop-study.jpg) | ![The three style notes for that shelf](shop-compare.jpg) |
 
 ## Beer cooler
 

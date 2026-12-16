@@ -394,16 +394,58 @@ function walls(k,random){
     const upper=enamel(d===1?'#cead82':'#9ea85b');
     for(let i=-1;i<=1;i++){
       box(i*10,4.86,d*15.10,10,4.68,.2,upper);
-      box(d*16.10,4.86,i*10,.2,4.68,10,upper);
+      if(d===1&&i===-1){
+        box(16.10,5.25,-10,.2,3.9,10,upper);
+        box(16.10,2.91,-14,.2,.78,2,upper);
+        box(16.10,2.91,-7.5,.2,.78,5,upper);
+      }else box(d*16.10,4.86,i*10,.2,4.68,10,upper);
     }
     for(const x of [-15.5,15.5])box(x,4.86,d*15.1,1,4.68,.2,upper);
     for(const [y,h,color,inset] of [[1.31,2.62,blocks,.08],[2.58,.28,0xb53c3a,.05],
       [2.39,.06,0xffe79f,.02],[.11,.22,0x354040,.05],[6.78,.66,0x515c60,.05]]){
       box(0,y,d*(15+inset),32,h,.2,color);
-      box(d*(16+inset),y,0,.2,h,30,color);
+      if(d===1&&y<3.3){
+        box(16+inset,y,-14,.2,h,2,color);
+        box(16+inset,y,2.5,.2,h,25,color);
+      }else box(d*(16+inset),y,0,.2,h,30,color);
     }
     for(const z of [-9.8,0,9.8])box(d*15.94,3.55,z,.19,7.1,.29,0xc7b38d);
     for(const x of [-15,-5,5,15])box(x,3.55,d*14.94,.29,7.1,.19,0xc7b38d);
+  }
+}
+
+// The back room shares the cooler cross aisle. Its double-action doors
+// stand open, with kick plates inside the jambs and a clear centre line.
+function receivingEntry(k){
+  const {THREE:T,box,mesh,cyl}=k,mid=-11.5;
+  const trim=0x27363d,metal=0xa8b2b3,teal=0x185358,yellow=0xf6b132;
+  box(16.1,3.31,mid,.43,.19,3.32,trim);
+  box(16.1,.008,mid,.45,.016,3,metal);
+  for(const s of [-1,1]){
+    const z=mid+1.5*s;
+    box(16.1,1.65,z,.41,3.3,.15,trim);
+    box(16.88,1.58,z-s*.11,1.36,3.1,.085,teal);
+    box(16.88,.48,z-s*.16,1.34,.78,.02,metal);
+    box(16.88,1.61,z-s*.16,.69,.93,.038,trim);
+    box(16.88,1.61,z-s*.182,.6,.84,.018,0x749998);
+    for(const h of [.26,1,2.86])cyl(16.27,h,z-s*.13,.051,.051,.24,metal);
+    for(const x of [15.58,17.72]){
+      cyl(x,.03,z,.178,.178,.06,trim);
+      cyl(x,.46,z,.092,.092,.92,yellow);
+      for(const h of [.62,.79])cyl(x,h,z,.095,.095,.086,trim);
+      k.block(x,z,.2,.2);
+    }
+    k.block(16.88,z-s*.11,1.45,.17);
+  }
+  for(const s of [-1,1]){
+    const mark=paint(T,768,144,(c,w,h)=>{
+      c.fillStyle=s<0?'#14453f':'#752438';c.fillRect(0,0,w,h);
+      c.strokeStyle='#e6bf78';c.lineWidth=4;c.strokeRect(6,6,w-12,h-12);
+      c.textAlign='center';c.fillStyle='#fff6dc';c.font='bold 86px Arial,sans-serif';
+      c.fillText(s<0?'RECEIVING':'SALES FLOOR',w/2,102,w-80);
+    });
+    box(16.1+s*.18,3.83,mid,.16,.78,3.92,trim);
+    mesh(new T.PlaneGeometry(3.81,.7),mark,16.1+s*.266,3.83,mid,s*PI/2);
   }
 }
 
@@ -448,6 +490,7 @@ export function shopShell(k){
     mesh(print,poster(T,...design,random),x+.04*sin(yaw),4.77,z+.04*cos(yaw),yaw);
   }
   walls(k,random);
+  receivingEntry(k);
   const mural=new T.PlaneGeometry(8.8,3.3);
   for(const [x,...design] of [
     [-10,'Lager & Ale','beer','#143c39','#38776f','#d79336'],

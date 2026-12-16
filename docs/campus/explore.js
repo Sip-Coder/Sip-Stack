@@ -92,6 +92,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     if(!room)return;
     const {scene}=room;
     room.windows?.dispose();
+    room.dispose?.();
     release(scene);
     room=null;
     delete state.room;
@@ -136,8 +137,18 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     if(animal&&(!result||state.swimming||best>ray.origin.distanceTo(point.set(animal.x,animal.y,animal.z))-1))return animal;
     return result||river;
   }
+  const gaze=new T.Ray();
   function nearby(){
     const fx=Math.sin(p.yaw),fz=-Math.cos(p.yaw);
+    // At a staffed fixture the person, surface and paperwork overlap.
+    // Prefer what a tap at the centre of the view would actually reach.
+    if(room?.guide){
+      const c=Math.cos(p.pitch);
+      gaze.origin.set(p.x,p.y+1.72,p.z);
+      gaze.direction.set(fx*c,Math.sin(p.pitch),fz*c);
+      const aimed=pick(gaze,3.15);
+      if(aimed)return aimed;
+    }
     let best=Infinity,target=null;
     for(const s of all()){
       if(s.facade||s.person||s.hidden||s.aquatic||!facing(s))continue;
@@ -159,7 +170,10 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
       const d=Math.hypot(dx,dz);
       const dot=(dx*fx+dz*fz)/(d||1);
       if(dot<.52||d>Math.min(5,2.7+Math.max(s.w,s.d)/2))continue;
-      const score=d+Math.abs(dy-.5-d*Math.tan(p.pitch))*.45+(1-dot)*4-(s.enter||s.exit?1.45:0);
+      // At a counter prefer the nearest point in the direction of
+      // view over an off-axis staff member at the edge of the screen.
+      const aim=room?.guide?10:4;
+      const score=d+Math.abs(dy-.5-d*Math.tan(p.pitch))*.45+(1-dot)*aim-(s.enter||s.exit?1.45:0);
       if(score<best){target=s;best=score}
     }
     return target;
@@ -215,8 +229,10 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     const b=dialog.getBoundingClientRect(),side=innerWidth>=760||innerWidth>innerHeight;
     const s=specimen;
     if(s&&!s.facade&&Math.hypot(s.x-p.x,s.z-p.z)>.2){
-      point.set(s.x,s.focusY??s.y,s.z);
-      if(s.door){
+      point.set(s.focusX??s.x,s.focusY??s.y,s.z);
+      if(s.viewFrom){
+        camera.position.fromArray(s.viewFrom);
+      }else if(s.door){
         // Keep the selected number and bottom shelf in view even when
         // standing against the glass. The saved walk stays in place.
         camera.position.set(s.x,1.48,s.z+2.1);
@@ -224,11 +240,13 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
       camera.lookAt(point);
       const distance=camera.position.distanceTo(point);
       const span=2*Math.tan(camera.fov*Math.PI/360)*distance;
-      const fit=Math.min((side?b.left:innerWidth)/Math.max(s.w,s.d),(side?innerHeight:b.top)/s.h);
+      const fit=Math.min((side?b.left:innerWidth)/(s.focusWidth??Math.max(s.w,s.d)),
+        (side?innerHeight:b.top)/(s.focusHeight??s.h));
       // Keep the category header in frame on narrow displays. Preserve a
       // close view of the labels when the player approaches the shelf.
       const scale=span*fit/innerHeight;
-      if(s.reserve||s.door)camera.zoom=Math.min(1,Math.max(.39,scale*.78));
+      if(s.viewFrom)camera.zoom=scale;
+      else if(s.reserve||s.door)camera.zoom=Math.min(1,Math.max(.39,scale*.78));
       else if(s.shelf)camera.zoom=Math.min(1,Math.max(.75,scale*.98));
       else camera.zoom=Math.min(s.aquatic?3:1,Math.max(.54,scale*.82));
     }

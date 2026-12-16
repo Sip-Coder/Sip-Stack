@@ -62,6 +62,8 @@ function printSheet(T){
     text('◆',336,90,24,'18px Georgia',seal);
     text(name,336,108,74,'bold 18px Georgia',ink);
     text(cue,336,122,70,'bold 8px sans-serif',ink);
+    rect(249,101,32,30,'#fffbe9');
+    for(let j=0;j<12;j++)rect(251+2.3*j,104,(j+n)%3?1.6:.8,21,'#241d1c');
     // Red-framed shelf talker. Keep letters broad enough to read on phones.
     rect(448,0,412,164,'#b11d2d');
     rect(456,8,396,148,'#fff9ee');
@@ -86,10 +88,36 @@ function printSheet(T){
     rect(x+8,858,150,150,'#1c5149');
     text(n,x+83,987,120,'bold 146px sans-serif','#fff7dc');
   }
+  // The screen lists the two bottles already in each bag. The till is
+  // still open while the remaining items wait on the infeed belt.
   rect(350,850,250,166,'#112127');
-  rect(350,850,250,36,'#24615b');
-  text('CHECKOUT',475,876,200,'bold 22px sans-serif','#fff');
-  for(let i=0;i<4;i++) for(let j=0;j<5;j++)rect(360+46*j,898+26*i,38,20,j===4?'#59706f':'#34444e');
+  rect(350,850,250,32,'#24615b');
+  text('CHECKOUT',475,874,205,'bold 22px sans-serif','#fff');
+  for(const [i,product] of [3,4].entries()){
+    const y=886+28*i;
+    rect(355,y,240,25,i?'#ebe4d8':'#faf6ea');
+    text('1',371,y+19,18,'bold 17px sans-serif','#1d383a');
+    text(cases[product][0],483,y+19,186,'bold 17px sans-serif','#1d383a');
+  }
+  rect(355,942,240,30,'#ffcf6f');
+  text('Verify age',475,965,204,'bold 21px sans-serif','#352310');
+  ['QTY','LOOKUP','VOID','PAY'].forEach((word,i)=>{
+    rect(356+61*i,977,55,33,i===3?'#277769':'#425a63');
+    text(word,383+61*i,1000,48,'bold 15px sans-serif','#fff');
+  });
+  // Two unused spaces next to the aisle tabs fit the payment terminal.
+  rect(868,592,152,74,'#0f232b');
+  text('Please wait',944,623,127,'bold 20px sans-serif','#ebfff6');
+  for(let i=0;i<4;i++){
+    c.strokeStyle='#8cd9ce';c.lineWidth=2.5;c.beginPath();
+    c.arc(937,644,5+i*5,-.78,.78);c.stroke();
+  }
+  rect(868,760,152,74,'#151e20');
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+    const x=874+36*j,y=763+17*i;
+    rect(x,y,32,15,j===3?['#293339','#b42e31','#d5991f','#278c66'][i]:'#495558');
+    text(['123 ','456×','789←',' 0·✓'][i][j],x+16,y+13,29,'bold 15px sans-serif','#fff');
+  }
   // Stave grain and joint shadows on the barrel tables.
   for(let i=0;i<24;i++){
     const x=616+16*i;
@@ -134,7 +162,7 @@ export function shopDisplays(k){
   // Small matching number tabs make it possible to orient at the cross
   // aisle or on the way back from the cold wall. Both read from the floor.
   const numbers=aisles.map((_,i)=>panel(new T.PlaneGeometry(.42,.42),...tab(i)));
-  cases.forEach((product,i)=>{
+  const bottles=cases.map((product,i)=>{
     const [,,,,,,height,shoulder,neck]=product;
     const x=(i-2)*5,z=8.02,y=i*168;
     const onCask=i===0||i===4;
@@ -200,44 +228,102 @@ export function shopDisplays(k){
     box(u,1.1,z+.439,.586,.247,.017,red);
     mesh(notice,card,u,1.1,z+.449);
     block(x,z,1.31,.89);
+    return bottle;
   });
+  // Keep the twelve purchases in their own instance batches, so a
+  // close-up at a register can still cull all five endcap displays.
+  checkouts(k,bottles,glass.clone(),backlit);
+}
 
-  const screen=panel(new T.PlaneGeometry(.382,.253),350,850,250,166);
+// The entrance is to the west of the lanes. The operator stands east
+// (+X) of the belt and looks across the scanner toward the entrance.
+// Shoppers walk along the west side from the belt to the packing area.
+function checkouts(k,bottles,glass,backlit){
+  const {THREE:T,box,cyl,mesh,rod,block}=k;
+  const screen=panel(new T.PlaneGeometry(.367,.241),350,850,250,166);
+  const reader=panel(new T.PlaneGeometry(.122,.074),868,592,152,74);
+  const pad=panel(new T.PlaneGeometry(.128,.095),868,760,152,74);
   for(const [n,x] of [7,11].entries()){
     const z=12.2;
-    // The belt feeds the flatbed scanner. Leave a packing surface beyond it.
     block(x,z,1.12,2.83);
     box(x,.09,z,.84,.18,2.58,black);
     box(x,.49,z,.96,.67,2.7,metal);
     box(x,.815,z,1,.07,2.76,red);
     box(x,.858,z,1.024,.048,2.814,steel);
-    box(x,.882,z-.691,.82,.022,1.332,black);
+    box(x,.882,z-.792,.82,.022,1.126,black);
     for(const s of sides){
       box(x+s*.476,.914,z,.072,.074,2.76,metal);
       box(x+s*.476,.956,z,.076,.014,2.76,steel);
-      cyl(x,.883,z-.691+s*.658,.02,.02,.835,metal,10,0,0,Math.PI/2);
+      cyl(x,.883,z-.792+s*.556,.02,.02,.835,metal,10,0,0,Math.PI/2);
       box(x+s*.487,.719,z,.014,.041,2.68,steel);
     }
-    for(let i=0;i<6;i++)box(x,.886,z+.63+i*.102,.778,.01,.021,0x939fa4);
-    box(x,.893,z+.255,.56,.045,.477,metal);
-    box(x,.919,z+.255,.422,.008,.389,0x17313a);
-    box(x,.925,z+.255,.34,.004,.009,red,.31);
-    // Till, pole-mounted display, terminal and receipt printer.
-    box(x-.37,.967,z+.345,.239,.17,.504,black);
-    cyl(x-.37,1.138,z+.21,.022,.022,.195,metal);
-    box(x-.37,1.339,z+.21,.051,.295,.423,black,0,0,-.19);
-    mesh(screen,backlit,x-.397,1.339,z+.21,-Math.PI/2,-.19);
-    box(x+.373,1.033,z+.234,.096,.286,.174,black,0,0,.41);
-    box(x+.43,1.099,z+.234,.012,.102,.132,0x267e7a,0,0,.41);
-    for(let r=0;r<4;r++)for(let b=0;b<3;b++)box(x+.398-r*.014,1.02-r*.032,z+.193+.041*b,.014,.023,.028,r===3?0xc6a854:steel,0,0,.41);
-    box(x-.37,1.134,z+.498,.193,.158,.182,metal);
-    box(x-.37,1.214,z+.498,.136,.006,.033,black);
-    box(x-.37,1.243,z+.498,.108,.064,.005,0xf3eed8,0,-.25);
-    // A cable ties the terminal base to the counter.
-    k.rod([x+.412,.952,z+.193],[x+.398,.88,z+.018],.009,black);
+    // Flush scanner glass between belt and packing slide.
+    for(let i=0;i<7;i++)box(x,.886,z+.63+i*.102,.778,.01,.021,0x939fa4);
+    box(x,.89,z,.64,.028,.458,metal);
+    box(x,.906,z,.576,.007,.405,0x161d21);
+    box(x,.913,z,.428,.013,.367,0x17313a);
+    for(const side of sides)box(x,.921,z,.34,.003,.006,0xe93e38,side*.31);
+    box(x+.257,.913,z+.136,.014,.008,.032,0x65c592);
+    // Closed cash drawer under the operator side of the scanner.
+    box(x+.487,.65,z,.023,.196,.536,black);
+    box(x+.503,.653,z,.012,.154,.501,0x343a3d);
+    box(x+.511,.692,z,.014,.035,.307,black);
+    box(x+.52,.706,z,.022,.011,.31,steel);
+    cyl(x+.515,.627,z,.017,.017,.011,steel,10,0,0,Math.PI/2);
+    box(x+.522,.627,z,.006,.018,.004,black);
+    // Local display coordinates keep the bezels, screens and keys
+    // together as each device tilts towards its user.
+    function device(u,y,v,yaw,tilt,width,height,depth){
+      const rot=new T.Euler(tilt,yaw,0,'YXZ');
+      function at(dy,dz){
+        const a=new T.Vector3(0,dy,dz).applyEuler(rot);
+        return [x+u+a.x,y+a.y,z+v+a.z];
+      }
+      box(x+u,y,z+v,width,height,depth,black,yaw,tilt);
+      return (face,dy=0)=>mesh(face,backlit,...at(dy,depth/2+.001),yaw,tilt);
+    }
+    box(x+.29,.923,z+.663,.255,.08,.236,black);
+    cyl(x+.29,1.081,z+.663,.031,.042,.274,metal);
+    const till=device(.304,1.302,.637,2.42,-.22,.408,.281,.058);
+    till(screen);
+    // PIN pad and flexible cable on the customer side.
+    cyl(x-.361,.967,z+.424,.034,.052,.17,black);
+    const terminal=device(-.373,1.123,.409,-2.33,-.67,.146,.215,.054);
+    terminal(reader,.053);terminal(pad,-.042);
+    rod([x-.356,1.083,z+.433],[x-.294,.938,z+.546],.007,black);
+    rod([x-.294,.938,z+.546],[x-.356,.892,z+.519],.007,black);
+    // Thermal receipt printer with a feed control and tear bar.
+    box(x+.336,.983,z+.345,.186,.201,.179,metal);
+    box(x+.336,1.06,z+.345,.188,.011,.181,black);
+    box(x+.431,1.012,z+.33,.006,.013,.039,0x72bdb0);
+    box(x+.431,1.012,z+.38,.006,.018,.023,black);
+    box(x+.336,1.091,z+.345,.179,.018,.172,black);
+    box(x+.336,1.102,z+.319,.111,.008,.014,0x101413);
+    box(x+.336,1.118,z+.317,.084,.032,.002,0xfff6de,0,-.18);
+    // Distinct purchases on each belt, with the next divider behind.
+    const order=n?[1,1,2,3]:[0,4,1,2];
+    order.forEach((id,i)=>mesh(bottles[id],glass,x+[-.1,.154,.058,-.165][i],.893,
+      z-.481-i*.149,Math.PI+(i%2?.7:-.43)));
+    box(x,.915,z-1.19,.731,.044,.054,red);
+    box(x,.937,z-1.19,.596,.004,.028,0xffeccc);
+    // Kraft carry bag with open gussets and two loop handles.
+    const bx=x-.105,bz=z+1.096;
+    box(bx,.896,bz,.236,.01,.163,0x8c5a31);
+    for(const s of sides){
+      box(bx,1.011,bz+s*.082,.236,.239,.006,0xc3955f);
+      box(bx,1.112,bz+s*.086,.236,.021,.003,0xd8ac71);
+      for(const a of sides){
+        box(bx+s*.106,1.011,bz+a*.041,.006,.239,.085,0xb57e47,s*a*.28);
+        rod([bx+a*.054,1.106,bz+s*.087],[bx+a*.054,1.206,bz+s*.087],.005,0x8a572e);
+      }
+      rod([bx-.054,1.206,bz+s*.087],[bx+.054,1.206,bz+s*.087],.005,0x8a572e);
+      mesh(bottles[s===1?3:4],glass,bx+s*.051,.901,bz);
+    }
     const number=panel(new T.PlaneGeometry(.423,.423),172*n,850,166,166);
-    cyl(x-.423,1.837,z-.48,.032,.032,1.824,steel);
-    box(x-.423,2.789,z-.48,.45,.45,.209,metal);
-    for(const s of sides)mesh(number,backlit,x-.423,2.789,z-.48+.106*s,s===1?0:Math.PI);
+    // Hang the lane number above the feed belt so a pole never
+    // obscures the cashier on approach, especially on portrait screens.
+    for(const s of sides)cyl(x+s*.15,5.058,z-.94,.012,.012,4.09,steel,6);
+    box(x,2.789,z-.94,.45,.45,.209,metal);
+    for(const s of sides)mesh(number,backlit,x,2.789,z-.94+.106*s,s===1?0:Math.PI);
   }
 }

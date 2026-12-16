@@ -130,8 +130,10 @@ function fabrics(){
   map.flipY=false;return map;
 }
 
+// One immutable set of swatches serves outdoor and indoor outfits.
+let swatches;
 export function clothMaterial(T){
-  const tex=fabrics();
+  const tex=swatches??=fabrics();
   const m=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x241b13,shininess:16});
   m.customProgramCacheKey=()=> 'uni-wardrobe-v2';
   m.onBeforeCompile=shader=>{

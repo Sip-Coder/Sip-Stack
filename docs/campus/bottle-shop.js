@@ -1,3 +1,6 @@
+import {shopCrew} from './shop-crew.js';
+import {warehouse} from './shop-warehouse.js';
+import {receivingDock} from './shop-dock.js';
 import {doorNote} from './shop-labels.js';
 import {shopGuide} from './shop-guide.js';
 import {shopShell} from './shop-shell.js';
@@ -59,12 +62,22 @@ function signs(k){
 }
 
 export function bottleShop(k){
-  k.floor((x,z)=>Math.abs(x)<15.65&&z> -13.7&&z<14.68?0:null);
+  // A continuous floor through the warehouse opening. Leave room for the
+  // doorway bumpers on either side, including the corners at both jambs.
+  k.floor((x,z)=>{
+    if(Math.abs(x)<15.65&&z> -13.7&&z<14.68)return 0;
+    if(x>15.6&&x<16.6&&z> -12.61&&z< -10.39)return 0;
+    if(x>=16.55&&x<29.65&&z> -14.65&&z< -3.35)return 0;
+    return null;
+  });
   shopShell(k);
   stockShelves(k,faces);
   shopDisplays(k);
   reserveDisplays(k);
   signs(k);
+  warehouse(k);
+  const load=receivingDock(k);
+  const dispose=shopCrew(k,load);
   for(const x of [-15.7,-10,-5,0,5,10,15.7]){
     for(const z of [-4.7,4.7])k.block(x,z,Math.abs(x)>15?.6:1.2,5.4);
   }
@@ -100,11 +113,22 @@ export function bottleShop(k){
   });
   for(const x of [7,11])k.discover({x,y:.83,z:12.2,w:1.16,h:1.66,d:2.83,name:'Checkout',action:'Study checkout',
     kind:'Front of store',detail:'A shelf label identifies a product and pack size. At checkout, the scanner reads the package code to find the matching item and price in the store’s records. Compare a single bottle with a case.'});
+  k.discover({x:21.9,y:.53,z:-11.35,w:1.74,h:1.06,d:.7,name:'Delivery check',
+    focusX:21.967,focusY:.995,focusWidth:.69,focusHeight:.5,viewFrom:[21.967,1.76,-11.28],
+    kind:'Receiving · Purchase order 2048',action:'Check delivery',
+    detail:'Compare the packing slip on the left with the order on the right. Each calls for 36 cases. On the pallet, count three across, four deep and three layers high. At 12 bottles per case, that’s 432 bottles.'});
+  k.discover({x:25.5,y:.59,get z(){return -12.51+load.position.z},w:1.08,h:1.18,d:1.24,name:'Receiving dock',
+    kind:'Dock 01 · Red wine',action:'Study load',
+    detail:'The vendor brings the pallet off the truck. Look for crushed corners, leaks and broken seals. The receiver sets damaged cases aside and records any difference on the delivery paperwork.'});
+  k.discover({x:28.39,y:1.38,z:-9.9,w:.2,h:2.76,d:2.75,name:'Wine backstock',
+    kind:'Warehouse · B2',action:'Study backstock',
+    detail:'The receiver assigns the accepted wine to bay B2. Each case holds twelve 750 mL bottles. A stocker takes cases to aisle 4 as the red wine shelf sells down.'});
   k.discover({x:0,y:1.4,z:14.86,w:4.4,h:2.8,d:.2,name:'Merchant row',action:'Leave shop',exit:true});
   return {
-    guide:shopGuide(k.state),
+    guide:shopGuide(k.state),dispose,
     spawn:{x:0,z:13.5,y:0,yaw:k.camera.aspect<.94?.36:0,pitch:-.015},
     level(x,_y,z){
+      if(x>=16)return 'Receiving warehouse';
       if(z>11.3&&x> -13.95&&x< -5.05)return 'Fine spirits counter';
       if(z>8.75)return x>5&&z>10.25?'Checkout':'Bottle shop';
       if(z< -9.2)return 'Cooler wall';
