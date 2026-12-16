@@ -17,6 +17,11 @@ spec = spec_from_file_location("valley", Path(__file__).with_name("check-valley.
 valley = module_from_spec(spec)
 spec.loader.exec_module(valley)
 valley.PROBE += """
+  window.filmStep = ms => {
+    if(film.playing)k.time+=ms/1000;
+    film.frame(performance.now()+ms);
+    return [camera.position.toArray(),camera.quaternion.toArray()];
+  };
   window.underBridge = z => {
     for(let x=9;x<16;x+=.125){
       if(!nav.valid(x,z))continue;
@@ -129,7 +134,15 @@ def run(page, touch):
     keyboard.press("Space")
     assert find("#pause").get_attribute("aria-label") == "Play film"
     count(0)
-    find("#end-film").click()
+    keyboard.press("ArrowRight")
+    keyboard.press("ArrowRight")
+    river = page.evaluate("filmStep(0)")
+    assert find("#seek").input_value() == "12"
+    assert page.evaluate("filmStep(4000)") == river
+    find("#forward").press("Space")
+    assert find("#seek").input_value() == "18"
+    assert find("#pause").get_attribute("aria-label") == "Play film"
+    find("#end-film").press("Space")
     assert abs(step(1)[0]) < .025
     print("Academy Map and film keyboard isolation passed", flush=True)
 

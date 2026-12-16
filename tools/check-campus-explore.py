@@ -34,6 +34,18 @@ valley.PROBE = """
   }
   window.tour = {
     followPath,
+    crossCultureAisle(dt) {
+      // Switching walks at Carbonation takes the guide along the exact
+      // edge of the tank. Different frame times round the last stride
+      // differently, even on the same route.
+      for (const id of ['trade-spark','trade-apple']) {
+        go(id);
+        setAuto(true);
+        for(let i=0;auto && i<600;i++)walk(dt);
+        if(auto || !inRange(lookup[id]))
+          throw Error('Failed to reach '+id+' at '+dt+' s/frame from '+JSON.stringify(p));
+      }
+    },
     cast:()=>explore.all().filter(s=>s.person).map(s=>[s.name,s.kind,s.detail,s.spot]),
     carpet() {
       p.yaw=0;p.pitch=-.8;
@@ -291,6 +303,11 @@ def run(page):
                 find("#reset").click()
         check()
     print("Map travel, rescue and reset cleared the stored room")
+    for dt in (.075, .08, 1 / 60):
+        find("#vista").click()
+        find("#travel").select_option(value="Culture")
+        page.evaluate("dt => tour.crossCultureAisle(dt)", dt)
+    print("Followed Carbonation to Apple grading at three frame rates")
 
 
 if __name__ == "__main__":

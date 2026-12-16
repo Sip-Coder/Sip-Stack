@@ -183,6 +183,11 @@ def run(page):
     find("#academies").click()
     find('#walks [data-academy="tea"]').click()
     find('#walks [data-run="tea"]').click()
+    find("#options").click()
+    pending = page.evaluate("valleyTest.read()")
+    assert not pending["auto"] and pending["observe"] == "leaf-tips"
+    find("#resume").click()
+    find("#follow").click()
     # Looking by drag is also independent of the automatic movement.
     yaw = page.evaluate("valleyTest.read().player.yaw")
     page.mouse.move(500, 320)
@@ -245,6 +250,11 @@ def check_touch_look(page):
     swipe(64, -48)
     swipe(-64, 48)
     page.set_viewport_size({"width": 844, "height": 390})
+    # Already at Mira. Start a real leg to Theo, cancel, then get directions.
+    assert page.locator("#directions").is_hidden()
+    page.locator("#interact").tap()
+    page.locator('[data-lead="mentor"]').tap()
+    page.locator("#cancel").tap()
     page.locator("#directions").tap()
     page.locator("#follow").tap()
     assert page.evaluate("valleyTest.read().auto")
