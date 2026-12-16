@@ -24,6 +24,9 @@ def bundle(destination):
     html = re.sub(r'<script [^>]+></script>', '', html)
     poster = base64.b64encode((root / 'compass-court.jpg').read_bytes()).decode('ascii')
     html = html.replace('src="compass-court.jpg"', f'src="data:image/jpeg;base64,{poster}"')
+    drinks = base64.b64encode((root / 'academy-drinks.webp').read_bytes()).decode('ascii')
+    html = html.replace('url(academy-drinks.webp)', f'url(data:image/webp;base64,{drinks})')
+
     def include_track(match):
         track = base64.b64encode((root / match[1]).read_bytes()).decode('ascii')
         return f'data-track="data:audio/mpeg;base64,{track}"'

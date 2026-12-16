@@ -8,7 +8,7 @@ import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
 import {makeKit} from './kit.js';
 import {bubbleTrail,arrivalBubble} from './trail.js?v=fizz2';
-import {guildDrawer} from './academy-map.js';
+import {guildDrawer} from './academy-map.js?v=academy1';
 import {campusLoop} from './campus-loop.js';
 import {gardens} from './gardens.js';
 import {planting} from './planting.js?v=loop1';
