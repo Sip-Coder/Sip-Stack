@@ -10,26 +10,30 @@ import {makeKit} from './kit.js';
 import {bubbleTrail,arrivalBubble} from './trail.js?v=fizz2';
 import {guildDrawer} from './academy-map.js?v=academy1';
 import {campusLoop} from './campus-loop.js?v=field1';
-import {exploration} from './explore.js';
-import {landmarks} from './landmarks.js';
+import {exploration} from './explore.js?v=river1';
+import {landmarks} from './landmarks.js?v=river1';
 import {encounters} from './encounters.js';
 import {fieldLens} from './field-lens.js';
 import {boarding} from './boarding.js';
-import {gardens} from './gardens.js?v=field1';
-import {planting} from './planting.js?v=field1';
-import {valley} from './valley.js?v=field1';
+import {gardens} from './gardens.js?v=river1';
+import {planting} from './planting.js?v=river1';
+import {valley} from './valley.js?v=river1';
 import {sunLink} from './sun-link.js';
-import {halls,readingRoom} from './halls.js';
+import {halls,readingRoom} from './halls.js?v=river1';
 import {quay} from './quay.js?v=field1';
-import {glass,interior} from './glass.js?v=field1';
+import {glass,interior} from './glass.js?v=river1';
 import {students} from './students.js?v=field1';
 import {createStory} from './story.js?v=field1';
 import {exhibits} from './exhibits.js';
 
-import {wildlife} from './wildlife.js';
+import {riverSteps,landings} from './river-steps.js';
+import {riverVisitors} from './river-visitors.js';
+import {riverFish} from './river-fish.js';
+import {swimming,bankStart} from './swimming.js';
+import {wildlife} from './wildlife.js?v=river1';
 import {pasture} from './pasture.js?v=field1';
 import {market} from './market.js';
-import {createFilm} from './cinema.js?v=field1';
+import {createFilm} from './cinema.js?v=river1';
 import {soundscape,openCampusAudio} from './sound.js?v=mix2';
 
 const $=id=>document.getElementById(id), view=$('view');
@@ -98,6 +102,7 @@ function init(audioContext){
     pause,save,district,
     board(station){if(!overhead)toggleVista();loop.open(station)},
     changed(){
+      if(!explore.inside)loadInterior();
       stableY=p.y;step=0;watching=null;dirty=true;
       go(null);position(1);save();
     }
@@ -231,6 +236,10 @@ function init(audioContext){
   };
   compassCourt(k);welcome(k);
   buildWorkshops(k);
+  riverSteps(k);riverFish(k);riverVisitors(k);
+  const swim=swimming(k,nav,()=>{
+    stableY=p.y;step=0;refresh();save();
+  });
   const garden=gardens(k);planting(k,garden);
   students(k);landmarks(k);aimForBench(k);transfers(k,lines);encounters(k);k.flush();lamps.finish();
   let reading=false;
@@ -241,8 +250,8 @@ function init(audioContext){
     if(extra || Math.hypot(x-34,z)>29)return;
     extra=true;interior(k);k.flush();lamps.register();renderer.shadowMap.needsUpdate=true;
   }
-  explore.restore();
-  if(!explore.inside){
+  explore.restore();swim.restore();
+  if(!explore.inside&&!swim.active){
     if(!nav.valid(p.x,p.z))Object.assign(p,arrival());
     p.y=nav.height(p.x,p.z);
     loadInterior();
@@ -262,6 +271,7 @@ function init(audioContext){
     celebrate();
   }
   function go(id){
+    if(id&&swim.active){swim.toBank();stableY=p.y;step=0;save()}
     if(id&&explore.inside){explore.leave(true);stableY=p.y;dirty=true}
     observe=null;
     if(id)watching=null;
@@ -280,7 +290,7 @@ function init(audioContext){
     return Math.abs(ground(s.x,s.z)-p.y)<2.07 && Math.hypot(s.x-p.x,s.z-p.z)<(s.id==='stall'||s.id==='welcome'?5:3.48);
   }
   function nearest(){
-    if(explore.inside)return null;
+    if(explore.inside||swim.active)return null;
     if(watching&&inRange(watching))return watching;
     let best=null, dist=100;
     for(const s of spots){
@@ -298,7 +308,7 @@ function init(audioContext){
     active=overhead?null:near;
     const target=training.target()||story.target();
     const inside=!overhead&&explore.inside;
-    const sight=overhead||auto?null:explore.nearby();
+    const sight=overhead||swim.active||auto?null:explore.nearby();
     const focus=canInspect(sight);
     const entrance=pins.find(({start})=>Math.hypot(p.x-start.x,p.z-start.z)<3);
     $('place').textContent=overhead?'Academy Map':active?.id==='welcome'?'Sip Studies Academy':!state.quest.accepted&&active?.id==='stall'&&!destination?'The Cloudy Current':
@@ -315,10 +325,11 @@ function init(audioContext){
     $('outdoors').hidden=!inside;
     travel.hidden=!overhead;
     $('guilds').hidden=!overhead;
-    const stop=overhead?null:explore.station();
+    const stop=overhead||swim.active?null:explore.station();
     $('trolley').hidden=!overhead&&!stop;
     $('trolley').title=stop?'Board at '+stop.station:'Campus Loop';
-    jumpButton.hidden=overhead;
+    jumpButton.hidden=overhead||swim.active;
+    pad.setAttribute('aria-label',overhead?'Orbit Academy Map':swim.active?'Drag thumbstick to swim':'Drag thumbstick to walk');
     if(overhead||inside)encyclopedia.hidden=true;
     if(!overhead)drawer.close();
     $('goal').textContent=overhead?'Drag to orbit':inside?
@@ -340,9 +351,19 @@ function init(audioContext){
     $('directions').setAttribute('aria-pressed',String(!!destination));
     $('course').hidden=!destination||overhead;
     $('interact').disabled=!overhead&&!active&&!sight;
-    $('interact').querySelector('span').textContent=overhead?'Return to walk':focus?sight.action||'Study '+sight.name:!active?'Interact':active.guild?'Inspect '+active.name:training.label(active)||
+    $('interact').querySelector('span').textContent=overhead?(swim.active?'Return to swim':'Return to walk'):focus?sight.action||'Study '+sight.name:!active?'Interact':active.guild?'Inspect '+active.name:training.label(active)||
       ({plaza:'Choose a guild',stall:'Talk to chef',bridge:'Talk to student',cellar:'Study the crest',library:'Read the plan',service:'Make a spritz',lab:'Read labels',aroma:'Compare aromas',leak:'Inspect pipe',citrus:'Pick citrus'})[active.id];
     $('follow').textContent=auto?'Pause walk':'Follow path';
+    if(swim.active&&!overhead){
+      $('hint').hidden=true;
+      const info=swim.hud();
+      $('district').textContent=info.district;
+      $('place').textContent=info.place;
+      $('goal').textContent=info.goal;
+      $('directions').hidden=true;
+      $('interact').disabled=info.disabled;
+      $('interact').querySelector('span').textContent=info.action;
+    }
   }
   // Navigation, routes and saves always use the ground below the player.
   // Integrate the airborne feet in world space so stairs can meet a jump
@@ -359,9 +380,11 @@ function init(audioContext){
     if(!jumps)return;
     stableY=p.y;
     setJumps(0);
+    if(swim.active)swim.splash();
   }
   function jump(){
     if(!running||overhead||state.film||modal()||jumps===2)return;
+    if(swim.active){if(!jumps)interact();return}
     if(!jumps){feet=p.y;up=0}
     // A quick second tap still supplies a full boost. A late one first
     // arrests the fall. Reduced motion shortens the arc at the same tempo.
@@ -397,6 +420,7 @@ function init(audioContext){
   function pause(){resetInput();setAuto(false);save()}
   function interact(selected){
     if(overhead)return toggleVista();
+    if(swim.active){swim.assist();refresh();view.focus();return}
     active=selected?.id?selected:nearest();
     const sight=explore.nearby();
     if(!selected?.id&&canInspect(sight))return explore.visit(sight);
@@ -423,7 +447,7 @@ function init(audioContext){
   function settings(){
     if(!state.film)pause();
     $('guide').textContent=state.film?'Film sound':'Campus settings';
-    $('resume').textContent=state.film?'Back to film':'Resume walk';
+    $('resume').textContent=state.film?'Back to film':state.swimming?'Resume swim':'Resume walk';
     $('settings').querySelector('.exit').setAttribute('aria-label',$('resume').textContent);
     $('saved').textContent=storage?'Progress saves automatically in this browser.':'Local storage is unavailable in this browser.';
     $('dusk').checked=!!state.dusk;
@@ -436,14 +460,14 @@ function init(audioContext){
   $('dusk').onchange=e=>{state.dusk=e.target.checked;lighting(state.dusk);save()};
   $('motion').onchange=e=>{state.reduced=e.target.checked;save()};
   $('rescue').onclick=()=>{
-    explore.leave(true);watching=null;Object.assign(p,riverside);p.y=stableY=nav.height(p.x,p.z);
+    swim.clear();explore.leave(true);watching=null;Object.assign(p,riverside);p.y=stableY=nav.height(p.x,p.z);
     overhead=false;$('pins').hidden=true;$('vista').setAttribute('aria-pressed','false');
     go(null);save();note('Back at the riverside stall. Your journal is safe.');
   };
   $('reset').onclick=e=>{
     if(e.target.textContent!=='Confirm reset'){e.target.textContent='Confirm reset';return}
     const {quality:level,reduced,dusk,music,musicVolume,ambientVolume,sound}=state;
-    explore.leave(true);
+    swim.clear();explore.leave(true);
     Object.keys(state).forEach(prop=>delete state[prop]);
     watching=null;Object.assign(p,arrival(),{y:nav.height(spawn.x,spawn.z)});
     Object.assign(state,{player:p,quality:level,reduced,dusk,music,musicVolume,ambientVolume,sound});stableY=p.y;
@@ -530,7 +554,10 @@ function init(audioContext){
   window.addEventListener('pagehide',save);
   function look(a,b){
     if(overhead){orbit+=a;pitch=clamp(pitch+b,.18,1.43)}
-    else {p.yaw+=a;p.pitch=clamp(p.pitch+b,-1.25,1.18)}
+    else{
+      if(swim.active&&(a||b))swim.freeLook();
+      p.yaw+=a;p.pitch=clamp(p.pitch+b,-1.25,1.18);
+    }
   }
   // Let a look drag start on the sun without following its link.
   const encyclopedia=$('encyclopedia');
@@ -551,7 +578,8 @@ function init(audioContext){
     if(!drag&&e.pointerType==='mouse'&&e.currentTarget===view){
       if(overhead||modal()||state.film){view.style.cursor='';return}
       tapRay.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},camera);
-      view.style.cursor=explore.pick(tapRay.ray)?'pointer':'';
+      const sight=explore.pick(tapRay.ray,swim.active?22:36);
+      view.style.cursor=(swim.active?sight?.aquatic:sight)?'pointer':'';
     }
     if(!drag||drag.id!==e.pointerId)return;
     const distance=Math.hypot(drag.x-e.clientX,drag.y-e.clientY);
@@ -579,6 +607,11 @@ function init(audioContext){
     if(!drag||e.pointerId!==drag.id||drag.travel>6||overhead||modal()||state.film||e.button!==0)return;
     const b=view.getBoundingClientRect();
     tapRay.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},camera);
+    if(swim.active){
+      const creature=explore.pick(tapRay.ray,22);
+      if(creature?.aquatic)explore.visit(creature);
+      return;
+    }
     let closest=null,distance=Infinity;
     if(!explore.inside)for(const s of spots){
       if(!inRange(s))continue;
@@ -637,6 +670,10 @@ function init(audioContext){
       orbit+=a*dt;zoom=clamp(zoom-b*dt*35,55,164);
       return;
     }
+    if(swim.active){
+      swim.move(a,b,dt);flight(dt);
+      return;
+    }
     let vx=0,vz=0;
     if(auto&&route.length){
       const dest=route[0],x=dest.x-p.x,z=dest.z-p.z,dist=Math.hypot(x,z);
@@ -666,6 +703,11 @@ function init(audioContext){
     for(let i=0;i<count;i++){
       const x=p.x+vx/count,z=p.z+vz/count;
       if(surface.valid(x,z,p.y)){p.x=x;p.z=z}
+      else if(!auto&&!explore.inside&&dt>0&&swim.enter(x,z,vx/dt,vz/dt,jumps?feet-p.y:0)){
+        go(null);
+        flight(dt*(count-i)/count);
+        return;
+      }
       else if(surface.valid(x,p.z,p.y))p.x=x;
       else if(surface.valid(p.x,z,p.y))p.z=z;
       p.y=surface.height(p.x,p.z,p.y);
@@ -695,7 +737,7 @@ function init(audioContext){
     const {x,z}=start;
     loadInterior(x,z);
     if(!nav.valid(x,z))return note('The approach to '+name+' is blocked.');
-    explore.leave(true);Object.assign(p,start);
+    swim.clear();explore.leave(true);Object.assign(p,start);
     p.y=stableY=nav.height(x,z);
     if(academy)faceBench(academy);
     watching=null;moved=false;step=0;
@@ -739,6 +781,7 @@ function init(audioContext){
     {name:'Dairy pasture',start:{x:-56,z:-43.2,yaw:-1.57,pitch:-.08}},
     {name:'Botanical garden',start:{x:33,z:-7,yaw:-1.57,pitch:-.29}}
   ]);
+  destinations('River stairs',landings.map(s=>({name:s.name,start:bankStart(s)})));
   destinations('Building entrances',explore.doors().map(({name,x,z,outside})=>({
     name,start:{...outside,yaw:Math.atan2(x-outside.x,outside.z-z),pitch:.08}
   })));
@@ -780,7 +823,7 @@ function init(audioContext){
     }else{
       stableY+=(p.y-stableY)*Math.min(1,dt*11);
       const eyeBase=jumps?(explore.inside?Math.min(feet,p.y+1.2):feet):stableY+(state.reduced?0:.018*Math.sin(step));
-      camera.position.set(p.x,eyeBase+1.72,p.z);
+      camera.position.set(p.x,swim.active?swim.eye(feet):eyeBase+1.72,p.z);
       camera.rotation.set(p.pitch,-p.yaw,0,'YXZ');
     }
     // Reframe a live bench while the observation notes are open.
@@ -811,6 +854,7 @@ function init(audioContext){
   }
   function drawWorld(t,dt){
     const home=!overhead&&!state.film&&explore.home;
+    swim.draw(overhead||state.film||loop.riding()||modal()?0:dt);
     trackSun(!overhead&&!home&&!state.film&&!loop.riding()&&!modal());
     if(home){
       home.frame(t,dt);
@@ -885,7 +929,7 @@ function entrance(){
   start.disabled=false;
   resume.disabled=!saved;
   $('entry').classList.toggle('returning',!!saved);
-  $('entry-note').textContent=saved?'Saved walk · '+(saved.room?.name||district(saved.player).split('·').pop().trim()):
+  $('entry-note').textContent=saved?.swimming?'Saved swim · Campus river':saved?'Saved walk · '+(saved.room?.name||district(saved.player).split('·').pop().trim()):
     storage?'Your walk saves automatically in this browser.':'Saving is unavailable in this browser.';
 
   function launch(continuing){
@@ -912,7 +956,7 @@ function entrance(){
         $('entry').remove();
         document.body.classList.remove('at-gate');
         view.focus();
-        if(continuing)note('Walk resumed · '+(state.room?.name||district(state.player)));
+        if(continuing)note(state.swimming?'Swim resumed':'Walk resumed · '+(state.room?.name||district(state.player)));
         save();
       }catch(error){
         audioContext?.close().catch(()=>{});

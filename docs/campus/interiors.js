@@ -92,6 +92,22 @@ export function buildInterior(k,id){
   const stone=masonry(0xa78f74,14,17,true);
   const tiles=masonry(grand?0xeed2a0:id==='energy'?0x9cb7a6:0xc9976a,14,16,false);
   const boards=masonry(0xbf8953,36,7,true);
+  // One oak surface for tread and riser in every building. Keep the grain
+  // across the width of the flight, independent of the guild's trim colour.
+  const stairOak=painted(512,80,(c,w,h)=>{
+    c.fillStyle='#b77643';c.fillRect(0,0,w,h);
+    for(let i=0;i<135;i++){
+      const y=i*h/135;
+      c.beginPath();
+      for(let x=0;x<=w;x+=8){
+        const grain=.74*sin(x*.022+y*.14)+.44*cos(x*.043-y*.08);
+        c.lineTo(x,y+grain+.4*sin(3*i+x*.035));
+      }
+      c.strokeStyle=i%3?'#42210c17':'#ffd3952b';
+      c.lineWidth=.42+.78*sin(i*11)**2;c.stroke();
+    }
+  });
+  stairOak.map.anisotropy=4;
   const windowGlass=painted(256,384,(c,w,h)=>{
     const grad=c.createLinearGradient(0,0,0,h);
     for(const [p,color] of [[0,'#549bb2'],[.34,'#cce7e1'],[.58,'#ffdda3'],[1,'#f2994b']])grad.addColorStop(p,color);
@@ -160,9 +176,8 @@ export function buildInterior(k,id){
     // Risers continue to the underside, closing the inaccessible wedge.
     for(let j=0;j<25;j++){
       const z=s*(4.5-(j+.5)*.36),h=.18*(j+1);
-      box(x,low+h/2,z,3.4,h,.361,wood);
-      box(x,low+h-.035,z,3.4,.07,.384,oak);
-      box(x,low+h-.029,z+.185*s,3.4,.035,.023,brass);
+      if(j)box(x,low+(h-.18)/2,z,3.39,h-.18,.35,oak);
+      box(x,low+h-.09,z,3.4,.18,.36,stairOak,j%2?PI:0);
     }
     rail(edge,0,4.5,edge,rise*s,-4.5);
     rail(s*9.86,0,4.5,s*9.86,rise*s,-4.5);
@@ -224,7 +239,7 @@ export function buildInterior(k,id){
       }
       for(const z of [-6,0,6])if(n>=0&&(z||s<0))windowBay(9.89*s,y,z,-s*PI/2,2.35);
       for(const x of [-8.15,-4.1,0,4.1,8.15]){
-        if(n>=0&&(x||s<0||n))windowBay(x,y,7.89*s,s>0?PI:0,2.71);
+        if(n>=0&&(x||s<0||n&&id!=='energy'))windowBay(x,y,7.89*s,s>0?PI:0,2.71);
       }
       for(const x of [-6.55,-2.26,2.26,6.55]){
         box(x,y+2.08,7.76*s,.32,4.16,.34,wood);
@@ -258,19 +273,25 @@ export function buildInterior(k,id){
     for(const s of [-1,1])rod([s*1.265,y+3.93,1.29],[s*1.265,y+4.34,1.29],.026,brass);
   }
   // Double doors with recessed panels and paired brass pull handles.
-  for(const s of [-1,1]){
-    box(s*.78,1.61,7.78,1.54,3.22,.26,wood);
-    for(const v of [.81,2.24]){
-      box(s*.78,v,7.62,1.23,1.13,.1,oak);
-      box(s*.78,v,7.55,1.06,.96,.08,dark);
-      box(s*.78,v,7.51,.98,.88,.057,wood);
+  function exitDoor(y,studio){
+    for(const s of [-1,1]){
+      box(s*.78,y+1.61,7.78,1.54,3.22,.26,wood);
+      for(const v of [.81,2.24]){
+        box(s*.78,y+v,7.62,1.23,1.13,.1,oak);
+        box(s*.78,y+v,7.55,1.06,.96,.08,dark);
+        box(s*.78,y+v,7.51,.98,.88,.057,wood);
+      }
+      rod([s*.17,y+1.16,7.48],[s*.17,y+1.66,7.48],.055,brass);
+      box(s*1.64,y+1.71,7.66,.19,3.42,.44,dark);
     }
-    rod([s*.17,1.16,7.48],[s*.17,1.66,7.48],.055,brass);
-    box(s*1.64,1.71,7.66,.19,3.42,.44,dark);
+    sign(0,y+3.21,7.43,3.48,.5,studio?'Upper Walk':'Exit to campus',PI);
+    block(0,7.8,3.28,.47,y,y+3.6);
+    k.discover({x:0,y:y+1.55,z:7.59,w:3.2,h:3.1,d:.33,kind:name,exit:true,upper:studio,
+      name:studio?'Conservatory':'Return outside',action:studio?'Upper Walk':'Exit'});
   }
-  sign(0,3.21,7.43,3.48,.5,'Exit to campus',PI);
-  block(0,7.8,3.28,.47,0,3.6);
-  k.discover({x:0,y:1.55,z:7.59,w:3.2,h:3.1,d:.33,name:'Return outside',kind:name,detail:'Step back onto campus.',action:'Exit',exit:true});
+  exitDoor(0,false);
+  if(id==='energy')exitDoor(rise,true);
   furnish(k,id,{name,lower,upper,accent,wood,brass,iron,light,lamp,rise});
-  return {spawn:{x:0,y:0,z:6.65,yaw:0,pitch:-.042},level};
+  const spawn={x:0,y:0,z:6.65,yaw:0,pitch:-.042};
+  return {spawn,upperSpawn:{...spawn,y:rise},level};
 }

@@ -1,4 +1,5 @@
 import {bankHeight,bridgeHeight,court,radius,spokes,ground,crossings,ramp,spots} from './world.js';
+import {atLanding} from './river-steps.js';
 
 const {sin,cos,hypot,abs,PI}=Math;
 let seed=3957;
@@ -240,7 +241,7 @@ export function gardens(k) {
     }
   }
   for(const s of [-1,1])for(let i=-65;i<59;i++){
-    if(crossings.some(z=>abs(i-z)<=2)||radius(9,i)<court.basin+.32)continue;
+    if(atLanding(s,i)||crossings.some(z=>abs(i-z)<=2)||radius(9,i)<court.basin+.32)continue;
     const x=s*9.22;
     box(x,.17,i,.42,.38,.994,masonry);
     box(x,.396,i,.52,.09,.996,cream);

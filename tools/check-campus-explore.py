@@ -60,6 +60,16 @@ valley.PROBE = """
       const path=[{x:0,z:6.65},{x,z:6.65},{x,z:-5.9},{x:0,z:-5.9}];
       return followPath(back ? path.reverse() : path);
     },
+    upperWalk(back=false) {
+      const foot={x:34,z:-13.5};
+      const path=[foot,{x:46.5,z:-13.5},{x:46.5,z:-10.5},{x:47.8,z:-10.5}];
+      if(back)return followPath(path.reverse());
+      return followPath([...nav.route(p,{view:foot}),...path]);
+    },
+    upperDoor() {
+      // Walk around the central display and face south toward the door.
+      return followPath([{x:3.9,z:-5.9},{x:3.9,z:-1.35},{x:0,z:-1.35},{x:0,z:6.65}]);
+    },
     seek(name) {
       const target=explore.all().find(e=>e.name===name);
       if(!target)throw Error('Missing specimen: '+name);
@@ -203,6 +213,29 @@ def run(page):
             act("exit")
         check(at=outside)
         print("Walked to, entered and returned from", room)
+
+    # The glasshouse opens directly onto the laboratory's upper floor.
+    studio = {"x": 0, "y": 4.5, "z": 6.65}
+    gallery = {"x": 48, "y": 4.05, "z": -10.5}
+    assert page.evaluate("tour.upperWalk()") == gallery["y"]
+    page.keyboard.press("e")
+    check("energy", studio)
+    launch("#resume-walk")
+    check("energy", studio)
+    find("#outdoors").click()
+    check(at=gallery)
+    assert page.evaluate("tour.upperWalk(true)") < .1
+
+    # The upper door must also work after entering at street level.
+    page.evaluate("tour.approach('energy')")
+    act("energy", "key")
+    check("energy", {"y": 0})
+    assert page.evaluate("tour.stairs(1,false)") == studio["y"]
+    assert page.evaluate("tour.upperDoor()") == studio["y"]
+    page.keyboard.press("e")
+    check(at=gallery)
+    assert page.evaluate("tour.upperWalk(true)") < .1
+    print("Walked both ways between the glasshouse and upstairs laboratory, including a reload")
 
     for name, mode in (("Holstein cow", "tap"), ("Highland cow", "tap"), ("Highland calf", "tap"), ("Dairy sheep", "key"), ("Dairy goat", "button")):
         page.evaluate("name => tour.seek(name)", name)

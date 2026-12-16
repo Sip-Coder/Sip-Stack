@@ -23,6 +23,7 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | --- | --- | --- |
 | Walk | WASD, hold Shift to run | Drag the lower-left stick |
 | Jump | Press Space, then press again in midair to double jump | Tap Jump, then tap it again in midair |
+| Swim | WASD to steer, E for the next exit | Steer with the stick or tap **Swim to exit** |
 | Look | Drag or arrow keys | Drag the scene |
 | Sipopedia Encyclopedia | Look at the sun, then click it or focus it and press Enter | Look at the sun and tap it |
 | Talk, inspect or use | Click the subject or press E for the nearby action | Tap the subject or the gold action button |
@@ -39,15 +40,25 @@ You can steer while airborne. On touchscreens the Jump button turns mint while y
 
 Choose the compass beside your objective to reveal a trail of mint bubbles. Smaller bubbles rise at different speeds between the larger guides. **Follow path** runs the route at twice walking speed. Use the arrow keys to look left, right, up or down without interrupting the route. Release the keys to let the camera ease back toward the path. **Follow the batch** keeps the ordinary walking pace. Manual movement or dragging the view returns control to you. A large bubble pops when you arrive. The speaker controls its sound.
 
+### Swimming the campus river
+
+Jump toward the water from a riverbank or footbridge. For a gentler entry, choose **Academy Map → Travel to… → River stairs** and walk down to the water. Let go to float. The current splits around Compass Court and meets again downstream. Swim with the stick or WASD to change course or go upstream.
+
+Look for the numbered **EXIT** signs at Mill Reach, Orchard, Riverside Stall, Terrace and South Gate. Swim up the steps or use **Walk out** nearby. **Swim to exit** takes you to the next landing and up the stairs. Steering takes over. The last bend brings you to South Gate if you drift the whole way.
+
+Tap the koi, Atlantic salmon, manta rays, harbor seals, geese, ducks and swans for field notes. The rays are fictional visitors from the ocean. The journal and map pause the current. A saved swim resumes on the water.
+
 ### Academy Map and trolley
 
-Click or tap a guild pin to open its three academies, or use **Guilds** for any guild outside the current view. Choose an academy to arrive facing its exhibit or the guild button to reach its entrance. The four other pins take you straight to their landmarks. **Travel to…** lists the nine stops, the entrances to seven buildings, and four field destinations. Travel clears the walking trail and keeps your journal and academy progress. **Return to walk** closes the map and keeps your trail.
+Click or tap a guild pin to open its three academies, or use **Guilds** for any guild outside the current view. Choose an academy to arrive facing its exhibit or the guild button to reach its entrance. The four other pins take you straight to their landmarks. **Travel to…** lists the nine stops, the entrances to seven buildings, five river stairs and four field destinations. Travel clears the walking trail and keeps your journal and academy progress. **Return to walk** closes the map and keeps your trail.
 
 Choose **Trolley** on the map to board at the closest landmark. You can also tap a green trolley sign in the street or the double doors in a cellar. These entrances transfer you to a first-person ride. The underground route uses a separate layout to give the ramps enough length. The train emerges into daylight on two dedicated bridges at Headwaters and Quayside. The tracks are for riding only. Pick a stop or **Ride the full loop**. The Campus Loop runs clockwise from Source through Compass Court, Library, Energy, Steep, Culture, Bridge, Stall and Cask, then returns to Source. **Arrive now** skips to the destination. **Back to map** or Escape cancels the trip and preserves your walk. Reduced motion takes you straight to the selected entrance.
 
 ### Buildings and field study
 
 Look for an enamel nameplate at the Brewhouse, Source Hall, Clocktower Hall, Watermill, Globe Archives, Garden Laboratory or Sunset Terrace. Click a door to enter, or walk up and use **E**. Each building loads a separate interior with a central hall, three exhibits per floor and two staircases. From the entrance, take the left staircase down to the cellar or the right staircase up to the gallery. Use the main door, **Exit** or Escape to return to the street. You can resume a saved walk on any floor.
+
+The north stairs in the botanical garden lead to the **Upper Walk**. Follow the railing past the jasmine to the Garden Laboratory door. **Enter studio** brings you straight to the upstairs citrus collection. The **Upper Walk** door returns to the glasshouse. Take the lab stairs down to use its street door instead.
 
 Choose **Academy Map → Travel to…** for the vineyard, hop yard, dairy pasture or botanical garden. Walk between the vines and hop trellises. Greet a Highland cow and her calf near the hay shelter, then compare their coats with the Holsteins. Sheep and goats share the pasture.
 
@@ -106,6 +117,8 @@ CHROME=/usr/bin/chromium python3 tools/check-campus-encyclopedia.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-loop.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-bridges.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-explore.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-swim.py
+CHROME=/usr/bin/chromium python3 tools/check-campus-wildlife.py
 CHROME=/usr/bin/chromium python3 tools/check-campus-audio.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py
 CHROME=/usr/bin/chromium python3 tools/check-academies.py --guided

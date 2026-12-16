@@ -49,9 +49,10 @@ export function ramp(t) {
 export function bankHeight(x,z) {
   const a=Math.abs(x);
   if(x<0) {
-    // Leave the west landing flat through the last row of paving at z=46.
-    // Blend the gate hill back in across the adjoining towpath.
-    const slope=1-(1-ramp((a-11)/2))*(1-ramp((z-46)/3));
+    // Keep the towpath level from the footbridge to the South Gate
+    // stairs. Ease the hill back in on the inland side of the path.
+    const edge=11-.75*ramp((z-46)/4);
+    const slope=ramp((a-edge)/(13-edge));
     return ramp((a-13)/(9-5*ramp((-z-23)/18)))*(2*ramp((18-z)/12)+2*ramp((-z-23)/18))
       +4*ramp((a-57)/21)+2.6*ramp((z-41)/20)*slope;
   }

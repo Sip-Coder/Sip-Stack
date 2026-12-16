@@ -80,7 +80,7 @@ export function createFilm(k,{walk,lighting,prepare}){
     let eye=mix(from,to),focus=mix(at,end);
     if(i===2){
       const a=-k.time*.163+4.27;
-      const x=-3.3+3.4*cos(a-.055),z=25.8+2.85*sin(a-.055);
+      const x=-2.4+2.98*cos(a-.055),z=25.15+2.59*sin(a-.055);
       eye=[x+4.7*sin(a-.82+.48*f),-.21+.42*f,z+4.7*cos(a-.82+.48*f)];
       eye[0]=Math.max(-8,Math.min(6,eye[0]));
       eye[2]=Math.max(19.2,Math.min(31.3,eye[2]));
