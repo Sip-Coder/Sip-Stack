@@ -5,6 +5,8 @@ const iron=0x204840, dark=0x163433, gold=0xdca744, brass=0x98642d,
       stone=0xe8c595, trim=0xf4deb3, tile=0xc9a174, terra=0xba6136, w=0x704324;
 const {PI,sin,cos}=Math;
 const TAU=PI*2, level=.046;
+const gallery={edge:44,stair:-12.1,end:-5.8,deck:4.05};
+const lab={z:-10.5,half:1.25};
 const mix=(a,b,t)=>a+(b-a)*t;
 function seeded(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -72,7 +74,6 @@ export function glass(k){
   // Keep a matching six-metre opening on the through paths.
   for(const s of [-1,1])for(const h of [-1,1]){
     block(34+s*9.05,h*16,11.9,.27);
-    block(34+s*15,h*9.55,.27,12.9);
   }
   // Three botanical beds and a seed nursery face the main aisle.
   const beds=[[25.6,-9.5,11,9.5],[25.8,9.5,11.35,9.6],[29.4,3.57,4.05,2.4],[29.4,-3.57,4.05,2.4],
@@ -88,28 +89,35 @@ export function glass(k){
   }
   // Broad step up an iron stair at the north end. Solid balustrades
   // bound the upper walk so the collision surface stays single valued.
-  const low=36, high=44, deck=4.05, rise=deck-level;
+  const low=36, {edge:high,deck}=gallery, rise=deck-level;
+  const north=lab.z-lab.half,south=lab.z+lab.half;
   const stair=x=>level+Math.max(0,Math.min(1,(x-low)/(high-low)))*rise;
   const bridge=x=>level+.56*Math.max(0,sin(PI*(x-37)/7));
   k.floor((x,z)=>{
+    if(x>=49&&x<=50&&z>=north&&z<=south)return deck;
     if(x<19||x>49||z< -16||z>16)return null;
-    if(x>=low&&x<=high&&z>=-14.9&&z<=-12.1)return stair(x);
-    if(x>=high&&z>=-14.9&&z<=-5.8)return deck;
+    if(x>=low&&x<=high&&z>=-14.9&&z<=gallery.stair)return stair(x);
+    if(x>=high&&z>=-14.9&&z<=gallery.end)return deck;
     if(x>=37&&x<=44&&Math.abs(z)<1.8)return bridge(x);
     if((x-34)**2+z*z<1.5**2)return .071;
     return level;
   });
-  for(const [x,z,b,d] of [[42.5,-14.9,13,.15],[40,-12.1,8,.15],[44,-8.95,.14,6.3],[46.5,-5.8,5,.14],[42,-15.5,13.8,1]])block(x,z,b,d);
-  box(46.5,deck-.15,-10.35,5,.3,9.1,iron);
+  block(42.5,-14.9,13,.15);
+  block(40,gallery.stair,8,.15);
+  block(high,(gallery.stair+gallery.end)/2,.14,gallery.end-gallery.stair);
+  block(46.5,gallery.end,5,.14);
+  block(42,-15.5,13.8,1);
+  box(46.5,deck-.16,-10.35,5,.28,9.1,iron);
   mark('gallery',46.5,deck-.15,-10.35,5,.36,9.1);
   mark('gallery',36.82,1.36,-12.083,1.97,.32,.13);
-  box(46.5,deck-.034,-10.35,5,.067,9.1,stone);
-  for(const x of [44.34,48.53])for(const z of [-6.3,-11.57,-14.43])cyl(x,deck/2,z,.132,.196,deck,iron);
+  for(const x of [44.34,48.53])for(const z of [-6.3,-11.57,-14.43])
+    cyl(x,(deck-.15)/2,z,.132,.196,deck-.15,iron);
   for(let i=0;i<24;i++){
     const x=low+(i+.5)/3, y=stair(x);
-    box(x,y-.134,-13.5,.337,.266,2.8,w);
-    box(x,y-.023,-13.5,.34,.045,2.85,stone);
-    box(x-.16,y,-13.5,.028,.01,2.84,brass);
+    // Seat each limestone tread on the timber riser, with a brass nosing.
+    box(x,y-.154,-13.5,.334,.222,2.8,w);
+    box(x,y-.0225,-13.5,.34,.045,2.85,stone);
+    box(x-.16,y+.002,-13.5,.028,.012,2.84,brass);
   }
   // Filigree fence following each landing and the curved crossing.
   function rail(x0,z0,x1,z1,ht){
@@ -130,8 +138,21 @@ export function glass(k){
     }
     rod(p(1,0),p(1,.99),.044,iron);
   }
-  rail(low,-14.9,49,-14.9,stair);rail(low,-12.1,44,-12.1,stair);
-  rail(44,-12.1,44,-5.8,stair);rail(44,-5.8,48.96,-5.8,stair);
+  for(const z of [-14.9,gallery.stair])rail(low,z,high,z,stair);
+  rail(high,-14.9,49,-14.9,stair);
+  rail(high,gallery.stair,high,gallery.end,stair);
+  rail(high,gallery.end,48.96,gallery.end,stair);
+  // A short upper crossing to the laboratory, with a matching pair of
+  // rails and brass threshold. Leave the ground floor fully glazed below.
+  box(49.5,deck-.16,lab.z,1,.28,lab.half*2,iron);
+  box(49.5,deck-.034,lab.z,1,.068,lab.half*2,stone);
+  box(49,deck+.002,lab.z,.084,.012,lab.half*2,gold);
+  for(const z of [north,south]){
+    rail(49.96,z,49,z,stair);
+    block(49.5,z,1,.15);
+    cyl(49,(deck+6.56)/2,z,.071,.071,6.56-deck,iron,8);
+    for(const y of [deck+.12,deck+.96,6.46])cyl(49,y,z,.096,.096,.059,gold,8);
+  }
   for(const s of [-1,1]){
     block(40.5,5.9*s,6.32,8.27);
     mark('pond',40.5,.096,5.9*s,5.98,.06,8.1);
@@ -153,6 +174,12 @@ export function glass(k){
     quad([x-b,y,z-d],[x-b,y,z+d],[x+b,y,z+d],[x+b,y,z-d],c);
   }
   const colors=[0xefdabc,0xe7c9a2,0xeed3af,0xf1dcbc,0xe5c498];
+  // Continue the limestone from the stairs to the new lab threshold.
+  // Lay the tiles over the iron deck, leaving a thin border by the rails.
+  for(let i=0;i<5;i++)for(let j=0;j<9;j++){
+    pave(high+.5+i,-14.35+j,.491,.491,colors[(i*3+j*2)%5],deck);
+  }
+  pave(high+.043,-13.5,.026,1.39,brass,deck+.008);
   for(let i=0;i<30;i++)for(let j=0;j<32;j++){
     const x=i+19.5,z=j-15.5;
     pave(x,z,.49,.49,colors[Math.floor(rand()*colors.length)]);
@@ -183,7 +210,12 @@ export function glass(k){
     const point=(angle,z,offset=0)=>[cx+cos(angle)*(r+offset),eaves+sin(angle)*(r+offset),z];
     for(let i=0;i<n;i++){
       const t=i*PI/n,u=(i+1)*PI/n;
-      rod(point(t,-16),point(t,16),i%4===0?.042:.022,iron,5);
+      // Leave a taller pane over the arched door. The eaves beam below
+      // already spans the east wall, up to each side of the opening.
+      if(cx===46&&i===1){
+        rod(point(t,-16),point(t,-12),.022,iron);
+        rod(point(t,-8),point(t,16),.022,iron);
+      }else if(cx!==46||i!==0)rod(point(t,-16),point(t,16),i%4===0?.042:.022,iron,5);
       for(const z of bays){
         const thick=z%8===0;
         rod(point(t,z),point(u,z),thick?.114:.065,iron,6);
@@ -207,19 +239,24 @@ export function glass(k){
     }else if(inner)cyl(x,top-.48,z,.118,.118,.96,iron);
   }
   function wall(x0,z0,x1,z1,top,n){
+    if(x0===x1)block(x0,(z0+z1)/2,.27,Math.abs(z1-z0),-100,top);
     const p=(t,y)=>[mix(x0,x1,t),y,mix(z0,z1,t)];
     for(let i=0;i<n;i++){
       const u=i/n,v=(i+1)/n;
       rod(p(u,.22),p(u,top),.049,iron,6);
       panes.quad(p(u,.31),p(v,.31),p(v,top),p(u,top),tint());
     }
-    for(const y of [.36,1.4,3.4,5.5,top])rod(p(0,y),p(1,y),.054,iron);
-    for(const y of [.42,5.58,top-.15])rod(p(0,y),p(1,y),.027,gold,6);
+    for(const y of [.36,1.4,3.4,5.5,top])if(y<=top)rod(p(0,y),p(1,y),.054,iron);
+    for(const y of [.42,5.58,top-.15])if(y<=top)rod(p(0,y),p(1,y),.027,gold,6);
     box((x0+x1)/2,.186,(z0+z1)/2,Math.abs(x0-x1)+.19,.372,Math.abs(z0-z1)+.19,stone);
   }
   for(const s of [-1,1])for(const m of [-1,1]){
     const x=34+15*s,z=16*m;
-    wall(x,z,x,m*3.1,6.4,11);
+    if(x===49&&m<0){
+      wall(x,z,x,north,6.4,4);
+      wall(x,north,x,south,deck-.15,2);
+      wall(x,south,x,m*3.1,6.4,5);
+    }else wall(x,z,x,m*3.1,6.4,11);
     wall(x,z,34+9*s,z,6.4,5);
     wall(34+9*s,z,34+3.1*s,z,7.8,5);
     // Glazed fanlights at each gable.
@@ -248,8 +285,12 @@ export function glass(k){
   mark('dome',34,18.48,0,13.3,3.3,13.3);
   for(const x of [19,25,43,49]){
     const y=x===25||x===43?7.8:6.4;
-    for(const [d,r,c] of [[0,.134,iron],[.16,.048,gold],[-.18,.055,iron]])
-      rod([x,y+d,-16],[x,y+d,16],r,c);
+    for(const [d,r,c] of [[0,.134,iron],[.16,.048,gold],[-.18,.055,iron]]){
+      if(x===49){
+        rod([x,y+d,-16],[x,y+d,north],r,c);
+        rod([x,y+d,south],[x,y+d,16],r,c);
+      }else rod([x,y+d,-16],[x,y+d,16],r,c);
+    }
     if(y>7) {
       // Beam over the lily pond. The long bay keeps the gallery lookout clear.
       const piers=x===43?[-16,-8,4,8,12,16]:[-16,-12,-8,-4,4,8,12,16];
@@ -849,14 +890,14 @@ export function interior(k){
   for(const x of [22,46])for(const z of [-4,4,12]) lantern(x,4.04,z,9.4);
 
   // Cascades at the columns and around the open end screens.
-  function trailing(id,x,y,z,n,span){
+  function trailing(id,x,y,z,n,span,depth=1){
     const start=s.positions.length;
     for(let i=0;i<n;i++){
       const a=rand()*TAU,d=.24+rand()*.3,h=span*(.29+.7*rand());
-      let end=[x+.36*cos(a),y,z+.36*sin(a)];
+      let end=[x+.36*depth*cos(a),y,z+.36*sin(a)];
       for(let j=0;j<11;j++){
         const t=j/11,th=a+sin(t*2.7);
-        const u=x+d*cos(th),v=z+d*sin(th),Y=y-t*h;
+        const u=x+depth*d*cos(th),v=z+d*sin(th),Y=y-t*h;
         stem(...end,u,Y,v,0x46672f,.016);
         end=[u,Y,v];
         leaf(u,Y,v,th+cos(j*PI),-.13,.32,pick(foliage),.131);
@@ -878,10 +919,20 @@ export function interior(k){
   for(const z of [16,-16])for(const m of [-1,1]){
     trailing('jasmine',34+3.18*m,4.13,z,17,1.79);
   }
-  for(let i=0;i<6;i++){
-    const z=-6.48-1.24*i;
-    trailing('jasmineVine',44.02,4.39,z,7,1.66);
-    box(44.09,4.21,z,.28,.35,1.18,terra);
+  // Hang the jasmine on the outside of the rail. Leave enough room for
+  // the full reach of the leaves (.54 + .32 m) at both corner posts.
+  const pots=6, inset=.93, pitch=(gallery.end-gallery.stair-2*inset)/(pots-1);
+  for(let i=0;i<pots;i++){
+    const x=gallery.edge-.25, y=gallery.deck, z=gallery.end-inset-i*pitch;
+    box(x,y+.22,z,.37,.28,pitch-.12,terra);
+    box(x,y+.36,z,.41,.061,pitch-.07,0xd58150);
+    box(x,y+.39,z,.325,.02,pitch-.14,0x513926);
+    for(const side of [-1,1]){
+      const v=z+side*.25;
+      box(x+.03,y+.06,v,.50,.046,.049,brass);
+      box(gallery.edge-.015,y+.125,v,.047,.158,.051,brass);
+    }
+    trailing('jasmineVine',x,y+.42,z,7,1.66,.34);
   }
   // Mounded alpine herbs and new growth surround the repaired pipe.
   for(const [id,x0,z0,n,span] of [['basil',30.22,4.03,22,3.11],['basil',30.72,8.13,20,1.49],['mint',30.1,-6.57,21,3.46]]){

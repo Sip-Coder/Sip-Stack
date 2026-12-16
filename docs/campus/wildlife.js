@@ -44,6 +44,7 @@ function sculpt(T) {
 }
 
 function bird(T,mat,kind){
+  if(kind==='goose')return canadaGoose(T,mat);
   const swan=kind==='swan',young=kind==='duckling',drake=kind==='drake';
   const pearl=0xfff3d8, white=0xfffef3, dark=0x251a1f;
   const feather=swan?pearl:young?0xffd069:drake?0xb2a998:0xaf7441;
@@ -91,6 +92,41 @@ function bird(T,mat,kind){
   }
   const hull=body.finish(mat,kind),head=face.finish(mat,kind+' head');
   head.position.set(swan?.464:.393,swan?.976:.493,0);
+  hull.add(head);
+  return {hull,head};
+}
+
+function canadaGoose(T,mat){
+  const body=sculpt(T),face=sculpt(T);
+  const ink=0x15191d,snow=0xfffaeb;
+  body.oval(-.011,.064,0,.603,.275,.284,0xc9b593,0,12);
+  body.oval(.316,.15,0,.264,.219,.237,0xbca27c,.35,12);
+  body.oval(-.5,.124,0,.199,.125,.17,snow,-.27,10);
+  body.oval(-.599,.205,0,.219,.071,.125,ink,-.25,10);
+  for(const s of [-1,1]){
+    body.oval(-.131,.193,.174*s,.466,.158,.134,0x66503d,-.151,12);
+    for(let i=0;i<6;i++) {
+      const x=.103-i*.093,y=.151+i*.025,z=s*(.3-i*.011);
+      body.oval(x,y,z,.18,.063,.033,0xd1b688,-.39,8,.09*s);
+      body.oval(x+.013,y+.021,z+s*.005,.167,.057,.034,0x73583f,-.39,8,.09*s);
+    }
+  }
+  body.neck([[.275,.147,.171],[.397,.316,.125],[.411,.519,.081],
+    [.396,.73,.077],[.429,.854,.093],[.497,.882,.09]],ink,12);
+  face.oval(0,0,0,.158,.131,.119,ink,0,12);
+  face.oval(.108,-.024,0,.104,.076,.086,ink,-.14,10);
+  face.oval(.222,-.048,0,.12,.04,.069,0x252729,-.16,10);
+  face.oval(.225,-.071,0,.112,.018,.067,ink,-.11,8);
+  // The white cheek patches join underneath the chin.
+  face.oval(.021,-.089,0,.087,.038,.096,snow,-.28,10);
+  for(const s of [-1,1]){
+    face.oval(-.006,-.048,.1*s,.108,.047,.024,snow,-.4,10);
+    face.oval(.046,.023,.11*s,.018,.018,.012,0xa07b49,0,8);
+    face.oval(.048,.024,.117*s,.014,.013,.01,0x080606,0,8);
+    face.oval(.052,.029,.126*s,.005,.005,.004,snow,0,6);
+  }
+  const hull=body.finish(mat,'goose'),head=face.finish(mat,'goose head');
+  head.position.set(.492,.873,0);
   hull.add(head);
   return {hull,head};
 }
@@ -184,23 +220,38 @@ function swallows(T,scene){
   };
 }
 
-export function wildlife({THREE:T,scene,tick,state}) {
+const notes={
+  swan:['Mute swan','Look for the black knob above the orange bill. The long neck lets a swan graze on plants well below the surface while its body floats.'],
+  hen:['Female mallard','The speckled brown feathers help a nesting mallard blend in with dry grasses. Watch her ducklings copy each turn.'],
+  drake:['Male mallard','Look for the white collar below the green head. Tiny structures in the feathers reflect light, so the green changes with the angle.'],
+  duckling:['Mallard duckling','Ducklings can swim soon after hatching. Following close behind an adult lets them use its waves to paddle with less effort.'],
+  goose:['Canada goose','Look for the white chinstrap joining the cheeks below a black head. A pair often stays together for years and raises its goslings together.']
+};
+
+export function wildlife({THREE:T,scene,tick,state,discover}) {
   const mat=new T.MeshLambertMaterial({vertexColors:true});
   // Separate lanes stay between the floral bridges clear of hulls and moorings.
   // Parameters: species, size, ellipse centre, radii, angular speed, phase.
   const lanes=[
-    ['swan',1.18,-3.3,25.8,2.75,2.2,-.163,4.27],
-    ['swan',1.08,-3.3,25.8,4.25,3.6,-.163,4.16],
+    ['swan',1.18,-2.5,25.2,2.46,2.05,-.163,4.27],
+    ['swan',1.08,-2.3,25.1,3.5,3.13,-.163,4.16],
     ['hen',.60,.74,35.8,3.48,3.1,.189,.05],
     ['drake',.65,.74,35.8,4.34,4.05,.189,-.74],
     ...[.25,.48,.72,.93].map((lag,i)=>[
       'duckling',.318-i*.013,.74,35.8,3.48+.136*cos(3*i),3.1+.161*sin(2*i),.189,.05-lag
-    ])
+    ]),
+    ['goose',.94,.25,49.7,4.12,2.96,.144,2.46],
+    ['goose',.87,.25,49.7,3.46,2.09,.144,2.83]
   ];
   const family=lanes.map(([kind,scale])=>{
     const {hull,head}=bird(T,mat,kind);
     hull.scale.setScalar(scale);scene.add(hull);
-    return {hull,head};
+    const [name,detail]=notes[kind];
+    const tall=kind==='swan'||kind==='goose';
+    const sight={x:0,y:0,z:0,w:1.69*scale,d:1.69*scale,h:(tall?1.23:.91)*scale,
+      name,kind:'River birds',action:'Observe bird',detail,aquatic:true};
+    discover?.(sight);
+    return {hull,head,sight};
   });
   const wakes=makeWakes(T,scene,lanes.length),frame=new T.Object3D();
   const soar=swallows(T,scene),swim=koi(T,scene);
@@ -209,13 +260,14 @@ export function wildlife({THREE:T,scene,tick,state}) {
     if(last===clock||state.reduced&&last>=0)return;
     const t=last=clock;
     for(let i=0;i<family.length;i++) {
-      const {hull,head}=family[i];
+      const {hull,head,sight}=family[i];
       const [,scale,x,z,rx,rz,speed,phase]=lanes[i];
       const a=t*speed+phase;
       const px=x+rx*cos(a),pz=z+rz*sin(a);
       const y=-1.55+.017*sin(2.4*pz-.6*px-2.8*t)+.014*cos(.72*pz+1.9*px-.9*t);
       const heading=atan2(-rz*cos(a)*speed,-rx*sin(a)*speed);
       hull.position.set(px,y+.008*sin(t*3+i),pz);
+      sight.x=px;sight.y=hull.position.y+.39*sight.h;sight.z=pz;
       hull.rotation.set(.042*sin(4.2*t+i),heading,.034*cos(t*2.1+i),'YXZ');
       const glance=sin(.54*t+i*2);
       head.rotation.y=.49*glance+.114*cos(2.7*t+i);

@@ -60,11 +60,11 @@ function entrances(k){
   const glow=new k.THREE.MeshBasicMaterial({color:0xffdf97});
   // Local +Z is out of the door. The surveyed return points sit on the
   // walkable side of the threshold, clear of benches and quest targets.
-  function door(enter,x,y,z,exitX,exitZ,a=0,panel=false){
+  function door(enter,x,y,z,exitX,exitZ,a=0,panel=false,upper=false){
     const [name,kind,action]=buildings[enter];
     const nx=sin(a),nz=cos(a),side=Math.abs(nx)>.5;
     const outside={x:exitX,z:exitZ,yaw:side?-PI/2:a?0:PI,pitch:-.08};
-    const room={name,kind,action,enter,outside};
+    const room={name,kind,action:upper?'Enter studio':action,enter,outside,upper};
     main[enter]??=room;
     const at=(u,h,v)=>[x+nz*u+nx*v,y+h,z-nx*u+nz*v];
     function piece(u,h,v,w,t,d,c){box(...at(u,h,v),w,t,d,c,a)}
@@ -84,7 +84,7 @@ function entrances(k){
     }
     // A single plaque serves the three adjacent doors below the rose.
     if(enter!=='clocktower'||x===54||panel){
-      const height=panel?2.655:2.23;
+      const height=panel?2.655:upper?2:2.23;
       piece(0,height,.213,1.81,.469,.087,brass);
       plates.add(enter,...at(0,height,.262),a,1.778);
     }
@@ -98,6 +98,7 @@ function entrances(k){
   for(const x of [-44.2,-41.8,-28.4])door('cask',x,2,-1,x,.44);
   for(const x of [-32,-47,-20])door('source',x,4,-50,x,-48.5);
   for(const x of [61,53,71])door('energy',x,0,-3,x,-1.65);
+  door('energy',49.95,4.05,-10.5,48,-10.5,-PI/2,false,true);
   door('culture',37.305,0,33.84,37.305,32.5,PI);
   door('culture',26.355,0,33.84,26.355,32.85,PI);
   for(const x of [54,51.04,56.96])door('clocktower',x,3,-40,x,-38.5);

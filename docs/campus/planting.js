@@ -1,4 +1,5 @@
 import {farmPlots} from './farm.js';
+import {atLanding} from './river-steps.js';
 import {court,radius,ground,crossings} from './world.js';
 const {sin,cos,PI,hypot,abs}=Math;
 const palette=[0x8baf49,0xa0b548,0x63874b,0x92a336,0x93b751,0xbabb47];
@@ -126,7 +127,7 @@ export function planting(k,{shade,mask,isPath}){
   }
   for(const s of [-1,1]){
     for(let i=-61;i<56;i++){
-      if(crossings.some(z=>abs(z-i)<3)||radius(9,i)<court.basin+.5)continue;
+      if(atLanding(s,i)||crossings.some(z=>abs(z-i)<3)||radius(9,i)<court.basin+.5)continue;
       const x=9.25*s;
       if(i%6!==0) bush(x,.43,i,.56+rnd()*.39,florets[Math.floor((i+63)/3)%6],1.35);
       if(i%6===0){
@@ -184,7 +185,7 @@ export function planting(k,{shade,mask,isPath}){
   }
   for(const [x,z,h] of [[-31,3.94,5],[-25,3.94,3.9],[-43,3.94,4],[-36.5,3.94,0],
     [22.5,15.7,5.3],[27,15.7,0],[17.3,21,4.3],[-15.52,38,5.5],[-15.3,51.7,4.3],
-    [-9.55,51.7,4.3],[-15.3,55,0],[-9.55,55,0],[-16.2,23,0],[-15.5,12.3,0]]){
+    [-9.55,51.7,4.3],[-15.3,55,0],[-16.2,23,0],[-15.5,12.3,0]]){
     parterre(x,z,h,0,0xb780ff);
   }
   for(const {type,items} of batches.values()){

@@ -220,14 +220,15 @@ def run(page):
     print("All nine phone menu choices match the pins and reset", flush=True)
 
     outdoor = travel.locator('optgroup option').all_text_contents()
-    assert outdoor == ["Vineyard", "Hop yard", "Dairy pasture", "Botanical garden", "Brewhouse",
+    assert outdoor == ["Vineyard", "Hop yard", "Dairy pasture", "Botanical garden",
+                       "Mill Reach", "Orchard", "Riverside Stall", "Terrace", "South Gate", "Brewhouse",
                        "Source Hall", "Garden Laboratory", "Sunset Terrace", "Clocktower Hall",
                        "Globe Archives", "Watermill"], outdoor
     for name in outdoor:
         find("#vista").click()
         travel.select_option(value=name)
         assert check_landing(name)["player"], name
-    print("All garden, farm and building approaches are walkable on mobile", flush=True)
+    print("All garden, farm, river and building approaches are walkable on mobile", flush=True)
 
     for guild, academies in GUILDS.items():
         for academy in academies:

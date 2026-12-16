@@ -2,7 +2,7 @@ import {plantPhoto} from './plant-photos.js';
 import {herbarium} from './botany.js';
 import {cellarGate} from './boarding.js';
 import {makeKit} from './kit.js';
-import {buildInterior} from './interiors.js';
+import {buildInterior} from './interiors.js?v=river1';
 
 // Rooms have independent coordinates. Their stairs supply a continuous floor
 // and their furniture blocks only the storey on which it stands.
@@ -65,7 +65,7 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     home.flush();
     room={...layout,items,scene,kit:home,nav:surface,door};
     state.room={id:door.enter,outside:door.outside,name:door.name};
-    if(!saved||!Number.isFinite(p.y)||!surface.valid(p.x,p.z,p.y))Object.assign(p,layout.spawn);
+    if(!saved||!Number.isFinite(p.y)||!surface.valid(p.x,p.z,p.y))Object.assign(p,door.upper?layout.upperSpawn:layout.spawn);
     p.y=surface.height(p.x,p.z,p.y);
     if(!saved)changed();
   }
@@ -77,39 +77,52 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     if(door)enter(door,true);
     else{delete state.room;Object.assign(p,{x:0,z:-4.75,yaw:0,pitch:0})}
   }
-  function leave(silent=false){
+  function leave(silent=false,exit=room?.door){
     if(!room)return;
-    const {door,scene}=room;
+    const {scene}=room;
     release(scene);
     room=null;
     delete state.room;
-    Object.assign(p,door.outside);
+    Object.assign(p,exit.outside);
     p.y=nav.height(p.x,p.z);
     if(!silent)changed();
   }
   // A probe uses the actual depth along the ray. Small plants and tools
   // take precedence over the surrounding bed, shelf or building envelope.
   function pick(ray,max=36){
-    let result=null,best=max;
+    let result=null,best=max,river=null,animal=null,bestAim=Infinity;
     for(const s of all()){
       if(s.hidden)continue;
       bounds.min.set(s.x-s.w/2,s.y-s.h/2,s.z-s.d/2);
       bounds.max.set(s.x+s.w/2,s.y+s.h/2,s.z+s.d/2);
       if(!ray.intersectBox(bounds,point))continue;
       const distance=point.distanceTo(ray.origin);
-      if(room&&Math.abs(s.y-p.y-1.6)>3.5)continue;
+      if(distance>max||room&&Math.abs(s.y-p.y-1.6)>3.5)continue;
+      if(s.aquatic){
+        // A wing's generous touch bounds can cover a fish below it.
+        // Prefer the animal nearest the pointer within overlapping boxes.
+        point.set(s.x,s.y,s.z);
+        const aim=ray.distanceToPoint(point)/Math.max(.3,Math.min(s.w,s.h,s.d))+.035*distance;
+        if(aim<bestAim){bestAim=aim;animal=s}
+        continue;
+      }
       const cost=distance+(s.facade?.48:0)+Math.min(.65,.035*(s.w+s.d+s.h));
+      // A broad water sample sits above the fish. Only pick that patch
+      // when there is no animal or other exhibit under the pointer.
+      if(s.name==='River bend'){river=s;continue}
       if(cost<best){result=s;best=cost}
     }
-    return result;
+    if(animal&&(!result||state.swimming||best>ray.origin.distanceTo(point.set(animal.x,animal.y,animal.z))-1))return animal;
+    return result||river;
   }
   function nearby(){
     const fx=Math.sin(p.yaw),fz=-Math.cos(p.yaw);
     let best=Infinity,target=null;
     for(const s of all()){
-      if(s.facade||s.person||s.hidden)continue;
+      if(s.facade||s.person||s.hidden||s.aquatic)continue;
       const dx=s.x-p.x,dz=s.z-p.z,dy=s.y-p.y-1.6;
-      if(Math.abs(dx)>s.w/2+3||Math.abs(dz)>s.d/2+3||Math.abs(dy)>s.h/2+2)continue;
+      const reach=s.upper?4:3;
+      if(Math.abs(dx)>s.w/2+reach||Math.abs(dz)>s.d/2+reach||Math.abs(dy)>s.h/2+2)continue;
       const d=Math.hypot(dx,dz);
       const dot=(dx*fx+dz*fz)/(d||1);
       if(dot<.52||d>Math.min(5,2.7+Math.max(s.w,s.d)/2))continue;
@@ -123,7 +136,12 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
   }
   function visit(s){
     pause();
-    if(s.exit)return leave();
+    if(s.exit){
+      // The two physical lab doors lead to different levels outside.
+      // The general return control still retraces the original entrance.
+      if(!!s.upper===!!room.door.upper)return leave();
+      return leave(false,doors().find(d=>d.enter===room.door.enter&&!!d.upper===!!s.upper));
+    }
     if(s.enter)return enter(s);
     if(s.station)return board(s.station);
     s.onVisit?.();
@@ -132,6 +150,7 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
   }
   function show(s){
     specimen=s;
+    dialog.querySelector('button[autofocus]').textContent=state.swimming?'Back to swim':'Back to walk';
     $('specimen-name').textContent=s.name;
     $('specimen-kind').textContent=s.kind||level()||district(p);
     $('specimen-detail').textContent=s.detail;
@@ -157,7 +176,7 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
       const distance=camera.position.distanceTo(point.set(s.x,s.y,s.z));
       const span=2*Math.tan(camera.fov*Math.PI/360)*distance;
       const fit=Math.min((side?b.left:innerWidth)/Math.max(s.w,s.d),(side?innerHeight:b.top)/s.h);
-      camera.zoom=Math.min(1,Math.max(.54,span*fit*.82/innerHeight));
+      camera.zoom=Math.min(s.aquatic?3:1,Math.max(.54,span*fit*.82/innerHeight));
     }
     camera.setViewOffset(innerWidth,innerHeight,side?(innerWidth-b.left)*.5:0,
       side?0:(innerHeight-b.top)*.5,innerWidth,innerHeight);

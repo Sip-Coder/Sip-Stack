@@ -402,6 +402,7 @@ function river({THREE:T,scene},uniforms) {
   }
   // The fragment shader shares its shoreline dimensions with the geometry.
   const m=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
     uniforms:{...uniforms, basin:{value:new T.Vector3(basinZ,basinR,islandR)},outfall:{value:outfallZ}},
     vertexShader:`uniform float clock; varying vec3 wp;
       void main() {
@@ -524,13 +525,35 @@ function river({THREE:T,scene},uniforms) {
           blue=mix(blue,vec3(.325,.719,.986),clamp(foam*(coarse.b+small.b-.23),0.,.88));
           col=mix(blue,vec3(.082,.18,.392),smoothstep(60.,180.,dist)*.57);
         }
-        gl_FragColor=vec4(col,1.);
+        // Leave a window into the shoals when looking down. Keep the
+        // reflection on the horizon, in foam and on the aerial map.
+        float veil=max(foam,max(fresnel,stream*amber));
+        float alpha=mix(.31,1.,max(clamp(veil,0.,1.),smoothstep(9.,34.,dist)));
+        gl_FragColor=vec4(col,alpha);
         #include <colorspace_fragment>
       }`
   });
   const water=new T.Mesh(surface,m);
   water.position.set(0,-1.55,12); water.renderOrder=6;
-  scene.add(water);
+  // A single riverbed under both reaches and the circular basin.
+  const bed=new T.Mesh(new T.PlaneGeometry(54,210),new T.ShaderMaterial({
+    uniforms,
+    vertexShader:`varying vec2 p;
+      void main(){
+        vec4 wp=modelMatrix*vec4(position,1.);
+        p=wp.xz;
+        gl_Position=projectionMatrix*viewMatrix*wp;
+      }`,
+    fragmentShader:`varying vec2 p; uniform sampler2D fleck; uniform float dusk;
+      void main(){
+        float light=.53+.85*texture2D(fleck,p*.021).r;
+        vec3 sand=mix(vec3(.014,.21,.19),vec3(.002,.044,.14),dusk);
+        gl_FragColor=vec4(sand*light,1.);
+        #include <colorspace_fragment>
+      }`
+  }));
+  bed.rotation.x=-PI/2;bed.position.set(0,-3.45,12);
+  scene.add(bed,water);
 }
 
 function retainingWalls({THREE:T,scene,box,cyl},rnd) {

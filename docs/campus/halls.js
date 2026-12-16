@@ -552,11 +552,14 @@ export function halls(k) {
     move(0);
     k.tick(t=>{if(!k.state.reduced)move(t)});
   }
-  function sideWindows(x,y,z,w,h,d,n,levels=2){
+  function sideWindows(x,y,z,w,h,d,n,levels=2,upperDoor=false){
     for(const s of [-1,1])for(let j=0;j<levels;j++){
       for(let i=0;i<n;i++){
         const u=z + d*((i+.5)/n-.5);
-        opening(x+s*w/2,y+.97+h*j/levels,u,1.41,2.86,~~(rand()*3),s*PI/2);
+        const style=~~(rand()*3);
+        // Second west arch opens onto the conservatory's Upper Walk.
+        if(upperDoor&&s<0&&i===1&&j===1)opening(x-w/2,4.05,u,1.93,3.49,4,-PI/2);
+        else opening(x+s*w/2,y+.97+h*j/levels,u,1.41,2.86,style,s*PI/2);
       }
     }
   }
@@ -1266,7 +1269,7 @@ export function halls(k) {
     }
     cloth.computeVertexNormals();
     longRoof(x,y+7.92,-9,24,2.47,12,tiles);
-    sideWindows(x,y,-9,24,7.92,12,4);
+    sideWindows(x,y,-9,24,7.92,12,4,2,true);
     for(let i=-3;i<=3;i++){
       const u=x+i*3.1;
       opening(u,y+.99,-15,1.5,2.97,0,PI);
