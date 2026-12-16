@@ -1,3 +1,4 @@
+import {compareLabels} from './shop-labels.js';
 import {bottleShop} from './bottle-shop.js';
 import {roomReading} from './machine-reading.js';
 import {plantPhoto} from './plant-photos.js';
@@ -45,12 +46,19 @@ function release(scene){
   scene.clear();
 }
 
-export function exploration(k,nav,{pause,changed,save,board,district}){
+export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
   const {THREE:T,camera,state}=k, p=state.player;
   const $=id=>document.getElementById(id);
   const dialog=$('discovery'), outdoors=[], bounds=new T.Box3(),point=new T.Vector3();
   k.discover=entry=>outdoors.push(entry);
   let room=null,specimen=null;
+  const labels=$('shop-labels');
+  labels.ontoggle=()=>{
+    if(!dialog.open||labels.hidden)return;
+    if(labels.open)labels.scrollIntoView({block:'start'});
+    else dialog.scrollTop=0;
+    redraw();
+  };
   const all=()=>room?.items||outdoors;
   const level=()=>room?.level(p.x,p.y,p.z);
   const doors=()=>outdoors.filter(e=>e.enter&&!e.facade);
@@ -109,7 +117,7 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
       bounds.max.set(s.x+s.w/2,s.y+s.h/2,s.z+s.d/2);
       if(!ray.intersectBox(bounds,point))continue;
       const distance=point.distanceTo(ray.origin);
-      if(distance>max||s.shelf&&distance>5||room&&Math.abs(s.y-p.y-1.6)>3.5)continue;
+      if(distance>max||room?.guide&&distance>5||room&&Math.abs(s.y-p.y-1.6)>3.5)continue;
       if(s.aquatic){
         // A wing's generous touch bounds can cover a fish below it.
         // Prefer the animal nearest the pointer within overlapping boxes.
@@ -173,6 +181,7 @@ export function exploration(k,nav,{pause,changed,save,board,district}){
     const result=$('shop-result');
     result.hidden=!s.shelf;
     if(s.shelf)result.textContent=room.guide.feedback(s.shelf);
+    compareLabels(labels,s.shelf);
     $('specimen-kind').textContent=s.kind||level()||district(p);
     $('specimen-detail').textContent=s.detail;
     const link=$('specimen-reference'),ref=roomReading[s.model];

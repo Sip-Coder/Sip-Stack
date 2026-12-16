@@ -67,7 +67,9 @@ Choose **Academy Map → Travel to… → Bottle shop**. Tap the doors on Mercha
 
 In **Store map**, the blue arrow marks your position and heading. Select an aisle number to see its four shelf sections and the cooler at the end. Facing the coolers, the departments run left to right from whiskey through spirits, liqueurs, wine, beer and cider, then mixers and more. This is one example of a US store layout. Local rules and shopping habits affect where retailers put categories.
 
-Look at a rack and choose **Study shelf**, press **E** or tap the stock. Compare the main shelves with the front case displays and chilled selection. Try **Shelf hunt** on the map to find seven products by style. The browser remembers studied sections and your current clue. The stock uses generic category labels.
+Look at a rack and choose **Study shelf**, press **E** or tap the stock. Open **Compare the labels** for three examples in shelf order. Compare the main shelves with the front case displays and chilled selection. Try **Shelf hunt** on the map to find seven products by style. The browser remembers studied sections and your current clue. The stock uses generic category labels.
+
+[See the floor plan, screenshots and teaching references](../../campus-review/shop.md).
 
 ### Buildings and field study
 

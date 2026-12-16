@@ -47,7 +47,13 @@
  .shop-layout svg{height:145px}
  .shop-index{grid-template-columns:1fr 1fr}
 }
-#discovery:has(#shop-result:not([hidden])) button[autofocus]{position:sticky;bottom:0;box-shadow:0 8px 0 8px #fff4d8}
+#shop-labels{margin:0 0 10px}
+#shop-labels summary{padding:8px 0;cursor:pointer;color:#195a4e;font-size:15px;font-weight:700;min-height:38px}
+#shop-labels dl{margin:0;padding:0 10px 6px;background:#f6e8c6;border-left:3px solid #b87d3a}
+#shop-labels dt{font-weight:700;padding:9px 0 2px;font-size:15px}
+#shop-labels dd{font-size:14px;line-height:1.4;margin:0 0 6px}
+#discovery:has(#shop-labels:not([hidden])){scroll-padding-block:8px 64px}
+#discovery:has(#shop-labels:not([hidden])) button[autofocus]{position:sticky;bottom:0;box-shadow:0 8px 0 8px #fff4d8}
 @media(max-height:540px){
  #discovery:has(#shop-result:not([hidden])){max-height:75dvh;padding:12px;scroll-padding-bottom:50px}
  #discovery:has(#shop-result:not([hidden])) button[autofocus]{min-height:38px}
@@ -60,7 +66,26 @@
  #brief:has(#shop-plan:not([hidden])) button{min-height:32px;padding:0 9px}
 }
 @media(max-width:759px) and (orientation:portrait){
- #discovery:has(#shop-result:not([hidden])){padding:15px;scroll-padding-bottom:60px}
+ #discovery:has(#shop-labels:not([hidden])){max-height:clamp(57dvh,420px,83dvh);padding:15px;scroll-padding-bottom:60px}
+ #discovery:has(#shop-labels[open]){max-height:91dvh}
  #discovery:has(#shop-result:not([hidden])) #specimen-detail{font-size:15px;line-height:1.37;margin:12px 0}
- #shop-result{margin:9px 0}
+ #shop-result{margin:6px 0 0}
+}
+
+/* Keep the style list and the return button together on a short phone.
+   Closing the comparison brings the shelf note and clue back. */
+@media(max-width:759px) and (max-height:700px) and (orientation:portrait){
+ #discovery:has(#shop-labels[open]) :is(small,#specimen-kind,#specimen-detail,#shop-result){display:none}
+ #discovery:has(#shop-labels[open]) #specimen-name{margin:0}
+ #shop-guide{padding:10px 14px}
+ #shop-title{font-size:26px}
+ .shop-layout{margin:6px 0}
+ .shop-index{gap:2px}
+ .shop-bays{gap:4px;padding:6px 0}
+ .shop-game{margin:7px 0}
+ .shop-key{margin-bottom:6px}
+}
+@media(max-height:600px) and (orientation:portrait){
+ /* The close button beside Store map also returns to the aisle. */
+ #shop-guide .shop-return{display:none}
 }

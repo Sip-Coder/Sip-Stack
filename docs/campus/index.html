@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="walks.css?v=learn1">
 <link rel="stylesheet" href="equipment.css?v=viewer1">
-<link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="shop.css?v=shelves1">
 <script defer src="../isg/three.min.js"></script>
 <script type="importmap">{
   "imports": {
@@ -42,7 +42,7 @@
     "./infusions.js": "./infusions.js?v=studio1"
   }
 }</script>
-<script type="module" src="campus.js?v=shop1"></script>
+<script type="module" src="campus.js?v=shelves1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -194,6 +194,10 @@
     <p id="specimen-detail"></p>
     <a id="specimen-reference" hidden target="_blank" rel="noopener noreferrer"></a>
     <p id="shop-result" role="status" hidden></p>
+    <details id="shop-labels" hidden>
+      <summary>Compare the labels</summary>
+      <dl></dl>
+    </details>
     <div id="species" hidden></div>
     <button autofocus>Back to walk</button>
   </form>
