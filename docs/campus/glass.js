@@ -1,5 +1,6 @@
 // Steep guild winter garden. The footprint, aisle and stair surfaces load with
 // the valley. The specimen benches and planting detail load on approach.
+import {gardenGuide} from './botany.js';
 const iron=0x204840, dark=0x163433, gold=0xdca744, brass=0x98642d,
       stone=0xe8c595, trim=0xf4deb3, tile=0xc9a174, terra=0xba6136, w=0x704324;
 const {PI,sin,cos}=Math;
@@ -30,7 +31,7 @@ function sheet(k){
     k.scene.add(m);
     return m;
   }
-  return {tri,quad,finish}
+  return {tri,quad,finish,positions:p}
 }
 
 // Iron bars meet at their ends, so one open hollow section can draw the
@@ -63,6 +64,7 @@ function tracery(k){
 
 export function glass(k){
   const {THREE:T,block,box,cyl,ball}=k;
+  const {mark}=gardenGuide(k);
   const ironwork=tracery(k),{rod}=ironwork;
   const rand=seeded(80), details=sheet(k), panes=sheet(k);
   const {quad,tri}=details;
@@ -77,6 +79,7 @@ export function glass(k){
               [24.1,14.65,8,.75],[46.6,10.5,3.25,8.4],[39.85,13.3,6.5,3.2]];
   for(const [x,z,b,d] of beds){
     block(x,z,b,d);
+    mark('bed',x,.32,z,b,.54,d);
     box(x,.28,z,b,.48,d,terra);
     box(x,.12,z,b+.06,.09,d+.06,brass);
     box(x,.5,z,b+.09,.13,d+.09,stone);
@@ -98,6 +101,8 @@ export function glass(k){
   });
   for(const [x,z,b,d] of [[42.5,-14.9,13,.15],[40,-12.1,8,.15],[44,-8.95,.14,6.3],[46.5,-5.8,5,.14],[42,-15.5,13.8,1]])block(x,z,b,d);
   box(46.5,deck-.15,-10.35,5,.3,9.1,iron);
+  mark('gallery',46.5,deck-.15,-10.35,5,.36,9.1);
+  mark('gallery',36.82,1.36,-12.083,1.97,.32,.13);
   box(46.5,deck-.034,-10.35,5,.067,9.1,stone);
   for(const x of [44.34,48.53])for(const z of [-6.3,-11.57,-14.43])cyl(x,deck/2,z,.132,.196,deck,iron);
   for(let i=0;i<24;i++){
@@ -129,6 +134,7 @@ export function glass(k){
   rail(44,-12.1,44,-5.8,stair);rail(44,-5.8,48.96,-5.8,stair);
   for(const s of [-1,1]){
     block(40.5,5.9*s,6.32,8.27);
+    mark('pond',40.5,.096,5.9*s,5.98,.06,8.1);
     block(40.5,1.78*s,7,.13);
     rail(37,s*1.75,44,s*1.75,bridge);
     for(const x of [37.4,43.6])box(x,.14,5*s,.24,.37,10,stone);
@@ -137,6 +143,7 @@ export function glass(k){
   }
   for(let i=0;i<28;i++){
     const x=37+(i+.5)/4, theta=Math.atan((bridge(x+.125)-bridge(x-.125))/.25);
+    if(i%4===0)mark('bridge',x+.375,bridge(x+.375)-.09,0,1,.32,3.73);
     box(x,bridge(x)-.058,0,.255/cos(theta),.11,3.73,i%3===2?0x966334:0xa77642,0,0,theta);
     for(const s of [-1,1])box(x,bridge(x)-.103,1.73*s,.265/cos(theta),.21,.14,iron,0,0,theta);
   }
@@ -162,6 +169,7 @@ export function glass(k){
   }
   for(const [r,y,c] of [[1.78,.051,brass],[1.69,.056,iron],[1.62,.061,trim],[1.50,.066,0x296051]])
     cyl(34,y,0,r,r,.006,c,48);
+  mark('compass',34,.059,0,3.24,.04,3.24);
   for(let i=0;i<8;i++){
     const a=i*PI/4, p=(d,t=0)=>[34+sin(a+t)*d,.071,cos(a+t)*d];
     for(const s of [-1,1])tri(p(0),p(i%2?1.03:1.52),p(.42,s*PI/4),s>0?gold:trim);
@@ -237,6 +245,7 @@ export function glass(k){
     transparent:true,opacity:.122,shininess:48,side:T.DoubleSide,depthWrite:false,vertexColors:true});
   glaze.forceSinglePass=true;
   lanternDome(k,rod,panes.finish(glaze));
+  mark('dome',34,18.48,0,13.3,3.3,13.3);
   for(const x of [19,25,43,49]){
     const y=x===25||x===43?7.8:6.4;
     for(const [d,r,c] of [[0,.134,iron],[.16,.048,gold],[-.18,.055,iron]])
@@ -523,6 +532,7 @@ function portal(k,s,x,z,side){
 export function interior(k){
   const {THREE:T,box,rod,ball,cyl,scene,tick}=k;
   const s=sheet(k), rand=seeded(78632), pick=a=>a[Math.floor(rand()*a.length)];
+  const {mark,patch}=gardenGuide(k,s.positions);
   const greens=[0x286232,0x659437,0x98b63d,0x375f22,0x719a2c,0xb4c950,0x3b7731,0x82a13f];
   const foliage=[0x305c2b,0x426829,0x21552d,0x557d29,0x759121];
   const petal=[0xffb954,0xffd6ea,0xd88bbe,0xff936e,0xf8dcd5,0xab87d4,0x8559bf];
@@ -547,11 +557,23 @@ export function interior(k){
     s.quad([x-r,y,z],[u-r,v,w],[u+r,v,w],[x+r,y,z],c);
     s.quad([x,y,z-r],[u,v,w-r],[u,v,w+r],[x,y,z+r],c);
   }
-  function rosette(x,y,z,r,g=greens,flowering=false,count=17){
+  function rosette(id,x,y,z,r,g=greens,flowering=false,count=17){
+    const start=s.positions.length;
+    // Keep leaf pairs opposite on mint and basil, with three per whorl
+    // on verbena. Draw these stems into the same batch as the other beds.
+    const whorl=id==='verbena'?3:id==='mint'||id==='basil'?2:0;
+    if(whorl)stem(x,y,z,x,y+r,z);
     for(let i=0;i<count;i++){
       const a=i*2.4+rand()*.7;
       const length=1-i/count*.72;
-      leaf(x,y,z,a,r*(rand()*.4+.2+i/count),r*length,pick(g),.152*r);
+      const h=r*(rand()*.4+.2+i/count),c=pick(g);
+      if(whorl){
+        if(i%whorl)continue;
+        const tier=i/whorl,base=y+r*(.23+.77*tier/Math.floor((count-1)/whorl));
+        for(let j=0;j<whorl;j++)leaf(x,base,z,TAU/whorl*(j+tier*.5),h*.19,
+          r*(.34+.36*length),c,r*(id==='verbena'?.076:.147));
+      }else if(id==='grass')leaf(x,y,z,a,h*1.26,r*length*.77,c,.047*r);
+      else leaf(x,y,z,a,h,r*length,c,.152*r);
       if(flowering&&i%4===0){
         const u=x+r*cos(a)*.4,v=z+r*sin(a)*.4;
         const h=y+r*(1.11+rand()*.39);
@@ -559,11 +581,14 @@ export function interior(k){
         flower(u,h,v,r*.21,pick(petal));
       }
     }
+    patch(id,start);
   }
-  function lemons(x,z,h){
+  function citrus(id,x,z,h){
     const y=.59,b=h/3;
     cyl(x,y+b/2,z,.082,.129,b,w,7);
+    mark(id,x,y+b/2,z,.26,b,.26);
     for(let i=0;i<7;i++){
+      const start=s.positions.length;
       const a=i*2.4,d=h*(.13+rand()*.14);
       const u=x+cos(a)*d,v=z+sin(a)*d,Y=y+b+h*(.18+rand()*.29);
       rod([x,y+b-.2,z],[u,Y,v],.045,w,6);
@@ -575,20 +600,33 @@ export function interior(k){
         if(j<4){
           const X=q+.13*cos(t),Z=p+.13*sin(t);
           rod([q,Y+dy+.29,p],[X,Y+dy+.08,Z],.012,iron,4);
-          ball(X,Y+dy,Z,.109,.147,.11,j%3===0?0xf6a20a:lemon,7);
-          ball(X,Y+dy-.14,Z,.037,.035,.037,lemon,5);
+          if(id==='orange')ball(X,Y+dy,Z,.147,.146,.147,j%3?0xfe8a1b:0xffad22,7);
+          else if(id==='lime')ball(X,Y+dy,Z,.102,.119,.102,j%3?0xb9d84a:0x89bf25,7);
+          else{
+            ball(X,Y+dy,Z,.109,.147,.11,j%3===0?0xf6a20a:lemon,7);
+            ball(X,Y+dy-.14,Z,.037,.035,.037,lemon,5);
+          }
         }
         if(j%9===0)flower(q,Y+dy+.32,p,.103,0xfffdeb);
       }
+      patch(id,start);
+      // Fruit can hang below and outside the batched crown of leaves.
+      const spread=2*(.78*d+.13+.147);
+      mark(id,u,Y+.12,v,spread,1.49,spread);
     }
   }
-  for(const [x,z,h] of [[29.63,10.76,3.4],[27.7,6.7,3.77],[22.07,9.24,4.23],[46.5,11.53,3.77],[24,-10.16,4.4]])
-    lemons(x,z,h);
+  citrus('lemon',29.63,10.76,3.4);
+  citrus('lemon',27.7,6.7,3.77);
+  citrus('orange',22.07,9.24,4.23);
+  citrus('lime',46.5,11.53,3.77);
+  citrus('orange',24,-10.16,4.4);
 
   // Palm fronds, lavender borders and compact tea bushes.
   for(const [x,z,height] of [[24,-6.4,4.33],[21,-12.3,5.15],[41,13.73,4.78],[23.8,13.6,4.25]]){
     cyl(x,(height+.6)/2,z,.113,.189,height-.6,0x7b5728,9);
+    mark('date',x,(height+.6)/2,z,.38,height-.6,.38);
     for(let j=0;j<13;j++){
+      const start=s.positions.length;
       const a=j*2.4, reach=1.2+rand()*1.4, rise=.65+rand()*1.35;
       const P=t=>[x+t*reach*cos(a),height+t*(rise*2.4-3.73*t),z+t*reach*sin(a)];
       for(let i=0;i<12;i++){
@@ -596,28 +634,33 @@ export function interior(k){
         for(const v of [-1,1])leaf(...p,a+v*.88,-.32-.26*t,.16+.62*sin(PI*t),pick(greens),.086);
         if(i%3===0)rod(p,P(t+.25),.03,0x70872a,4);
       }
+      patch('date',start);
     }
   }
-  for(const [x,z,b,d,n] of [[24.7,-9.5,8.8,8.88,94],[25.4,9.55,9,8.86,102],[46.6,10.5,2.67,7.8,42],
-    [39.9,13.42,6.14,2.72,38],[29.4,-3.57,3.5,1.98,21],[28.93,3.57,2.7,1.98,15]]){
+  for(const [id,x,z,b,d,n] of [['cardamom',24.7,-9.5,8.8,8.88,94],['ginger',25.4,9.55,9,8.86,102],
+    ['grass',46.6,12.42,2.67,3.8,42],['verbena',39.9,13.42,6.14,2.72,38],
+    ['mint',29.4,-3.57,3.5,1.98,21],['grass',28.93,3.57,2.7,1.98,15]]){
     for(let i=0;i<n;i++){
       const u=x+(rand()-.5)*b,v=z+(rand()-.5)*d;
-      rosette(u,.584,v,.34+rand()*.65,greens,i%3===0,13);
+      rosette(i%3===0?'primrose':id,u,.584,v,.34+rand()*.65,greens,i%3===0,13);
     }
   }
   for(let i=0;i<27;i++){
     const x=28.47+rand()*2.38,z=-13.67+rand()*5.13;
     const h=.78+rand()*.53;
-    rosette(x,.57,z,.6,foliage,false,9);
+    rosette('lavender',x,.57,z,.6,foliage,false,9);
+    const start=s.positions.length;
     for(let j=0;j<4;j++){
       const a=j*2.4,p=[x+.21*cos(a),.51+h+rand()*.29,z+.21*sin(a)];
       stem(x,.58,z,p[0],p[1]+.178,p[2],0x517326);
       for(let v=0;v<4;v++)flower(p[0],p[1]+v*.058,p[2],.13-.021*v,pick([0xb888d7,0x937ed5,0xbca6ea]));
     }
+    patch('lavender',start);
   }
   // Water lilies orient along the banks of the east channel.
   for(let i=0;i<83;i++){
     const x=37.93+rand()*5.12,z=(i%2?1:-1)*(2.43+rand()*6.87),r=.14+rand()*.3;
+    mark('lily',x,.149,z,r*2,.041,r*2);
     const c=pick([0x539644,0x9eb94a,0x4c9c52,0x366d36]);
     for(let j=0;j<10;j++){
       const p=t=>[x+r*cos(t),.139+i*.0002,z+r*sin(t)];
@@ -627,6 +670,7 @@ export function interior(k){
       const c=pick([0xffd1e3,0xff869e,0xfff3ee]);
       for(let j=0;j<12;j++)leaf(x,.152,z,j*2.4,.16+j*.011,.24-j*.011,c,.064);
       ball(x,.307,z,.085,.065,.085,gold,6);
+      mark('lily',x,.295,z,.48,.3,.48);
     }
   }
   for(let i=0;i<203;i++){
@@ -703,7 +747,7 @@ export function interior(k){
   repair(0);
   tick(repair);
   // Narrow trays at the bed edge keep all three specimens at eye level.
-  function bench(z){
+  function bench(z,samples){
     box(30.98,.83,z,.57,.5,2.5,w);
     box(30.98,1.1,z,.85,.1,2.67,0xa46a3b);
     box(31.411,1.11,z,.023,.04,2.67,gold);
@@ -712,9 +756,11 @@ export function interior(k){
       cyl(30.95,1.188,p,.326,.287,.078,brass);
       cyl(30.95,1.232,p,.303,.303,.024,stone);
       box(31.265,.87,p,.03,.215,.715,brass);
+      const sample=samples[n+1],top=sample==='zest'?1.72:1.45;
+      mark(sample,30.99,(top+.76)/2,p,.84,top-.76,.72);
     }
   }
-  bench(-7);
+  bench(-7,['angelica','coriander','juniper']);
   // Facing west, labels read juniper, coriander, angelica.
   for(let i=0;i<26;i++){
     const a=i*2.4,d=.202*Math.sqrt(i/26);
@@ -728,7 +774,7 @@ export function interior(k){
     for(let j=0;j<3;j++)rod([x+.072,y+.04,z+.05],[x+.14,y,z+.042*j],.013,0xf6cf8c,5);
   }
   // Blossom, peel and juice beside the ripening tree.
-  bench(10.5);
+  bench(10.5,['juice','zest','blossom']);
   for(let j=0;j<6;j++){
     const a=j*2.4;
     flower(30.95+.173*cos(a),1.26,11.32+.17*sin(a),.102,0xfff3cb);
@@ -775,6 +821,7 @@ export function interior(k){
   for(let i=0;i<12;i++){
     const x=45.65+(i%3)*.92,z=6.84+Math.floor(i/3)*.956;
     ball(x,1.003,z,.507,.45,.532,pick(foliage),7);
+    mark('tea',x,1.15,z,1.4,1.16,1.33);
     for(let j=0;j<27;j++){
       const t=j*2.4;
       leaf(x+.39*cos(t),1.04+rand()*.37,z+.355*sin(t),t,.13+rand()*.184,.31,pick(greens),.081);
@@ -784,6 +831,7 @@ export function interior(k){
   const lanterns=[];
   function lantern(x,y,z,height){
     lanterns.push([x,y,z]);
+    mark('lamp',x,y-.04,z,.62,.97,.62);
     rod([x,height,z],[x,y+.34,z],.024,iron);
     cyl(x,y+.32,z,.077,.289,.207,brass,8);
     cyl(x,y+.222,z,.31,.31,.055,gold,8);
@@ -801,7 +849,8 @@ export function interior(k){
   for(const x of [22,46])for(const z of [-4,4,12]) lantern(x,4.04,z,9.4);
 
   // Cascades at the columns and around the open end screens.
-  function trailing(x,y,z,n,span){
+  function trailing(id,x,y,z,n,span){
+    const start=s.positions.length;
     for(let i=0;i<n;i++){
       const a=rand()*TAU,d=.24+rand()*.3,h=span*(.29+.7*rand());
       let end=[x+.36*cos(a),y,z+.36*sin(a)];
@@ -811,43 +860,49 @@ export function interior(k){
         stem(...end,u,Y,v,0x46672f,.016);
         end=[u,Y,v];
         leaf(u,Y,v,th+cos(j*PI),-.13,.32,pick(foliage),.131);
-        if(j>4&&i%2===0)flower(u,Y,v,.175*(1.54-t),pick(petal));
+        if(j>4&&i%2===0){
+          const c=pick(petal);
+          flower(u,Y,v,.175*(1.54-t),id==='jasmine'?0xfffbea:id==='jasmineVine'?0xed7296:c);
+        }
       }
     }
+    patch(id,start);
   }
   for(const x of [25,43])for(const z of [-16,-8,-4,4,8,16]){
     if(x===43&&z===-4)continue;
-    trailing(x,6.37,z,15,3.28);
+    trailing('petunia',x,6.37,z,15,3.28);
+    mark('petunia',x,6.43,z,.96,.32,.96);
     cyl(x,6.43,z,.461,.396,.32,terra,10);
     cyl(x,6.55,z,.48,.48,.08,gold,10);
   }
   for(const z of [16,-16])for(const m of [-1,1]){
-    trailing(34+3.18*m,4.13,z,17,1.79);
+    trailing('jasmine',34+3.18*m,4.13,z,17,1.79);
   }
   for(let i=0;i<6;i++){
     const z=-6.48-1.24*i;
-    trailing(44.02,4.39,z,7,1.66);
+    trailing('jasmineVine',44.02,4.39,z,7,1.66);
     box(44.09,4.21,z,.28,.35,1.18,terra);
   }
   // Mounded alpine herbs and new growth surround the repaired pipe.
-  for(const [x0,z0,n,span] of [[30.22,4.03,22,3.11],[30.72,8.13,20,1.49],[30.1,-6.57,21,3.46]]){
+  for(const [id,x0,z0,n,span] of [['basil',30.22,4.03,22,3.11],['basil',30.72,8.13,20,1.49],['mint',30.1,-6.57,21,3.46]]){
     for(let i=0;i<n;i++){
       const v=z0+span*(rand()-.5);
-      const u=x0+.46*cos(i*2.4)-(Math.abs(v-5)<1.04?.76:0);
+      // Leave the inspection trays and the leaking pipe visible from the aisle.
+      const u=x0+.46*cos(i*2.4)-(Math.abs(v-5)<1.04?.76:Math.abs(v+7)<1.64?.53:0);
       const h=.58+rand()*.28;
-      rosette(u,.588,v,h,greens,i%2===0,11);
+      rosette(i%2===0?'primrose':id,u,.588,v,h,greens,i%2===0,11);
     }
   }
   for(let i=0;i<54;i++){
     const x=31.24-.61*rand(),z=3.01+rand()*4.28;
     if(Math.abs(z-5)<1.02)continue;
-    rosette(x,.59,z,.11+rand()*.21,greens,i%3===0,8);
+    rosette(i%3===0?'primrose':'basil',x,.59,z,.11+rand()*.21,greens,i%3===0,8);
   }
   box(31.31,.61,4.70,.247,.023,1.568,0x533621);
   for(let i=0;i<52;i++){
     const x=31.287+.132*rand(),z=4.04+rand()*1.94,h=.07+rand()*.09;
     if(Math.abs(z-5)<.52)continue;
-    rosette(x,.591,z,h,greens,false,7);
+    rosette('seedling',x,.591,z,h,greens,false,7);
   }
 
   // The two banks share the same geometry batch for inexpensive close-ups.
@@ -933,7 +988,9 @@ export function interior(k){
         [0,0,0],[.6,.31,-.37],[.77,.49,-1],[.17,.61,-.73],[-.14,.51,0],
         [.23,.41,.69],[.74,.69,.88],[1,.75,.42],[.73,.53,-.12],[.16,.22,.22]
       ].map(([a,b,d])=>new T.Vector3(x+(gallery?-a:a)*width,h+b*(bee?.46:1.27),z+d*reach)),true);
-      return {path,kind,bee,perch,phase:perch?0:(i*.618)%1,period:bee?4+random()*2:8+random()*4,
+      const span=bee?.145:.29;
+      const study=mark(['monarch','swallowtail','bee'][kind],x,h,z,span,span*.82,span);
+      return {path,kind,bee,study,perch,phase:perch?0:(i*.618)%1,period:bee?4+random()*2:8+random()*4,
         size:(bee?.041:.111)*(.86+random()*.24)};
     });
     function instances(geo,mat,n){
@@ -968,7 +1025,7 @@ export function interior(k){
       frozen=k.state.reduced;
       const now=frozen?0:time, counters=[0,0,0];
       n=0;let joints=0;
-      for(const {path,bee,kind,perch,phase,period,size} of flyers){
+      for(const {path,bee,kind,study,perch,phase,period,size} of flyers){
         const cycle=(phase+now/period)%1;
         const t=perch?Math.max(0,(cycle-.115)/.885):cycle;
         const u=t-(perch?1:.49)*sin(TAU*t)/TAU;
@@ -978,6 +1035,9 @@ export function interior(k){
         path.getTangent(u,dir);
         body.position.y+=air*(bee?.025:.081)*sin(wave*.55);
         body.position.x+=air*.071*sin(2.7*now+phase*TAU);
+        if(study){
+          study.x=body.position.x;study.y=body.position.y;study.z=body.position.z;
+        }
         const yaw=Math.atan2(-dir.x,-dir.z);
         body.rotation.set(air*(dir.y*.49+sin(wave)*.09),yaw,air*.46*sin(TAU*u*3),'YXZ');
         body.scale.setScalar(size);body.updateMatrix();

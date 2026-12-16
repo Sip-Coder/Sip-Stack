@@ -1,6 +1,6 @@
-import {trolleyLine} from './trolley.js';
+import {trolleyLine} from './trolley.js?v=field1';
 
-// Riverside teaching kitchen, dining terrace and the hillside viaduct.
+// Riverside teaching kitchen, dining terrace and the Campus Loop carriage.
 export function quay(k) {
   const {THREE:T, box, cyl, ball, rod, mesh, block} = k;
   const pi = Math.PI, {sin,cos} = Math;
@@ -106,7 +106,7 @@ export function quay(k) {
     }
     c.fillStyle=green; c.strokeStyle=green;
     c.textAlign='center'; c.font='bold italic 147px Georgia,serif';
-    c.fillText('Sip Equip',512,253,641);
+    c.fillText('Sip Studies',512,253,641);
     c.font='bold 28px Georgia,serif'; c.fillText('C I T R U S    ·    S P R I T Z',512,318);
     c.lineWidth=7; c.beginPath(); c.moveTo(471,81); c.quadraticCurveTo(507,164,546,81);
     c.closePath(); c.stroke();
@@ -671,45 +671,17 @@ export function quay(k) {
     for(let j=-2;j<=2;j++)box(7,-1.123,z+.89*j,1.71-.194*j*j,.058,.261,wood);
     for(const s of [-1,1]){
       rod(p(-1,s,.54),p(1,s,.54),.14,dark,7);
-      const v=z+3.27*s;
-      cyl(9.34,.168,v,.081,.134,.34,iron);
-      cyl(9.34,.343,v,.14,.14,.064,iron);
-      rod(p(1,s,.59),[9.34,.214,v],.023,biscuit,5);
+      const v=z+3.27*s,bx=z===23?8.04:9.34;
+      cyl(bx,.168,v,.081,.134,.34,iron);
+      cyl(bx,.343,v,.14,.14,.064,iron);
+      rod(p(1,s,.59),[bx,.214,v],.023,biscuit,5);
       rod([7,-1.040,z+1.6*s],[7,-1.036,z+3.09*s],.033,wood,6);
     }
   }
 
   flushFlowers();
 
-  // The seven arches share the same spring line. Piers start below the
-  // lowest adjacent ground sample so sloping banks never expose their feet.
-  const trackZ=-28, halfGauge=.73;
-  const stone=0xc8b295, keystone=0xffda98, sandstone=0xe6ca9c;
-  const pierWidth=1.05, radius=(7-pierWidth)/2;
-  const span=new T.Shape();
-  span.moveTo(-radius,0);
-  span.absarc(0,0,radius,pi,0,true);
-  span.lineTo(radius,3.53);span.lineTo(-radius,3.53);span.closePath();
-  const arch=new T.ExtrudeGeometry(span,{depth:3.5,bevelEnabled:false,curveSegments:12});
-  for(let n=1;n<=8;n++){
-    const x=-70+n*7;
-    const foot=Math.min(...[-1,1].flatMap(i=>[-1,1].map(j=>k.ground(x+i*.85,trackZ+j*2.1))))-.09;
-    block(x,trackZ,1.54,4.1);
-    box(x,(11.93+foot)*.5,trackZ,pierWidth,11.93-foot,3.5,stone);
-    box(x,foot+.68,trackZ,1.54,1.4,4.1,biscuit);
-    box(x,foot+1.46,trackZ,1.61,.21,4.19,sandstone);
-    box(x,8.32,trackZ,1.27,.31,3.78,sandstone);
-    for(let j=0;8.1-j*.59>foot+1.5;j++)box(x,8.1-j*.59,trackZ,pierWidth+.037,.043,3.56,biscuit);
-    if(n===8)break;
-    const mid=x+3.5;
-    mesh(arch,stone,mid,8.4,trackZ-1.75);
-    for(const s of [-1,1])for(let i=0;i<17;i++){
-      const a=(i+.5)*pi/17;
-      box(mid+3.17*cos(a),8.4+3.17*sin(a),trackZ+s*1.792,i===8?.607:.404,.557,.143,i===8?keystone:i%2?0xd9bd97:sandstone,0,0,a);
-    }
-  }
-  box(-38.5,12.024,trackZ,50.34,.207,3.95,sandstone);
-
+  const halfGauge=.73;
   // Assemble the moving tram in its own coordinates. Only three drawings
   // move per frame: one carriage and two axles with freely rolling wheels.
   const car=new T.Group();
@@ -787,5 +759,5 @@ export function quay(k) {
     return wheel;
   });
   lightQuay();
-  k.trolley=trolleyLine(k,car,axles,halfGauge,wheelRadius,glow);
+  k.trolley=trolleyLine(k,car,axles,halfGauge,wheelRadius);
 }

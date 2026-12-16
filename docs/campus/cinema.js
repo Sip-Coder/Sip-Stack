@@ -1,17 +1,17 @@
 // Each take has its own physical dolly and target. Cuts between takes leave
 // the walker and the investigation untouched. Distances are world metres.
 export const shots=[
-  ['Compass Court','Sip Equip University', [-19,47,57],[-29,35,47], [0,7,-8],[0,8,-9], 52],
+  ['Compass Court','Sip Studies Academy', [-19,47,57],[-29,35,47], [0,7,-8],[0,8,-9], 52],
   ['The welcome road','Arrival',[-12.2,3.38,55.6],[-11.86,2.61,49.2],[-12.4,3.45,43],[-12.65,3.08,40],61],
   ['A bend in the river','Waterways',[-8.1,.32,29.1],[-6.5,-.14,30],[-4,-.8,24],[-2,-.75,24],45],
-  ['Headwaters','Source guild',[2.4,4,-32],[-1.5,4,-45],[1,8,-79],[2,9.5,-80],40],
+  ['Headwaters','Source guild',[2.4,4,-39],[-1.5,4,-52],[1,8,-79],[2,9.5,-80],40],
   ['The dairy meadow','Source guild',[-55.8,6.2,-42.1],[-56.5,6.42,-45],[-60.8,5,-46.2],[-61,5,-47],43],
-  ['The academy line','Campus trolley',[-35,19,-7],[-43,16,-6],[-41,11,-28],[-44,12,-28],53],
+  ['Headwaters crossing','Campus trolley',[-6,8.5,-20],[4,8.5,-22],[-8,6.2,-35],[8,6.2,-35],53],
   ['At the sorting table','Juice Academy',[-38.6,5.79,-37.98],[-37.1,5.51,-38.32],[-37.52,5.1,-40.5],[-37.43,5.15,-40.5],56],
   ['Copper & oak','Cask guild',[-25,7.5,15],[-29,6.15,11],[-35,7.5,-2],[-35,7.4,-1],61],
   ['The crush pad','Wine Academy',[-38.45,3.9,7.9],[-37.7,3.57,8.4],[-37.96,2.46,10.4],[-37.92,2.48,10.4],54],
   ['Inside the barrel vault','Wine Academy',[-32.5,1.91,15.36],[-33.57,1.64,15.84],[-33.74,1.02,18],[-33.72,.91,18],56],
-  ['The globe library','University court',[-3,10,-25],[3,11,-23],[23,13,-46],[28,13,-44],54],
+  ['The globe library','University court',[-3,16,-25],[3,17,-23],[23,13,-46],[28,13,-44],54],
   ['The first flush','Tea Academy',[37.36,3.85,-23.7],[39.12,3.54,-23.76],[38.24,2.94,-26],[38.3,2.88,-26],56],
   ['The iron gallery','Steep guild',[47.5,6.14,-8.4],[45,5.78,-6.52],[33,1.8,7],[36,1.9,7],66],
   ['Under glass','Steep guild',[34,1.8,13.3],[34,1.67,7],[33.5,3.2,-5],[33.7,3.8,-12],69],
@@ -53,6 +53,7 @@ export function createFilm(k,{walk,lighting,prepare}){
     $('pause').focus();
   }
   function close(){
+    if(previous===5)k.trolley.film(null);
     state.film=false;state.filmProgress=0;toggle(false);
     document.body.classList.remove('watching');
     $('options').setAttribute('aria-label','Walk controls and settings');
@@ -68,6 +69,7 @@ export function createFilm(k,{walk,lighting,prepare}){
     const [title,subtitle,from,to,at,end,lens]=shots[i];
     const evening=!!state.dusk||i===0||i>=shots.length-3;
     if(previous!==i||k.twilight!==evening){
+      if(previous===5&&i!==5)k.trolley.film(null);
       previous=i;prepare(from[0],from[2]);
       $('shot').textContent=title;
       $('chapter').textContent=String(i+1).padStart(2,'0')+'  /  '+shots.length+'     ·     '+subtitle;
@@ -84,15 +86,7 @@ export function createFilm(k,{walk,lighting,prepare}){
       eye[2]=Math.max(19.2,Math.min(31.3,eye[2]));
       focus=[x,-.76,z];
     }
-    if(i===5){
-      const tram=k.scene.getObjectByName('Hillside trolley');
-      if(tram){
-        const {x,y,z}=tram.position,a=-tram.rotation.y;
-        const side=-k.trolley.cameraSide(7.5-1.5*f),back=7+3*f;
-        eye=[x-back*cos(a)-side*sin(a),y+10,z-back*sin(a)+side*cos(a)];
-        focus=[x,y+1.6,z];
-      }
-    }
+    if(i===5)({eye,focus}=k.trolley.film(f));
     camera.position.set(...eye);camera.lookAt(...focus);
     camera.fov=lens+Math.max(0,1.2-camera.aspect)*23;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();

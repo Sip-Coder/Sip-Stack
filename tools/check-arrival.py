@@ -21,6 +21,22 @@ valley.PROBE += """
   const overlay = document.getElementById('arrival');
   const cues = window.arrivalTest = {
     pops:0, bursts:[], muted:() => !audio.enabled(),
+    pace(expected) {
+      const dt=.04;
+      // The first waypoint can coincide with the start. Measure a full
+      // step on a clear stretch of the real route, in metres per second.
+      for(let i=0;i<4;i++){
+        const {x,z}=p;
+        const clear=!auto || Math.hypot(route[0].x-x,route[0].z-z)>.3;
+        walk(dt);
+        if(!clear)continue;
+        const speed=Math.hypot(p.x-x,p.z-z)/dt;
+        if(Math.abs(speed-expected)>.0001)
+          throw Error('Expected '+expected+' m/s, got '+speed);
+        return;
+      }
+      throw Error('No clear route segment');
+    },
     trail() {
       const mesh=scene.getObjectByName('Bubble trail'), g=mesh.geometry;
       const {anchor,span}=g.attributes;
@@ -107,6 +123,7 @@ def run(page):
     # The unguided route from the gate to the stall follows the river road.
     find("#directions").click()
     page.keyboard.down("w")
+    page.evaluate("arrivalTest.pace(3.45)")
     assert page.evaluate("arrivalTest.manual()") == "stall"
     page.keyboard.up("w")
     check(1, "Manual arrival")
@@ -116,6 +133,11 @@ def run(page):
         find(f'#story [data-action="{action}"]').press("Enter")
     find("#directions").click()
     find("#follow").click()
+    page.evaluate("arrivalTest.pace(6.9)")
+    find("#follow").click()
+    page.evaluate("arrivalTest.pace(0)")
+    find("#follow").click()
+    page.evaluate("arrivalTest.pace(6.9)")
     assert page.evaluate("valleyTest.arrive()") == "bridge"
     check(2, "Follow path arrival")
 
@@ -126,6 +148,7 @@ def run(page):
     find("#academies").click()
     find('#walks [data-academy="tea"]').click()
     find('#walks [data-run="tea"]').click()
+    page.evaluate("arrivalTest.pace(3.45)")
     assert page.evaluate("valleyTest.arrive()") == "leaf-tips"
     assert find("#walks.live").is_visible()
     check(4, "Guided arrival beside an open tea lesson")

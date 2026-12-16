@@ -97,14 +97,20 @@ def run(page):
     find = page.locator
     wait = page.wait_for_function
 
-    def gate(enabled=True):
+    def gate():
         if page.url == campus.URL:
             assert page.evaluate("looped===0"), "Unexpected looping audio source"
         page.goto(campus.URL, wait_until="domcontentloaded")
         find("#start:enabled").wait_for()
-        assert find("#entry-sound").is_checked() == enabled
+        assert find("#entry input").count() == 0
         assert page.evaluate("!clocks.length && !heard.length")
         assert not requests
+
+    def check_sound(enabled):
+        assert find("#master-sound").is_checked() == enabled
+        assert find("#sound").get_attribute("aria-pressed") == str(enabled).lower()
+        assert page.evaluate("campusTest.state.sound") == enabled
+        assert page.evaluate("JSON.parse(localStorage.getItem('sip-equip.uni.v1')).sound") == enabled
 
     def mix(music, ambient):
         # Follow the real signal paths. During album playback the birds and
@@ -128,6 +134,7 @@ def run(page):
     wait("heard.length===10")
     assert requests == names + [names[0]], requests
     assert page.evaluate("clocks.length===1 && clocks[0].state==='running'")
+    check_sound(True)
     print("Silent gate, gesture launch, nine distinct songs and wrap passed", flush=True)
 
     wait("trackLevel.output.gain.value > .19")
@@ -164,6 +171,7 @@ def run(page):
     gate()
     find("#resume-walk").tap()
     wait("heard.length===1")
+    check_sound(True)
     assert requests == [names[7]]
     page.evaluate("clocks[0].suspend()")
     find("#options").tap()
@@ -195,7 +203,7 @@ def run(page):
     find("#resume").tap()
     page.evaluate("campusTest.filmFrame()")
     assert find("#film").is_visible() and find("#seek").input_value() == "21"
-    shot(33, "The academy line", 35, 17)
+    shot(33, "Headwaters crossing", 35, 17)
     shot(123, "The valley at dusk", 35, 17)
     find("#end-film").tap()
     assert not page.evaluate("campusTest.state.film")
@@ -212,22 +220,25 @@ def run(page):
     find("#cinema").tap()
     find("#sound").tap()
     wait("clocks[0].state==='closed'")
+    check_sound(False)
     page.evaluate("window.release()")
     assert page.evaluate("campusTest.state.film && heard.length===1 && campusTest.state.music==='highland'")
     find("#end-film").tap()
     print("Saved album position, mobile resume and film mute during decode passed", flush=True)
 
     requests.clear()
-    gate(False)
+    gate()
     find("#resume-walk").tap()
     find("#entry").wait_for(state="detached")
     assert page.evaluate("!clocks.length") and not requests
+    check_sound(False)
     broken.update(names)
-    find("#sound").tap()
+    find("#options").tap()
+    find("#master-sound").tap()
     wait("campusTest.state.music==='piano'")
+    check_sound(True)
     assert len(requests) == len(set(requests)) == 9
     assert page.evaluate("!heard.length")
-    find("#options").tap()
     assert find("#album").is_hidden()
     find("#music").select_option("ambience")
     assert find("#music-volume").is_disabled()
@@ -235,6 +246,22 @@ def run(page):
     assert page.evaluate("looped===0")
     assert not errors, errors
     print("Muted Resume, bounded failures, piano fallback and ambience passed", flush=True)
+
+    find("#master-sound").tap()
+    wait("clocks[0].state==='closed'")
+    check_sound(False)
+    requests.clear()
+    gate()
+    find("#start").tap()
+    find("#start-over").tap()
+    find("#entry").wait_for(state="detached")
+    check_sound(False)
+    assert page.evaluate("!clocks.length") and not requests
+    find("#sound").tap()
+    wait("clocks.length===1 && clocks[0].state==='running'")
+    check_sound(True)
+    assert not errors, errors
+    print("Settings mute survived a new walk and the speaker restored sound", flush=True)
 
 
 if __name__ == "__main__":

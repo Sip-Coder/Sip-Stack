@@ -1,5 +1,8 @@
+import {plantPhoto} from './plant-photos.js';
 // Field plates are drawn in the journal's coordinate space, not sampled from the world.
 import { spots, crossings, court, spokes, radius } from './world.js';
+
+import {herbarium} from './botany.js';
 
 const teal = '#37776b', amber = '#ce852b', grape = '#8c3743', ink = '#173d36';
 const paper = '#fff3d2', leaf = '#92a16a', blue = '#75b4b9', gold = '#efbf55';
@@ -22,7 +25,6 @@ const berry = circle(0, 0, 5.5, grape);
 const bunch = times(3, i => group(`translate(${(i-1)*11} 0)`, berry))
   + group('translate(-5 10)', berry) + group('translate(6 10)', berry)
   + group('translate(0 20)', berry) + group('translate(0 -5) scale(.7)', leaves);
-const flower = times(5, i => group(`rotate(${72*i})`, path('M0 0Q-13 -17 0 -22Q13 -17 0 0', paper))) + circle(0,0,5,gold);
 const wheel = circle(0,0,16,gold) + circle(0,0,13,paper)
   + times(8,i=>group(`rotate(${45*i})`, path('M0 0V-13')));
 const shield = path('M-27 -28Q0 -22 27 -28V0Q25 22 0 34Q-25 22 -27 0Z', grape)
@@ -151,16 +153,7 @@ function splitPipe(repaired, wrong) {
     +(wrong ? alert(179,37) : ''));
 }
 
-const sprig = group('translate(120 105) scale(1.6)',leaves);
-const specimen = {
-  Juniper: path('M44 138L188 24M64 122L67 70M111 87L108 29M135 67L208 64M77 109L166 116M129 73L149 19','none','stroke-width="4" stroke="#738551"')
-    + [[95,76],[118,57],[139,83],[110,100]].map(([x,y])=>circle(x,y,16,'#586f88')+path(`M${x-6} ${y-6}l4 -4m-1 6l-3 -7`, 'none','stroke="#efede0"')).join(''),
-  Coriander: times(5, i=>group(`translate(${71+i*23} ${50+i%2*53}) rotate(${i*41})`,
-    circle(0,0,19,'#dbaa5f')+path('M0 -18Q-22 0 0 18Q22 0 0 -18V18'))),
-  Angelica: group('translate(120 34)',leaves)+path('M110 36Q63 82 91 142Q82 94 109 89L107 140L122 74Q142 79 157 137L145 72L174 107Q157 56 131 36Z','#d3b485')
-     +path('M100 58L114 62M90 73L104 77M138 54L151 61M113 48L133 53')
-};
-
+const specimen={Juniper:'Juniper berries',Coriander:'Coriander seeds',Angelica:'Angelica root'};
 
 // The old archive layer and current garden share the same north arrow.
 function overlayMap(q, wrong, miss) {
@@ -319,8 +312,8 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
   const target = () => next()?.[0] ?? null;
   const objective = () => next()?.[2] ?? 'Explore the five guilds';
   function whereabouts() {
-    if(!state.player) return '';
-    const {x,z} = state.player;
+    if(!(state.room?.outside||state.player)) return '';
+    const {x,z} = (state.room?.outside||state.player);
     const r = radius(x,z);
     const bank = r<=court.island ? 'in Compass Court' : r<court.basin+.35 ? 'on a bridge to Compass Court'
       : Math.abs(x)<9.4 ? 'on a river bridge' : x<0 ? 'on the west bank' : 'on the east bank';
@@ -374,13 +367,13 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
     const label = id ? 'Red mark · '+spot(id).name : 'Campus plan';
     const openMap = () => {
       actions.clear();
-      page('Sip Equip  /  Field journal','Campus plan',
-        figure(journalMap(id,state.player,true),label)+whereabouts()
+      page('Sip Studies Academy  /  Field journal','Campus plan',
+        figure(journalMap(id,(state.room?.outside||state.player),true),label)+whereabouts()
         +choices(directions(id),directions('plaza','Go to Compass Court')),
         button('fold','Fold map',back,'secondary'));
       actions.set('compass-rose',actions.get('go-plaza'));
     };
-    const map = button('map',journalMap(id,state.player)+'<span style="text-decoration:underline;font-size:13px">Enlarge map</span>',openMap)
+    const map = button('map',journalMap(id,(state.room?.outside||state.player))+'<span style="text-decoration:underline;font-size:13px">Enlarge map</span>',openMap)
       .replace('data-action','aria-label="Enlarge campus map" style="display:block;width:100%;padding:0 0 4px;border:0;background:none;cursor:zoom-in" data-action');
     return figure(map,label);
   }
@@ -388,9 +381,9 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
   function journal(tab='case') {
     actions.clear();
     const q = quest();
-    const chapters = '<div class="chapters">'+[['case','Current'],['fields','Academies'],['drink','Recipe']]
+    const chapters = '<div class="chapters">'+[['case','Current'],['fields','Academies'],['flora','Herbarium'],['drink','Recipe']]
       .map(([key,label])=>button('tab-'+key,label,()=>journal(key),'',key===tab)).join('')+'</div>';
-    const title = { case:'The Cloudy Current', fields:'Academy sketches', drink:q.reward?'Sunset spritz':'Kitchen notes' };
+    const title = { case:'The Cloudy Current', fields:'Academy sketches', flora:'My herbarium', drink:q.reward?'Sunset spritz':'Kitchen notes' };
     let contents = '';
     if(tab==='case') {
       const notes = [
@@ -408,6 +401,13 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
         + whereabouts() + (target() ? choices(directions(target())) :
             choices(button('more','Visit the academies',()=>journal('fields')), q.matched?'':directions('aroma','Find the aroma bench'))))
         + '<ul class="ledger">'+notes.map(([,t,s])=>`<li><b>${t}</b> · ${s}</li>`).join('')+'</ul>';
+    } else if(tab==='flora') {
+      const studied=new Set(Array.isArray(state.flora)?state.flora:[]);
+      const collected=[...herbarium.values()].filter(([,kind])=>studied.has(kind));
+      contents=hint(collected.length+' of '+herbarium.size+' species found. Tap a plant in the glasshouse, vineyard or hop yard to add a note.')
+        +choices(directions('aroma','Visit the glasshouse'))
+        +'<div class="herbarium">'+collected.map(([name,kind,detail])=>
+          '<details><summary>'+name+' <i>'+kind+'</i></summary>'+plantPhoto(name)+'<p>'+detail+'</p></details>').join('')+'</div>';
     } else if(tab==='fields') {
       contents = hint(`${q.academy.length} of 15 sketched. Choose an academy for its location or your field note.`)
         + '<div class="entries">' + Object.keys(plates).map((id,n)=>{
@@ -425,7 +425,7 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
         <li><b>Carbonation</b> · ${fizz[q.fizz]||'Set at the terrace'}</li></ul>`)
         +(q.citrus ? hint(drinks.find(([v])=>v===q.citrus)[2]) : '');
     }
-    page('Sip Equip  /  Field journal',title[tab],chapters+contents,
+    page('Sip Studies Academy  /  Field journal',title[tab],chapters+contents,
       `<span class="number">${q.academy.length} / 15 academies</span>`);
   }
 
@@ -483,7 +483,7 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
         'One caffeine-free citrus spritz, please. The water for service comes from the kitchen. Your field journal has the latest notes.');
       return task('The Cloudy Current',spritz({citrus:'peel'},true),'Order 01  ·  Sunset service',
         '“First shift? Our sunset guest would love a caffeine-free citrus spritz. I’ve set aside kitchen water. See that amber streak in the river? The Water Academy student on the bridge needs a hand.”',
-        [mark('accept','Accept the order',{accepted:true},true),button('later','Explore first',close)],'Sip Equip');
+        [mark('accept','Accept the order',{accepted:true},true),button('later','Explore first',close)],'Sip Studies Academy');
     }
 
     if(id==='bridge') {
@@ -574,24 +574,24 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
 
     if(id==='aroma') {
       if(q.matched) return page('Herbarium  /  Optional study','Juniper',
-        spread(figure(svg(specimen.Juniper),'Juniper  ·  Berry-like cones'),
+        spread(figure(plantPhoto(specimen.Juniper),'Juniper  ·  Berry-like cones'),
           `<p>${specimenNotes.Juniper} The dark, aromatic cones identify juniper.</p><p>Saved with your academy sketches. Specimens stay here at the bench.</p>`
           +choices(primary('fields','See my sketches',()=>journal('fields')))),book);
       const name = q.specimen||'Juniper';
       const compare = choices(...Object.keys(specimen).map((s,i)=>button('tray-'+i, 'Tray '+(i+1),()=>update({specimen:s}),'',s===name)));
-      task('The distiller’s garden',svg(specimen[name]),'Specimens  ·  For study only',
+      task('The distiller’s garden',plantPhoto(specimen[name]),'Specimens  ·  For study only',
         `Compare the trays. Which plant bears the blue cones in tray 1?${compare}<b>${specimenNotes[name]}</b>`,
         [mark('juniper','Juniper',{matched:'Juniper'}),button('coriander','Coriander',fail('Coriander has round, ribbed tan seeds. Compare it with the blue cones in tray 1.')),
          button('angelica','Angelica',fail('Angelica has pale, branched roots. The first tray holds cones.'))], 'Herbarium');
     }
 
     if(id==='citrus') {
-      if(q.served) return done('The kitchen harvest',spritz(q,true),'Lemon '+q.citrus,
-        'The chef selected the fruit in this basket for service. Your field sketch shows how it moved from blossom to glass.');
-      if(!q.bloom) return task('From flower to fruit',svg(sprig+group('translate(120 68) scale(1.88)',flower)),
+      if(q.served) return done('The kitchen harvest',plantPhoto('Lemon '+q.citrus),'Lemon '+q.citrus,
+        'The chef selected the fruit in this basket for service. Follow the lemon from blossom to glass in your journal.');
+      if(!q.bloom) return task('From flower to fruit',plantPhoto('Lemon blossom'),
         '01  ·  Blossom','Look into the center of the lemon flower. Once the petals fall, the small green ovary can swell into a young lemon.',
         [mark('bloom','Follow the blossom',{bloom:true},true)]);
-      if(!q.fruit) return task('A lemon takes shape',svg(sprig+group('translate(115 63) scale(1.7)',lemon.replace(gold,leaf))),
+      if(!q.fruit) return task('A lemon takes shape',plantPhoto('Young lemon'),
         '02  ·  Green fruit','Oil collects in tiny pockets in the skin. Inside, the pulp develops a sharp, acidic juice. The kitchen has ripe fruit ready for your shift.',
         [mark('fruit','See the ripe lemons',{fruit:true},true)]);
       const choice = q.preview||q.citrus;
@@ -600,20 +600,17 @@ export function createStory({ state, save, close: focusWorld, go, course }) {
       if(choice && q.citrus!==choice) options.push(mark('collect','Collect '+choice,{citrus:choice,poured:false,blend:false},true));
       if(q.citrus===choice && choice) options.push(primary('continue','Keep walking',close),directions(target()));
       return task(choice && q.citrus===choice ? 'Lemon '+choice+' packed' : 'Choose your finish',
-        choice ? spritz({...q,citrus:choice},true) : svg(group('translate(110 91) scale(2.43)',lemon)),
-        choice?'Recipe preview  ·  '+choice:'03  ·  Kitchen basket',
+        plantPhoto(choice?'Lemon '+choice:'Lemon tree'),
+        choice?'Lemon  ·  '+choice:'03  ·  Kitchen basket',
         sampleNote+(choice&&choice===q.citrus?' '+objective()+'. '+next()[3]:''),options);
     }
 
     if(id==='lab') {
-      if(q.base) return done('Rooibos selected',svg(sprig+group('translate(120 48)',wheel)),
+      if(q.base) return done('Rooibos selected',plantPhoto('Rooibos'),
         'Kitchen batch  ·  0 mg caffeine','The rooibos infusion meets the guest’s request. Your approved batch is ready at the terrace.');
-      return task('Read the infusion labels',svg(
-        [0,1].map((i)=>group(`translate(${i*116+9} 12)`,path('M7 4H97V132H7Z',paper)
-          +path('M11 8H93V128H11Z')+path('M15 82H89M15 102H89')
-          +group('translate(52 52)',leaves.replace(leaf,i?'#bd7942':leaf))
-          +text(52,72,i?'Rooibos':'Black tea')+text(52,96,'200 mL')+text(52,118,i?'0 mg':'42 mg')
-          +(conflict&&!i?alert(82,27):''))).join('')),'Caffeine per 200 mL  ·  Kitchen batches',
+      const teas=[['Tea bush','Black tea',42],['Rooibos','Rooibos',0]].map(([plant,name,mg])=>
+        plantPhoto(plant,name+' · '+mg+' mg')).join('');
+      return task('Read the infusion labels','<div class="infusions">'+teas+'</div>','Caffeine per 200 mL  ·  Kitchen batches',
         'The kitchen tested both infusions at the same serving size. Which base fits the guest’s caffeine-free order?',
         [button('tea','Black tea',fail('This batch contains 42 mg of caffeine. The guest needs a base labeled 0 mg.')),mark('rooibos','Rooibos',{base:'rooibos'})]);
     }

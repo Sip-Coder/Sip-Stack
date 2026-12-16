@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Walk the campus, visit buildings and examine plants and livestock.
+
+    CHROME=/usr/bin/chromium python -B tools/check-campus-explore.py
+
+The Academy Map harness skips WebGL draws and the animation loop. Use actual
+walking, collision, input, camera projection, dialogs and local storage.
+"""
+from importlib.util import module_from_spec, spec_from_file_location
+import os
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+spec = spec_from_file_location("valley", Path(__file__).with_name("check-valley.py"))
+valley = module_from_spec(spec)
+spec.loader.exec_module(valley)
+valley.PROBE = """
+  // Steer the real walker along a route. Never teleport through obstacles.
+  function followPath(points) {
+    keys.add('w');
+    try {
+      for (const {x,z} of points) {
+        for (let i=0; Math.hypot(x-p.x,z-p.z)>.01; i++) {
+          if(i>=100)throw Error('Blocked at '+JSON.stringify(p)+' aiming at '+x+', '+z);
+          p.yaw=Math.atan2(x-p.x,p.z-z);
+          walk(Math.min(.08,Math.hypot(x-p.x,z-p.z)/3.45));
+        }
+      }
+    } finally {keys.delete('w')}
+    refresh();position(1);
+    return p.y;
+  }
+  window.tour = {
+    followPath,
+    cast:()=>explore.all().filter(s=>s.person).map(s=>[s.name,s.kind,s.detail,s.spot]),
+    carpet() {
+      p.yaw=0;p.pitch=-.8;
+      position(1);
+      explore.home.scene.updateMatrixWorld(true);
+    },
+    magnification(){position(1);return camera.zoom},
+    status() {
+      const current=explore.nav||nav, saved=JSON.parse(localStorage.getItem(key));
+      if(!current.valid(p.x,p.z,p.y) || Math.abs(current.height(p.x,p.z,p.y)-p.y)>.01)
+        throw Error('Invalid walking surface at '+JSON.stringify(p));
+      return {id:explore.inside, player:p, room:state.room, stored:saved.room, saved:saved.player};
+    },
+    approach(id) {
+      const entry=explore.all().find(e=>e.enter===id);
+      if(!entry?.outside)throw Error('Missing outdoor approach for '+id);
+      const to=entry.outside;
+      if(!nav.valid(to.x,to.z))throw Error('Invalid approach for '+id);
+      followPath([...nav.route(p,{view:to}),to]);
+      return to;
+    },
+    stairs(side,back) {
+      const x=side*8.3;
+      const path=[{x:0,z:6.65},{x,z:6.65},{x,z:-5.9},{x:0,z:-5.9}];
+      return followPath(back ? path.reverse() : path);
+    },
+    seek(name) {
+      const target=explore.all().find(e=>e.name===name);
+      if(!target)throw Error('Missing specimen: '+name);
+      followPath(nav.route(p,target));
+      if(Math.hypot(p.x-target.x,p.z-target.z)>3)throw Error('Cannot approach '+name);
+    },
+    exhibit() {
+      const items=explore.all().filter(e=>!e.exit && Math.abs(e.y-p.y-1.6)<2);
+      if(items.length<3)throw Error('Missing displays at '+explore.level());
+      return items.find(e=>e.x===0 && e.z<0).name;
+    },
+    flora:()=>JSON.parse(localStorage.getItem(key)).flora,
+    aim(id) {
+      // The tasting bench and peel specimens stand in front of the trunk.
+      const e=explore.all().find(e=>id==='exit'?e.exit:e.enter===id ||
+        (e.name===id && (id!=='Lemon tree' || e.y>2.5)));
+      if(!e)throw Error('Target missing: '+id);
+      p.yaw=Math.atan2(e.x-p.x,p.z-e.z)+.16;
+      p.pitch=Math.atan2(e.y-p.y-1.72,Math.hypot(e.x-p.x,e.z-p.z));
+      refresh();position(1);
+      const v=new T.Vector3(e.x,e.y,e.z).project(camera);
+      const x=Math.round((v.x+1)*innerWidth/2), y=Math.round((1-v.y)*innerHeight/2);
+      if(document.elementFromPoint(x,y)!==view)throw Error('Tap obstructed: '+e.name);
+      return {x,y,name:e.name,detail:e.detail,kind:e.kind,yaw:p.yaw,action:$('interact').innerText};
+    }
+  };
+"""
+
+
+def run(page):
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+    page.route("**/*", valley.serve)
+    page.set_default_timeout(6000)
+    find = page.locator
+
+    def launch(button):
+        page.goto(valley.URL, wait_until="domcontentloaded", timeout=60000)
+        find(button).click(timeout=60000)
+        find("#entry").wait_for(state="detached", timeout=60000)
+        assert not errors, errors
+
+    def check(room=None, at=None):
+        s = page.evaluate("tour.status()")
+        assert not errors, errors
+        assert (s["id"] or None) == room and s.get("room") == s.get("stored"), s
+        assert (s.get("room") or {}).get("id") == room, s
+        for axis in "xyz":
+            assert abs(s["player"][axis] - s["saved"][axis]) < .01, s
+            if at and axis in at:
+                assert abs(s["player"][axis] - at[axis]) < .01, (at, s)
+        return s["player"]
+
+    def act(target, mode="tap"):
+        aim = page.evaluate("id => tour.aim(id)", target)
+        x, y = aim["x"], aim["y"]
+        if mode == "drag":
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + 50, y, steps=6)
+            page.mouse.up()
+            assert page.evaluate("tour.status().player.yaw") != aim["yaw"]
+            assert not find("dialog[open]").count()
+        elif mode == "key":
+            page.keyboard.press("e")
+        elif mode == "button":
+            find("#interact").click()
+        else:
+            page.touchscreen.tap(x, y)
+        assert not errors, errors
+        return aim
+
+    def examine(name, mode="tap"):
+        aim = act(name, mode)
+        assert find("#discovery").is_visible(), (name, aim)
+        assert find("#specimen-name").text_content() == name, (name, find("#specimen-name").text_content())
+        detail = find("#specimen-detail").text_content()
+        assert detail == aim["detail"] and len(detail) > 30, (name, detail)
+        if find("#species").is_visible():
+            plate = find("#specimen-photo .plant-photo")
+            assert plate.is_visible() and plate.get_attribute("data-photo") == name
+            plate.tap()
+            assert find("#botanical-view h2").inner_text() == name
+            find("#botanical-view button").tap()
+            assert find("#discovery").is_visible()
+        find("#discovery button[autofocus]").click()
+        assert find("#discovery").is_hidden()
+        return aim["kind"]
+
+    launch("#start")
+    assert find("#wordmark div").inner_text().splitlines() == ["Sip Studies", "ACADEMY"]
+    cast = page.evaluate("tour.cast()")
+    assert len(cast) == 70 and all(name and kind and len(detail) > 30 for name, kind, detail, _ in cast)
+    assert {spot: name for name, _, _, spot in cast if spot in ("welcome", "mentor", "guide")} == {
+        "welcome": "Mira", "mentor": "Theo", "guide": "Inés"}
+    print("Checked the Sip Studies Academy wordmark and 70 campus encounters")
+    for i, room in enumerate(("cask", "source", "clocktower", "mill", "library", "energy", "culture")):
+        outside = page.evaluate("id => tour.approach(id)", room)
+        if not i:
+            act(room, "drag")
+            check(at=outside)
+        act(room, ("tap", "key", "button")[i % 3])
+        floor = check(room)
+        if not i:
+            # A touch also dispatches a compatibility click on some phones.
+            # It must leave the field lens open on the same patch of carpet.
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.evaluate("tour.carpet()")
+            page.touchscreen.tap(112, 494)
+            assert find("#field-lens").is_visible(), errors
+            assert find("#lens-range").text_content().endswith(" m")
+            assert page.evaluate("tour.magnification()") == 2
+            find("#lens-zoom").press("End")
+            assert page.evaluate("tour.magnification()") == 5
+            page.keyboard.press("Escape")
+            page.wait_for_function("tour.magnification()===1")
+            check(room, floor)
+            page.set_viewport_size({"width": 1280, "height": 720})
+            print("Field lens opened by touch, magnified a detail and restored the view")
+        page.evaluate("tour.followPath([{x:0,z:-1}])")
+        examine(page.evaluate("tour.exhibit()"), "key")
+        # Both stairs lead to real floors accessible from the entrance.
+        for side in (-1, 1):
+            assert page.evaluate("side => tour.stairs(side,false)", side) == side * 4.5
+            if not i and side == -1:
+                find("#vista").click()
+                cellar = check(room)
+                find("#interact").click()
+                check(room, cellar)
+                launch("#resume-walk")
+                check(room, cellar)
+            examine(page.evaluate("tour.exhibit()"))
+            assert page.evaluate("side => tour.stairs(side,true)", side) == 0
+        if i == 1:
+            page.keyboard.press("Escape")
+        elif i == 2:
+            find("#outdoors").click()
+        else:
+            act("exit")
+        check(at=outside)
+        print("Walked to, entered and returned from", room)
+
+    for name, mode in (("Holstein cow", "tap"), ("Highland cow", "tap"), ("Highland calf", "tap"), ("Dairy sheep", "key"), ("Dairy goat", "button")):
+        page.evaluate("name => tour.seek(name)", name)
+        examine(name, mode)
+    print("Examined cows, sheep and goats on foot")
+
+    studied = set()
+    for name in ("Hops", "Wine grapes", "Lemon tree", "Juniper berries", "Spearmint", "Tea bush"):
+        page.evaluate("name => tour.seek(name)", name)
+        studied.add(examine(name))
+        assert studied == set(page.evaluate("tour.flora()"))
+    first = page.evaluate("tour.flora()")
+    examine("Tea bush")
+    launch("#resume-walk")
+    assert page.evaluate("tour.flora()") == first and len(first) == 6
+    find("#journal").click()
+    find('[data-action="tab-flora"]').click()
+    journal = find(".herbarium summary i").all_text_contents()
+    assert len(journal) == len(studied) and set(journal) == studied, (studied, journal)
+    find(".herbarium summary").first.click()
+    assert len(find(".herbarium details[open] p").inner_text()) > 30
+    page.keyboard.press("Escape")
+    print("Herbarium retained six species across reload without duplicating a repeat visit")
+
+    # Leaving a room from another UI must never restore a stale interior.
+    for escape in ("map", "rescue", "reset"):
+        page.evaluate("tour.approach('culture')")
+        act("culture")
+        check("culture")
+        if escape == "map":
+            find("#vista").click()
+            find("#travel").select_option(value="Bridge")
+        else:
+            find("#options").click()
+            find("#" + escape).click()
+            if escape == "reset":
+                find("#reset").click()
+        check()
+    print("Map travel, rescue and reset cleared the stored room")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=os.getenv("CHROME", "/usr/bin/chromium"),
+            args=["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas", "--disable-dev-shm-usage"])
+        try:
+            run(browser.new_page(has_touch=True, reduced_motion="reduce"))
+        finally:
+            browser.close()

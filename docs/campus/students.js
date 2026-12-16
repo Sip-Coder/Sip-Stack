@@ -1,4 +1,4 @@
-import {TourPeople} from './people.js';
+import {TourPeople} from './people.js?v=motion2';
 import {identity} from './identity.js';
 import {portrait} from './portrait.js';
 import {clothMaterial,tailor} from './textiles.js';
@@ -380,10 +380,21 @@ export function students(k) {
     const wave=sin(time*1.14),sway=.014*sin(time*1.2);
     switch(job) {
       case 'welcome': {
-        const gesture=min(1,max(0,.5+.83*sin(time*.96)));
-        const right=[-.4+.109*gesture*sin(time*5.7),1.09+.61*gesture+(man?.051:0),.21];
-        const left=[.67-.43*gesture,1.28-.25*gesture,-.13+.34*gesture];
-        return {look,left,right,sway,grip:{right:{axis:[1,0,0]}}};
+        // A short open-palm greeting, with a pause between waves. The elbow
+        // leads the hand up and the fingers relax on the way back down.
+        const t=(time+1.42)%6.8;
+        const ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
+        const lift=ease(t/1.04)*ease((3.82-t)/1.18);
+        const bend=ease((t-.09)/1.13)*ease((3.68-t)/1.12);
+        const open=ease((t-.19)/.93)*ease((3.49-t)/1.02);
+        const beat=ease((t-.94)/.37)*ease((2.78-t)/.46);
+        const swing=beat*sin(7.4*(t-1.14));
+        const right={free:true,lift:-.09+lift*1.01,spread:.22+.35*lift,
+          bend:.34+1.51*bend,drift:.04+.10*lift+.094*swing,
+          roll:-.09-1.38*open,wave:.147*beat*sin(7.4*(t-1.21)),open};
+        const left={free:true,lift:-.106+.034*wave,spread:.231+.021*lift,
+          bend:.36+.07*lift,drift:.025,roll:.17,wave:-.016,open:.045};
+        return {look,left,right,sway:sway*.6+.012*lift,bend:.018*lift};
       }
       case 'stir': {
         // The cap uses the same clock and blade position as the punch-down.
@@ -408,18 +419,19 @@ export function students(k) {
           left:[.126+.044*wave,1.11+.05*cos(time*1.14),.441],right:[-.139,1.035+.028*wave,.381]};
       case 'book': case 'carrier': {
         const book=job==='book',width=book?.125:.242;
-        const y=(book?1.156:1.03)+.012*wave,z=book?.301:.387;
+        const y=(book?1.156:1.021)+.009*wave,z=book?.301:.312;
         a.tool.position.set(sway,y,z);
         return {look,sway,left:[width+sway,y,z],right:[-width+sway,y,z],grip:handAxes(book?axis:[0,0,1])};
       }
       case 'sample': {
-        const right=[-.146,1.186+.115*wave,.31],left=[.145,1.162-.087*wave,.338];
+        const right=[-.146,1.164+.076*wave,.35],left=[.145,1.15-.067*wave,.351];
         a.glasses[0].position.fromArray(right);
         a.glasses[1].position.fromArray(left);
         return {look:[-.14*wave,1.306,.32],right,left,sway,grip:handAxes(axis)};
       }
       case 'pour': {
-        const s=min(1,max(0,.59+.69*wave)),tilt=.28+s*1.64;
+        const fraction=min(1,max(0,.55+.61*wave));
+        const s=fraction*fraction*(3-2*fraction),tilt=.28+s*1.64;
         const axis=[sin(tilt),cos(tilt),0],mouth=[-.13*(1-s),1.426-.242*s,.36+.06*s];
         const right=mouth.map((v,i)=>v-.193*axis[i]);
         a.tool.position.fromArray(mouth);a.tool.rotation.z=-tilt;
@@ -489,20 +501,21 @@ export function students(k) {
       }
     }
     if(a.spec.seated) {
-      // Both hands stay close to the edge of the saucer.
-      return {look,left:[.158,1.132,.352],right:[-.163,1.13,.334]};
+      // Keep the heel of one hand near the saucer while the other gestures.
+      const beat=.5+.5*sin(time*1.41),lift=beat*beat*(.5+.5*sin(.83*time));
+      return {look,left:[.158,1.132,.352],right:[-.163+.04*lift,1.13+.081*lift,.334-.02*lift]};
     }
     if(a.spec.job)return work(a,time,look);
     const axis=[0,1,0];
     if(a.samples) {
-      const lift=sin(time*1.18)*.041;
-      const right=[-.15,1.21+lift,.34],left=[.159,1.21-lift,.32];
+      const lift=sin(time*1.18)*.035;
+      const right=[-.15,1.192+lift,.35],left=[.159,1.192-lift,.35];
       a.samples[0].position.fromArray(right);
       a.samples[1].position.fromArray(left);
       return {look,left,right,grip:{left:{axis},right:{axis}}};
     }
     if(a.spoon) {
-      const right=[-.156,1.143+.027*cos(time),.327];
+      const right=[-.156+.033*sin(time),1.143+.017*cos(time),.327+.029*cos(time)];
       a.spoon.position.fromArray(right);
       return {look,right,grip:{right:{axis}}};
     }

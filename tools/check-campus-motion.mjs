@@ -1,6 +1,6 @@
 // Node 24, no browser or npm packages. Run from the repo root:
 //   node tools/check-campus-motion.mjs
-//   level=2 frames=180 node tools/check-campus-motion.mjs 0 31 32 33 37
+//   level=2 frames=225 node tools/check-campus-motion.mjs 0 31 32 33 37
 //   level=0 wide=1 node tools/check-campus-motion.mjs
 //
 // Without IDs, check the complete roster. IDs select the original cast order.
@@ -16,6 +16,8 @@ import {buildWorkshops} from '../docs/campus/workshops.js';
 const level=Number(process.env.level??1);
 const frames=Number(process.env.frames??48);
 const wide=process.env.wide==='1';
+// One 6.8-second greeting plus the transition into the next wave.
+const guideFrames=!wide&&process.env.frames===undefined?225:frames;
 const ids=process.argv.slice(2).map(Number);
 assert.ok([0,1,2].includes(level),'Choose level=0, 1 or 2');
 assert.ok(Number.isInteger(frames)&&frames>0,'Choose a positive frame count');
@@ -37,14 +39,22 @@ globalThis.document={
   }
 };
 
-// Keep the scene module and ES imports intact. Expose its local controls
-// only in this test's in-memory copy, before the distance-sorting callback.
+// Capture the actual solved joints and orientation frames in memory, before
+// skinning. A forearm can flip around its axis without moving its center.
 const source=new URL('../docs/campus/students.js',import.meta.url);
+const people=new URL('people.js',source);
+const absolute=(file,name)=>JSON.stringify(new URL(name,file).href);
+const imports=/from\s*['"](\.\.?\/[^'"]+)['"]/g;
+const rig=readFileSync(people,'utf8')
+  .replace(imports,(_,name)=>'from '+absolute(people,name))
+  .replace('function poseArm(m, group, arm, D, J) {','$& group.solved=arm;');
+assert.ok(rig.includes('group.solved='),'Could not instrument poseArm');
+const asModule=text=>'data:text/javascript;base64,'+Buffer.from(text).toString('base64');
 const probe=readFileSync(source,'utf8')
-  .replace(/from\s*['"](\.\.?\/[^'"]+)['"]/g,(_,name)=>'from '+JSON.stringify(new URL(name,source).href))
+  .replace(imports,(_,name)=>'from '+(name.split('?')[0]==='./people.js'?JSON.stringify(asModule(rig)):absolute(source,name)))
   .replace('const projection=new','k.audit={actors,outfit,animate,walk,activity}; const projection=new');
 assert.ok(probe.includes('k.audit='),'Could not instrument students.js');
-const {students}=await import('data:text/javascript;base64,'+Buffer.from(probe).toString('base64'));
+const {students}=await import(asModule(probe));
 const camera=new T.PerspectiveCamera(60,1,.1,100);
 const k=makeKit(new T.Scene(),camera,{quality:'auto',reduced:false},navigation());
 k.workers=[];
@@ -103,6 +113,24 @@ function clearance(points,n,chin,forward){
   return distance;
 }
 
+const vector=p=>new T.Vector3(...p);
+const angle=(a,b)=>vector(a).angleTo(vector(b))*180/Math.PI;
+function joints(arm,prior,stats,side,man){
+  const {upper,lower,hand,root,elbow,wrist}=arm;
+  const upperCm=vector(root).distanceTo(vector(elbow)),foreCm=vector(elbow).distanceTo(vector(wrist));
+  stats.boneError=Math.max(stats.boneError,10*Math.abs(upperCm-(man?30:28)),10*Math.abs(foreCm-26.4));
+  stats.flex=Math.max(stats.flex,angle(upper[1],lower[1]));
+  stats.wrist=Math.max(stats.wrist,angle(lower[1],hand[1]));
+  stats.elbowRise=Math.max(stats.elbowRise,elbow[1]-root[1]);
+  if(side<0){
+    if(wrist[1]-root[1]>stats.high)stats.palmForward=hand[0][2];
+    stats.high=Math.max(stats.high,wrist[1]-root[1]);
+    stats.low=Math.min(stats.low,wrist[1]-root[1]);
+  }
+  if(prior)for(const name of ['upper','lower','hand'])for(let i=0;i<3;i++)
+    stats.rotation=Math.max(stats.rotation,angle(arm[name][i],prior[name][i]));
+}
+
 function measure(id){
   const a=actors[id],{obj}=a;
   if(a.level!==level)outfit(a,level);
@@ -110,11 +138,13 @@ function measure(id){
   const head=groups.find(g=>g.name==='Portrait'),neck=groups.find(g=>g.name==='Neck');
   checkMesh(a,head);
   const w=stride(I,head),ring=head.from+3*w*Math.round(w*.42);
-  const arms=groups.filter(g=>/^(Hand|Forearm)/.test(g.name));
-  const prev=new Map(),vec=i=>new T.Vector3().fromArray(p,i);
+  const arms=groups.filter(g=>/^(Hand|Forearm|Sleeve)/.test(g.name));
+  const prev=new Map(),last=new Map(),buffer=new Float32Array(p.length),vec=i=>new T.Vector3().fromArray(p,i);
   const stats={id,name:obj.name,chinMin:Infinity,chinMax:-Infinity,pitchMin:90,pitchMax:-90,
-    jump:0,wristGap:0,toolErr:0,offs:0};
-  for(let frame=0;frame<frames;frame++){
+    jump:0,wristGap:0,toolErr:0,offs:0,rotation:0,flex:0,wrist:0,boneError:0,
+    elbowRise:-Infinity,high:-Infinity,low:Infinity,vertexStep:0};
+  const count=a.spec.job==='welcome'?guideFrames:frames;
+  for(let frame=0;frame<count;frame++){
     const t=frame*(wide?.319:1/30);
     if(a.route)walk(a,t,1/30);
     a.distance=1.6;
@@ -137,6 +167,10 @@ function measure(id){
     if(frame===0)stats.face=distance;
     stats.offs=Math.max(stats.offs,Math.abs(distance-stats.face)*1000);
     for(const g of arms){
+      if(g.name.startsWith('Hand')&&g.solved){
+        joints(g.solved,last.get(g),stats,g.side,a.spec.man);
+        last.set(g,g.solved);
+      }
       // Proximity of the first palm vertex to the nearest forearm vertex.
       // This is a seam proxy, not an exact wrist joint separation.
       if(g.name.startsWith('Hand')&&g.wrist){
@@ -147,7 +181,14 @@ function measure(id){
         stats.wristGap=Math.max(stats.wristGap,closest*1000);
       }
       const center=new T.Vector3();
-      for(let j=g.from;j<g.to;j+=3)center.add(vec(j));
+      for(let j=g.from;j<g.to;j+=3){
+        center.add(vec(j));
+        if(frame){
+          const dx=p[j]-buffer[j],dy=p[j+1]-buffer[j+1],dz=p[j+2]-buffer[j+2];
+          stats.vertexStep=Math.max(stats.vertexStep,1000*Math.sqrt(dx*dx+dy*dy+dz*dz));
+        }
+      }
+      buffer.set(p.subarray(g.from,g.to),g.from);
       center.multiplyScalar(3/(g.to-g.from));
       if(prev.has(g)){
         const jump=center.distanceTo(prev.get(g))*1000;
@@ -184,10 +225,24 @@ for(const id of selected){
     assert.ok(stats.offs<2,'Face span changed by >= 2 mm');
     assert.ok(stats.wristGap<35,'Wrist proxy exceeded 35 mm');
     if(!wide)assert.ok(stats.jump<90,'Arm center moved >= 90 mm in one frame');
+    assert.ok(stats.boneError<2,'Arm segment stretched by >= 2 mm');
+    assert.ok(stats.flex<151,'Excessive elbow flexion');
+    assert.ok(stats.wrist<70,'Excessive wrist bend');
+    if(!wide){
+      assert.ok(stats.rotation<25,'Arm frame turned >= 25 degrees in 1/30 second');
+      assert.ok(stats.vertexStep<100,'Sleeve, forearm or hand vertex moved >= 100 mm in one frame');
+    }
+    if(actors[id].spec.job==='welcome'){
+      assert.ok(Number.isFinite(stats.high)&&stats.elbowRise<0,'Guide raised an elbow above the shoulder');
+      if(guideFrames>=225&&!wide){
+        assert.ok(stats.high>0&&stats.low< -10,'Guide did not raise and lower the waving hand');
+        assert.ok(stats.palmForward>.65,'Greeting palm did not face the visitor at the peak');
+      }
+    }
   }catch(error){errors.push({id,name:actors[id].obj.name,message:error.message});}
 }
 const duplicates=[...faces.values()].filter(names=>names.length>1);
-const result={roster:actors.length,checked:selected.length,level,frames,wide,
+const result={roster:actors.length,checked:selected.length,level,frames,guideFrames,wide,
   authoredProfiles:profiles.size,distinctSkulls:faces.size,duplicates,errors};
 if(records.length){
   const nearest=records.reduce((a,b)=>a.chinMin<b.chinMin?a:b);
@@ -198,6 +253,11 @@ if(records.length){
   result.maxGripTargetErrorMm=Math.max(...records.map(r=>r.toolErr));
   result.maxFaceChangeMm=Math.max(...records.map(r=>r.offs));
   result.maxArmStepMm=Math.max(...records.map(r=>r.jump));
+  result.maxArmVertexStepMm=Math.max(...records.map(r=>r.vertexStep));
+  result.maxArmRotationDeg=Math.max(...records.map(r=>r.rotation));
+  result.maxElbowFlexDeg=Math.max(...records.map(r=>r.flex));
+  result.maxWristBendDeg=Math.max(...records.map(r=>r.wrist));
+  result.maxArmLengthErrorMm=Math.max(...records.map(r=>r.boneError));
 }
 console.log(JSON.stringify(result,round,2));
 if(errors.length||duplicates.length)process.exitCode=1;

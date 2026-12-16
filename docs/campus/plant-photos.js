@@ -1,0 +1,33 @@
+// Six square subjects per sheet. Use the same botanical names in a field
+// note, the herbarium and the corresponding production or story lesson.
+const sheets={
+  citrus:['Lemon blossom','Young lemon','Lemon tree','Lemon peel','Lemon juice','Persian lime'],
+  harvest:['Sweet orange','Date palm','Tea bush','Wine grapes','Hops','Rooibos'],
+  bloom:['English lavender','Fragrant water lily','Garden primrose','Arabian jasmine','Trailing petunia','Brazilian jasmine'],
+  herbs:['Lemon verbena','Spearmint','Sweet basil','Basil seedlings','Arabica coffee','Barley'],
+  spice:['Coriander seeds','Juniper berries','Angelica root','Green cardamom','Ginger','Lemongrass']
+};
+const plates=new Map();
+for(const [sheet,names] of Object.entries(sheets)){
+  names.forEach((name,i)=>{
+    // Inset the square by a few pixels to exclude its neighbours at any scale.
+    const x=[.6,50,99.4][i%3],y=i<3?1.1:98.9;
+    plates.set(name,`<span class="plant-image ${sheet}" style="background-position:${x}% ${y}%" role="img" aria-label="${name}"></span>`);
+  });
+}
+export function plantPhoto(name,caption=''){
+  if(!plates.has(name))return '';
+  return `<button type="button" class="plant-photo" data-photo="${name}" aria-haspopup="dialog"
+    aria-label="Enlarge ${name}${caption?' · '+caption:''}">${plates.get(name)}${caption}</button>`;
+}
+
+const viewer=document.getElementById('botanical-view');
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button[data-photo]');
+  if(!button)return;
+  const name=button.dataset.photo;
+  if(!plates.has(name))return;
+  viewer.querySelector('figure').innerHTML=plates.get(name);
+  viewer.querySelector('h2').textContent=name;
+  viewer.showModal();
+});
