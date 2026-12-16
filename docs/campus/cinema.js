@@ -48,15 +48,20 @@ export function createFilm(k,{walk,lighting,prepare}){
     state.film=true;previous=-1;
     setTime(0);toggle(!state.reduced);
     document.body.classList.add('watching');
+    $('options').setAttribute('aria-label','Film sound settings');
     $('film').hidden=false;
     $('pause').focus();
   }
   function close(){
     state.film=false;state.filmProgress=0;toggle(false);
     document.body.classList.remove('watching');
+    $('options').setAttribute('aria-label','Walk controls and settings');
     $('film').hidden=true;walk();
   }
   function frame(now){
+    // Hold the shot while the listener adjusts the live mix. Preserve the
+    // previous play/pause state and discard time spent in the dialog.
+    if($('settings').open){stamp=0;return}
     if(playing&&stamp)setTime(playhead+Math.min(.5,(now-stamp)*.001));
     stamp=now;
     const i=Math.min(Math.floor(playhead/duration),shots.length-1), u=playhead/duration-i;

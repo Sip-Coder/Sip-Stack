@@ -19,8 +19,19 @@ spec = spec_from_file_location("campus", Path(__file__).with_name("check-campus.
 campus = module_from_spec(spec)
 spec.loader.exec_module(campus)
 
+# The shared harness omits the render loop. Advance the actual film camera
+# after each seek, and sample the mix at that location on the live audio clock.
+campus.PROBE += """
+  campusTest.filmFrame = () => {
+    if (!state.film) throw Error('Campus film is closed');
+    film.frame(performance.now());
+    audio.refresh();
+  };
+"""
+
 PROBE = """
 window.heard = [];
+window.finishedSongs = 0;
 window.clocks = [];
 window.shorten = 0;
 window.looped = 0;
@@ -54,6 +65,7 @@ window.AudioContext = class extends AudioContext {
       if (node.loop) looped++;
       if (!node.buffer.duration) throw Error("empty recording");
       if (node.buffer.duration < 2) return start(...args); // Brief leaf rustles.
+      node.addEventListener("ended", () => finishedSongs++);
       window.trackLevel = node.output;
       heard.push(node.buffer.duration);
       return heard.length <= shorten ? start(0, 0, .5) : start(...args);
@@ -158,15 +170,52 @@ def run(page):
     wait("clocks[0].state==='running'")
     mix(42, 28)
     print("Music and ambience levels restored after reload and Resume", flush=True)
+
+    def shot(seconds, title, music, ambient):
+        find("#seek").fill(str(seconds))
+        page.evaluate("campusTest.filmFrame()")
+        assert find("#shot").inner_text() == title
+        now = page.evaluate("clocks[0].currentTime")
+        wait("t => clocks[0].currentTime > t + .2", arg=now)
+        assert page.evaluate("clocks.length===1 && heard.length===1 && !finishedSongs")
+        assert requests == [names[7]]
+        mix(music, ambient)
+
+    find("#resume").tap()
+    find("#cinema").tap()
+    shot(15, "A bend in the river", 42, 28)
+    shot(21, "Headwaters", 42, 28)
+    find("#options").tap()
+    assert find("#walk-settings").is_hidden() and find("#resume").inner_text() == "Back to film"
+    page.evaluate("campusTest.filmFrame()")
+    find("#music-volume").fill("35")
+    mix(35, 28)
+    find("#ambient-volume").fill("17")
+    mix(35, 17)
+    find("#resume").tap()
+    page.evaluate("campusTest.filmFrame()")
+    assert find("#film").is_visible() and find("#seek").input_value() == "21"
+    shot(33, "The academy line", 35, 17)
+    shot(123, "The valley at dusk", 35, 17)
+    find("#end-film").tap()
+    assert not page.evaluate("campusTest.state.film")
+    find("#options").tap()
+    assert find("#walk-settings").is_visible() and find("#resume").inner_text() == "Resume walk"
+    mix(35, 17)
+    assert page.evaluate("heard.length===1 && !finishedSongs")
+    print("Film seeks, continuous song, independent film levels and return to walk passed", flush=True)
+
     page.evaluate("window.hold=true")
     find("#next-track").tap()
     wait("typeof window.release==='function'")
     find("#resume").tap()
+    find("#cinema").tap()
     find("#sound").tap()
     wait("clocks[0].state==='closed'")
     page.evaluate("window.release()")
-    assert page.evaluate("heard.length===1 && campusTest.state.music==='highland'")
-    print("Saved album position, mobile resume and mute during decode passed", flush=True)
+    assert page.evaluate("campusTest.state.film && heard.length===1 && campusTest.state.music==='highland'")
+    find("#end-film").tap()
+    print("Saved album position, mobile resume and film mute during decode passed", flush=True)
 
     requests.clear()
     gate(False)

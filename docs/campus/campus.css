@@ -127,9 +127,10 @@ dialog::backdrop{background:#081e1b78}
 #transport button{min-height:38px;min-width:38px;font-size:22px}
 #transport #pause{font-size:15px}
 #seek{flex:1;min-width:0;margin-left:10px;accent-color:#ffdea3}
-.watching :is(main,#hint,#course,#veil,#pins,#wordmark,#journal,#cinema,#vista,#options,#notice){display:none}
+.watching :is(main,#hint,#course,#veil,#pins,#wordmark,#journal,#cinema,#vista,#notice){display:none}
 .watching header{z-index:1;top:9%;display:block}
-.watching nav{width:44px}
+.watching nav{width:max-content}
+.watching #walk-settings{display:none}
 @media(max-width:950px){
  #cinema span,#journal span{display:none}
  #cinema,#journal{padding:0}
