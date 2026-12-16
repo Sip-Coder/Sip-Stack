@@ -23,6 +23,7 @@ The public projects informed the design. Uni uses its own procedural meshes, wit
 * **Mira** has a heart-shaped jaw, short lifted tip, open lids, asymmetric smile and dark ringlets. **Theo** has a broad squared jaw, prominent bridge, deeper sockets, a quiff and a beard. **Inés** has fuller cheeks, a rounder nose, almond eyes, glasses and a silver bob.
 * Inspect the welcome team at the road, riverside and central compass. Then compare the tea picker, cider taster and cellar analyst. They used to share Mira and Inés's basic facial shape.
 * At the fermentation vat, look from the side as the operator moves the paddle through the grape skins. Look down the shoulder line of the cellar staff while they check a sample. The chin should clear the neck, with the base of the neck inside the collar.
+* Check the Shipping clerk at the Dispatch dock, the Crush pad operator, Mara and Tomas from the side. Their elbows should hang beside the ribs, with forearms nearly level and thumbs up around the two crate handles.
 * Close faces use a 72 × 61 base grid, up from 52 × 45, and 25 × 12 eye surfaces, up from 17 × 8. The other two levels use the original 32 × 28 base grid. The iris is shaded in local physical coordinates to keep it round under differently shaped lids. Small facial texture fades with distance. The 2,048 × 2,048 atlas carries garment weaves and six embroidered crests.
 * The cast still shares a stylized art direction, a small set of body frames, and reusable work cycles. Resting expressions and blinks are modelled. There is no facial capture, lip sync or conversational animation.
 
@@ -38,9 +39,9 @@ node tools/build-people.mjs --check
 for level in 0 1 2; do
   level=$level frames=60 wide=1 node tools/check-campus-motion.mjs
 done
-level=2 frames=180 node tools/check-campus-motion.mjs 0 31 32 33 37 43 47
+level=2 frames=180 node tools/check-campus-motion.mjs 0 31 32 33 36 37 42 43 46 47 66
 ```
 
-All 70 outline, nose and eye combinations differ before individual offsets are applied. The test checks those combinations and hashes neutral surface coordinates separately, excluding pigment, hair, clothing and scene position. It checks the whole roster for exact duplicates, invalid indices, nonfinite attributes, changes in head span, the chin relative to the neck surface and the commanded paddle grip locations. The wide run samples 18.8 seconds at intervals of 319 ms. The focused run samples six seconds at 30 Hz. The minimum high-detail chin clearance in this sweep was 7.1 mm. A positive measurement at one landmark cannot rule out all possible collisions. Grip targets do not measure individual finger contact.
+All 70 outline, nose and eye combinations differ before individual offsets are applied. The test checks those combinations and hashes neutral surface coordinates separately, excluding pigment, hair, clothing and scene position. It checks the whole roster for exact duplicates, invalid indices, nonfinite attributes, changes in head span, the chin relative to the neck surface, elbow direction and paddle grip locations. For the four crate carriers, it also checks both wrists, the direction of each forearm and the distance from each grasp to its handle. The wide run samples 18.8 seconds at intervals of 319 ms. The focused run samples six seconds at 30 Hz. The minimum high-detail chin clearance in this sweep was 7.1 mm. A positive measurement at one landmark cannot rule out all possible collisions. Grip targets do not measure individual finger contact.
 
 The review package includes a material-neutral comparison, 12 close-ups, and the full costumed roster. The comparison uses an orthographic front and side view with identical scale, lights and a single clay material. Inspect the silhouettes in addition to the coordinate counts. Distinct buffers alone cannot establish that a player can tell people apart.

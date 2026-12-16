@@ -1,4 +1,4 @@
-import {TourPeople} from './people.js?v=motion2';
+import {TourPeople} from './people.js?v=carry1';
 import {identity} from './identity.js';
 import {portrait} from './portrait.js';
 import {clothMaterial,tailor} from './textiles.js';
@@ -339,6 +339,7 @@ export function students(k) {
   }
 
   const upright=new T.Vector3(0,1,0),shaft=new T.Vector3();
+  const crateGrip=.314; // Half the distance between the two upright handles, in metres.
   const handAxes=axis=>({right:{axis},left:{axis}});
   function tools(a) {
     const {obj,spec}=a;
@@ -418,10 +419,11 @@ export function students(k) {
         return {look:[.139,1.1,.46],bend:.125,sway,
           left:[.126+.044*wave,1.11+.05*cos(time*1.14),.441],right:[-.139,1.035+.028*wave,.381]};
       case 'book': case 'carrier': {
-        const book=job==='book',width=book?.125:.242;
-        const y=(book?1.156:1.021)+.009*wave,z=book?.301:.312;
+        // Keep the load close to the apron at elbow height, thumbs up.
+        const book=job==='book',width=book?.125:crateGrip;
+        const y=book?1.156+.009*wave:(man?1.095:1.057)+.006*wave,z=book?.301:.325;
         a.tool.position.set(sway,y,z);
-        return {look,sway,left:[width+sway,y,z],right:[-width+sway,y,z],grip:handAxes(book?axis:[0,0,1])};
+        return {look,sway,left:[width+sway,y,z],right:[-width+sway,y,z],grip:handAxes(axis)};
       }
       case 'sample': {
         const right=[-.146,1.164+.076*wave,.35],left=[.145,1.15-.067*wave,.351];
@@ -467,18 +469,25 @@ export function students(k) {
       add(new T.BoxGeometry(.05,.05,.004).rotateZ(PI/4),0,.01,.023,gold);
       box(0,-.046,.023,.077,.005,.002,gold);
     } else {
-      box(0,-.162,0,.488,.024,.281,clay);
+      box(0,-.098,0,.488,.02,.276,clay);
       for(const s of [-1,1]){
-        box(s*.242,0,0,.031,.03,.286,amber);
-        for(const t of [-1,1])box(s*.242,-.079,t*.124,.031,.181,.03,clay);
+        for(const t of [-1,1])box(s*.218,-.011,t*.114,.03,.18,.03,clay);
         for(let i=0;i<3;i++){
-          box(0,-.139+i*.056,s*.138,.51,.048,.018,i%2?amber:0xc08748);
-          if(i<2)box(.24*s,-.139+i*.056,0,.023,.048,.259,amber);
+          const y=-.067+i*.056;
+          box(0,y,s*.138,.51,.048,.018,i%2?amber:0xc08748);
+          box(.244*s,y,0,.022,.048,.258,amber);
+        }
+        // Round 30 mm grip matches the curled fingers. Leave room for
+        // fingers between the dowel and the slats, clear of both lugs.
+        add(new T.CylinderGeometry(.015,.015,.136,12),s*crateGrip,0,0,clay);
+        for(const t of [-1,1]){
+          box(s*.291,t*.068,0,.076,.018,.042,clay);
+          add(new T.CylinderGeometry(.016,.016,.014,12),s*crateGrip,t*.052,0,gold);
         }
       }
       for(let i=0;i<24;i++){
         const x=(i%6-2.5)*.068,z=(Math.floor(i/6)-1.5)*.063;
-        add(new T.SphereGeometry(.043,6,4),x,-.04+.014*sin(i*1.63),z,[0x853958,0x502442,0x672952][i%3]);
+        add(new T.SphereGeometry(.043,6,4),x,.042+.014*sin(i*1.63),z,[0x853958,0x502442,0x672952][i%3]);
       }
     }
     const g=new T.BufferGeometry();

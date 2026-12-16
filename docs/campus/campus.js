@@ -23,7 +23,7 @@ import {sunLink} from './sun-link.js';
 import {halls,readingRoom} from './halls.js?v=surface1';
 import {quay} from './quay.js?v=compact1';
 import {glass,interior} from './glass.js?v=surface1';
-import {students} from './students.js?v=grade1';
+import {students} from './students.js?v=carry1';
 import {createStory} from './story.js?v=court2';
 import {exhibits} from './exhibits.js';
 

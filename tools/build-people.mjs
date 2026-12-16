@@ -115,7 +115,11 @@ patch(`    // Raise the turning elbow to reach over the tap and keep the wrist c
     if (overhand) poleDirection = [1, 0.62, 0]
 `,'');
 patch('[side * 0.78, -0.94, -0.72]', '[side * 0.39, -1.0, -0.67]');
-patch('[side, -0.32, 0.25]', '[side * 0.64, 0.18, 0.97]');
+// The academy crates have upright side grips. Use the ordinary low elbow
+// position for both arms, with no overhand reach across the load.
+patch("    const carrying = m.spec.role === 'carrier'\n",'');
+patch('Reach down over the crate handles. The pouring arm lifts outward','The pouring arm lifts outward');
+patch('    if (carrying) poleDirection = [side, -0.32, 0.25]\n','');
 patch('[side, -0.29, 0.57]', '[side * 0.55, -0.82, -0.32]');
 patch('pouring ? [side, -0.48, 0.31]', 'pouring ? [side * 0.38, -0.48, -0.82]');
 patch('pouring ? 0.72 :', 'pouring ? 0.25 :');
