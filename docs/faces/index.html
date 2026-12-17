@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faces · Expression studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module">
+    import { recover } from '../assets/sip-recover.js';
+    import('./studio.js').catch(async error => {
+      if (!await recover('Faces', error, ['./studio.js', './rig.js'])) {
+        document.querySelector('#notice').textContent = 'Faces could not load. Refresh to try again.';
+      }
+    });
+  </script>
+</head>
+<body>
+  <main inert>
+    <header>
+      <h1>Expression <em>studio</em></h1>
+      <p class="hint">Drag a point to change the expression or the halo to turn the head.</p>
+      <button id="reset" aria-label="Reset" title="Reset face and replay">
+        <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.35 6.65M4 4v7h7"/></svg>
+        <span>Reset</span>
+      </button>
+      <button id="sliders" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+        Sliders
+      </button>
+    </header>
+
+    <div class="stage">
+      <section class="pane clay" aria-label="Interactive clay face">
+        <div id="rig" aria-describedby="tips"></div>
+        <h2><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M8 5l9 5v9"/></svg>Clay rig</h2>
+        <div id="notice" role="status">Loading the rig…</div>
+        <div id="tips">Drag points &amp; rings</div>
+        <button id="overlay" aria-label="Show wire and controls" title="Show wire and controls" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m3 7 9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg></button>
+      </section>
+      <section class="pane reference" aria-label="Nearest pre-rendered reference">
+        <div id="portrait">
+          <img src="poses/neutral.webp" width="508" height="508" alt="Neutral" fetchpriority="high">
+        </div>
+        <h2><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4 17l5-4 3 2 5-5 4 4"/></svg>AI reference</h2>
+        <p class="caption">Nearest AI-rendered pose</p>
+        <output id="match" for="time">Neutral</output>
+      </section>
+    </div>
+
+    <div class="transport">
+      <button id="replay" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path id="symbol" d="M6 4 20 12 6 20Z"/></svg>
+        <span>Replay reference</span>
+      </button>
+      <div class="track">
+        <input id="time" aria-label="Replay position in seconds" type="range" min="0" max="21.8" step=".01" value="0">
+        <span class="clock"><span id="elapsed">0:00</span> / 0:21.8</span>
+      </div>
+      <label class="switch" title="Show which controls move during replay">
+        <input type="checkbox" id="ghost" aria-label="Ghost cursor" checked>
+        <svg viewBox="0 0 24 24"><path d="m4 3 6 17 2.7-7.3L20 10Z"/></svg>
+        <span>Ghost cursor</span>
+      </label>
+    </div>
+    <div id="presets" role="group" aria-label="Expressions"></div>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <header>
+      <h2 id="dialog-title">Shape sliders</h2>
+      <button id="close" aria-label="Close sliders" autofocus>
+        <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </header>
+    <div id="channels"></div>
+  </dialog>
+</body>
+</html>
