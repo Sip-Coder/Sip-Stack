@@ -20,7 +20,56 @@ def serve_tour(route):
     before, start, after = code.rpartition("start();")
     assert start, "Update the ISG camera probe"
     probe = """
-      window.readEye = () => ({...eye});
+      window.readEye = () => ({...eye, room:current});
+      window.startAt = go;
+      window.checkDoors = () => {
+        const doors=new Set(places.flatMap(r=>r.doors.flat()));
+        const failures=[];
+        for(const p of doors)for(const id of [p.a,p.b]){
+          const j=at(id).doors.findIndex(row=>row.includes(p));
+          const x=[1,0,-1,0][j],z=[0,1,0,-1][j];
+          locate(id);
+          eye.x=p.x-.48*x;eye.z=p.z-.48*z;
+          walk(x,z);
+          if(current!==(id===p.a?p.b:p.a))failures.push([id,p.x,p.z])
+        }
+        return failures
+      };
+      window.checkRoutes = () => {
+        const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+        // From the store, cross under the flight and through the Living Room.
+        locate(42); eye.x=-56;eye.z=10;
+        walk(19,0);
+        check(current===47&&eye.y===1.599,'Store to Glass Walkway');
+        walk(-19,0);
+        check(current===42,'Return to store');
+        locate(48);
+        walk(0,-(eye.z-10));
+        check(current===47,'Jordan Garden to Glass Walkway');
+        walk(0,4);
+        check(current===48,'Return to garden');
+        // A rail cannot be crossed or entered halfway up. Reversing mid-slope
+        // should descend continuously, without switching floors.
+        for(const f of stairs){
+          locate(f.lower);
+          const dx=+f.alongX,dz=dx-1,base=eye.y;
+          walk(5*dx,5*dz);
+          check(flight===f&&eye.y>base,'Flight entry');
+          walk(-dz*3,dx*3);
+          check(flight===f&&eye.x<f.x2&&eye.z<f.z2,'Railing');
+          walk(-5*dx,-5*dz);
+          check(current===f.lower&&!flight&&eye.y===base,'Mid-flight reversal')
+        }
+        // Both sides of the garden overlook, including the outer column line.
+        const b=overlookStairs;
+        for(const dir of [-1,1])for(const offset of [-.62,0,.62]){
+          locate(3);eye.x=b.x+offset;eye.z=-7.5*dir;
+          walk(0,dir*7.5);
+          check(Math.abs(eye.y-b.height-1.599)<.001,'Overlook');
+          walk(0,dir*7.5);
+          check(current===3&&eye.y===1.599&&eye.z*dir>7.4,'Return stairs')
+        }
+      };
       renderMuseum = () => placeCamera(cam);
     """
     route.fulfill(body=before + probe + start + after, content_type="text/javascript")
@@ -109,6 +158,38 @@ def check(browser, touch):
         page.keyboard.press("e")
 
     expect(find("#name")).to_have_text("New Wing · Lobby")
+    def move_until(forward, condition):
+        key = "w" if forward else "s"
+        if touch:
+            contact("touchStart", sx, sy)
+            contact("touchMove", sx, sy + (-30 if forward else 30))
+        else:
+            page.keyboard.down(key)
+        try:
+            frame.wait_for_function(condition, timeout=12000)
+        finally:
+            if touch:
+                contact("touchEnd")
+            else:
+                page.keyboard.up(key)
+
+    # From each stair stop, walk up and back down without the floor shortcuts.
+    for lower, upper in [(44, 56), (51, 14), (14, 20)]:
+        frame.evaluate("startAt", lower)
+        base = eye()["y"]
+        move_until(True, f"readEye().y > {base + 1}")
+        assert eye()["room"] == lower
+        move_until(True, f"readEye().room === {upper}")
+        assert eye()["y"] > base + 4
+        move_until(False, f"readEye().room === {lower}")
+        assert abs(eye()["y"] - base) < .001
+    frame.evaluate("startAt", 14)
+    first = find("#actions").get_by_text("First floor", exact=True)
+    first.tap() if touch else first.click()
+    expect(find("#name")).to_have_text("West Cloister")
+    assert frame.evaluate("checkDoors()") == []
+    frame.evaluate("checkRoutes()")
+
     if touch:
         # Check the busiest stop, including when all five actions fit in one row.
         find("#home").tap()
