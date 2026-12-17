@@ -1,13 +1,13 @@
 // Two open river spans. On both banks an inclined approach carries the
 // same running line down from the glass canopy to the cut in the hillside.
-import {bankHeight,cutStart} from './world.js';
+import {bankHeight,cutStart,railApproach,railPier,railHalfWidth as halfWidth} from './world.js';
 
 const {PI,sin,cos}=Math;
 const iron=0x17383d,bronze=0x97592d,brass=0xeab559;
 const limestone=0xe6c190,sandstone=0xc69766,cream=0xffe3af,slate=0x264748;
 const sides=[-1,1],mouth=11.5,heel=8.76;
 const bracket=u=>.91+1.32*Math.max(0,(mouth-u)/(mouth-heel))**2;
-const halfWidth=u=>1.93+.81*(Math.max(0,19-u)/(19-mouth))**2;
+const braceRun=1.96,braceDrop=1.06;
 
 export function tramBridges(k,crossings,line){
   const lights=new k.THREE.MeshBasicMaterial({color:0xffe3a0});
@@ -31,20 +31,26 @@ export function tramBridges(k,crossings,line){
       approach(k,line,c,s,enamel,mark);
     }
   }
-  // Protect the camera on a double jump under either promenade. Beyond
-  // the first abutment the embankment itself prevents walking underneath.
+  // Limit jumps below the actual deck and curved braces in each open bay.
   function ceiling(x,z){
     const u=Math.abs(x);
-    if(u>16.2)return Infinity;
     for(const c of crossings){
-      if(Math.abs(z-c.z)>7)continue;
+      const {piers,low}=railApproach(c.z);
+      if(u>low||Math.abs(z-c.z)>7)continue;
       if(u<=mouth+.5){
         if(Math.abs(z-c.z)<=3.37)return c.railY-bracket(Math.max(heel,u-.18))-.19;
       }else{
         const p=line.at(c.mid+(c.z<0?x:-x));
         if(Math.abs(z-p.z)<=halfWidth(u)+.25){
-          const brace=c.z>0?Math.max(0,u-14.4)*.45:0;
-          return p.y-.72-brace;
+          let bottom=p.y-.72;
+          if(c.z>0){
+            // Invert the quarter ellipse drawn below, allowing for the
+            // camera near plane at the edge of each brace.
+            const distance=Math.min(Math.abs(u-piers[0]),Math.abs(u-piers[1]));
+            const cosine=Math.max(0,1-Math.max(0,distance-.2)/braceRun);
+            bottom-=braceDrop*(1-Math.sqrt(1-cosine*cosine));
+          }
+          return bottom;
         }
       }
     }
@@ -265,11 +271,10 @@ function approach(k,line,c,hand,enamel,mark){
 
   // South has a long, level riverside green. The northern bank rises
   // quickly to meet the line, so it only needs the first masonry pier.
-  const supports=c.z<0?[16.65]:[16.65,21.65,26.65];
-  for(const u of supports){
+  for(const u of railApproach(c.z).piers){
     if(u>=end-.65)break;
     const {x,y,z}=at(u),p=at(u-.6),q=at(u+.6);
-    const w=Math.min(halfWidth(u-.6)-Math.abs(p.z-z),halfWidth(u+.6)-Math.abs(q.z-z));
+    const {half:w}=railPier(x,c.z);
     const top=Math.min(p.y,q.y)-.55;
     const base=Math.min(-1,top-.7),h=top-base;
     k.box(x,top-h*.5,z,.87,h,2*w-.61,sandstone);
@@ -288,8 +293,8 @@ function approach(k,line,c,hand,enamel,mark){
       // Curved haunches carry each exposed girder down to its pier.
       for(const s of sides)for(const d of sides){
         const point=t=>{
-          const r=u+d*1.96*(1-cos(t)),p=at(r);
-          return [p.x,p.y-.59-1.06*(1-sin(t)),p.z+s*(halfWidth(r)-.465)];
+          const r=u+d*braceRun*(1-cos(t)),p=at(r);
+          return [p.x,p.y-.59-braceDrop*(1-sin(t)),p.z+s*(halfWidth(r)-.465)];
         };
         for(let j=0;j<5;j++)rod(point(PI*j/10),point(PI*(j+1)/10),.104,iron,7);
       }

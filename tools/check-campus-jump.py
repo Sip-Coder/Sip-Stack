@@ -34,6 +34,16 @@ valley.PROBE += """
     }
     throw Error('No walkable approach below trolley bridge '+z);
   };
+  window.quaysideStart = x => {
+    const side=Math.sign(x),z=side<0?24:23;
+    for(const u of [16.65,21.65,25]){
+      if(nav.valid(side*u,z))throw Error('Walkable pier or low rail deck at '+[side*u,z]);
+    }
+    Object.assign(p,{x,z:19.35,yaw:0,pitch:0});
+    p.y=stableY=nav.height(x,p.z);
+    position(0);
+  };
+  window.bridgeLimit = () => k.trolley.ceiling(p.x,p.z)-p.y-1.72;
   window.stairStart = x => {
     Object.assign(p,{x,z:-13.5,yaw:Math.PI/2,pitch:0});
     loadInterior();
@@ -147,14 +157,33 @@ def run(page, touch):
     print("Academy Map and film keyboard isolation passed", flush=True)
 
     if not touch:
-        for z in (-35, 23):
-            limit = page.evaluate("underBridge", z)
+        def check_clearance(limit):
             keyboard.press("Space")
             keyboard.press("Space")
             peak = max(step())
             assert 0 < peak < limit, (peak, limit)
             landed()
+
+        for z in (-35, 23):
+            check_clearance(page.evaluate("underBridge", z))
         print("Both trolley bridges kept the double jump below the ironwork")
+
+        # Walk through both open bays on each bank, stopping under the deck.
+        # At 3.45 m/s each 60-frame leg clears a half-span. Stop short of the stall.
+        for x in (-23, -19.5, 19.5, 23):
+            page.evaluate("quaysideStart", x)
+            for key, frames, target in (("s", 60, 22.8), ("s", 60, 26.25), ("w", 120, 19.35)):
+                keyboard.down(key)
+                step(frames)
+                keyboard.up(key)
+                player = page.evaluate("valleyTest.read().player")
+                assert abs(player["z"] - target) < .01, (x, target, player)
+                if target == 22.8:
+                    limit = page.evaluate("bridgeLimit()")
+                    # The rail deck descends toward the tunnel mouth.
+                    assert 0 < limit < (.7 if abs(x) == 23 else 1.8), (x, limit)
+                    check_clearance(limit)
+        print("Walked both ways under all four Quayside bays and stayed below the deck on double jumps")
         assert jump.is_hidden()
         print("Keyboard controls without a desktop jump button passed", flush=True)
         assert not errors, errors
