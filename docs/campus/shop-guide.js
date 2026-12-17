@@ -37,14 +37,14 @@ function plan(player,selected){
         <rect x="-.48" y="1.55" width=".96" height=".45"/><rect x="-.48" y="-7.85" width=".96" height=".45"/></g>`:''}
     </g>`).join('');
   const cabinets=[...reserveCases,...counterBays].map(({x,z,w,d})=>
-    `<rect x="${x-w/2}" y="${z-d/2}" width="${w}" height="${d}" fill="#ad263c"/>`).join('');
+    `<rect x="${x-w/2}" y="${z-d/2}" width="${w}" height="${d}" fill="#1a5552"/>`).join('');
   const locks=[...reserveCases,counterBays[2]].map(({x,z})=>
-    `<g transform="translate(${x} ${z-.4})" stroke="#881d35" stroke-width=".33" fill="none">
+    `<g transform="translate(${x} ${z-.4})" stroke="#103a34" stroke-width=".33" fill="none">
       <path d="M-.53 0v-.65a.53.53 0 011.06 0V0"/>
-      <rect x="-.94" y="-.24" width="1.88" height="1.35" rx=".18" fill="#ad263c" stroke="#fff7df" stroke-width=".1"/>
+      <rect x="-.94" y="-.24" width="1.88" height="1.35" rx=".18" fill="#1a5552" stroke="#fff7df" stroke-width=".1"/>
       <path d="M0 .18v.51" stroke="#fff7df"/>
     </g>`).join('');
-  return `<svg viewBox="-17 -34 39 50" role="img" aria-label="Shop floor plan. You are the blue arrow. Follow aisle 7 past door 36, left for the walk-in cooler or straight to receiving. Red locks mark fine spirits." text-anchor="middle" fill="#1d4941">
+  return `<svg viewBox="-17 -34 39 50" role="img" aria-label="Shop floor plan. You are the blue arrow. Follow aisle 7 past door 36, left for the walk-in cooler or straight to receiving. Green locks mark Fine Wines at the entrance and fine spirits at the crossing." text-anchor="middle" fill="#1d4941">
     <path d="M-2.1 15H-16V-21H6V-33H20V-15H21V15H2.1" stroke="#987552" stroke-width=".18" fill="#f7eacd"/>
     <path fill="#c1d9cb" d="M6.1-21V-32.9H19.9V-21Z"/>
     <rect fill="#badde0" x="-15.9" y="-20.9" width="31.9" height="5.9"/>
@@ -135,7 +135,7 @@ export function shopGuide(state){
       dialog.innerHTML=`<div class="shop-head"><div><small>Merchant row · ${seen().length} of ${faces.length} studied</small>
         <h2 id="shop-title">Store map</h2></div><button data-close aria-label="Close store map">×</button></div>
         <div class="shop-layout">${plan(p,aisle.number)}<div class="shop-index">${nav}</div></div>
-        <p class="shop-key">Blue arrow · You &nbsp; <b style="color:#ad263c">Red locks · Fine spirits</b><br>${p.z< -15?(p.x<16?'Exit at door 36 to reach receiving or the sales floor.':'Follow Sales Floor to aisle 07.'):'Follow aisle 07 past door 36. Turn left for cold storage or continue to receiving.'}</p>
+        <p class="shop-key">Blue arrow · You &nbsp; <b style="color:#1a5552">Green locks · Fine Wines at front, spirits at crossing</b><br>${p.z< -15?(p.x<16?'Exit at door 36 to reach receiving or the sales floor.':'Follow Sales Floor to aisle 07.'):'Follow aisle 07 past door 36. Turn left for cold storage or continue to receiving.'}</p>
         <div class="shop-bays" aria-live="polite">${bays}</div>
         <details class="shop-search"><summary>Find a drink</summary>
           <input type="search" aria-label="Find a drink by style" placeholder="Try ouzo, curaçao or tonic" maxlength="60">

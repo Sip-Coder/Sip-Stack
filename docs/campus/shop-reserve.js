@@ -1,3 +1,4 @@
+import {wineStock} from './shop-wine-stock.js';
 import {glazing} from './shop-glass.js';
 import {reserveCases,counterBays} from './shop-layout.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
@@ -8,7 +9,7 @@ import {reserveStock} from './shop-reserve-stock.js';
 function casePrint(k){
   const T=k.THREE,points=[],uv=[];
   const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=1024;
+  canvas.width=1024;canvas.height=1344;
   const c=paintContext(canvas);
   c.textAlign='center';c.textBaseline='middle';
   function rect(x,y,w,h,ink){
@@ -27,11 +28,11 @@ function casePrint(k){
     c.strokeStyle=ink;c.lineWidth=4;
     c.beginPath();c.arc(0,-5,10,Math.PI,2*Math.PI);
     c.lineTo(10,3);c.stroke();
-    rect(-14,-5,28,21,ink);rect(-2,1,4,9,'#671d22');
+    rect(-14,-5,28,21,ink);rect(-2,1,4,9,'#0d332e');
     c.restore();
   }
   const gold='#ebc27f',cream='#fff5db';
-  wash(0,200,[[0,'#491719'],[.52,'#761c2a'],[1,'#371316']]);
+  wash(0,200,[[0,'#113b39'],[.52,'#1a5552'],[1,'#092927']]);
   for(const s of [-1,1]){
     rect(13,100+s*90,998,3,gold);
     rect(13,100+s*83,998,1,gold);
@@ -42,16 +43,16 @@ function casePrint(k){
     }
     lock(374,0,1.33,gold);c.restore();
   }
-  words('Fine Spirits',512,81,500,'bold 92px Georgia,serif',cream);
+  words('Fine Wines',512,81,500,'bold 92px Georgia,serif',cream);
   words('P L E A S E   A S K   F O R   A S S I S T A N C E',512,147,518,'bold 22px sans-serif',gold);
 
-  reserveCases.forEach(({name},i)=>{
-    const y=204+i*60;
+  [...reserveCases,...counterBays].forEach(({name},i)=>{
+    const y=i<reserveCases.length?204+i*60:1024+(i-reserveCases.length)*60;
     c.save();c.translate(0,y);c.scale(1,60/72);c.translate(0,-y);
-    wash(y,72,[[0,'#ec3d4e'],[.22,'#ce2135'],[1,'#a70b25']]);
+    wash(y,72,[[0,'#38877c'],[.22,'#1a5552'],[1,'#103c39']]);
     lock(43,y+36,1.25,cream);
     words(name.toUpperCase(),278,y+38,380,'bold 43px sans-serif',cream);
-    rect(513,y,511,72,'#fff1d7');rect(513,y+54,511,18,'#68271e');
+    rect(513,y,511,72,'#fff1d7');rect(513,y+54,511,18,'#174741');
     words(name,692,y+31,305,'bold 34px Georgia,serif','#391e1b');
     for(let m=0;m<37;m++)rect(865+m*3.8,y+9,1.1+(m*73%5)*.5,36,'#251f1b');
     c.restore();
@@ -68,7 +69,7 @@ function casePrint(k){
   function panel(x,y,z,side,w,h,left,top,width,height){
     for(const [a,b] of [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]){
       points.push(x+side*(a-.5)*w,y+(b-.5)*h,z);
-      uv.push((left+2+a*(width-4))/1024,1-(top+2+(1-b)*(height-4))/1024);
+      uv.push((left+2+a*(width-4))/1024,1-(top+2+(1-b)*(height-4))/canvas.height);
     }
   }
   function finish(){
@@ -84,32 +85,32 @@ function casePrint(k){
 
 export function reserveDisplays(k){
   const {THREE:T,box,cyl}=k;
-  const {panel,finish}=casePrint(k),stock=reserveStock(k);
+  const {panel,finish}=casePrint(k),stock=reserveStock(k),wines=wineStock(k);
   const glass=glazing(T);
-  const lacquer=new T.MeshPhongMaterial({color:0xd21d35,shininess:52,specular:0x9e5c65});
+  const lacquer=new T.MeshPhongMaterial({color:0x1a5552,shininess:52,specular:0x5e9a91});
   const led=new T.MeshBasicMaterial({color:0xfffae2});
   const metal=new T.MeshPhongMaterial({color:0xc1c4c4,shininess:45,specular:0xffffff});
-  const black=0x1a1c22,wine=0x741829,gold=0xe8af5e;
-  for(const {id,name,detail,x,z,w,h,d,front} of [...reserveCases,...counterBays]){
+  const black=0x1a1c22,pine=0x0b302d,gold=0xe8af5e;
+  for(const {id,name,detail,activity,x,z,w,h,d,front} of [...reserveCases,...counterBays]){
     const tall=front>0,yaw=tall?0:Math.PI;
     const lip=d/2,base=tall?.266:.213,top=tall?1.9:.976,rows=tall?4:2;
     const pitch=(top-base)/rows,mid=(top+base)/2;
-    const strip=204+60*reserveCases.findIndex(b=>b.id===id);
+    const strip=tall?204+60*reserveCases.findIndex(b=>b.id===id):1024+60*counterBays.findIndex(b=>b.id===id);
     const at=t=>z+t*front;
     k.block(x,z,w,d);
     const displayHeight=tall?h:1.675;
-    k.discover({x,y:displayHeight/2,z,w,h:displayHeight,d,front,reserve:id,name,detail,
-      kind:tall?'Locked case · Ask staff for help':'Fine spirits counter · By the entrance',
+    k.discover({x,y:displayHeight/2,z,w,h:displayHeight,d,front,reserve:id,name,detail,activity,
+      kind:tall?'Locked case · Ask staff for help':'Fine Wines counter · By the entrance',
       action:tall?'Study case':'Study counter'});
 
-    // Recessed kick plate, red enamel surround and recessed side windows.
+    // Recessed kick plate, green enamel surround and recessed side windows.
     box(x,.072,z,w-.052,.144,d-.072,black);
     const plinth=base-.025;
     box(x,(plinth+.132)/2,z,w-.002,plinth-.132,d,lacquer);
-    box(x,mid,at(-lip+.023),w-.009,top-base,.046,wine);
+    box(x,mid,at(-lip+.023),w-.009,top-base,.046,pine);
     box(x,(h-.014+top)/2,z,w-.002,h-.014-top,d,lacquer);
     box(x,h-.007,z,w-.003,.014,d+.019,lacquer);
-    box(x,h-.016,at(lip+.001),w-.003,.004,.002,0xee6071);
+    box(x,h-.016,at(lip+.001),w-.003,.004,.002,0xe8af5e);
     panel(x,(h+top)/2,at(lip+.002),front,tall?1.28:.887,tall?.167:.104,0,strip,512,60);
     for(const s of [-1,1]){
       const edge=x+s*(w/2-.038);
@@ -117,7 +118,7 @@ export function reserveDisplays(k){
         box(edge,mid,at(-lip+.054),.076,top-base,.108,lacquer);
         box(x+s*(w/2-.012),mid,z,.007,top-base,d-.17,glass);
         for(const offset of [-.24,.246])box(x+s*.731,mid,at(offset),.021,top-base,.019,metal);
-      }else box(edge,mid,z,.074,top-base,d-.012,wine);
+      }else box(edge,mid,z,.074,top-base,d-.012,pine);
       box(edge,mid,at(lip-.049),.076,top-base,.098,lacquer);
       box(edge-s*.044,mid,at(lip-.019),.014,top-base,.028,metal);
       box(edge-s*.053,mid,at(lip-.069),.012,top-base,.016,led);
@@ -132,7 +133,8 @@ export function reserveDisplays(k){
       for(let t=-3;t<=3;t+=2){
         panel(x+t*.168,y-.018,at(lip-.044),front,.194,.029,513,strip,511,60);
       }
-      stock(x,y,at(.012),yaw,1.3,id,j);
+      if(tall)stock(x,y,at(.012),yaw,1.3,id,j);
+      else wines(x,y,at(.25),id,j);
     }
     // Twin sliding panes with extruded tracks, finger pulls and cam lock.
     for(const y of [base-.028,top])box(x,y,at(lip-.016),1.35,.026,.036,metal);
@@ -151,11 +153,11 @@ export function reserveDisplays(k){
 
     if(!tall){
       // A second, shallower row behind the counter leaves the worktop clear.
-      box(x,1.4,z+.37,w-.008,.6,.058,wine);
+      box(x,1.4,z+.37,w-.008,.6,.058,pine);
       panel(x,1.4,z+.338,-1,1.48,.6,0,568,1024,220);
       box(x,1.154,z+.105,w-.004,.108,.52,black);
       box(x,1.214,z+.105,w-.004,.012,.53,gold);
-      stock(x,1.22,z+.091,yaw,1.3,id,2);
+      wines(x,1.22,z+.025,id,2);
       box(x,1.42,z-.143,1.49,.41,.008,glass);
       for(const s of [-1,1]){
         box(x+s*.737,1.42,z-.145,.024,.42,.034,metal);
@@ -171,4 +173,5 @@ export function reserveDisplays(k){
   panel(x,2.39,z+.219,-1,7.39,1.346,0,0,1024,200);
   finish();
   stock.finish();
+  wines.finish();
 }

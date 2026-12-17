@@ -102,26 +102,17 @@ export const aisles=rows.map(([name,color,...bays],i)=>{
 });
 export const faces=aisles.flatMap(a=>a.faces);
 
-// Five locked endcaps face the middle crossing. The long staffed counter looks
-// back into the store from the entrance wall. Each bay has its own lesson.
-export const counterBays=[
-  ['bourbon','Bourbon','Single barrel tells you the bourbon came from one barrel. Straight bourbon must age at least two years. A bottle can qualify for both descriptions. Compare the labels with aisle 1.'],
-  ['scotch','Scotch whisky','The single malt on the left says 12 years. The blend on the right says 18. A Scotch age statement refers to the youngest whisky in the bottle, even when the blend includes older whiskies.'],
-  ['brandy','Brandy','These decanters look alike. Read the place names on their labels. Cognac on the left and Armagnac on the right are grape brandies from different regions of France. Find the main brandy shelf in aisle 3.'],
-  ['rum','Aged rum','Compare the 6-year cane juice rum on the left with the 10-year molasses rum on the right. Look for the age on each label. Color alone is an unreliable guide to time in wood.'],
-  ['agave','Tequila','Reposado and añejo describe aging categories. Añejo tequila spends at least a year in oak. Find the same terms in the locked case beside aisle 2 at the middle crossing.']
-].map(([id,name,detail],i)=>({id,name,detail,x:-12.5+1.5*i,z:14.25,w:1.5,d:.86,h:1.1,front:-1}));
+export {fineWines as counterBays} from './shop-wine.js';
 
-// One family per endcap, in order from the whiskey aisle to the mixers.
-// Reuse the counter's identifiers so the header, rail and stock always agree.
+// The six locked endcaps face the central crossing.
 const caseNotes=[
-  ['scotch','Compare the tall single malt with the rounded blend. A single malt comes from one distillery. A blend can include malt and grain whisky. The age on either refers to the youngest whisky in the bottle.'],
-  ['agave','Look for reposado on the left and añejo on the right. Añejo tequila spends at least a year in oak. A sculpted stopper tells you about the packaging. Read the label to learn how long the spirit rested.'],
-  ['brandy','Find Cognac and Armagnac in the curved decanters. Both are French grape brandies named for their regions. A crystal-style stopper can appear on either. Compare their origins on the brandy shelf in aisle 3.'],
-  ['rum','Compare the cane juice rum on the left with the molasses rum on the right. Both start with sugarcane. The squat bottle and heavy base are design choices. Look for the raw material and age on the label.'],
-  ['bourbon','Look for straight bourbon and single barrel bourbon in the square bottles. Straight bourbon spends at least two years in new charred oak. Single barrel tells you how many barrels supplied a bottling. Both descriptions can apply together.'],
-  ['gin','Find juniper on both labels. London dry describes a production style. The gin on the right highlights citrus as a second botanical. Look for the base style and added botanicals before comparing bottles.']
+  ['scotch','Scotch whisky','Compare the tall single malt with the rounded blend. A single malt comes from one distillery. A blend can include malt and grain whisky. The age on either refers to the youngest whisky in the bottle.'],
+  ['agave','Tequila','Look for reposado on the left and añejo on the right. Añejo tequila spends at least a year in oak. A sculpted stopper tells you about the packaging. Read the label to learn how long the spirit rested.'],
+  ['brandy','Brandy','Find Cognac and Armagnac in the curved decanters. Both are French grape brandies named for their regions. A crystal-style stopper can appear on either. Compare their origins on the brandy shelf in aisle 3.'],
+  ['rum','Aged rum','Compare the cane juice rum on the left with the molasses rum on the right. Both start with sugarcane. The squat bottle and heavy base are design choices. Look for the raw material and age on the label.'],
+  ['bourbon','Bourbon','Look for straight bourbon and single barrel bourbon in the square bottles. Straight bourbon spends at least two years in new charred oak. Single barrel tells you how many barrels supplied a bottling. Both descriptions can apply together.'],
+  ['gin','Gin','Find juniper on both labels. London dry describes a production style. The gin on the right highlights citrus as a second botanical. Look for the base style and added botanicals before comparing bottles.']
 ];
-export const reserveCases=caseNotes.map(([id,detail],i)=>({
-  id,name:id==='gin'?'Gin':counterBays.find(b=>b.id===id).name,detail,x:5*i-10,z:-1.64,w:1.5,d:.7,h:2.1,front:1
+export const reserveCases=caseNotes.map(([id,name,detail],i)=>({
+  id,name,detail,x:5*i-10,z:-1.64,w:1.5,d:.7,h:2.1,front:1
 }));

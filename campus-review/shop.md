@@ -54,13 +54,15 @@ Each six-door section counts once in your journal. For the last **Shelf hunt** c
 
 ## Locked displays
 
-Look for **red locks** on the store map. Walk down aisle 2 to the middle crossing. The Scotch case is on the left and the tequila case on the right. Select **Study case** to see why staff retrieve some bottles on request. Look back at the open shelves to see where the rest of each category lives.
+Look for **green locks** on the store map. Walk down aisle 2 to the middle crossing. The Scotch case is on the left and the tequila case on the right. Select **Study case** to see why staff retrieve some bottles on request. Look back at the open shelves to see where the rest of each category lives.
 
 | Middle crossing | Entrance wall |
 | --- | --- |
-| ![Two tall red cabinets with clear sides, sliding glass doors and locked handles](shop-cases.jpg) | ![Five illuminated cases along the Fine Spirits counter](shop-counter.jpg) |
+| ![Two tall green cabinets with clear sides, sliding glass doors and locked handles](shop-cases.jpg) | ![Five illuminated cases along the Fine Wines counter](shop-counter.jpg) |
 
-Return to the entrance and turn toward the **Fine Spirits** sign. Choose **Study counter** at the Scotch section. Which is older here, the single malt or the blend? Read the age on each package. The 18-year statement on the blend refers to its youngest whisky. The examples use fictional labels and ages.
+At the entrance turn toward **Fine Wines**. Choose **Study counter**. Moving left to right, compare the [Bordeaux growths](https://www.bordeaux.com/en/classifications/), [Burgundy vineyard sites](https://www.bourgogne-wines.com/), [Champagne labels](https://www.champagne.fr/en/about-champagne/a-great-blended-wine/champagne-bottles-bottling) and [Port styles](https://www.taylor.pt/en/what-is-port-wine) alongside Sauternes. Finish with **Bottle sizes**. Check the [traditional names](https://winefolly.com/tips/wine-bottle-sizes/) against the [US standards of fill](https://www.law.cornell.edu/cfr/text/27/4.72). What does Jeroboam mean in Champagne and in Bordeaux?
+
+See [Moscato d’Asti DOCG](https://www.astidocg.it/en/moscato-dasti-docg/) for the lightly sparkling wine beside Prosecco in aisle 05.
 
 These eleven displays are optional. They leave the main shelf count and the current hunt clue unchanged.
 
