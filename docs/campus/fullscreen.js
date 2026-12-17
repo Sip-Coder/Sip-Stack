@@ -1,18 +1,19 @@
-// Keep the same campus document, camera and soundtrack when the player expands it.
-const button=document.getElementById('fullscreen');
+// Keep the same tour document, camera and soundtrack when the player expands it.
+const button=document.querySelector('#fullscreen, #full');
 const root=document.documentElement;
-const frame=window.frameElement?.matches('#uni > iframe')?window.frameElement:null;
+const frame=window.frameElement?.matches('#uni > iframe, #isg > iframe')?window.frameElement:null;
 const mobile=matchMedia('(pointer:coarse), (max-width:760px)');
 const native=document.fullscreenEnabled && root.requestFullscreen;
 let expanded=false;
 
 function sync(){
   const active=expanded || document.fullscreenElement===root;
-  button.hidden=!active && !(mobile.matches && (frame || native));
+  const available=mobile.matches ? frame || native : native && button.hasAttribute('data-desktop');
+  button.hidden=!(active || available);
   button.setAttribute('aria-pressed',String(active));
   button.title=active?'Exit full screen':'Full screen';
   button.setAttribute('aria-label',button.title);
-  // Sip-Stack removes this iframe when leaving #uni, restoring its menu.
+  // Sip-Stack removes this iframe when leaving the tab, restoring its menu.
   frame?.toggleAttribute('data-expanded',active);
 }
 

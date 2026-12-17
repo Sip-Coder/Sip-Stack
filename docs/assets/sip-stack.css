@@ -632,6 +632,7 @@ body:is([data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="c
   min-height: 0;
 }
 body:is([data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="cathedral"]) > .topbar { flex: none; }
+body[data-mode="isg"]:has(#isg > iframe[data-expanded]) > .topbar,
 body[data-mode="uni"]:has(#uni > iframe[data-expanded]) > .topbar { display: none; }
 body:is([data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="cathedral"]) > :is(.hero, footer) { display: none; }
 @media (max-height: 520px) and (max-width: 720px) {
