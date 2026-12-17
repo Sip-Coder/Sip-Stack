@@ -23,7 +23,9 @@ ACADEMIES = (
     "water juice milk wine beer spirits coffee tea kombucha health protein "
     "energy carbonated fermented regional"
 ).split()
-TRADE = ["trade-dispatch", "trade-receiving", "trade-sommelier", "trade-retail"]
+# The product copy is indexed by role, independently of the visit order.
+ROLES = ["trade-dispatch", "trade-receiving", "trade-sommelier", "trade-retail"]
+TRADE = [*ROLES[:2], "trade-retail", "trade-sommelier"]
 
 # Advance only the walk started by the UI. Never set a destination or position.
 PROBE = """
@@ -41,6 +43,16 @@ PROBE = """
         if(!(x>8 && x<right-8 && y>8 && y<bottom-8 && Math.abs(point.z)<1))
           throw Error(place.name+' cropped at '+active.id+' '+[x,y,right,bottom]);
       };
+      if(explore.inside==='shop'){
+        const shelf=explore.home.scene.getObjectByName('Shop order · '+state.study.current);
+        if(!shelf)throw Error('Missing featured package');
+        const {x,y,z}=shelf.position;
+        const point=new THREE.Vector3(x,y+.11,z).project(camera);
+        const px=(1+point.x)*innerWidth/2,py=(1-point.y)*innerHeight/2;
+        if(!(px>8&&px<right-8&&py>8&&py<bottom-8&&Math.abs(point.z)<1))
+          throw Error('Order hidden by the lesson '+[px,py,right,bottom]);
+        return;
+      }
       visible(active,1.1);
       if(actor)visible(actor,1.6);
     },
@@ -55,11 +67,23 @@ PROBE = """
       let steps = 0;
       while (auto && steps < 5000) {
         walk(.075);
-        if (!nav.valid(p.x, p.z, p.y)) throw Error('Left walkable ground en route to ' + id);
+        if (!explore.nav.valid(p.x, p.z, p.y)) throw Error('Left walkable ground en route to ' + id);
         steps++;
       }
       if (auto) throw Error('Stuck en route to ' + id);
       refresh();
+      if(id==='trade-retail'&&explore.inside==='shop'){
+        if(!state.reduced&&!shopTrip)throw Error('No shopping tour');
+        if(shopTrip&&document.querySelector('#walks').open)throw Error('Opened lesson before shelf');
+        let frames=0;
+        while(shopTrip&&frames<500){
+          walk(.025);
+          if(!explore.nav.valid(p.x,p.z,p.y))throw Error('Blocked store route '+[p.x,p.z]);
+          frames++;
+        }
+        if(shopTrip||state.reduced&&frames)throw Error('Shop tour timing');
+        return steps*.075+frames*.025;
+      }
       if (active?.id !== id) throw Error('Expected ' + id + ', arrived at ' + active?.id);
       return steps * .075;
     }
@@ -105,7 +129,7 @@ def run(page, selected, guided=False):
 
     def visit(stop, opens=False):
         seconds = page.evaluate("id => academyTest.arrive(id)", stop)
-        if not opens:
+        if not opens and stop != "trade-retail":
             page.locator("#interact").click()
         assert dialog.is_visible(), stop
         assert not errors, errors
@@ -181,11 +205,9 @@ def run(page, selected, guided=False):
                 click(f'[data-academy="{academy}"]')
             button = "run" if guided else "start"
             click(f'[data-{button}="{academy}"]')
-            if guided:
-                stops = stops[:-2] + list(reversed(stops[-2:]))
-                if not done:
-                    page.locator("#follow").click()
-                    page.locator("#follow").click()
+            if guided and not done:
+                page.locator("#follow").click()
+                page.locator("#follow").click()
             seconds = 0
             for n, stop in enumerate(stops, 1):
                 phase = f"{academy} / {n} of {len(stops)} / {stop}"
@@ -193,7 +215,7 @@ def run(page, selected, guided=False):
                 stage = dialog.locator(f'[data-stage="{stop}"]')
                 assert stage.is_visible(), stop
                 page.evaluate("academyTest.checkView()")
-                if stop not in TRADE[-2:]:
+                if stop not in TRADE[-2:] and page.evaluate("academyTest.state.reduced"):
                     assert stage.locator(".look").inner_text().endswith("?"), stop
                 stage.locator("[data-machine]").first.wait_for(state="attached")
                 assert stage.locator(".passage > div").count() == 2
@@ -210,20 +232,30 @@ def run(page, selected, guided=False):
                 if stop in TRADE:
                     name = "Brewed Arabica coffee" if academy == "coffee" else product["product"]
                     assert stage.locator(".plant-photo").get_attribute("data-photo") == name
-                    assert product["finish"][TRADE.index(stop)] in stage.text_content(), stop
+                    assert product["finish"][ROLES.index(stop)] in stage.text_content(), stop
                 seen = page.evaluate("id => academyTest.savedStudy().seen[id]", academy)
                 assert seen == stops[:n], (academy, seen)
                 if stop == "trade-receiving":
-                    assert dialog.locator("[data-branch]").is_visible()
-                    assert stage.locator("[data-next]").get_attribute("data-next") == "trade-sommelier"
-                    assert "Visit both" in stage.locator(".change").inner_text()
+                    assert dialog.locator("[data-branch]").count() == 0
+                    assert stage.locator("[data-next]").get_attribute("data-next") == "trade-retail"
+                    assert stage.locator("[data-next]").inner_text() == "Let's Shop!"
+                if stop == "trade-retail":
+                    assert dialog.locator("h2").inner_text().startswith(("Aisle ", "Cooler door "))
+                    assert "restaurant" in stage.locator("[data-next]").inner_text().lower()
+                    assert page.evaluate("academyTest.state.room.id") == "shop"
                 if stop in TRADE[-2:]:
                     if academy in ("beer", "milk", "coffee", "tea"):
                         assert "bottle" not in stage.locator(".look").inner_text().lower()
                     remaining = stops[n] if n < len(stops) else ""
                     assert stage.locator("[data-next]").get_attribute("data-next") == remaining
                 if guided and stop == "trade-receiving":
-                    click("[data-branch]")
+                    page.keyboard.press("Enter")
+                elif guided and not done and stop == "trade-retail":
+                    before = page.evaluate("academyTest.snapshot()")
+                    click("[data-shop]")
+                    assert not dialog.is_visible() and page.evaluate("academyTest.snapshot()") == before
+                    assert page.locator("#directions").get_attribute("aria-label") == "Visit restaurant"
+                    page.locator("#directions").click()
                 elif n == 3 and not done:
                     # Continue must restore guided/manual mode, including on reload.
                     continue_walk(academy, reload=guided)
@@ -268,7 +300,7 @@ def run(page, selected, guided=False):
             for stop in routes[academy]:
                 visit(stop, True)
                 if stop == "trade-receiving":
-                    assert dialog.locator("[data-branch]").is_visible()
+                    assert dialog.locator("[data-next]").inner_text() == "Let's Shop!"
                 if stop == routes[academy][0]:
                     continue_walk(academy)
                 else:
@@ -276,7 +308,7 @@ def run(page, selected, guided=False):
             click('[data-answer="correct"]')
             assert page.evaluate("id => academyTest.savedStudy().seen[id]", academy) == saved
             assert sorted(completed()) == sorted(done)
-            print(f"{academy}: replayed with restaurant first and retained previous credit", flush=True)
+            print(f"{academy}: replayed shop and restaurant and retained previous credit", flush=True)
 
         phase = "saved progress"
         page.reload(wait_until="domcontentloaded", timeout=60000)
@@ -300,7 +332,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("academy", nargs="*", help="Academy IDs, default all 15")
     parser.add_argument("--guided", action="store_true",
-                        help="Auto-open each station, test a detour and take the shop branch first")
+                        help="Auto-open each station, test a detour and return to the tour after browsing")
+    parser.add_argument("--motion", action="store_true", help="Trace every segment of the animated shop visit")
     parser.add_argument("--phone", action="store_true", help="Check lesson framing in a portrait touch viewport")
     args = parser.parse_args()
     selected = args.academy or ACADEMIES
@@ -312,6 +345,6 @@ if __name__ == "__main__":
             args=["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas", "--disable-dev-shm-usage"])
         try:
             mobile = dict(viewport={"width":390, "height":715}, has_touch=True, is_mobile=True) if args.phone else {}
-            run(browser.new_page(reduced_motion="reduce", **mobile), selected, args.guided)
+            run(browser.new_page(reduced_motion="no-preference" if args.motion else "reduce", **mobile), selected, args.guided)
         finally:
             browser.close()

@@ -298,7 +298,7 @@ function packs(k,map){
   return {pack,finish};
 }
 
-export function beerStock(k,face,shelves){
+export function beerStock(k,face,shelves,feature){
   const map=printRun(k.THREE,face),cases=packs(k,map);
   const bottles=[],cans=[];
   // Leave a quiet margin on each side for the silver door frames.
@@ -311,6 +311,7 @@ export function beerStock(k,face,shelves){
       ['case','sleeve','carrier','carrier','sleeve','sleeve'];
     if(number%2&&slot===1)[order[3],order[4]]=[order[4],order[3]];
     shelves.forEach((y,row)=>{
+      if(feature?.door.number===number && feature.row===row)return;
       const mode=order[row],run=(slot+row+number)%3;
       const z=face.z-.165;
       const green=face.id==='lager'&&slot!==2;

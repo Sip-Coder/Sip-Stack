@@ -16,7 +16,7 @@ assert(!args.length || (args.length===2 && args[0]==='--csv' && /\.csv$/i.test(a
   'Usage: node tools/check-production.mjs [--csv /path/to/production.csv]');
 const stopNames=new Map(workshops.map(s=>[s.id,s.name]));
 const stages=(prefix,ids)=>ids.split(' ').map(id=>prefix+'-'+id);
-const trade=stages('trade','dispatch receiving sommelier retail');
+const trade=stages('trade','dispatch receiving retail sommelier');
 const containers={milk:/carton/i,beer:/keg/i,coffee:/bag/i,tea:/pouch/i};
 const refrigerated=new Set(['juice','milk','beer','kombucha','health','protein','carbonated','fermented','regional']);
 const modes=new Set(['cart','belt','check','pipe','pack','rest']);
@@ -133,7 +133,7 @@ function review(id) {
   const actual=[];
   check(ingredient.test(line[0].input),id,'Wrong initial ingredient');
   check(operation.test(line.slice(0,-4).map(s=>s.note+' '+s.output).join(' ')),id,'Missing defining operation');
-  const [packed,dispatch,receiving,service,retail]=line.slice(-5);
+  const [packed,dispatch,receiving,retail,service]=line.slice(-5);
   check(packed.mode==='pack',id,'Finished product must be packed before dispatch');
   const packageType=containers[id] || /bottle/i;
   for (const step of [dispatch,receiving,retail]) {

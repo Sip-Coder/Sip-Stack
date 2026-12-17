@@ -67,7 +67,7 @@ export const commerceRoutes={
   carbonated:checked('lime','ream','blend','spark'),
   fermented:checked('apple','crush','cider','clear'),
   regional:checked('flor','steep','strain','taste'),
-  finish:ids('dispatch','receiving','sommelier','retail')
+  finish:ids('dispatch','receiving','retail','sommelier')
 };
 
 export function commerce(k,hardware){

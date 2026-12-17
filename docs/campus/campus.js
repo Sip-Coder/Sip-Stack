@@ -1,7 +1,8 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
-import {equipmentAtlas} from './equipment.js?v=viewer1';
-import {academyWalks} from './walks.js?v=harvest1';
+import {equipmentAtlas} from './equipment.js?v=shoptour1';
+import {academyWalks} from './walks.js?v=shoptour1';
+import {shopFeature,shelfTrip} from './shop-tour.js';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
@@ -139,8 +140,21 @@ function init(audioContext){
   });
   let observe=null;
   const equip=equipmentAtlas({state,save,pause,resume,advance:()=>training.advance(),walk:(id,stop)=>training.visit(id,stop)});
-  function enterShop(){
+  let shopTrip=null;
+  function enterShop(key,arrive){
+    if(explore.inside==='shop')return; // Browse from the current shelf.
     explore.visit(explore.doors().find(d=>d.enter==='shop'));
+    if(!key)return;
+    land();
+    shopTrip=shelfTrip(p,shopFeature(key),arrive);
+    if(state.reduced)finishShopping();
+    else refresh();
+  }
+  function finishShopping(){
+    const trip=shopTrip;
+    shopTrip=null;
+    trip.finish();
+    refresh();
   }
   const training=academyWalks({state,save,pause,resume,equip,enterShop,travel:(id,openOnArrival)=>{
     go(id||story.target()||'stall');setAuto(true);
@@ -435,15 +449,24 @@ function init(audioContext){
         $('goal').textContent=material+'  ·  '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m';
       }
     }
-    const command=destination?'Clear walking directions':target==='check'?'Finish field check':'Show walking directions';
+    const resumeOrder=inside==='shop'&&!shopTrip&&(target==='trade-sommelier'||target==='trade-retail');
+    const command=resumeOrder?(target==='trade-sommelier'?'Visit restaurant':'Resume shop visit'):
+      destination?'Clear walking directions':target==='check'?'Finish field check':'Show walking directions';
     $('directions').title=command;$('directions').setAttribute('aria-label',command);
-    $('directions').hidden=overhead||!!inside||!destination&&(!target||active?.id===target);
+    $('directions').hidden=inside?!resumeOrder:overhead||!destination&&(!target||active?.id===target);
     $('directions').setAttribute('aria-pressed',String(!!destination));
     $('course').hidden=!destination||overhead;
     $('interact').disabled=!overhead&&!active&&!sight;
     $('interact').querySelector('span').textContent=overhead?(swim.active?'Return to swim':'Return to walk'):focus?sight.action||'Study '+sight.name:!active?'Interact':active.guild?'Inspect '+active.name:training.label(active)||
       ({plaza:'Choose a guild',stall:'Talk to chef',bridge:'Talk to student',cellar:'Study the crest',library:'Read the plan',service:'Make a spritz',lab:'Read labels',aroma:'Compare aromas',leak:'Inspect pipe',citrus:'Pick citrus'})[active.id];
     $('follow').textContent=auto?'Pause walk':'Follow path';
+    if(shopTrip){
+      $('place').textContent=shopTrip.feature.product;
+      $('goal').textContent=shopTrip.feature.label;
+      $('interact').disabled=false;
+      $('interact').querySelector('span').textContent='Skip to shelf';
+      jumpButton.hidden=true;
+    }
     if(swim.active&&!overhead){
       $('hint').hidden=true;
       const info=swim.hud();
@@ -473,7 +496,7 @@ function init(audioContext){
     if(swim.active)swim.splash();
   }
   function jump(){
-    if(!running||overhead||state.film||modal()||jumps===2)return;
+    if(!running||overhead||shopTrip||state.film||modal()||jumps===2)return;
     if(swim.active){if(!jumps)interact();return}
     if(!jumps){feet=p.y;up=0}
     // A quick second tap still supplies a full boost. A late one first
@@ -507,8 +530,9 @@ function init(audioContext){
     keys.clear();dx=dy=0;stick=drag=null;
     $('stick').firstElementChild.style.transform='';
   }
-  function pause(){resetInput();setAuto(false,true);save()}
+  function pause(){shopTrip=null;resetInput();setAuto(false,true);save()}
   function interact(selected){
+    if(shopTrip)return finishShopping();
     if(overhead)return toggleVista();
     if(swim.active){swim.assist();refresh();view.focus();return}
     const chosen=selected?.id?selected:nearest();
@@ -587,6 +611,7 @@ function init(audioContext){
     training.open();
   };
   $('directions').onclick=()=>{
+    if(!overhead&&explore.inside==='shop')return training.resumeOrder();
     const id=destination?null:training.target()||story.target();
     if(id==='check')return training.finish();
     go(id);
@@ -623,6 +648,14 @@ function init(audioContext){
       return;
     }
     if(a==='tab')return;
+    if(shopTrip){
+      if(a==='escape'||a==='e'||a==='enter'&&e.target===view){
+        e.preventDefault();
+        if(!e.repeat)finishShopping();
+        return;
+      }
+      if(/^[wasd]$|^arrow/.test(a))pause();
+    }
     if(a==='escape'&&toolsOpen()){showTools(false);toggleTools.focus();return}
     if(a==='escape'&&drawer.close()){view.focus();return}
     if(state.film){
@@ -676,6 +709,7 @@ function init(audioContext){
   view.onpointerdown=encyclopedia.onpointerdown=e=>{
     if(e.currentTarget===encyclopedia)sunPan=!!drag;
     if(drag)return;
+    if(shopTrip)pause();
     drawer.close();
     view.focus();e.currentTarget.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0};
   };
@@ -757,12 +791,16 @@ function init(audioContext){
     dx=x/d;dy=-y/d;
     pad.firstElementChild.style.transform='translate('+dx*28+'px,'+(-dy*28)+'px)';
   }
-  pad.onpointerdown=e=>{if(auto)setAuto(false);stick=e.pointerId;pad.setPointerCapture(stick);joy(e)};
+  pad.onpointerdown=e=>{if(shopTrip)pause();if(auto)setAuto(false);stick=e.pointerId;pad.setPointerCapture(stick);joy(e)};
   pad.onpointermove=joy;
   pad.onlostpointercapture=()=>{dx=dy=0;stick=null;pad.firstElementChild.style.transform='';save()};
   const held=a=>Number(keys.has(a));
   const walkSpeed=3.45,guideSpeed=walkSpeed*2;
   function walk(dt){
+    if(shopTrip){
+      if(state.reduced||shopTrip.step(dt))finishShopping();
+      return;
+    }
     if(!auto)return move(dt);
     // Every guided leg shares the same pace. Carry unused time across a
     // waypoint so corners and short stretches do not slow the runner.
