@@ -1,3 +1,4 @@
+import {vineLeaves} from './vine-leaves.js';
 import {vineyard} from './vineyard.js';
 import {hopCones} from './hops.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
@@ -101,9 +102,19 @@ export function farmPlots(k,{isPath,shade},clear,spray){
 
   // Leave a cross aisle between the plots. Walkers can enter from the
   // main paved path, turn in the rows and return to the harvest workshop.
+  const blade=vineLeaves(k);
   for(let line=0;line<9;line++){
     const x=-50.2-2.86*line;
     let first=null,last=null;
+    function stake({y,z}){
+      k.box(x-.048,y+.745,z,.096,1.59,.096,timber);
+      k.box(x-.048,y+1.514,z,.105,.056,.105,wire);
+    }
+    function endRow(){
+      if(last&&!last.staked)stake(last);
+      markRun();
+      last=null;
+    }
     // A single target spans up to three consecutive plants. Short runs
     // follow the grade and keep the centre within reach from either end.
     function markRun(){
@@ -116,24 +127,43 @@ export function farmPlots(k,{isPath,shade},clear,spray){
     for(let i=0;i<32;i++){
       const z=-23+i*1.43,y=ground(x,z);
       if(x < -59&&z < -5.2||isPath(x,z)||!clear(x,z,.33)){
-        markRun();last=null;continue;
+        endRow();continue;
       }
-      cyl(x,y+.7,z,.045,.052,1.52,timber,5);
+      // Separate the knotted trunks from the taller training stakes.
+      const staked=!last||i%3===0;
+      if(staked)stake({y,z});
+      rod([x+.065,y,z],[x,y+.56,z+.061],.052,0x523627,6);
+      rod([x,y+.55,z+.061],[x,y+.89,z],.041,0x523627,6);
       block(x,z,.22,1.16);
       shade(x,z,.56,1);
       if(last)for(const h of [.87,1.36])rod([x,last.y+h,last.z],[x,y+h,z],.014,wire,5);
-      last={y,z,i};
+      last={y,z,i,staked};
       if(!first)first=last;
-      for(let a=0;a<4;a++)spray(0,x,y+1.4,z,1.73,.93,PI/2+a*.75,.38,(i+a)%2?0x87a52c:0xa8ba3e);
+
       for(const side of [-1,1]){
-        const u=x+side*.39,v=z+.29*side;
+        // Permanent arms run along the lower wire. New shoots rise
+        // through the catch wire with leaves facing both sides of the row.
+        const arm=[x,y+.88,z+side*.59];
+        rod([x,y+.88,z],arm,.024,0x694331,5);
+        for(let j=0;j<2;j++){
+          const angle=i*2.41+j*1.85+side+line;
+          const base=[x,arm[1],z+side*(.15+.32*j)];
+          const tip=[x+.14*sin(angle),y+1.67+.13*cos(angle),base[2]+side*.145];
+          rod(base,tip,.014,0x718338,5);
+          for(let m=0;m<5;m++){
+            const t=.38+.155*m,a=angle+2.4*m;
+            const joint=base.map((n,b)=>n+(tip[b]-n)*t);
+            blade(joint,.156+.033*sin(3*a),a,-.95+.82*cos(a)-(m===4?.61:0),.64*sin(a),m===4?2:(j+m)%2);
+          }
+        }
+        const u=x+side*.29,v=z+.29*side;
         const angle=i*2.4+side;
-        rod([x,y+1.13,z],[u,y+1.042,v],.014,0x647335,5);
+        rod([x,arm[1],v],[u,y+1.042,v],.014,0x647335,5);
         grapes.bunch(u,y+.946,v,.93+.074*sin(x-z),angle);
-        grapes.leaf(u,y+1.042,v,.124,side*PI/2+.47*sin(angle),-.52,side*1.07);
+        blade([u,y+1.042,v],.124,side*PI/2+.47*sin(angle),-.52,side*1.07,1);
       }
       if(i-first.i===2)markRun();
     }
-    markRun();
+    endRow();
   }
 }

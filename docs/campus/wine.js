@@ -1,3 +1,5 @@
+import {vineLeaves} from './vine-leaves.js';
+import {harvestPergola} from './pergola.js';
 import {provisions} from './provisions.js';
 import {vineyard} from './vineyard.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
@@ -119,27 +121,7 @@ export function wine(k,hardware) {
   }
   function pergola(){
     const top=ground(-42,10.3)+2.99;
-    for(const u of [-47.76,-43.965,-39.91,-35.72,-31.797]){
-      const y=ground(u,9.22);
-      box(u,(y+top)/2,9.22,.137,top-y+.067,.141,oak);
-      box(u,y+.215,9.22,.259,.441,.267,stone);
-      box(u,top-.211,9.22,.214,.214,.212,honey);
-      box(u,top-.041,10.186,.153,.136,2.568,wood);
-      rod([u,top-.991,9.224],[u,top-.113,10.402],.071,oak,5);
-      block(u,9.22,.24,.254);
-    }
-    for(const v of [9.22,10.33,11.295])
-      box(-39.77,top+.066,v,16.58,.14,.123,oak);
-    for(let n=0;n<19;n++){
-      const u=-47.823+.899*n;
-      box(u,top+.183,10.19,.083,.095,2.458,honey);
-      for(const v of [9.23,11.27]){
-        if(rand()<.16)continue;
-        for(let i=0;i<4;i++)
-          ball(u+.73*rand()-.36,top+.141+.121*rand(),v+.268*rand()-.15,
-            .329,.146,.222,[0x60782e,0x7b8b39,0x465c25][i%3],5);
-      }
-    }
+    harvestPergola(k,grapes,top);
     for(const {x,z,id} of wineStops.slice(1,5)){
       const v=id==='wine-press'?11.294:10.33;
       const h=ground(x,z)+(id==='wine-press'?2.652:2.341);
@@ -147,7 +129,10 @@ export function wine(k,hardware) {
       light(x,h,v);
     }
     const h=ground(-50,9.6)+2.06;
-    cyl(-50.32,h-1.07,9.6,.034,.065,2.419,oak,6);
+    box(-50.32,h-.92,9.6,.092,2.29,.092,oak);
+    rod([-50.32,h-.108,9.6],[-50.071,h+.194,9.6],.028,oak,6);
+    box(-50.32,h+.135,9.6,.101,.055,.101,iron);
+    cyl(-50.32,h+.135,9.655,.014,.014,.023,brass,6,PI/2);
     box(-50.09,h+.216,9.6,.684,.065,.087,oak);
     light(-49.91,h,9.6);
   }
@@ -187,10 +172,16 @@ export function wine(k,hardware) {
     }
   }
   function harvest({x,z}){
+    const blade=vineLeaves(k);
     for(const s of [-1,1]){
       const v=z+s*1.15;
-      cyl(x,ground(x,v)+.86,v,.054,.07,1.84,oak,8);
-      cyl(x,ground(x,v)+1.79,v,.069,.069,.063,iron,8);
+      const y=ground(x,v);
+      box(x,y+.91,v,.117,1.85,.117,oak);
+      box(x,y+1.817,v,.13,.07,.13,iron);
+      for(const h of [.73,1.12,1.53]){
+        box(x,y+h,v,.124,.044,.124,iron);
+        cyl(x+.063,y+h,v,.013,.013,.017,brass,6,0,0,PI/2);
+      }
     }
     for(const h of [.73,1.12,1.53]){
       rod([x,ground(x,z-1.15)+h,z-1.15],[x,ground(x,z+1.15)+h,z+1.15],.011,iron,5);
@@ -207,14 +198,14 @@ export function wine(k,hardware) {
           const start=[x+.04*s*t,b+1.25+.369*t,v+s*(.35-.154*t)];
           const tip=[x+cos(a)*.139,start[1]+.055,start[2]+sin(a)*.144];
           rod(start,tip,.005,leaf,5);
-          grapes.leaf(...tip,.123+.045*rand(),PI/2+.62*sin(a),-.45+.42*cos(a),1.13*s+.74*sin(a));
+          blade(tip,.123+.045*rand(),PI/2+.62*sin(a),-.45+.42*cos(a),1.13*s+.74*sin(a),j>6?2:j%2);
         }
       }
       for(const n of [-1,0,1]){
         const h=b+1.07+n*.047,a=2.42*(i+n);
         rod([x,b+1.24,v+.28*n],[x+.115,h+.113,v+.212*n],.009,leaf,5);
         grapes.bunch(x+.115,h,v+.212*n,1.18,a);
-        grapes.leaf(x+.115,h+.113,v+.212*n,.118,PI/2+sin(a)*.43,-.65,1.03);
+        blade([x+.115,h+.113,v+.212*n],.118,PI/2+sin(a)*.43,-.65,1.03,1);
       }
     }
     block(x,z,.42,2.43);
