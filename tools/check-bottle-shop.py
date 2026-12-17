@@ -362,7 +362,7 @@ def run(page):
     page.emulate_media(reduced_motion="reduce")
     # Traverse all three cross aisles without ever setting player position.
     walk((12.5, 0), (-12.5, 0))
-    reserves("case", [(-10, "scotch"), (-5, "agave")])
+    reserves("case", [(-10, "scotch"), (-5, "agave"), (0, "brandy"), (5, "rum"), (10, "bourbon")])
     walk((-12.5, 0), (-12.5, -11), (-7.5, -11), (-7.5, -12.5))
     # Pale ale and stout are in the same cooler as IPA. Neither should
     # finish the hunt just because the parent section is correct.

@@ -77,3 +77,9 @@ The photographs inspired this example of a US discount store. Local rules and st
 - Mexico’s [tequila standard](https://www.dof.gob.mx/nota_detalle.php?codigo=5282165&fecha=13/12/2012) gives minimum maturation times for reposado and añejo in section 4.36.
 - Compare US definitions for [vodka](https://www.law.cornell.edu/cfr/text/27/5.142), [gin](https://www.law.cornell.edu/cfr/text/27/5.144), [rum](https://www.law.cornell.edu/cfr/text/27/5.147), [agave spirits](https://www.law.cornell.edu/cfr/text/27/5.148), [brandy](https://www.law.cornell.edu/cfr/text/27/5.145) and [cordials and liqueurs](https://www.law.cornell.edu/cfr/text/27/5.150).
 - Look up vermouth under [wine](https://www.law.cornell.edu/cfr/text/27/4.21). For the last aisle, see [juice percentage declarations](https://www.law.cornell.edu/cfr/text/21/101.30) and [bottled water](https://www.law.cornell.edu/cfr/text/21/165.110).
+
+## Fine spirits at the crossing
+
+Five locked cases face the middle crossing. From aisle 1 toward aisle 6, compare Scotch, tequila, brandy, aged rum and bourbon. Look for differences in the shoulders, base and stopper. Check the label for the actual spirit and origin. Shape alone cannot establish quality, age or price.
+
+The original models draw on the range of glass cross sections in the [Saverglass spirits catalogue](https://www.saverglass.com/en/our-products/catalog-spirits) and on bottle and closure pairings in the [Estal catalogue](https://www.estal.com/spirits/catalog/packs/). No brand artwork is used.
