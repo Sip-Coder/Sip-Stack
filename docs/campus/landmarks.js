@@ -265,7 +265,7 @@ function schools(k){
   note(k,'Court gardens','Riverside planters','Study planting',
     'Notice where the clipped borders give way to flowers. Blooms along the banks offer visiting insects a stop between the orchard and the glasshouse.',planters);
   note(k,'Cask Guild','Harvest pergola','Study pergola',
-    'The open beams cast broken shade over the sorting tables. Keeping harvested grapes out of direct sunlight slows the rise in fruit temperature while they wait.',
+    'Follow a woody trunk up a post. The vine spreads across the beams, and its curling tendrils help new shoots hold on. The leaves shade the sorting tables and keep picked grapes cooler.',
     [[-39.77,k.ground(-42,10.3)+3.14,10.19,16.58,.53,2.62]]);
 }
 
