@@ -243,8 +243,8 @@ def run(page):
     assert all(t["name"] and t["tip"] and t["compact"] for t in tools), tools
     cast = page.evaluate("tour.cast()")
     assert len(cast) == 70 and all(name and kind and len(detail) > 30 for name, kind, detail, _ in cast)
-    assert {spot: name for name, _, _, spot in cast if spot in ("welcome", "mentor", "guide")} == {
-        "welcome": "Mira", "mentor": "Theo", "guide": "Inés"}
+    assert {spot: name for name, _, _, spot in cast if spot in ("welcome", "mentor", "guide", "trade-retail")} == {
+        "welcome": "Mira", "mentor": "Theo", "guide": "Inés", "trade-retail": "Viktor"}
     print("Checked the Sip Academy wordmark and 70 campus encounters")
     for i, room in enumerate(("cask", "source", "clocktower", "mill", "library", "energy", "culture")):
         outside = page.evaluate("id => tour.approach(id)", room)

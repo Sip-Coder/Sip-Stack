@@ -149,7 +149,7 @@ const cast={
     'Wait for the scanner to cross the label. That’s the moment I can match a case on this pallet to its order.','trade-dispatch'],
   'Receiving supervisor':['Joan','Receiving supervisor',
     'Two orders, one van. I check the count and condition here before the restaurant and shop deliveries go their separate ways.','trade-receiving'],
-  'Retail specialist':['Val','Retail specialist',
+  'Retail specialist':['Viktor','Retail specialist',
     'What are you having for dinner? I find that’s a much better first question than asking someone to choose a bottle off a whole wall.','trade-retail'],
   'Beverage steward':['Remy','Beverage steward',
     'I always leave a little room at the top of the glass. Give the aromas somewhere to gather and you get a better first impression.','trade-sommelier']

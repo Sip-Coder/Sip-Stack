@@ -90,7 +90,7 @@ const clothes={
   'Quality analyst':outfit(Culture,mauve,ink,plum,0,spectacles),
   'Shipping clerk':outfit(Uni,chambray,ink,petrol,3,cap),
   'Receiving supervisor':outfit(Uni,cream,graphite,cognac,1,{...bare,...spectacles}),
-  'Retail specialist':outfit(Culture,rose,plum,null,5,{bag:false,vest:plum,neckwear:'ribbon',scarf:cream}),
+  'Retail specialist':outfit(Culture,0xffffff,plum,null,0,{bag:false,vest:plum,vestPattern:5,neckwear:'tie',scarf:0x1a5552}),
   'Beverage steward':outfit(Culture,pearl,ink,garnet,1,{neckwear:'bow',scarf:ink,leather:espresso})
 };
 
@@ -153,35 +153,59 @@ function tailoring(T,spec,tailor,material) {
     knot(...chain(1),.005,.005,.005,gold);
   }
   const divide=p.length;
-  if(neckwear==='kerchief') {
-    panel(36,5,(u,v)=>{
-      const a=2*Math.PI*u, f=Math.cos(a),r=.1-.012*v+.006*Math.sin(v*Math.PI);
-      point(r*Math.sin(a),.053+.035*v-.038*Math.max(0,f)**4,
-        .006+(r-.003)*f,scarf,.68+.34*Math.sin(v*Math.PI));
+  if(neckwear==='tie'){
+    // Fold the white collar points around a tapered knot. The blade follows
+    // the shirt front and slips under the waistcoat just above its top button.
+    for(const side of [-1,1])panel(8,8,(u,v)=>{
+      const t=side<0?1-u:u;
+      const x=(.014+.064*t)*v+.047*(1-v);
+      point(side*x,-.025+(.089-.032*t)*v,
+        .126-(.046+.016*t)*v+.008*Math.sin(Math.PI*v),spec.shirt,.83+.16*t);
     });
-  } else {
-    if(man)panel(6,4,(u,v)=>{
+    const blade=[[-.185,.036,.141],[-.119,.031,.141],[-.074,.026,.137],
+      [-.037,.021,.131],[-.003,.017,.119],[.023,.014,.108]];
+    panel(16,blade.length-1,(u,v,i,j)=>{
+      const [y,w,z]=blade[j],x=2*u-1,fold=Math.exp(-18*x*x)*v*v;
+      point(x*w,y,z+.006*(1-x*x)-.005*fold,scarf,1.08-.32*x*x-.4*fold);
+    });
+    const knotRows=[[.012,.011,.108,.006],[.017,.016,.108,.014],
+      [.045,.026,.096,.019],[.054,.023,.091,.013],[.056,.019,.09,0]];
+    panel(24,knotRows.length-1,(u,v,i,j)=>{
+      const [y,w,z,d]=knotRows[j],a=u*2*Math.PI;
+      point(w*Math.sin(a),y,z+d*Math.cos(a),scarf,.74+.39*v);
+    });
+  }else{
+    if(neckwear==='kerchief') {
+      panel(36,5,(u,v)=>{
+        const a=2*Math.PI*u, f=Math.cos(a),r=.1-.012*v+.006*Math.sin(v*Math.PI);
+        point(r*Math.sin(a),.053+.035*v-.038*Math.max(0,f)**4,
+          .006+(r-.003)*f,scarf,.68+.34*Math.sin(v*Math.PI));
+      });
+    } else {
+      if(man)panel(6,4,(u,v)=>{
+        const w=u-.5;
+        point(w*(.021+.04*v),-.016+.052*v,.12-.022*v-.009*w*w,pearl,.95);
+      });
+      for(const side of [-1,1])knot(.033*side,.042,.103,.039,.024,.016,scarf,side*.21);
+    }
+    const x=neckwear==='kerchief'?-.022:0;
+    if(neckwear!=='bow')for(const side of [-1,1])panel(8,20,(u,v,i,j)=>{
       const w=u-.5;
-      point(w*(.021+.04*v),-.016+.052*v,.12-.022*v-.009*w*w,pearl,.95);
+      point(x+side*v*.026+w*(.026+.012*v),.038-v*(side<0?.117:.083)+.012*w*side*v,
+        .114+.04*Math.sin(1.48*v)+side*.003+.004*Math.cos(w*2*Math.PI),
+        j===17||i===0?spec.thread:scarf,.78+.2*Math.cos(w*2*Math.PI));
     });
-    for(const side of [-1,1])knot(.033*side,.042,.103,.039,.024,.016,scarf,side*.21);
+    knot(x,.039,.119,.021,.019,.015,scarf);
+    knot(x,.039,.133,.009,.009,.004,gold);
   }
-  const x=neckwear==='kerchief'?-.022:0;
-  if(neckwear!=='bow')for(const side of [-1,1])panel(8,20,(u,v,i,j)=>{
-    const w=u-.5;
-    point(x+side*v*.026+w*(.026+.012*v),.038-v*(side<0?.117:.083)+.012*w*side*v,
-      .114+.04*Math.sin(1.48*v)+side*.003+.004*Math.cos(w*2*Math.PI),
-      j===17||i===0?spec.thread:scarf,.78+.2*Math.cos(w*2*Math.PI));
-  });
-  knot(x,.039,.119,.021,.019,.015,scarf);
-  knot(x,.039,.133,.009,.009,.004,gold);
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   tailor(T,geo,{positions:p,groups:[{name:'Waistcoat',from:0,to:divide},
-    {name:'Silk scarf',from:divide,to:p.length}]},spec);
+    {name:neckwear==='tie'?'Necktie':'Silk scarf',from:divide,to:p.length}]},
+    {...spec,pattern:spec.vestPattern??spec.pattern});
   const mesh=new T.Mesh(geo,material);
   mesh.receiveShadow=true;
   mesh.matrixAutoUpdate=false;
