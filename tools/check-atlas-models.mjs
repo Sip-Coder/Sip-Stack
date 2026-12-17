@@ -36,6 +36,17 @@ for(const [academy,rooms] of Object.entries(catalog)){
       const model=s.build?s.build():buildMachine(room,i);
       const {root}=model;
       const releaseParts=refineAssembly(T,model,s);
+      if(['tea-1','tea-3'].includes(s.id)){
+        const bed=root.getObjectByName('Tea leaf bed');
+        assert(bed?.isInstancedMesh && bed.count>=200 && bed.material.map,'Missing textured tea bed');
+        assert(model.pitch>.6,'Rim blocks the default leaf view');
+        assert(model.partRoot.children.some(o=>o.userData.demoParticle && o.geometry.parameters?.radius===.035),'Missing airflow');
+        model.update(0,0);
+        const height=bed.scale.y,green=bed.material.color.g;
+        model.update(.9,7);
+        if(s.id==='tea-1')assert(bed.scale.y<height,'Withering must lower the leaf bed');
+        else assert(bed.material.color.g<green,'Oxidation must change leaf colour');
+      }
       if(s.detail){
         assert(s.comparison?.note?.trim()&&s.comparison?.label?.trim(),'Missing comparison');
         assert.equal(new URL(s.comparison.url).protocol,'https:');
