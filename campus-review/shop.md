@@ -69,6 +69,8 @@ These ten displays are optional. They leave the main shelf count and the current
 | 05 Beer & cider | Beer, hard cider and perry | Canned cocktails and hard seltzer | 25–30 · Milk, hard seltzer and canned cocktails |
 | 06 Mixers & more | Mixers and alcohol-free drinks | Coffee, tea, water and soda | 31–36 · Cider and perry |
 
+The open endcaps have three rows of case displays. Returning from the coolers, look for Japanese whisky, reposado, amaro, sparkling wine and sparkling water. The middle crossing features bourbon, gin, orange liqueur, Pinot noir and tonic water. Choose **Study display** to locate the full selection.
+
 The cooler wall has its own sequence. For example, the main beer selection is in aisle 5, while chilled ales are at the back of aisle 2. The department signs describe where this shop puts things. Brandy is a distilled spirit even though it sits near liqueurs here.
 
 The photographs inspired this example of a US discount store. Local rules and store size can change the layout. The labels use generic styles so you can practice recognizing a category without knowing a brand.

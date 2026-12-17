@@ -105,7 +105,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
   // A double-sided fixture carries two unrelated lessons. Only the shelf
   // facing the current aisle is within reach, even at a rack's corner.
   function facing(s){
-    if(s.reserve)return (p.z-s.z)*s.front> -s.d/2;
+    if(room?.guide&&s.front)return (p.z-s.z)*s.front> -s.d/2;
     if(!s.shelf)return true;
     const {cold,yaw}=s.shelf;
     const front=cold?p.z-s.z:(p.x-s.x)*Math.sin(yaw);

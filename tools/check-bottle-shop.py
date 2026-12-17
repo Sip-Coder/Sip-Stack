@@ -51,6 +51,7 @@ valley.PROBE += """
       const dx=s.x-p.x,dz=p.z-s.z;
       if(side==='case'||side==='counter')
         return s.reserve && Math.abs(dx)<.1 && (side==='case'?dz:-dz)>0 && Math.abs(dz)<3;
+      if(side==='stack')return s.action==='Study display' && Math.abs(dx)<.25 && dz<-1 && dz>-3;
       if(side==='endcap')return Math.abs(dx)<.25 && dz>1 && dz<2.5;
       if(side==='checkout')return s.name==='Checkout' && Math.abs(dx)<.1 && dz<0 && dz>-3;
       if(typeof side==='string' && side!=='door')
@@ -376,7 +377,15 @@ def run(page):
     assert "All seven shelves found" in cooler(9, "tap")
     assert page.evaluate("tour.score()") == 7
     print("Found all seven shelf hunt targets, including the final chilled IPA")
-    walk((-7.5, -11), (12.5, -11), (12.5, front), (-12.5, front))
+    walk((-7.5, -11), (-12.5, -11), (-12.5, -9.65))
+    for z, positions in [(-9.65, [-10, -5, 0, 5, 10]), (0, [10, 5, 0, -5, -10])]:
+        for x in positions:
+            walk((x, z))
+            assert page.evaluate("pt => tour.blocked(...pt)", [x, -7.63 if z else 1.76])
+            read("stack", mode="tap" if z else "key")
+        if z:
+            walk((12.5, z), (12.5, 0))
+    walk((-12.5, 0), (-12.5, front))
     for x in (-10, -5, 0, 5, 10):
         walk((x, front))
         read("endcap")
@@ -389,7 +398,7 @@ def run(page):
         walk((x + .82, front))
         read("Cashier", mode=mode)
     assert sorted(page.evaluate("tour.records()")) == sorted(studied)
-    print("Checked five endcap displays and both checkouts")
+    print("Checked fifteen endcap displays and both checkouts")
     walk((0, front), (0, 13.5))
     target = page.evaluate("tour.aim('exit')")
     page.touchscreen.tap(target["x"], target["y"])
