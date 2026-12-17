@@ -42,22 +42,6 @@ const notes={
     'The word “pale” describes a style family. A pale ale can still have an amber color.',
     'IPA stands for India pale ale. Hop character is a useful style clue. Check alcohol content separately.',
     'Roasted grain can give stout dark color and coffee-like aromas even without added coffee.'],
-  cordial:[
-    'Look for orange peel or a style such as triple sec. Check the drink category to distinguish it from citrus vodka.',
-    'Coffee names the flavor. Check for dairy separately, especially when comparing with coffee cream.',
-    'Herbs and spices define the flavor. Some herbal liqueurs are bitter enough to be grouped with amari.'],
-  creams:[
-    'Irish cream combines dairy cream and Irish whiskey. Check the milk allergen information.',
-    'Cocoa names the flavor. A chocolate-flavored liqueur can also be made without cream.',
-    'Here the coffee flavor comes in a cream liqueur. Check its storage instructions after opening.'],
-  brandy:[
-    'A grape brandy from the Cognac region of France. The place is part of its protected name.',
-    'A grape brandy from Gascony in southwestern France. Compare its region with Cognac.',
-    'A fruit brandy from fermented apples. Calvados is a protected example from Normandy.'],
-  bitters:[
-    'An aperitif is associated with the time before a meal. Read the base ingredient to identify its family.',
-    'Amaro means bitter in Italian. These liqueurs can balance sweetness with herbs, roots or citrus peel.',
-    'Check the package size. Concentrated cocktail bitters often come in small dasher bottles near mixers.'],
   'cold-cider':[
     'Dry describes the level of sweetness. Look elsewhere on the label for still or sparkling.',
     'Perry comes from fermented pears. Check the base fruit when comparing with a pear-flavored apple cider.',
@@ -86,10 +70,6 @@ const notes={
     'Whole and skim refer to milk fat content. Compare equal serving sizes on the nutrition panels.',
     'Look for a fermented or spirit base. The word “seltzer” also appears on plain carbonated water.',
     'Check the base drink, alcohol by volume and container size. Ready-to-drink is a package format.'],
-  mixers:[
-    'Quinine contributes the characteristic bitterness. Compare the ingredients with club soda.',
-    'This example is a soft drink flavored with ginger. Other products with this name can contain alcohol.',
-    'Carbonated water with added minerals. Compare with tonic to see which one lists quinine.'],
   zero:[
     'This example is marked 0.0%. A broader “non-alcoholic” designation can have different limits by market.',
     'Hop water gets its aroma from hops. A hop illustration by itself does not identify beer.',

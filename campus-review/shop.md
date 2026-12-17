@@ -70,7 +70,7 @@ These eleven displays are optional. They leave the main shelf count and the curr
 | --- | --- | --- | --- |
 | 01 Whiskey | American whiskey and Scotch | Irish and world whiskies | 1–6 · Lager |
 | 02 Spirits | Vodka and gin | Rum, tequila and mezcal | 7–12 · Ale |
-| 03 Liqueurs | Cordials and creams | Brandy, aperitifs and amari | 13–18 · Beer variety packs, kombucha and white wine |
+| 03 Liqueurs | Fruit, herb, cream, nut and coffee liqueurs | Brandy, schnapps, aperitifs, amari and anise spirits | 13–18 · Beer variety packs, kombucha and white wine |
 | 04 New World wines | Red and white grapes | More reds, aromatic whites and rosé | 19–24 · Rosé, sparkling wine and juice |
 | 05 Wine regions | France, Italy and world regions | Sparkling, fortified and aromatized wines | 25–30 · Milk, hard seltzer and canned cocktails |
 | 06 Beer & cider | Beer, cider and perry | Canned cocktails and hard seltzer | 31–36 · Cider and perry |
@@ -94,3 +94,9 @@ The photographs inspired this example of a US discount store. Local rules and st
 Six locked cases face the middle crossing. From aisle 1 toward aisle 7, compare Scotch, tequila, brandy, aged rum, bourbon and gin. Look for differences in the shoulders, base and stopper. Check the label for the actual spirit and origin. Shape alone cannot establish quality, age or price.
 
 The original models draw on the range of glass cross sections in the [Saverglass spirits catalogue](https://www.saverglass.com/en/our-products/catalog-spirits) and on bottle and closure pairings in the [Estal catalogue](https://www.estal.com/spirits/catalog/packs/). No brand artwork is used.
+
+## Finding styles and comparing packs
+
+Open **Store map → Find a drink** to locate a style. In aisle 03 compare triple sec and curaçao at the front left, then compare sweet anisette there with ouzo, arak, pastis and absinthe at the back right. Look for fernet with the amari. Use **Study shelf** to read the differences. See [orange liqueur terminology](https://www.curacaoliqueur.com/articles/difference-curacao-triple-sec) and [US flavored spirits](https://www.law.cornell.edu/cfr/text/27/5.151).
+
+The original mixer displays draw on the assortments of [Canada Dry](https://www.canadadry.com/products), [Schweppes](https://www.schweppesus.com/products), [Fever-Tree](https://fever-tree.com/en_US/products/premium-indian-tonic-water) and [Q](https://qmixers.com/our-mixers/ginger-beer/). Compare a 4 × 200 mL carrier with 6 × 150 mL and 8 × 150 mL cans. These illustrative packs vary by market.

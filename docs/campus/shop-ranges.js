@@ -1,6 +1,52 @@
 // The sequence here is the physical order when standing in front of a bay.
 // Optional tint and package overrides keep a mixed shelf true to its labels.
 export const ranges={
+  cordial:[
+    ['Triple sec','An orange liqueur, usually clear and often described as dry. Check sugar and strength separately. The name alone does not guarantee either.',0xb8d1c9],
+    ['Curaçao','Orange liqueur named for the island, associated with bitter orange peel. Clear, amber and blue versions exist. The names Curaçao and triple sec can overlap.',0xdd7621],
+    ['Cherry','Compare sweet cherry liqueur with kirsch on the back left. Kirsch is a distillate of fermented cherries.',0x882032],
+    ['Crème de cassis','A sweet blackcurrant liqueur. Crème often signals sweetness and texture. It does not by itself mean dairy.',0x46172f],
+    ['Elderflower','A floral liqueur made with blossoms. A nonalcoholic elderflower cordial can be a syrup. Check the alcohol statement.',0xccac5c],
+    ['Herbal','Leaves, roots and spices can flavor a sweet liqueur. For the bittersweet amaro family, continue to the back right.',0x305c20],
+    ['Anisette','Sweet anise liqueur. Compare it with ouzo, arak, pastis and absinthe on the back right. Shared anise aromas do not make them interchangeable.',0xa5c4b5]
+  ],
+  creams:[
+    ['Irish cream','A blend of Irish whiskey, cream and flavorings. Read the storage guidance and check the milk allergen statement.',0x291916],
+    ['Cocoa cream','This example combines chocolate flavors and dairy cream. Crème de cacao can also be sold without dairy.',0x6b321f],
+    ['Coffee cream','Look for cream and coffee on the label. Compare with the coffee liqueur at the far right.',0xc69467],
+    ['Amaretto','An almond-like flavor can come from apricot kernels or almonds. Confirm the actual ingredients and allergen information.',0x8c3814],
+    ['Hazelnut','A nut liqueur with a toasted hazelnut aroma. A nut liqueur need not contain cream.',0xd78a2a],
+    ['Nocino','This Italian walnut liqueur is traditionally made with green walnuts. Look for the nut and origin on the label.',0x401d0b],
+    ['Coffee','Coffee liqueurs can use rum or other spirits. Compare with coffee cream and check for milk separately.',0x241413]
+  ],
+  brandy:[
+    ['Cognac','Grape brandy from the delimited Cognac region of France. Its place name carries production rules.'],
+    ['Armagnac','Grape brandy from Gascony in southwest France. Compare the origin with Cognac before looking at age.'],
+    ['Apple brandy','Distilled from fermented apple juice or cider. Compare this with a brandy that has apple flavor added.',0xa5531d],
+    ['Kirsch','A typically dry cherry brandy distilled from fermented cherries. Compare with sweet cherry liqueur at the front left.',0xc7dbd8],
+    ['Fruit Schnaps','In German-speaking regions, Schnaps can mean a spirit such as a dry pear distillate. Check the source fruit.',0xa7c6b8],
+    ['Flavored brandy','Start with brandy, then add flavor. Peach-flavored brandy and brandy distilled from fermented peaches describe different routes.',0xcc7633],
+    ['Peach schnapps','Many US peach schnapps are sweet, flavored liqueurs. We shelve them beside fruit spirits for comparison. Check the legal description.',0xe6af77]
+  ],
+  bitters:[
+    ['Bitter aperitif','An aperitif is served before a meal. It can be a bitter spirit or a wine such as vermouth in aisle 05. The word describes the occasion.',0xd1311e],
+    ['Amaro','Amari is the plural of amaro. These Italian-style bittersweet herbal drinks are often served after a meal. Concentrated cocktail bitters usually come in much smaller bottles.',0x502415],
+    ['Fernet','A particularly bitter, aromatic style of amaro. Look for herbal and spice notes. Some examples have a minty character.',0x172f15],
+    ['Ouzo','Greek or Cypriot anise-flavored spirit. Water can disperse the anise oil into tiny droplets and turn the drink cloudy.',0xb3d4e7],
+    ['Arak','A Levantine spirit traditionally made from grapes and flavored with anise. Similar-sounding arrack can be a different spirit.',0xd0e1d9],
+    ['Pastis','A French anise-flavored aperitif with licorice character. It often turns cloudy when diluted.',0xbf7b21],
+    ['Absinthe','A spirit associated with wormwood, anise and fennel. It can be clear or green. For sweet anisette, return to the front left.',0x668234]
+  ],
+  mixers:[
+    ['Tonic water','Quinine gives tonic its bitterness. Check for sugar or sweeteners. A four-pack of 200 mL glass bottles contains 800 mL.'],
+    ['Light tonic','Compare grams of sugar per equal volume with regular tonic. Light and sugar-free make different claims.'],
+    ['Elderflower tonic','Look for quinine and floral flavor. Compare with sweet elderflower liqueur in aisle 03.'],
+    ['Club soda','Carbonated water with added mineral salts. Compare the ingredients and sodium with plain sparkling water.'],
+    ['Ginger ale','Often a milder ginger soft drink. Look for regular and zero-sugar versions, then compare a single can with a sharing bottle.'],
+    ['Ginger beer','This mixer is alcohol-free and has a stronger ginger bite. Other ginger beers can contain alcohol. Check the label.'],
+    ['Grapefruit soda','Compare juice content and sweetness. A carton of six 150 mL cans totals 900 mL. Eight of the same cans total 1.2 L.'],
+    ['Lime soda','A sparkling citrus mixer. Compare the flavoring and sweetener with lime hard seltzer in aisle 06.']
+  ],
   red:[
     ['Cabernet Sauvignon','Compare Napa Valley in California with Coonawarra in Australia. Both grow Cabernet Sauvignon. A Bordeaux blend in aisle 05 may use it too.'],
     ['Merlot','Look for Washington State or Chile’s Central Valley. Compare with Merlot in the blends of Bordeaux’s Right Bank.'],
@@ -44,7 +90,7 @@ export const ranges={
     ['Champagne','France · A protected origin. The bubbles develop through a second fermentation in the bottle.'],
     ['Cava','Spain · A protected sparkling wine made by the traditional bottle method. Look for the designation on the label.'],
     ['Prosecco','Italy · Based on Glera. Sparkling versions commonly develop bubbles in a tank.'],
-    ['Tasmania','Australia · Look for traditional method sparkling wines made with Chardonnay and Pinot noir.']
+    ['Moscato d’Asti','Italy · This sweet, lightly sparkling wine from Piedmont uses Moscato Bianco. Chilling interrupts fermentation, leaving grape sugar and a lower alcohol level.',0x737332]
   ],
   fortified:[
     ['Port','Portugal · The Douro Valley is the origin of Port. Compare ruby and tawny styles.'],
