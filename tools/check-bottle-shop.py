@@ -168,6 +168,12 @@ def run(page):
             assert heading.startswith(f"Door {door} · "), (door, heading)
         note = find("#specimen-detail").text_content()
         assert note == section["detail"] and len(note) > 40, section
+        if side == "counter":
+            find(".wine-guide summary").first.click()
+            assert find(".wine-guide[open] dd").count() >= 3
+            if reserve == "formats":
+                assert "30 L" in find(".wine-guide[open]").inner_text()
+            find(".wine-guide summary").first.click()
         if section.get("id"):
             first = section["id"] not in studied
             studied.add(section["id"])
@@ -362,8 +368,8 @@ def run(page):
         if not i:
             assert "Keep looking" in read(1)
             assert page.evaluate("tour.score()") == 0
-            reserves("counter", [(-12.5, "bourbon"), (-11, "scotch"), (-9.5, "brandy"),
-                                 (-8, "rum"), (-6.5, "agave")])
+            reserves("counter", [(-12.5, "formats"), (-11, "dessert"), (-9.5, "champagne"),
+                                 (-8, "burgundy"), (-6.5, "bordeaux")])
             walk((x, 12), (x, 4.7))
         read(-1)
         read(1)

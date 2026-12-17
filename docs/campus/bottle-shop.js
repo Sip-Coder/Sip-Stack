@@ -143,7 +143,7 @@ export function bottleShop(k){
     level(x,_y,z){
       if(z< -21)return 'Receiving warehouse';
       if(z< -15)return x<16?'Walk-in cooler':'Receiving passage';
-      if(z>11.3&&x> -13.95&&x< -5.05)return 'Fine spirits counter';
+      if(z>11.3&&x> -13.95&&x< -5.05)return 'Fine Wines counter';
       if(z>8.75)return x>5&&z>10.25?'Checkout':'Bottle shop';
       if(z< -9.2)return x>15?'Receiving entrance':'Cooler wall';
       if(Math.abs(z)<1.65)return 'Cross aisle';
