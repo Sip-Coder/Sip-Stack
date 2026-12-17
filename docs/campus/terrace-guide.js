@@ -21,6 +21,15 @@ const shift=[
   ['The bar','Bar · Responsible service',.45,1.25]
 ].map(([name,label,x,z,y=0])=>({name,label,x,y,z}));
 
+const fine=[
+  ['Welcome to Solenne','Host · Guest care',4.4,-5.9],
+  ['The tasting menu','Solenne · Five courses',0,-5.9],
+  ['Setting the table','Table 1 · Place setting',-1.14,-3.38],
+  ['Wine pairing','Table 2 · A savoury course',-1.12,-.03],
+  ['Alcohol-free flight','Table 3 · Tea and fruit',1.02,-.1],
+  ['Pacing the meal','Table 4 · Dessert service',-1.17,3.55]
+].map(([name,label,x,z])=>({name,label,x,y:4.5,z}));
+
 const counters=[
   ['juice','Juice, smoothies & ginger'],['milk','Milk, kefir & protein shakes'],
   ['coffee','Coffee & tea'],['kombucha','Kombucha & hibiscus'],
@@ -34,14 +43,16 @@ export function terraceGuide({explore,p,state,pause,resume,travelTo,settle}){
   const panel=document.getElementById('terrace-guide'),dialog=document.getElementById('discovery');
   const list=panel.querySelector('.terrace-itinerary'),start=panel.querySelector('[data-start]');
   const links=document.getElementById('terrace-next');
-  let stops;
+  let stops,section;
   function select(group){
     const market=group==='market';
-    stops=market?counters:shift;
+    section=group;
+    stops=market?counters:group==='fine'?fine:shift;
     const seen=new Set(Array.isArray(state.terraceVisits)?state.terraceVisits:[]);
     for(const tab of panel.querySelectorAll('[data-group]'))
       tab.setAttribute('aria-pressed',String(tab.dataset.group===group));
-    list.innerHTML='<p>'+(market?
+    list.innerHTML='<p>'+(group==='fine'?
+      'Solenne is upstairs, at the top of the right staircase. Join the team for a five-course dinner with wine or an alcohol-free flight.':market?
       'Walk through the arch beside the upstairs staircase. Meet six makers, compare their drinks and fill a practice basket.':
       'Work a restaurant shift from purchasing to table service. Choose any station or follow the team in order.')+'</p>';
     for(const [i,{name,label}] of stops.entries()){
@@ -55,7 +66,7 @@ export function terraceGuide({explore,p,state,pause,resume,travelTo,settle}){
     list.scrollTop=0;
     const next=stops.findIndex(s=>!seen.has(s.name));
     start.dataset.start=Math.max(0,next);
-    start.textContent=(next===-1?'Restart ':next?'Continue ':'Start ')+(market?'market tour':'shift')+' →';
+    start.textContent=(next===-1?'Restart ':next?'Continue ':'Start ')+(market?'market tour':group==='fine'?'dinner':'shift')+' →';
   }
   function open(group){
     pause();select(group);
@@ -80,7 +91,7 @@ export function terraceGuide({explore,p,state,pause,resume,travelTo,settle}){
       if(!button)return;
       if(button.hasAttribute('data-next')&&i+1<stops.length)return visit(i+1);
       dialog.close();
-      if(button.hasAttribute('data-list'))open(stops===shift?'restaurant':'market');
+      if(button.hasAttribute('data-list'))open(section);
       else if(stops===shift)open('market');
     };
     dialog.querySelector('[autofocus]').focus({preventScroll:true});
@@ -89,7 +100,7 @@ export function terraceGuide({explore,p,state,pause,resume,travelTo,settle}){
   dialog.addEventListener('close',()=>{
     if(!dialog.open){links.hidden=true;links.replaceChildren();links.onclick=null}
   });
-  document.getElementById('terrace-plan').onclick=()=>open(p.x>10?'market':'restaurant');
+  document.getElementById('terrace-plan').onclick=()=>open(p.y>2.25?'fine':p.x>10?'market':'restaurant');
   panel.oncancel=e=>{e.preventDefault();panel.close();resume()};
   panel.onclick=e=>{
     const b=e.target.closest('button');

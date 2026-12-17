@@ -91,7 +91,7 @@ function citrusFoliage(k){
   return (x,y,z,a)=>k.mesh(twig,leaves,x,y,z,a,.53*sin(a*2),a*.25);
 }
 
-export function marketCourt(k){
+export function marketCourt(k,windows){
   const {THREE:T,box,cyl,rod,mesh,ball}=k;
   const lamp=new T.MeshBasicMaterial({color:0xffe7a2});
   box(18,-.111,0,16.02,.22,16,paving(T));
@@ -99,17 +99,10 @@ export function marketCourt(k){
   box(18,3.27,-8.1,16,6.54,.2,0xe9ae76);
   box(26.1,3.27,0,.2,6.54,16,0xf0c08b);
   box(10.055,5.4,0,.11,2.3,16,0xebbc84);
-  const sky=paint(T,256,256,c=>{
-    const light=c.createRadialGradient(113,132,18,128,128,153);
-    light.addColorStop(0,'#77b6ee');light.addColorStop(.87,'#ffe6b5');light.addColorStop(1,'#fff4c6');
-    c.fillStyle=light;c.fillRect(0,0,256,256);
-    c.strokeStyle='#ffffff44';c.lineWidth=4;
-    for(let i=0;i<16;i++){c.beginPath();c.moveTo(i*17,0);c.lineTo(i*17,256);c.stroke()}
-  },true);
-  // A skylit iron arcade keeps the market open to daylight.
-  box(18,6.56,0,16,.14,16,sky);
+  // The arcade shares the dining room's live view of the campus.
+  box(18,6.56,0,15.84,.14,16,windows.skylight(18,6.56,0,15.84,16));
   for(const x of [10.2,13,15.4,18,20.6,23,25.8])box(x,6.385,0,.085,.17,16,iron);
-  for(const z of [-7.9,-4,0,4,7.9])box(18,6.34,z,16,.19,.11,iron);
+  for(const z of [-7.9,-4,.6,4,7.9])box(18,6.34,z,15.73,.19,.11,iron);
   for(const dir of [-1,1]){
     const z=7.9*dir;
     for(const y of [.29,3.53,5.97])box(18,y,z,16,.23,.25,limestone);
@@ -119,7 +112,7 @@ export function marketCourt(k){
     }
     for(const x of [12.4,15.24,18,20.76,23.6]){
       box(x,4.75,z,1.11,1.86,.27,0x663c29);
-      box(x,4.75,z-dir*.16,1,1.72,.046,0x48645f);
+      box(x,4.75,z-dir*.16,1,1.72,.046,windows.pane(x,4.75,z-dir*.16,1,0,1.72));
       box(x,4.75,z-dir*.2,.05,1.75,.046,cream);
       for(const y of [4.46,5.04])box(x,y,z-dir*.2,1,.05,.046,cream);
       for(const side of [-1,1]){
@@ -131,7 +124,7 @@ export function marketCourt(k){
     }
     for(const x of [12.42,23.58]){
       box(x,1.77,z-dir*.08,3.56,2.85,.28,chestnut);
-      box(x,1.77,z-dir*.246,3.36,2.66,.052,0x38584f);
+      box(x,1.77,z-dir*.246,3.36,2.66,.052,windows.pane(x,1.77,z-dir*.246,3.36,0,2.66));
       for(const dx of [-.85,0,.85])box(x+dx,1.77,z-dir*.32,.063,2.74,.104,oak);
       for(const y of [1.28,2.17])box(x,y,z-dir*.32,3.4,.088,.104,oak);
       flowers(k,x,.68,z-dir*.47,2.4);
@@ -196,7 +189,7 @@ export function marketCourt(k){
   for(const z of [-5.17,-1.26,3.28]){
     let prev;
     for(let i=0;i<=24;i++){
-      const x=10+i*2/3,y=5.69-1.33*sin(i*PI/24),p=[x,y,z];
+      const x=10.26+i*15.48/24,y=5.69-1.33*sin(i*PI/24),p=[x,y,z];
       if(prev)rod(prev,p,.011,iron,4);
       prev=p;
       cyl(x,y-.069,z,.041,.032,.141,iron,6);

@@ -46,10 +46,15 @@ export function roomWindows(T,id){
       }`
   });
   const panes=[];
-  function pane(X,Y,Z,W,angle){
+  function pane(X,Y,Z,W,angle,H=2.72){
     const side=Math.abs(Math.sin(angle))>.5;
-    const size=new T.Vector3(side?.08:W,2.72,side?W:.08);
+    const size=new T.Vector3(side?.08:W,H,side?W:.08);
     panes.push(new T.Box3().setFromCenterAndSize(new T.Vector3(X,Y,Z),size));
+    return material;
+  }
+
+  function skylight(X,Y,Z,W,D){
+    panes.push(new T.Box3().setFromCenterAndSize(new T.Vector3(X,Y,Z),new T.Vector3(W,.14,D)));
     return material;
   }
 
@@ -93,7 +98,17 @@ export function roomWindows(T,id){
       camera.projectionMatrix.premultiply(matrix.makeScale(.8,.8,1));
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       rays.makeRotationFromQuaternion(inverse.copy(aim).invert()).premultiply(camera.projectionMatrix);
-      camera.position.set(eye.x*w/10,eye.y,eye.z*d/8).applyQuaternion(orientation);
+      let across=eye.x*w/10,altitude=eye.y;
+      if(id==='culture'){
+        // The market occupies the west half of the shared street frontage.
+        // Solenne spans both halves. Interpolate on the stairs to avoid a
+        // jump in the view when the walker changes floors.
+        const ground=eye.x>10?.2+(eye.x-10)*.8:.66*eye.x-6.4;
+        const upper=T.MathUtils.smoothstep(eye.y,1.8,6.1);
+        across=T.MathUtils.lerp(ground,across,upper);
+        altitude=eye.y-.87*upper;
+      }
+      camera.position.set(across,altitude,eye.z*d/8).applyQuaternion(orientation);
       camera.position.x+=x;camera.position.y+=y;camera.position.z+=z;
       camera.quaternion.premultiply(orientation);
       camera.updateMatrixWorld();
@@ -120,5 +135,5 @@ export function roomWindows(T,id){
       camera.updateMatrixWorld();
     }
   }
-  return {pane,draw,dispose(){target.dispose();clipped.clear()}};
+  return {pane,skylight,draw,dispose(){target.dispose();clipped.clear()}};
 }

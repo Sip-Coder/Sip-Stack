@@ -1,3 +1,5 @@
+import {terraceGlass} from './terrace-glass.js';
+import {streetLevel} from './terrace-front.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 import {trolleyLine} from './trolley.js?v=grade1';
 
@@ -49,7 +51,7 @@ export function quay(k) {
     const wash=new T.Points(g,mat);
     wash.name='Sunset Terrace lanterns';
     k.scene.add(wash);
-    for(const m of [plaque,cafe,panes,dome,clerestory,planks])m.emissiveMap=m.map;
+    for(const m of [plaque,cafe,dome,planks])m.emissiveMap=m.map;
     let last;
     k.tick(()=>{
       if(last===undefined){
@@ -63,7 +65,6 @@ export function quay(k) {
       pin.color.set(dusk?0xffefb4:0xd5a764);
       brass.emissiveIntensity=dusk ? .41 : .024;
       for(const [m,color,lit,day] of [
-        [panes,0xffcc88,1.44,.17],[clerestory,0xffcc7e,1.14,.21],
         [dome,0x7ddfff,.51,.13],[plaque,0xffdd9d,.57,.135],
         [cafe,0xffd796,.87,.16],[planks,0xffba62,.26,.029],
         [glaze,0xca6b27,.36,0]
@@ -386,21 +387,7 @@ export function quay(k) {
   // The Culture terrace faces back across the campus. The west end opens
   // onto a line of café tables along the water, clear of the service pass.
   const stucco=0xf1cd98, biscuit=0xc49368, tile=0x9f482d;
-  const panes=painted(192,256,(ctx,w,h)=>{
-    const sky=ctx.createLinearGradient(0,0,0,h);
-    sky.addColorStop(0,'#23474c'); sky.addColorStop(.44,'#77664d');
-    sky.addColorStop(.7,'#f3b85f'); sky.addColorStop(1,'#774529');
-    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-    ctx.fillStyle='#fff2c0';
-    ctx.beginPath();ctx.ellipse(96,152,20,25,0,0,pi*2);ctx.fill();
-    ctx.fillRect(94,0,4,134);
-    for(let i=0;i<5;i++){
-      ctx.fillStyle=i%2?'#66402c':'#3a4e3c';
-      const y=212+rand()*10;
-      ctx.fillRect(i*40+6,y,21,48);
-      ctx.fillRect(i*40+12,y-14,10,22);
-    }
-  });
+  const panes=terraceGlass(k,stucco);
   const cafe=painted(1024,128,(c,w,h)=>{
     board(c,w,h,'#153f37');
     c.strokeStyle='#eeb960';c.lineWidth=5;
@@ -408,9 +395,14 @@ export function quay(k) {
     c.font='bold 68px Georgia,serif';c.textAlign='center';
     c.fillStyle='#fff1b9';c.fillText('T H E   S U N S E T   T E R R A C E',512,86,935);
   });
-  box(30,3.4,39,26,6.8,10,stucco);
   for(const [y,h,s,c] of [[.26,.55,.26,biscuit],[.6,.17,.43,cream],[3.76,.26,.43,wood],[4,.15,.55,cream],[6.63,.23,.54,biscuit],[6.81,.16,.77,cream]]){
-    box(30,y,39,26+s,h,10+s,c);
+    // Low trim follows the outside edge without cutting through tables.
+    if(y<1){
+      for(const end of [-1,1]){
+        box(30,y,39+end*5,26+s,h,s,c);
+        box(30+end*13,y,39,s,h,10,c);
+      }
+    }else box(30,y,39,26+s,h,10+s,c);
   }
   for(const s of [-1,1]){
     const pitch=Math.atan(2.7/5.65);
@@ -436,12 +428,17 @@ export function quay(k) {
     }
     for(let i=0;i<3;i++) {
       const z=35.9+i*3.1;
-      box(30+s*13.039,2.038,z,.1,2.72,2.57,dark);
+      for(const side of [-1,1]){
+        box(30+s*13.04,2.08,z+side*1.212,.16,2.62,.098,dark);
+        box(30+s*13.04,2.08+side*1.28,z,.16,.105,2.51,dark);
+        box(30+s*13.114,4.98,z+side*.658,.32,1.55,.09,dark);
+        box(30+s*13.114,4.98+side*.741,z,.32,.082,1.39,dark);
+      }
       mesh(plane(2.35,2.47),panes,30+s*13.11,2.08,z,s*pi/2);
       glow(30+s*13.29,2.03,z,3.39,.41);
       for(const dz of [-.595,0,.595])box(30+s*13.14,2.1,z+dz,.09,2.5,.058,gold);
       for(const y of [1.5,2.56])box(30+s*13.14,y,z,.091,.058,2.4,wood);
-      box(30+s*13.16,4.98,z,.23,1.55,1.45,dark);
+      box(30+s*13.263,4.98,z,.075,1.51,.051,wood);
       mesh(plane(1.23,1.41),panes,30+s*13.28,4.98,z,s*pi/2);
     }
   }
@@ -475,22 +472,6 @@ export function quay(k) {
     }
   });
   dome.metalness=.22;dome.roughness=.49;
-  const clerestory=painted(192,256,(c,w,h)=>{
-    c.fillStyle='#694123';c.fillRect(0,0,w,h);
-    const lamp=c.createRadialGradient(94,128,16,94,128,121);
-    lamp.addColorStop(0,'#fff9cc');lamp.addColorStop(.55,'#ffc056');lamp.addColorStop(1,'#a8471f');
-    c.fillStyle=lamp;
-    c.beginPath();c.arc(96,89,83,pi,2*pi);c.lineTo(179,h);c.lineTo(13,h);c.fill();
-    c.lineWidth=6;c.strokeStyle='#623219';c.stroke();
-    c.fillStyle='#58331b';
-    for(const x of [55,93,131])c.fillRect(x,87,6,171);
-    for(const y of [87,175,226])c.fillRect(13,y,166,7);
-    for(let i=0;i<7;i++){
-      const a=pi*i/6;
-      c.beginPath();c.moveTo(96,89);c.lineTo(96+82*cos(a),89-82*sin(a));c.stroke();
-    }
-    c.fillStyle='#f5bd4b';c.beginPath();c.arc(96,89,12,0,2*pi);c.fill();
-  });
   const profile=[[4.08,12.17],[3.96,12.33],[3.74,12.44],[3.58,12.79],[3.48,13.19],
     [3.27,13.69],[2.91,14.18],[2.42,14.65],[1.89,14.97],[1.31,15.18],[.66,15.33],[.3,15.38]];
   mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),64),dome,30,0,39);
@@ -517,7 +498,11 @@ export function quay(k) {
   drum(9.825,3.85,.24,biscuit);
   drum(10.02,3.924,.174,cream);
   drum(10.136,3.785,.085,brass);
-  drum(11.077,3.49,1.82,dark,16);
+  // Open lantern drum. The central light can be seen through the
+  // arched panes and the spokes of the far windows remain visible.
+  drum(11.631,.042,.764,brass);
+  drum(11.08,.54,.63,fire,12);
+  for(const h of [10.75,11.41])drum(h,.58,.062,brass,12);
   drum(12.025,3.824,.143,biscuit);
   drum(12.124,4.1,.104,brass);
   const flute=new T.Shape();
@@ -529,7 +514,11 @@ export function quay(k) {
     const [x,,z]=radial(3.63,0);
     cyl(x,11.058,z,.105,.143,1.77,stucco,10);
     for(const h of [10.28,11.847])cyl(x,h,z,.176,.176,.153,brass,10);
-    mesh(plane(1.387,1.788),clerestory,...radial(3.515,11.065,b),b);
+    mesh(plane(1.387,1.788),panes,...radial(3.515,11.065,b),b);
+    const fanlight=(u,h)=>[30+3.547*sin(b)+u*cos(b),h,39+3.547*cos(b)-u*sin(b)];
+    for(const u of [-.31,0,.31])rod(fanlight(u,10.17),fanlight(u,11.32),.022,dark,5);
+    for(const h of [10.55,11.32])rod(fanlight(-.66,h),fanlight(.66,h),.027,dark,5);
+    for(let j=1;j<6;j++)rod(fanlight(0,11.32),fanlight(.617*cos(j*pi/6),11.32+.617*sin(j*pi/6)),.019,dark,5);
     mesh(crown,brass,...radial(3.544,11.32,b),b);
     for(let j=1;j<profile.length;j++){
       const [r0,h0]=profile[j-1], [r1,h1]=profile[j];
@@ -550,6 +539,10 @@ export function quay(k) {
   const fan=new T.Shape();
   fan.absellipse(0,0,1.5,.78,0,pi,false,0); fan.closePath();
   const fanGeo=new T.ShapeGeometry(fan);
+  const arch=new T.Shape();
+  arch.moveTo(-1.5,0);arch.lineTo(-1.5,.82);arch.lineTo(1.5,.82);
+  arch.lineTo(1.5,0);arch.absellipse(0,0,1.5,.78,0,pi,false,0);
+  const spandrel=new T.ExtrudeGeometry(arch,{depth:.15,bevelEnabled:false,curveSegments:12});
   for(let i=0;i<=7;i++){
     const x=17.23+i*3.65;
     box(x,1.97,33.93,.35,3.89,.38,cream);
@@ -559,7 +552,12 @@ export function quay(k) {
     const u=x+1.825;
     const door=i===2 || i===5;
     const h=door?2.64:2;
-    box(u,2.79-h/2,33.973,2.98,h,.15,dark);
+    for(const hand of [-1,1]){
+      box(u+hand*1.426,2.79-h/2,34.013,.132,h,.25,dark);
+      box(u,2.79-h/2+hand*(h-.089)/2,34.013,2.8,.106,.25,dark);
+      box(u+hand*.75,5.23,33.946,.104,1.96,.171,cream);
+    }
+    mesh(spandrel,stucco,u,2.76,34);
     mesh(plane(2.73,h-.18),panes,u,2.79-h/2,33.876,pi);
     for(const dx of [-.69,0,.69])box(u+dx,2.79-h/2,33.85,.069,h,.074,wood);
     if(door){
@@ -574,7 +572,7 @@ export function quay(k) {
         ball(u-1.32+j*.175,1+rand()*.16,33.5,.115,.095,.131,[0xda4f67,cream,rose][j%3],6);
       }
     }
-    mesh(fanGeo,dark,u,2.76,33.92,pi);
+    mesh(fanGeo,panes,u,2.76,33.92,pi);
     for(let j=0;j<10;j++){
       const p=t=>[u+1.49*cos(t),2.76+.788*sin(t),33.843];
       rod(p(j*pi/10),p((j+1)*pi/10),.072,gold);
@@ -596,7 +594,6 @@ export function quay(k) {
     }
     box(u,4.337,33.763,1.823,.149,.371,biscuit);
     box(u,6.147,33.787,1.84,.158,.314,cream);
-    box(u,5.23,33.946,1.61,1.96,.171,cream);
     mesh(plane(1.4,1.78),panes,u,5.23,33.85,pi);
     box(u,5.23,33.83,.063,1.83,.053,wood);
     box(u,5.16,33.83,1.42,.074,.057,wood);
@@ -760,5 +757,6 @@ export function quay(k) {
     return wheel;
   });
   lightQuay();
+  streetLevel(k);
   k.trolley=trolleyLine(k,car,axles,halfGauge,wheelRadius);
 }

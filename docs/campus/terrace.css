@@ -17,6 +17,7 @@
 .terrace-tabs{padding:14px 20px 0;gap:6px}
 .terrace-tabs button,.terrace-footer button{flex:1;padding:6px 10px;background:none;color:var(--ink);border:1px solid var(--rim);min-height:42px}
 .terrace-tabs button[aria-pressed=true],.terrace-footer button[data-start]{background:#15564b;color:#fff8e4;border-color:transparent}
+#terrace-guide:has([data-group=fine][aria-pressed=true]) :is(.terrace-head,[data-start],[data-group=fine]){background:#542437}
 .terrace-itinerary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;overflow:auto;padding:0 22px 12px;overscroll-behavior:contain;scrollbar-color:#b69254 transparent;scrollbar-width:thin}
 .terrace-itinerary p{grid-column:1/-1;font-size:14px;margin:13px 0 16px}
 .terrace-itinerary button{border:0;border-top:1px solid #e6cfab;background:transparent;border-radius:0;justify-content:flex-start;color:inherit;text-align:left;gap:9px;padding:12px 2px;font-size:15px;scroll-margin:6px}
@@ -58,6 +59,7 @@
  #discovery:has(.market-trade,.terrace-quantities) #specimen-name{margin-top:0}
  #discovery:has(.market-trade,.terrace-quantities) #specimen-detail{margin:8px 0;font-size:14px}
  .terrace-head{padding:15px}
+ .terrace-tabs button{padding-inline:5px;min-width:0;white-space:normal;font-size:13px}
  .terrace-itinerary{grid-template-columns:1fr;padding-inline:16px}
  .terrace-itinerary button{padding:10px 2px}
  .terrace-footer,.terrace-tabs{padding-inline:12px}

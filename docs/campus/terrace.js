@@ -1,4 +1,5 @@
 import {terraceStaff} from './terrace-staff.js';
+import {fineDining} from './terrace-fine.js';
 import {terraceDining} from './terrace-dining.js';
 import {terraceBack,backLevel} from './terrace-back.js';
 import {terraceMarket} from './terrace-market.js';
@@ -58,11 +59,12 @@ export function terraceWalls(k,sign){
   portal(10,6,-Math.PI/2,14,2,1.2,'Terrace Market','Restaurant');
 }
 
-export function terrace(k,sign){
+export function terrace(k,sign,windows){
   const {staff,finish}=terraceStaff(k);
-  const tools={staff,sign};
+  const tools={staff,sign,windows};
   terraceDining(k,tools);
   terraceBack(k,tools);
   terraceMarket(k,tools);
+  fineDining(k,tools);
   return finish();
 }

@@ -151,7 +151,7 @@ function trade(k,stall,root,redraw,save){
 }
 
 export function terraceMarket(k,tools){
-  marketCourt(k);
+  marketCourt(k,tools.windows);
   for(const stall of stalls){
     const {x,z,dir,name,role,title,detail,color,index}=stall;
     const yaw=dir*Math.PI/2;
