@@ -58,6 +58,19 @@ export function railZ(x,z){
   return z+shift*ramp((52-a)/(52-end));
 }
 
+// The slopes at Headwaters reach the track just beyond the first pier.
+// At Quayside the deck stays above standing height until 24 m inland.
+const headwaters={piers:[16.65],low:16};
+const quayside={piers:[16.65,21.65,26.65],low:24};
+export const railApproach=z=>z<0?headwaters:quayside;
+export const railHalfWidth=u=>1.93+.81*(Math.max(0,19-u)/(19-11.5))**2;
+export function railPier(x,bank){
+  // A pier on a bend must fit under both edges of the sloping deck.
+  const z=railZ(x,bank);
+  const width=v=>railHalfWidth(Math.abs(v))-Math.abs(railZ(v,bank)-z);
+  return {z,half:Math.min(width(x-.6),width(x+.6))};
+}
+
 // Bare terrain only. A bank under a footbridge must stay below its deck.
 export function bankHeight(x,z) {
   const a=Math.abs(x);
@@ -108,11 +121,16 @@ export function navigation(){
     }
   }
   const floor=fn=>floors.push(fn);
-  // Leave both towpaths open under the spans. Beyond the abutments the
-  // paths skirt the walls of the open cuts and the covered approaches.
+  // Walk between the stone piers. Only the low deck, cut and tunnel
+  // need a continuous barrier following the railway.
   for(const z of [-35,23])for(const side of [-1,1]){
-    const edge=railEdge(side,z);
-    for(let u=16.25;u<edge+boreDepth;u+=.5){
+    const edge=railEdge(side,z),{piers,low}=railApproach(z);
+    for(const u of piers){
+      if(u>=low)break;
+      const pier=railPier(side*u,z);
+      block(side*u,pier.z,.981,2*pier.half-.19);
+    }
+    for(let u=low+.25;u<edge+boreDepth;u+=.5){
       const x=side*u,half=u>=edge-.3?2.52:2.3+.6*ramp((19-u)/3);
       block(x,railZ(x,z),.5,2*half);
     }
