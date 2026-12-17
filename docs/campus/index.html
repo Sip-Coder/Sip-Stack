@@ -15,11 +15,12 @@
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="walks.css?v=footer1">
 <link rel="stylesheet" href="equipment.css?v=viewer1">
-<link rel="stylesheet" href="shop.css?v=finewine1">
+<link rel="stylesheet" href="shop.css?v=storewalk2">
 <script defer src="../isg/three.min.js"></script>
 <script type="importmap">{
   "imports": {
-    "./shop-staging.js": "./shop-staging.js?v=staging1",
+    "./shop-walk.js": "./shop-walk.js?v=storewalk2",
+    "./shop-staging.js": "./shop-staging.js?v=storewalk2",
     "./shop-wine-stock.js": "./shop-wine-stock.js?v=finewine1",
     "./shop-wine.js": "./shop-wine.js?v=finewine1",
     "./shop-mixers.js": "./shop-mixers.js?v=shelves4",
@@ -73,7 +74,7 @@
     "./process-leaf.js": "./process-leaf.js?v=harvest1"
   }
 }</script>
-<script type="module" src="campus.js?v=staging1"></script>
+<script type="module" src="campus.js?v=storewalk2"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -187,6 +188,9 @@
       <select id="travel" aria-label="Travel to a landmark" hidden>
         <option value="" disabled selected>Travel to…</option>
       </select>
+      <button id="shop-tour" aria-controls="tour-panel" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z" fill="currentColor"/></svg>Store tour
+      </button>
       <button id="shop-plan" aria-haspopup="dialog" aria-controls="shop-guide" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2ZM9 3v16m6-14v16"/></svg>Store map
       </button>
@@ -218,6 +222,42 @@
   <div id="academy-stops"></div>
   <button id="guild-entrance"></button>
 </aside>
+<section id="tour-panel" hidden aria-label="Store tour">
+  <div class="tour-head">
+    <label for="tour-stop">Store tour <span id="tour-count"></span> ▾</label>
+    <select id="tour-stop" aria-label="Go to a store tour stop"></select>
+    <button id="tour-end">End tour</button>
+  </div>
+  <div id="tour-copy" aria-live="polite" aria-atomic="true" tabindex="0">
+    <small id="tour-position"></small>
+    <h2 id="tour-name"></h2>
+    <p id="tour-text"></p>
+    <details id="tour-notes">
+      <summary>CatMan field guide</summary>
+      <h3>Plan a category</h3>
+      <p>Try the <a href="https://www.gs1-germany.de/branchen-themen/category-management/" target="_blank" rel="noopener noreferrer">GS1 Germany / ECR process</a> with mixers.</p>
+      <ol>
+        <li>Agree on scope with the team and suppliers.</li>
+        <li>Define the category around a shopper need, such as mixing a drink at home.</li>
+        <li>Decide its role. Do shoppers make a special trip for it or add it to another purchase?</li>
+        <li>Review sales, margin and how often the shelf runs empty.</li>
+        <li>Set a measurable goal, such as fewer gaps on Fridays.</li>
+        <li>Choose the range, placement, promotion and signs. Give a fast seller another facing.</li>
+        <li>Set the shelf, match tags to packs and brief the next shift.</li>
+        <li>Repeat the Friday check and compare results with the baseline.</li>
+      </ol>
+      <h3>What is standard?</h3>
+      <p>GS1 uses a Global Trade Item Number (GTIN) to identify a trade item. A change in <a href="https://www.gs1.org/1/gtinrules/en/rule/266/declared-net-content" target="_blank" rel="noopener noreferrer">declared net content</a> or <a href="https://www.gs1.org/1/gtinrules/en/rule/270/packcase-quantity" target="_blank" rel="noopener noreferrer">case quantity</a> requires a new GTIN at the affected level.</p>
+      <p>Our <a href="https://dotactiv.com/blog/4-reasons-why-you-should-staple-down-your-merchandising-principles" target="_blank" rel="noopener noreferrer">small-to-large layout</a> helps shoppers scan prices in sequence. Retailers choose their own planograms. The 1.75 L bottle is the largest in our display. <a href="https://www.law.cornell.edu/cfr/text/27/5.203" target="_blank" rel="noopener noreferrer">US rules</a> allow larger formats too.</p>
+    </details>
+  </div>
+  <progress id="tour-time" max="1" value="0" aria-label="Time at this stop"></progress>
+  <div class="tour-buttons">
+    <button id="tour-prev">Back</button>
+    <button id="tour-play">Pause</button>
+    <button id="tour-next">Next</button>
+  </div>
+</section>
 <dialog id="shop-guide" aria-labelledby="shop-title"></dialog>
 <dialog id="discovery" aria-labelledby="specimen-name" aria-describedby="specimen-detail">
   <form method="dialog">

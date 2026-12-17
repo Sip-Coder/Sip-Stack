@@ -102,7 +102,7 @@ export function stageCases(k,runner,stocker,item,x,aisle,glass,foil){
     grip:{left:{axis:[-1,0,0]},right:{axis:[1,0,0]}},bend:.14,look:[0,1.35,1.2]});
   let work=false,phase=0,count=0;
   k.tick(time=>{
-    const t=k.state.reduced?12.5:(time+(aisle==='04'?16:0))%44;
+    const t=k.state.reduced?12.5:aisle==='02'&&k.stockDemo!=null?k.stockDemo:(time+(aisle==='04'?16:0))%44;
     // Walk in, stage next to the shelf, work four cases, turn into the
     // open lane and take the empties back. Reload at the rear crossing.
     const inward=unit(t/12),outward=unit((t-30)/12);
