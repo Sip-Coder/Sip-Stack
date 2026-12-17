@@ -70,12 +70,16 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     leave();
     travel(id,observe);
   }
-  function show(caption,title,body,live=false){
+  function show(caption,title,body,live=false,stage=null){
     pause();
     panel.className=live?'live':'';
+    const content=`<h2 id="walk-heading" tabindex="-1">${title}</h2>${body}`;
     panel.innerHTML=`<div class="folio"><div class="head"><small>${caption}</small>
       <button data-dismiss aria-label="Back to the walk">×</button></div>
-      <h2 id="walk-heading" tabindex="-1">${title}</h2>${body}</div>`;
+      ${stage?`<div data-stage="${stage.id}">
+        <div class="station-notes" role="region" aria-labelledby="walk-heading" tabindex="0">${content}</div>
+        <footer aria-label="Tour navigation">${stage.actions}</footer>
+      </div>`:content}</div>`;
     if(!panel.open)panel.showModal();
     panel.scrollTop=0;
     panel.querySelector('h2').focus({preventScroll:true});
@@ -178,8 +182,7 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     const photo=crops[id] || (finished?(key==='coffee'?'Brewed Arabica coffee':products[key].product):'');
     const origin=preview?'Preview':('Lot '+lotNumber(key));
     show(origin+'   /   '+lookup[key].name+'   /   '+movement,name,
-      `<div data-stage="${id}">
-        <div class="passage"><div><small>${fork?'From distributor':'Arrives as'}</small>${stage.input}</div>
+      `<div class="passage"><div><small>${fork?'From distributor':'Arrives as'}</small>${stage.input}</div>
         <b aria-hidden="true">→</b><div><small>${fork?'Ready for':'Leaves as'}</small>${stage.output}</div></div>
         ${plantPhoto(photo)}<p class="change">${stage.note}${alternate?' Visit both before the field check. You choose which comes first.':''}</p>
         <div class="look">${state.reduced?(stillQuestions[id]??watch):watch}</div>
@@ -192,14 +195,13 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
           <button class="shelf" data-equip="${key}" data-bench="${id}">Compare other equipment</button>
         </details>
         ${preview?'<p class="route-tip">Your batch is still at '+lookup[next].name+'. You can explore this station now and return with the batch later.</p>':''}
-        <div class="links"><button data-academy="${key}">Itinerary</button>
+      `,true,{id,actions:`<div class="links"><button data-academy="${key}">Itinerary</button>
           ${id==='trade-retail'?'':'<button data-dismiss>'+(state.reduced?'Back to the bench':'Keep watching')+'</button>'}</div>
         <div class="next-leg">
           ${id==='trade-retail'?'<button class="full" data-shop>Browse aisles</button>':''}
           <button class="primary full" aria-keyshortcuts="ArrowRight Enter" title="Next step (Right Arrow or Enter)" data-next="${next||''}">${alternate?'Restaurant first':nextLabel} →</button>
           ${alternate?'<button class="full" data-branch="trade-retail">Shop first →</button>':''}
-        </div>
-      </div>`,true);
+        </div>`});
     // A small screen can fit the explanation and the next step while
     // concealing the entire equipment list below the fold.
     const tools=panel.querySelector('.equipment');
