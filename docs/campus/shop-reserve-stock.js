@@ -87,6 +87,16 @@ const profiles={
   rum:[[0,.8],[.05,.93],[.26,.98],[.51,1],[.61,.89],[.7,.32],[.78,.27],[.86,.27],[.88,.4],[.97,.43],[1,.39],[1,0]]
 };
 
+// Second silhouettes for the right side of each case. Shoulder, neck ring
+// and stopper remain separate profiles even where the body is rectangular.
+const alternative={
+  scotch:[[0,.8],[.05,.92],[.11,.96],[.5,1],[.6,.95],[.68,.74],[.74,.34],[.84,.3],[.86,.4],[.9,.4],[.92,.53],[.98,.49],[1,.33],[1,0]],
+  agave:[[0,.73],[.042,.85],[.12,.92],[.44,1],[.53,.96],[.67,.29],[.76,.25],[.793,.35],[.83,.36],[.85,.25],[.93,.6],[1,.36],[1,0]],
+  bourbon:[[0,.83],[.028,.94],[.093,.98],[.55,1],[.615,.92],[.656,.43],[.68,.31],[.795,.31],[.81,.38],[.886,.38],[.9,.53],[.972,.53],[1,.48],[1,0]],
+  brandy:[[0,.79],[.046,.95],[.084,.95],[.43,1],[.56,.94],[.635,.68],[.69,.27],[.82,.26],[.84,.34],[.9,.32],[.92,.56],[.99,.56],[1,.5],[1,0]],
+  rum:[[0,.72],[.036,.92],[.12,.98],[.38,1],[.475,.95],[.575,.73],[.65,.35],[.7,.29],[.83,.29],[.85,.41],[.9,.41],[.94,.53],[1,.49],[1,0]]
+};
+
 function glassAndFoil(T){
   const map=engraving(T);
   const skin=new T.ShaderMaterial({
@@ -130,11 +140,18 @@ function glassAndFoil(T){
           float edge=1.-facing;
           float light=.22+.61*facing+.58*smoothstep(.57,.87,edge);
           color=amber*light*(1.15-.73*h);
-          if(h<.046||h>.71)color=mix(color,vec3(.39,.32,.22),.39);
+          // Heavy clear heel, cut facets and a refracting line above the foot.
+          float facet=pow(abs(cos(atan(local.x,local.z)*12.)),6.);
+          if(h<.11){
+            color=mix(color,vec3(.53,.42,.26),.48)+facet*(.04+.34*glint);
+            if(abs(h-.085)<.008)color+=vec3(.37,.28,.16);
+          }
+          if(h>.71)color=mix(color,vec3(.39,.32,.22),.39);
           if(abs(h-.056)<.008||abs(h-.69)<.005)color*=.32;
           color+=vec3(1.,.96,.87)*(glint+.18*pow(edge,3.));
           bool seal=h>(cognac?.79:.849);
           if(seal)color=mix(gold,vec3(.39,.012,.008)*light+glint*.54,step(.48,design.z));
+          if(h>.87&&(cognac||style==3.))color=vec3(.65,.58,.43)*(.21+glint+facet*.51);
           if(abs(h-.74)<.017||abs(h-.842)<.013||abs(h-.973)<.012)color=gold;
           if(abs(h-.814)<.006||abs(h-.927)<.004)color*=.52;
           vec2 label=abs(uv-.5);
@@ -168,7 +185,8 @@ export function reserveStock(k){
       const tube=!pear&&(i+row+code)%9===0;
       const paired=pear||!tube&&(i+row)%4!==1;
       const r=Math.min(pear?.076:.064,pitch*.45);
-      const height=(pear?.255:.271)+.009*(seed%4);
+      const second=code%2===1;
+      const height=(pear?.246:id==='rum'?.238:id==='scotch'&&!second?.3:.268)+.009*(seed%4);
       function footprint(depth,halfWidth,halfDepth,carton){
         for(const [a,b] of [[-1,1],[1,1],[1,-1],[-1,1],[1,-1],[-1,-1]]){
           const along=u+halfWidth*a,across=depth+halfDepth*b;
@@ -190,7 +208,14 @@ export function reserveStock(k){
           const root=position.length/3;
           for(let l=0;l<segments;l++){
             const a=l*2*Math.PI/segments,nx=Math.sin(a),nz=Math.cos(a);
-            vertex(u+nx*radius*scale,h,depth+nz*radius*scale,nx,tilt,nz,nx,nz,type);
+            // Rounded square bourbon shoulders and oval flasks. The neck
+            // and stopper are round. Use the same cross section for normals.
+            const square=!type&&h<.665&&(id==='bourbon'||pear&&second);
+            const oval=!type&&h<.65&&(id==='rum'||pear);
+            const shape=square?(nx**6+nz**6)**(-1/6):1;
+            const aX=nx*shape,aZ=nz*shape,aspect=oval?.74:1;
+            vertex(u+aX*radius*scale,h,depth+aZ*radius*scale*aspect,
+              square?aX**5:nx,tilt,(square?aZ**5:nz)/aspect,aX,aZ,type);
             const curr=root+l,after=root+(l+1)%segments;
             if(j)index.push(curr-segments,after-segments,curr,curr,after-segments,after);
           }
@@ -219,7 +244,7 @@ export function reserveStock(k){
       if(paired){
         const radius=r*(.88+.1*variant);
         footprint(.097,radius*1.36,radius*1.36,0);
-        lathe(profiles[id],10,radius,.097,0);
+        lathe((second?alternative:profiles)[id],16,radius,.097,0);
       }
     }
   }

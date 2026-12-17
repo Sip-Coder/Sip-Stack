@@ -167,6 +167,7 @@ export function shopDisplays(k){
     const x=(i-2)*5,z=8.02,y=i*168;
     const onCask=i===0||i===4;
     for(const end of [-7.4,-2,2,7.4]){
+      if(end===-2)continue; // The locked cabinets provide their own backs and headers.
       const dir=end===2||end===-7.4?-1:1;
       box(x,.97,end+dir*.012,1.185,1.94,.024,0x34353a);
       for(const s of sides){

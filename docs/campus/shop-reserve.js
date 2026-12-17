@@ -97,7 +97,7 @@ export function reserveDisplays(k){
     k.block(x,z,w,d);
     const displayHeight=tall?h:1.675;
     k.discover({x,y:displayHeight/2,z,w,h:displayHeight,d,front,reserve:id,name,detail,
-      kind:tall?'Locked case · Middle crossing':'Fine spirits counter · By the entrance',
+      kind:tall?'Locked case · Ask staff for help':'Fine spirits counter · By the entrance',
       action:tall?'Study case':'Study counter'});
 
     // Recessed kick plate, red enamel surround and recessed side windows.
