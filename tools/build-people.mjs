@@ -21,6 +21,8 @@ patch(`      raised = museumGuest ? (faceTrait(9) - 0.5) * 0.38 : 0,
       lips = museumGuest ? mix(0.78, 1.2, faceTrait(16)) : 1,
 `,'');
 patch('const TourPeople =', 'export const TourPeople =');
+// A vest can leave the belt clear without adding an apron.
+patch('} else if (!galleryWear && !staff) {', '} else if (!galleryWear && !staff && spec?.bag !== false) {');
 patch('    function group(name) {',`    let shapingHead = false
     function group(name) {
       if (name === 'Portrait') shapingHead = true
