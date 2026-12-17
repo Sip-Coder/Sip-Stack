@@ -37,6 +37,7 @@ REGIONS = {
     "Compass Court": (-10, 10, -18, 3),
     "Stall": (-23, -10, 24, 35),
     "Bridge": (-9, 9, 14, 18),
+    "Starting point": (-12.06, -12.04, 54.34, 54.36),
 }
 
 PROBE = """
@@ -191,7 +192,10 @@ def run(page):
             pin.focus()
             assert drawer.is_hidden() and read() == browsing, name
             hovered += 1
-        pin.evaluate("button => button.click()")
+        if name == "Starting point":
+            pin.click()
+        else:
+            pin.evaluate("button => button.click()")
         if name in GUILDS:
             check_drawer(name, browsing)
             find("#close-guilds").click()
@@ -214,10 +218,13 @@ def run(page):
         assert travel.is_visible() and travel.input_value() == "", name
         travel.select_option(value=name)
         jump = read()
+        if name == "Starting point":
+            # Portrait arrivals face slightly left to frame the gate.
+            player = dict(player, yaw=-.078)
         assert not jump["overhead"] and jump["player"] == jump["saved"] == player, name
         assert travel.is_hidden() and travel.input_value() == "", name
         assert jump["progress"] == jump["stored"] == progress, name
-    print("All nine phone menu choices match the pins and reset", flush=True)
+    print("All ten phone menu choices match the pins and reset", flush=True)
 
     # The Field Journal can be opened on foot or over the Academy Map.
     def campus_plan():
@@ -291,7 +298,7 @@ def run(page):
     resumed = read()
     assert resumed["player"] == after["player"] and resumed["progress"] == progress
     assert not errors, errors
-    print("All nine pins, Return to walk, journal, academy progress and resume passed")
+    print("All ten pins, Return to walk, journal, academy progress and resume passed")
 
 
 if __name__ == "__main__":

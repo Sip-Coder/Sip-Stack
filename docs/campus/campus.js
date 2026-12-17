@@ -927,6 +927,7 @@ function init(audioContext){
     if(overhead)travelTo(pin);
   }
   function travelTo({name,start,academy}){
+    if(start===spawn)start=arrival();
     const {x,z}=start;
     loadInterior(x,z);
     if(!nav.valid(x,z))return note('The approach to '+name+' is blocked.');
@@ -942,7 +943,9 @@ function init(audioContext){
       celebrate();
     }
   }
+  const startLabel='Starting point';
   const pins=[
+    [startLabel,[spawn.x,3.4,spawn.z],spawn],
     ['Source',[-34,12,-54],{x:-28.8,z:-43.8,yaw:-.45,pitch:.24}],
     ['Cask',[-33,15,-6],{x:-30.5,z:7.3,yaw:-.48,pitch:.25}],
     ['Steep',[34,11,-5],{x:34,z:13.3,yaw:-.025,pitch:.105}],
@@ -954,7 +957,8 @@ function init(audioContext){
     ['Bridge',[0,3,14],{x:-.15,z:16.4,yaw:.55,pitch:-.14}]
   ].map(([name,anchor,start])=>{
     const btn=document.createElement('button');
-    const pin={name,start,btn,point:new T.Vector3(...anchor),edge:name===courtLanding.name?64:37};
+    const pin={name,start,btn,point:new T.Vector3(...anchor),edge:name===courtLanding.name?64:name===startLabel?54:37};
+    if(start===spawn)btn.className='map-start';
     btn.textContent=name;
     $('pins').append(btn);
     travel.add(new Option(name,name));
@@ -981,7 +985,7 @@ function init(audioContext){
   destinations('Building entrances',explore.doors().map(({name,x,z,outside})=>({
     name,start:{...outside,yaw:Math.atan2(x-outside.x,outside.z-z),pitch:.08}
   })));
-  const approaches=[...pins,...places.values()];
+  const approaches=[...pins.filter(pin=>pin.start!==spawn),...places.values()];
   boarding(k,pins);k.flush();
   const drawer=guildDrawer(pins,arrive,state);
   const loop=campusLoop(k,pins,arrive,pause,drawer);
@@ -1003,8 +1007,16 @@ function init(audioContext){
   function showPins(){
     const shown=[];
     const hud=$('location').getBoundingClientRect(),sheet=$('guild-drawer');
-    for(const {btn,point,edge} of pinOrder){
-      const v=projected.copy(point).project(camera),x=innerWidth*(v.x+1)*.5,y=innerHeight*(1-v.y)*.5;
+    for(const {btn,point,edge,start} of pinOrder){
+      const v=projected.copy(point).project(camera);
+      let x=innerWidth*(v.x+1)*.5,y=innerHeight*(1-v.y)*.5;
+      // The gate is in the foreground on opening the map. Keep its label
+      // just above the controls on short screens and in portrait mode.
+      if(start===spawn&&zoom>=100){
+        if(x>=0&&x<=innerWidth)x=clamp(x,edge+2,innerWidth-edge-2);
+        y=Math.min(y,innerHeight*.79);
+        if(hud.width&&x>hud.left-edge&&x<hud.right+edge)y=Math.min(y,hud.top-20);
+      }
       const inHud=hud.width&&x>hud.left-edge&&x<hud.right+edge&&y>hud.top-14;
       btn.hidden=v.z>=1||x<edge||x>innerWidth-edge||y<100||y>innerHeight*.79||inHud||
         !sheet.hidden&&x>sheet.offsetLeft-edge&&x<sheet.offsetLeft+sheet.offsetWidth+edge&&y>sheet.offsetTop-12||
