@@ -158,6 +158,8 @@ function measure(id){
   const head=groups.find(g=>g.name==='Portrait'),neck=groups.find(g=>g.name==='Neck');
   checkMesh(a,head);
   if(obj.name==='Retail specialist'){
+    assert.equal(a.spec.shirt,0xffffff);
+    assert.equal(a.spec.neckwear,'tie');
     assert.ok(!groups.some(g=>g.name==='Harvest pouch'),'Shop uniform has a field pouch');
   }
   const w=stride(I,head),ring=head.from+3*w*Math.round(w*.42);
