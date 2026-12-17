@@ -77,8 +77,8 @@ const rows=[
       'Compare tonic, soda and ginger styles. Small cans sit above four-bottle carriers and multipacks. The larger sharing bottles are below. Compare total volume and how much will stay sealed after one serving.'),
     bay('zero','Alcohol-free','can',['0.0% lager','Hop water','0.0% spritz'],
       'A separate shelf helps shoppers distinguish these drinks from similarly packaged alcoholic options. Compare the stated alcohol content. Label rules for non-alcoholic drinks vary by country.'),
-    bay('pantry','Coffee & tea','soft',['Coffee beans','Black tea','Herbal tea'],
-      'This dry bay holds sealed coffee and tea. Light, moisture and strong odors affect their flavor. Check the package for its date and storage guidance.'),
+    bay('pantry','Cocktail garnishes','soft',['Dried orange','Hibiscus','Rim salt'],
+      'Choose a garnish to complement the drink’s aroma or flavor. Seal dry stock between uses. For coffee, tea, juice and other non-alcoholic drinks, visit the makers at Terrace Market.'),
     bay('water','Water & soda','soft',['Spring water','Sparkling','Cola'],
       'Look for the source on a water label and the ingredients on a soda. Carbonation describes bubbles. It does not tell you whether a drink contains alcohol.')]
 ];

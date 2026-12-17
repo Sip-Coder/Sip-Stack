@@ -1,5 +1,6 @@
 import {paintContext,paintedTexture} from './surface-texture.js';
 import {roomWindows} from './room-windows.js';
+import {terrace,terraceFloor,terraceLevel,terraceWalls} from './terrace.js';
 import { furnish } from './room-objects.js';
 
 // The outside doors lead to independent local scenes. Positive Z is the
@@ -8,7 +9,7 @@ const rooms={
   cask:['Brewhouse','Cask cellar','Copper gallery',0x78294a,0xb76941,0x643826],
   source:['Source Hall','Spring vault','Orchard loft',0x22576e,0xe0c09c,0x765033],
   energy:['Garden Laboratory','Cold store','Botanical studio',0x326951,0xbdc9b1,0x2f514c],
-  culture:['Sunset Terrace','Cider vault','Supper club',0xa44632,0xe9b77e,0x683727],
+  culture:['Sunset Terrace','Wine cellar','Supper club',0xa44632,0xe9b77e,0x683727],
   clocktower:['Clocktower Hall','Survey vault','Bell chamber',0x24445d,0xc4ae85,0x53382e],
   mill:['Watermill','Wheel pit','Grain loft',0x436151,0xc79967,0x573321],
   library:['Globe Archives','Map vault','Orrery loft',0x344065,0xc69b68,0x482a25]
@@ -38,8 +39,13 @@ export function buildInterior(k,id){
   const dark=0x3f2e28,oak=0x96542b;
   const grand=['clocktower','library','culture'].includes(id);
   const labels=[lower,name,upper];
-  k.floor(height);
-  const level=(x,y,z)=>flight(x,z,y)?(x<0?'Cellar stairs':'Gallery stairs'):labels[1+Math.round(y/rise)];
+  const dining=id==='culture';
+  k.floor(dining?terraceFloor(height):height);
+  function level(x,y,z){
+    if(dining&&y===0)return terraceLevel(x,z);
+    if(flight(x,z,y))return x<0?'Cellar stairs':'Gallery stairs';
+    return labels[1+Math.round(y/rise)];
+  }
 
   // A small set of painted surfaces is shared throughout this visit.
   function painted(w,h,draw,lit=false){
@@ -49,16 +55,18 @@ export function buildInterior(k,id){
     return lit?new T.MeshBasicMaterial({map}):new T.MeshLambertMaterial({map});
   }
   const hex=v=>'#'+v.toString(16).padStart(6,'0');
-  function sign(x,y,z,w,h,text,angle=0){
+  function sign(x,y,z,w,h,text,angle=0,color=accent){
     const mat=painted(768,112,(c,W,H)=>{
-      c.fillStyle=hex(accent);c.fillRect(0,0,W,H);
+      c.fillStyle=hex(color);c.fillRect(0,0,W,H);
       c.strokeStyle='#efbf6e';c.lineWidth=4;c.strokeRect(6,6,W-12,H-12);
       c.fillStyle='#ffedbf';c.textAlign='center';c.textBaseline='middle';
       c.font='bold 59px Georgia, serif';c.fillText(text.toUpperCase(),W/2,H/2+2,W-62);
     },true);
     box(x,y,z,w+.06,h+.05,.088,wood,angle);
-    k.mesh(new T.PlaneGeometry(w,h),mat,x,y,z+cos(angle)*.05,angle);
+    k.mesh(new T.PlaneGeometry(w,h),mat,x+sin(angle)*.05,y,z+cos(angle)*.05,angle);
   }
+  const waymark=(x,y,z,w,h,text,angle=0)=>sign(x,y,z,w,h,text,angle,0x10433e);
+  if(dining)terraceWalls(k,waymark);
   let seed=52381;
   const rand=()=>(seed=seed*16807%2147483647)/2147483647;
   function masonry(base,rows,cols,offset){
@@ -217,15 +225,16 @@ export function buildInterior(k,id){
   for(let n=-1;n<=1;n++){
     const y=rise*n,wall=n<0?ashlar:plaster;
     for(const s of [-1,1]){
-      box(s*10.15,y+2.25,0,.3,4.5,16,wall);
-      box(0,y+2.25,s*8.15,20,4.5,.3,wall);
+      const sideWall=!dining||n!==0||s<0,endWall=!dining||n!==0||s>0;
+      if(sideWall)box(s*10.15,y+2.25,0,.3,4.5,16,wall);
+      if(endWall)box(0,y+2.25,s*8.15,20,4.5,.3,wall);
       for(const [v,h,d,c] of [[.44,.88,.075,wood],[.89,.1,.16,brass],[.09,.18,.17,dark],[4.04,.28,.28,wood],[3.87,.06,.3,brass]]){
-        box(s*9.99,y+v,0,d,h,16,c);
-        box(0,y+v,s*7.99,20,h,d,c);
+        if(sideWall)box(s*9.99,y+v,0,d,h,16,c);
+        if(endWall)box(0,y+v,s*7.99,20,h,d,c);
       }
-      for(const z of [-6,0,6])if(n>=0&&(z||s<0))windowBay(9.89*s,y,z,-s*PI/2,2.35);
+      for(const z of [-6,0,6])if(sideWall&&n>=0&&(z||s<0))windowBay(9.89*s,y,z,-s*PI/2,2.35);
       for(const x of [-8.15,-4.1,0,4.1,8.15]){
-        if(n>=0&&(x||s<0||n&&id!=='energy'))windowBay(x,y,7.89*s,s>0?PI:0,2.71);
+        if(endWall&&n>=0&&(x||s<0||n&&id!=='energy'))windowBay(x,y,7.89*s,s>0?PI:0,2.71);
       }
       for(const x of [-6.55,-2.26,2.26,6.55]){
         box(x,y+2.08,7.76*s,.32,4.16,.34,wood);
@@ -253,7 +262,7 @@ export function buildInterior(k,id){
       contact(3.9*s,y,.36,4.45,2.98);
       contact(4.64*s,y,-6.92,3.84,2.36);
     }
-    contact(0,y,-3.4,6.18,3.84);
+    if(!dining||n!==0)contact(0,y,-3.4,6.18,3.84);
     chandelier(-3.4,y,1.95);chandelier(3.4,y,1.95);
     sign(0,y+3.72,1.29,3.02,.44,labels[1+n]);
     for(const s of [-1,1])rod([s*1.265,y+3.93,1.29],[s*1.265,y+4.34,1.29],.026,brass);
@@ -279,5 +288,6 @@ export function buildInterior(k,id){
   if(id==='energy')exitDoor(rise,true);
   furnish(k,id,{name,lower,upper,accent,wood,brass,iron,light,lamp,rise});
   const spawn={x:0,y:0,z:6.65,yaw:0,pitch:-.042};
-  return {spawn,upperSpawn:{...spawn,y:rise},level,windows};
+  const dispose=dining?terrace(k,waymark):undefined;
+  return {spawn,dispose,marketSpawn:{x:18,y:0,z:6.4,yaw:0,pitch:-.09},upperSpawn:{...spawn,y:rise},level,windows};
 }

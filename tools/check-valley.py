@@ -253,7 +253,7 @@ def run(page):
     outdoor = travel.locator('optgroup option').all_text_contents()
     assert outdoor == ["Vineyard", "Hop yard", "Dairy pasture", "Botanical garden",
                        "Mill Reach", "Orchard", "Riverside Stall", "Terrace", "South Gate", "Brewhouse",
-                       "Source Hall", "Garden Laboratory", "Sunset Terrace", "Clocktower Hall",
+                       "Source Hall", "Garden Laboratory", "Sunset Terrace", "Terrace Market", "Clocktower Hall",
                        "Globe Archives", "Watermill", "Bottle shop"], outdoor
     for name in outdoor:
         find("#vista").click()

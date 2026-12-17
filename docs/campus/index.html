@@ -17,11 +17,15 @@
 <link rel="stylesheet" href="equipment.css?v=viewer1">
 <link rel="stylesheet" href="shop.css?v=storewalk2">
 <script defer src="../isg/three.min.js"></script>
+<link rel="stylesheet" href="terrace.css?v=sunset1">
+<link rel="stylesheet" href="terrace-market.css?v=sunset1">
+<link rel="stylesheet" href="patio-menu.css?v=sunset1">
 <script type="importmap">{
   "imports": {
+    "./students.js?v=staging1": "./students.js?v=sunset1",
     "./people.js?v=carry1": "./people.js?v=val1",
     "./wardrobe.js": "./wardrobe.js?v=viktor1",
-    "./shop-walk.js": "./shop-walk.js?v=storewalk2",
+    "./shop-walk.js": "./shop-walk.js?v=sunset1",
     "./shop-staging.js": "./shop-staging.js?v=storewalk2",
     "./shop-wine-stock.js": "./shop-wine-stock.js?v=finewine1",
     "./shop-wine.js": "./shop-wine.js?v=finewine1",
@@ -30,9 +34,10 @@
     "./shop-cooler.js": "./shop-cooler.js?v=cellarwalk1",
     "./shop-warehouse.js": "./shop-warehouse.js?v=cellarwalk1",
     "./shop-crew.js": "./shop-crew.js?v=staging1",
-    "./explore.js?v=harvest1": "./explore.js?v=cellarwalk1",
-    "./shop-tour.js": "./shop-tour.js?v=cellarwalk1",
+    "./explore.js?v=harvest1": "./explore.js?v=sunset1",
+    "./shop-tour.js": "./shop-tour.js?v=sunset1",
     "./shop-reserve-stock.js": "./shop-reserve-stock.js?v=cellarwalk1",
+    "./walks.js?v=shoptour1": "./walks.js?v=sunset1",
     "./production.js": "./production.js?v=shoptour1",
     "./shop-beer.js": "./shop-beer.js?v=cellarwalk1",
     "./atlas-core.js": "./atlas-core.js?v=shoots1",
@@ -46,16 +51,16 @@
     "./shop-reserve.js": "./shop-reserve.js?v=finewine1",
     "./shop-stock.js": "./shop-stock.js?v=shelves4",
     "./shop-displays.js": "./shop-displays.js?v=cellarwalk1",
-    "./shop-labels.js": "./shop-labels.js?v=shelves4",
-    "./shop-layout.js": "./shop-layout.js?v=finewine1",
+    "./shop-labels.js": "./shop-labels.js?v=sunset1",
+    "./shop-layout.js": "./shop-layout.js?v=sunset1",
     "./shop-guide.js": "./shop-guide.js?v=finewine1",
     "./shop-shell.js": "./shop-shell.js?v=cellarwalk1",
     "./commerce.js": "./commerce.js?v=shoptour1",
-    "./order.js": "./order.js?v=harvest1",
+    "./order.js": "./order.js?v=sunset1",
     "./wine.js": "./wine.js?v=vine1",
     "./kit.js": "./kit.js?v=landings1",
-    "./interiors.js?v=river1": "./interiors.js?v=studio1",
-    "./landmarks.js?v=shop1": "./landmarks.js?v=vine1",
+    "./interiors.js?v=river1": "./interiors.js?v=sunset1",
+    "./landmarks.js?v=shop1": "./landmarks.js?v=sunset1",
     "./farm.js": "./farm.js?v=vine1",
     "./river-steps.js": "./river-steps.js?v=surface1",
     "./textiles.js": "./textiles.js?v=receiving1",
@@ -64,20 +69,20 @@
     "./trade-models.js": "./trade-models.js?v=harvest1",
     "./court.js": "./court.js?v=surface1",
     "./market.js": "./market.js?v=harvest1",
-    "./room-objects.js": "./room-objects.js?v=landings1",
+    "./room-objects.js": "./room-objects.js?v=sunset1",
     "./infusions.js": "./infusions.js?v=harvest1",
     "./bench-models.js": "./bench-models.js?v=harvest1",
     "./display-cask.js": "./display-cask.js?v=harvest1",
-    "./display-culture.js": "./display-culture.js?v=harvest1",
+    "./display-culture.js": "./display-culture.js?v=sunset1",
     "./display-energy.js": "./display-energy.js?v=harvest1",
     "./display-source.js": "./display-source.js?v=harvest1",
     "./display-steep.js": "./display-steep.js?v=harvest1",
-    "./encounters.js": "./encounters.js?v=viktor1",
+    "./encounters.js": "./encounters.js?v=sunset1",
     "./plant-photos.js": "./plant-photos.js?v=photokeys1",
     "./process-leaf.js": "./process-leaf.js?v=harvest1"
   }
 }</script>
-<script type="module" src="campus.js?v=storewalk2"></script>
+<script type="module" src="campus.js?v=sunset1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -191,6 +196,9 @@
       <select id="travel" aria-label="Travel to a landmark" hidden>
         <option value="" disabled selected>Travel to…</option>
       </select>
+      <button id="terrace-plan" aria-haspopup="dialog" aria-controls="terrace-guide" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q4-2 9 1 5-3 9-1v15q-4-2-9 1-5-3-9-1ZM12 6v15"/></svg>Terrace guide
+      </button>
       <button id="shop-tour" aria-controls="tour-panel" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z" fill="currentColor"/></svg>Store tour
       </button>
@@ -261,6 +269,18 @@
     <button id="tour-next">Next</button>
   </div>
 </section>
+<dialog id="terrace-guide" aria-labelledby="terrace-title">
+  <div class="terrace-head">
+    <div><small>Culture Guild · Riverfront</small><h2 id="terrace-title">Sunset Terrace</h2></div>
+    <button type="button" aria-label="Close" data-dismiss>×</button>
+  </div>
+  <div class="terrace-tabs">
+    <button type="button" data-group="restaurant">Restaurant</button>
+    <button type="button" data-group="market">Terrace Market</button>
+  </div>
+  <div class="terrace-itinerary"></div>
+  <div class="terrace-footer"><button type="button" data-patio>Outside with Nina</button><button type="button" data-start></button></div>
+</dialog>
 <dialog id="shop-guide" aria-labelledby="shop-title"></dialog>
 <dialog id="discovery" aria-labelledby="specimen-name" aria-describedby="specimen-detail">
   <form method="dialog">
@@ -277,7 +297,10 @@
       <dl></dl>
     </details>
     <div id="species" hidden></div>
-    <button autofocus>Back to walk</button>
+    <div class="study-controls">
+      <div id="terrace-next" hidden></div>
+      <button autofocus>Back to walk</button>
+    </div>
   </form>
 </dialog>
 <dialog id="botanical-view" aria-labelledby="plant-title">

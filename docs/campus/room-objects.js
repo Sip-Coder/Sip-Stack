@@ -82,6 +82,7 @@ export function furnish(k,id,p){
   const photos={tree:id==='source'?'Orchard apples':'Sweet orange',press:'Orchard apples',grind:'Malt grist',hoist:'Barley sacks',banquet:'Hibiscus calyces',counter:'Lime soda'};
   let fillHops;
   for(const [index,[model,title,text,left,right]] of collections[id].entries()){
+    if(id==='culture'&&index<2)continue; // The working restaurant occupies both floors.
     const y=(index-1)*rise,kind=[p.lower,p.name,p.upper][index];
     const height=model==='clock'?3.68:model==='wheel'?3.33:model==='bell'?3.24:3.17;
     const centre=-3.4;

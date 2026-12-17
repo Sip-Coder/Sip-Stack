@@ -3,6 +3,7 @@ import {packedProduct} from './packages.js';
 import {serviceDrink,liquid} from './drinkware.js';
 import {makeKit} from './kit.js';
 import {products} from './products.js';
+import {marketFeature} from './terrace-market.js';
 import {lotNumber} from './production.js';
 
 // The same consignment travels to four addresses. Keep the order visible
@@ -65,16 +66,18 @@ export function order(k,serviceX,serviceZ){
       c.fillStyle='#143d34';c.fillRect(0,0,768,192);
       c.lineWidth=3;c.strokeStyle='#e2b769';c.strokeRect(8,8,752,176);
       c.textAlign='center';c.fillStyle='#ffd48b';c.font='bold 31px system-ui';
-      c.fillText('LOT  '+lotNumber(id)+'     /     '+stage,384,62);
+      // Viktor’s bottle counter stays independent of the market’s orders.
+      const bottleShop=stage==='RETAIL'&&marketFeature(id);
+      c.fillText(bottleShop?'BOTTLE SHOP':'LOT  '+lotNumber(id)+'     /     '+stage,384,62);
       c.fillStyle='#fff6de';c.font='bold 61px Georgia, serif';
-      c.fillText(selection.product,384,145,701);
+      c.fillText(bottleShop?'Wine, beer & spirits':selection.product,384,145,701);
       const pixels=c.getImageData(0,0,768,192);
       map.image.data.set(pixels.data);map.needsUpdate=true;
     }
   }
   k.tick(()=>{
     const current=k.state.study?.current;
-    const id=products[current]?current:'wine';
+    const id=products[current]?current:k.state.film?'wine':'juice';
     if(id!==last){select(id);last=id}
     const range=k.state.quality==='light'?25:40;
     const eye=k.camera.position;

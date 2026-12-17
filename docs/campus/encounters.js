@@ -166,6 +166,7 @@ export function encounters(k){
     // pick time follows walkers on ramps without another animation pass.
     k.discover({
       name,kind,detail,person:true,spot,photo:spot==='leaf-guarana'?'Guaraná fruit':undefined,action:'Talk to '+name,
+      ...(spot==='service'?k.patio:null),
       get hidden(){return !obj.visible||!obj.children.length},
       get x(){return obj.position.x},
       get y(){return obj.position.y+h/2},

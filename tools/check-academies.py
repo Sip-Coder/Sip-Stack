@@ -26,6 +26,7 @@ ACADEMIES = (
 # The product copy is indexed by role, independently of the visit order.
 ROLES = ["trade-dispatch", "trade-receiving", "trade-sommelier", "trade-retail"]
 TRADE = [*ROLES[:2], "trade-retail", "trade-sommelier"]
+BOTTLE_SHOP = {"wine", "beer", "spirits", "fermented"}  # The fermented lot is dry cider.
 
 # Advance only the walk started by the UI. Never set a destination or position.
 PROBE = """
@@ -43,11 +44,14 @@ PROBE = """
         if(!(x>8 && x<right-8 && y>8 && y<bottom-8 && Math.abs(point.z)<1))
           throw Error(place.name+' cropped at '+active.id+' '+[x,y,right,bottom]);
       };
-      if(explore.inside==='shop'){
-        const shelf=explore.home.scene.getObjectByName('Shop order · '+state.study.current);
-        if(!shelf)throw Error('Missing featured package');
-        const {x,y,z}=shelf.position;
-        const point=new THREE.Vector3(x,y+.11,z).project(camera);
+      if(explore.inside){
+        const market=explore.inside==='culture';
+        const prefix=market?'Market order · ':'Shop order · ';
+        const shelf=explore.home.scene.getObjectByName(prefix+state.study.current);
+        if(!shelf)throw Error('Missing featured package '+prefix+state.study.current);
+        const point=shelf.position.clone();
+        if(!market)point.y+=.11;
+        point.project(camera);
         const px=(1+point.x)*innerWidth/2,py=(1-point.y)*innerHeight/2;
         if(!(px>8&&px<right-8&&py>8&&py<bottom-8&&Math.abs(point.z)<1))
           throw Error('Order hidden by the lesson '+[px,py,right,bottom]);
@@ -72,7 +76,7 @@ PROBE = """
       }
       if (auto) throw Error('Stuck en route to ' + id);
       refresh();
-      if(id==='trade-retail'&&explore.inside==='shop'){
+      if(id==='trade-retail'&&explore.inside){
         if(!state.reduced&&!shopTrip)throw Error('No shopping tour');
         if(shopTrip&&document.querySelector('#walks').open)throw Error('Opened lesson before shelf');
         let frames=0;
@@ -240,9 +244,11 @@ def run(page, selected, guided=False):
                     assert stage.locator("[data-next]").get_attribute("data-next") == "trade-retail"
                     assert stage.locator("[data-next]").inner_text() == "Let's Shop!"
                 if stop == "trade-retail":
-                    assert dialog.locator("h2").inner_text().startswith(("Aisle ", "Cooler door "))
+                    bottled = academy in BOTTLE_SHOP
+                    assert page.evaluate("academyTest.state.room.id") == ("shop" if bottled else "culture")
+                    heading = dialog.locator("h2").inner_text()
+                    assert heading.startswith(("Aisle ", "Cooler door ") if bottled else "Market · "), heading
                     assert "restaurant" in stage.locator("[data-next]").inner_text().lower()
-                    assert page.evaluate("academyTest.state.room.id") == "shop"
                 if stop in TRADE[-2:]:
                     if academy in ("beer", "milk", "coffee", "tea"):
                         assert "bottle" not in stage.locator(".look").inner_text().lower()

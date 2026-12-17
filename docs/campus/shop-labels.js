@@ -75,9 +75,9 @@ const notes={
     'Hop water gets its aroma from hops. A hop illustration by itself does not identify beer.',
     'Compare the explicit 0.0% marking with the canned spritz in aisle 6. The package shape can be similar.'],
   pantry:[
-    'Look for whole bean or ground, then check the roast date on the bag.',
-    'Black tea comes from the tea plant. Oxidation helps develop the characteristic color.',
-    'Herbal infusions can use plants such as mint or hibiscus. Check whether the blend also includes tea leaves.'],
+    'Dried orange wheels add citrus aroma. Check whether the maker added sugar.',
+    'Dried hibiscus adds acidity and a ruby tint to syrups. Keep the calyces dry.',
+    'Fine grains cling to a moistened rim. Check seasoned blends for allergens and offer a half rim for choice.'],
   water:[
     'Spring describes the water source. It tells you nothing about whether the drink has bubbles.',
     'Sparkling indicates carbonation. Compare the ingredients with a flavored soda and a hard seltzer.',

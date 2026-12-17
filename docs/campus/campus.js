@@ -1,3 +1,5 @@
+import {marketFeature,marketTrip} from './terrace-market.js';
+import {terraceGuide} from './terrace-guide.js';
 import {storeWalk} from './shop-walk.js';
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
@@ -67,6 +69,8 @@ function savedWalk(){
   // A stale preference or inspection list needn't invalidate the whole walk.
   if(s?.guided!=null&&(typeof s.guided!=='object'||Array.isArray(s.guided)))delete s.guided;
   if(s?.paused&&!Array.isArray(routes[s.paused]))delete s.paused;
+  if(!data.terraceBasket||typeof data.terraceBasket!=='object'||Array.isArray(data.terraceBasket)||
+    !Object.values(data.terraceBasket).every(n=>Number.isSafeInteger(n)&&n>0))delete data.terraceBasket;
   if(!Array.isArray(data.inspected))delete data.inspected;
   if(!Array.isArray(data.shelves))delete data.shelves;
   return data;
@@ -143,12 +147,16 @@ function init(audioContext){
   const equip=equipmentAtlas({state,save,pause,resume,advance:()=>training.advance(),walk:(id,stop)=>training.visit(id,stop)});
   const storeTour=storeWalk(p,state,explore,()=>{save();resume()});
   let shopTrip=null;
+  const marketDoor=()=>explore.doors().find(d=>d.market);
   function enterShop(key,arrive){
-    if(explore.inside==='shop')return; // Browse from the current shelf.
-    explore.visit(explore.doors().find(d=>d.enter==='shop'));
-    if(!key)return;
+    const market=marketFeature(key);
+    const outlet=market?'culture':'shop';
+    if(explore.inside===outlet&&!arrive)return;
+    if(explore.inside)explore.leave(true);
+    explore.visit(market?marketDoor():explore.doors().find(d=>d.enter==='shop'));
+    if(!arrive)return;
     land();
-    shopTrip=shelfTrip(p,shopFeature(key),arrive);
+    shopTrip=market?marketTrip(p,market,arrive):shelfTrip(p,shopFeature(key),arrive);
     if(state.reduced)finishShopping();
     else refresh();
   }
@@ -158,7 +166,12 @@ function init(audioContext){
     trip.finish();
     refresh();
   }
-  const training=academyWalks({state,save,pause,resume,equip,enterShop,travel:(id,openOnArrival)=>{
+  function openRestaurant(){
+    if(explore.inside)explore.leave(true);
+    explore.visit(explore.doors().find(d=>d.enter==='culture'&&!d.market));
+    $('terrace-plan').click();
+  }
+  const training=academyWalks({state,save,pause,resume,equip,enterShop,openRestaurant,travel:(id,openOnArrival)=>{
     go(id||story.target()||'stall');setAuto(true);
     if(openOnArrival){
       observe=destination;
@@ -248,7 +261,7 @@ function init(audioContext){
   const instruments=workshopMetal(k);
   valley(k);halls(k);quay(k);glass(k);exhibits(k,instruments);
   pasture(k);market(k);wildlife(k);
-  const isReading=()=>$('equipment').open||$('walks').open||story.isOpen()||$('discovery').open||$('shop-guide').open;
+  const isReading=()=>$('equipment').open||$('walks').open||story.isOpen()||$('discovery').open||$('shop-guide').open||$('terrace-guide').open;
   const music=$('music'), track=$('track');
   const sliders=[[$('music-volume'),'musicVolume'],[$('ambient-volume'),'ambientVolume']];
   const tracks=Array.from(track.options,option=>option.dataset.track);
@@ -359,6 +372,8 @@ function init(audioContext){
     route=destination?nav.route(p,destination):[];
     drawRoute(route);
   }
+  const marketStop={...lookup['trade-retail'],market:true,name:'Terrace Market',role:'Market vendor',
+    x:marketDoor().x,z:marketDoor().z,view:{x:26,z:32}};
   let watching=null,lookHold=0;
   function reached(){
     const name=destination.name;
@@ -373,7 +388,9 @@ function init(audioContext){
     if(id&&explore.inside){explore.leave(true);stableY=p.y;dirty=true}
     observe=null;
     if(id)watching=null;
-    destination=lookup[id]||null;auto=false;
+    // Retain one saved retail stage per lot, but route to the right storefront.
+    destination=id==='trade-retail'&&marketFeature(state.study?.current)?marketStop:lookup[id]||null;
+    auto=false;
     plan();refresh();view.focus();
   }
   function setAuto(on,keepLesson=false){
@@ -390,6 +407,7 @@ function init(audioContext){
   function nearest(){
     if(explore.inside||swim.active)return null;
     if(watching&&inRange(watching))return watching;
+    if(training.target()==='trade-retail'&&marketFeature(state.study?.current)&&inRange(marketStop))return marketStop;
     let best=null, dist=100;
     for(const s of spots){
       if(!inRange(s))continue;
@@ -399,7 +417,8 @@ function init(audioContext){
     return best;
   }
   function canInspect(sight,near=active){
-    return sight&&(!near||sight.enter&&!watching&&!near.workshop);
+    return sight&&(!near||sight.enter&&!watching&&!near.workshop||
+      sight.patio&&!watching&&!destination&&story.target()!=='service');
   }
   function refresh(){
     // Passing another station on a guided walk should not advertise a different lesson.
@@ -411,6 +430,7 @@ function init(audioContext){
     const entrance=approaches.find(({start})=>Math.hypot(p.x-start.x,p.z-start.z)<3);
     $('place').textContent=overhead?'Academy Map':active?.id==='welcome'?'Sip Academy':!state.quest.accepted&&active?.id==='stall'&&!destination?'The Cloudy Current':
       active?active.name+(active.guild?' Academy':''):destination?.name||entrance?.name||lookup[target]?.name||'Campus walk';
+    if(focus&&sight.patio)$('place').textContent=sight.name;
     $('district').textContent=overhead?'Five guilds  ·  15 academies':district(p);
     if(!overhead&&!inside&&!active&&!destination){
       if(sight&&!sight.station)$('place').textContent=sight.name;
@@ -421,6 +441,7 @@ function init(audioContext){
       $('place').textContent=explore.level();
     }
     $('outdoors').hidden=!inside;
+    $('terrace-plan').hidden=inside!=='culture'||!!shopTrip;
     $('shop-plan').hidden=inside!=='shop';
     $('shop-tour').hidden=inside!=='shop'||!!shopTrip;
     travel.hidden=!overhead;
@@ -435,8 +456,12 @@ function init(audioContext){
     $('goal').textContent=overhead?'Drag to orbit':inside?
       (sight?.name||(Math.abs(p.y)<.2?'Left stairs down · Right stairs up':p.y< -4?'Green doors to the trolley · Stairs to the hall':'Take the stairs back to the hall')):destination?
        destination.name+' · '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m':training.objective()||story.objective();
-    if(active?.id==='trade-retail'&&!state.study?.current&&!destination){
+    if(active?.id==='trade-retail'&&!active.market&&(!state.study?.current||marketFeature(state.study.current))&&!destination){
       $('goal').textContent='Explore seven aisles and the cooler wall';
+    }
+    if(inside==='culture'){
+      $('district').textContent='Sunset Terrace  ·  '+(p.y<-2.25?'Cellar':p.y>2.25?'Supper club':p.x>10?'Market':p.z<-8?'Operations':'Restaurant');
+      $('goal').textContent=sight?.name||(target==='check'?'Finish the field check':'Open the guide to visit a station');
     }
     if(inside==='shop'){
       $('district').textContent='Merchant row  ·  Retail';
@@ -452,11 +477,11 @@ function init(audioContext){
         $('goal').textContent=material+'  ·  '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m';
       }
     }
-    const resumeOrder=inside==='shop'&&!shopTrip&&(target==='trade-sommelier'||target==='trade-retail');
+    const resumeOrder=(inside==='shop'||inside==='culture'&&marketFeature(state.study?.current))&&!shopTrip&&(target==='trade-sommelier'||target==='trade-retail');
     const command=resumeOrder?(target==='trade-sommelier'?'Visit restaurant':'Resume shop visit'):
       destination?'Clear walking directions':target==='check'?'Finish field check':'Show walking directions';
     $('directions').title=command;$('directions').setAttribute('aria-label',command);
-    $('directions').hidden=inside?!resumeOrder:overhead||!destination&&(!target||active?.id===target);
+    $('directions').hidden=inside?!resumeOrder&&!(inside==='culture'&&target==='check'):overhead||!destination&&(!target||active?.id===target);
     $('directions').setAttribute('aria-pressed',String(!!destination));
     $('course').hidden=!destination||overhead;
     $('interact').disabled=!overhead&&!active&&!sight;
@@ -467,7 +492,7 @@ function init(audioContext){
       $('place').textContent=shopTrip.feature.product;
       $('goal').textContent=shopTrip.feature.label;
       $('interact').disabled=false;
-      $('interact').querySelector('span').textContent='Skip to shelf';
+      $('interact').querySelector('span').textContent=shopTrip.feature.discoverName?'Skip to stall':'Skip to shelf';
       jumpButton.hidden=true;
     }
     if(swim.active&&!overhead){
@@ -544,7 +569,7 @@ function init(audioContext){
     if(!chosen)return;
     if(destination===chosen)reached();
     pause();
-    if(chosen.id==='trade-retail'&&!state.study?.current)return enterShop();
+    if(chosen.id==='trade-retail'&&!chosen.market&&(!state.study?.current||marketFeature(state.study.current)))return enterShop();
     active=chosen;
     if(active.workshop)faceBench(active);
     if(training.label(active))training.interact(active);
@@ -605,6 +630,9 @@ function init(audioContext){
     overhead=false;$('pins').hidden=true;$('vista').setAttribute('aria-pressed','false');go(null);
     $('settings').close();save();note('New walk from the university gate.');
   };
+  terraceGuide({explore,p,state,pause,resume,travelTo,
+    settle(){stableY=p.y;land();step=0;position(1);refresh();dirty=true}
+  });
   $('shop-tour').onclick=()=>{
     if(!explore.shop||shopTrip||storeTour.active)return;
     pause();
@@ -620,7 +648,7 @@ function init(audioContext){
     training.open();
   };
   $('directions').onclick=()=>{
-    if(!overhead&&explore.inside==='shop')return training.resumeOrder();
+    if(!overhead&&explore.inside)return training.target()==='check'?training.finish():training.resumeOrder();
     const id=destination?null:training.target()||story.target();
     if(id==='check')return training.finish();
     go(id);
@@ -781,6 +809,8 @@ function init(audioContext){
     const sight=explore.pick(tapRay.ray,Math.min(distance+(shared?2:0),36));
     if(sight&&(!shared||sight.plant)){
       const host=lookup[sight.spot];
+      if(sight.market&&training.target()==='trade-retail'&&marketFeature(state.study?.current)&&inRange(marketStop))return interact(marketStop);
+      if(sight.patio&&story.target()!=='service')return explore.visit(sight);
       if(host&&inRange(host))return interact(host);
       return explore.visit(sight);
     }

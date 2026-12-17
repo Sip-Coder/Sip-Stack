@@ -78,7 +78,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     home.flush();
     room={...layout,items,scene,kit:home,nav:surface,door};
     state.room={id:door.enter,outside:door.outside,name:door.name};
-    if(!saved||!Number.isFinite(p.y)||!surface.valid(p.x,p.z,p.y))Object.assign(p,door.upper?layout.upperSpawn:layout.spawn);
+    if(!saved||!Number.isFinite(p.y)||!surface.valid(p.x,p.z,p.y))Object.assign(p,door.market?layout.marketSpawn:door.upper?layout.upperSpawn:layout.spawn);
     p.y=surface.height(p.x,p.z,p.y);
     if(!saved)changed();
   }
@@ -121,7 +121,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
       bounds.max.set(s.x+s.w/2,s.y+s.h/2,s.z+s.d/2);
       if(!ray.intersectBox(bounds,point))continue;
       const distance=point.distanceTo(ray.origin);
-      if(distance>max||room?.guide&&distance>5||room&&Math.abs(s.y-p.y-1.6)>3.5)continue;
+      if(distance>max||(room?.guide||room?.door.enter==='culture')&&distance>5||room&&Math.abs(s.y-p.y-1.6)>3.5)continue;
       if(s.aquatic){
         // A wing's generous touch bounds can cover a fish below it.
         // Prefer the animal nearest the pointer within overlapping boxes.
@@ -147,7 +147,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     const fx=Math.sin(p.yaw),fz=-Math.cos(p.yaw);
     // At a staffed fixture the person, surface and paperwork overlap.
     // Prefer what a tap at the centre of the view would actually reach.
-    if(room?.guide){
+    if(room?.guide||room?.door.enter==='culture'){
       const c=Math.cos(p.pitch);
       gaze.origin.set(p.x,p.y+1.72,p.z);
       gaze.direction.set(fx*c,Math.sin(p.pitch),fz*c);
@@ -189,6 +189,9 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
   function visit(s){
     pause();
     if(s.exit){
+      if(room.door.enter==='culture'){
+        return leave(false,doors().find(d=>d.enter==='culture'&&d.market===!!s.market));
+      }
       // The two physical lab doors lead to different levels outside.
       // The general return control still retraces the original entrance.
       if(!!s.upper===!!room.door.upper)return leave();
@@ -207,7 +210,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     const exercise=$('shop-activity');
     exercise.replaceChildren();
     exercise.hidden=!s.activity;
-    s.activity?.(exercise,redraw);
+    s.activity?.(exercise,redraw,save);
     const result=$('shop-result');
     result.hidden=!s.shelf;
     if(s.shelf)result.textContent=room.guide.feedback(s.shelf,s.door);

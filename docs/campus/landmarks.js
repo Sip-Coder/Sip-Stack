@@ -8,6 +8,7 @@ const buildings={
   source:['Source Hall','Source Guild','Enter Source Hall'],
   energy:['Garden Laboratory','Energy Guild','Enter laboratory'],
   culture:['Sunset Terrace','Culture Guild','Enter restaurant'],
+  market:['Terrace Market','Sunset Terrace','Enter market'],
   clocktower:['Clocktower Hall','University Court','Enter clocktower'],
   mill:['Watermill','Headwaters','Enter watermill'],
   library:['Globe Archives','Globe Library','Enter archives']
@@ -65,7 +66,8 @@ function entrances(k){
     const [name,kind,action]=buildings[enter];
     const nx=sin(a),nz=cos(a),side=Math.abs(nx)>.5;
     const outside={x:exitX,z:exitZ,yaw:side?-PI/2:a?0:PI,pitch:-.08};
-    const room={name,kind,action:upper?'Enter studio':action,enter,outside,upper};
+    const market=enter==='market';
+    const room={name,kind,action:upper?'Enter studio':action,enter:market?'culture':enter,market,outside,upper};
     main[enter]??=room;
     const at=(u,h,v)=>[x+nz*u+nx*v,y+h,z-nx*u+nz*v];
     function piece(u,h,v,w,t,d,c){box(...at(u,h,v),w,t,d,c,a)}
@@ -101,7 +103,7 @@ function entrances(k){
   for(const x of [61,53,71])door('energy',x,0,-3,x,-1.65);
   door('energy',49.95,4.05,-10.5,48,-10.5,-PI/2,false,true);
   door('culture',37.305,0,33.84,37.305,32.5,PI);
-  door('culture',26.355,0,33.84,26.355,32.85,PI);
+  door('market',26.355,0,33.84,26.355,32.85,PI);
   for(const x of [54,51.04,56.96])door('clocktower',x,3,-40,x,-38.5);
   door('clocktower',40.66,3,-39.32,40.66,-38,0,true);
   k.block(40.66,-39.59,5.4,.52);
