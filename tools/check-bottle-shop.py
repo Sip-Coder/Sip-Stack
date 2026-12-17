@@ -36,6 +36,26 @@ valley.PROBE += """
     });
   // The harness normally skips the animation loop. Sample the actual
   // shop frame so the load, driver and interaction targets must agree.
+  tour.staging = () => {
+    const reduced=state.reduced,scene=explore.home.scene;
+    state.reduced=false;
+    try {
+      return ['02','04'].map(aisle=>{
+        const cart=scene.getObjectByName('Dolly '+aisle);
+        const runner=scene.getObjectByName(aisle==='02'?'Jo':'Kai');
+        const target=explore.all().find(s=>s.name===runner.name);
+        return [1,7,12,16,20,24,28,35].map(t=>{
+          explore.home.frame((t+(aisle==='02'?0:28))%44,0);
+          const full=[1,2,3,4].filter(i=>cart.getObjectByName('Case '+i).scale.y>.95);
+          if(target.x!==runner.position.x||target.z!==runner.position.z)throw Error('Stale runner target');
+          return [cart.position.x,cart.position.z,full.length];
+        });
+      });
+    } finally {
+      state.reduced=reduced;
+      explore.home.frame(0,0);
+    }
+  };
   tour.delivery = time => {
     explore.home.frame(time,0);
     const target=name=>explore.all().find(s=>s.name===name).z;
@@ -330,6 +350,11 @@ def run(page):
     page.keyboard.press("e")
     spawn = check(True)
     check_staff()
+    for run, x in zip(page.evaluate("tour.staging()"), [-8.77, 1.23]):
+        assert run[0][1] < run[1][1] < run[2][1] and run[7][1] < run[6][1]
+        assert [step[2] for step in run] == [4, 4, 4, 3, 2, 1, 0, 0]
+        assert abs(run[2][0] - x) < .01 and abs(run[2][1] - 5.42) < .01
+    print("Both dollies delivered four cases to the correct stocker and returned empty")
     assert page.evaluate("tour.inventory()") == {"sections": 34, "fixtures": 64, "doors": 36}
     find("#shop-plan").click()
     assert find("#shop-guide").is_visible()

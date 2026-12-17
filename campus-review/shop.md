@@ -102,3 +102,9 @@ The original models draw on the range of glass cross sections in the [Saverglass
 Open **Store map → Find a drink** to locate a style. In aisle 03 compare triple sec and curaçao at the front left, then compare sweet anisette there with ouzo, arak, pastis and absinthe at the back right. Look for fernet with the amari. Use **Study shelf** to read the differences. See [orange liqueur terminology](https://www.curacaoliqueur.com/articles/difference-curacao-triple-sec) and [US flavored spirits](https://www.law.cornell.edu/cfr/text/27/5.151).
 
 The original mixer displays draw on the assortments of [Canada Dry](https://www.canadadry.com/products), [Schweppes](https://www.schweppesus.com/products), [Fever-Tree](https://fever-tree.com/en_US/products/premium-indian-tonic-water) and [Q](https://qmixers.com/our-mixers/ginger-beer/). Compare a 4 × 200 mL carrier with 6 × 150 mL and 8 × 150 mL cans. These illustrative packs vary by market.
+
+## Staging and throwing
+
+Watch Jo bring four cases of grain vodka to Ada in aisle 02. Kai brings Cabernet Sauvignon to Rafi in aisle 04. The dolly parks beside the shelf to keep the center clear. This placement is **staging**. Our team calls stocking from a case **throwing**. Staff place bottles carefully by hand, face the labels forward and clear the flattened cardboard on the return trip. The animation compresses each case into two example picks. With reduced motion, the workers hold the staged position.
+
+![Jo holding the dolly while Ada stocks the vodka shelf from four labeled cases](shop-staging.jpg)
