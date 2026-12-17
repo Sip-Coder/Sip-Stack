@@ -45,14 +45,16 @@ function casePrint(k){
   words('Fine Spirits',512,81,500,'bold 92px Georgia,serif',cream);
   words('P L E A S E   A S K   F O R   A S S I S T A N C E',512,147,518,'bold 22px sans-serif',gold);
 
-  counterBays.forEach(({name},i)=>{
-    const y=204+i*72;
+  reserveCases.forEach(({name},i)=>{
+    const y=204+i*60;
+    c.save();c.translate(0,y);c.scale(1,60/72);c.translate(0,-y);
     wash(y,72,[[0,'#ec3d4e'],[.22,'#ce2135'],[1,'#a70b25']]);
     lock(43,y+36,1.25,cream);
     words(name.toUpperCase(),278,y+38,380,'bold 43px sans-serif',cream);
     rect(513,y,511,72,'#fff1d7');rect(513,y+54,511,18,'#68271e');
     words(name,692,y+31,305,'bold 34px Georgia,serif','#391e1b');
     for(let m=0;m<37;m++)rect(865+m*3.8,y+9,1.1+(m*73%5)*.5,36,'#251f1b');
+    c.restore();
   });
   // Gradients model the pool of warm light under each shelf. A separate
   // strip on the lip stays white even when the rest of the store is dim.
@@ -92,7 +94,7 @@ export function reserveDisplays(k){
     const tall=front>0,yaw=tall?0:Math.PI;
     const lip=d/2,base=tall?.266:.213,top=tall?1.9:.976,rows=tall?4:2;
     const pitch=(top-base)/rows,mid=(top+base)/2;
-    const strip=204+72*counterBays.findIndex(b=>b.id===id);
+    const strip=204+60*reserveCases.findIndex(b=>b.id===id);
     const at=t=>z+t*front;
     k.block(x,z,w,d);
     const displayHeight=tall?h:1.675;
@@ -108,7 +110,7 @@ export function reserveDisplays(k){
     box(x,(h-.014+top)/2,z,w-.002,h-.014-top,d,lacquer);
     box(x,h-.007,z,w-.003,.014,d+.019,lacquer);
     box(x,h-.016,at(lip+.001),w-.003,.004,.002,0xee6071);
-    panel(x,(h+top)/2,at(lip+.002),front,tall?1.28:.887,tall?.167:.104,0,strip,512,72);
+    panel(x,(h+top)/2,at(lip+.002),front,tall?1.28:.887,tall?.167:.104,0,strip,512,60);
     for(const s of [-1,1]){
       const edge=x+s*(w/2-.038);
       if(tall){
@@ -128,7 +130,7 @@ export function reserveDisplays(k){
       box(x,y-.019,at(lip-.061),1.37,.037,.028,metal);
       box(x,y+pitch-.034,at(lip-.096),1.327,.011,.024,led);
       for(let t=-3;t<=3;t+=2){
-        panel(x+t*.168,y-.018,at(lip-.044),front,.194,.029,513,strip,511,72);
+        panel(x+t*.168,y-.018,at(lip-.044),front,.194,.029,513,strip,511,60);
       }
       stock(x,y,at(.012),yaw,1.3,id,j);
     }

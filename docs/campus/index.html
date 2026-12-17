@@ -15,15 +15,18 @@
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="walks.css?v=footer1">
 <link rel="stylesheet" href="equipment.css?v=viewer1">
-<link rel="stylesheet" href="shop.css?v=receiving1">
+<link rel="stylesheet" href="shop.css?v=cellarwalk1">
 <script defer src="../isg/three.min.js"></script>
 <script type="importmap">{
   "imports": {
-    "./explore.js?v=harvest1": "./explore.js?v=stacks1",
-    "./shop-tour.js": "./shop-tour.js?v=variety1",
-    "./shop-reserve-stock.js": "./shop-reserve-stock.js?v=reserve2",
+    "./shop-cooler.js": "./shop-cooler.js?v=cellarwalk1",
+    "./shop-warehouse.js": "./shop-warehouse.js?v=cellarwalk1",
+    "./shop-crew.js": "./shop-crew.js?v=cellarwalk1",
+    "./explore.js?v=harvest1": "./explore.js?v=cellarwalk1",
+    "./shop-tour.js": "./shop-tour.js?v=cellarwalk1",
+    "./shop-reserve-stock.js": "./shop-reserve-stock.js?v=cellarwalk1",
     "./production.js": "./production.js?v=shoptour1",
-    "./shop-beer.js": "./shop-beer.js?v=variety1",
+    "./shop-beer.js": "./shop-beer.js?v=cellarwalk1",
     "./atlas-core.js": "./atlas-core.js?v=shoots1",
     "./world.js": "./world.js?v=passage1",
     "./boarding.js": "./boarding.js?v=surface1",
@@ -31,14 +34,14 @@
     "./underground.js": "./underground.js?v=grade1",
     "./source.js": "./source.js?v=harvest1",
     "./workshops.js?v=craft1": "./workshops.js?v=shop1",
-    "./bottle-shop.js": "./bottle-shop.js?v=receiving1",
-    "./shop-reserve.js": "./shop-reserve.js?v=reserve2",
-    "./shop-stock.js": "./shop-stock.js?v=variety1",
-    "./shop-displays.js": "./shop-displays.js?v=stacks1",
-    "./shop-labels.js": "./shop-labels.js?v=variety1",
-    "./shop-layout.js": "./shop-layout.js?v=variety1",
-    "./shop-guide.js": "./shop-guide.js?v=stacks1",
-    "./shop-shell.js": "./shop-shell.js?v=variety1",
+    "./bottle-shop.js": "./bottle-shop.js?v=cellarwalk1",
+    "./shop-reserve.js": "./shop-reserve.js?v=cellarwalk1",
+    "./shop-stock.js": "./shop-stock.js?v=cellarwalk1",
+    "./shop-displays.js": "./shop-displays.js?v=cellarwalk1",
+    "./shop-labels.js": "./shop-labels.js?v=cellarwalk1",
+    "./shop-layout.js": "./shop-layout.js?v=cellarwalk1",
+    "./shop-guide.js": "./shop-guide.js?v=cellarwalk1",
+    "./shop-shell.js": "./shop-shell.js?v=cellarwalk1",
     "./commerce.js": "./commerce.js?v=shoptour1",
     "./order.js": "./order.js?v=harvest1",
     "./wine.js": "./wine.js?v=harvest1",
@@ -65,7 +68,7 @@
     "./process-leaf.js": "./process-leaf.js?v=harvest1"
   }
 }</script>
-<script type="module" src="campus.js?v=shoptour1"></script>
+<script type="module" src="campus.js?v=cellarwalk1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -219,6 +222,7 @@
     <div id="specimen-photo"></div>
     <p id="specimen-detail"></p>
     <a id="specimen-reference" hidden target="_blank" rel="noopener noreferrer"></a>
+    <div id="shop-activity" hidden></div>
     <p id="shop-result" role="status" hidden></p>
     <details id="shop-labels" hidden>
       <summary>Compare the labels</summary>

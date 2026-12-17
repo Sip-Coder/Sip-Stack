@@ -41,6 +41,7 @@ valley.PROBE += """
     const target=name=>explore.all().find(s=>s.name===name).z;
     return [target('Receiving dock'),explore.home.scene.getObjectByName('Eli').position.z,target('Eli')];
   };
+  tour.refilled = () => explore.home.scene.getObjectByName("Door 13 · October stock").visible;
   tour.records = () => JSON.parse(localStorage.getItem(key)).shelves;
   tour.study = () => JSON.parse(localStorage.getItem(key)).study;
   tour.score = () => JSON.parse(localStorage.getItem(key)).shopScore || 0;
@@ -180,7 +181,7 @@ def run(page):
                           for name, n in zip(labels, range(start, start + 6, 2))]
             assert compare.locator("dt").all_text_contents() == labels
             meanings = compare.locator("dd").all_text_contents()
-            assert len(set(meanings)) == 3 and all(len(t) > 25 for t in meanings)
+            assert len(set(meanings)) == len(labels) and all(len(t) > 25 for t in meanings)
             if door:
                 assert all(text not in note for text in meanings)
                 if door <= 12:
@@ -232,7 +233,7 @@ def run(page):
         assert len(by_role("Customer")) >= 2 and len(by_role("Stocker")) == 2, floor
         assert all(s["x"] < 16 for s in by_role("Customer") + by_role("Stocker")), floor
         assert len(by_role("Vendor")) == 2 and len(by_role("Receiver")) == 1, floor
-        assert all(s["x"] > 16 for s in by_role("Vendor") + by_role("Receiver")), floor
+        assert all(s["z"] < -21 for s in by_role("Vendor") + by_role("Receiver")), floor
         (entrance,) = by_role("Exit")
         assert len(by_role("Checkout")) == len(by_role("Cashier")) == 2, floor
         for till in by_role("Checkout"):
@@ -252,21 +253,43 @@ def run(page):
         assert abs(driver - pallet - 2.35) < .01 and target == driver, (pallet, driver, target)
 
     def receiving():
-        # Aisle six leads to a real back room. Walk through the opening
+        # Aisle seven leads to a real back room. Walk through the opening
         # and around the receiving desk without leaving the retail lesson.
         clue = find("#goal").inner_text()
-        walk((12.5, -11.5), (18.6, -11.5), (20, -11.35))
+        walk((18, -12.5), (18, -18), (12, -18))
+        assert find("#place").inner_text() == "Walk-in cooler"
+        for x, name in [(12, "Intake check"), (7, "Chilled bottles"), (2, "24-packs"),
+                        (-3, "12-packs"), (-8, "6-packs"), (-13, "Kegs")]:
+            walk((x, -18))
+            read(name, mode="key")
+        for number in range(1, 37):
+            x = -15 + (number - .5) * 5 / 6
+            walk((x, -17))
+            if number == 13:
+                page.evaluate("tour.face('Load door 13')")
+                page.keyboard.press("e")
+                quiz = find("#shop-activity")
+                quiz.get_by_text("October", exact=True).tap()
+                assert "Try again" in quiz.inner_text()
+                quiz.get_by_text("September", exact=True).tap()
+                assert "FIFO" in quiz.inner_text()
+                assert page.evaluate("tour.refilled()")
+                find("#discovery button[autofocus]").tap()
+            else:
+                read(f"Load door {number}", mode="key" if number % 2 else "tap")
+        print("Walked the cooler, studied all six storage racks, loaded door 13 and checked all 36 backs")
+        walk((14.6, -18), (18, -18), (18, -24), (9.9, -24), (9.9, -29.35))
         assert find("#place").inner_text() == "Receiving warehouse"
-        check_delivery(0, -15.54)
-        check_delivery(2.9, -14.025)
-        check_delivery(6, -12.51)
-        for point in [(16, -9), (16, -13.5), (21.9, -11.35), (25.5, -15.2)]:
+        check_delivery(0, -33.54)
+        check_delivery(2.9, -32.025)
+        check_delivery(6, -30.51)
+        for point in [(16, -16), (16, -20.1), (11.9, -29.35), (15.5, -33.2)]:
             assert page.evaluate("point => tour.blocked(...point)", point), point
         read("Delivery check", mode="tap")
         saved = check(True)
         launch("#resume-walk")
         check(True, saved)
-        check_delivery(0, -12.51)
+        check_delivery(0, -30.51)
         assert find("#place").inner_text() == "Receiving warehouse"
         find("#shop-plan").tap()
         guide = find("#shop-guide")
@@ -278,20 +301,20 @@ def run(page):
                    mark.top >= bounds.top && mark.right <= bounds.right && mark.bottom <= bounds.bottom;
         }""")
         guide.locator("[data-close]").first.tap()
-        walk((19.6, -12.04))
+        walk((9.6, -30.04))
         read("Vendor", mode="key")
-        walk((19.6, -10.66))
+        walk((9.6, -28.66))
         read("Receiver", mode="tap")
-        walk((19.6, -9), (23.65, -9), (23.65, -10.16))
+        walk((9.6, -27), (13.65, -27), (13.65, -28.16))
         read("Vendor", mode="tap")
-        walk((23.65, -12.51))
+        walk((13.65, -30.51))
         read("Receiving dock", mode="key")
-        walk((23.65, -8), (26.8, -8), (26.8, -9.9))
+        walk((13.65, -26), (16.8, -26), (16.8, -27.9))
         read("Wine backstock", mode="button")
         assert sorted(page.evaluate("tour.records()")) == sorted(studied)
-        assert page.evaluate("tour.score()") == 6
-        walk((26.8, -8), (18.6, -8), (18.6, -11.5), (12.5, -11.5))
-        assert find("#place").inner_text() == "Cooler wall"
+        assert page.evaluate("tour.score()") == 7
+        walk((16.8, -26), (18, -26), (18, -11.5))
+        assert find("#place").inner_text() == "Receiving entrance"
         assert find("#goal").inner_text() == clue
         print("Visited receiving, reloaded at the desk, met both vendors and returned to the hunt")
 
@@ -301,14 +324,14 @@ def run(page):
     page.keyboard.press("e")
     spawn = check(True)
     check_staff()
-    assert page.evaluate("tour.inventory()") == {"sections": 30, "fixtures": 60, "doors": 36}
+    assert page.evaluate("tour.inventory()") == {"sections": 34, "fixtures": 64, "doors": 36}
     find("#shop-plan").click()
     assert find("#shop-guide").is_visible()
-    assert find("#shop-guide [data-aisle]").count() == 6
-    for aisle in range(1, 7):
+    assert find("#shop-guide [data-aisle]").count() == 7
+    for aisle in range(1, 8):
         find(f'#shop-guide [data-aisle="{aisle:02d}"]').click()
         span = find("#shop-guide .shop-bays div:last-child small").text_content()
-        assert span == f"Doors {6 * aisle - 5}–{6 * aisle}", (aisle, span)
+        assert span == (f"Doors {6 * aisle - 5}–{6 * aisle}" if aisle < 7 else "Rear passage"), (aisle, span)
     find("#shop-guide [data-hunt]").click()
     assert find("#shop-guide").is_hidden()
     check(True, spawn)
@@ -316,10 +339,10 @@ def run(page):
 
     # The player can circle endcaps, but cannot cross case stacks, the
     # middle of a gondola, a checkout, a cooler or an exterior wall.
-    for point in [(0, 8), (5, 4.7), (-5, -4.7), (7, 12.2), (2.5, -14.6), (16.1, 0)]:
+    for point in [(0, 8), (5, 4.7), (-5, -4.7), (7, 12.2), (2.5, -14.6), (21.1, 0)]:
         assert page.evaluate("point => tour.blocked(...point)", point), point
 
-    lanes = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5]
+    lanes = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5, 17.5]
     front = 9.7
     walk((spawn["x"], front))
     for i, x in enumerate(lanes):
@@ -354,39 +377,39 @@ def run(page):
         # Every door opens independently, but a cooler bank only earns
         # one entry in the student's shelf record.
         before = len(studied)
-        for number in range(i * 6 + 1, i * 6 + 7):
+        for number in range(i * 6 + 1, min(37, i * 6 + 7)):
             for mode in ("key", "tap"):
                 cooler(number, mode)
                 assert len(studied) == before + 1, number
         if i == len(lanes) - 1:
             receiving()
         walk((x, -12.5), (x, front))
-    assert len(studied) == 30
-    print("Walked all six aisles both ways and studied 30 sections including all 36 cooler doors")
+    assert len(studied) == 34
+    print("Walked all seven aisles both ways and studied 34 sections including all 36 cooler doors")
 
     page.emulate_media(reduced_motion="reduce")
     # Traverse all three cross aisles without ever setting player position.
-    walk((12.5, 0), (-12.5, 0))
-    reserves("case", [(-10, "scotch"), (-5, "agave"), (0, "brandy"), (5, "rum"), (10, "bourbon")])
-    walk((-12.5, 0), (-12.5, -11), (-7.5, -11), (-7.5, -12.5))
+    walk((17.5, 0), (0, 0), (-12.5, 0))
+    reserves("case", [(-10, "scotch"), (-5, "agave"), (0, "brandy"), (5, "rum"), (10, "bourbon"), (15, "gin")])
+    walk((17.5, 0), (0, 0), (-12.5, 0), (-12.5, -11), (-7.5, -11), (-7.5, -12.5))
     # Pale ale and stout are in the same cooler as IPA. Neither should
     # finish the hunt just because the parent section is correct.
     for number in (7, 12):
         assert "Keep looking" in cooler(number, "key")
-        assert page.evaluate("tour.score()") == 6
-    assert "All seven shelves found" in cooler(9, "tap")
-    assert page.evaluate("tour.score()") == 7
-    print("Found all seven shelf hunt targets, including the final chilled IPA")
+        assert page.evaluate("tour.score()") == 7
+    assert "All eight shelves found" in cooler(9, "tap")
+    assert page.evaluate("tour.score()") == 8
+    print("Found all eight shelf hunt targets, including the final chilled IPA")
     walk((-7.5, -11), (-12.5, -11), (-12.5, -9.65))
-    for z, positions in [(-9.65, [-10, -5, 0, 5, 10]), (0, [10, 5, 0, -5, -10])]:
+    for z, positions in [(-9.65, [-10, -5, 0, 5, 10, 15]), (0, [15, 10, 5, 0, -5, -10])]:
         for x in positions:
             walk((x, z))
             assert page.evaluate("pt => tour.blocked(...pt)", [x, -7.63 if z else 1.76])
             read("stack", mode="tap" if z else "key")
         if z:
-            walk((12.5, z), (12.5, 0))
+            walk((17.5, z), (17.5, 0))
     walk((-12.5, 0), (-12.5, front))
-    for x in (-10, -5, 0, 5, 10):
+    for x in (-10, -5, 0, 5, 10, 15):
         walk((x, front))
         read("endcap")
     # From the belt end, aim at each person and the intervening scanner.
@@ -398,7 +421,7 @@ def run(page):
         walk((x + .82, front))
         read("Cashier", mode=mode)
     assert sorted(page.evaluate("tour.records()")) == sorted(studied)
-    print("Checked fifteen endcap displays and both checkouts")
+    print("Checked eighteen endcap displays and both checkouts")
     walk((0, front), (0, 13.5))
     target = page.evaluate("tour.aim('exit')")
     page.touchscreen.tap(target["x"], target["y"])
@@ -409,7 +432,7 @@ def run(page):
     check(False, quay)
     find("#interact").tap()
     check(True, spawn)
-    check_delivery(0, -12.51)
+    check_delivery(0, -30.51)
     find("#outdoors").tap()
     check(False, quay)
     print("Cross aisles, physical exit, mobile map entry and Exit control passed")

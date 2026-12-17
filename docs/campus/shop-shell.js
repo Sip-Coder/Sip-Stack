@@ -19,7 +19,7 @@ function concrete(k,random){
   const T=k.THREE;
   const floor=paint(T,512,512,(c,w,h)=>{
     c.fillStyle='white';c.fillRect(0,0,w,h);
-    c.translate(w/2,h/2);c.scale(w/32,h/30);
+    c.translate(16*w/37,h/2);c.scale(w/37,h/30);
     c.fillStyle=c.shadowColor='#191919';
     function shade(x,z,width,depth){
       for(const blur of [21,6]){
@@ -27,14 +27,14 @@ function concrete(k,random){
         c.fillRect(x-width/2,z-depth/2,width,depth);
       }
     }
-    for(const x of [-15.7,-10,-5,0,5,10,15.7]){
+    for(const x of [-15.7,-10,-5,0,5,10,15,20.7]){
       for(const z of [-4.7,4.7])shade(x,z,Math.abs(x)>15?.6:1.14,5.35);
-      if(Math.abs(x)<11)shade(x,8.02,1.27,.83);
+      if(Math.abs(x)<=15)shade(x,8.02,1.27,.83);
     }
     for(const x of [7,11])shade(x,12.2,.96,2.7);
     for(const {x,z,w,d} of [...reserveCases,...counterBays])shade(x,z,w-.05,d-.04);
     shade(0,-14.6,29.6,1.16);
-    c.lineWidth=.12;c.strokeStyle=c.fillStyle;c.strokeRect(-16,-15,32,30);
+    c.lineWidth=.12;c.strokeStyle=c.fillStyle;c.strokeRect(-16,-15,37,30);
     const image=c.getImageData(0,0,w,h),p=image.data;
     // Smooth periodic noise. All octave sizes divide the tile exactly.
     const noise=new Float32Array(w*h);
@@ -63,7 +63,7 @@ function concrete(k,random){
   // There is no second render pass or per-light loop on a phone.
   floor.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-      vec2 p=(vMapUv-.5)*vec2(32.,-30.);
+      vec2 p=(vMapUv-.5)*vec2(37.,-30.)+vec2(2.5,0.);
       float shade=texture2D(map,vMapUv).r;
       vec2 grain=texture2D(map,p*.16).gb-.5;
       vec2 fleck=texture2D(map,p*.53).gb-.5;
@@ -75,7 +75,7 @@ function concrete(k,random){
       vec3 slab=vec3(.236,.247,.235)*(1.+patina-saw+wear);
       vec2 ray=(p-cameraPosition.xz)/max(cameraPosition.y,.35);
       vec2 mirror=p+ray*5.69;
-      vec2 lamp=vec2(2.5,0.)+5.*clamp(floor((mirror+vec2(0.,2.5))/5.),vec2(-3.,-2.),vec2(2.));
+      vec2 lamp=vec2(2.5,0.)+5.*clamp(floor((mirror+vec2(0.,2.5))/5.),vec2(-3.,-2.),vec2(3.,2.));
       vec2 d=abs(mirror-lamp+grain*.8+fleck*.65);
       float radius=length(max(d-vec2(.28,.54),0.));
       float glow=.29*exp(-radius*radius*1.8)+.074*exp(-radius*radius*.17);
@@ -94,7 +94,7 @@ function concrete(k,random){
       diffuseColor.rgb=slab*(.23+.77*shade);
     `);
   };
-  k.mesh(new T.PlaneGeometry(32,30),floor,0,0,0,0,-PI/2);
+  k.mesh(new T.PlaneGeometry(37,30),floor,2.5,0,0,0,-PI/2);
 }
 
 function roof(k){
@@ -102,9 +102,9 @@ function roof(k){
   const steel=0x757f94,iron=0x48556a,bone=0xc7cfd0,red=0xa53237;
   const metal=new T.MeshPhongMaterial({color:0x87969f,shininess:15,specular:0x667787});
   const panel=new T.MeshBasicMaterial({color:0xfffef7});
-  box(0,7.24,0,32.1,.16,30.1,0x687990);
-  for(let i=-62;i<=62;i++)box(0,7.125,i*.24,32,.072,.086,steel);
-  for(let x=-15;x<=15;x+=5){
+  box(2.5,7.24,0,37.1,.16,30.1,0x687990);
+  for(let i=-62;i<=62;i++)box(2.5,7.125,i*.24,37,.072,.086,steel);
+  for(let x=-15;x<=20;x+=5){
     for(const y of [7.06,6.43]){
       box(x,y,0,.16,.045,30,iron);
       box(x,y+.04,0,.045,.06,30,steel);
@@ -129,17 +129,17 @@ function roof(k){
   }
   cyl(-.85,6.07,0,.125,.125,30,red,14,PI/2);
   for(let z=-12;z<=12;z+=6){
-    cyl(0,5.44,z,.052,.052,32,red,9,0,0,PI/2);
+    cyl(2.5,5.44,z,.052,.052,37,red,9,0,0,PI/2);
     cyl(-.85,5.77,z,.073,.073,.7,red,9);
     cyl(-.85,6.07,z,.149,.149,.23,0x7f2834,12,PI/2);
-    for(let x=-15;x<=15;x+=5){
+    for(let x=-15;x<=20;x+=5){
       cyl(x,5.96,z,.014,.014,1,steel,5);
       cyl(x,5.39,z,.04,.035,.2,0xb09460,6);
       cyl(x,5.29,z,.064,.064,.018,bone,8);
     }
   }
   // Parallel to the aisles. Keep the array in sync with the floor reflection.
-  for(let x=-12.5;x<=12.5;x+=5)for(let z=-10;z<=10;z+=5){
+  for(let x=-12.5;x<=17.5;x+=5)for(let z=-10;z<=10;z+=5){
     for(const s of [-1,1])cyl(x,6.43,z+s*.52,.011,.011,1.34,iron,5);
     box(x,5.77,z,.73,.14,1.52,bone);
     box(x,5.69,z,.665,.027,1.45,panel);
@@ -392,60 +392,23 @@ function walls(k,random){
   blocks.map.wrapS=T.RepeatWrapping;blocks.map.repeat.x=6;
   for(const d of [-1,1]){
     const upper=enamel(d===1?'#cead82':'#9ea85b');
-    for(let i=-1;i<=1;i++){
-      box(i*10,4.86,d*15.10,10,4.68,.2,upper);
-      if(d===1&&i===-1){
-        box(16.10,5.25,-10,.2,3.9,10,upper);
-        box(16.10,2.91,-14,.2,.78,2,upper);
-        box(16.10,2.91,-7.5,.2,.78,5,upper);
-      }else box(d*16.10,4.86,i*10,.2,4.68,10,upper);
-    }
-    for(const x of [-15.5,15.5])box(x,4.86,d*15.1,1,4.68,.2,upper);
+    const side=d<0?-16:21;
+    for(let i=-1;i<=1;i++)box(side+d*.10,4.86,i*10,.2,4.68,10,upper);
+    box(2.5,5.26,d*15.1,37,3.88,.2,upper);
+    if(d>0)box(2.5,2.92,15.1,37,.8,.2,upper);
+    else box(.25,2.92,-15.1,32.5,.8,.2,upper);
     for(const [y,h,color,inset] of [[1.31,2.62,blocks,.08],[2.58,.28,0xb53c3a,.05],
       [2.39,.06,0xffe79f,.02],[.11,.22,0x354040,.05],[6.78,.66,0x515c60,.05]]){
-      box(0,y,d*(15+inset),32,h,.2,color);
-      if(d===1&&y<3.3){
-        box(16+inset,y,-14,.2,h,2,color);
-        box(16+inset,y,2.5,.2,h,25,color);
-      }else box(d*(16+inset),y,0,.2,h,30,color);
+      if(d>0||y>3.3)box(2.5,y,d*(15+inset),37,h,.2,color);
+      else{
+        // The numbered cases are rear-loaded. Leave their entire back open.
+        for(const x of [-15.5,15.5,20.5])box(x,y,-15-inset,1,h,.2,color);
+      }
+      box(side+d*inset,y,0,.2,h,30,color);
     }
-    for(const z of [-9.8,0,9.8])box(d*15.94,3.55,z,.19,7.1,.29,0xc7b38d);
-    for(const x of [-15,-5,5,15])box(x,3.55,d*14.94,.29,7.1,.19,0xc7b38d);
-  }
-}
-
-// The back room shares the cooler cross aisle. Its double-action doors
-// stand open, with kick plates inside the jambs and a clear centre line.
-function receivingEntry(k){
-  const {THREE:T,box,mesh,cyl}=k,mid=-11.5;
-  const trim=0x27363d,metal=0xa8b2b3,teal=0x185358,yellow=0xf6b132;
-  box(16.1,3.31,mid,.43,.19,3.32,trim);
-  box(16.1,.008,mid,.45,.016,3,metal);
-  for(const s of [-1,1]){
-    const z=mid+1.5*s;
-    box(16.1,1.65,z,.41,3.3,.15,trim);
-    box(16.88,1.58,z-s*.11,1.36,3.1,.085,teal);
-    box(16.88,.48,z-s*.16,1.34,.78,.02,metal);
-    box(16.88,1.61,z-s*.16,.69,.93,.038,trim);
-    box(16.88,1.61,z-s*.182,.6,.84,.018,0x749998);
-    for(const h of [.26,1,2.86])cyl(16.27,h,z-s*.13,.051,.051,.24,metal);
-    for(const x of [15.58,17.72]){
-      cyl(x,.03,z,.178,.178,.06,trim);
-      cyl(x,.46,z,.092,.092,.92,yellow);
-      for(const h of [.62,.79])cyl(x,h,z,.095,.095,.086,trim);
-      k.block(x,z,.2,.2);
-    }
-    k.block(16.88,z-s*.11,1.45,.17);
-  }
-  for(const s of [-1,1]){
-    const mark=paint(T,768,144,(c,w,h)=>{
-      c.fillStyle=s<0?'#14453f':'#752438';c.fillRect(0,0,w,h);
-      c.strokeStyle='#e6bf78';c.lineWidth=4;c.strokeRect(6,6,w-12,h-12);
-      c.textAlign='center';c.fillStyle='#fff6dc';c.font='bold 86px Arial,sans-serif';
-      c.fillText(s<0?'RECEIVING':'SALES FLOOR',w/2,102,w-80);
-    });
-    box(16.1+s*.18,3.83,mid,.16,.78,3.92,trim);
-    mesh(new T.PlaneGeometry(3.81,.7),mark,16.1+s*.266,3.83,mid,s*PI/2);
+    for(const z of [-9.8,0,9.8])box(side-d*.06,3.55,z,.19,7.1,.29,0xc7b38d);
+    for(const x of [-15,-5,5,15,20])if(d>0||Math.abs(x)>=15)
+      box(x,3.55,d*14.94,.29,7.1,.19,0xc7b38d);
   }
 }
 
@@ -490,7 +453,7 @@ export function shopShell(k){
     mesh(print,poster(T,...design,random),x+.04*sin(yaw),4.77,z+.04*cos(yaw),yaw);
   }
   walls(k,random);
-  receivingEntry(k);
+
   const mural=new T.PlaneGeometry(8.8,3.3);
   for(const [x,...design] of [
     [-10,'Lager & Ale','beer','#143c39','#38776f','#d79336'],
@@ -502,8 +465,9 @@ export function shopShell(k){
   }
   card(-15.90,4.7,PI/2,'Whiskey','#60322a','#cf8b39','grain');
   card(-15.90,-4.7,PI/2,'World Whisky','#1d5450','#bf9258','bottles');
-  card(15.90,4.7,-PI/2,'Mixers','#1e515a','#e08d46','citrus');
-  card(15.90,-4.7,-PI/2,'Soft Drinks','#af4e39','#eda94d','bottles');
+  card(20.90,4.7,-PI/2,'Mixers','#1e515a','#e08d46','citrus');
+  card(20.90,-4.7,-PI/2,'Soft Drinks','#af4e39','#eda94d','bottles');
+  card(17.2,14.90,PI,'New World','#692436','#bc7a31','bottles');
   card(10,14.90,PI,'Checkouts','#165451','#db9945','receipt');
   exit(k);
 }

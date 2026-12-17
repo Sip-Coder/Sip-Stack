@@ -204,6 +204,10 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     specimen=s;look.reset();
     dialog.querySelector('button[autofocus]').textContent=state.swimming?'Back to swim':'Back to walk';
     $('specimen-name').textContent=s.name;
+    const exercise=$('shop-activity');
+    exercise.replaceChildren();
+    exercise.hidden=!s.activity;
+    s.activity?.(exercise,redraw);
     const result=$('shop-result');
     result.hidden=!s.shelf;
     if(s.shelf)result.textContent=room.guide.feedback(s.shelf,s.door);
@@ -263,6 +267,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     // A queued close event may arrive after another study has opened.
     if(dialog.open)return;
     specimen=null;
+    $('shop-activity').replaceChildren();
     $('view').focus({preventScroll:true});
   };
   $('outdoors').onclick=()=>{pause();leave()};

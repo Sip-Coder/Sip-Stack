@@ -433,7 +433,7 @@ function init(audioContext){
       (sight?.name||(Math.abs(p.y)<.2?'Left stairs down · Right stairs up':p.y< -4?'Green doors to the trolley · Stairs to the hall':'Take the stairs back to the hall')):destination?
        destination.name+' · '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m':training.objective()||story.objective();
     if(active?.id==='trade-retail'&&!state.study?.current&&!destination){
-      $('goal').textContent='Explore six aisles and the cooler wall';
+      $('goal').textContent='Explore seven aisles and the cooler wall';
     }
     if(inside==='shop'){
       $('district').textContent='Merchant row  ·  Retail';

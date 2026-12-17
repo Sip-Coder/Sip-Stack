@@ -97,7 +97,7 @@ function crew(k,cast,load){
     const a=cast(name,x,z,yaw,{identity:identity(face),man,skin,hair,role:'hall',style:2,
       shirt:denim,pants:navy,leather:0x55362a,thread:0xeabc68,...clothes});
     k.discover({name,role,x,get z(){return a.obj.position.z},y:.94,w:.52,h:1.88,d:.52,focusY:1.24,
-      kind:role==='Receiver'?'Store receiver · Dock 01':role+' · '+(x>16?'Dock 01':'Bottle shop'),action:'Talk to '+name,detail});
+      kind:role==='Receiver'?'Store receiver · Dock 01':role+' · '+(z< -21?'Dock 01':'Bottle shop'),action:'Talk to '+name,detail});
     return a;
   }
   for(const [i,x] of [7,11].entries()){
@@ -160,35 +160,35 @@ function crew(k,cast,load){
     return {right,grip:{right:vertical},left:[.128,1.102,.293],look:right};
   };
   // An unencumbered shopper can pass a learner along the beer aisle.
-  cast('Owen',7.9,-6.6,0,{museum:true,id:18,style:3,man:true,shirt:0xc18236,scarf:wine,shoe:0x502926,
-    pants:navy,skin:0xac673e,hair:0x352115,leather:0x583128,pack:true,identity:identity('Campus walk')},1,[7.9,6.65]);
+  cast('Owen',12.9,-6.6,0,{museum:true,id:18,style:3,man:true,shirt:0xc18236,scarf:wine,shoe:0x502926,
+    pants:navy,skin:0xac673e,hair:0x352115,leather:0x583128,pack:true,identity:identity('Campus walk')},1,[12.9,6.65]);
 
-  const receiver=meet('Rosa','Receiver',21.71,-10.66,PI,'Quality analyst',false,0xac6945,0x291c16,
+  const receiver=meet('Rosa','Receiver',11.71,-28.66,PI,'Quality analyst',false,0xac6945,0x291c16,
     {shirt:cream,apron:teal,glasses:true,pattern:1},
     'I compare the purchase order with the packing slip and count the cases before I sign. This pallet has 36 cases of red wine. Once I’ve checked their condition, they go to rack B2.');
   receiver.action=t=>({right:[-.132+.056*sin(t*1.5),1.063,.526],left:[.148,1.067,.391],
     bend:.19,sway:.012*sin(t),look:[-.146,1.1+.51*Math.max(0,sin(t*.81)),.85]});
-  const vendor=meet('Drew','Vendor',21.9,-12.04,0,'Shipping clerk',true,0xd69969,0x4a2c19,
+  const vendor=meet('Drew','Vendor',11.9,-30.04,0,'Shipping clerk',true,0xd69969,0x4a2c19,
     {shirt:denim,pattern:2,hat:'cap'},
     'I brought the packing slip for order 2048. We check the item, case count and bottle size together. If anything is missing, we record it on both copies.');
   vendor.action=t=>({right:[-.173,1.063+.034*sin(t*1.6),.47],left:[.214,1.11+.084*sin(t),.33],
     bend:.136,sway:.014*sin(t),look:[-.13,1.36+.29*cos(t),1]});
-  const driver=meet('Eli','Vendor',25.5,-10.16,PI,'Crush pad operator',true,0x82472a,0x201814,
+  const driver=meet('Eli','Vendor',15.5,-28.16,PI,'Crush pad operator',true,0x82472a,0x201814,
     {shirt:0x345278,hat:'cap',vest:0xe99235,grips:['crank','crank']},
     'The truck is at dock 01. I brought this pallet to the marked receiving area with a pallet jack. The receiver checks the delivery here before it moves into storage.');
   // Pull the jack clear of the trailer once as a visitor enters. Its
   // labels, grip, walking cycle and both study targets travel together.
   // A resumed warehouse visit and reduced motion use the parked pose.
-  let arrived=k.state.room?.id==='shop'&&k.state.player.x>=16;
+  let arrived=k.state.room?.id==='shop'&&k.state.player.z<= -21;
   let start;
   k.tick(time=>{
     if(arrived)return;
     if(k.state.reduced)arrived=true;
-    if(start===undefined&&k.state.player.x>=16.3)start=time;
+    if(start===undefined&&k.state.player.z<= -21.3)start=time;
     const fraction=arrived?1:start===undefined?0:Math.min(1,(time-start)/5.8);
     const z=3.03*(fraction*fraction*(3-2*fraction)-1);
     load.position.set(0,Math.min(.048,Math.max(0,(-14.3+12.51-z)*.048)),z);
-    driver.obj.position.z=-10.16+z;
+    driver.obj.position.z=-28.16+z;
     driver.walk=3.4*fraction*(1-fraction);
     driver.cycle=-z/.952;
     if(fraction===1)arrived=true;
