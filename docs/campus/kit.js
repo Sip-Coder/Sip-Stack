@@ -6,7 +6,16 @@ export function makeKit(scene,camera,state,nav) {
   const T=THREE, ticks=[], calls=new Map(), primitives=new Map();
   const white=new T.MeshLambertMaterial(), up=new T.Vector3(0,1,0);
   const obj=new T.Object3D(), details=[];
-  function queue(geo,c,matrix) {
+  // Apply a placement once during construction, before spatial batching.
+  let placement=null;
+  function withTransform(transform,build){
+    const previous=placement;
+    placement=previous?previous.clone().multiply(transform):transform;
+    try{build()}finally{placement=previous}
+  }
+  function queue(geo,c,local) {
+    const matrix=local.clone();
+    if(placement)matrix.premultiply(placement);
     const mat=c?.isMaterial?c:white, color=c?.isMaterial?0xffffff:c;
     const a=matrix.elements, size=geo.boundingSphere?.radius??1;
     const span=Math.max(Math.hypot(a[0],a[1],a[2]),Math.hypot(a[4],a[5],a[6]),Math.hypot(a[8],a[9],a[10]))*size;
@@ -18,7 +27,7 @@ export function makeKit(scene,camera,state,nav) {
     const id=geo.id+'/'+mat.id+'/'+bucket+'/'+storey;
     let g=calls.get(id);
     if(!g) calls.set(id,g={geo,mat,fine,data:[]});
-    g.data.push(matrix.clone(),color);
+    g.data.push(matrix,color);
   }
   function flush(){
     for(const {geo,mat,data,fine} of calls.values()){
@@ -112,5 +121,5 @@ export function makeKit(scene,camera,state,nav) {
     }
     for(const fn of ticks)fn(t,dt);
   }
-  return {THREE,scene,camera,state,...nav,ground,box,cyl,ball,rod,mesh,flush,frame,tick:fn=>ticks.push(fn)};
+  return {THREE,scene,camera,state,...nav,ground,box,cyl,ball,rod,mesh,withTransform,flush,frame,tick:fn=>ticks.push(fn)};
 }

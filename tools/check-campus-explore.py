@@ -92,6 +92,12 @@ valley.PROBE = """
     exhibit() {
       const items=explore.all().filter(e=>!e.exit && Math.abs(e.y-p.y-1.6)<2);
       if(items.length<3)throw Error('Missing displays at '+explore.level());
+      // Close-ups should show the same side as the doorway or stair landing.
+      const approach=p.y===0?1:-1;
+      for(const item of items){
+        if(item.viewFrom && (item.viewFrom[2]-item.z)*approach<=0)
+          throw Error('Rear view of '+item.name+' at '+explore.level());
+      }
       return items.find(e=>e.x===0 && e.z<0).name;
     },
     flora:()=>JSON.parse(localStorage.getItem(key)).flora,
@@ -225,6 +231,9 @@ def run(page):
 
     launch("#start")
     assert find("#wordmark div").inner_text().splitlines() == ["Sip", "ACADEMY"]
+    sip = find("#wordmark div svg").bounding_box()
+    academy = find("#wordmark small").bounding_box()
+    assert sip and academy and abs(sip["width"] - academy["width"]) < 3, (sip, academy)
     # The desktop toolbar uses the same icons as mobile and keeps its names.
     tools = find('header nav button:visible').evaluate_all("""buttons => buttons.map(b => ({
         id: b.id, name: b.getAttribute('aria-label'), tip: b.title,

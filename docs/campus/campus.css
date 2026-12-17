@@ -22,10 +22,13 @@ canvas{outline:0;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
 header,main{position:fixed;left:var(--pad);right:var(--pad);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 :root{--header-top:calc(env(safe-area-inset-top) + clamp(16px,3.5vh,46px))}
 header{top:var(--header-top)}
-#wordmark{display:flex;align-items:center;gap:.7rem;font:clamp(24px,2.3vw,40px)/1 Georgia,serif;letter-spacing:-.04em;text-shadow:0 2px 5px #0b211de0}
-#wordmark svg{width:clamp(42px,4vw,64px);color:#ffd58b;filter:drop-shadow(0 1px 3px #291b0a)}
+#wordmark{display:flex;align-items:center;gap:.7rem;--academy-size:clamp(8px,.65vw,12px);text-shadow:0 2px 5px #0b211de0}
+#wordmark>svg{width:clamp(42px,4vw,64px);color:#ffd58b;filter:drop-shadow(0 1px 3px #291b0a)}
 small,#district{display:block;font:700 10px/1.35 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.19em}
-#wordmark small{font-size:clamp(8px,.65vw,12px);margin-top:5px;letter-spacing:.31em}
+/* The lower line sets the width. Fit the serif title to its ink edges. */
+#wordmark div{font-size:calc(var(--academy-size) + 2pt);width:max-content}
+#wordmark div svg{display:block;width:100%;contain:inline-size;height:3.55em;overflow:visible;fill:currentColor;font-family:Georgia,serif}
+#wordmark small{font-size:inherit;letter-spacing:.17em;margin:.24em -.17em 0 0}
 nav,.row,#controls,#brief,#course{display:flex;align-items:center;gap:9px}
 button,select,input,#stick{pointer-events:auto;touch-action:manipulation;cursor:pointer;font:inherit}
 button{background:#0e2c27db;border-radius:40px;border:1px solid #fff4ce73;display:inline-flex;align-items:center;justify-content:center;gap:.58em;min-height:44px;min-width:44px;color:var(--ivory);font-size:.89rem;font-weight:600;padding:0;box-shadow:0 3px 9px #10261828}
@@ -127,7 +130,7 @@ dialog::backdrop{background:#081e1b78}
  #veil{background:linear-gradient(#0c241ccc,transparent 23%,transparent 49%,#0c2117d6 90%)}
 }
 @media (max-width:550px){
- #wordmark{gap:6px;font-size:22px}#wordmark small{font-size:7px}#wordmark svg{width:32px}
+ #wordmark{gap:6px;--academy-size:7px}#wordmark>svg{width:32px}
  nav{gap:5px}button{min-height:41px;min-width:41px}
 }
 @media (max-height:540px){
@@ -169,16 +172,16 @@ dialog::backdrop{background:#081e1b78}
 .watching #walk-settings{display:none}
 @media(max-width:540px){
  :root{--pad:14px}
- #wordmark small{font-size:7px;margin-top:3px}
- #wordmark{gap:4px;font-size:19px}
- #wordmark svg{width:27px}
+ #wordmark{gap:4px}
+ #wordmark>svg{width:27px}
  nav{gap:4px}
  nav button{min-width:36px;min-height:38px}
  nav svg{width:18px}
  #pins button{padding:4px 7px;min-height:29px;font-size:11px}
 }
 @media(max-width:355px){
- #wordmark svg{width:21px}
+ #wordmark>svg{width:21px}
+ #wordmark small{letter-spacing:.04em;margin-right:-.04em}
 }
 @media(max-height:520px){#caption{bottom:23%}}
 /* Keep walking directions clear of the toolbar on tablets and when rotated. */
@@ -206,7 +209,7 @@ body.riding nav #fullscreen{display:inline-flex}
  header:has(#fullscreen:not([hidden])) nav{gap:3px}
  header:has(#fullscreen:not([hidden])) nav button{min-width:var(--tool-size,44px);min-height:var(--tool-size,44px)}
  body:not(.at-gate,.watching,.riding) header:has(#fullscreen:not([hidden])) #wordmark div{display:none}
- header:has(#fullscreen:not([hidden])) #wordmark svg{display:block;width:clamp(22px,7.5vw,32px)}
+ header:has(#fullscreen:not([hidden])) #wordmark>svg{display:block;width:clamp(22px,7.5vw,32px)}
 }
 #entry{position:fixed;inset:0;display:flex;align-items:flex-end;overflow:auto;isolation:isolate;background:#122c30}
 #entry img,#entry:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:54% 50%;pointer-events:none}
@@ -236,8 +239,8 @@ body.riding nav #fullscreen{display:inline-flex}
  .invitation small{justify-content:center;font-size:clamp(8px,2.4vw,11px);gap:9px}
  .invitation small:before,.invitation small:after{content:"";width:6vw;height:1px;background:currentColor}
  .invitation .choices{margin:auto}
- .at-gate #wordmark svg{display:block;width:34px}
- .at-gate #wordmark small{display:block;font-size:7px}
+ .at-gate #wordmark>svg{display:block;width:34px}
+ .at-gate #wordmark{--academy-size:7px}
 }
 @media(max-height:460px){
  .invitation{padding-bottom:max(5vh,env(safe-area-inset-bottom))}
