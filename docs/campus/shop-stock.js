@@ -1,3 +1,4 @@
+import {shopFeature,displayOrder} from './shop-tour.js';
 import {coolerWall} from './shop-cooler.js';
 import {beerStock} from './shop-beer.js';
 import {paintContext,paintedTexture,mobileGraphics} from './surface-texture.js';
@@ -211,7 +212,7 @@ function packaging(T,{map,columns,rows}){
 
 // Grouped stock keeps the label and package consistent from the front
 // row to the next unit behind it. Chilled doors hold the same styles.
-function packages(k,face,start,rows,lathe,material){
+function packages(k,face,start,rows,lathe,material,feature){
   const {THREE:T,camera}=k,{id,form,width,cold,x,z,yaw}=face;
   const pose=[],cut=[],ink=[];
   const tint=new T.Color();
@@ -238,6 +239,7 @@ function packages(k,face,start,rows,lathe,material){
           const neck=id==='pantry'&&!slot?1.3:box?1.1:can?.93:tall?.34:.32+.035*(n%5);
           const u=cold?face.doors[2*slot+(j<6?0:1)].x-x+((j%6)-2.5)*.118:
             (slot-1)*span+(j-(count-1)/2)*step;
+          if(feature && row===feature.row && Math.abs(u-feature.u)<(cold?.41:.39))continue;
           const d=-(cold?.2:.112)-layer*.15;
           pose.push(u,rows[row],d,height);
           cut.push(radius,neck,box||can?0:shoulder,style);
@@ -285,7 +287,9 @@ export function stockShelves(k,faces){
   const led=new T.MeshBasicMaterial({color:0xe2f9ff});
   coolerWall(k,faces.filter(f=>f.cold));
   const points=[],uv=[];
+  const order=shopFeature(k.state.study?.current);
   faces.forEach((face,i)=>{
+    const feature=order?.face===face?order:null;
     const {x,z,yaw,width,cold}=face,span=width/3;
     const c=Math.cos(yaw),s=Math.sin(yaw);
     const h=cold?2.35:1.94,depth=cold?.86:.58,lip=cold?-.11:0;
@@ -322,8 +326,9 @@ export function stockShelves(k,faces){
           railTag((bay-1)*span+j*span*.332,y-.024,i*3+bay);
       }
     }
-    if(face.id==='lager'||face.id==='ale')beerStock(k,face,shelves);
-    else packages(k,face,i*3,shelves,lathe,material);
+    if(feature)displayOrder(k,feature,shelves[feature.row]);
+    if(face.id==='lager'||face.id==='ale')beerStock(k,face,shelves,feature);
+    else packages(k,face,i*3,shelves,lathe,material,feature);
   });
   const tags=new T.BufferGeometry();
   tags.setAttribute('position',new T.Float32BufferAttribute(points,3));

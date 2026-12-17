@@ -234,9 +234,8 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
     const d=b.dataset;
     if('leave' in d)return leave();
     if('advance' in d&&batch){
-      const {chooseOrder}=batch;
       leave();
-      if(!chooseOrder)advance();
+      advance();
       return;
     }
     if('clearScope' in d||'resetFilter' in d){
@@ -275,9 +274,7 @@ export function equipmentAtlas({state,save,pause,resume,walk,advance}){
         const {toolsAt}=await import('./line-tools.js?v=fitting3');
         if(request!==epoch)return;
         const row=toolsAt(id,stop);
-        const chooseOrder=!!document.querySelector('#walks [data-branch]');
-        batch={chooseOrder,next:chooseOrder?'Choose an order →':
-          document.querySelector('#walks [data-next]')?.textContent||'Continue →'};
+        batch={next:document.querySelector('#walks [data-next]')?.textContent||'Continue →'};
         list=row.filter(entry=>entry.station);
         if(!row[machine]?.station)throw Error('No machine at this step');
         return inspect(row[machine]);

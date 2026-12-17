@@ -118,7 +118,7 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
       track.map(({id:key,output},i)=>{
         const fork=branch(key);
         return `<li class="${fork?'fork':''}"><button data-on="${id}" data-stop="${key}" ${key===destination?'aria-current="step"':''}>
-          <i>${seen.includes(key)?'✓':fork?(key==='trade-retail'?'B':'A'):number(i+1)}</i>
+          <i>${seen.includes(key)?'✓':fork?(key==='trade-retail'?'A':'B'):number(i+1)}</i>
           <span>${lookup[key].name}<em>${output}</em></span><b>›</b></button></li>`;
       }).join('')+'</ol>'+
       `<div class="links"><button data-equip="${id}">All ${lookup[id].name} equipment</button>
@@ -159,7 +159,7 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
       console.error(error);
     }
   }
-  function stop(s,key){
+  function stop(s,key,shelf=null){
     const {id,name,role}=s;
     const track=routes[key],j=track.indexOf(id),q=data(),stage=stageFor(key,id);
     const {action,gear,watch}=stationNotes(s,key,stage);
@@ -168,23 +168,28 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     const done=visited(key);
     // A detour still gives a full view of the equipment but cannot turn raw
     // material straight into a finished drink. The two orders are independent.
-    const preview=stage.from.some(previous=>!done.includes(previous));
+    const preview=stage.from.some(previous=>!done.includes(previous)) ||
+      (id==='trade-sommelier'&&!done.includes('trade-retail'));
+    // A store preview stays outside. Credit the shop order only when its
+    // actual package is in view, including on a guided replay.
+    if(!preview&&id==='trade-retail'&&!shelf){
+      return enterShop(key,feature=>stop(s,key,feature));
+    }
     if(!preview&&!done.includes(id))done.push(id);
     save();
     const next=remaining(key);
     const fork=branch(id);
-    const alternate=!preview&&stage.to.length===2&&!done.includes('trade-retail')&&!done.includes('trade-sommelier');
+    const shopping=!preview&&next==='trade-retail';
     const nextLabel=!next?'Field check':preview?'Return to '+lookup[next].name:
-      next==='trade-sommelier'?'Follow the restaurant order':
-      next==='trade-retail'?'Follow the shop order':'Walk to '+lookup[next].name;
+      next==='trade-sommelier'?'Visit restaurant':'Walk to '+lookup[next].name;
     const movement=fork||('Stage '+number(j+1));
     const finished=shipment.includes(id)||stage.to.includes(shipment[0]);
     const photo=crops[id] || (finished?(key==='coffee'?'Brewed Arabica coffee':products[key].product):'');
     const origin=preview?'Preview':('Lot '+lotNumber(key));
-    show(origin+'   /   '+lookup[key].name+'   /   '+movement,name,
+    show(origin+'   /   '+lookup[key].name+'   /   '+movement,shelf?shelf.label:name,
       `<div class="passage"><div><small>${fork?'From distributor':'Arrives as'}</small>${stage.input}</div>
-        <b aria-hidden="true">→</b><div><small>${fork?'Ready for':'Leaves as'}</small>${stage.output}</div></div>
-        ${plantPhoto(photo)}<p class="change">${stage.note}${alternate?' Visit both before the field check. You choose which comes first.':''}</p>
+        <b aria-hidden="true">→</b><div><small>${shelf?'On display':fork?'Ready for':'Leaves as'}</small>${stage.output}</div></div>
+        ${plantPhoto(photo)}<p class="change">${stage.note}${shopping?' Follow the shop order to its shelf, then visit the restaurant.':''}</p>
         <div class="look">${state.reduced?(stillQuestions[id]??watch):watch}</div>
         ${state.quiet?'<details class="equipment"><summary>Explore the equipment</summary>':'<div class="equipment">'}
           <div class="role">${role} · Equipment in order</div>
@@ -196,11 +201,9 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
         </details>
         ${preview?'<p class="route-tip">Your batch is still at '+lookup[next].name+'. You can explore this station now and return with the batch later.</p>':''}
       `,true,{id,actions:`<div class="links"><button data-academy="${key}">Itinerary</button>
-          ${id==='trade-retail'?'':'<button data-dismiss>'+(state.reduced?'Back to the bench':'Keep watching')+'</button>'}</div>
+          ${id==='trade-retail'?'<button data-shop>Browse aisles</button>':'<button data-dismiss>'+(state.reduced?'Back to the bench':'Keep watching')+'</button>'}</div>
         <div class="next-leg">
-          ${id==='trade-retail'?'<button class="full" data-shop>Browse aisles</button>':''}
-          <button class="primary full" aria-keyshortcuts="ArrowRight Enter" title="Next step (Right Arrow or Enter)" data-next="${next||''}">${alternate?'Restaurant first':nextLabel} →</button>
-          ${alternate?'<button class="full" data-branch="trade-retail">Shop first →</button>':''}
+          <button class="primary full" aria-keyshortcuts="ArrowRight Enter" title="Next step (Right Arrow or Enter)" data-next="${next||''}">${shopping?"Let's Shop!":nextLabel+' →'}</button>
         </div>`});
     // A small screen can fit the explanation and the next step while
     // concealing the entire equipment list below the fold.
@@ -217,10 +220,14 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     panel.querySelector('.head [data-dismiss]').before(jump);
     loadTools(key,id);
   }
+  function resumeOrder(){
+    const next=target();
+    if(next==='trade-retail'||next==='trade-sommelier')take(next,true);
+  }
   function advance(){
     const button=panel.querySelector('[data-next]');
     if(!button)return;
-    if(button.dataset.next)take(button.dataset.next,guided());
+    if(button.dataset.next)take(button.dataset.next,guided()||button.dataset.next==='trade-retail');
     else check(data().current);
   }
   function check(id){
@@ -267,7 +274,7 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     if(e.key!=='ArrowRight'&&e.key!=='Enter')return;
     const next=panel.querySelector('[data-next]');
     if(!next)return;
-    // Preserve native keyboard operation for details, tools and other orders.
+    // Preserve native keyboard operation for details, tools and itinerary controls.
     if(e.target.closest('input,textarea,select,[contenteditable]'))return;
     if(e.key==='Enter'&&e.target!==next&&e.target.closest('button,summary,a'))return;
     e.preventDefault();
@@ -296,7 +303,6 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
       if(id)take(id,guided());else check(key);
     }
     if(d.stop){start(d.on);take(d.stop,guided())}
-    if('branch' in d)take(d.branch,guided());
     if('next' in d)advance();
     if(d.observe)stop(lookup[d.station],d.observe);
     if(d.answer)answer(d.answer==='correct');
@@ -307,7 +313,7 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     if(s.workshop)return 'See how it works';
     return ({welcome:'Meet Mira',mentor:'Meet Theo',guide:'Meet Inés',plaza:'Choose a guild'})[s.id];
   }
-  return {open,detail,interact,label,target,objective,advance,guided,finish:()=>check(data().current),visit(id,stop){start(id);take(stop,guided())},clear:()=>start(''),
+  return {open,detail,interact,label,target,objective,advance,resumeOrder,guided,finish:()=>check(data().current),visit(id,stop){start(id);take(stop,guided())},clear:()=>start(''),
     resetReplay(){replay=null},
     live:()=>panel.open&&panel.classList.contains('live')};
 }

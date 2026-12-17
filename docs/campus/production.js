@@ -39,14 +39,15 @@ function makeLine(id,{start,steps}) {
       'cart',['@Case scanner','@Shipping manifest',chilled?'@Refrigerated van':'@Delivery van']],
     [warehouse,orders,receive+' '+care+' The distributor splits this lot between the restaurant and shop.',
       'check',['@Receiving ledger',...(chilled?['@Temperature probe']:[]),'@Order staging bays']],
-    [service,pour,serve+' Only the restaurant’s share is opened for service.',
-      'rest',serviceTools],
     [store,pack+' for sale',sell+' The shop receives its sealed share directly from the distributor.',
-      'rest',[chilled?'@Refrigerated display':'@Stock shelves','@Price strip','@Register']]
+      'rest',[chilled?'@Refrigerated display':'@Stock shelves','@Price strip','@Register']],
+    [service,pour,serve+' Only the restaurant’s share is opened for service.',
+      'rest',serviceTools]
   ]);
   const line=[];
   for(const [stop,output,note,mode,tools] of sequence){
-    const parent=stop===store?line.find(stage=>stage.id===warehouse):line.at(-1);
+    // The itinerary follows the shop first. Neither order supplies the other.
+    const parent=stop===service?line.find(stage=>stage.id===warehouse):line.at(-1);
     if(parent)parent.to.push(stop);
     line.push({id:stop,input:parent?.output??start,output,note,mode,tools,
       from:parent?[parent.id]:[],to:[]});
