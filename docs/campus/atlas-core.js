@@ -1,3 +1,4 @@
+import {teaLeaves} from './tea-leaves.js';
 // Core teaching machines. Build around the animated assemblies and leave the
 // front section of each cutaway open for the product and component pins.
 export function detail(d, {model, station}) {
@@ -69,6 +70,7 @@ export function detail(d, {model, station}) {
     }
   }
   const kind=station.equipment?.kind || (model==='press' ? 'wine-press' : model)
+  if (/^tea-[1-5]$/.test(model)) teaLeaves(d,kind)
   // Bear the cylinders on saddles spanning the original square foot pattern.
   function cradle(x,y,width,z,height=.12) {
     for (const side of [-1,1]) box(x,y,side*z,width,height,.155,iron)

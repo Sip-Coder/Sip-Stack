@@ -16,6 +16,7 @@ HEAD = (DOCS / "campus/index.html").read_text().split('<script type="module"')[0
 PAGE = HEAD + """</head><body>
 <dialog id="equipment" aria-label="Equipment atlas"></dialog>
 <dialog id="walks" aria-labelledby="walk-heading"></dialog>
+<dialog id="botanical-view"><figure></figure><h2></h2><button autofocus>Close</button></dialog>
 </body>"""
 
 
