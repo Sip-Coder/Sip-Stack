@@ -157,6 +157,9 @@ function measure(id){
   const {positions:p,normals,indices:I,groups}=a.rig;
   const head=groups.find(g=>g.name==='Portrait'),neck=groups.find(g=>g.name==='Neck');
   checkMesh(a,head);
+  if(obj.name==='Retail specialist'){
+    assert.ok(!groups.some(g=>g.name==='Harvest pouch'),'Shop uniform has a field pouch');
+  }
   const w=stride(I,head),ring=head.from+3*w*Math.round(w*.42);
   const arms=groups.filter(g=>/^(Hand|Forearm|Sleeve)/.test(g.name));
   const prev=new Map(),last=new Map(),buffer=new Float32Array(p.length),vec=i=>new T.Vector3().fromArray(p,i);

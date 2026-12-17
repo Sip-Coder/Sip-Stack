@@ -2027,7 +2027,7 @@ export const TourPeople = (() => {
       arc((t) => pocket(t, 1), blend(shirt, leather, 0.48), 0.24)
       for (const u of [0, 1]) arc((t) => pocket(u, t), tint(shirt, 0.81), 0.11)
       ball(add(pocket(0.5, 0.81), [0.16, 0, 0.22]), [0.46, 0.46, 0.24], leather)
-    } else if (!galleryWear && !staff) {
+    } else if (!galleryWear && !staff && spec?.bag !== false) {
       group(man ? 'Harvest pouch' : 'Crossbody bag')
       let bx = man ? -12 : -13,
         by = man ? 90 : 93,

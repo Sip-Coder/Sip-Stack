@@ -90,7 +90,7 @@ const clothes={
   'Quality analyst':outfit(Culture,mauve,ink,plum,0,spectacles),
   'Shipping clerk':outfit(Uni,chambray,ink,petrol,3,cap),
   'Receiving supervisor':outfit(Uni,cream,graphite,cognac,1,{...bare,...spectacles}),
-  'Retail specialist':outfit(Culture,rose,plum,null,5,{vest:plum,neckwear:'ribbon',scarf:cream}),
+  'Retail specialist':outfit(Culture,rose,plum,null,5,{bag:false,vest:plum,neckwear:'ribbon',scarf:cream}),
   'Beverage steward':outfit(Culture,pearl,ink,garnet,1,{neckwear:'bow',scarf:ink,leather:espresso})
 };
 
