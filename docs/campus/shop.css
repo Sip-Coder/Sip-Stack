@@ -13,8 +13,8 @@
 #shop-title{font:normal 33px/1.12 Georgia,serif;letter-spacing:-.04em;margin:2px 0 0}
 #shop-guide button{background:var(--ink);border-radius:10px;padding:5px 14px;font-size:14px;min-height:40px}
 #shop-guide .shop-head button{font-size:22px;min-width:40px;border-radius:50%;padding:0;background:none;color:var(--ink);border:1px solid #bea678}
-.shop-layout{display:grid;grid-template-columns:1.72fr 1fr;align-items:center;gap:10px;margin:12px 0 6px}
-.shop-layout svg{display:block;width:100%;overflow:visible}
+.shop-layout{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;margin:12px 0 6px}
+.shop-layout svg{display:block;width:100%;max-height:320px;overflow:visible}
 .shop-index{display:grid;gap:4px}
 #shop-guide .shop-index button{
   background:transparent;color:var(--ink);border:1px solid #d8c9ab;
@@ -43,9 +43,8 @@
  #shop-guide small{font-size:10px}
 }
 @media(max-width:530px){
- .shop-layout{grid-template-columns:1fr}
- .shop-layout svg{max-height:clamp(140px,26dvh,235px)}
- .shop-index{grid-template-columns:1fr 1fr}
+ .shop-layout{grid-template-columns:1fr 1fr}
+ .shop-layout svg{max-height:270px}
 }
 #shop-labels{margin:0 0 10px}
 #shop-labels summary{padding:8px 0;cursor:pointer;color:#195a4e;font-size:15px;font-weight:700;min-height:38px}
@@ -91,3 +90,6 @@
  /* The close button beside Store map also returns to the aisle. */
  #shop-guide .shop-return{display:none}
 }
+#shop-activity:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#shop-activity p{grid-column:1/-1;margin:3px 0;line-height:1.36}
+#discovery #shop-activity button{background:#f6dda5;color:#153d37;font-size:14px}

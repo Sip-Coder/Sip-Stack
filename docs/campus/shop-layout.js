@@ -1,6 +1,9 @@
+import {ranges} from './shop-ranges.js';
+
 // Read the store from the entrance looking north. Each aisle has two
-// opposing pairs of shelves and ends at one section of the cooler wall.
+// opposing pairs of shelves. The seventh ends at the receiving passage.
 const bay=(id,name,form,styles,detail)=>({id,name,form,styles,detail});
+const range=(id,name,form,detail)=>bay(id,name,form,ranges[id].map(([label])=>label),detail);
 const rows=[
   ['Whiskey',0x923b31,
     bay('american','American whiskey','amber',['Bourbon','Rye whiskey','Tennessee'],
@@ -23,29 +26,41 @@ const rows=[
     bay('agave','Tequila & mezcal','clear',['Blanco','Reposado','Mezcal'],
       'Tequila uses blue Weber agave. Mezcal can use several agave species. These Mexican spirits share a shelf here, with tequila grouped by styles such as blanco and reposado.'),
     bay('ale','Cold ale','can',['Pale ale','IPA','Stout'],
-      'All three styles in these six doors are ales. Check aisle 5 for the main beer selection.')],
+      'All three styles in these six doors are ales. Check aisle 6 for the main beer selection.')],
   ['Liqueurs',0x763753,
     bay('cordial','Cordials & liqueurs','liqueur',['Orange','Coffee','Herbal'],
       'Look for a sweetened, flavored spirit. In US liquor stores, cordial and liqueur often mean the same thing. Compare orange liqueur here with citrus vodka in aisle 2.'),
     bay('creams','Cream liqueurs','cream',['Irish cream','Cocoa cream','Coffee cream'],
       'Cream liqueurs often contain dairy. Check allergens and the storage directions. Crème de cassis is a blackcurrant liqueur and its name alone does not indicate dairy.'),
     bay('brandy','Brandy','amber',['Cognac','Armagnac','Apple brandy'],
-      'Brandy is distilled from wine or fermented fruit. Cognac and Armagnac come from specific French regions. Compare apple brandy with hard cider in aisle 5. Only one has been distilled.'),
+      'Brandy is distilled from wine or fermented fruit. Cognac and Armagnac come from specific French regions. Compare apple brandy with hard cider in aisle 7. Only one has been distilled.'),
     bay('bitters','Aperitifs & amari','liqueur',['Bitter aperitif','Amaro','Herbal bitter'],
-      'Many amari are bittersweet herbal liqueurs. This store keeps them beside the cordials. For a wine-based aperitif such as vermouth, cross to the fortified wines in aisle 4.'),
+      'Many amari are bittersweet herbal liqueurs. This store keeps them beside the cordials. For a wine-based aperitif such as vermouth, cross to the fortified wines in aisle 5.'),
     bay('cold-packs','Variety packs to white wine','soft',['Beer variety packs','Kombucha','White wine'],
       'Follow the cooler from beer assortments to fermented tea and then white wine. Check the contents of each pack and the alcohol statement on each drink.')],
-  ['Wine',0x78253e,
-    bay('red','Red wine','wine',['Cabernet','Pinot noir','Rioja'],
-      'A grape name such as Pinot noir and a place name such as Rioja can both guide you to a red wine. Find the country and region to see how the shelf is organized.'),
-    bay('white','White & rosé','wine',['Chardonnay','Riesling','Dry rosé'],
-      'Rosé often gets its pink color from brief contact with red grape skins. Here it sits next to white wines, with a second selection across the back in the cooler.'),
-    bay('sparkling','Sparkling wine','sparkling',['Champagne','Cava','Prosecco'],
-      'Champagne, Cava and Prosecco are distinct protected names. This store groups these wines by their bubbles first, then by origin. Look for the sweetness term on the bottle.'),
-    bay('fortified','Fortified wine','wine',['Port','Sherry','Vermouth'],
-      'These wines have added spirit. Vermouth also contains botanicals. You might use it with gin, but its wine base explains why it sits here. Check the storage advice after opening.'),
+  ['New World wines',0x78253e,
+    range('red','Red grapes','wine',
+      'Start with the grape name, then look for the region beneath it. Can you find Cabernet Sauvignon on its own here and in a Bordeaux blend in aisle 05?'),
+    range('white','White grapes','sparkling',
+      'The same grape can grow in many places. Find Sauvignon blanc here, then compare a bottle from Marlborough in the next aisle.'),
+    range('bold','More red grapes','wine',
+      'Find two names for one grape. Shiraz and Syrah refer to the same variety, but country, climate and winemaking can change the result.'),
+    range('aromatic','Aromatic whites & rosé','sparkling',
+      'Read the grape first. Compare the white grapes with Grenache, a dark-skinned grape also used for rosé. Color and grape name answer different questions.'),
     bay('cold-wine','Rosé, sparkling & juice','sparkling',['Rosé','Sparkling wine','Juice'],
-      'White wine starts at door 17, followed by rosé and sparkling wine. Juice starts at door 23. For the full wine selection, return to aisle 4.')],
+      'White wine starts at door 17, followed by rosé and sparkling wine. Juice starts at door 23. Explore grapes in 04 and regions in 05.')],
+  ['Wine regions',0x66426d,
+    range('france','France & Italy','wine',
+      'Start with a place. Burgundy and Piedmont are regions, while Pinot noir and Nebbiolo are grapes. Match the places here with the grapes on the labels.'),
+    range('worldWine','World regions','wine',
+      'Travel from Rioja to Marlborough. This store groups these labels by origin. New World wines appear here too, because a bottle can name both place and grape.'),
+    range('sparkling','Sparkling regions','sparkling',
+      'Compare Champagne, Cava and Prosecco. Each has rules about origin and production. Tasmania is a region that makes sparkling and still wines.'),
+    range('fortified','Fortified & aromatized','wine',
+      'Follow Port to the Douro, Sherry to Jerez and Madeira to its island. Vermouth gets its aroma from botanicals and is grouped here because it starts with wine.'),
+
+    bay('cold-cans','Milk & canned drinks','can',['Milk','Hard seltzer','Canned cocktail'],
+      'Milk ends the juice and dairy run. The next doors start a new section of alcoholic drinks. Check the base and strength on each can.')],
   ['Beer & cider',0x815124,
     bay('beer','Beer styles','beer',['Lager','Ale','Wheat beer'],
       'Try sorting by style before pack size. Lager and ale are broad fermentation families. Wheat describes an ingredient and can appear in different styles.'),
@@ -54,9 +69,9 @@ const rows=[
     bay('rtd','Canned cocktails','can',['Gin & tonic','Rum & cola','Spritz'],
       'Ready-to-drink describes the package and convenience. A canned cocktail can have a spirit, malt or wine base. Look for the base and alcohol by volume on each label.'),
     bay('seltzer','Hard seltzer','can',['Lime','Berry','Grapefruit'],
-      'Look for the alcohol statement. Hard seltzers can be fermented or made with added spirits. Similar-looking sparkling waters in aisle 6 can contain no alcohol at all.'),
-    bay('cold-cans','Milk & canned drinks','can',['Milk','Hard seltzer','Canned cocktail'],
-      'Milk ends the juice and dairy run. The next doors start a new section of alcoholic drinks. Check the base and strength on each can.')],
+      'Look for the alcohol statement. Hard seltzers can be fermented or made with added spirits. Similar-looking sparkling waters in aisle 7 can contain no alcohol at all.'),
+    bay('cold-cider','Chilled cider','can',['Dry cider','Pear perry','Rosé cider'],
+      'Hard cider starts with fermented apple juice and perry with pears. These cans often share a cooler with beer because the pack sizes and storage needs overlap.')],
   ['Mixers & more',0x285379,
     bay('mixers','Mixers','soft',['Tonic water','Ginger beer','Club soda'],
       'Tonic contains quinine. Club soda is carbonated water with added minerals. The ginger beer stocked here is a soft drink. Check the label when names cross categories.'),
@@ -65,9 +80,7 @@ const rows=[
     bay('pantry','Coffee & tea','soft',['Coffee beans','Black tea','Herbal tea'],
       'This dry bay holds sealed coffee and tea. Light, moisture and strong odors affect their flavor. Check the package for its date and storage guidance.'),
     bay('water','Water & soda','soft',['Spring water','Sparkling','Cola'],
-      'Look for the source on a water label and the ingredients on a soda. Carbonation describes bubbles. It does not tell you whether a drink contains alcohol.'),
-    bay('cold-cider','Chilled cider','can',['Dry cider','Pear perry','Rosé cider'],
-      'Hard cider starts with fermented apple juice and perry with pears. These cans often share a cooler with beer because the pack sizes and storage needs overlap.')]
+      'Look for the source on a water label and the ingredients on a soda. Carbonation describes bubbles. It does not tell you whether a drink contains alcohol.')]
 ];
 
 export const aisles=rows.map(([name,color,...bays],i)=>{
@@ -106,8 +119,9 @@ const caseNotes=[
   ['agave','Look for reposado on the left and añejo on the right. Añejo tequila spends at least a year in oak. A sculpted stopper tells you about the packaging. Read the label to learn how long the spirit rested.'],
   ['brandy','Find Cognac and Armagnac in the curved decanters. Both are French grape brandies named for their regions. A crystal-style stopper can appear on either. Compare their origins on the brandy shelf in aisle 3.'],
   ['rum','Compare the cane juice rum on the left with the molasses rum on the right. Both start with sugarcane. The squat bottle and heavy base are design choices. Look for the raw material and age on the label.'],
-  ['bourbon','Look for straight bourbon and single barrel bourbon in the square bottles. Straight bourbon spends at least two years in new charred oak. Single barrel tells you how many barrels supplied a bottling. Both descriptions can apply together.']
+  ['bourbon','Look for straight bourbon and single barrel bourbon in the square bottles. Straight bourbon spends at least two years in new charred oak. Single barrel tells you how many barrels supplied a bottling. Both descriptions can apply together.'],
+  ['gin','Find juniper on both labels. London dry describes a production style. The gin on the right highlights citrus as a second botanical. Look for the base style and added botanicals before comparing bottles.']
 ];
 export const reserveCases=caseNotes.map(([id,detail],i)=>({
-  id,name:counterBays.find(b=>b.id===id).name,detail,x:5*i-10,z:-1.64,w:1.5,d:.7,h:2.1,front:1
+  id,name:id==='gin'?'Gin':counterBays.find(b=>b.id===id).name,detail,x:5*i-10,z:-1.64,w:1.5,d:.7,h:2.1,front:1
 }));

@@ -20,7 +20,7 @@ export function shopFeature(key){
   const [id,slot]=orders[key];
   const aisle=aisles.find(a=>a.faces.some(f=>f.id===id));
   const face=aisle.faces.find(f=>f.id===id),door=face.doors?.[slot];
-  const u=door?door.x-face.x:(slot-1)*face.width/3;
+  const u=door?door.x-face.x:((slot+.5)/face.styles.length-.5)*face.width;
   const x=face.x+u*Math.cos(face.yaw),z=face.z-u*Math.sin(face.yaw);
   const label=door?'Cooler door '+door.number:'Aisle '+aisle.number+' · '+face.name;
   return {key,face,door,u,x,z,aisleX:aisle.x,row:3,label,product:products[key].product};

@@ -2,7 +2,7 @@ import {paintContext,paintedTexture} from './surface-texture.js';
 
 // The same engraving is printed on the case and the bottle in front.
 // Each spirit has two style plates, with a separate glass profile.
-const start={scotch:0,agave:2,bourbon:4,brandy:6,rum:8};
+const start={scotch:0,agave:2,bourbon:4,brandy:6,rum:8,gin:10};
 const plates=[
   ['SINGLE MALT','Scotch','12 YEARS OLD','#101f3d'],
   ['BLENDED','Scotch','18 YEARS OLD','#601c2a'],
@@ -13,15 +13,17 @@ const plates=[
   ['FRANCE','Cognac','GRAPE BRANDY','#161217'],
   ['FRANCE','Armagnac','GRAPE BRANDY','#1d1718'],
   ['CANE JUICE','Aged Rum','6 YEARS OLD','#451f2e'],
-  ['MOLASSES','Aged Rum','10 YEARS OLD','#13373a']
+  ['MOLASSES','Aged Rum','10 YEARS OLD','#13373a'],
+  ['JUNIPER','London Dry','GIN','#063142'],
+  ['JUNIPER','Citrus Gin','ORANGE PEEL','#21381e']
 ];
 
 function engraving(T){
   const sheet=document.createElement('canvas');
-  sheet.width=1000;sheet.height=1024;
+  sheet.width=1200;sheet.height=1024;
   const c=paintContext(sheet);
   plates.forEach(([top,title,base,paper],i)=>{
-    c.save();c.translate((i%5)*200+100,Math.floor(i/5)*512);
+    c.save();c.translate((i%6)*200+100,Math.floor(i/6)*512);
     c.fillStyle=paper;c.fillRect(-100,0,200,512);
     const gilt=c.createLinearGradient(-90,0,94,56);
     for(const [stop,color] of [[0,'#be8134'],[.23,'#fff1ab'],[.6,'#d89343'],[.9,'#ffd783'],[1,'#b2763b']])
@@ -80,6 +82,7 @@ function engraving(T){
 
 // Height and radius fractions from the heavy foot to the stopper.
 const profiles={
+  gin:[[0,.86],[.04,.95],[.12,1],[.57,1],[.61,.96],[.7,.45],[.76,.33],[.94,.33],[.95,.45],[1,.45],[1,0]],
   scotch:[[0,.91],[.034,.99],[.08,1],[.57,1],[.63,.95],[.7,.46],[.73,.33],[.86,.33],[.875,.39],[.98,.39],[1,.36],[1,0]],
   agave:[[0,.89],[.057,1],[.42,.93],[.54,.79],[.66,.42],[.73,.29],[.82,.29],[.84,.43],[.89,.38],[.95,.56],[1,.42],[1,0]],
   bourbon:[[0,.91],[.05,.97],[.53,1],[.6,.92],[.65,.61],[.68,.34],[.76,.34],[.8,.39],[.88,.39],[.9,.49],[1,.49],[1,0]],
@@ -90,6 +93,7 @@ const profiles={
 // Second silhouettes for the right side of each case. Shoulder, neck ring
 // and stopper remain separate profiles even where the body is rectangular.
 const alternative={
+  gin:[[0,.68],[.1,.87],[.28,1],[.48,.98],[.61,.81],[.7,.37],[.86,.35],[.89,.55],[.96,.54],[1,.4],[1,0]],
   scotch:[[0,.8],[.05,.92],[.11,.96],[.5,1],[.6,.95],[.68,.74],[.74,.34],[.84,.3],[.86,.4],[.9,.4],[.92,.53],[.98,.49],[1,.33],[1,0]],
   agave:[[0,.73],[.042,.85],[.12,.92],[.44,1],[.53,.96],[.67,.29],[.76,.25],[.793,.35],[.83,.36],[.85,.25],[.93,.6],[1,.36],[1,0]],
   bourbon:[[0,.83],[.028,.94],[.093,.98],[.55,1],[.615,.92],[.656,.43],[.68,.31],[.795,.31],[.81,.38],[.886,.38],[.9,.53],[.972,.53],[1,.48],[1,0]],
@@ -132,11 +136,12 @@ function glassAndFoil(T){
           uv.x=.5+local.x*.54;
           uv.y=.5+.82*(h-(cognac?.305:.337));
         }
-        vec2 tile=vec2(mod(style,5.),1.-floor(style/5.));
-        vec3 print=texture2D(plate,(tile+clamp(uv,.005,.995))/vec2(5.,2.)).rgb;
+        vec2 tile=vec2(mod(style,6.),1.-floor(style/6.));
+        vec3 print=texture2D(plate,(tile+clamp(uv,.005,.995))/vec2(6.,2.)).rgb;
         vec3 color=print*(.64+.41*facing);
         if(bottle){
           vec3 amber=mix(vec3(.27,.035,.006),vec3(.84,.29,.012),design.z);
+          if(style>=10.)amber=mix(vec3(.022,.16,.24),vec3(.65,.87,.89),design.z);
           float edge=1.-facing;
           float light=.22+.61*facing+.58*smoothstep(.57,.87,edge);
           color=amber*light*(1.15-.73*h);

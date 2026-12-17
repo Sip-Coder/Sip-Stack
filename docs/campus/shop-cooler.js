@@ -3,7 +3,7 @@ import {glazing} from './shop-glass.js';
 
 // One print sheet for the full run of numbered metal headers. Keep the
 // numerals large enough to count off from across the rear walkway.
-function headers(k,doors,z){
+function headers(k,doors,z,side){
   const T=k.THREE,positions=[],uv=[];
   const sheet=document.createElement('canvas');
   const cols=4,rows=Math.ceil(doors.length/cols);
@@ -30,7 +30,7 @@ function headers(k,doors,z){
     }
     c.restore();
     for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
-      positions.push(x+(a-.5)*width,2.34+b*.313,z);
+      positions.push(x+side*(a-.5)*width,2.34+b*.313,z);
       uv.push((left+2+a*(w-4))/sheet.width,1-(top+2+(1-b)*(h-4))/sheet.height);
     }
   }
@@ -90,7 +90,8 @@ export function coolerWall(k,banks){
   rail(2.473,-.403,.396,.862,shadow);
   rail(2.655,.031,.036,.059,metal);
   rail(2.328,.031,.028,.05,metal);
-  headers(k,doors,z+.034);
+  headers(k,doors,z+.034,1);
+  headers(k,doors,z-.84,-1);
   for(const {x,width,number} of doors){
     const half=width/2,side=number%2?1:-1;
     // Perimeter gaskets, aluminium frames and return handles. A narrow

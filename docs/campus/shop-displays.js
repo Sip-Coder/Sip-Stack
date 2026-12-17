@@ -8,6 +8,7 @@ const cases=[
   ['Bourbon','AMERICAN WHISKEY','#f5e7c9','#3c2521','#793015','#a3271e',.289,.61,.75],
   ['Gin','JUNIPER SPIRIT','#1b6571','#fff6dc','#7db1b4','#173956',.303,.65,.74],
   ['Orange Liqueur','CITRUS PEEL','#fff6de','#ae4019','#994115','#c64415',.268,.64,.82],
+  ['Chardonnay','WHITE GRAPES','#f3edcb','#2a5236','#587040','#c39949',.302,.46,.79],
   ['Sparkling Wine','WINE','#25263b','#f1d29a','#163228','#d3ad65',.318,.44,.81],
   ['Hard Cider','FERMENTED APPLE','#83283b','#fff0cf','#643821','#98a657',.292,.5,.73]
 ];
@@ -18,22 +19,25 @@ const crossing=[
   [...cases[1],'gin'],
   [...cases[2],'cordial'],
   ['Pinot noir','RED WINE','#5f2936','#f6dca7','#2b2419','#912342',.297,.47,.78,'red'],
+  ['Rioja','SPAIN','#e6d2af','#702033','#271e14','#93352c',.305,.59,.75,'worldWine'],
   ['Tonic water','QUININE','#095e65','#fff8da','#729ea7','#e7b237',.278,.59,.76,'mixers']
 ];
 const rear=[
   ['Japanese whisky','WORLD WHISKY','#f4e9ce','#483025','#722c0d','#14262a',.287,.64,.76,'world'],
   ['Reposado','TEQUILA','#e8c275','#3d2414','#bb833b','#843325',.268,.56,.69,'agave'],
   ['Amaro','BITTERSWEET','#263b31','#ffd779','#472114','#c4963a',.294,.66,.79,'bitters'],
-  [...cases[3],'sparkling'],
+  ['Shiraz','RED GRAPES','#401730','#e5c692','#201317','#3a2446',.298,.56,.77,'bold'],
+  [...cases[4],'sparkling'],
   ['Sparkling water','CARBONATED','#e1f5ec','#224e6a','#377e8f','#9ed9cd',.309,.53,.76,'water']
 ];
 const sides=[-1,1];
 const steel=0xbcc4c6,black=0x1b2022,metal=0x42474b,red=0xab2836;
-const tab=(i)=>[868+(i%2)*78,88+168*Math.floor(i/2),74,74];
+const row=i=>i===5?1024:168*i;
+const tab=(i)=>i===6?[868,1112,74,74]:[868+(i%2)*78,88+168*Math.floor(i/2),74,74];
 
 function printSheet(T,range){
   const sheet=document.createElement('canvas');
-  sheet.width=sheet.height=1024;
+  sheet.width=1024;sheet.height=1200;
   const c=paintContext(sheet);
   function rect(x,y,w,h,color){
     c.fillStyle=color;c.fillRect(x,y,w,h);
@@ -44,7 +48,7 @@ function printSheet(T,range){
   rect(0,0,1024,1024,'#ad845e');
   range.forEach(([name,cue,paper,ink,glass,seal],n)=>{
     c.save();
-    c.translate(0,n*168);
+    c.translate(0,row(n));
     // Outer carton, including fold, handling marks and case code.
     rect(0,0,222,164,paper);
     rect(0,0,222,13,ink);
@@ -65,7 +69,7 @@ function printSheet(T,range){
     }
     // Bottle wrap. Highlights from long strip lights along the glass.
     rect(232,0,208,164,glass);
-    rect(232,0,208,n===3?44:23,seal);
+    rect(232,0,208,n===4?44:23,seal);
     rect(232,16,208,2,'#e5c577');
     rect(232,150,208,14,'#120b0970');
     for(const x of [244,281,367,407]){
@@ -152,7 +156,7 @@ function panel(geometry,x,y,w,h,top=false){
   const uv=geometry.attributes.uv;
   for(let i=0;i<uv.count;i++){
     if(top&&Math.abs(geometry.attributes.normal.getY(i))>.99)uv.setXY(i,.92,.23);
-    else uv.setXY(i,(x+2+(w-4)*uv.getX(i))/1024,1-(y+2+(h-4)*(1-uv.getY(i)))/1024);
+    else uv.setXY(i,(x+2+(w-4)*uv.getX(i))/1024,1-(y+2+(h-4)*(1-uv.getY(i)))/1200);
   }
   return geometry;
 }
@@ -179,7 +183,7 @@ export function shopDisplays(k){
   // aisle or on the way back from the cold wall. Both read from the floor.
   const numbers=aisles.map((_,i)=>panel(new T.PlaneGeometry(.42,.42),...tab(i)));
   function merchandise(product,i,card,glass){
-    const [,,,,,,height,shoulder,neck]=product,y=i*168;
+    const [,,,,,,height,shoulder,neck]=product,y=row(i);
 
     const carton=panel(new T.BoxGeometry(.422,.334,.321),0,y,222,164,true);
     const notice=panel(new T.PlaneGeometry(.57,.231),448,y,412,164);
@@ -206,8 +210,8 @@ export function shopDisplays(k){
   }
   const bottles=cases.map((product,i)=>{
     const {stack,notice,bottle}=merchandise(product,i,card,glass);
-    const x=(i-2)*5,z=8.02,y=i*168;
-    const onCask=i===0||i===4;
+    const x=(i-2)*5,z=8.02,y=row(i);
+    const onCask=i===0||i===5;
     for(const end of [-7.4,-2,2,7.4]){
       if(end===-2)continue; // The locked cabinets provide their own backs and headers.
       const dir=end===2||end===-7.4?-1:1;

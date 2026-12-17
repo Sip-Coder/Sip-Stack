@@ -10,7 +10,9 @@ Look to your right as you come in. Mina and Ben face the entrance from behind th
 
 ![Both cashiers facing the front doors as shoppers check out with a basket and a phone](shop-checkout.jpg)
 
-Walk down **aisle 6** to cooler door **36**. Turn right through the double doors marked **Receiving**. At dock 01, Eli pulls a pallet of red wine off the truck. The pallet is already parked if you use reduced motion or resume a saved walk in the warehouse.
+Walk down **aisle 07** past door **36**. Go straight under **Receiving / Walk-in** for the dock. Turn left in the passage for the cold room.
+
+At dock 01, Eli pulls a pallet of red wine off the truck. The pallet is already parked if you use reduced motion or resume a saved walk in the warehouse.
 
 | Turn right at the cooler | Watch the unloading area |
 | --- | --- |
@@ -24,13 +26,17 @@ Find **B2** on the red wine rack. Follow the **Sales Floor** sign back to aisle 
 
 ## Find the same drink in two places
 
-Start at the sparkling wine display in front of aisle 4. Read the case display, then walk down the wine aisle past the middle crossing. Turn left and choose **Study shelf**. Compare Champagne, Cava and Prosecco. Now keep walking to the cooler at the back. Which wines sit alongside the sparkling bottles there? What changed about how the store grouped them?
+Start at the sparkling wine display in front of aisle 5. Read the case display, then walk down the wine aisle past the middle crossing. Turn left and choose **Study shelf**. Compare Champagne, Cava and Prosecco. Now keep walking to the cooler at the back. Which wines sit alongside the sparkling bottles there? What changed about how the store grouped them?
 
-**Store map** shows where you are. Choose an aisle number to see what’s on each side, then face the cooler wall to match left and right. A check mark means you’ve studied that section. To practice without a list of answers, start **Shelf hunt** and follow seven clues.
+**Store map** shows where you are. Choose an aisle number to see what’s on each side, then face the cooler wall to match left and right. A check mark means you’ve studied that section. To practice without a list of answers, start **Shelf hunt** and follow eight clues.
 
 | Find the aisle | Study a section | Compare the labels |
 | --- | --- | --- |
-| ![Blue player arrow in the receiving warehouse beside aisle 6](shop-map.jpg) | ![The first hunt clue solved at the American whiskey shelf](shop-study.jpg) | ![The three style notes for that shelf](shop-compare.jpg) |
+| ![Blue player arrow in the receiving passage behind aisle 7](shop-map.jpg) | ![The first hunt clue solved at the American whiskey shelf](shop-study.jpg) | ![The three style notes for that shelf](shop-compare.jpg) |
+
+## Behind the cooler
+
+Visit bays C1–C6 for kegs, six-packs, 12-packs, 24-packs, chilled bottles and the intake check. At C3, turn around and find the back of door 13. Choose which of the two in-date lots goes closest to the shopper. Check the newly loaded row through the open back. Compare the pack count with door 14. Read the [Brewers Association guide to beer quality](https://www.brewersassociation.org/educational-publications/best-practices-guide-to-quality-craft-beer/) for rotation, cold storage and freshness.
 
 ## Beer cooler
 
@@ -40,7 +46,7 @@ Walk down aisle 2 to the back wall and look for the red **9**. Tap the glass or 
 
 ![Studying the IPA singles at door 9 on a phone](shop-ipa.jpg)
 
-In this shop the first 12 doors come in pairs. Each odd number has singles and the next even number has packs of the same style. Find pilsner, Helles and dark lager behind doors 1–6. Pale ale, IPA and stout follow behind doors 7–12. Open **Compare the labels** for the neighboring styles, then try finding the same beer family on the main shelves in aisle 5.
+In this shop the first 12 doors come in pairs. Each odd number has singles and the next even number has packs of the same style. Find pilsner, Helles and dark lager behind doors 1–6. Pale ale, IPA and stout follow behind doors 7–12. Open **Compare the labels** for the neighboring styles, then try finding the same beer family on the main shelves in aisle 6.
 
 At doors 13 and 14, compare a 12-can variety pack with a 24-can one. Both include lager, pale ale and IPA. Continue right to kombucha at 15–16, wine at 17–22, then juice at 23–24.
 
@@ -56,7 +62,7 @@ Look for **red locks** on the store map. Walk down aisle 2 to the middle crossin
 
 Return to the entrance and turn toward the **Fine Spirits** sign. Choose **Study counter** at the Scotch section. Which is older here, the single malt or the blend? Read the age on each package. The 18-year statement on the blend refers to its youngest whisky. The examples use fictional labels and ages.
 
-These ten displays are optional. They leave the main shelf count and the current hunt clue unchanged.
+These eleven displays are optional. They leave the main shelf count and the current hunt clue unchanged.
 
 ## Read the floor plan
 
@@ -65,13 +71,14 @@ These ten displays are optional. They leave the main shelf count and the current
 | 01 Whiskey | American whiskey and Scotch | Irish and world whiskies | 1–6 · Lager |
 | 02 Spirits | Vodka and gin | Rum, tequila and mezcal | 7–12 · Ale |
 | 03 Liqueurs | Cordials and creams | Brandy, aperitifs and amari | 13–18 · Beer variety packs, kombucha and white wine |
-| 04 Wine | Reds, whites and rosé | Sparkling and fortified wines | 19–24 · Rosé, sparkling wine and juice |
-| 05 Beer & cider | Beer, hard cider and perry | Canned cocktails and hard seltzer | 25–30 · Milk, hard seltzer and canned cocktails |
-| 06 Mixers & more | Mixers and alcohol-free drinks | Coffee, tea, water and soda | 31–36 · Cider and perry |
+| 04 New World wines | Red and white grapes | More reds, aromatic whites and rosé | 19–24 · Rosé, sparkling wine and juice |
+| 05 Wine regions | France, Italy and world regions | Sparkling, fortified and aromatized wines | 25–30 · Milk, hard seltzer and canned cocktails |
+| 06 Beer & cider | Beer, cider and perry | Canned cocktails and hard seltzer | 31–36 · Cider and perry |
+| 07 Mixers & more | Mixers and alcohol-free drinks | Coffee, tea, water and soda | Receiving and walk-in cooler |
 
-The open endcaps have three rows of case displays. Returning from the coolers, look for Japanese whisky, reposado, amaro, sparkling wine and sparkling water. The middle crossing features bourbon, gin, orange liqueur, Pinot noir and tonic water. Choose **Study display** to locate the full selection.
+The open endcaps have three rows of case displays. Returning from the coolers, look for Japanese whisky, reposado, amaro, Shiraz, sparkling wine and sparkling water. The middle crossing features bourbon, gin, orange liqueur, Pinot noir, Rioja and tonic water. Choose **Study display** to locate the full selection.
 
-The cooler wall has its own sequence. For example, the main beer selection is in aisle 5, while chilled ales are at the back of aisle 2. The department signs describe where this shop puts things. Brandy is a distilled spirit even though it sits near liqueurs here.
+The cooler wall has its own sequence. For example, the main beer selection is in aisle 6, while chilled ales are at the back of aisle 2. The department signs describe where this shop puts things. Brandy is a distilled spirit even though it sits near liqueurs here.
 
 The photographs inspired this example of a US discount store. Local rules and store size can change the layout. The labels use generic styles so you can practice recognizing a category without knowing a brand.
 
@@ -84,6 +91,6 @@ The photographs inspired this example of a US discount store. Local rules and st
 
 ## Fine spirits at the crossing
 
-Five locked cases face the middle crossing. From aisle 1 toward aisle 6, compare Scotch, tequila, brandy, aged rum and bourbon. Look for differences in the shoulders, base and stopper. Check the label for the actual spirit and origin. Shape alone cannot establish quality, age or price.
+Six locked cases face the middle crossing. From aisle 1 toward aisle 7, compare Scotch, tequila, brandy, aged rum, bourbon and gin. Look for differences in the shoulders, base and stopper. Check the label for the actual spirit and origin. Shape alone cannot establish quality, age or price.
 
 The original models draw on the range of glass cross sections in the [Saverglass spirits catalogue](https://www.saverglass.com/en/our-products/catalog-spirits) and on bottle and closure pairings in the [Estal catalogue](https://www.estal.com/spirits/catalog/packs/). No brand artwork is used.

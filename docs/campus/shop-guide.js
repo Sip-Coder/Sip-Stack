@@ -3,19 +3,19 @@ import {aisles,faces,reserveCases,counterBays} from './shop-layout.js';
 // A floor plan with the same coordinates as the real fixtures. Looking
 // north from the entrance, left and right on the plan match the aisles.
 function plan(player,selected){
-  const aisleMarks=aisles.map(({number,x,color})=>{
+  const aisleMarks=aisles.map(({number,x,color,faces})=>{
     const paint='#'+color.toString(16).padStart(6,'0');
     return `<g transform="translate(${x} 0)" fill="${paint}">
-      <rect x="-2.42" y="-14.84" width="4.84" height="1.22" rx=".18"/>
+      ${faces.some(f=>f.cold)?'<rect x="-2.42" y="-14.84" width="4.84" height="1.22" rx=".18"/>':''}
       <rect x="-2.36" y="-8" width="4.72" height="16" rx="1" opacity="${selected===number ? .14 : 0}"/>
       <text y=".64" font-size="2" font-weight="bold">${number}</text>
     </g>`;
   }).join('');
-  const racks=[-15.5,-10,-5,0,5,10,15.5].map(x=>
+  const racks=[-15.5,-10,-5,0,5,10,15,20.5].map(x=>
     `<g transform="translate(${x} 0)">
       <rect x="-.5" y="-7.4" width="1" height="5.4" rx=".18"/>
       <rect x="-.5" y="2" width="1" height="5.4" rx=".18"/>
-      ${Math.abs(x)<11?`<g fill="#b55c32"><rect x="-.69" y="7.68" width="1.38" height=".79" rx=".12"/>
+      ${Math.abs(x)<=15?`<g fill="#b55c32"><rect x="-.69" y="7.68" width="1.38" height=".79" rx=".12"/>
         <rect x="-.48" y="1.55" width=".96" height=".45"/><rect x="-.48" y="-7.85" width=".96" height=".45"/></g>`:''}
     </g>`).join('');
   const cabinets=[...reserveCases,...counterBays].map(({x,z,w,d})=>
@@ -26,13 +26,22 @@ function plan(player,selected){
       <rect x="-.94" y="-.24" width="1.88" height="1.35" rx=".18" fill="#ad263c" stroke="#fff7df" stroke-width=".1"/>
       <path d="M0 .18v.51" stroke="#fff7df"/>
     </g>`).join('');
-  return `<svg viewBox="-17.5 -16.5 49 33" role="img" aria-label="Shop floor plan. You are the blue arrow. Walk past aisle 6 to visit receiving. Locked cases are at the middle crossing and beside the entrance." text-anchor="middle" fill="#1d4941">
-    <path d="M-2.1 15H-16V-15H30V-3H16V15H2.1" stroke="#987552" stroke-width=".18" fill="#f7eacd"/>
-    <path fill="#c1d9cb" d="M16 -14.88H29.9V-3.12H16Z"/>
-    <path d="M16-15V-13M16-10V-3" stroke="#987552" stroke-width=".4"/>
-    <path d="M28.8-14V-4.3H16.8" stroke="#84755b" stroke-width="1.3" fill="none"/>
-    <path d="M20.9-11.35h2M25.5-14.9v3" stroke="#984636" stroke-width="1.45"/>
-    <text x="22.2" y="-6.5" font-size="1.65" font-weight="bold">Receiving</text>
+  return `<svg viewBox="-17 -34 39 50" role="img" aria-label="Shop floor plan. You are the blue arrow. Follow aisle 7 past door 36, left for the walk-in cooler or straight to receiving. Red locks mark fine spirits." text-anchor="middle" fill="#1d4941">
+    <path d="M-2.1 15H-16V-21H6V-33H20V-15H21V15H2.1" stroke="#987552" stroke-width=".18" fill="#f7eacd"/>
+    <path fill="#c1d9cb" d="M6.1-21V-32.9H19.9V-21Z"/>
+    <rect fill="#badde0" x="-15.9" y="-20.9" width="31.9" height="5.9"/>
+    <path d="M6-21H16M16-15V-16.5M16-21V-19.5" stroke="#987552" stroke-width=".28"/>
+    <path d="M6.9-29.4v2.8M19-32v9M6.8-21.9h8.6" stroke="#84755b" stroke-width="1.2" fill="none"/>
+    <path d="M10.9-29.35h2M15.5-32.9v3" stroke="#984636" stroke-width="1.45"/>
+    <path d="M18-11V-24M17.9-18H13" stroke="#387262" stroke-width=".32" stroke-dasharray=".65 .4" fill="none"/>
+    <path d="M17-24l1-1.4 1 1.4M13-19l-1.4 1 1.4 1" fill="#387262"/>
+    <path d="M-15-20.1H14" stroke="#537e8c" stroke-width=".9" stroke-dasharray="4 1"/>
+    <g font-size="1.75" font-weight="bold">
+      <text x="12.7" y="-24.8">Receiving</text>
+      <text x="-.4" y="-16.95">Walk-in cooler</text>
+      <text x="-5" y="-26.5" font-size="1.55">BACK OF STORE</text>
+      <text x="-5" y="-23.9" font-size="1.45">Dock 01 →</text>
+    </g>
     ${aisleMarks}<g fill="#a89b7b">${racks}</g>
     <g font-size="1.4" font-weight="700"><text y="-10.65">COOLER WALL</text>
       <text y="10.7">FRONT DISPLAYS</text><text x="-6.7" y="12.65">ENTRANCE →</text>
@@ -49,22 +58,31 @@ const tasks=[
   ['american','Find bourbon on its main shelf.','Look in Whiskey for the American section.'],
   ['gin','Find the home shelf of London dry.','Look for gin in the front half of Spirits.'],
   ['cordial','Find orange liqueur on the shelf.','Look among the cordials across from the creams.'],
-  ['fortified','Find vermouth in the wine aisle.','Look for fortified wine past the cross aisle.'],
+  ['red','Find Malbec by grape variety.','Look among the red grapes in New World wines.'],
+  ['fortified','Find vermouth by region.','Look for aromatized wines at the back of aisle 05.'],
   ['cider','Find perry outside the coolers.','Look for fermented pear drinks beside beer.'],
   ['mixers','Find tonic water.','Find the mixers across from the alcohol-free drinks.'],
   ['ale','Find a chilled IPA.','Look for IPA behind door 9 or 10 on the back wall.','IPA']
 ];
 export function shopGuide(state){
   const dialog=document.getElementById('shop-guide');
+  // Earlier editions had a fresh-drinks bay and no grape clue.
+  if(!state.shopEdition){
+    state.shelves=state.shelves?.filter(id=>faces.some(f=>f.id===id))??[];
+    if(state.shopScore>=4)state.shopScore=state.shopScore===7?tasks.length:3;
+    state.shopEdition=2;
+  }
   const seen=()=>state.shelves||[];
   const index=()=>Number.isInteger(state.shopScore)&&state.shopScore>=0&&state.shopScore<=tasks.length?state.shopScore:0;
   const task=()=>state.findShelf&&tasks[index()];
   function hint(sight){
+    const p=state.player;
+    if(p.z< -21)return sight?.name||'Meet the receiver at the desk';
+    if(p.z< -15)return sight?.name||(p.x<16?'Practice rotation at the back of door 13':'Left for cold stock · Ahead for receiving');
     if(task())return task()[1];
     if(sight?.role)return sight.role+' · '+sight.name;
     if(sight?.door)return 'Door '+sight.door.number+' · '+sight.name;
-    if(state.player.x>=16)return sight?.name||'Meet the receiver at the desk';
-    if(!sight&&state.player.x>10&&state.player.z< -8)return 'Receiving · Through the double doors';
+    if(!sight&&p.x>15&&state.player.z< -8)return 'Receiving ahead · Cooler on the left';
     return sight?.name||'Face a shelf to study it';
   }
   function feedback(face,door){
@@ -75,28 +93,28 @@ export function shopGuide(state){
     state.shopScore=index()+1;
     if(!task()){
       delete state.findShelf;
-      return 'All seven shelves found. '+count;
+      return 'All eight shelves found. '+count;
     }
     return 'Found it! Next, '+task()[1][0].toLowerCase()+task()[1].slice(1);
   }
   function open(resume,save){
     const p=state.player;
     let aisle=aisles.find(a=>Math.abs(a.x-p.x)<2.5);
-    if(p.x>=15)aisle=aisles[aisles.length-1];
+    if(p.x>=16)aisle=aisles[aisles.length-1];
     else if(p.z>8.75||!aisle)aisle=aisles[0];
     function draw(){
       const nav=aisles.map(a=>`<button data-aisle="${a.number}" style="--dept:#${a.color.toString(16).padStart(6,'0')}" aria-pressed="${a===aisle}">
         <b>${a.number}</b>${a.name}</button>`).join('');
-      const bays=aisle.faces.map(({name,id,doors},j)=>
+      const bays=aisle.faces.map(({name,id,doors,styles},j)=>
         `<div><small>${doors?'Doors '+doors[0].number+'–'+doors[doors.length-1].number:['Front left','Front right','Back left','Back right'][j]}</small>
-          <span>${name}${seen().includes(id)?' <b aria-label="studied">✓</b>':''}</span></div>`).join('');
+          <span>${doors?styles.join(" · "):name}${seen().includes(id)?' <b aria-label="studied">✓</b>':''}</span></div>`).join('')+(aisle.faces.length===4?'<div><small>Rear passage</small>Walk-in cooler &amp; receiving</div>':'');
       dialog.innerHTML=`<div class="shop-head"><div><small>Merchant row · ${seen().length} of ${faces.length} studied</small>
         <h2 id="shop-title">Store map</h2></div><button data-close aria-label="Close store map">×</button></div>
         <div class="shop-layout">${plan(p,aisle.number)}<div class="shop-index">${nav}</div></div>
-        <p class="shop-key">Blue arrow · You &nbsp; <b style="color:#ad263c">Red locks · Fine spirits</b><br>${p.x>=16?'Return through Sales Floor for aisle 6.':'Face the coolers. Receiving is past aisle 6 on the right.'}</p>
+        <p class="shop-key">Blue arrow · You &nbsp; <b style="color:#ad263c">Red locks · Fine spirits</b><br>${p.z< -15?(p.x<16?'Exit at door 36 to reach receiving or the sales floor.':'Follow Sales Floor to aisle 07.'):'Follow aisle 07 past door 36. Turn left for cold storage or continue to receiving.'}</p>
         <div class="shop-bays" aria-live="polite">${bays}</div>
         <div class="shop-game"><div><small>Shelf hunt · ${index()} / ${tasks.length}</small>
-          <p>${task()?task()[1]:index()===tasks.length?'All seven shelves found.':'Follow seven clues and study the matching shelves.'}</p></div>
+          <p>${task()?task()[1]:index()===tasks.length?'All eight shelves found.':'Follow eight clues and study the matching shelves.'}</p></div>
           <button data-hunt>${task()?'Pause':index()===tasks.length?'Try again':index()?'Resume':'Start'}</button>
         </div><button data-close class="shop-return">Back to the aisles</button>`;
     }

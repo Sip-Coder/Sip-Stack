@@ -1,4 +1,5 @@
-// Match the three printed blocks from left to right when facing the shelf.
+import {ranges} from './shop-ranges.js';
+// Match the printed blocks from left to right when facing the shelf.
 // Keep the surrounding shelf lesson available when a student compares labels.
 const notes={
   american:[
@@ -61,24 +62,8 @@ const notes={
     'Dry describes the level of sweetness. Look elsewhere on the label for still or sparkling.',
     'Perry comes from fermented pears. Check the base fruit when comparing with a pear-flavored apple cider.',
     'Rosé describes color. Look for red-fleshed apples or other ingredients that might account for it.'],
-  red:[
-    'Cabernet is a grape clue. Look for the full name, such as Cabernet Sauvignon or Cabernet Franc.',
-    'This grape can appear by name on the label or under a regional name such as a red Burgundy.',
-    'A Spanish wine region. The red wines here often feature Tempranillo, but Rioja also produces white and rosé wines.'],
-  white:[
-    'The grape name alone tells you little about the use of oak. Look for an aging note on the back.',
-    'Riesling ranges from dry to sweet. On a German label, “trocken” indicates dry.',
-    'Rosé describes the color while dry describes the sweetness. Look for the grape or region as a separate clue.'],
-  sparkling:[
-    'A protected origin in France. The bubbles develop through a second fermentation in the bottle.',
-    'A Spanish protected sparkling wine made by the traditional bottle method. Look for the designation on the label.',
-    'An Italian protected wine based on the Glera grape. Its sparkling versions commonly develop bubbles in a tank.'],
-  fortified:[
-    'A fortified wine from Portugal’s Douro region. Ruby and tawny are two styles to look for.',
-    'A wine from the Jerez area of Spain. Compare a dry Fino with a sweet Pedro Ximénez.',
-    'An aromatized wine. Compare dry and sweet versions, and look for the botanical ingredients.'],
   'cold-wine':[
-    'The cooler groups pink wines together despite differences in sweetness. Compare them with the dry rosé in aisle 4.',
+    'The cooler groups pink wines together despite differences in sweetness. Compare them with the Grenache rosé in aisle 4.',
     'Look for the style or region. A cold bottle could be Champagne, Cava or another sparkling wine.',
     'Check the percentage of juice. A fruit drink can contain much less juice than a product labeled 100% juice.'],
   beer:[
@@ -90,7 +75,7 @@ const notes={
     'The traditional name for a fermented pear drink. Compare the base fruit with apple cider.',
     'Look for the base fruit and any additional fruit. A berry flavor can sit on an apple base.'],
   rtd:[
-    'Look for gin in the product description. Tonic water on its own is in aisle 6.',
+    'Look for gin in the product description. Tonic water on its own is in aisle 7.',
     'Check whether the label identifies rum as the base. The package can look much like a soft drink.',
     'A spritz can be wine-based. Look for the base and alcohol statement before grouping it with spirits.'],
   seltzer:[
@@ -108,7 +93,7 @@ const notes={
   zero:[
     'This example is marked 0.0%. A broader “non-alcoholic” designation can have different limits by market.',
     'Hop water gets its aroma from hops. A hop illustration by itself does not identify beer.',
-    'Compare the explicit 0.0% marking with the canned spritz in aisle 5. The package shape can be similar.'],
+    'Compare the explicit 0.0% marking with the canned spritz in aisle 6. The package shape can be similar.'],
   pantry:[
     'Look for whole bean or ground, then check the roast date on the bag.',
     'Black tea comes from the tea plant. Oxidation helps develop the characteristic color.',
@@ -147,7 +132,7 @@ export function compareLabels(container,face,door){
     }
     // The open door already gives its own tasting or label clue.
     // Use that row for context about the section instead of repeating it.
-    meaning.textContent=door?.slot===i?face.detail:notes[face.id][i];
+    meaning.textContent=door?.slot===i?face.detail:ranges[face.id]?.[i][1]??notes[face.id][i];
     list.append(term,meaning);
   });
 }

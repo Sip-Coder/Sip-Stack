@@ -12,7 +12,8 @@ const bays=[
   ['B2','Red wine','Merlot','#4b2745']
 ];
 const racks=[
-  {x:22.25,z:-3.92,yaw:PI,first:0,count:4},
+  {x:21.11,z:-3.92,yaw:PI,first:0,count:3},
+  {x:16.91,z:-10,yaw:PI/2,first:3,count:1},
   {x:29.05,z:-9.9,yaw:-PI/2,first:4,count:3}
 ];
 
@@ -41,7 +42,7 @@ function surfaces({THREE:T,box,mesh},random){
     }
     // A continuous painted setback follows the rows of reserve stock.
     c.strokeStyle='#f6be43';c.lineWidth=.09;
-    c.beginPath();c.moveTo(16.45,-4.94);c.lineTo(28,-4.94);c.lineTo(28,-14.31);c.stroke();
+    c.beginPath();c.moveTo(16.45,-4.94);c.lineTo(25.83,-4.94);c.moveTo(28,-5.3);c.lineTo(28,-14.31);c.stroke();
     // The concrete darkens beneath the rack rows and desk.
     c.fillStyle=c.strokeStyle='#15162410';
     function shade(x,z,a,b){
@@ -72,7 +73,7 @@ function surfaces({THREE:T,box,mesh},random){
   });
   mesh(new T.PlaneGeometry(14,12),new T.MeshBasicMaterial({map:floor}),23,0,-9,0,-PI/2);
 
-  // The wall on the shop side is shared with the sales floor. Leave a
+  // The south opening connects to the service passage. Leave a
   // four metre opening in the north wall for the dock seal and trailer.
   const block=print(T,512,512,c=>{
     c.fillStyle='#888a81';c.fillRect(0,0,512,512);
@@ -91,7 +92,7 @@ function surfaces({THREE:T,box,mesh},random){
   const wall=new T.MeshBasicMaterial({map:block});
   block.wrapS=T.RepeatWrapping;
   const walls=[[19.75,-15,7.5,0,0],[28.75,-15,2.5,0,0],[25.5,-15,4,0,3.45],
-    [30,-9,12,-PI/2,0],[23,-3,14,PI,0]];
+    [30,-9,12,-PI/2,0],[16,-9,12,PI/2,0],[21,-3,10,PI,0],[28,-3,4,PI,3.3]];
   for(const [x,z,w,yaw,base] of walls){
     const panel=new T.PlaneGeometry(w,6-base),uv=panel.attributes.uv;
     for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/6,base/6+uv.getY(i)*(1-base/6));

@@ -303,7 +303,9 @@ function packs(k,map){
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     g.setAttribute('color',new T.Float32BufferAttribute(shade,3));
     g.setIndex(indices);
-    k.scene.add(new T.Mesh(g,new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})));
+    const display=new T.Mesh(g,new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide}));
+    k.scene.add(display);
+    return display;
   }
   return {pack,finish};
 }
@@ -359,14 +361,62 @@ export function beerStock(k,face,shelves,feature){
 
 
 export function varietyPacks(k,face,shelves){
-  const cases=packs(k,printRun(k.THREE,face));
+  const map=printRun(k.THREE,face),cases=packs(k,map),refill=packs(k,map);
   for(const {slot,x,width,number} of face.doors){
     if(slot)continue;
     const count=number%2?12:24;
     shelves.forEach((y,row)=>{
       for(const side of [-1,1])for(let layer=0;layer<2;layer++)for(let j=0;j<24/count;j++)
-        cases.pack(slot,(row+j+side+1)%3,x+side*.176,y+j*.137,face.z-.165-layer*.246,(width-.16)/2,count);
+        (number===13&&layer&&row===3?refill:cases).pack(slot,(row+j+side+1)%3,x+side*.176,y+j*.137,face.z-.165-layer*.246,(width-.16)/2,count);
     });
   }
   cases.finish();
+  const cartons=refill.finish();
+  cartons.name='Door 13 · October stock';
+  cartons.visible=false;
+  k.discover({x:face.doors[0].x,z:-14.86,y:1.31,w:face.doors[0].width,d:.03,h:2.62,front:-1,
+    name:'Load door 13',kind:'Rear shelf · Rotate 12-packs',action:'Rotate stock',
+    detail:'It’s August. The two lots of identical beer variety packs are both in date. September arrived today. October arrived yesterday. Which best-before date should face the shopper?',
+    activity(container,redraw){
+      const result=document.createElement('p');
+      result.setAttribute('role','status');
+      const update=()=>{
+        result.textContent=cartons.visible?
+          'September faces the glass. The October cartons now fill the gap behind them. Rotate by earliest date first. If dates match, sell the first delivery first (FIFO).':
+          'Follow the best-before dates first. The later delivery can have the shorter shelf life. Try again.';
+        redraw();
+      };
+      for(const month of ['September','October']){
+        const choice=document.createElement('button');
+        choice.type='button';choice.textContent=month;
+        choice.onclick=()=>{cartons.visible=month==='September';update()};
+        container.append(choice);
+      }
+      container.append(result);
+      if(cartons.visible)update();
+    }});
+}
+
+// Use the sales-floor print runs and pack dimensions on the reserve racks.
+export function backstock(k,banks){
+  const ale=banks.find(f=>f.id==='ale'),map=printRun(k.THREE,ale);
+  const carriers=packs(k,map),bottles=[];
+  for(let row=0;row<2;row++)for(let j=-7;j<=7;j++){
+    const x=-8+j*.254,y=.18+.87*row,z=-19.94,slot=Math.floor((j+7)/5);
+    carriers.pack(slot,row,x,y,z,.239,6);
+    for(let i=-1;i<=1;i++)for(let a=0;a<2;a++)
+      bottles.push({x:x+.072*i,y,z:z-.04-a*.077,radius:.033,height:.228,slot,run:row,tint:0});
+  }
+  carriers.finish();
+  singles(k,{x:-8,z:-19.8},map,false,bottles);
+  const boxes=packs(k,printRun(k.THREE,banks.find(f=>f.id==='cold-packs')));
+  for(const count of [12,24]){
+    const center=count===12?-3:2;
+    for(let j=-5;j<=5;j++)for(let row=0;row<2;row++){
+      const tiers=count===12?4:2;
+      for(let a=0;a<tiers;a++)for(let b=0;b<2;b++)
+        boxes.pack(0,(j+6+row)%3,center+.354*j,.18+.87*row+a*(count===12?.138:.275),-19.94-b*.25,.343,count);
+    }
+  }
+  boxes.finish();
 }

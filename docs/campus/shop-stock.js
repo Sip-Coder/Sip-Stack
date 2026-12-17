@@ -1,9 +1,10 @@
+import {ranges} from './shop-ranges.js';
 import {shopFeature,displayOrder} from './shop-tour.js';
 import {coolerWall} from './shop-cooler.js';
 import {beerStock,varietyPacks} from './shop-beer.js';
 import {paintContext,paintedTexture,mobileGraphics} from './surface-texture.js';
 
-// Every bay uses its own three style names, in the same order on the
+// Every bay uses its own style names, in the same order on the
 // bottles and the shelf tickets. The artwork only lives while inside.
 function artwork(T,bays,columns,aspect,paint){
   const rows=Math.ceil(bays.length/columns);
@@ -88,7 +89,6 @@ const glass={
 
 // Products whose contents or carton identify a more specific colour.
 const paletteByStyle={
-  white:[null,null,0xcd8273],
   'cold-wine':[0xc57667,null,0xea9222],
   cordial:[0xb55722,0x3d1911,0x2f542a],
   'cold-packs':[null,0x5d2c12,0xd9cc7d],
@@ -216,26 +216,26 @@ function packaging(T,{map,columns,rows}){
 function stockType(face,slot){
   if(face.id==='cold-packs')return ['assortment','soft','wine'][slot];
   if(face.id==='cold-wine'&&slot===2||face.id==='cold-cans'&&!slot)return 'soft';
-  return face.form;
+  return ranges[face.id]?.[slot][3]??face.form;
 }
 
 function packages(k,face,start,rows,lathe,material,feature){
   const {THREE:T,camera}=k,{id,width,cold,x,z,yaw}=face;
   const pose=[],cut=[],ink=[];
   const tint=new T.Color();
-  const span=width/3;
+  const slots=face.styles.length,span=width/slots;
   let front;
   for(let layer=0;layer<3;layer++){
-    for(let slot=0;slot<3;slot++){
+    for(let slot=0;slot<slots;slot++){
       const style=start+slot,form=stockType(face,slot);
       if(form==='assortment')continue;
-      const type=(id==='rum'&&!slot||id==='white'&&slot<2||id==='water'&&slot<2||
+      const type=(id==='rum'&&!slot||id==='water'&&slot<2||
         id==='mixers'&&slot!==1)?'clear':(id==='agave'&&slot===1?'amber':form);
       const palette=glass[type];
       const tall=form==='wine'||form==='sparkling';
       for(let row=0;row<rows.length;row++){
         const seq=style*37+row*7;
-        const count=id==='pantry'?11:cold?12:tall?16:14+seq%2;
+        const count=id==='pantry'?11:cold?12:slots>3?Math.floor(span/.109):tall?16:14+seq%2;
         const step=(span-.094)/count;
         for(let j=0;j<count;j++){
           const n=seq+Math.floor(j/4)*13;
@@ -246,12 +246,12 @@ function packages(k,face,start,rows,lathe,material,feature){
           const height=can?.202+.013*(n%4):tall?.304+.004*(n%3):.255+.012*(n%5);
           const neck=id==='pantry'&&!slot?1.3:box?1.1:can?.93:tall?.34:.32+.035*(n%5);
           const u=cold?face.doors[2*slot+(j<6?0:1)].x-x+((j%6)-2.5)*.118:
-            (slot-1)*span+(j-(count-1)/2)*step;
+            (slot-(slots-1)/2)*span+(j-(count-1)/2)*step;
           if(feature && row===feature.row && Math.abs(u-feature.u)<(cold?.41:.39))continue;
           const d=-(cold?.2:.112)-layer*.15;
           pose.push(u,rows[row],d,height);
           cut.push(radius,neck,box||can?0:shoulder,style);
-          tint.set(paletteByStyle[id]?.[slot]??palette[n%palette.length]);
+          tint.set(ranges[id]?.[slot][2]??paletteByStyle[id]?.[slot]??palette[n%palette.length]);
           ink.push(tint.r,tint.g,tint.b,n%4/3);
         }
       }
@@ -274,13 +274,13 @@ function packages(k,face,start,rows,lathe,material,feature){
   k.tick(()=>{
     const dx=camera.position.x-x,dz=camera.position.z-z;
     const normal=dx*s+dz*c;
-    stock.visible=normal>-.56;
+    stock.visible=cold||normal>-.56;
     if(!stock.visible)return;
     const beyond=Math.max(0,Math.abs(dx*c-dz*s)-width/2);
     const range=Math.hypot(normal,beyond);
     // The front row conceals the reserve stock from distant views.
     const compact=mobileGraphics||k.state.quality==='light';
-    g.instanceCount=front*(range<(compact?1.6:3.2)?3:range<6?2:1);
+    g.instanceCount=front*(normal<0&&range<5||range<(compact?1.6:3.2)?3:range<6?2:1);
     if(range<(compact?3:4))g.setDrawRange(0,lathe.full);
     else g.setDrawRange(lathe.full,lathe.coarse);
   });
@@ -296,9 +296,10 @@ export function stockShelves(k,faces){
   coolerWall(k,faces.filter(f=>f.cold));
   const points=[],uv=[];
   const order=shopFeature(k.state.study?.current);
-  faces.forEach((face,i)=>{
+  let start=0;
+  faces.forEach(face=>{
     const feature=order?.face===face?order:null;
-    const {x,z,yaw,width,cold}=face,span=width/3;
+    const {x,z,yaw,width,cold}=face,slots=face.styles.length,span=width/slots;
     const c=Math.cos(yaw),s=Math.sin(yaw);
     const h=cold?2.35:1.94,depth=cold?.86:.58,lip=cold?-.11:0;
     const shelves=Array.from({length:cold?6:5},(_,r)=>cold?.18+r*.345:.129+r*.354);
@@ -314,7 +315,7 @@ export function stockShelves(k,faces){
         uv.push((index%columns+.015+.97*a)/columns,1-(Math.floor(index/columns)+.97-.94*b)/rows);
       }
     }
-    box(0,h/2,.02-depth,width,h,.04,cold?0x516773:0x252729);
+    if(!cold)box(0,h/2,.02-depth,width,h,.04,0x252729);
     box(0,.052,-depth/2,width,.104,depth-.04,0x191b1c);
     box(0,h-.038,-depth/2,width,.076,depth,steel);
     box(0,h-.077,-.072+lip,width-.04,.016,.052,cold?led:lit);
@@ -328,16 +329,17 @@ export function stockShelves(k,faces){
       box(0,y-.024,lip-.024,width,.05,.048,cold?0x494845:0x141619);
       if(cold){
         for(const {x:doorX,slot} of face.doors)for(const side of [-1,1])
-          railTag(doorX-x+side*.183,y-.024,i*3+slot);
+          railTag(doorX-x+side*.183,y-.024,start+slot);
       }else{
-        for(let bay=0;bay<3;bay++)for(let j=-1;j<=1;j++)
-          railTag((bay-1)*span+j*span*.332,y-.024,i*3+bay);
+        for(let bay=0;bay<slots;bay++)for(let j=-1;j<=1;j++)
+          railTag((bay-(slots-1)/2)*span+j*span*.332,y-.024,start+bay);
       }
     }
     if(feature)displayOrder(k,feature,shelves[feature.row]);
     if(face.id==='cold-packs')varietyPacks(k,face,shelves);
     if(face.id==='lager'||face.id==='ale')beerStock(k,face,shelves,feature);
-    else packages(k,face,i*3,shelves,lathe,material,feature);
+    else packages(k,face,start,shelves,lathe,material,feature);
+    start+=slots;
   });
   const tags=new T.BufferGeometry();
   tags.setAttribute('position',new T.Float32BufferAttribute(points,3));
