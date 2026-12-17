@@ -1,5 +1,5 @@
 import {paintContext,paintedTexture} from './surface-texture.js';
-import {aisles} from './shop-layout.js';
+import {aisles,faces} from './shop-layout.js';
 
 // The front run uses cut-down cases, with two coopered tables at the ends.
 // All artwork is category copy. Each type gets a distinct bottle silhouette.
@@ -11,11 +11,27 @@ const cases=[
   ['Sparkling Wine','WINE','#25263b','#f1d29a','#163228','#d3ad65',.318,.44,.81],
   ['Hard Cider','FERMENTED APPLE','#83283b','#fff0cf','#643821','#98a657',.292,.5,.73]
 ];
+// The two rows seen when walking back from the cooler face southbound
+// shoppers. Each item points to a matching section immediately beside it.
+const crossing=[
+  [...cases[0],'american'],
+  [...cases[1],'gin'],
+  [...cases[2],'cordial'],
+  ['Pinot noir','RED WINE','#5f2936','#f6dca7','#2b2419','#912342',.297,.47,.78,'red'],
+  ['Tonic water','QUININE','#095e65','#fff8da','#729ea7','#e7b237',.278,.59,.76,'mixers']
+];
+const rear=[
+  ['Japanese whisky','WORLD WHISKY','#f4e9ce','#483025','#722c0d','#14262a',.287,.64,.76,'world'],
+  ['Reposado','TEQUILA','#e8c275','#3d2414','#bb833b','#843325',.268,.56,.69,'agave'],
+  ['Amaro','BITTERSWEET','#263b31','#ffd779','#472114','#c4963a',.294,.66,.79,'bitters'],
+  [...cases[3],'sparkling'],
+  ['Sparkling water','CARBONATED','#e1f5ec','#224e6a','#377e8f','#9ed9cd',.309,.53,.76,'water']
+];
 const sides=[-1,1];
 const steel=0xbcc4c6,black=0x1b2022,metal=0x42474b,red=0xab2836;
 const tab=(i)=>[868+(i%2)*78,88+168*Math.floor(i/2),74,74];
 
-function printSheet(T){
+function printSheet(T,range){
   const sheet=document.createElement('canvas');
   sheet.width=sheet.height=1024;
   const c=paintContext(sheet);
@@ -26,7 +42,7 @@ function printSheet(T){
     c.fillStyle=color;c.font=font;c.textAlign='center';c.fillText(copy,x,y,width);
   }
   rect(0,0,1024,1024,'#ad845e');
-  cases.forEach(([name,cue,paper,ink,glass,seal],n)=>{
+  range.forEach(([name,cue,paper,ink,glass,seal],n)=>{
     c.save();
     c.translate(0,n*168);
     // Outer carton, including fold, handling marks and case code.
@@ -143,7 +159,7 @@ function panel(geometry,x,y,w,h,top=false){
 
 export function shopDisplays(k){
   const {THREE:T,box,cyl,mesh,block}=k;
-  const map=printSheet(T);
+  const map=printSheet(T,cases);
   const card=new T.MeshLambertMaterial({map});
   const glass=new T.MeshPhongMaterial({map,shininess:54,specular:0x9e9a8e});
   const backlit=new T.MeshBasicMaterial({map});
@@ -162,8 +178,34 @@ export function shopDisplays(k){
   // Small matching number tabs make it possible to orient at the cross
   // aisle or on the way back from the cold wall. Both read from the floor.
   const numbers=aisles.map((_,i)=>panel(new T.PlaneGeometry(.42,.42),...tab(i)));
+  function merchandise(product,i,card,glass){
+    const [,,,,,,height,shoulder,neck]=product,y=i*168;
+
+    const carton=panel(new T.BoxGeometry(.422,.334,.321),0,y,222,164,true);
+    const notice=panel(new T.PlaneGeometry(.57,.231),448,y,412,164);
+    const radius=i===2?.047:.043;
+    const profile=[[0,0],[radius,.02],[radius,shoulder],[radius*.88,shoulder+.066],[.016,neck],[.015,.932],[.018,.94],[.018,1],[0,1]];
+    const bottle=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h*height)),12,-Math.PI);
+    const {uv,position}=bottle.attributes;
+    for(let j=0;j<uv.count;j++)uv.setY(j,position.getY(j)/height);
+    panel(bottle,232,y,208,164);
+    function stack(u,v,rows,yaw=0){
+      for(let j=0;j<rows;j++)mesh(carton,card,u,j*.337+.167,v);
+      const base=rows*.337;
+      box(u,base+.01,v,.421,.02,.32,0x916e44);
+      for(const side of sides){
+        box(u+side*.206,base+.055,v,.009,.108,.32,0xb69260);
+        box(u,base+.048,v+side*.155,.418,.092,.009,0xe7ce9f);
+        box(u,base+.022,v+side*.161,.417,.016,.004,red);
+      }
+      for(let m=0;m<4;m++)for(let n=0;n<3;n++){
+        mesh(bottle,glass,u+.099*(m-1.5),base+.02,v+.1*(n-1),yaw+.13*Math.sin(4*m+n+i));
+      }
+    }
+    return {stack,notice,bottle};
+  }
   const bottles=cases.map((product,i)=>{
-    const [,,,,,,height,shoulder,neck]=product;
+    const {stack,notice,bottle}=merchandise(product,i,card,glass);
     const x=(i-2)*5,z=8.02,y=i*168;
     const onCask=i===0||i===4;
     for(const end of [-7.4,-2,2,7.4]){
@@ -183,27 +225,6 @@ export function shopDisplays(k){
     }
     const locator=panel(new T.PlaneGeometry(.99,.457),868,y,152,82);
     mesh(locator,backlit,x,1.635,7.44);
-    const carton=panel(new T.BoxGeometry(.422,.334,.321),0,y,222,164,true);
-    const notice=panel(new T.PlaneGeometry(.57,.231),448,y,412,164);
-    const radius=i===2?.047:.043;
-    const profile=[[0,0],[radius,.02],[radius,shoulder],[radius*.88,shoulder+.066],[.016,neck],[.015,.932],[.018,.94],[.018,1],[0,1]];
-    const bottle=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h*height)),12,-Math.PI);
-    const {uv,position}=bottle.attributes;
-    for(let j=0;j<uv.count;j++)uv.setY(j,position.getY(j)/height);
-    panel(bottle,232,y,208,164);
-    function stack(u,v,rows){
-      for(let j=0;j<rows;j++)mesh(carton,card,u,j*.337+.167,v);
-      const base=rows*.337;
-      box(u,base+.01,v,.421,.02,.32,0x916e44);
-      for(const side of sides){
-        box(u+side*.206,base+.055,v,.009,.108,.32,0xb69260);
-        box(u,base+.048,v+side*.155,.418,.092,.009,0xe7ce9f);
-        box(u,base+.022,v+side*.161,.417,.016,.004,red);
-      }
-      for(let m=0;m<4;m++)for(let n=0;n<3;n++){
-        mesh(bottle,glass,u+.099*(m-1.5),base+.02,v+.1*(n-1),.13*Math.sin(4*m+n+i));
-      }
-    }
     const side=i===0?1:-1;
     if(onCask){
       cask(x-side*.25,z);
@@ -231,8 +252,28 @@ export function shopDisplays(k){
     block(x,z,1.31,.89);
     return bottle;
   });
+  // Stagger two columns beneath the number plates. A single case depth
+  // at the crossing keeps a clear lane opposite the locked cabinets.
+  for(const [range,end] of [[crossing,2],[rear,-7.4]]){
+    const map=printSheet(T,range);
+    const sleeve=new T.MeshLambertMaterial({map});
+    const finish=new T.MeshPhongMaterial({map,shininess:54,specular:0x9c9c99});
+    range.forEach((product,i)=>{
+      const x=(i-2)*5,z=end-.235;
+      const {stack,notice}=merchandise(product,i,sleeve,finish);
+      const shelf=faces.find(f=>f.id===product[9]);
+      for(const side of sides)stack(x+side*.221,z,side===1?2:3,Math.PI);
+      box(x,.505,z-.18,.586,.247,.017,red);
+      mesh(notice,sleeve,x,.505,z-.19,Math.PI);
+      block(x,z,.91,.41);
+      k.discover({x,z,y:.68,w:.94,h:1.36,d:.43,front:-1,name:product[0],
+        kind:'Case display · Aisle '+shelf.number,action:'Study display',
+        detail:'Look for '+product[0].toLowerCase()+' on the '+shelf.name.toLowerCase()+
+          ' shelf in aisle '+shelf.number+'. '+shelf.detail});
+    });
+  }
   // Keep the twelve purchases in their own instance batches, so a
-  // close-up at a register can still cull all five endcap displays.
+  // close-up at a register can still cull the endcap displays.
   checkouts(k,bottles,glass.clone(),backlit);
 }
 

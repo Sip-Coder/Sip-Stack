@@ -15,7 +15,8 @@ function plan(player,selected){
     `<g transform="translate(${x} 0)">
       <rect x="-.5" y="-7.4" width="1" height="5.4" rx=".18"/>
       <rect x="-.5" y="2" width="1" height="5.4" rx=".18"/>
-      ${Math.abs(x)<11?'<rect x="-.69" y="7.68" width="1.38" height=".79" fill="#b55c32" rx=".12"/>':''}
+      ${Math.abs(x)<11?`<g fill="#b55c32"><rect x="-.69" y="7.68" width="1.38" height=".79" rx=".12"/>
+        <rect x="-.48" y="1.55" width=".96" height=".45"/><rect x="-.48" y="-7.85" width=".96" height=".45"/></g>`:''}
     </g>`).join('');
   const cabinets=[...reserveCases,...counterBays].map(({x,z,w,d})=>
     `<rect x="${x-w/2}" y="${z-d/2}" width="${w}" height="${d}" fill="#ad263c"/>`).join('');
