@@ -65,6 +65,14 @@ export function furnish(k,id,p){
   const {cos,sin,PI}=Math;
   const polish=color=>new k.THREE.MeshPhongMaterial({color,specular:0xd4b272,shininess:19});
   const oak=0xb37235,steel=polish(0xabc4c1),cream=0xffefcb,glass=0x74bbbf;
+  // Both stairs land on the negative-Z side. Turn each free-standing piece
+  // around its own centre, leaving the aisle, walls and collision boxes fixed.
+  function faceLanding(y,x,z,build,frame){
+    if(y===0)return build();
+    const turn=new T.Matrix4().makeRotationY(PI).setPosition(2*x,0,2*z);
+    k.withTransform(turn,build);
+    if(frame?.viewFrom)frame.viewFrom=new T.Vector3(...frame.viewFrom).applyMatrix4(turn).toArray();
+  }
   function object(y,x,z,w,h,d,[name,detail,photo],kind,model,frame){
     block(x,z,w,d,y,y+h);
     discover({x,y:y+h/2,z,w,h,d,name,kind,detail,photo,model,...frame,action:'Examine'});
@@ -76,23 +84,26 @@ export function furnish(k,id,p){
   for(const [index,[model,title,text,left,right]] of collections[id].entries()){
     const y=(index-1)*rise,kind=[p.lower,p.name,p.upper][index];
     const height=model==='clock'?3.68:model==='wheel'?3.33:model==='bell'?3.24:3.17;
-    object(y,0,-3.4,4.42,height,2.44,[title,text,photos[model]],kind,model);
-    display(model,y);
+    const centre=-3.4;
+    object(y,0,centre,4.42,height,2.44,[title,text,photos[model]],kind,model);
+    backWall(y);
+    faceLanding(y,0,centre,()=>display(model,y,centre));
     for(const [type,x] of [[left,-3.9],[right,3.9]]){
-      if(type==='rack'||type==='books'){
-        const frame={viewFrom:[x+.29,y+1.64,4.1],focusY:y+1.4,focusWidth:3.15,focusHeight:3.3};
-        object(y,x,.36,2.62,2.82,.82,notes[type],kind,undefined,frame);
-      }else{
+      const z=.36,rack=type==='rack'||type==='books';
+      const size=rack?[2.62,2.82,.82]:[2.42,1.92,1.73];
+      let frame;
+      if(rack)frame={viewFrom:[x+.29,y+1.64,4.1],focusY:y+1.4,focusWidth:3.15,focusHeight:3.3};
+      else if(notes[type][2]){
         // Pick the table legs too, but centre the view on the samples.
         const high=['fruit','hops','ginger','malt','peas'].includes(type);
         const focus={malt:1.165,milk:1.39,sacks:1.39};
-        const frame=notes[type][2]?{
+        frame={
           viewFrom:[x+.21,y+(high?2.68:2.37),high?2.84:3.44],
           focusY:y+(focus[type]??(high?1.3:1.21)),focusWidth:2.83,focusHeight:1.66
-        }:undefined;
-        object(y,x,.36,2.42,1.92,1.73,notes[type],kind,undefined,frame);
+        };
       }
-      study(type,x,y,.36);
+      faceLanding(y,x,z,()=>study(type,x,y,z),frame);
+      object(y,x,z,...size,notes[type],kind,undefined,frame);
     }
   }
   function bench(x,y,z,w,d,top=oak){
@@ -213,7 +224,7 @@ export function furnish(k,id,p){
   }
 
   // One instanced wheel (rim, spokes, paddles) is animated as a unit.
-  function wheel(x,y,z,r){
+  function wheel(x,y,z,r,yaw){
     const T=k.THREE,g=new T.BoxGeometry(),m=new T.MeshLambertMaterial();
     const rotor=new T.InstancedMesh(g,m,138),t=new T.Object3D();
     let j=0;
@@ -233,6 +244,8 @@ export function furnish(k,id,p){
       }
     }
     rotor.count=j;
+    // The moving wheel lives outside the static instance batches.
+    rotor.rotation.y=yaw;
     rotor.position.set(x,y,z);k.scene.add(rotor);
     k.tick(t=>{if(!k.state.reduced)rotor.rotation.z=-t*.37});
     cyl(x,y,z,.142,.142,.953,iron,16,PI/2);
@@ -240,8 +253,7 @@ export function furnish(k,id,p){
     for(let i=0;i<6;i++)cyl(x+.245*sin(i*PI/3),y+.245*cos(i*PI/3),z+.36,.041,.041,.038,brass,6,PI/2);
     cyl(x,y,z+.484,.113,.113,.091,brass,12,PI/2);
   }
-  function display(model,y){
-    const z=-3.4;
+  function backWall(y){
     for(const s of [-1,1]){
       if(y<0||id==='library'||id==='clocktower'){
         shelf(s*4.24,y,-7.16,!['mill','cask','culture'].includes(id));
@@ -254,6 +266,8 @@ export function furnish(k,id,p){
         for(const h of [1.47,1.92])leaves(s*5.22,y+h,-6.85,.537);
       }
     }
+  }
+  function display(model,y,z){
     if(model==='barrels'){
       const stave=new T.LatheGeometry([[.407,-.71],[.453,-.476],[.493,-.125],[.493,.125],[.453,.476],[.407,.71]]
         .map(([r,h])=>new T.Vector2(r,h)),2,0,PI/12-.006);
@@ -354,7 +368,7 @@ export function furnish(k,id,p){
           cyl(0,y+1.628,z+.553*s,.224,.224,.246,iron,16,PI/2);
           cyl(0,y+1.628,z+.689*s,.156,.156,.061,steel,16,PI/2);
         }
-        wheel(0,y+1.628,z,1.407);
+        wheel(0,y+1.628,z,1.407,y===0?0:PI);
       }else{
         cyl(0,y+.235,z,1.16,1.193,.47,wood,26);
         for(const h of [.612,.919]){
