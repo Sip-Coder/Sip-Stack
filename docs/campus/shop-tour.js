@@ -8,11 +8,11 @@ import {paintContext,paintedTexture} from './surface-texture.js';
 // a cooler door. Keep the rest of the shop available for comparison.
 // The index is the style on an open shelf, or the door within a cooler bank.
 const orders={
-  water:['water',0],juice:['fresh',0],milk:['fresh',2],
+  water:['water',0],juice:['cold-wine',4],milk:['cold-cans',0],
   wine:['red',1],beer:['ale',1],spirits:['world',1],
-  coffee:['pantry',0],tea:['pantry',1],kombucha:['fresh',4],
-  health:['fresh',1],protein:['fresh',3],energy:['water',2],
-  carbonated:['fresh',5],fermented:['cold-cider',0],regional:['fresh',1]
+  coffee:['pantry',0],tea:['pantry',1],kombucha:['cold-packs',2],
+  health:['cold-wine',5],protein:['cold-cans',1],energy:['water',2],
+  carbonated:['cold-packs',3],fermented:['cold-cider',0],regional:['cold-wine',5]
 };
 
 export function shopFeature(key){

@@ -42,6 +42,8 @@ Walk down aisle 2 to the back wall and look for the red **9**. Tap the glass or 
 
 In this shop the first 12 doors come in pairs. Each odd number has singles and the next even number has packs of the same style. Find pilsner, Helles and dark lager behind doors 1–6. Pale ale, IPA and stout follow behind doors 7–12. Open **Compare the labels** for the neighboring styles, then try finding the same beer family on the main shelves in aisle 5.
 
+At doors 13 and 14, compare a 12-can variety pack with a 24-can one. Both include lager, pale ale and IPA. Continue right to kombucha at 15–16, wine at 17–22, then juice at 23–24.
+
 Each six-door section counts once in your journal. For the last **Shelf hunt** clue, either IPA door works.
 
 ## Locked displays
@@ -54,7 +56,7 @@ Look for **red locks** on the store map. Walk down aisle 2 to the middle crossin
 
 Return to the entrance and turn toward the **Fine Spirits** sign. Choose **Study counter** at the Scotch section. Which is older here, the single malt or the blend? Read the age on each package. The 18-year statement on the blend refers to its youngest whisky. The examples use fictional labels and ages.
 
-These seven displays are optional. They leave the main shelf count and the current hunt clue unchanged.
+These ten displays are optional. They leave the main shelf count and the current hunt clue unchanged.
 
 ## Read the floor plan
 
@@ -62,10 +64,10 @@ These seven displays are optional. They leave the main shelf count and the curre
 | --- | --- | --- | --- |
 | 01 Whiskey | American whiskey and Scotch | Irish and world whiskies | 1–6 · Lager |
 | 02 Spirits | Vodka and gin | Rum, tequila and mezcal | 7–12 · Ale |
-| 03 Liqueurs | Cordials and creams | Brandy, aperitifs and amari | 13–18 · Cider |
-| 04 Wine | Reds, whites and rosé | Sparkling and fortified wines | 19–24 · Wine |
-| 05 Beer & cider | Beer, hard cider and perry | Canned cocktails and hard seltzer | 25–30 · Cans and mixed packs |
-| 06 Mixers & more | Mixers and alcohol-free drinks | Coffee, tea, water and soda | 31–36 · Juice, milk and kombucha |
+| 03 Liqueurs | Cordials and creams | Brandy, aperitifs and amari | 13–18 · Beer variety packs, kombucha and white wine |
+| 04 Wine | Reds, whites and rosé | Sparkling and fortified wines | 19–24 · Rosé, sparkling wine and juice |
+| 05 Beer & cider | Beer, hard cider and perry | Canned cocktails and hard seltzer | 25–30 · Milk, hard seltzer and canned cocktails |
+| 06 Mixers & more | Mixers and alcohol-free drinks | Coffee, tea, water and soda | 31–36 · Cider and perry |
 
 The cooler wall has its own sequence. For example, the main beer selection is in aisle 5, while chilled ales are at the back of aisle 2. The department signs describe where this shop puts things. Brandy is a distilled spirit even though it sits near liqueurs here.
 
