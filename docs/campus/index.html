@@ -17,11 +17,17 @@
 <link rel="stylesheet" href="equipment.css?v=viewer1">
 <link rel="stylesheet" href="shop.css?v=storewalk2">
 <script defer src="../isg/three.min.js"></script>
-<link rel="stylesheet" href="terrace.css?v=sunset1">
+<link rel="stylesheet" href="terrace.css?v=solenne1">
 <link rel="stylesheet" href="terrace-market.css?v=sunset1">
 <link rel="stylesheet" href="patio-menu.css?v=sunset1">
 <script type="importmap">{
   "imports": {
+    "./quay.js?v=compact1": "./quay.js?v=solenne1",
+    "./terrace.js": "./terrace.js?v=solenne1",
+    "./terrace-guide.js": "./terrace-guide.js?v=solenne1",
+    "./terrace-market.js": "./terrace-market.js?v=solenne1",
+    "./terrace-stalls.js": "./terrace-stalls.js?v=solenne1",
+    "./room-windows.js": "./room-windows.js?v=solenne1",
     "./students.js?v=staging1": "./students.js?v=sunset1",
     "./people.js?v=carry1": "./people.js?v=val1",
     "./wardrobe.js": "./wardrobe.js?v=viktor1",
@@ -59,7 +65,7 @@
     "./order.js": "./order.js?v=sunset1",
     "./wine.js": "./wine.js?v=vine1",
     "./kit.js": "./kit.js?v=landings1",
-    "./interiors.js?v=river1": "./interiors.js?v=sunset1",
+    "./interiors.js?v=river1": "./interiors.js?v=solenne1",
     "./landmarks.js?v=shop1": "./landmarks.js?v=sunset1",
     "./farm.js": "./farm.js?v=vine1",
     "./river-steps.js": "./river-steps.js?v=surface1",
@@ -69,7 +75,7 @@
     "./trade-models.js": "./trade-models.js?v=harvest1",
     "./court.js": "./court.js?v=surface1",
     "./market.js": "./market.js?v=harvest1",
-    "./room-objects.js": "./room-objects.js?v=sunset1",
+    "./room-objects.js": "./room-objects.js?v=solenne1",
     "./infusions.js": "./infusions.js?v=harvest1",
     "./bench-models.js": "./bench-models.js?v=harvest1",
     "./display-cask.js": "./display-cask.js?v=harvest1",
@@ -82,7 +88,7 @@
     "./process-leaf.js": "./process-leaf.js?v=harvest1"
   }
 }</script>
-<script type="module" src="campus.js?v=sunset1"></script>
+<script type="module" src="campus.js?v=solenne1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -276,6 +282,7 @@
   </div>
   <div class="terrace-tabs">
     <button type="button" data-group="restaurant">Restaurant</button>
+    <button type="button" data-group="fine">Fine dining</button>
     <button type="button" data-group="market">Terrace Market</button>
   </div>
   <div class="terrace-itinerary"></div>

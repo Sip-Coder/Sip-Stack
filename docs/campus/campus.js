@@ -21,7 +21,7 @@ import {landmarks} from './landmarks.js?v=shop1';
 import {encounters} from './encounters.js';
 import {boarding} from './boarding.js';
 import {gardens} from './gardens.js?v=surface1';
-import {planting} from './planting.js?v=craft1';
+import {planting} from './planting.js?v=solenne1';
 import {valley} from './valley.js?v=surface1';
 import {sunLink} from './sun-link.js';
 import {halls,readingRoom} from './halls.js?v=surface1';
@@ -460,8 +460,8 @@ function init(audioContext){
       $('goal').textContent='Explore seven aisles and the cooler wall';
     }
     if(inside==='culture'){
-      $('district').textContent='Sunset Terrace  ·  '+(p.y<-2.25?'Cellar':p.y>2.25?'Supper club':p.x>10?'Market':p.z<-8?'Operations':'Restaurant');
-      $('goal').textContent=sight?.name||(target==='check'?'Finish the field check':'Open the guide to visit a station');
+      $('district').textContent='Sunset Terrace  ·  '+(p.y<-2.25?'Cellar':p.y>2.25?'Fine dining':p.x>10?'Market':p.z<-8?'Operations':'Restaurant');
+      $('goal').textContent=sight?.name||(target==='check'?'Finish the field check':p.y===0&&p.x<10&&p.z>4?'Fine dining upstairs · Right stairs':'Open the guide to visit a station');
     }
     if(inside==='shop'){
       $('district').textContent='Merchant row  ·  Retail';

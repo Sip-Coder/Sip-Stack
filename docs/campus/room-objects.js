@@ -3,7 +3,7 @@ import {orchard} from './orchard.js';
 import {tasting} from './tasting.js';
 import {grainSacks} from './sacks.js';
 import {sampleTrays} from './sample-trays.js';
-import {vessels,fountain,pressHardware,regulator,hourBell,tradeGlobe,watershed} from './room-machines.js';
+import {vessels,pressHardware,regulator,hourBell,tradeGlobe,watershed} from './room-machines.js';
 import {hopCrates} from './hops.js';
 // Each floor has a working exhibit, two study bays and storage along the back.
 // [machine, name, observation, left study, right study]
@@ -22,11 +22,6 @@ const collections={
     ['tanks','Chilled ingredient bank','Insulated steel vessels hold separate ingredients at a steady temperature. The sample bottles let students compare the batches.','water','peas'],
     ['blender','Vortex laboratory','The motor above the mixer drives a rotor inside a fixed slotted head. It draws in liquid and disperses powder from the hopper. A smooth sample can still settle, so compare it again after a rest.','peas','ginger'],
     ['tree','Citrus collection','The outer rind contains fragrant oils. The white layer underneath can add bitterness, which changes a test blend.','ginger','water']
-  ],
-  culture:[
-    ['barrels','Orchard cider cellar','These barrels hold different lots of apple cider. The date on a barrel marks when it was filled, while a tasting note describes how the flavour has changed.','fruit','rack'],
-    ['counter','Fountain service','At the soda fountain the chilled water travels separately from the syrup. Fine bubbles appear as the drink leaves the tap.','dining','dining'],
-    ['banquet','Hibiscus supper','The red drink at this table gets its colour from hibiscus calyces. The kitchen compares the sharp infusion with the sweeter version served over ice.','fruit','dining']
   ],
   clocktower:[
     ['relief','Valley relief map','Follow the blue channel between the hills. A change in the water at the falls can reach several guilds downstream.','maps','books'],
@@ -54,7 +49,6 @@ const notes={
   fruit:['Orchard crates','Different apple varieties bring sweetness, tartness and structure. Blending changes the balance in a glass of juice.','Orchard apples'],
   peas:['Pea protein','The pale powder comes from the protein fraction of yellow peas. The comparison jars show how fine particles can clump in water.','Yellow peas and protein powder'],
   ginger:['Citrus and ginger','Look for the rings where the ginger grew new shoots. The sliced rhizome adds warmth, while oils in the orange peel give the blend a bright citrus aroma.','Citrus and ginger'],
-  dining:['Table setting','The side glass holds plain water for tasting between sips. A wide bowl releases more aroma above the drink.','Wine and water'],
   books:['Study collection','The gilt stripes mark related volumes. Each shelf brings together notes from a different season.'],
   maps:['Survey desk','The brass compass sits beside a north-up plan. Match the bend in the drawn river to the two banks on the model.'],
   sacks:['Grain sacks','Look at the long husks on the barley. Raising the sacks on timber keeps them off the damp stone and allows air to pass underneath.','Barley sacks']
@@ -77,12 +71,11 @@ export function furnish(k,id,p){
     block(x,z,w,d,y,y+h);
     discover({x,y:y+h/2,z,w,h,d,name,kind,detail,photo,model,...frame,action:'Examine'});
   }
-  const {bottle,goblet,waterGlass,flight,churns,vintage,carafe}=tasting(k);
+  const {bottle,flight,churns,vintage}=tasting(k);
   const trays=sampleTrays(k,wood,brass,steel);
-  const photos={tree:id==='source'?'Orchard apples':'Sweet orange',press:'Orchard apples',grind:'Malt grist',hoist:'Barley sacks',banquet:'Hibiscus calyces',counter:'Lime soda'};
+  const photos={tree:id==='source'?'Orchard apples':'Sweet orange',press:'Orchard apples',grind:'Malt grist',hoist:'Barley sacks'};
   let fillHops;
   for(const [index,[model,title,text,left,right]] of collections[id].entries()){
-    if(id==='culture'&&index<2)continue; // The working restaurant occupies both floors.
     const y=(index-1)*rise,kind=[p.lower,p.name,p.upper][index];
     const height=model==='clock'?3.68:model==='wheel'?3.33:model==='bell'?3.24:3.17;
     const centre=-3.4;
@@ -118,22 +111,6 @@ export function furnish(k,id,p){
       }
     }
   }
-  function place(x,y,z){
-    cyl(x,y+.03,z,.282,.231,.059,cream,24);
-    cyl(x,y+.059,z,.193,.215,.024,brass,24);
-    cyl(x,y+.074,z,.184,.19,.024,cream,24);
-    box(x,y+.103,z,.153,.032,.257,accent,.37);
-    for(const s of [-1,1]){
-      box(x+s*.347,y+.016,z+.074,.026,.022,.221,steel);
-      if(s>0)box(x+.351,y+.014,z-.111,.036,.011,.189,steel);
-      else{
-        box(x-.347,y+.016,z-.061,.059,.016,.074,steel);
-        for(const n of [-1,0,1])box(x-.347+n*.023,y+.016,z-.143,.009,.011,.108,steel);
-      }
-    }
-    goblet(x+.303,y,z-.344,0xaf3b3f);
-    waterGlass(x+.098,y,z-.357);
-  }
   function shelf(x,y,z,books){
     box(x,y+1.41,z-.29,2.53,2.82,.12,wood);
     for(const s of [-1,1])box(x+1.22*s,y+1.4,z,.12,2.8,.74,wood);
@@ -161,22 +138,6 @@ export function furnish(k,id,p){
   // instances the shapes, including the different colours of each harvest.
   function study(type,x,y,z){
     if(type==='books'||type==='rack'){shelf(x,y,z,type==='books');return}
-    if(type==='dining'){
-      cyl(x,y+.46,z,.115,.17,.92,wood);
-      cyl(x,y+.1,z,.36,.45,.2,brass);
-      cyl(x,y+.905,z,.91,.956,.125,cream,24);
-      cyl(x,y+.803,z,.941,.934,.079,accent,24);
-      for(const s of [-1,1]){
-        place(x+s*.48,y+.966,z+.169);
-        box(x+s*1.08,y+.46,z,.49,.143,.54,wood);
-        box(x+s*1.28,y+.71,z,.092,.891,.52,accent);
-        for(const a of [-1,1])for(const b of [-1,1])box(x+s*1.08+.18*a,y+.205,z+.21*b,.054,.41,.05,wood);
-      }
-      cyl(x,y+1.19,z-.27,.091,.15,.46,glass);
-      leaves(x,y+1.48,z-.27,.28);
-      for(let n=0;n<7;n++)ball(x+.18*cos(n),y+1.61+.04*sin(n*4),z-.27+.138*sin(n),.086,.11,.087,[0xf29e2c,0xb6253f][n%2]);
-      return;
-    }
     bench(x,y,z,2.43,1.45,id==='energy'?steel:oak);
     const v=y+.946;
     if(type==='maps'){
@@ -257,7 +218,7 @@ export function furnish(k,id,p){
   function backWall(y){
     for(const s of [-1,1]){
       if(y<0||id==='library'||id==='clocktower'){
-        shelf(s*4.24,y,-7.16,!['mill','cask','culture'].includes(id));
+        shelf(s*4.24,y,-7.16,!['mill','cask'].includes(id));
         block(s*4.24,-7.16,2.61,.78,y,y+2.8);
       }else{
         block(s*5.22,-6.85,.92,.92,y,y+2.3);
@@ -296,33 +257,6 @@ export function furnish(k,id,p){
       }
     }else if(['kettle','still','blender','tanks'].includes(model)){
       vessels(k,id==='energy'&&model==='tanks'?'cold':model,y,z);
-    }else if(model==='counter'||model==='banquet'){
-      bench(0,y,z,4.31,1.724,cream);
-      if(model==='counter'){
-        box(0,y+.425,z+.794,4.27,.85,.133,wood);
-        for(let j=-3;j<=3;j++){
-          box(j*.593,y+.424,z+.881,.534,.635,.061,accent);
-          if(Math.abs(j)<3)goblet(j*.571,y+1.004,z+.359,[0xa82248,0xf69d38,0xc62c39,0x992c39,0x9b244c][j+2]);
-          bottle(j*.559,y+.96,z-.54,j%2?0x207066:0x962e38,.593,'syrup');
-        }
-        fountain(k,y+.946,z);
-      }else{
-        box(0,y+.95,z-.471,4.273,.012,.461,accent);
-        for(const a of [-1.432,-.48,.48,1.432]){
-          place(a,y+.95,z+.35);carafe(a,y+.96,z-.54);
-        }
-        for(const a of [-.95,0,.95]){
-          cyl(a,y+1.131,z-.454,.063,.099,.338,brass,14);
-          cyl(a,y+1.291,z-.454,.087,.068,.039,steel,14);
-          for(let n=0;n<7;n++){
-            const b=n*2.4,h=y+1.486+.106*cos(n*3.63);
-            const x=a+.113*cos(b),d=z-.454+.113*sin(b);
-            rod([a,y+1.264,z-.454],[x,h,d],.009,0x477632);
-            for(let j=0;j<5;j++)ball(x+.041*cos(j*1.257),h,d+.041*sin(j*1.257),.042,.052,.042,0xb61539,6);
-            ball(x,h+.039,d,.028,.034,.028,brass,6);
-          }
-        }
-      }
     }else if(model==='press'||model==='hoist'){
       for(const s of [-1,1]){
         box(1.53*s,y+1.494,z,.256,2.988,.41,wood);

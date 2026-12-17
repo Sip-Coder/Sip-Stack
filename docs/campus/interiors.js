@@ -9,7 +9,7 @@ const rooms={
   cask:['Brewhouse','Cask cellar','Copper gallery',0x78294a,0xb76941,0x643826],
   source:['Source Hall','Spring vault','Orchard loft',0x22576e,0xe0c09c,0x765033],
   energy:['Garden Laboratory','Cold store','Botanical studio',0x326951,0xbdc9b1,0x2f514c],
-  culture:['Sunset Terrace','Wine cellar','Supper club',0xa44632,0xe9b77e,0x683727],
+  culture:['Sunset Terrace','Wine cellar','Solenne',0xa44632,0xe9b77e,0x683727],
   clocktower:['Clocktower Hall','Survey vault','Bell chamber',0x24445d,0xc4ae85,0x53382e],
   mill:['Watermill','Wheel pit','Grain loft',0x436151,0xc79967,0x573321],
   library:['Globe Archives','Map vault','Orrery loft',0x344065,0xc69b68,0x482a25]
@@ -176,7 +176,7 @@ export function buildInterior(k,id){
     block(edge,0,.12,9,low,high+1);
     block(x,4.5*s,3.4,.16,high,high+1);
     block(x,-4.5*s,3.4,.12,low,low+rise-.4);
-    sign(x,2.92,4.61,3.2,.485,s<0?'↓  '+lower:'↑  '+upper);
+    sign(x,2.92,4.61,3.2,.485,s<0?'↓  '+lower:dining?'↑  Solenne · Fine dining':'↑  '+upper);
     for(const a of [-1,1])rod([x+a*1.36,3.12,4.61],[x+a*1.36,4.32,4.61],.019,brass,5);
     // Return signs face the landing at the far end of each staircase.
     sign(x,rise*s+2.8,-4.67,3.1,.48,'Main hall',PI);
@@ -232,7 +232,7 @@ export function buildInterior(k,id){
         if(sideWall)box(s*9.99,y+v,0,d,h,16,c);
         if(endWall)box(0,y+v,s*7.99,20,h,d,c);
       }
-      for(const z of [-6,0,6])if(sideWall&&n>=0&&(z||s<0))windowBay(9.89*s,y,z,-s*PI/2,2.35);
+      for(const z of [-6,0,6])if(sideWall&&n>=0&&(z||s<0||dining&&n===1))windowBay(9.89*s,y,z,-s*PI/2,2.35);
       for(const x of [-8.15,-4.1,0,4.1,8.15]){
         if(endWall&&n>=0&&(x||s<0||n&&id!=='energy'))windowBay(x,y,7.89*s,s>0?PI:0,2.71);
       }
@@ -264,7 +264,8 @@ export function buildInterior(k,id){
     }
     if(!dining||n!==0)contact(0,y,-3.4,6.18,3.84);
     chandelier(-3.4,y,1.95);chandelier(3.4,y,1.95);
-    sign(0,y+3.72,1.29,3.02,.44,labels[1+n]);
+    if(dining&&n===1)sign(0,y+3.72,1.29,3.02,.44,'Solenne',PI,0x482035);
+    else sign(0,y+3.72,1.29,3.02,.44,labels[1+n]);
     for(const s of [-1,1])rod([s*1.265,y+3.93,1.29],[s*1.265,y+4.34,1.29],.026,brass);
   }
   // Double doors with recessed panels and paired brass pull handles.
@@ -286,8 +287,8 @@ export function buildInterior(k,id){
   }
   exitDoor(0,false);
   if(id==='energy')exitDoor(rise,true);
-  furnish(k,id,{name,lower,upper,accent,wood,brass,iron,light,lamp,rise});
+  if(!dining)furnish(k,id,{name,lower,upper,accent,wood,brass,iron,light,lamp,rise});
   const spawn={x:0,y:0,z:6.65,yaw:0,pitch:-.042};
-  const dispose=dining?terrace(k,waymark):undefined;
+  const dispose=dining?terrace(k,waymark,windows):undefined;
   return {spawn,dispose,marketSpawn:{x:18,y:0,z:6.4,yaw:0,pitch:-.09},upperSpawn:{...spawn,y:rise},level,windows};
 }

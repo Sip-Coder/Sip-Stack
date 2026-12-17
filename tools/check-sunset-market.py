@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Visit all Terrace Market stalls, follow the milk order and work a restaurant shift.
+"""Visit Terrace Market, follow the milk order and work both restaurant floors.
 
     CHROME=/usr/bin/chromium python3 -B tools/check-sunset-market.py
 
@@ -23,6 +23,30 @@ def load(name):
 valley = load("check-campus-explore").valley
 academies = load("check-academies")
 valley.PROBE += academies.PROBE
+# Cast through the outer walls between the mullions. Each sight line
+# should cross glass and no opaque backing before reaching the room.
+valley.PROBE += """
+  window.checkTerraceGlass=()=>{
+    scene.updateMatrixWorld(true);
+    const meshes=scene.children.filter(o=>o.isInstancedMesh);
+    const ray=new T.Raycaster();
+    ray.far=.9;
+    function clear(origin,dir){
+      ray.set(new T.Vector3(...origin),new T.Vector3(...dir));
+      const hits=ray.intersectObjects(meshes,false);
+      const blocked=hits.find(({object:{material:m}})=>!m.transparent||m.opacity>.26||m.depthWrite);
+      if(!hits.length||blocked)
+        throw Error('Expected clear glass at '+origin+', found '+(blocked?.object.geometry.type||'a gap'));
+    }
+    for(let i=0;i<7;i++){
+      const x=19.055+i*3.65+.29;
+      for(const y of [1.47,5.51])clear([x,y,33.63],[0,0,1]);
+      clear([x,5.51,44.34],[0,0,-1]);
+    }
+    for(const side of [-1,1])for(const z of [35.9,39,42.1])
+      for(const y of [1.96,4.75])clear([30+side*13.5,y,z+.27],[-side,0,0]);
+  };
+"""
 
 
 def run(page):
@@ -54,17 +78,29 @@ def run(page):
     # The guide must visit every named lesson at a valid position. Test
     # both order quantities so incoming stock and case size matter.
     def shift():
-        find("#terrace-plan").tap()
-        for group, count in [("restaurant", 16), ("market", 6)]:
-            guide = find("#terrace-guide")
+        # Use the actual staircase, so the guide must recognize the room
+        # on arrival and select the appropriate floor on the way back.
+        assert page.evaluate("tour.stairs(1,false)") == 4.5
+        assert find("#place").inner_text() == "Solenne"
+        guide = find("#terrace-guide")
+        visits = []
+        for group, count in [("fine", 6), ("restaurant", 16), ("market", 6)]:
+            if group != "market":  # The last restaurant lesson opens the market guide.
+                find("#terrace-plan").tap()
             assert guide.locator("[aria-pressed=true]").get_attribute("data-group") == group
             entries = guide.locator("[data-stop] span").evaluate_all(
                 "items=>items.map(item=>item.firstChild.textContent)")
             assert len(set(entries)) == len(entries) == count, entries
+            if group == "fine":
+                assert entries == ["Welcome to Solenne", "The tasting menu", "Setting the table",
+                                   "Wine pairing", "Alcohol-free flight", "Pacing the meal"]
             guide.locator("[data-start]").tap()
             for title in entries:
                 assert find("#specimen-name").inner_text() == title, title
-                assert page.evaluate("tour.status().id") == "culture"
+                status = page.evaluate("tour.status()")
+                assert status["id"] == "culture"
+                if group == "fine":
+                    assert status["player"]["y"] == 4.5, (title, status)
                 activity = find("#shop-activity")
                 if title == "Write a purchase order":
                     for cases in ["1 case", "3 cases"]:
@@ -72,19 +108,34 @@ def run(page):
                             activity.get_by_role("button", name="Try Saturday’s order").tap()
                         activity.get_by_role("button", name=cases, exact=True).tap()
                         assert "Correct" in activity.get_by_role("status").inner_text()
+                elif group == "fine":
+                    feedback = set()
+                    for answer in activity.locator("button").all():
+                        answer.tap()
+                        assert answer.get_attribute("aria-pressed") == "true"
+                        feedback.add(activity.get_by_role("status").inner_text().strip())
+                    assert len(feedback) == 2 and "" not in feedback, title
                 elif group == "restaurant":
                     activity.locator("button").first.tap()
                     assert activity.get_by_role("status").inner_text().strip(), title
                 else:
                     assert activity.locator(".market-options button").count() >= 2
                 find("#terrace-next [data-next]").tap()
-        assert find("#discovery").is_hidden() and find("#terrace-guide").is_hidden()
-        assert len(page.evaluate("academyTest.state.terraceVisits")) == 22
-        print("Visited all sixteen shift stations and six market stops", flush=True)
+            visits.extend(entries)
+            assert page.evaluate("academyTest.state.terraceVisits") == visits
+            assert find("#discovery").is_hidden()
+            if group == "fine":
+                assert guide.is_hidden() and find("#place").inner_text() == "Solenne"
+                walk((0, 3.55), (0, -5.9))
+                assert page.evaluate("tour.stairs(1,true)") == 0
+        assert guide.is_hidden()
+        print("Walked both ways to Solenne and visited all 28 guide stops", flush=True)
 
     start("#start")
     find("#vista").tap()
     find("#travel").select_option(value="Terrace Market")
+    page.evaluate("checkTerraceGlass()")
+    print("Checked 33 clear windows around both floors", flush=True)
     find("#interact").tap()
     status = page.evaluate("tour.status()")
     assert status["id"] == "culture" and status["player"]["x"] > 10, status
