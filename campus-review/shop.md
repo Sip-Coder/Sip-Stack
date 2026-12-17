@@ -4,6 +4,16 @@
 
 ![Entrance looking toward the liqueurs and wine aisles with a case display of orange liqueur](shop-hall.jpg)
 
+## Store tour
+
+Choose **Store tour** beside the map. The 29-stop walk starts at the entrance and moves automatically through all seven aisles, receiving, cold storage and checkout. Pause to study a display. Use the stop selector to revisit a lesson, or choose **End tour** to continue on foot. With reduced motion you move directly between views. A tour leaves the shelf hunt and academy credits unchanged.
+
+Open **CatMan field guide** at the first stop for the [GS1 Germany / ECR eight-step approach](https://www.gs1-germany.de/branchen-themen/category-management/). Apply it to mixers by tracking shelf gaps, trying a different number of facings and reviewing the result. Compare this [liquor retail case study](https://dotactiv.com/blog/ultra-liquors-case-study).
+
+- In aisles 01 and 02 follow the three lower rows from 375 mL through 750 mL and 1 L to 1.75 L within each style. [Small on the left and large on the right](https://dotactiv.com/blog/4-reasons-why-you-should-staple-down-your-merchandising-principles) helps shoppers compare size and price. This shop uses that convention. [US fill rules](https://www.law.cornell.edu/cfr/text/27/5.203) allow sizes above 1.75 L.
+- Match the checkout and receiving codes with the actual pack. See the GS1 GTIN rules for [declared net content](https://www.gs1.org/1/gtinrules/en/rule/266/declared-net-content) and [pack or case quantity](https://www.gs1.org/1/gtinrules/en/rule/270/packcase-quantity).
+- See [OSHA grocery storage guidance](https://www.osha.gov/etools/grocery-warehousing/storage) for shelf height, reach and heavy loads.
+
 ## Checkout and receiving
 
 Look to your right as you come in. Mina and Ben face the entrance from behind the registers. Talk to a cashier, then aim at the belt and choose **Study checkout**. Why might the barcode on one bottle ring up the wrong quantity for a sealed pack?

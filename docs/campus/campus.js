@@ -1,3 +1,4 @@
+import {storeWalk} from './shop-walk.js';
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
 import {equipmentAtlas} from './equipment.js?v=shoptour1';
@@ -140,6 +141,7 @@ function init(audioContext){
   });
   let observe=null;
   const equip=equipmentAtlas({state,save,pause,resume,advance:()=>training.advance(),walk:(id,stop)=>training.visit(id,stop)});
+  const storeTour=storeWalk(p,state,explore,()=>{save();resume()});
   let shopTrip=null;
   function enterShop(key,arrive){
     if(explore.inside==='shop')return; // Browse from the current shelf.
@@ -420,6 +422,7 @@ function init(audioContext){
     }
     $('outdoors').hidden=!inside;
     $('shop-plan').hidden=inside!=='shop';
+    $('shop-tour').hidden=inside!=='shop'||!!shopTrip;
     travel.hidden=!overhead;
     $('guilds').hidden=!overhead;
     const stop=overhead||swim.active?null:explore.station();
@@ -602,6 +605,12 @@ function init(audioContext){
     overhead=false;$('pins').hidden=true;$('vista').setAttribute('aria-pressed','false');go(null);
     $('settings').close();save();note('New walk from the university gate.');
   };
+  $('shop-tour').onclick=()=>{
+    if(!explore.shop||shopTrip||storeTour.active)return;
+    pause();
+    showTools(false);
+    storeTour.start();
+  };
   $('shop-plan').onclick=()=>{
     if(explore.shop){pause();explore.shop.open(resume,save)}
   };
@@ -648,6 +657,7 @@ function init(audioContext){
       return;
     }
     if(a==='tab')return;
+    if(storeTour.active)return storeTour.key(e);
     if(shopTrip){
       if(a==='escape'||a==='e'||a==='enter'&&e.target===view){
         e.preventDefault();
@@ -797,6 +807,7 @@ function init(audioContext){
   const held=a=>Number(keys.has(a));
   const walkSpeed=3.45,guideSpeed=walkSpeed*2;
   function walk(dt){
+    if(storeTour.active)return storeTour.step(dt);
     if(shopTrip){
       if(state.reduced||shopTrip.step(dt))finishShopping();
       return;
@@ -1019,6 +1030,8 @@ function init(audioContext){
       }
       camera.setViewOffset(innerWidth,innerHeight,(side?(innerWidth-b.left)*.5:0)+shift,
         side?0:(innerHeight-b.top)*.5,innerWidth,innerHeight);
+    }else if(storeTour.active){
+      storeTour.frame(camera);
     }else if($('discovery').open){
       explore.frame(dt);
     }else if(camera.view?.enabled){camera.zoom=1;camera.clearViewOffset()}
@@ -1060,7 +1073,8 @@ function init(audioContext){
     if((!stopped||live)&&!still)clock+=delta;
     if(!stopped){
       if(!state.film&&!loop.riding()){
-        if(auto)for(let t=delta;auto&&t>0;t-=.08)walk(Math.min(.08,t));
+        if(storeTour.active)walk(delta);
+        else if(auto)for(let t=delta;auto&&t>0;t-=.08)walk(Math.min(.08,t));
         else walk(dt);
       }
       if(!state.film&&!loop.riding()&&now-updated>220){

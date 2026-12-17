@@ -36,6 +36,26 @@ valley.PROBE += """
     });
   // The harness normally skips the animation loop. Sample the actual
   // shop frame so the load, driver and interaction targets must agree.
+  tour.storeStep = () => {walk(.1);return {...p}};
+  tour.autoShop = () => {
+    const reduced=state.reduced;
+    const stops=new Set(),errors=[];
+    try {
+      state.reduced=false;
+      for(let i=0;i<10000&&storeTour.active;i++){
+        const before={...p};
+        walk(.1);
+        if(!explore.nav.valid(p.x,p.z,p.y))throw Error('Blocked at '+[p.x,p.z,$('tour-name').textContent]);
+        if(Math.hypot(p.x-before.x,p.z-before.z)>.37)throw Error('Skipped a section');
+        if($('tour-next').textContent!=='Skip walk')stops.add($('tour-name').textContent);
+        if(i%20===0){
+          const box=$('tour-next').getBoundingClientRect();
+          if(box.bottom>innerHeight||box.right>innerWidth)errors.push($('tour-name').textContent);
+        }
+      }
+      return [stops.size,storeTour.active,errors];
+    } finally {state.reduced=reduced}
+  };
   tour.staging = () => {
     const reduced=state.reduced,scene=explore.home.scene;
     state.reduced=false;
@@ -356,6 +376,33 @@ def run(page):
         assert abs(run[2][0] - x) < .01 and abs(run[2][1] - 5.42) < .01
     print("Both dollies delivered four cases to the correct stocker and returned empty")
     assert page.evaluate("tour.inventory()") == {"sections": 34, "fixtures": 64, "doors": 36}
+    find("#shop-tour").click()
+    assert find("#tour-panel").is_visible()
+    find("#tour-notes summary").click()
+    page.wait_for_function("document.getElementById('tour-play').textContent==='Resume'")
+    assert find("#tour-notes li").count() == 8
+    current = page.evaluate("tour.storeStep()")
+    assert page.evaluate("tour.storeStep()") == current
+    find("#tour-stop").select_option("8")
+    assert "Staging" in find("#tour-name").inner_text()
+    find("#tour-prev").click()
+    assert "reserve" in find("#tour-name").inner_text()
+    page.keyboard.press("Escape")
+    assert find("#tour-panel").is_hidden()
+    find("#shop-tour").click()
+    page.set_viewport_size({"width": 390, "height": 730})
+    stop_count = find("#tour-stop option").count()
+    assert stop_count >= 25
+    assert page.evaluate("tour.autoShop()") == [stop_count, False, []]
+    page.set_viewport_size({"width": 1240, "height": 800})
+    assert page.evaluate("tour.score()") == 0
+    assert find("#shop-tour").is_visible()
+    print(f"Followed {stop_count} store tour stops with no blocked steps")
+    find("#shop-tour").click()
+    page.evaluate("() => { for(let i=0;i<175;i++)tour.storeStep() }")
+    assert "region" in find("#tour-name").inner_text() and find("#tour-next").inner_text() == "Next"
+    find("#tour-end").click()
+    walk((0, 9.86), (spawn["x"], spawn["z"]))
     find("#shop-plan").click()
     assert find("#shop-guide").is_visible()
     assert find("#shop-guide [data-aisle]").count() == 7

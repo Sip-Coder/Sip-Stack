@@ -103,3 +103,65 @@
 .wine-guide dl{display:grid;grid-template-columns:28% 1fr;font-size:14px;line-height:1.4;gap:8px;margin:10px 0}
 .wine-guide dt{font-weight:bold}
 .wine-guide dd{margin:0}
+
+/* The stop stays readable over a moving scene. Only its notes scroll. */
+#shop-tour{flex:none;background:#1a5552;border:1px solid #eed398;color:#fff7df;padding-inline:13px}
+#shop-tour:hover{background:#21665e}
+#shop-tour svg{width:14px}
+.touring :is(main,header nav,#hint,#course,#notice){display:none}
+.touring #view{pointer-events:none}
+#tour-panel{
+  position:fixed;bottom:max(var(--pad),env(safe-area-inset-bottom));left:max(var(--pad),env(safe-area-inset-left));
+  width:min(396px,100% - 2 * var(--pad));background:#fff8e7;border:1px solid #dab579;
+  box-shadow:0 7px 35px #031e1c52;color:#103a34;border-radius:18px;overflow:hidden
+}
+#tour-panel:not([hidden]){display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;max-height:85dvh}
+.tour-head{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px 6px 18px;background:#103a34;color:#fff9e5}
+.tour-head label{font-size:15px;font-weight:650}
+#tour-count{color:#ffe09e;font-variant-numeric:tabular-nums;margin-inline:6px}
+#tour-stop{position:absolute;inset:0 auto 0 0;width:calc(100% - 105px);height:100%;opacity:0;cursor:pointer;font-size:16px}
+.tour-head:has(select:focus-visible) label{outline:2px solid #ffbc56;outline-offset:4px}
+#tour-end{font-size:14px;min-height:34px;border-color:#ffedbf80;padding:0 12px;color:#fff7e0}
+#tour-copy{padding:16px 19px;overflow:auto;overscroll-behavior:contain}
+#tour-copy small{color:#94461b;font-size:11px;letter-spacing:.12em}
+#tour-name{font:normal 27px/1.07 Georgia,serif;letter-spacing:-.03em;margin:6px 0 8px}
+#tour-text{font-size:15px;line-height:1.44;margin:0}
+#tour-time{display:block;appearance:none;width:100%;height:4px;border:none;background:#e7d6b5;color:#b86d26}
+#tour-time::-webkit-progress-bar{background:#e7d6b5}
+#tour-time::-webkit-progress-value{background:#b86d26}
+#tour-time::-moz-progress-bar{background:#b86d26}
+.tour-buttons{display:grid;grid-template-columns:1fr 1fr 1.18fr;gap:7px;padding:12px;background:#f9efd6}
+.tour-buttons button{min-height:40px;padding:0 4px;background:transparent;border-color:#bda478;color:var(--ink);font-size:14px}
+.tour-buttons button:hover{background:#f7dea5}
+.tour-buttons button:disabled{opacity:.6}
+.tour-buttons #tour-next{background:#1a5552;color:#fff7df}
+@media(max-width:1000px){
+ #brief:has(#shop-plan:not([hidden])){flex-wrap:wrap;gap:6px}
+ #brief:has(#shop-plan:not([hidden])) #goal{flex-basis:100%}
+ #brief:has(#shop-plan:not([hidden])) button{padding-inline:10px;font-size:13px;gap:4px;min-height:38px}
+}
+@media(max-width:430px){
+ #brief:has(#shop-plan:not([hidden])) button{font-size:12px;padding-inline:9px}
+ #brief:has(#shop-plan:not([hidden])) :is(#outdoors,#shop-plan) svg{display:none}
+ #tour-panel:not([hidden]){max-height:53dvh}
+ #tour-copy{padding:12px 15px}
+ #tour-name{font-size:23px}
+ #tour-text{font-size:14px}
+}
+@media(max-height:510px){
+ .touring #wordmark{display:none}
+ #tour-panel:not([hidden]){max-height:94dvh;bottom:3dvh;width:min(350px,55vw)}
+ #tour-copy{padding:9px 14px}
+ #tour-name{font-size:21px}
+ #tour-text{font-size:14px}
+ .tour-buttons{padding:6px}
+}
+
+#tour-notes{font-size:14px;line-height:1.42;margin-top:10px}
+#tour-notes summary{cursor:pointer;font-weight:650;color:#1a5552;padding-block:4px}
+#tour-notes h3{font:normal 21px Georgia,serif;margin:12px 0 5px}
+#tour-notes p{margin:8px 0}
+#tour-notes ol{padding-left:20px}
+#tour-notes li{margin:5px 0}
+#tour-notes a{color:#185d57;text-underline-offset:2px}
+#discovery:has(.wine-guide) button[autofocus]{position:sticky;bottom:0;box-shadow:0 8px 0 8px #fff4d8}
