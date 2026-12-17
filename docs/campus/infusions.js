@@ -1,3 +1,8 @@
+import {steepCrops} from './steep-crops.js';
+import {orchard} from './orchard.js';
+import {kernels} from './kernels.js';
+import {packedProduct,wrapper} from './packages.js';
+
 // Two outdoor teaching lines. Shared stops let the same harvest or filler
 // appear in multiple tours without duplicating either the machinery or crew.
 const stop=(id,name,x,z,role,action,gear,watch)=>({id:'leaf-'+id,name,x,z,role,action,gear,watch});
@@ -45,7 +50,7 @@ export const infusionStops=[
     'At harvest a combine separates the mature seeds from the crop. The grader checks the dry peas, then a cleaner removes stones and chaff before milling.',
     'Pea trellis, seed basket, grading screen','Compare the vines and pods with the yellow seeds on the tray.'),
   stop('guarana','Guarana vines',61,10,'Seed grader',
-    'Ripe guarana fruit splits to reveal dark seeds. The ingredient supplier separates the seeds, prepares an extract and sends a report of its measured caffeine content.',
+    'The red fruit splits to expose a dark seed partly wrapped in white tissue called an aril. That gives the fruit its eye-like appearance. The supplier processes the seeds and reports the caffeine content of the extract.',
     'Guarana trellis, fruit tray, extract sample','Find the dark seeds inside the split red fruit.'),
   stop('press','Citrus press',54.5,17,'Juice operator',
     'A reamer extracts juice from citrus halves. Separately, screws lift sliced ginger against the flow of water. The crew filters the ginger extract before blending.',
@@ -84,18 +89,18 @@ export const infusionRoutes={
 const {PI,sin,cos}=Math;
 const brass=0xe3ac49,copper=0xbf622e,bronze=0x87512f,iron=0x193538,
   silver=0xc1cfd0,slate=0x57787a,white=0xffe7bd,oak=0xac6934,walnut=0x643b29,
-  red=0xc12f20,leaf=0x447933,sprout=0x94b449,maize=0xffc23a,tea=0x9b4620;
-const crops={cherry:red,tips:sprout,citrus:maize,guarana:red,peas:0xe9c778};
+  red=0xc12f20,leaf=0x447933,maize=0xffc23a,tea=0x9b4620;
+const crops=new Set(['cherry','tips','citrus','guarana','peas']);
 
-// Articulated parts share just three moving draws. Each motor animates a
-// local pivot, so spokes, valves, belts and lids cannot drift off their axes.
+// A local pivot binds each group of moving parts. Repeated geometry
+// shares a draw, including cut fruit and printed packaging.
 function machinery(k){
   const T=k.THREE, material=new T.MeshLambertMaterial();
   const shapes={
     box:new T.BoxGeometry(),round:new T.CylinderGeometry(1,1,1,12),
     bead:new T.SphereGeometry(1,6,4)
   };
-  const parts={box:[],round:[],bead:[]}, motors=[];
+  const parts={box:[],round:[],bead:[]}, finishes={}, motors=[];
   function motor(base,update){
     const pivot=new T.Object3D();
     base.add(pivot);
@@ -109,14 +114,19 @@ function machinery(k){
     return {
       pivot,box:(...args)=>part('box',...args),
       disk:(x,y,z,r,h,c,rx=0)=>part('round',x,y,z,r,h,r,c,0,rx),
-      bead:(x,y,z,r,c)=>part('bead',x,y,z,r,r,r,c)
+      bead:(x,y,z,r,c)=>part('bead',x,y,z,r,r,r,c),
+      model:([shape,finish],x,y,z,w,h=w,d=w,rx=0)=>{
+        const id='model'+shape.id;
+        parts[id]??=[];shapes[id]=shape;finishes[id]=finish;
+        part(id,x,y,z,w,h,d,null,0,rx);
+      }
     };
   }
   function install(){
     const draws=Object.keys(parts).map(id=>{
-      const list=parts[id], mesh=new T.InstancedMesh(shapes[id],material,list.length);
+      const list=parts[id], mesh=new T.InstancedMesh(shapes[id],finishes[id]??material,list.length);
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      list.forEach(({color},i)=>mesh.setColorAt(i,new T.Color(color)));
+      if(!finishes[id])list.forEach(({color},i)=>mesh.setColorAt(i,new T.Color(color)));
       k.scene.add(mesh);
       return {mesh,list};
     });
@@ -148,9 +158,47 @@ function machinery(k){
   return {motor,install};
 }
 
+// Keep the open mouth, closure and label separate on the working filler.
+// The printed layer uses the same artwork and lot as the delivered unit.
+function bottleStock(k,cold){
+  const T=k.THREE;
+  const glass=new T.MeshPhongMaterial({shininess:48,specular:0x7f734e});
+  const shape=new T.LatheGeometry([[0,.012],[.069,0],[.084,0],[.09,.01],
+    [.09,.022],[.088,.027],[.088,.245],[.09,.25],[.09,.263],[.085,.274],
+    [.051,.311],[.038,.331],[.038,.351],[.044,.352],[.044,.358],[.038,.358],
+    [.038,.38],[.043,.381],[.043,.39],[.032,.39],[.032,.335],[0,.331]]
+    .map(p=>new T.Vector2(...p)),24);
+  const band=new T.CylinderGeometry(.089,.089,.164,32,1,true,-PI);
+  const uv=band.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setY(i,(132+298*uv.getY(i))/768);
+  // Sample the plain band under the label for the body, retaining its
+  // highlights before the paper reaches the bottle.
+  const body=shape.attributes;
+  for(let i=0;i<body.uv.count;i++)body.uv.setY(i,.083+.082*body.position.getY(i));
+  const labels={};
+  let current='';
+  const print=new T.MeshPhongMaterial({shininess:22,specular:0x1e1b19});
+  function update(){
+    const course=k.state.study?.current;
+    const id=cold?'kombucha':course==='protein'||course==='energy'?course:'health';
+    if(id===current)return;
+    current=id;
+    labels[id]??=wrapper(T,id,384).map;
+    glass.map=print.map=labels[id];
+  }
+  update();
+  if(!cold)k.tick(update);
+  return {body:[shape,glass],print:[band,print]};
+}
+
 export function infusions(k,hardware){
   const {THREE:T}=k, motion=machinery(k);
-  const foliage=[], colors=[], tint=new T.Color();
+  const crop=steepCrops(k),fruit=orchard(k),{pea}=kernels(k);
+  const glass=new T.MeshPhongMaterial({color:0xb7e5e2,opacity:.26,transparent:true,
+    depthWrite:false,specular:0xb9dbda,shininess:50});
+  const vial=new T.LatheGeometry([[.01,0],[.89,0],[1,.114],[1,3.11],[.9,3.24],
+    [.628,3.36],[.605,3.58],[.675,3.61],[.675,3.72],[.51,3.72],[.51,3.46]]
+    .map(p=>new T.Vector2(...p)),18);
   let seed=31959;
   const random=()=> (seed=Math.imul(16807,seed)>>>0)/4294967296;
   for(const stop of infusionStops){
@@ -162,19 +210,33 @@ export function infusions(k,hardware){
     const base=new T.Object3D();base.position.set(x,y,z);base.rotation.y=angle;base.updateMatrixWorld();
     const m=fn=>motion.motor(base,fn);
     const pt=(u,h,v)=>[x+sign*u,y+h,z+sign*v];
+    const sample=(name,u,h,v,size,yaw=0,pitch=0,roll=0)=>crop(name,...pt(u,h,v),size,yaw+angle,pitch,roll);
     const {drum:shell,frame,union,port,gauge}=hardware.site(sign,pt);
     const box=(u,h,v,b,d,l,c)=>k.box(...pt(u,h,v),b,d,l,c);
     const cyl=(u,h,v,r,d,c,rx=0,n=12)=>k.cyl(...pt(u,h,v),r,r,d,c,n,rx,angle);
     const ball=(u,h,v,a,b,d,c)=>k.ball(...pt(u,h,v),a,b,d,c,6);
     const pipe=(a,b,r,c)=>k.rod(pt(...a),pt(...b),r,c,7);
     const ring=(u,h,v,r,c)=>cyl(u,h,v,r,.041,c);
+    // A rolled glass lip sits above the liquid line. Leave the cellar
+    // samples uncapped for testing and seal the incoming ingredients.
+    function bottle(u,h,v,r,c,sealed=true){
+      k.mesh(vial,glass,...pt(u,h,v),0,0,0,r);
+      cyl(u,h+r*1.46,v,r*.93,r*2.68,c,0,18);
+      cyl(u,h+r*2.815,v,r*.939,r*.03,c===tea?0xcf7d34:c,0,18);
+      for(let j=0;j<4;j++)box(u-r*.41,h+r*(1+j*.45),v+r*.936,
+        r*(j%2?.315:.493),r*.069,r*.061,white);
+      if(sealed){
+        cyl(u,h+r*3.622,v,r*.748,r*.61,brass,0,18);
+        cyl(u,h+r*3.427,v,r*.76,r*.052,bronze,0,18);
+      }
+    }
     const hopper=(u,h,v,r,c)=>{
       k.cyl(...pt(u,h,v),r,r*.33,.33,c);
       ring(u,h+.16,v,r+.02,brass);
       cyl(u,h+.184,v,r-.034,.012,walnut);
     };
     k.block(x,z,id==='case'?2.71:2.46,1.16);
-    const plant=crops[id];
+    const plant=crops.has(id);
     const worker=plant?'sort':({steep:'stir',culture:'sample',dose:'pour',press:'sample',hull:'sort',case:'book'})[id];
     const left=worker?-.65:-1.2,mid=(left+1.2)/2,wide=1.2-left;
     if(worker){
@@ -205,16 +267,30 @@ export function infusions(k,hardware){
       }
     }
     // Small transfers use the same instanced buffers as the moving tools.
-    function stream(a,b,color,count=6,r=.021){
+    function stream(a,b,kind,count=6,r=.021){
+      const solid=typeof kind==='string';
       for(let j=0;j<count;j++){
         const item=m((p,t)=>{
           const f=(j/count+t*1.21)%1;
           p.position.set(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f*f,a[2]+(b[2]-a[2])*f);
           p.scale.setScalar(Math.min(1,f*11,(1-f)*13));
+          if(solid)p.rotation.set(4*f,2.4*j,6*f);
         });
-        item.bead(0,0,0,r,color);
+        if(solid)item.model(crop.model(kind),0,0,0,r);
+        else item.bead(0,0,0,r,kind);
       }
     }
+    function capsule(u,h,v,r,yaw){
+      sample('guarana',u,h,v,r,yaw);
+      sample('seed',u+.61*r*sin(yaw),h+.07*r,v+.61*r*cos(yaw),r,yaw);
+    }
+    function blade(u,h,v,a,r,name='leaf'){
+      const growing=plant&&h>1.15;
+      const lift=growing?(name==='tip'?.46:-.24)+.29*sin(a*2):.077*sin(a*2);
+      sample(name,u,h,v,r,-a,(growing?.57:.21)*sin(a*3),lift);
+    }
+    // The board below the worker’s hands shows the crop at picking or
+    // grading size. Pair a cut sample with whole oranges in the rinse tray.
     if(plant||id==='hull'){
       box(-.357,.909,0,.53,.025,.662,white);
       if(id==='cherry'||id==='citrus'){
@@ -223,25 +299,31 @@ export function infusions(k,hardware){
           box(-.357,.944,.324*side,.534,.095,.028,silver);
           box(-.357+side*.26,.944,0,.022,.095,.663,silver);
         }
-        for(let i=0;i<3;i++)blade(-.261,.941,.24-i*.192,.92*i,.104,leaf);
+        for(let i=0;i<3;i++)blade(-.261,.941,.24-i*.192,.92*i,.104);
       }
-      for(let i=0;i<9;i++){
-        const c=plant||0xa49b62;
-        const a=-.494+i%3*.115,b=Math.floor(i/3)*.158-.158;
-        if(id==='tips')blade(a,.924,b,.76*i,.146,i%2?leaf:sprout);
-        else ball(a,.96,b,.05,.048,.047,c);
-      }
-    }
-    // Hand-folded leaves use one coloured mesh for both teaching plots.
-    function blade(u,h,v,a,r,c){
-      const p=(t,b,e)=>pt(u+r*(cos(a)*t-sin(a)*b),h+r*e,v+r*(sin(a)*t+cos(a)*b));
-      const root=p(0,0,0),tip=p(1,0,.12),rib=p(.47,0,.21);
-      for(const side of [-1,1]){
-        const rim=p(.44,side*.27,.089);
-        tint.set(c).multiplyScalar(side>0?1.08:.8);
-        for(const vert of [root,rim,rib,rib,rim,tip]){
-          foliage.push(...vert);colors.push(tint.r,tint.g,tint.b);
+      if(id==='citrus'){
+        for(const side of [-1,1]){
+          fruit.orange(...pt(-.484,1.016,.192*side),.081,.5*side);
+          fruit.orange(...pt(-.288,1.016,.211*side),.081,side);
         }
+        fruit.half(...pt(-.478,1.014,0),.081,-.2,.54);
+        fruit.ginger(...pt(-.231,.998,0),.123,1.44);
+      }else if(id==='peas'){
+        for(let i=0;i<36;i++){
+          const u=-.555+.078*(i%6)+.006*sin(i),v=.088*Math.floor(i/6)-.257+.011*cos(i);
+          pea(...pt(u,.956,v),.032+.004*sin(i),i,.36*sin(i),i*.41);
+        }
+        // Pair a full pod with a split one so the seed spacing is visible.
+        box(-.357,.909,.405,.53,.025,.147,white);
+        sample('pod',-.55,.958,.272,.351,.101,0,PI/2);
+        sample('split',-.578,.922,.395,.421);
+        for(let i=0;i<6;i++)pea(...pt(-.528+.064*i,.945,.394),.031,i,.2*i);
+      }else for(let i=0;i<12;i++){
+        const u=-.52+i%3*.157,v=Math.floor(i/3)*.15-.219;
+        if(id==='tips')blade(u,.926,v,.76*i,.135,i%2?'leaf':'tip');
+        if(id==='guarana')capsule(u,.975,v,.057,.51*sin(i));
+        if(id==='cherry')sample(i%5?'cherry':'unripe',u,.986,v,.048,i,.42*i,.29);
+        if(id==='hull')sample('green',u,.946,v,.059,i*2.4,.35*cos(i));
       }
     }
     function plot(){
@@ -256,38 +338,50 @@ export function infusions(k,hardware){
       for(let j=0;j<3;j++){
         const base=.24+j*.31, v=j===1?.14:-.166;
         const height=id==='tips'?.54:.87+random()*.24;
-        pipe([base,1.1,v],[base,1.12+height,v],.035,walnut);
+        const trunk=trellis?.015:.027;
+        pipe([base,1.1,v],[base,1.13+height,v],trunk,trellis?leaf:walnut);
+        for(let i=0;i<4;i++)blade(base,1.13+height,v,i*1.57+j,.19,i%2?'leaf':'tip');
         for(let i=0;i<11;i++){
           const a=i*2.4+j,b=1.17+height*(.21+.065*i),r=.132+random()*.124;
           const u=base+cos(a)*r,d=v+sin(a)*r;
-          pipe([base,b-.07,v],[u,b,d],.013,leaf);
-          for(let s=-1;s<=1;s++)blade(u,b,d,a+s*.93,.19+random()*.13,i>8?sprout:s?leaf:0x2c6339);
-          if(id==='tips'||id==='citrus')blade(u,b+.06,d,a+.43,.26,i>6?sprout:leaf);
-          if(i%2||id==='tips')continue;
-          if(id==='peas'){
-            ball(u,b-.072,d,.035,.123,.043,sprout);
-          }else{
-            const r=id==='citrus'?.084:.053;
-            ball(u,b-.055,d,r,r,r,id==='cherry'&&i<3?sprout:plant);
-            if(id==='guarana'){
-              ball(u,b-.052,d+.029,.044,.045,.042,white);
-              ball(u,b-.052,d+.052,.03,.037,.03,iron);
+          pipe([base,b-.07,v],[u,b,d],.009,leaf);
+          for(let s=-1;s<=1;s++){
+            if(id==='cherry'&&s===0)continue;
+            blade(u,b,d,a+s*1.15,.186+random()*.129,i>8?'tip':'leaf');
+          }
+          if(id==='tips'||id==='citrus')blade(u,b,d,a+.43,.26,i>6?'tip':'leaf');
+          if(id==='tips'){
+            // Folded upright bud nestled between the last two leaves.
+            if(i>7)sample('tip',u,b,d,.122,-a,0,1.24);
+          }else if(id==='cherry'){
+            // Short pedicels cluster at leaf axils. Cherries on one
+            // branch can be green, turning, or fully ripe together.
+            for(let t=0;t<3;t++){
+              const theta=a+t*2.094;
+              const px=u+.051*cos(theta),pz=d+.051*sin(theta);
+              pipe([u,b,d],[px,b-.048,pz],.004,leaf);
+              sample((i+j+t)%5?'cherry':'unripe',px,b-.052,pz,.04,theta,.31*cos(theta),.29*sin(theta));
             }
+          }else if(!(i%2)){
+            if(id==='peas')sample('pod',u,b,d,.258,a,0,.32*sin(i));
+            if(id==='citrus')fruit.orange(...pt(u,b-.077,d),.081,a);
+            if(id==='guarana')capsule(u,b-.061,d,.073,.68*sin(a));
           }
         }
       }
-      if(id==='citrus')for(let i=0;i<5;i++)ball(.28+i*.083,1.171,.394,.092,.062,.067,0xcb9050);
+      if(id==='citrus'){
+        for(let i=0;i<3;i++)fruit.ginger(...pt(.253+.285*i,1.192,.362),.129,.15*sin(i));
+        for(let i=0;i<3;i++)fruit.slice(...pt(-.528+.117*i,.933,.431),.069,.2*i,.07*i);
+      }
       if(id==='guarana'){
         // A separate, sealed sample represents what actually arrives.
-        cyl(-.12,1.032,.43,.091,.254,tea);
-        cyl(-.12,1.189,.43,.057,.084,brass);
-        box(-.12,1.055,.52,.106,.086,.01,white);
-        for(let n=0;n<3;n++)ball(-.36+n*.088,.93,.418,.032,.021,.029,walnut);
+        bottle(-.12,.9,.43,.091,tea);
+        for(let n=0;n<3;n++)sample('seed',-.52+n*.115,.93,.418,.056,n,n*.77);
       }
       if(id==='tips'){
         k.cyl(...pt(-.359,1.004,.426),.17,.142,.21,oak);
         for(const h of [.947,1.047,1.105])cyl(-.359,h,.426,.164,.013,walnut);
-        for(let i=0;i<7;i++)blade(-.359,1.116,.426,i*.898,.141,sprout);
+        for(let i=0;i<7;i++)blade(-.359,1.116,.426,i*.898,.141,'tip');
       }
     }
 
@@ -303,16 +397,33 @@ export function infusions(k,hardware){
         ball(u+r*.946*cos(a),h+r*.946*sin(a),v+.032,.016,.016,.016,brass);
       }
     }
-    function tray(u,h,v,width,depth,color){
+    function tray(u,h,v,width,depth,kind){
       box(u,h,v,width,.068,depth,oak);
       for(const s of [-1,1]){
         box(u+s*width*.5,h+.057,v,.034,.126,depth+.04,bronze);
         box(u,h+.019,v+s*depth*.5,width,.05,.034,bronze);
       }
-      for(let j=0;j<(id==='dry'?112:32);j++){
-        const a=u+(random()-.5)*(width-.096),b=v+(random()-.5)*(depth-.082);
-        if(id==='roll')blade(a,h+.035,b,j*2.4,.135,color);
-        else ball(a,h+.064+random()*.023,b,.045,.026,.037,color);
+      const leafTray=id==='roll';
+      const cols=Math.floor(width/(leafTray?.097:.083)),rows=Math.floor(depth/(leafTray?.067:.073));
+      for(let j=0;j<cols*rows;j++){
+        const a=u+((j%cols+.5)/cols-.5)*(width-.026)+.012*sin(j*3);
+        const b=v+((Math.floor(j/cols)+.5)/rows-.5)*(depth-.017)+.011*cos(j*4);
+        const yaw=j*2.402+(random()-.5)*1.11;
+        if(leafTray){
+          const r=.12+.044*random(),height=h+.041+(j%3)*.006;
+          blade(a-r*cos(yaw)/2,height,b-r*sin(yaw)/2,yaw,r,kind);
+        }else{
+          const r=.034+random()*.009;
+          const lift=kind==='cherry'?.042:kind==='husk'?.009:.017;
+          sample(kind,a,h+.034+lift+random()*.006,b,r,yaw,(j%9?0:PI)+.32*sin(j),.11*cos(j));
+        }
+      }
+    }
+    function beanBed(u,h,v,r,kind,count){
+      for(let i=0;i<count;i++){
+        const a=2.4*i,t=Math.sqrt((i+.5)/count),d=r*t;
+        sample(kind,u+cos(a)*d,h+.014*(1-t*t),v+sin(a)*d,.038+.005*sin(i),
+          a*1.63,(i%9?0:PI)+.28*sin(i*1.7),.14*cos(i));
       }
     }
     function drum(){
@@ -328,6 +439,8 @@ export function infusions(k,hardware){
       }
       hopper(u,2.018,-.121,.32,roast?copper:accent);
       gauge(u+.294,h+.262,.37,.104,roast?'roast':'speed');
+      if(hull||roast)beanBed(u,2.22,-.121,.237,hull?'parchment':'green',38);
+      if(roll)for(let j=0;j<17;j++)blade(u,2.217+.012*sin(j),-.121,2.4*j,.164+random()*.091);
       if(roast){
         // Sight glass and wooden sample trier sit on the stationary face
         // around the drive. A chute goes from the lower door to the cooler.
@@ -340,10 +453,7 @@ export function infusions(k,hardware){
         k.box(...pt(-.384,1.331,.265),.586,.028,.19,silver,angle,0,.258);
         for(const v of [.174,.356])k.box(...pt(-.384,1.37,v),.586,.073,.019,slate,angle,0,.258);
         cyl(-.874,1.203,0,.302,.025,walnut);
-        for(let j=0;j<39;j++){
-          const r=.269*Math.sqrt(random());
-          ball(-.874+r*cos(j*2.4),1.221,r*sin(j*2.4),.034,.02,.025,j%2?0x442313:0x744225);
-        }
+        beanBed(-.874,1.225,0,.261,'roast',55);
         const rake=m((p,t)=>{p.position.set(-.874,1.245,0);p.rotation.y=t});
         rake.box(0,0,0,.57,.035,.035,brass);
         rake.box(0,0,0,.035,.035,.57,brass);
@@ -363,15 +473,18 @@ export function infusions(k,hardware){
           const shade=a<.5?0xe4bc79:0xffecd6;
           box(a,1.011,.281,.364,.216,.402,accent);
           box(a,1.12,.281,.318,.025,.356,shade);
+          sample(a<.5?'coarse':'fine',a,1.139,.302,.142,.9);
           pipe([.574,1.451,.221],[a,1.332,.309],.05,silver);
-          stream([a,1.327,.309],[a,1.119,.309],shade,6,.018);
+          // A narrow falling curtain breaks into grains near the mound.
+          cyl(a,1.27,.309,.013,.132,shade,0,7);
+          for(let j=0;j<3;j++)stream([a,1.327,.309],[a+.035*cos(j*2),1.196,.309+.033*sin(j*2)],shade,11,.005);
         }
         // A shallow dehulling stage sits above the fine mill.
         cyl(u,2.318,-.121,.227,.247,slate,PI/2);
         flywheel(u,2.318,.011,.181,1.6);
       }else if(roll){
         for(const a of [-1.057,-.163])box(a,1.311,-.26,.054,.867,.061,walnut);
-        for(let j=0;j<3;j++)tray(-.63,.963+j*.316,0,.92,.81,[tea,0x9a803e,leaf][j]);
+        for(let j=0;j<3;j++)tray(-.63,.963+j*.316,0,.92,.81,['dried','withered','leaf'][j]);
         box(-.637,1.677,-.302,.056,.476,.058,iron);
         cyl(-.637,1.921,-.289,.219,.111,slate,PI/2);
         const fan=m((p,t)=>{p.position.set(-.637,1.921,-.209);p.rotation.z=3*t});
@@ -379,18 +492,18 @@ export function infusions(k,hardware){
         fan.disk(0,0,.018,.041,.038,brass,PI/2);
         for(let j=-2;j<=2;j++)box(-.637+.068*j,1.921,-.158,.008,.327,.014,iron);
       }else if(hull){
-        tray(.119,1,.31,.497,.344,0xb5a365);
-        tray(.915,1,.311,.387,.347,white);
+        tray(.119,1,.31,.497,.344,'green');
+        tray(.915,1,.311,.387,.347,'husk');
         // Sieved beans and paler hulls leave in separate trays.
         for(let j=0;j<7;j++)box(-.087+j*.07,1.096,.312,.008,.015,.338,slate);
-        stream([.223,1.292,.361],[.083,1.115,.336],0xb8b068);
-        stream([.793,1.262,.332],[.937,1.091,.338],0xe7cca4,4,.016);
+        stream([.223,1.292,.361],[.083,1.115,.336],'green',6,.031);
+        stream([.793,1.262,.332],[.937,1.091,.338],'husk',4,.03);
       }else{
         for(const s of [-1,1]){
-          tray(u+s*.673,.96,0,.61,.844,s<0?red:white);
+          tray(u+s*.673,.96,0,.61,.844,s<0?'cherry':'parchment');
           if(s<0){
             pipe([u,1.274,0],[u-.646,1.133,0],.078,copper);
-            stream([u-.569,1.16,.057],[u-.696,1.013,.142],red);
+            stream([u-.569,1.16,.057],[u-.696,1.013,.142],'cherry',4,.027);
           }
         }
         // The smaller friction rotor strips mucilage before the wash channel.
@@ -401,15 +514,15 @@ export function infusions(k,hardware){
         pipe([.516,1.579,-.14],[.886,1.579,-.14],.058,copper);
         pipe([.886,1.284,-.085],[.886,1.236,.219],.057,silver);
         box(.886,.999,0,.547,.02,.782,0x7caeb3);
-        stream([.886,1.236,.219],[.886,1.023,.27],white);
+        stream([.886,1.236,.219],[.886,1.023,.27],'parchment',6,.036);
         for(let i=0;i<15;i++){
           const a=2.4*i,r=.231*Math.sqrt(random());
-          ball(u+r*cos(a),2.204,-.121+r*sin(a),.056,.048,.055,red);
+          sample('cherry',u+r*cos(a),2.221,-.121+r*sin(a),.048,a,.4*i);
         }
       }
     }
     function dry(){
-      tray(0,.946,0,2.142,.973,0xd7bd79);
+      tray(0,.946,0,2.142,.973,'parchment');
       for(let i=1;i<9;i++)box(-1.07+i*.213,.988,0,.015,.01,.965,bronze);
       for(const v of [-.48,.48])pipe([-1.07,1.152,v],[1.07,1.152,v],.031,brass);
       const rake=m((p,t)=>p.position.set(.92*sin(t*1.42),1.139,0));
@@ -452,7 +565,7 @@ export function infusions(k,hardware){
         // Removable tea strainer and a separate cooling circuit.
         pipe([.232,1.374,-.067],[.017,1.374,-.067],.033,brass);
         k.cyl(...pt(.017,1.267,-.067),.142,.096,.166,silver);
-        for(let i=0;i<4;i++)blade(.016,1.357,-.063,i*1.57,.103,leaf);
+        for(let i=0;i<11;i++)blade(.016,1.37,-.063,i*2.4,.093,'dried');
         box(1.058,1.208,-.19,.229,.509,.308,iron);
         for(let i=0;i<5;i++)box(.96+i*.049,1.208,-.19,.036,.536,.328,i%2?slate:silver);
         pipe([1.143,1.309,-.17],[1.143,1.309,.159],.031,0x228fb2);
@@ -467,14 +580,14 @@ export function infusions(k,hardware){
         pipe([.712,1.19,0],[.712,2.114,0],.062,copper);
         pipe([.712,2.114,0],[u,2.114,0],.062,copper);
         hopper(-.931,1.782,-.078,.207,slate);
+        sample('fine',-.931,1.977,-.078,.172);
         pipe([-.931,1.621,-.078],[-.931,1.302,-.078],.049,iron);
         pipe([-.931,1.302,-.078],[u,1.302,-.078],.049,iron);
         gauge(-.931,1.476,.015,.098);
         union(.712,1.729,0,.062);
         union(.229,2.114,0,.062,2);
         for(const [i,c] of [[0,maize],[1,tea],[2,white]]){
-          cyl(.354+i*.153,1.03,.422,.064,.23,c);
-          cyl(.354+i*.153,1.162,.422,.051,.035,brass);
+          bottle(.354+i*.153,.902,.422,.064,c);
         }
       }else{
         // A breathable woven cover and retaining band distinguish this
@@ -487,7 +600,7 @@ export function infusions(k,hardware){
           box(u,top+.08,d,w,.006,.008,0xbca484);
         }
         box(-.255,.957,.195,.584,.104,.46,walnut);
-        for(const a of [-.42,-.286,-.152])cyl(a,1.111,.18,.056,.214,tea);
+        for(const a of [-.42,-.286,-.152])bottle(a,1.011,.18,.056,tea,false);
         box(-.112,1.247,-.165,.338,.562,.163,accent);
         box(-.112,1.348,-.075,.262,.156,.024,0xd9dbab);
         for(let j=0;j<4;j++)box(-.195+j*.055,1.331,-.056,.028,.039+.021*j,.009,iron);
@@ -512,14 +625,13 @@ export function infusions(k,hardware){
       }
       for(let i=0;i<6;i++){
         const a=i*PI/3;
-        cyl(.48+.243*cos(a),1.468,.243*sin(a),.081,.047,maize);
-        cyl(.48+.243*cos(a),1.495,.243*sin(a),.07,.008,0xffdf90);
+        fruit.half(...pt(.48+.243*cos(a),1.511,.243*sin(a)),.072,angle+a,.176);
       }
       box(.478,1.964,0,1.082,.157,.286,iron);
       const a=m((p,t)=>p.position.set(.48,1.761+.105*cos(2.4*t),0));
       a.disk(0,0,0,.329,.068,silver);
       a.disk(0,.248,0,.071,.522,brass);
-      a.disk(0,-.047,0,.174,.048,maize);
+      a.model(fruit.model('half',1),0,-.131,0,.163,.125,.163,PI);
       box(-.313,1.015,.228,.457,.227,.461,slate);
       box(-.313,1.139,.228,.422,.019,.413,0xef9c2c);
       pipe([.48,1.289,0],[-.213,1.266,.221],.033,copper);
@@ -538,14 +650,13 @@ export function infusions(k,hardware){
         auger.disk(0,0,0,.021,.604,silver);
         for(let i=0;i<21;i++)auger.bead(.036*cos(i),-.244+.024*i,.036*sin(i),.022,brass);
       }
-      for(let j=0;j<4;j++)cyl(-.557,1.272+.039*j,-.307,.069,.034,0xdca555);
+      for(let j=0;j<4;j++)fruit.slice(...pt(-.557,1.272+.03*j,-.307),.069,angle+.71*j,.045);
       pipe([-.548,1.259,-.305],[-.564,1.229,-.215],.027,bronze);
       cyl(-.564,1.151,-.215,.069,.149,silver);
       cyl(-.564,.988,-.215,.073,.153,tea);
     }
     function dose(){
-      cyl(-.49,1,0,.069,.197,white);
-      cyl(-.49,1.099,0,.058,.014,tea);
+      bottle(-.49,.9,0,.069,tea,false);
       cyl(.763,1.382,-.062,.272,.862,tea);
       for(const h of [.99,1.77])ring(.763,h,-.062,.302,brass);
       box(.763,1.448,.217,.28,.351,.02,white);
@@ -561,7 +672,8 @@ export function infusions(k,hardware){
       box(.046,1.031,.273,.278,.092,.03,iron);
       for(let i=0;i<4;i++)box(-.049+i*.061,1.029,.294,.033,.033,.011,maize);
       box(.759,1.402,.236,.199,.014,.015,tea);
-      for(let j=0;j<4;j++)box(.689+j*.046,1.491,.236,.028,.032+.022*j,.012,accent);
+      for(let j=0;j<4;j++)box(.689+j*.046,1.337,.236,.028,.032+.018*j,.012,accent);
+      capsule(.759,1.52,.241,.079,0);
     }
     function heat(){
       box(.168,1.461,0,1.242,.89,.661,iron);
@@ -592,7 +704,8 @@ export function infusions(k,hardware){
 
     function pack(){
       const bag=id==='bag'||id==='tea-pack',crate=id==='case';
-      const c=id==='bag'?walnut:id==='cold'?tea:accent;
+      const pouch=bag?packedProduct(T,id==='bag'?'coffee':'tea',384):null;
+      const bottle=bag||crate?null:bottleStock(k,id==='cold');
       box(mid,1,0,wide,.184,.655,slate);
       box(mid,1.085,0,wide,.038,.61,iron);
       for(const side of [-1,1]){
@@ -614,21 +727,22 @@ export function infusions(k,hardware){
         for(const u of [-1.113,-.796])box(u,1.253,-.412,.063,.713,.078,slate);
         for(const v of [-.23,.096])pipe([-.737,2.166,v],[-.273,2.139,v],.019,slate);
         for(let j=0;j<8;j++)box(-.704+.061*j,2.139,-.069,.019,.019,.337,silver);
-        for(let j=0;j<6;j++)blade(-.717+j*.079,2.153,-.115,j*.69,.081,walnut);
+        for(let j=0;j<6;j++)blade(-.717+j*.079,2.153,-.115,j*.69,.081,'dried');
+        for(let i=0;i<19;i++)blade(0,2.35,0,2.4*i,.164+random()*.047,'dried');
         pipe([.17,2.171,-.036],[.763,1.984,-.036],.082,copper);
         box(.783,1.678,-.057,.412,.294,.352,accent);
         box(.783,1.828,-.057,.423,.026,.387,brass);
         box(.783,1.841,-.057,.265,.018,.24,walnut);
         box(.783,1.274,-.416,.092,.747,.103,slate);
         box(.783,1.568,-.218,.093,.084,.412,slate);
-        stream([.765,1.949,-.036],[.785,1.844,-.048],walnut,5,.012);
+        stream([.765,1.949,-.036],[.785,1.844,-.048],'dried',5,.042);
       }
       if(id==='bag'){
         box(-.412,1.715,-.213,.345,.261,.106,accent);
         box(-.412,1.725,-.15,.291,.166,.027,white);
         for(let n=0;n<4;n++)box(-.506+.063*n,1.721,-.131,.029,.071,.014,slate);
         pipe([-.414,1.765,-.216],[-.017,1.814,-.216],.027,iron);
-        for(let i=0;i<12;i++)ball(.177*sin(2.4*i),2.327,.16*cos(i*1.73),.037,.023,.028,walnut);
+        beanBed(0,2.336,0,.198,'roast',34);
       }
       if(id==='cold'){
         // The screen and conditioning vessel sit behind the cold filler.
@@ -668,42 +782,43 @@ export function infusions(k,hardware){
         });
         if(bag||crate){
           const w=crate?.43:.277,b=crate?.375:.337,d=crate?.397:.16;
-          a.box(0,b*.5,0,w,b,d,crate?oak:c);
+          if(bag)a.model([pouch.geometry,pouch.material],0,0,0,w/.142,b/.234,d/.084);
+          else{
+            a.box(0,b*.5,0,w,b-.006,d,oak);
+            for(const side of [-1,1]){
+              a.box(0,b-.003,side*d*.251,w,.008,d*.49,0xc6894d);
+              a.box(side*(w*.5-.023),b*.5,d*.5,.026,b,.003,0xdba36a);
+            }
+          }
           const seal=m((p,t)=>{
             p.position.copy(a.pivot.position);
             const done=p.position.x>mid+.01||(p.position.x>=mid-.001&&cycle(t)>.31);
             p.scale.setScalar(done?a.pivot.scale.x:0);
           });
-          seal.box(0,b,0,w,.028,crate?.095:d,crate?0xc59256:brass);
-          a.box(0,.133,d*.5,.183,.141,.012,white);
-          a.box(0,.133,d*.5+.008,.126,.054,.013,c);
           if(crate){
-            seal.box(0,.255,d*.5+.008,.125,.064,.014,white);
-            for(let j=-3;j<=3;j++)seal.box(j*.014,.255,d*.5+.018,j%2?.009:.005,.042,.007,walnut);
+            seal.box(0,b+.005,0,w,.009,.095,0xd49554);
+            seal.box(0,.224,d*.5+.008,.236,.134,.014,white);
+            for(let j=-6;j<=6;j++)seal.box(j*.014,.232,d*.5+.018,j%2?.009:.005,.071,.007,walnut);
+            seal.box(0,.181,d*.5+.018,.144,.009,.007,accent);
           }else{
-            a.box(0,.136,d*.5+.018,.037,.037,.01,brass,PI/4);
-            a.box(0,.315,0,w+.018,.018,d+.004,brass);
+            seal.box(0,b-.01,0,w+.003,.011,.02,brass);
           }
-          if(id==='bag')a.disk(0,.265,d*.5,.034,.028,brass,PI/2);
         }else{
-          a.disk(0,.137,0,.09,.274,c);
+          a.model(bottle.body,0,0,0,1);
           const label=m(p=>{
             p.position.copy(a.pivot.position);
             p.scale.setScalar(p.position.x>mid+.366?a.pivot.scale.x:0);
           });
-          label.disk(0,.154,0,.092,.125,white);
-          label.disk(0,.161,0,.094,.028,brass);
-          label.box(0,.161,.094,.078,.078,.008,accent,PI/4);
-          label.bead(0,.161,.102,.024,white);
-          a.disk(0,.277,0,.068,.057,c);
-          a.disk(0,.338,0,.039,.092,c);
+          label.model(bottle.print,0,.145,0,1);
           // The cap leaves the head as the sealed bottle starts moving.
           const cap=m((p,t)=>{
             p.position.copy(a.pivot.position);p.position.y+=.39;
             const sealed=a.pivot.position.x>mid+.012||(a.pivot.position.x>=mid-1e-6&&cycle(t)>.27);
             p.scale.setScalar(sealed?a.pivot.scale.x:0);
           });
-          cap.disk(0,0,0,.048,.035,brass);
+          cap.disk(0,-.009,0,.048,.041,brass);
+          cap.disk(0,-.034,0,.046,.006,bronze);
+          cap.disk(0,.013,0,.044,.005,white);
         }
       }
     }
@@ -716,11 +831,5 @@ export function infusions(k,hardware){
     else if(id==='heat')heat();
     else pack();
   }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(foliage,3));
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  geo.computeVertexNormals();
-  const leaves=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
-  leaves.receiveShadow=true;k.scene.add(leaves);
   motion.install();
 }

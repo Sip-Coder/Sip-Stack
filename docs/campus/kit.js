@@ -12,7 +12,10 @@ export function makeKit(scene,camera,state,nav) {
     const span=Math.max(Math.hypot(a[0],a[1],a[2]),Math.hypot(a[4],a[5],a[6]),Math.hypot(a[8],a[9],a[10]))*size;
     const fine=span<.52 && (mat===white || mat.userData.fineDetail);
     const bucket=fine?Math.floor((a[12]+12)/32)+','+Math.floor((a[14]+12)/32):'';
-    const id=geo.id+'/'+mat.id+'/'+bucket;
+    // Group fine room specimens by storey so a tray of hundreds of grains
+    // on the next floor can be discarded in a single frustum test.
+    const storey=fine&&nav?.storeyHeight&&mat.userData.fineDetail?Math.floor(a[13]/nav.storeyHeight):'';
+    const id=geo.id+'/'+mat.id+'/'+bucket+'/'+storey;
     let g=calls.get(id);
     if(!g) calls.set(id,g={geo,mat,fine,data:[]});
     g.data.push(matrix.clone(),color);
@@ -45,8 +48,8 @@ export function makeKit(scene,camera,state,nav) {
     obj.scale.set(w,h,d);obj.updateMatrix();
     queue(geo,c,obj.matrix);
   }
-  function mesh(geo,c,x=0,y=0,z=0,ry=0,rx=0,rz=0){
-    shape(geo,c,x,y,z,ry,rx,rz,1,1,1);
+  function mesh(geo,c,x=0,y=0,z=0,ry=0,rx=0,rz=0,scale=1){
+    shape(geo,c,x,y,z,ry,rx,rz,scale,scale,scale);
   }
   function box(x,y,z,w,h,d,c,ry=0,rx=0,rz=0){
     shape(cube,c,x,y,z,ry,rx,rz,w,h,d);

@@ -1,8 +1,10 @@
+import {orchard} from './orchard.js';
+
 // These are enlarged teaching pieces. The sample cells and readout use
 // the same two observations as the river exercise in the field journal.
-export function sourceDisplay(d,id) {
+export function sourceDisplay(d,id,k,s,Y) {
   if(id==='water') meter(d);
-  if(id==='juice') press(d);
+  if(id==='juice') press(d,k,s,Y);
   if(id==='milk') cooler(d);
 }
 
@@ -98,7 +100,7 @@ function meter(d) {
   }
 }
 
-function press(d) {
+function press(d,k,s,Y) {
   const {box,rod,disc,lathe,tube,ring,pipe,metal,wood,shadow}=d;
   const iron=metal(0x27393c),chrome=metal(silver),zinc=metal(0x859399);
   const frame=metal(0x882c21),cherry=metal(0xb7442b);
@@ -107,10 +109,7 @@ function press(d) {
   // A single apple beside the press identifies the orchard crop while
   // keeping the press basket filled with crushed fruit.
   shadow(-.588,.29,.101,.11);
-  lathe(-.588,0,.29,[[0,.019],[.028,0],[.056,.005],[.074,.023],[.094,.074],
-    [.099,.115],[.086,.144],[.068,.159],[.045,.161],[.023,.153],[0,.133]],0xb9311b,20);
-  rod([-.588,.129,.29],[-.611,.201,.30],.006,wood(0x582818),7);
-  d.ball(-.57,.191,.291,.043,.006,.018,0x446729,9,.4,0,.32);
+  orchard(k).apple(s.x-.588,Y+.081,s.z+.29,.095,false,.4);
   // Cast crossbeam, bolt-down feet and the two load-bearing columns.
   for(const side of [-1,1]){
     const u=x+.388*side;
@@ -148,6 +147,12 @@ function press(d) {
   pipe([[jug+.097,.089,v],[jug+.14,.088,v],[jug+.136,.037,v],[jug+.09,.027,v]],.008,zinc,10,6);
   // Dark pressed fruit visible in the gaps between beech staves.
   tube(x,.34,z,.272,.337,0x69391c,32);
+  // Small broken pieces of peel and browned flesh, visible through the slots.
+  for(let i=0;i<88;i++){
+    const a=(i+.5)*PI/12;
+    box(x+.272*sin(a),.282+(i%7)*.028,z+.272*cos(a),.024,.026+.008*cos(i),.006,
+      [0xe7ae6f,0xb64826,0xe09553,0xcf8447,0xffcc89][i%5],a,0,.56*sin(i*2));
+  }
   const timber=[0xe5b679,0xb87b45,0xd79c5a,0xd39652].map(n=>wood(n));
   for(let j=0;j<24;j++){
     const a=j*PI/12;

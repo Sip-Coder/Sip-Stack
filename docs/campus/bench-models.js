@@ -1,3 +1,7 @@
+import {paintContext,paintedTexture} from './surface-texture.js';
+import {steepCrops} from './steep-crops.js';
+import {vineyard} from './vineyard.js';
+
 // Campus demonstrations for the three benches without a matching gallery
 // model. All motion is seekable so the same pose works in the paused view.
 const part=(name,note,...position)=>({name,note,position});
@@ -56,6 +60,7 @@ export function benchModel(stop,academy){
         if(!o.isMesh)return;
         assets.add(o.geometry);
         assets.add(o.material);
+        if(o.material.map)assets.add(o.material.map);
         if(o.isInstancedMesh)assets.add(o);
       });
       root.removeFromParent();
@@ -89,7 +94,7 @@ function workbench(T){
   }
   const group=(x=0,y=0,z=0,p=root)=>place(new T.Group(),p,x,y,z);
   function mesh(g,c,x,y,z,p=root){
-    const m=place(new T.Mesh(g,paint(c)),p,x,y,z);
+    const m=place(new T.Mesh(g,c?.isMaterial?c:paint(c)),p,x,y,z);
     m.castShadow=m.receiveShadow=true;return m;
   }
   function box(x,y,z,w,h,d,c,p){
@@ -104,9 +109,9 @@ function workbench(T){
   function profile(points,c,x,y,z,p){
     return mesh(new T.LatheGeometry(points.map(([r,h])=>new T.Vector2(r,h)),64),c,x,y,z,p);
   }
-  // A full tray of fruit or beans takes one draw per moving group.
-  function seeds(p,n,recipe){
-    const m=new T.InstancedMesh(sphere,paint(0xffffff),n),o=new T.Object3D();
+  // A hopper or kettle of ingredients takes one draw per moving group.
+  function seeds(p,n,recipe,geometry=sphere,material=paint(0xffffff)){
+    const m=new T.InstancedMesh(geometry,material,n),o=new T.Object3D();
     for(let i=0;i<n;i++){
       const [x,y,z,w,h,d,c,ry=0,rx=0,rz=0]=recipe(i);
       o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);
@@ -143,7 +148,7 @@ function workbench(T){
   return {T,root,group,box,cyl,ring,profile,seeds,dial,base,mesh};
 }
 
-function sorting({T,root,group,box,cyl,seeds,base,mesh}){
+function sorting({T,root,group,box,cyl,base,mesh}){
   base(2.57,.94,.872);
   for(const s of [-1,1]){
     const x=.954*s;
@@ -159,24 +164,21 @@ function sorting({T,root,group,box,cyl,seeds,base,mesh}){
   box(0,1.605,-.351,1.421,.096,.193,green);
   box(0,1.553,-.336,1.292,.021,.151,ivory);
   box(0,1.595,-.25,1.402,.019,.018,gold);
+  const vines=vineyard({THREE:T});
   function bunch(x,y,z,a){
     const p=group(x,y,z);p.rotation.y=a;
-    seeds(p,34,i=>{
-      const u=i/34,r=.03+.061*(1-u),b=i*2.4;
-      return [(u-.5)*.235,r*cos(b),r*sin(b),.039,.038,.04,
-        [0x4f2656,0x703562,0x381d3e,0x622958][i%4]];
-    });
-    cyl(-.136,.017,0,.01,.193,0x5a672e,p).rotation.z=1.2;
+    // The stalk lies across the table. Offset the wider shoulder to the
+    // left so that the bunch balances on the same point as the animation.
+    const berries=mesh(vines.fruit,vines.mat,-.067,-.015,0,p);
+    berries.rotation.z=tau/4-.091;
+    berries.scale.setScalar(1.07);
     return p;
   }
-  const shape=new T.Shape();
-  [[0,0],[-.8,.28],[-.52,.49],[-.88,.96],[-.31,.82],[0,1.49],[.31,.82],[.88,.96],[.52,.49],[.8,.28],[0,0]]
-    .forEach(([x,y],i)=>shape[i?'lineTo':'moveTo'](x*.087,y*.1));
-  const blade=new T.ShapeGeometry(shape);
   function leaf(x,y,z,a){
     const p=group(x,y,z);p.rotation.y=a;
-    mesh(blade,0x63833a,0,0,0,p).rotation.x=-tau/4;
-    box(0,.004,-.051,.005,.006,.139,0x9eaa54,p);
+    const blade=mesh(vines.blade,vines.mat,0,0,0,p);
+    blade.scale.setScalar(.092);blade.rotation.x=tau/4;
+    cyl(0,.003,.018,.0025,.042,0x9eaa54,p).rotation.x=tau/4;
     return p;
   }
   for(let i=0;i<4;i++)bunch(-1.063+(i%2)*.219,1.051,Math.floor(i/2)*.314-.145,1.56);
@@ -194,13 +196,63 @@ function sorting({T,root,group,box,cyl,seeds,base,mesh}){
     fruit.position.set(-.957+.778*infeed+.25*out,1.249-.229*infeed+.157*sin(a*Math.PI*1.08)**2,.049);
     fruit.rotation.y=.25-.53*infeed+.58*out;
     loose.position.set(fruit.position.x+.083+.99*reject-.25*out,
-      1.352-.225*infeed+.246*sin(reject*Math.PI)+.148*sin(infeed*Math.PI)+.01*reject,.097);
+      1.331-.225*infeed+.246*sin(reject*Math.PI)+.148*sin(infeed*Math.PI)+.01*reject,.097);
     loose.rotation.y=.24+reject*2.71;
     loose.rotation.x=.18+.827*sin(reject*Math.PI);
   }};
 }
 
-function packer({root,box,cyl,ring,profile,base,seeds,group,dial}){
+// Unbranded kraft pouch. The seal, valve and printed panel each occupy a
+// different area so that the jaws never crush the valve when they close.
+function coffeePanel(T){
+  const material=new T.MeshStandardMaterial({color:0xfff0cf,roughness:.8});
+  if(typeof document==='undefined')return material;
+  const card=document.createElement('canvas');
+  card.width=384;card.height=256;
+  const c=paintContext(card);
+  c.fillStyle='#124039';c.fillRect(0,0,384,256);
+  c.lineWidth=4;c.strokeStyle='#eac380';c.strokeRect(9,9,366,238);
+  c.fillStyle='#f4bd70';
+  for(const s of [-1,1]){
+    c.fillRect(47+(s+1)*93,58,105,3);
+    c.beginPath();c.ellipse(193+7*s,58,13,27,.43,0,tau);c.fill();
+  }
+  c.strokeStyle='#124039';c.beginPath();c.moveTo(207,29);c.bezierCurveTo(179,45,213,68,178,86);c.stroke();
+  c.textAlign='center';c.fillStyle='#fff6dc';
+  c.font='bold 68px Georgia,serif';c.fillText('COFFEE',192,157,325);
+  c.fillStyle='#f4bd70';c.font='bold 27px sans-serif';c.fillText('W H O L E   B E A N',192,212);
+  material.map=paintedTexture(card,2);material.map.colorSpace=T.SRGBColorSpace;
+  return material;
+}
+
+// Join both walls through an inward pleat. Morph the entire opening as the
+// jaws close so that even from the side the beans fall into a continuous bag.
+function pouchMouth(T){
+  function profile(z,x){
+    return [[-.155,z],[.155,z],[x,0],[.155,-z],[-.155,-z],[-x,0]];
+  }
+  function fold(shut){
+    const base=profile(.095,.144),rim=shut?profile(.008,.087):profile(.089,.136);
+    const pos=[],indices=[];
+    for(let i=0;i<6;i++){
+      const j=(i+1)%6;
+      for(const [ring,y] of [[base,.248],[rim,.421]]){
+        for(const n of [i,j])pos.push(ring[n][0],y,ring[n][1]);
+      }
+      const n=i*4;
+      indices.push(n,n+1,n+3,n,n+3,n+2);
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    g.setIndex(indices);g.computeVertexNormals();
+    return g;
+  }
+  const open=fold(false),shut=fold(true);
+  for(const key of ['position','normal'])open.morphAttributes[key]=[shut.attributes[key]];
+  return open;
+}
+
+function packer({T,root,box,cyl,ring,profile,base,seeds,group,dial,mesh}){
   base(2.48,.94,.552);
   box(0,.601,0,2.403,.048,.523,iron);
   for(let i=-13;i<=13;i++)cyl(i*.088,.639,0,.033,.519,steel).rotation.x=tau/4;
@@ -210,15 +262,21 @@ function packer({root,box,cyl,ring,profile,base,seeds,group,dial}){
   profile([[.072,1.187],[.072,1.398],[.321,1.719],[.321,1.967],[.296,1.967],[.296,1.817],[0,1.817]],copper,u,0,0);
   for(const [r,y] of [[.325,1.957],[.319,1.718],[.08,1.392]])ring(u,y,0,r,.018,gold);
   cyl(u,1.862,0,.30,.065,coffee);
+  const bean=steepCrops({THREE:T}).model('roast');
   seeds(root,110,i=>{
     const a=i*2.4,r=.276*Math.sqrt(i/110);
-    return [u+r*cos(a),1.948-.043*r/.28,r*sin(a),.031,.019,.021,i%3?coffee:0x693b21,i*.59];
-  });
-  const needle=dial(u,1.654,.303,.128);
+    const w=.031+.004*cos(i*3);
+    return [u+r*cos(a),1.949-.043*r/.28,r*sin(a),w,w,w,i%3?0xffffff:0xe7c3af,i*.59,.43*sin(i),.18*cos(i)];
+  },...bean);
+  const needle=dial(u,1.654,.348,.128);
   box(u,1.346,0,.256,.076,.204,green);
   const slide=box(u,1.301,0,.221,.017,.187,gold);
   const beans=[];
-  for(let i=0;i<13;i++)beans.push(cyl(u+.046*sin(i*7),1.14,.036*cos(i),.012,.036,coffee));
+  for(let i=0;i<13;i++){
+    const drop=mesh(...bean,u+.046*sin(i*7),1.14,.036*cos(i));
+    drop.scale.setScalar(.022);drop.rotation.x=i;
+    beans.push(drop);
+  }
   const jaws=[-1,1].map(s=>{
     const p=group(.35,1.063,s*.18);
     box(0,0,0,.45,.069,.086,copper,p);
@@ -227,15 +285,21 @@ function packer({root,box,cyl,ring,profile,base,seeds,group,dial}){
   });
   box(.35,1.47,0,.54,.276,.629,green);
   for(const [x,c] of [[.262,gold],[.37,ivory],[.478,red]])cyl(x,1.468,.321,.025,.032,c).rotation.x=tau/4;
-  const bags=[];
+  const bags=[],mouth=pouchMouth(T);
+  const panel=new T.PlaneGeometry(.219,.146),print=coffeePanel(T);
+  // A recessed pleat along each side gives the filled bag its depth.
+  const outline=new T.Shape([[-.15,-.09],[.15,-.09],[.156,-.061],[.139,0],[.156,.061],
+    [.15,.09],[-.15,.09],[-.156,.061],[-.139,0],[-.156,-.061]].map(([x,z])=>new T.Vector2(x,z)));
+  const body=new T.ExtrudeGeometry(outline,{depth:.24,bevelSize:.006,bevelThickness:.008,bevelSegments:2});
+  body.rotateX(-tau/4);
   for(let j=0;j<5;j++){
     const p=group(0,.674,0);
-    box(0,.129,0,.31,.256,.18,honey,p);
-    box(0,.12,.094,.214,.126,.011,ivory,p);
-    for(let i=0;i<3;i++)box(0,.087+i*.029,.101,i===2?.147:.08,.009,.006,green,p);
-    cyl(0,.263,.1,.033,.021,iron,p).rotation.x=tau/4;
-    cyl(0,.263,.114,.021,.009,gold,p).rotation.x=tau/4;
-    const folds=[-1,1].map(s=>box(0,.34,s*.085,.312,.169,.014,honey,p));
+    mesh(body,honey,0,.008,0,p);
+    mesh(panel,print,0,.116,.097,p);
+    cyl(0,.232,.1,.03,.013,iron,p).rotation.x=tau/4;
+    cyl(0,.232,.109,.022,.006,gold,p).rotation.x=tau/4;
+    cyl(0,.232,.112,.007,.003,iron,p).rotation.x=tau/4;
+    const folds=mesh(mouth,honey,0,0,0,p);
     const seam=box(0,.42,0,.322,.027,.038,green,p);
     bags.push({p,folds,seam});
   }
@@ -255,13 +319,31 @@ function packer({root,box,cyl,ring,profile,base,seeds,group,dial}){
       p.position.x=x;p.visible=x>=-1.201&&x<1.201;
       p.scale.x=Math.max(.001,Math.min(1,(1.201-Math.abs(x))/.144));
       const shut=i>2?1:i===2?seal:0;
-      folds.forEach((m,j)=>{
-        const s=j?1:-1;
-        m.position.z=s*(.086-.04*shut);m.rotation.x=-s*.47*shut;
-      });
+      folds.morphTargetInfluences[0]=shut;
       seam.visible=shut>.92;
     });
   }};
+}
+
+// A roselle calyx is a cup of five joined sepals, with narrow free tips.
+// Ribs, ruffles and the dark opening remain visible as the cups turn.
+function roselle(T){
+  const xyz=[],tints=[],faces=[];
+  for(let j=0;j<=7;j++)for(let i=0;i<=40;i++){
+    const a=i*tau/40,t=j/7,lobe=.5+.5*cos(a*5),fold=.04*sin(a*15+8*t);
+    const r=[.019,.51,.72,.8,.84,.87,.9,1][j]*(.83+.18*lobe+fold);
+    const y=[-.63,-.57,-.37,-.16,.05,.17,.29,.37][j]+lobe*t**5*(.64+.19*sin(3*a));
+    xyz.push(sin(a)*r,y,cos(a)*r);
+    const tint=new T.Color(0x570927).lerp(new T.Color(0xeb264d),t*(.48+.47*lobe)+fold);
+    tints.push(tint.r,tint.g,tint.b);
+    const n=j*41+i;
+    if(i&&j)faces.push(n-42,n-41,n,n-42,n,n-1);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(tints,3));
+  g.setIndex(faces);g.computeVertexNormals();
+  return [g,new T.MeshStandardMaterial({vertexColors:true,roughness:.51,side:T.DoubleSide})];
 }
 
 function kettle({T,root,box,cyl,ring,profile,seeds,group,dial,mesh}){
@@ -292,15 +374,11 @@ function kettle({T,root,box,cyl,ring,profile,seeds,group,dial,mesh}){
   for(const h of [.176,.844,.887])cyl(0,h,0,.028,.018,gold,wooden);
   cyl(0,.964,0,.039,.15,wood,wooden);
   const cups=group();
-  // Overlapping red sepals form each calyx. Their centres remain dark as
-  // they turn, unlike the little pale bubbles near the rim.
-  seeds(cups,22*6,i=>{
-    const k=Math.floor(i/6),j=i%6,a=2.39*k,b=j*tau/5+k;
-    const r=k%2?.339+.028*cos(3*k):.454+.013*sin(2*k);
-    const w=j===5?0:.023;
-    return [r*cos(a)+w*sin(b),.005+.01*cos(3*k),r*sin(a)+w*cos(b),
-      .016,.029,.015,j===5?0x590824:j%2?0xc93557:0x8b192e,b,.551];
-  });
+  seeds(cups,22,i=>{
+    const a=2.39*i,r=i%2?.339+.028*cos(3*i):.454+.013*sin(2*i);
+    const w=.045+.006*sin(i*7);
+    return [r*cos(a),.003+.01*cos(3*i),r*sin(a),w,w,w,i%2?0xffddde:0xffffff,a,.74*sin(a),.75*cos(i)];
+  },...roselle(T));
   seeds(cups,48,i=>[.505*sin(i*.179),.002,.505*cos(i*.179),.009,.006,.01,0xf6b69d]);
   const waves=[.128,.231,.294].map(r=>ring(0,1.036,0,r,.0028,0xc34c5e));
   return {root,update(f){

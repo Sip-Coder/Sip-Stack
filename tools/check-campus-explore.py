@@ -53,6 +53,7 @@ valley.PROBE = """
       explore.home.scene.updateMatrixWorld(true);
     },
     magnification(){position(1);return camera.zoom},
+    view(){position(.03);return [camera.rotation.x,camera.rotation.y]},
     status() {
       const current=explore.nav||nav, saved=JSON.parse(localStorage.getItem(key));
       if(!current.valid(p.x,p.z,p.y) || Math.abs(current.height(p.x,p.z,p.y)-p.y)>.01)
@@ -97,12 +98,13 @@ valley.PROBE = """
     aim(id) {
       // The tasting bench and peel specimens stand in front of the trunk.
       const e=explore.all().find(e=>id==='exit'?e.exit:e.enter===id ||
-        (e.name===id && (id!=='Lemon tree' || e.y>2.5)));
+        (e.name===id && (!explore.inside || Math.abs(e.y-p.y)<3) && (id!=='Lemon tree' || e.y>2.5)));
       if(!e)throw Error('Target missing: '+id);
       p.yaw=Math.atan2(e.x-p.x,p.z-e.z)+.16;
-      p.pitch=Math.atan2(e.y-p.y-1.72,Math.hypot(e.x-p.x,e.z-p.z));
+      const focus = id==='Bottle library' ? e.y+1.14 : e.y;
+      p.pitch=Math.atan2(focus-p.y-1.72,Math.hypot(e.x-p.x,e.z-p.z));
       refresh();position(1);
-      const v=new T.Vector3(e.x,e.y,e.z).project(camera);
+      const v=new T.Vector3(e.x,focus,e.z).project(camera);
       const x=Math.round((v.x+1)*innerWidth/2), y=Math.round((1-v.y)*innerHeight/2);
       if(document.elementFromPoint(x,y)!==view)throw Error('Tap obstructed: '+e.name);
       return {x,y,name:e.name,detail:e.detail,kind:e.kind,yaw:p.yaw,action:$('interact').innerText};
@@ -175,7 +177,38 @@ def run(page):
             assert find("#botanical-view h2").inner_text() == (photo or name)
             find("#botanical-view button").tap()
             assert find("#discovery").is_visible()
-        find("#discovery button[autofocus]").click()
+        back = find("#discovery button[autofocus]")
+        if name == "Bottle library":
+            player = page.evaluate("tour.status().player")
+            back.focus()
+            def angles():
+                return page.evaluate("tour.view()")
+            base = angles()
+            page.keyboard.down("ArrowRight")
+            first = angles()
+            assert angles()[1] < first[1] < base[1]
+            page.keyboard.up("ArrowRight")
+            right = angles()
+            page.keyboard.press("ArrowLeft")
+            assert angles()[1] > right[1]
+            page.keyboard.press("ArrowUp")
+            up = angles()
+            assert up[0] > base[0]
+            page.keyboard.press("ArrowDown")
+            assert angles()[0] < up[0]
+            page.keyboard.press("Home")
+            assert angles() == base
+            page.mouse.move(245, 320)
+            page.mouse.down()
+            page.mouse.move(310, 365, steps=4)
+            page.mouse.up()
+            assert angles() != base
+            assert page.evaluate("tour.status().player") == player
+            page.keyboard.press("Enter")
+            assert page.evaluate("tour.status().player") == player
+            assert page.evaluate("tour.magnification()") == 1
+        else:
+            back.click()
         assert find("#discovery").is_hidden()
         return aim["kind"]
 
@@ -218,8 +251,10 @@ def run(page):
             before = page.evaluate("tour.flora()")
             if room == "cask":
                 examine("Hop cones", photo="Hops")
+                examine("Malt samples", photo="Malt samples")
             else:
-                examine("Citrus and ginger", photo="Ginger")
+                examine("Citrus and ginger", photo="Citrus and ginger")
+                examine("Pea protein", photo="Yellow peas and protein powder")
             assert page.evaluate("tour.flora()") == before
         # Both stairs lead to real floors accessible from the entrance.
         for side in (-1, 1):
@@ -231,6 +266,13 @@ def run(page):
                 check(room, cellar)
                 launch("#resume-walk")
                 check(room, cellar)
+                # From the foot of the stairs, walk around the barrels blocking
+                # the two sight lines across the cellar.
+                page.evaluate("tour.followPath([{x:-3.9,z:-5.9},{x:-3.9,z:-1.48}])")
+                examine("Wine glasses", photo="Wine tasting")
+                page.evaluate("tour.followPath([{x:3.9,z:-1.48}])")
+                examine("Bottle library", photo="Cellar bottles")
+                page.evaluate("tour.followPath([{x:3.9,z:-5.9},{x:0,z:-5.9}])")
             examine(page.evaluate("tour.exhibit()"))
             assert page.evaluate("side => tour.stairs(side,true)", side) == 0
         if i == 1:

@@ -1,3 +1,7 @@
+import {seeded} from './seeded.js';
+import {orchard} from './orchard.js';
+import {spices} from './spice-samples.js';
+import {steepCrops} from './steep-crops.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 // Steep guild winter garden. The footprint, aisle and stair surfaces load with
 // the valley. The specimen benches and planting detail load on approach.
@@ -9,10 +13,6 @@ const TAU=PI*2, level=.046;
 const gallery={edge:44,stair:-12.1,end:-5.8,deck:4.05};
 const lab={z:-10.5,half:1.25};
 const mix=(a,b,t)=>a+(b-a)*t;
-function seeded(seed){
-  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-}
-
 // A sheet of baked colours keeps intricate tracery, leaves and mosaics cheap.
 function sheet(k){
   const T=k.THREE, p=[], c=[], palette=new Map();
@@ -574,6 +574,7 @@ export function interior(k){
   const {THREE:T,box,rod,ball,cyl,scene,tick}=k;
   const s=sheet(k), rand=seeded(78632), pick=a=>a[Math.floor(rand()*a.length)];
   const {mark,patch}=gardenGuide(k,s.positions);
+  const fruit=orchard(k),herbs=spices(k),crop=steepCrops(k);
   const greens=[0x286232,0x659437,0x98b63d,0x375f22,0x719a2c,0xb4c950,0x3b7731,0x82a13f];
   const foliage=[0x305c2b,0x426829,0x21552d,0x557d29,0x759121];
   const petal=[0xffb954,0xffd6ea,0xd88bbe,0xff936e,0xf8dcd5,0xab87d4,0x8559bf];
@@ -600,20 +601,47 @@ export function interior(k){
   }
   function rosette(id,x,y,z,r,g=greens,flowering=false,count=17){
     const start=s.positions.length;
-    // Keep leaf pairs opposite on mint and basil, with three per whorl
-    // on verbena. Draw these stems into the same batch as the other beds.
+    // Opposite leaf pairs turn a quarter rotation at each node. Verbena
+    // carries three leaves at a time. Include their span in picking bounds.
     const whorl=id==='verbena'?3:id==='mint'||id==='basil'?2:0;
-    if(whorl)stem(x,y,z,x,y+r,z);
+    if(whorl||id==='seedling'){
+      const a=rand()*TAU;
+      stem(x,y,z,x,y+r,z,0x59772f,.014*r);
+      if(id==='seedling'){
+        for(const b of [a,a+PI]){
+          leaf(x,y+.46*r,z,b,.054*r,.44*r,0x8eaf35,.144*r);
+          crop('basil',x,y+r,z,.61*r,b+PI/2,0,.19);
+        }
+      }else{
+        const tiers=whorl===3||r<.36?3:4;
+        for(let i=0;i<tiers;i++)for(let j=0;j<whorl;j++){
+          const f=i/(tiers-1),angle=a+TAU/whorl*(j+i*.5);
+          const size=r*(.64-.31*f+.06*rand());
+          crop(id,x,y+r*(.25+.75*f),z,size,angle,.27*sin(angle),.044+.46*f);
+        }
+      }
+      mark(id,x,y+r*.61,z,r*1.36,r*1.26,r*1.36);
+      return;
+    }
+    const leafy=id==='ginger'||id==='cardamom';
+    const axis=x+z;
+    if(leafy)stem(x,y,z,x,y+r,z,0x749623,.026*r);
     for(let i=0;i<count;i++){
       const a=i*2.4+rand()*.7;
       const length=1-i/count*.72;
       const h=r*(rand()*.4+.2+i/count),c=pick(g);
-      if(whorl){
-        if(i%whorl)continue;
-        const tier=i/whorl,base=y+r*(.23+.77*tier/Math.floor((count-1)/whorl));
-        for(let j=0;j<whorl;j++)leaf(x,base,z,TAU/whorl*(j+tier*.5),h*.19,
-          r*(.34+.36*length),c,r*(id==='verbena'?.076:.147));
-      }else if(id==='grass')leaf(x,y,z,a,h*1.26,r*length*.77,c,.047*r);
+      if(leafy){
+        // Alternate blades along a sheathing shoot. Cardamom blades are broader.
+        const angle=axis+i*PI+.24*sin(a),base=y+r*(.15+.85*i/(count-1));
+        const span=r*(.39+.43*length),wide=r*(id==='ginger'?.071:.125)*length;
+        leaf(x,base,z,angle,h*.32,span,c,wide);
+        stem(x,base,z,x+.45*span*cos(angle),base+h*.164+span*.17,z+.45*span*sin(angle),0x99b654,.007*r);
+      }else if(id==='grass'){
+        // Pale overlapping leaf sheaths fan out into narrow, arching blades.
+        const u=x+.058*r*cos(a),Y=y+.19*r,v=z+.058*r*sin(a);
+        stem(x,y,z,u,Y,v,0xd0d789,.022*r);
+        leaf(u,Y,v,a,h*1.15,r*length*.77,c,.034*r);
+      }else if(id==='lavender')leaf(x,y,z,a,h,r*length,c,.043*r);
       else leaf(x,y,z,a,h,r*length,c,.152*r);
       if(flowering&&i%4===0){
         const u=x+r*cos(a)*.4,v=z+r*sin(a)*.4;
@@ -624,6 +652,38 @@ export function interior(k){
     }
     patch(id,start);
   }
+  // Behind the pluckable shoots, paint the layer of older leaves onto
+  // a single crown. Wrap the strokes at both edges of the UV seam.
+  const crown=new T.SphereGeometry(1,14,10);
+  const branch=crown.attributes.position;
+  for(let i=0;i<branch.count;i++){
+    const x=branch.getX(i),y=branch.getY(i),z=branch.getZ(i);
+    const r=.98+.049*sin(8*x+y)*cos(7*z+y);
+    branch.setXYZ(i,r*x,r*y*.89,r*z);
+  }
+  crown.computeVertexNormals();
+  const canopy=new T.MeshLambertMaterial({color:0x35612a});
+  if(typeof document!=='undefined'){
+    const tile=document.createElement('canvas');
+    tile.width=512;tile.height=256;
+    const c=paintContext(tile),random=seeded(433);
+    c.fillStyle='#193725';c.fillRect(0,0,512,256);
+    for(let i=0;i<1080;i++){
+      const h=264-i*.255,x=512*random(),angle=(random()-.5)*2.93;
+      const l=15+random()*25,w=8+random()*15;
+      const tone=['#193f26','#39672a','#4e722f','#27532a','#34652a','#5e8438'][Math.floor(random()*6)];
+      for(const u of [x,x<48?x+512:x-512]){
+        if(u< -48||u>560)continue;
+        c.save();c.translate(u,h);c.rotate(angle);
+        c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-w,l*.54,0,l);
+        c.quadraticCurveTo(w,l*.54,0,0);c.fillStyle=tone;c.fill();
+        c.strokeStyle='#0e281b80';c.lineWidth=1.7;c.stroke();
+        c.fillStyle='#c1cd6d66';c.fillRect(-.45,1,1,l*.82);c.restore();
+      }
+    }
+    canopy.color.setHex(0xffffff);
+    canopy.map=paintedTexture(tile,2);canopy.map.colorSpace=T.SRGBColorSpace;
+  }
   function citrus(id,x,z,h){
     const y=.59,b=h/3;
     cyl(x,y+b/2,z,.082,.129,b,w,7);
@@ -633,7 +693,7 @@ export function interior(k){
       const a=i*2.4,d=h*(.13+rand()*.14);
       const u=x+cos(a)*d,v=z+sin(a)*d,Y=y+b+h*(.18+rand()*.29);
       rod([x,y+b-.2,z],[u,Y,v],.045,w,6);
-      ball(u,Y+.23,v,d*.76,.63,d*.74,pick(foliage),7);
+      k.mesh(crown,canopy,u,Y+.23,v,TAU*rand(),0,0,.23+.49*d);
       for(let j=0;j<39;j++){
         const t=j*2.4,L=d*(.48+rand()*.3),dy=rand()-.43;
         const q=u+cos(t)*L,p=v+sin(t)*L;
@@ -641,12 +701,9 @@ export function interior(k){
         if(j<4){
           const X=q+.13*cos(t),Z=p+.13*sin(t);
           rod([q,Y+dy+.29,p],[X,Y+dy+.08,Z],.012,iron,4);
-          if(id==='orange')ball(X,Y+dy,Z,.147,.146,.147,j%3?0xfe8a1b:0xffad22,7);
-          else if(id==='lime')ball(X,Y+dy,Z,.102,.119,.102,j%3?0xb9d84a:0x89bf25,7);
-          else{
-            ball(X,Y+dy,Z,.109,.147,.11,j%3===0?0xf6a20a:lemon,7);
-            ball(X,Y+dy-.14,Z,.037,.035,.037,lemon,5);
-          }
+          if(id==='orange')fruit.orange(X,Y+dy,Z,.147,t);
+          else if(id==='lime')fruit.lime(X,Y+dy,Z,.102,t,j===0);
+          else k.mesh(...fruit.model('lemon'),X,Y+dy,Z,t,.102*sin(a),0,.109);
         }
         if(j%9===0)flower(q,Y+dy+.32,p,.103,0xfffdeb);
       }
@@ -666,6 +723,23 @@ export function interior(k){
   for(const [x,z,height] of [[24,-6.4,4.33],[21,-12.3,5.15],[41,13.73,4.78],[23.8,13.6,4.25]]){
     cyl(x,(height+.6)/2,z,.113,.189,height-.6,0x7b5728,9);
     mark('date',x,(height+.6)/2,z,.38,height-.6,.38);
+    // Pendant strands hang from the crown rather than growing on the fronds.
+    for(const a of [.6,3.56]){
+      const u=x+.48*cos(a),v=z+.48*sin(a),Y=height-.22;
+      rod([x,height-.13,z],[u,height-.04,v],.032,0xb47c2a,6);
+      rod([u,height-.04,v],[u,Y,v],.026,0xb47c2a,6);
+      for(let j=0;j<6;j++){
+        const b=j*2.4;
+        const q=u+.142*cos(b),p=v+.142*sin(b);
+        stem(u,Y,v,q,Y-.53,p,0xc28a2b);
+        for(let m=1;m<=4;m++){
+          const t=m*.24;
+          herbs.put('date',mix(u,q,t),Y-.53*t-.033*sin(b),mix(v,p,t),
+            .05+.008*sin(14*m+b),b,-.33,.21);
+        }
+      }
+      mark('date',u,Y-.28,v,.47,.76,.47);
+    }
     for(let j=0;j<13;j++){
       const start=s.positions.length;
       const a=j*2.4, reach=1.2+rand()*1.4, rise=.65+rand()*1.35;
@@ -684,6 +758,18 @@ export function interior(k){
     for(let i=0;i<n;i++){
       const u=x+(rand()-.5)*b,v=z+(rand()-.5)*d;
       rosette(i%3===0?'primrose':id,u,.584,v,.34+rand()*.65,greens,i%3===0,13);
+      if(id==='cardamom'&&i%8===1&&i%3!==0){
+        // Fruit stems trail out near the ground, apart from the tall leaves.
+        const start=s.positions.length;
+        stem(u,.6,v,u+.34,.77,v,0x83a13e);
+        stem(u+.34,.77,v,u+.56,.71,v,0x83a13e);
+        for(let j=0;j<5;j++){
+          const X=u+.27+.068*j,Y=.80-.013*Math.abs(j-1),Z=v+(j%2?.039:-.039);
+          herbs.put('cardamom',X,Y,Z,.038,0,j%2?.75:-.72,-.33);
+        }
+        flower(u+.56,.72,v,.045,0xfff4e9);
+        patch('cardamom',start);
+      }
     }
   }
   for(let i=0;i<27;i++){
@@ -694,7 +780,21 @@ export function interior(k){
     for(let j=0;j<4;j++){
       const a=j*2.4,p=[x+.21*cos(a),.51+h+rand()*.29,z+.21*sin(a)];
       stem(x,.58,z,p[0],p[1]+.178,p[2],0x517326);
-      for(let v=0;v<4;v++)flower(p[0],p[1]+v*.058,p[2],.13-.021*v,pick([0xb888d7,0x937ed5,0xbca6ea]));
+      // Paired ranks of small tubular flowers narrow towards the spike tip.
+      for(let v=0;v<5;v++){
+        const y=p[1]+v*.044;
+        const hue=pick([0xb888d7,0x937ed5,0xbca6ea]);
+        for(let n=0;n<4;n++){
+          const angle=n*PI/2+v*.78+j;
+          const point=(len,w,h)=>[p[0]+len*cos(angle)-w*sin(angle),y+h,p[2]+len*sin(angle)+w*cos(angle)];
+          const r=.051-.006*v,tip=point(r,0,.067),base=point(0,0,0);
+          const left=point(r,-.019,.042),right=point(r,.019,.042);
+          s.tri(base,left,right,0x5e398d);
+          s.tri(base,tip,left,0x8054ad);s.tri(base,right,tip,hue);
+          s.tri(left,tip,point(r+.017,0,.046),0xd2afec);
+          s.tri(right,tip,point(r+.017,0,.046),hue);
+        }
+      }
     }
     patch('lavender',start);
   }
@@ -788,6 +888,20 @@ export function interior(k){
   repair(0);
   tick(repair);
   // Narrow trays at the bed edge keep all three specimens at eye level.
+  const porcelain=[
+    [.287,-.024,0xb89c6e],[.304,-.018,0xffedc1],[.314,.024,0xffefc7],
+    [.314,.031,0x286358],[.312,.036,0x184741],[.307,.039,0xe9bb56],[.301,.036,0xfff6dc],
+    [.284,.012,0xf1ddbb],[.269,0,0xffecc4],[.215,0,0xd3af83],[.107,0,0x745438],[0,0,0x65472c]
+  ];
+  const dish=new T.LatheGeometry(porcelain.map(([r,h])=>new T.Vector2(r,h)),32);
+  const glazes=[];
+  for(let i=0;i<dish.attributes.position.count;i++){
+    const tone=new T.Color(porcelain[i%porcelain.length][2]);
+    glazes.push(tone.r,tone.g,tone.b);
+  }
+  dish.setAttribute('color',new T.Float32BufferAttribute(glazes,3));
+  dish.computeBoundingSphere();
+  const glaze=new T.MeshPhongMaterial({vertexColors:true,shininess:52,specular:0x735f43});
   function bench(z,samples){
     box(30.98,.83,z,.57,.5,2.5,w);
     box(30.98,1.1,z,.85,.1,2.67,0xa46a3b);
@@ -795,7 +909,7 @@ export function interior(k){
     for(const n of [-1,0,1]){
       const p=z+.812*n;
       cyl(30.95,1.188,p,.326,.287,.078,brass);
-      cyl(30.95,1.232,p,.303,.303,.024,stone);
+      k.mesh(dish,glaze,30.95,1.244,p);
       box(31.265,.87,p,.03,.215,.715,brass);
       const sample=samples[n+1],top=sample==='zest'?1.72:1.45;
       mark(sample,30.99,(top+.76)/2,p,.84,top-.76,.72);
@@ -803,69 +917,57 @@ export function interior(k){
   }
   bench(-7,['angelica','coriander','juniper']);
   // Facing west, labels read juniper, coriander, angelica.
-  for(let i=0;i<26;i++){
-    const a=i*2.4,d=.202*Math.sqrt(i/26);
-    ball(30.95+cos(a)*d,1.29+.09-.58*d,-6.188+sin(a)*d,.054,.052,.053,pick([0x35425b,0x292443,0x554670]),6);
-    ball(30.95+cos(a)*d,1.276+.111-.71*d,-7+sin(a)*d,.034,.043,.033,pick([0xca8641,0xb97e35,0xd79d4f]),6);
-  }
-  for(let i=0;i<8;i++){
-    const a=i*2.4, x=30.95+cos(a)*.117,z=-7.812+sin(a)*.128;
-    const y=1.266+i*.012;
-    rod([x-.1,y,z],[x+.072,y+.04,z+.05],.032,0xd2944d,6);
-    for(let j=0;j<3;j++)rod([x+.072,y+.04,z+.05],[x+.14,y,z+.042*j],.013,0xf6cf8c,5);
-  }
+  herbs.tray('juniper',30.95,1.244,-6.188);
+  herbs.tray('coriander',30.95,1.244,-7);
+  herbs.tray('angelica',30.95,1.244,-7.812);
   // Blossom, peel and juice beside the ripening tree.
   bench(10.5,['juice','zest','blossom']);
   for(let j=0;j<6;j++){
-    const a=j*2.4;
-    flower(30.95+.173*cos(a),1.26,11.32+.17*sin(a),.102,0xfff3cb);
-    leaf(30.96,1.246,11.32,a,.027,.23,pick(greens),.067);
+    const angle=j*PI/3;
+    const x=30.95+.167*cos(angle),z=11.32+.167*sin(angle),y=1.266;
+    k.mesh(...fruit.model('leaf'),30.95,1.249,11.32,-angle-.25,0,.011,.283);
+    // Waxy, incurved citrus petals surround a ring of pollen-bearing stamens.
+    for(let n=0;n<5;n++){
+      const a=n*TAU/5+angle;
+      const petal=(d,w,h)=>[x+d*cos(a)-w*sin(a),y+h,z+d*sin(a)+w*cos(a)];
+      for(const side of [-1,1]){
+        const mid=petal(.061,0,.008),edge=petal(.061,side*.024,.019);
+        s.quad(petal(0,0,0),petal(.022,.014*side,.005),edge,mid,0xfff3cf);
+        s.quad(mid,edge,petal(.086,.015*side,.027),petal(.094,0,.021),0xfffdf4);
+        const p=petal(.018,.006*side,.041);
+        stem(x,y,z,...p,0xffcd44,.0021);
+        ball(...p,.004,.005,.004,0xf49c17,4);
+      }
+    }
   }
-  // One lemon doubles as the monarch's perch. Dimpled rind and the short
-  // calyx remain visible when looking closely at its feet.
-  const rind=new T.SphereGeometry(1,20,14);
-  const surface=rind.attributes.position, shades=[], peelSeed=seeded(4431);
-  for(let i=0;i<surface.count;i++){
-    const y=surface.getY(i), d=Math.abs(y), taper=1-.16*d*d;
-    surface.setXYZ(i,surface.getX(i)*.1*taper,.108*y+.019*y**17,surface.getZ(i)*.106*taper);
-    const hue=new T.Color(0xf49906).lerp(new T.Color(0xffeb28),.55+.4*y+.05*peelSeed());
-    shades.push(hue.r,hue.g,hue.b);
-  }
-  rind.computeVertexNormals();
-  rind.setAttribute('color',new T.Float32BufferAttribute(shades,3));
-  const peel=new T.MeshPhongMaterial({vertexColors:true,specular:0x483713,shininess:18});
-  if(typeof document!=='undefined'){
-    const skin=document.createElement('canvas');skin.width=256;skin.height=128;
-    const ctx=paintContext(skin);ctx.fillStyle='#fffcf5';ctx.fillRect(0,0,256,128);
-    ctx.fillStyle='#ae690f3b';
-    for(let i=0;i<4300;i++)ctx.fillRect(peelSeed()*256,peelSeed()*128,1,.82);
-    peel.map=paintedTexture(skin);peel.map.colorSpace=T.SRGBColorSpace;
-  }
+  // The highest lemon is the monarch's perch.
   for(let j=0;j<4;j++){
     const x=30.955+(j===3?0:.129*cos(TAU/3*j)),z=10.5+(j===3?0:.129*sin(TAU/3*j));
     const y=j===3?1.566:1.366;
-    k.mesh(rind,peel,x,y,z,j*.65);
+    k.mesh(...fruit.model('lemon'),x,y,z,j*.65,0,0,j===3?.105:.095);
     for(let i=0;i<5;i++)leaf(x,y+.123,z,i*TAU/5,-.017,.036,0x759028,.01);
   }
-  for(let i=0;i<3;i++)leaf(30.955,1.609,10.5,1.3+1.71*i,-.091,.226,0x60952b,.049);
+  for(let i=0;i<3;i++)k.mesh(...fruit.model('leaf'),30.955,1.655,10.5,1.3+1.71*i,0,-.31,.246);
   for(let j=0;j<2;j++){
     const z=9.7+(j?.122:-.122);
-    cyl(30.95,1.306,z,.118,.118,.103,lemon);
-    cyl(30.95,1.36,z,.11,.11,.006,0xffefb2);
-    for(let i=0;i<7;i++){
-      const pt=a=>[30.95+cos(a)*.095,1.365,z+sin(a)*.095];
-      s.tri([30.95,1.365,z],pt(i*TAU/7),pt(i*TAU/7+.781),0xffbd27);
-    }
+    k.mesh(...fruit.model('lemonHalf'),30.994,1.38,z,PI/2+(j?.19:-.21),.65,0,.118);
   }
   // The shade-house runs along the south side. Planters and the plant
   // collection stop short of the east aisle to keep the lab doorway clear.
   for(let i=0;i<12;i++){
     const x=45.65+(i%3)*.92,z=6.84+Math.floor(i/3)*.956;
-    ball(x,1.003,z,.507,.45,.532,pick(foliage),7);
+    k.mesh(crown,canopy,x,1.003,z,TAU*rand(),0,0,.497);
     mark('tea',x,1.15,z,1.4,1.16,1.33);
+    for(let j=0;j<4;j++){
+      const a=2.4*j+i,u=x+.23*sin(a),v=z+.23*cos(a);
+      stem(u,1.25,v,u,1.537,v,0x639735,.007);
+      crop('leaf',u,1.419,v,.239,a,0,.23);
+      crop('tip',u,1.483,v,.191,a+2.72,0,.47);
+      crop('tip',u,1.527,v,.119,a+.31,0,1.23);
+    }
     for(let j=0;j<27;j++){
-      const t=j*2.4;
-      leaf(x+.39*cos(t),1.04+rand()*.37,z+.355*sin(t),t,.13+rand()*.184,.31,pick(greens),.081);
+      const t=j*2.4,h=1.08+rand()*.26;
+      crop('leaf',x+.37*cos(t),h,z+.37*sin(t),.26+.082*rand(),-t,.36*sin(t),.31+rand()*.7);
     }
   }
   // Lamp globes and gold rails establish the axis toward the bridge.

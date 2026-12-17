@@ -1,7 +1,7 @@
 import './fullscreen.js';
 import {mobileGraphics} from './surface-texture.js';
 import {equipmentAtlas} from './equipment.js?v=viewer1';
-import {academyWalks} from './walks.js?v=shop1';
+import {academyWalks} from './walks.js?v=harvest1';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
@@ -12,7 +12,7 @@ import {makeKit} from './kit.js';
 import {bubbleTrail,arrivalBubble} from './trail.js?v=quiet1';
 import {guildDrawer} from './academy-map.js?v=grade1';
 import {campusLoop} from './campus-loop.js?v=quiet1';
-import {exploration} from './explore.js?v=receiving1';
+import {exploration} from './explore.js?v=harvest1';
 import {landmarks} from './landmarks.js?v=shop1';
 import {encounters} from './encounters.js';
 import {boarding} from './boarding.js';
@@ -22,7 +22,7 @@ import {valley} from './valley.js?v=surface1';
 import {sunLink} from './sun-link.js';
 import {halls,readingRoom} from './halls.js?v=surface1';
 import {quay} from './quay.js?v=compact1';
-import {glass,interior} from './glass.js?v=surface1';
+import {glass,interior} from './glass.js?v=harvest1';
 import {students} from './students.js?v=receiving1';
 import {createStory} from './story.js?v=viewer1';
 import {exhibits} from './exhibits.js?v=craft1';
@@ -982,7 +982,7 @@ function init(audioContext){
       camera.setViewOffset(innerWidth,innerHeight,(side?(innerWidth-b.left)*.5:0)+shift,
         side?0:(innerHeight-b.top)*.5,innerWidth,innerHeight);
     }else if($('discovery').open){
-      explore.frame();
+      explore.frame(dt);
     }else if(camera.view?.enabled){camera.zoom=1;camera.clearViewOffset()}
     camera.updateMatrixWorld();
     if(overhead)showPins();
@@ -1012,7 +1012,7 @@ function init(audioContext){
     if(document.hidden){last=0;resetTiming();return}
     const stopped=modal(),live=training.live()||explore.animating;
     if($('equipment').open){last=now;resetTiming();return}
-    if(paused&&stopped&&!dirty&&!live){last=now;return}
+    if(paused&&stopped&&!dirty&&!live&&!explore.looking){last=now;return}
     paused=stopped;
     const delta=last?Math.min(.5,(now-last)/1000):0;last=now;
     const dt=Math.min(.12,delta);

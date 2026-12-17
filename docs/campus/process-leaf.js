@@ -132,7 +132,7 @@ export const leaf={
     start:'Ripe guarana fruit',
     steps:[
       ['leaf-guarana','Identified guarana extract',
-        'The supplier separates seeds from ripe fruit and prepares an extract. A laboratory measures caffeine in the lot and sends the report with the sealed extract.',
+        'Why does guaraná look like an eye? As the red fruit splits, you can see the shiny black seed and the white tissue wrapped around it, called an aril. The seed supplies caffeine. A lab measures it in each batch of extract.',
         'check',['@Guarana seed tray','@Supplier extraction vessel','ingredient-chromatography']],
       ['leaf-dose','Measured guarana portion',
         'The technician checks the lot report against the recipe and verifies the portion by weight. A metering pump transfers the extract to the premix.',
