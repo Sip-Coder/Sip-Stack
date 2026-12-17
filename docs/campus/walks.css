@@ -58,6 +58,9 @@
  #walks .head small{font-size:9px}
  #walks p{margin:.52rem 0}
 }
+@media(max-height:600px) and (orientation:portrait){
+ #walks.live .folio:has([data-stage]){max-height:calc(76dvh - 14px)}
+}
 @media(max-width:395px){
  #wordmark>svg{width:24px}
  nav{gap:2px}
@@ -91,10 +94,26 @@
 #walks .tools button:hover{background:#f1e2c7}
 #walks .tools i{color:#8b5a24;font:italic 15px Georgia,serif}
 #walks .tools b{margin-left:auto;white-space:nowrap;color:#266253;font:700 12px system-ui,sans-serif}
-#walks .next-leg{display:flex;gap:6px;position:sticky;bottom:-23px;padding:10px 0 13px;background:#fff8e8;box-shadow:0 -6px 10px #fff8e8ea;margin-bottom:-13px}
-#walks.live .folio:has([data-stage]){padding-bottom:14px;scroll-padding-bottom:88px}
-#walks.live .next-leg{bottom:-14px;margin-bottom:-14px}
-#walks.live .head [data-dismiss]{position:sticky;right:0}
+/* The lesson owns the scrollbar. Navigation occupies its own row so
+   expanding an equipment list cannot cover text or move the buttons. */
+#walks.live .folio:has(>[data-stage]){
+  --gutter:20px;display:flex;flex-direction:column;overflow:hidden;padding:0
+}
+#walks.live .folio:has(>[data-stage]) .head{flex:none;padding:8px var(--gutter) 4px}
+#walks [data-stage]{display:flex;flex-direction:column;min-height:0}
+#walks .station-notes{overflow:auto;overscroll-behavior:contain;padding:3px var(--gutter) 12px;scroll-padding-block:6px;outline-offset:-3px}
+#walks footer{flex:none;display:grid;gap:8px;padding:12px var(--gutter);background:#f5e8cb;border-top:1px solid #bc985d}
+#walks footer .links,#walks .next-leg{display:flex;flex-wrap:nowrap;gap:8px;margin:0}
+#walks footer .links button,#walks .next-leg button{flex:1;min-width:0;justify-content:center;text-align:center;text-wrap:balance}
+#walks footer button:not(.primary){background:#fffbef;border-color:#b59865}
+#walks footer button:not(.primary):hover{background:#f1dfb9}
+#walks .next-leg button{padding:11px 7px}
+@media(max-width:760px),(max-height:640px){
+ #walks.live .folio:has(>[data-stage]){--gutter:12px}
+ #walks.live .folio:has(>[data-stage]) .head{padding-block:3px 0}
+ #walks footer{padding-block:7px;gap:6px}
+ #walks footer .links button,#walks .next-leg button{padding:8px 5px;min-height:40px}
+}
 #walks .head .show-tools{display:none}
 @media(max-width:760px),(max-height:640px){
  #walks .head:has(.show-tools) small{flex:1;min-width:0}
@@ -106,8 +125,6 @@
  #walks .passage{font-size:13px;gap:5px;padding:7px 9px}
  #walks .change{font-size:14px;line-height:1.35}
  #walks .role{font-size:10px}
- #walks.live .next-leg{padding:5px 0 7px}
- #walks .next-leg button{padding:10px 7px;min-height:40px}
  #walks .tools :is(button,span){padding:6px 9px;font-size:13px}
  #walks.live .look{font-size:15px}
  #walks.live h2{font-size:27px}

@@ -112,7 +112,19 @@ def run(page):
     assert walks.is_visible()
 
     # A comparison belongs to this station. Returning must not reissue travel.
+    # Opening and scrolling a long station must not move or cover the controls.
+    footer = walks.locator("footer")
+    bounds = footer.bounding_box()
     walks.locator(".background summary").tap()
+    assert walks.locator(".station-notes").evaluate("""el=>{
+      el.scrollTop=el.scrollHeight;
+      return el.scrollTop>0 && el.getBoundingClientRect().bottom<=el.nextElementSibling.getBoundingClientRect().top+1;
+    }""")
+    assert bounds == footer.bounding_box()
+    assert footer.evaluate("""el=>[...el.querySelectorAll('button')].every(button=>{
+      const r=button.getBoundingClientRect();
+      return r.bottom<=innerHeight && button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })""")
     walks.locator("[data-bench]:not([data-machine])").tap()
     viewer.locator("[data-look]").first.tap()
     viewer.locator("[data-visit]").tap()
