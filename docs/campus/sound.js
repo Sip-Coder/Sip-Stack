@@ -88,78 +88,159 @@ const chords=[
 const turn=[[2,3,4],[4,3],[3,2,1],[2],[1,2,3],[3,4],[4,2],[3,2]];
 const hz=note=>440*2**((note-69)/12);
 const {sin,hypot,random}=Math;
-// Decode on demand. A song owns its request and its Web Audio source until
-// it ends or the listener changes the selection. Never loop a single buffer.
+// Decode only the next song. The recordings have quiet tails, so overlap
+// the music itself and schedule both fades on the same Web Audio clock.
 function albumPlayer(c,k,album,destination,fallback,signal){
-  let selected=-1,last=-1,request,source,level,decoding;
+  const songs=album.tracks;
+  const preload=30, crossfade=8, skipFade=.85;
   const requested=()=>!k.state.quiet && k.state.music==='highland'?album.current():-1;
+  let selected=-1,current,next,loading,decoding,exhausted=false;
+
+  function announce(index){
+    selected=index;
+    album.select(index,true);
+  }
+  // Pin the instantaneous level before replacing a ramp. A new choice
+  // can arrive halfway through the previous crossfade.
+  function hold(track){
+    const {gain}=track, value=gain.value, now=c.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(value,now);
+    return value;
+  }
+  function release(track){
+    if(!track)return;
+    track.source.onended=null;
+    hold(track);
+    track.gain.linearRampToValueAtTime(0,c.currentTime+.08);
+    track.source.stop(c.currentTime+.08);
+  }
   function stop(){
-    request?.abort();
-    if(source && album.current()===selected){
-      // Quiet mode suspends the album without consuming the listener's choice.
-      album.select(k.state.quiet?selected:(selected+1)%album.tracks.length);
+    loading?.controller.abort();
+    if(current && album.current()===selected){
+      // Quiet mode keeps the chosen song. Never consume a prefetched one.
+      const heard=current.index===selected || next?.index===selected;
+      album.select((selected+Number(heard&&!k.state.quiet))%songs.length);
     }
-    request=null;selected=-1;
-    if(!source)return;
-    source.onended=null;
-    level.gain.setTargetAtTime(0,c.currentTime,.024);
-    source.stop(c.currentTime+.12);
-    source=level=null;
+    release(current);release(next);
+    current=next=loading=null;
+    selected=-1;exhausted=false;
   }
   signal.addEventListener('abort',stop,{once:true});
-  async function play(first,controller){
-    const active=()=>!controller.signal.aborted && requested()===first;
-    const songs=album.tracks;
+
+  function play(index,buffer,automatic){
+    const now=c.currentTime;
+    const remaining=current?Math.max(0,current.end-now):0;
+    // Keep a middle section at full level even for very short clips.
+    const overlap=current?Math.min(automatic?crossfade:skipFade,remaining,
+      current.source.buffer.duration/3,buffer.duration/3):0;
+    const start=automatic?now+remaining-overlap:now;
+    const source=c.createBufferSource(),level=c.createGain(),gain=level.gain;
+    source.buffer=buffer;
+    source.connect(level);level.connect(destination);
+    const song={index,source,gain,start,end:start+buffer.duration,mid:start+overlap/2};
+    gain.value=0; // Also stay silent if a pending start is cancelled.
+    gain.setValueAtTime(0,start);
+    if(current && overlap>0){
+      const from=automatic?1:hold(current);
+      current.gain.setValueAtTime(from,start);
+      // Paired sine/cosine gains keep the combined power steady. Short
+      // ramps can be interrupted even on browsers without cancelAndHold.
+      for(let i=1;i<=24;i++){
+        const time=start+overlap*i/24,angle=i*Math.PI/48;
+        current.gain.linearRampToValueAtTime(from*Math.cos(angle),time);
+        gain.linearRampToValueAtTime(sin(angle),time);
+      }
+      if(!automatic)current.source.stop(start+overlap);
+      next=song;
+    }else{
+      gain.linearRampToValueAtTime(1,start+.04);
+      current=song;
+    }
+    source.onended=()=>{
+      if(current!==song)return;
+      current=next;next=null;
+      if(!current && !loading && !exhausted && requested()===selected)
+        prepare((index+1)%songs.length,true,index);
+      update();
+    };
+    source.start(start);
+    if(!automatic || current===song)announce(index);
+  }
+
+  async function prepare(first,automatic,previous=current?.index){
+    const controller=new AbortController();
+    const job=loading={first,automatic,controller};
+    const active=()=>loading===job && !controller.signal.aborted;
     for(let n=0;n<songs.length && active();n++){
       const index=(first+n)%songs.length;
-      // With only one working file, switch to piano instead of looping it.
-      if(n && index===last)continue;
+      if(index===previous)continue;
       let buffer;
       try{
-        // A stalled mobile connection should not strand the playlist.
         const deadline=AbortSignal.any && AbortSignal.timeout?
           AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]):controller.signal;
         const response=await fetch(songs[index],{signal:deadline});
         if(!response.ok)continue;
         const bytes=await response.arrayBuffer();
-        // Rapid skips can cancel fetch but cannot cancel decodeAudioData.
-        // Serialize decodes so multiple full-length tracks never queue up.
+        // A skip can cancel the fetch but not an in-flight decode.
         if(decoding)await decoding.catch(()=>{});
         if(!active())return;
         decoding=c.decodeAudioData(bytes);
         try{buffer=await decoding}finally{decoding=null}
       }catch{continue}
-      // A late result must stay silent after a skip or mute.
       if(!active())return;
-      source=c.createBufferSource();
-      source.buffer=buffer;
-      level=c.createGain();
-      level.gain.setValueAtTime(0,c.currentTime);
-      level.gain.linearRampToValueAtTime(1,c.currentTime+.04);
-      source.connect(level);level.connect(destination);
-      source.onended=()=>{
-        source=level=request=null;selected=-1;
-        album.select((index+1)%songs.length);
-      };
-      source.start();
-      selected=last=index;
-      album.select(index,true);
+      loading=null;
+      play(index,buffer,job.automatic);
       return;
     }
-    if(active())fallback();
+    if(active()){
+      loading=null;
+      exhausted=true; // Let the last working song finish before piano.
+    }
   }
-  return function update(){
+
+  function choose(index){
+    selected=index;exhausted=false;
+    // Next can reuse either a pending download or an already decoded song.
+    if(loading?.first===index){loading.automatic=false;return}
+    loading?.controller.abort();loading=null;
+    if(next){
+      // A song already fading in should continue from its current beat.
+      if(next.index===index && c.currentTime>=next.start)return announce(index);
+      // Keep the louder source alive while the new choice loads. Reset
+      // any early stop scheduled by a previous press of Next.
+      if(c.currentTime>=next.mid)[current,next]=[next,current];
+      const ready=next.index===index?next.source.buffer:null;
+      release(next);next=null;
+      current.source.stop(current.end);
+      hold(current);
+      current.gain.linearRampToValueAtTime(1,c.currentTime+.08);
+      if(ready)return play(index,ready,false);
+    }
+    if(current?.index===index)announce(index);
+    else prepare(index,false);
+  }
+  function update(){
     const index=requested();
     if(index!==selected){
-      stop();
-      if(index>=0){
-        selected=index;
-        request=new AbortController();
-        play(index,request);
-      }
+      if(index<0)stop();
+      else choose(index);
     }
-    return !!source;
-  };
+    if(index<0)return false;
+    if(exhausted){
+      if(!current)fallback();
+    }else if(!loading){
+      // Only advance the displayed title and bookmark once the incoming
+      // song takes the lead. A manual selection is shown immediately.
+      if(next && c.currentTime<next.mid)return true;
+      const leading=next||current;
+      if(leading && leading.index!==selected)announce(leading.index);
+      if(current && !next && current.end-c.currentTime<=preload)
+        prepare((current.index+1)%songs.length,true);
+    }
+    return !!current;
+  }
+  return update;
 }
 
 function build(c,k,{album,isReading,fallback},signal) {

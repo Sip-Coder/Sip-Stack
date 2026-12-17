@@ -3,7 +3,7 @@
 
     CHROME=/usr/bin/chromium python3 tools/check-campus-audio.py
 
-The first nine sources play for half a second each to exercise natural ends.
+Three-second excerpts accelerate the first nine transitions, including wrap.
 All tracks are decoded by real Web Audio. Set AUDIO_FIXTURE=1 to substitute
 the first MP3 for missing recordings while working on new tracks.
 """
@@ -58,6 +58,14 @@ window.AudioContext = class extends AudioContext {
   async decodeAudioData(data) {
     const decoded = await super.decodeAudioData(data);
     if (window.hold) await new Promise(resolve => window.release = resolve);
+    // Keep start(), duration, gain ramps and ended events on one real
+    // clock. Truncating start() alone would bypass advance scheduling.
+    if (heard.length < shorten) {
+      const clip = this.createBuffer(decoded.numberOfChannels, this.sampleRate*3, this.sampleRate);
+      for (let i=0;i<clip.numberOfChannels;i++)
+        clip.copyToChannel(decoded.getChannelData(i).subarray(0,clip.length),i);
+      return clip;
+    }
     return decoded;
   }
   createGain() {
@@ -94,9 +102,10 @@ window.AudioContext = class extends AudioContext {
       if (!node.buffer.duration) throw Error("empty recording");
       if (node.buffer.duration < 2) return start(...args); // Brief leaf rustles.
       node.addEventListener("ended", () => finishedSongs++);
+      window.previousLevel = window.trackLevel;
       window.trackLevel = node.output;
-      heard.push(node.buffer.duration);
-      return heard.length <= shorten ? start(0, 0, .5) : start(...args);
+      heard.push({start:args[0]??this.currentTime, duration:node.buffer.duration});
+      return start(...args);
     };
     return node;
   }
@@ -159,11 +168,24 @@ def run(page):
     assert len(set(names)) == len(names) == 9 and names[0] == "Viaduct-Reel.mp3"
     page.evaluate("shorten=9")
     find("#start").tap()
-    wait("heard.length===10")
+    wait("heard.length===2")
+    assert page.evaluate("finishedSongs===0 && heard[1].start > clocks[0].currentTime")
+    assert find("#track").evaluate("e=>e.selectedIndex") == 0
+    assert page.evaluate("localStorage.getItem('sip-equip.uni.album.v1')") == "1"
+    wait("""() => {
+      const a=previousLevel.gain.value, b=trackLevel.gain.value;
+      return a>.4 && b>.4 && Math.abs(a*a + b*b - 1)<.01;
+    }""")
+    wait("heard.length===10 && finishedSongs===9", timeout=45000)
+    assert page.evaluate("""heard.slice(1).every(({start},i) => {
+        const overlap=heard[i].start + heard[i].duration - start;
+        return overlap>.5 && overlap<=1.01;
+    })"""), page.evaluate("heard")
+    assert find("#track").evaluate("e=>e.selectedIndex") == 0
     assert requests == names + [names[0]], requests
     assert page.evaluate("clocks.length===1 && clocks[0].state==='running'")
     check_sound(True)
-    print("Silent gate, gesture launch, nine distinct songs and wrap passed", flush=True)
+    print("Silent gate, gesture launch, nine overlapping songs and album wrap passed", flush=True)
 
     wait("trackLevel.output.gain.value > .19")
     find("#journal").tap()
@@ -192,8 +214,16 @@ def run(page):
     find("#options").tap()
     mix(42, 28)
     print("Arrival and quest sounds follow the ambience slider and reading level", flush=True)
+    # A slow download or decode must leave the current recording audible.
+    page.evaluate("window.hold=true")
     find("#next-track").tap()
+    wait("typeof window.release==='function'")
+    now = page.evaluate("clocks[0].currentTime")
+    wait("t=>clocks[0].currentTime>t+.35", arg=now)
+    assert page.evaluate("heard.length===10 && finishedSongs===9 && trackLevel.gain.value>.99")
+    page.evaluate("window.hold=false; window.release(); delete window.release")
     wait("heard.length===11")
+    wait("previousLevel.gain.value>.3 && trackLevel.gain.value>.3")
     assert requests[-1] == names[1]
     broken.add(names[5])
     find("#track").select_option(index=5)
@@ -202,7 +232,7 @@ def run(page):
     assert find("#track").evaluate("e=>e.selectedIndex") == 6
     assert find("#track-number").inner_text() == "7 / 9"
     broken.clear()
-    print("Next, direct selection and skip on missing song passed", flush=True)
+    print("Continuous playback during decode, Next, direct selection and missing song passed", flush=True)
 
     n = len(requests)
     find("#quiet").check()
