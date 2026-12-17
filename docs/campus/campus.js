@@ -36,7 +36,7 @@ import {wildlife} from './wildlife.js?v=river1';
 import {pasture} from './pasture.js?v=field1';
 import {market} from './market.js';
 import {createFilm} from './cinema.js?v=viewer1';
-import {soundscape,openCampusAudio} from './sound.js?v=quiet1';
+import {soundscape,openCampusAudio} from './sound.js?v=crossfade1';
 
 const $=id=>document.getElementById(id), view=$('view');
 const key='sip-equip.uni.v1', T=window.THREE;
