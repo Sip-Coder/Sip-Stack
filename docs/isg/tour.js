@@ -614,6 +614,7 @@ function sketch(m){
  if(PLATES[imageKey(m)])return m.e[2]==='facsimile'?'Image study · facsimile on display':'Image study';
  return m.kind==='picture'||m.kind==='hanging'?'Illustrative reconstruction':'3D interpretation'
 }
+function directAction(){return detail || current===40 || current===10 || current===3}
 function ui(){
  const r=at(current),index=stops.indexOf(current);
  if(!detail||selection?.m!==detail)selection=null;
@@ -698,7 +699,8 @@ function ui(){
    btn(index===stops.length-1?'Back outside':'Next stop  →',()=>step(1),to==null&&!r.items.length?'accent':'')
   }
  }
- $('bronze').title='Inspect Diana by Paul Manship, Macknight Room';
+ // Only advertise a direct shortcut where a centred artwork cannot take priority.
+ if(!detail && directAction())$('actions').firstElementChild?.setAttribute('aria-keyshortcuts','E');
  $('motion').textContent=paused?'Animate visitors':'Pause visitors';
  $('hide').setAttribute('aria-label',document.body.classList.contains('clear')?'Show labels':'Hide labels')
 }
@@ -992,12 +994,14 @@ function input(){
  }
  $('bronze').onclick=()=>look(markers.get(DIANA),true);
  $('explore').onclick=()=>panel(0);$('help').onclick=()=>panel(2);$('hide').onclick=uncover;
- $('dismiss').onclick=()=>drawer.close();drawer.onclick=e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()};
+ $('dismiss').onclick=()=>drawer.close();drawer.onclick=e=>{
+  if(e.target!==drawer)return;
+  const r=drawer.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)drawer.close()
+ };
  $('motion').onclick=()=>{paused=!paused;ui();dirty=true};
  $('query').oninput=search;$('roomFilter').onchange=search;$('kindFilter').onchange=search;
  ['roomsTab','artTab','aboutTab'].forEach((k,i)=>$(k).onclick=()=>panel(i));
- $('full').hidden=!document.fullscreenEnabled;
- $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
  $('auto').onclick=toggleAuto;$('home').onclick=()=>go(40);
  $('sound').onclick=$('music-toggle').onclick=listen;
  $('volume').oninput=ambience;
@@ -1022,7 +1026,7 @@ function input(){
   if(k==='0'&&study){manual();if(detail.kind==='bronze')inspectBronze('whole');else setStudyView('whole');dirty=true;ui()}
   if(k==='r')go(current);if(/^[1-9]$/.test(k))go(stops[+k]);
   if(k==='e'){
-   manual();if(study||detail||current===40||current===10||current===3)$('actions').firstElementChild?.click();
+   manual();if(directAction())$('actions').firstElementChild?.click();
    else if(!choose(innerWidth/2,innerHeight/2)){const el=$('actions').children[0];if(el?.tagName==='A')step(1);else el?.click()}
   }
   if(k==='escape'){
@@ -1036,12 +1040,12 @@ function input(){
  const pad=$('stick');
  function steer(e){
   if(e.pointerId!==stick)return;
-  const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.max(27,Math.hypot(x,y));
-  joy[0]=x/d;joy[1]=-y/d;pad.firstElementChild.style.transform='translate('+24*joy[0]+'px,'+(-24*joy[1])+'px)'
+  const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.max(32,Math.hypot(x,y));
+  joy[0]=x/d;joy[1]=-y/d;pad.firstElementChild.style.transform='translate('+28*joy[0]+'px,'+(-28*joy[1])+'px)'
  }
- pad.onpointerdown=e=>{manual();stick=e.pointerId;pad.setPointerCapture(stick);steer(e)};
+ pad.onpointerdown=e=>{if(stick!==null)return;manual();stick=e.pointerId;pad.setPointerCapture(stick);steer(e)};
  pad.onpointermove=steer;
- pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=releaseStick;
+ pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=e=>{if(e.pointerId===stick)releaseStick()};
  canvas.onpointerdown=e=>{
   if(autoMode==='running'){setAuto('paused');return}
   canvas.focus();canvas.setPointerCapture(e.pointerId);
@@ -1056,7 +1060,12 @@ function input(){
    panStudy(dx*.5,dy*.5);
    if(lastGap&&gap>1)changeZoom(lastGap/gap);lastGap=gap;moved=true
   }else if(moved&&e.shiftKey&&study&&detail.kind!=='bronze')panStudy(dx,dy);
-  else if(moved){const speed=1.8/Math.max(260,Math.min(innerWidth,innerHeight));rotate(dx*speed,dy*speed)}
+  else if(moved){
+   // Match Uni while walking. Dragging an artwork still pulls it under the finger.
+   const span=Math.min(innerWidth,innerHeight);
+   const speed=detail?1.8/Math.max(260,span):(e.pointerType==='touch'?-1:1)*2.2/Math.max(430,span);
+   rotate(dx*speed,dy*speed)
+  }
  };
  canvas.onpointerup=e=>{
   if(touches.has(e.pointerId)&&!moved)choose(e.clientX,e.clientY);
@@ -1077,12 +1086,12 @@ function update(dt){
  const f=key('w')-key('s')+joy[1],s=key('d')-key('a')+joy[0],r=key('arrowleft')-key('arrowright'),u=key('arrowup')-key('arrowdown');
  if(study&&detail.kind!=='bronze'&&key('shift')){panStudy(r*dt*320,u*dt*320);return}
  if(study){if(f)changeZoom(Math.exp(-f*dt));if(r||s||u)rotate((r-s)*dt*1.5,u*dt*1.3);return}
- if(r||u)rotate(r*dt*1.7,u*dt*1.7);
+ if(r||u)rotate(r*dt*1.7,u*dt*1.35);
  if(!f&&!s)return;
  if(overlook){go(3);return}
  const before=current,inspecting=detail;
  if(inspecting){detail=null;zoom=1;eye.pitch=limit(eye.pitch,-.54,.55)}
- const speed=dt*(key('shift')?4.8:2.66)/Math.max(1,Math.hypot(f,s));
+ const speed=dt*(key('shift')?6.5:3.45)/Math.max(1,Math.hypot(f,s));
  const px=eye.x,pz=eye.z;
  walk(speed*(f*Math.sin(eye.yaw)+s*Math.cos(eye.yaw)),speed*(-f*Math.cos(eye.yaw)+s*Math.sin(eye.yaw)));
  if(px!==eye.x||pz!==eye.z)footfall(dt);
