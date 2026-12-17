@@ -29,6 +29,8 @@ Open [the campus](http://127.0.0.1:3230/campus/) on the same computer in a recen
 | Look | Drag or arrow keys | Swipe right to look right or up to look up. The scenery moves opposite the swipe. |
 | Sipopedia Encyclopedia | Look at the sun, then click it or focus it and press Enter | Look at the sun and tap it |
 | Talk, inspect or use | Click the subject or press E for the nearby action | Tap the subject or the gold action button |
+| Look around in Field Notes | Arrow keys or drag the scene. Home recentres the view. | Swipe the scene outside the note |
+| Close Field Notes | Enter on **Back to walk**, or Escape | Tap **Back to walk** |
 | Academy walks | G | Graduation cap |
 | Next lesson step | Right Arrow or Enter | Tap the green button |
 | Sip Equip atlas | I | Graduation cap, then Browse |
@@ -90,6 +92,8 @@ The north stairs in the botanical garden lead to the **Upper Walk**. Follow the 
 Choose **Academy Map → Travel to…** for the vineyard, hop yard, dairy pasture or botanical garden. Walk between the vines and hop trellises. Greet a Highland cow and her calf near the hay shelter, then compare their coats with the Holsteins. Sheep and goats share the pasture.
 
 Look for the overlapping scales on the hop cones in the yard, at the kettle and in the Copper gallery. The gallery field notes include a close-up you can enlarge.
+
+In the Brewhouse, compare three trays of malt, then take the cellar stairs to see how the same light passes through Riesling, Pinot rosé and Cabernet. Select the image in a note or production lesson for a larger view. [See the ingredient and tasting displays](../../campus-review/ingredients.md).
 
 Tap a plant to study its identifying features. **Field journal → Herbarium** collects 22 species, including the grapes and hops. Tap an image to see it enlarged. The photorealistic plant illustrations are generated study aids. Different life stages of one species share a journal entry.
 

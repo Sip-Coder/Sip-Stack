@@ -128,7 +128,7 @@ const cast={
   'Pulse grower':['Dara','Pulse grower',
     'A lot of visitors expect green peas. We let ours mature on the vine and bring the dry yellow seeds in for milling.','leaf-peas'],
   'Seed grader':['Cam','Guarana grader',
-    'That red fruit with a dark eye is guarana. The seed catches your eye, but only the supplier’s test tells us how much caffeine is in the extract.','leaf-guarana'],
+    'Feel like the fruit is watching you? That’s guaraná. When its red skin splits open, a white aril frames the shiny black seed like an eye. The caffeine comes from the seed.','leaf-guarana'],
   'Juice operator':['Jin','Juice operator',
     'Look how differently we handle these two. The reamer squeezes citrus while water flows past the ginger slices to pick up their flavour.','leaf-press'],
   'Ingredient technician':['Noa','Ingredient technician',
@@ -165,7 +165,7 @@ export function encounters(k){
     // The group persists through outfit changes. Reading its transform at
     // pick time follows walkers on ramps without another animation pass.
     k.discover({
-      name,kind,detail,person:true,spot,action:'Talk to '+name,
+      name,kind,detail,person:true,spot,photo:spot==='leaf-guarana'?'Guaraná fruit':undefined,action:'Talk to '+name,
       get hidden(){return !obj.visible||!obj.children.length},
       get x(){return obj.position.x},
       get y(){return obj.position.y+h/2},

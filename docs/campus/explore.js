@@ -1,3 +1,4 @@
+import {fieldView} from './field-view.js';
 import {compareLabels} from './shop-labels.js';
 import {bottleShop} from './bottle-shop.js';
 import {roomReading} from './machine-reading.js';
@@ -10,7 +11,7 @@ import {buildInterior} from './interiors.js?v=river1';
 // Rooms have independent coordinates. Their stairs supply a continuous floor
 // and their furniture blocks only the storey on which it stands.
 function roomSurface(){
-  const walls=[],floors=[];
+  const walls=[],floors=[],storeyHeight=4.5;
   function block(x,z,w,d,low=-Infinity,high=Infinity){
     walls.push({x,z,w:w/2+.28,d:d/2+.28,low,high});
   }
@@ -23,10 +24,10 @@ function roomSurface(){
   }
   function valid(x,z,prev){
     const y=height(x,z,prev);
-    return Number.isFinite(y)&&Math.abs(y)<=4.5&&(prev==null||Math.abs(y-prev)<=.53)&&
+    return Number.isFinite(y)&&Math.abs(y)<=storeyHeight&&(prev==null||Math.abs(y-prev)<=.53)&&
       !walls.some(b=>Math.abs(x-b.x)<b.w&&Math.abs(z-b.z)<b.d&&y+.23<b.high&&y+1.6>b.low);
   }
-  return {block,floor:fn=>floors.push(fn),height,valid};
+  return {block,floor:fn=>floors.push(fn),height,valid,storeyHeight};
 }
 
 // Only the visited house occupies GPU memory. Its kit owns its geometries,
@@ -52,6 +53,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
   const dialog=$('discovery'), outdoors=[], bounds=new T.Box3(),point=new T.Vector3();
   k.discover=entry=>outdoors.push(entry);
   let room=null,specimen=null;
+  const look=fieldView(dialog,camera);
   const labels=$('shop-labels');
   labels.ontoggle=()=>{
     if(!dialog.open||labels.hidden)return;
@@ -128,7 +130,10 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
         if(aim<bestAim){bestAim=aim;animal=s}
         continue;
       }
-      const cost=distance+(s.facade?.48:0)+Math.min(.65,.035*(s.w+s.d+s.h));
+      // Adjacent herbs share some leaves. A hit near the centre of a
+      // plant should beat a grazing hit on its neighbour's bounding box.
+      const offset=s.plant?ray.distanceToPoint(point.set(s.x,s.y,s.z)):0;
+      const cost=distance+(s.facade?.48:0)+Math.min(.65,.035*(s.w+s.d+s.h))+Math.min(1.4,offset*2.5);
       // A broad water sample sits above the fish. Only pick that patch
       // when there is no animal or other exhibit under the pointer.
       if(s.name==='River bend'){river=s;continue}
@@ -196,7 +201,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
     save();
   }
   function show(s){
-    specimen=s;
+    specimen=s;look.reset();
     dialog.querySelector('button[autofocus]').textContent=state.swimming?'Back to swim':'Back to walk';
     $('specimen-name').textContent=s.name;
     const result=$('shop-result');
@@ -225,7 +230,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
   }
   // Keep the selected specimen in the clear part of the frame, without
   // turning the walker or saving a different heading on the next visit.
-  function frame(){
+  function frame(dt=0){
     const b=dialog.getBoundingClientRect(),side=innerWidth>=760||innerWidth>innerHeight;
     const s=specimen;
     if(s&&!s.facade&&Math.hypot(s.x-p.x,s.z-p.z)>.2){
@@ -250,6 +255,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
       else if(s.shelf)camera.zoom=Math.min(1,Math.max(.75,scale*.98));
       else camera.zoom=Math.min(s.aquatic?3:1,Math.max(.54,scale*.82));
     }
+    look.frame(dt);
     camera.setViewOffset(innerWidth,innerHeight,side?(innerWidth-b.left)*.5:0,
       side?0:(innerHeight-b.top)*.5,innerWidth,innerHeight);
   }
@@ -261,6 +267,7 @@ export function exploration(k,nav,{pause,changed,save,board,district,redraw}){
   };
   $('outdoors').onclick=()=>{pause();leave()};
   return {all,doors,station,restore,leave,visit,level,nearby,pick,frame,
+    get looking(){return dialog.open&&look.moving},
     get animating(){return dialog.open&&!!specimen?.onVisit&&!state.reduced},
     get nav(){return room?.nav||nav},
     get inside(){return room?.door.enter||null},

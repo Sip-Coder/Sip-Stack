@@ -1,3 +1,4 @@
+import {vineyard} from './vineyard.js';
 import {hopCones} from './hops.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 // Teaching plots sit inside the walkable west slope. The grapes and hop
@@ -26,33 +27,6 @@ export function farmSign(k,x,z,yaw,name,guild){
   k.block(x,z,abs(cos(yaw))*1.85+.08,abs(sin(yaw))*1.85+.08);
 }
 
-function grapeClusters(k){
-  const T=k.THREE;
-  const shades=[0x4a284d,0x713961,0x593870];
-  const parts=shades.map(()=>[]);
-  const bead=new T.IcosahedronGeometry(1).attributes.position;
-  for(let layer=0;layer<4;layer++){
-    const count=[6,5,3,1][layer];
-    for(let j=0;j<count;j++){
-      const a=2*PI*j/count+layer*2.38,r=(count-1)*.012;
-      const xyz=parts[(layer+j)%3];
-      for(let v=0;v<bead.count;v++){
-        const z=bead.getZ(v)*.041+r,x=bead.getX(v)*.041,y=bead.getY(v)*.045;
-        xyz.push(z*sin(a)+x*cos(a),y-layer*.056,z*cos(a)-x*sin(a));
-      }
-    }
-  }
-  // Batch each shade with the kit's ordinary material. That gives the
-  // berries the same distance and frustum culling as other small details.
-  const layers=parts.map(xyz=>{
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-    geo.computeVertexNormals();geo.computeBoundingSphere();
-    return geo;
-  });
-  return (x,y,z,yaw)=>layers.forEach((geo,i)=>k.mesh(geo,shades[i],x,y,z,yaw));
-}
-
 const hopNotes=[
   'Follow a stem around its string. A hop bine climbs by winding around a support, helped by tiny hooked hairs. High wires give the shoots room to grow into the sunlight.',
   'Look under the papery scales of a hop cone for golden lupulin glands. They hold the resins and oils behind much of the bitterness and aroma in beer.',
@@ -74,7 +48,7 @@ export const crops=[
 export function farmPlots(k,{isPath,shade},clear,spray){
   const {ground,cyl,block,rod}=k;
   const [[hopName,hopKind],[vineName,vineKind]]=crops;
-  const cone=hopCones(k,.218,true),grapes=grapeClusters(k);
+  const cone=hopCones(k,.218,true),grapes=vineyard(k);
   const timber=0x835933,cord=0x827452,wire=0x4b524b;
   farmSign(k,-59.91,-14.62,PI/2,'Hop Yard','CASK');
   farmSign(k,-59,4.1,PI/2,'Vineyard','CASK');
@@ -153,8 +127,10 @@ export function farmPlots(k,{isPath,shade},clear,spray){
       for(let a=0;a<4;a++)spray(0,x,y+1.4,z,1.73,.93,PI/2+a*.75,.38,(i+a)%2?0x87a52c:0xa8ba3e);
       for(const side of [-1,1]){
         const u=x+side*.39,v=z+.29*side;
-        rod([x,y+1.13,z],[u,y+.948,v],.019,0x647335,5);
-        grapes(u,y+.935,v,i);
+        const angle=i*2.4+side;
+        rod([x,y+1.13,z],[u,y+1.042,v],.014,0x647335,5);
+        grapes.bunch(u,y+.946,v,.93+.074*sin(x-z),angle);
+        grapes.leaf(u,y+1.042,v,.124,side*PI/2+.47*sin(angle),-.52,side*1.07);
       }
       if(i-first.i===2)markRun();
     }

@@ -1,13 +1,16 @@
+import {spices} from './spice-samples.js';
+import {orchard} from './orchard.js';
+
 // Culture and the dining terrace share a sparkling-water font. The
 // carbonator is under the counter. Only the dispense hardware is on show.
-export function cultureDisplay(d,id){
+export function cultureDisplay(d,id,k,s,Y){
   if(id==='regional') atlas(d);
-  else if(id==='fermented') crock(d);
-  else fountain(d,id==='service');
+  else if(id==='fermented') crock(d,k,s,Y);
+  else fountain(d,id==='service',k,s,Y);
 }
 
 const pi=Math.PI,{sin,cos}=Math;
-function fountain(d,service){
+function fountain(d,service,k,s,Y){
   const {metal,glass,wood,lathe,tube,disc,box,ball,rod,ring,shadow,label}=d;
   const steel=metal(0xc4d2d6),trim=metal(0xd59c4c),body=service?steel:metal(0xe4ae58);
   const ink=0x182f33,enamel=service?0x16564f:0x6f2135;
@@ -71,24 +74,28 @@ function fountain(d,service){
   lathe(bx,.025,bz,[[.112,0],[.112,.326],[0,.326]],service?0x9d4719:0x377f86,18);
   tube(bx,.595,bz,.052,.047,service?wood(0x96552f):steel,18);
   tube(bx,.23,bz,.117,.15,0xf2e4c5);
+  for(const h of [.163,.297,.531])ring(bx,h,bz,h>.5?.042:.117,.003,trim,'y',24,5);
+  if(!service)for(let i=0;i<20;i++){
+    const a=i*pi/10;
+    box(bx+.052*sin(a),.596,bz+.052*cos(a),.005,.037,.005,steel,a);
+  }
   label(bx,.23,bz+.12,.175,.109,service?['ROOIBOS','Infusion']:['WATER','Sparkling'],'#f2e4c5','#1a4144');
   if(service){
     shadow(-.33,.239,.27,.167);
     box(-.33,.016,.239,.513,.032,.311,wood(0xb07845));
-    for(const [u,v] of [[-.487,.240],[-.282,.165]]){
-      ball(u,.112,v,.105,.08,.078,0xeebb23,12);
-      ball(u-.103,.113,v,.012,.016,.018,0xe2a315,6);
-      ball(u+.057,.184,v,.073,.013,.029,0x4b7238,8,0,0,-.17);
+    const fruit=orchard(k);
+    for(const [x,z,a] of [[-.48,.256,.26],[-.26,.17,-.1]]){
+      shadow(x,z,.111,.083,.033);
+      k.mesh(...fruit.model('lemon'),s.x+x,Y+.112,s.z+z,a,0,pi/2,.08);
+      k.mesh(...fruit.model('leaf'),s.x+x-.037,Y+.19,s.z+z,a,0,.14,.11);
     }
-    disc(-.202,.119,.305,.087,.095,0xf0bc27);
-    disc(-.202,.119,.355,.08,.007,0xfff0c8);
-    disc(-.202,.119,.360,.071,.005,0xf8cf54);
-    for(let i=0;i<8;i++)rod([-.202,.119,.362],[-.202+.07*sin(i*pi/4),.119+.07*cos(i*pi/4),.362],.003,0xfff0c8,5);
+    shadow(-.195,.30,.097,.086,.033);
+    k.mesh(...fruit.model('lemonHalf'),s.x-.195,Y+.122,s.z+.30,-.13,1.21,0,.085);
   }
 }
 
-function crock(d){
-  const {T,metal,wood,glass,lathe,ring,box,pipe,ball,mesh,shadow}=d;
+function crock(d,k,s,Y){
+  const {T,metal,wood,glass,lathe,ring,box,pipe,mesh,shadow}=d;
   // Stoneware, with a turned foot, a recessed water channel and a separate
   // domed lid. The lid skirt nests within the channel.
   const x=-.255,z=-.052,glaze=metal(0x773c32),band=metal(0x512a28);
@@ -123,15 +130,12 @@ function crock(d){
   // Small bumpy pickling cucumbers on a rectangular maple board.
   shadow(.352,.222,.308,.177);
   box(.352,.019,.222,.575,.038,.295,wood(0xc88d50));
-  const colors=[0x52742b,0x396328,0x4a6723,0x537333];
   for(let i=0;i<4;i++){
     const u=.214+(i%2)*.28,v=.151+Math.floor(i/2)*.141;
-    ball(u,.098,v,.122,.06,.062,colors[i],16);
-    for(let j=0;j<15;j++){
-      const a=2.4*j,w=(j-7)*.014,r=Math.sqrt(1-(w/.122)**2);
-      ball(u+w,.098+.06*cos(a)*r,v+.062*sin(a)*r,.006,.006,.007,0x789443,5);
-    }
-    d.rod([u+.111,.098,v],[u+.135,.103,v],.008,0x4c4e1f,5);
+    const a=s.angle;
+    shadow(u,v,.136,.061,.039);
+    spices(k).put('cucumber',s.x+u*cos(a)+v*sin(a),Y+.097,s.z+v*cos(a)-u*sin(a),
+      .117+.004*cos(i*4),a+.14*sin(i*2),.5*sin(i),0);
   }
 }
 

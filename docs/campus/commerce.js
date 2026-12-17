@@ -1,5 +1,8 @@
 import {shopFront} from './shop-front.js';
 import {order} from './order.js';
+import {orchard} from './orchard.js';
+import {packedProduct,wrapper} from './packages.js';
+import {serviceDrink} from './drinkware.js';
 // Three drinks made side by side. Cases from every faculty meet on the west quay.
 const stop=(id,name,x,z,role,action,gear,watch)=>({id:'trade-'+id,name,x,z,role,action,gear,watch});
 export const commerceStops=[
@@ -121,19 +124,14 @@ export function commerce(k,hardware){
       for(const u of [-.43,0,.43])box(x+w*u,.43,z+v*(d/2-.07),.07,.48,.05,oak);
     }
   }
-  function bottle(x,y,z,c,seal=brass){
-    cyl(x,y+.12,z,.072,.072,.24,c,8);
-    cyl(x,y+.125,z,.074,.074,.112,ivory,8);
-    cyl(x,y+.16,z,.075,.075,.022,seal,8);
-    cyl(x,y+.262,z,.029,.072,.05,c,8);
-    cyl(x,y+.339,z,.029,.029,.114,c,8);
-    cyl(x,y+.39,z,.033,.033,.05,seal,8);
-  }
+  const harvest=orchard(k);
   function goblet(x,y,z,c){
-    cyl(x,y+.01,z,.065,.065,.016,glass);
-    cyl(x,y+.07,z,.012,.012,.12,steel);
-    ball(x,y+.17,z,.074,.074,.074,c);
-    cyl(x,y+.24,z,.067,.067,.028,glass);
+    const sample=serviceDrink(T,'sample',c);
+    sample.position.set(x,y,z);k.scene.add(sample);
+    k.tick(()=>{
+      const range=k.state.quality==='light'?25:40;
+      sample.visible=k.camera.position.distanceToSquared(sample.position)<range*range;
+    });
   }
   function sheet(x,y,z){
     box(x,y+.012,z,.4,.024,.28,ivory);
@@ -161,7 +159,7 @@ export function commerce(k,hardware){
   }
   for(const v of [27,34.4])canopy(69.7,v,4.4,teal);
 
-  function sorting(z,c){
+  function sorting(z){
     const x=52.5;
     bench(x,z,2.72,1.04,z===31?copper:teal);
     box(x-.82,.922,z,.83,.059,.74,steel);
@@ -186,13 +184,15 @@ export function commerce(k,hardware){
     }
     for(const d of sides)box(x+.42,.96,z+d*.41,1.58,.125,.035,oak);
     for(let i=0;i<6;i++)for(let j=0;j<3;j++){
-      const u=x-.22+i*.245,v=z-.28+j*.28;
-      ball(u,.995,v,.109,.101,.109,(i+2*j)%5?c:0xe4c63e);
-      rod([u,1.065,v],[u+.039,1.13,v],.012,wood);
+      const a=2.4*i+4.1*j,u=x-.22+i*.245+.012*Math.sin(a),v=z-.28+j*.28+.015*Math.cos(a);
+      const ripe=(i+2*j)%5===0;
+      if(z===31)harvest.apple(u,.998,v,.106,ripe,a);
+      else if((i===1&&j===0)||(i===4&&j===2))harvest.limeHalf(u,.997,v,.097,.22,(j-1)*.93);
+      else harvest.lime(u,1.005,v,.093,a,ripe);
     }
   }
-  sorting(26,lime);
-  sorting(31,0xc93827);
+  sorting(26);
+  sorting(31);
   staff('Orchard grader',52.77,31.78,'sort',teal,pi,'cap');
 
   // Reamer and adjacent cider press. The collectors sit below the outlets.
@@ -218,8 +218,17 @@ export function commerce(k,hardware){
       }
       for(const y of [.85,1.43])cyl(x,y,z,.533,.533,.052,iron);
       box(x-.98,.69,z,.46,1.38,.72,copper);
-      cyl(x-.98,1.62,z,.41,.205,.49,rim);
-      for(const s of sides)ball(x-.98+s*.11,1.84,z,.108,.13,.12,0xc93722);
+      // The fruit rests inside an open mill hopper above its rollers.
+      const lip=[[.205,1.374],[.409,1.85],[.418,1.86],[.418,1.874],[.395,1.874],
+        [.394,1.852],[.187,1.374],[.205,1.374]];
+      k.mesh(new T.LatheGeometry(lip.map(p=>new T.Vector2(...p)),32),rim,x-.98,0,z);
+      cyl(x-.98,1.384,z,.185,.185,.02,iron,24);
+      for(let i=0;i<15;i++){
+        const n=i<3?3:6,j=i<3?i:(i-3)%6,a=j*2*pi/n+(i<9?0:.53);
+        const r=i<3?.125:i<9?.199:.247;
+        harvest.apple(x-.98+r*Math.sin(a),i<3?1.54:i<9?1.692:1.845,z+r*Math.cos(a),.097,i%3===1,a);
+      }
+      harvest.apple(x-.98,1.775,z,.108,false,.76);
       for(const d of sides){
         cyl(x-.98,1.142,z+.394*d,.158,.158,.094,iron,12,pi/2);
         cyl(x-.98,1.142,z+.456*d,.079,.079,.044,brass,12,pi/2);
@@ -229,7 +238,7 @@ export function commerce(k,hardware){
     }else{
       drum(x,.92,z,.515,.34);
       cyl(x,1.242,z,.032,.32,.332,cream);
-      ball(x,1.42,z,.355,.194,.33,lime);
+      harvest.limeHalf(x,1.241,z,.349,0,pi);
       for(let j=0;j<8;j++){
         const a=j*pi/4;
         rod([x+.317*Math.cos(a),1.088,z+.317*Math.sin(a)],[x+.123*Math.cos(a),1.318,z+.123*Math.sin(a)],.018,ivory);
@@ -241,7 +250,6 @@ export function commerce(k,hardware){
         box(x+1.06,.466,z+j*.05,w,.009,.011,rim);
       }
       for(let j=0;j<5;j++)ball(x+1.06+.121*Math.cos(4*j),.481,z+.126*Math.sin(4*j),.017,.013,.029,ivory);
-      for(const d of sides)ball(x+.33*d,1.11,z,.131,.139,.14,lime);
       for(let i=0;i<14;i++)ball(x+.516*Math.sin(i*pi/7),.94,z+.516*Math.cos(i*pi/7),.026,.029,.026,rim);
     }
     rod([x+.46,.756,z],[x+1.06,.64,z],.075,steel);
@@ -326,7 +334,9 @@ export function commerce(k,hardware){
     box(60.5+j*.065,2.566,36,.01,.011,w,steel);
     box(60.5,2.566,36+j*.065,w,.011,.01,steel);
   }
-  for(let i=0;i<11;i++)ball(60.5+.313*Math.cos(2.4*i),2.591,36+.279*Math.sin(2.4*i),.061,.037,.048,i%2?0x6d1134:ruby);
+  const {geometry:calyx,material:crimson}=hibiscus(T);
+  for(let i=0;i<11;i++)k.mesh(calyx,crimson,60.5+.313*Math.cos(2.4*i),2.591,
+    36+.279*Math.sin(2.4*i),i*2.4,i*1.17,0,.042);
   drum(63.5,.81,26,.2,1.62,teal);
   dome(63.5,1.59,26,.2,.19,teal);
   drum(63.5,.089,26,.215,.054,rim);
@@ -357,11 +367,11 @@ export function commerce(k,hardware){
   cyl(53.12,1.28,36,.292,.292,.092,brass);
   box(52,.96,36,.98,.12,.77,wood);
   for(let i=0;i<34;i++){
-    const p=i*.79,r=Math.sqrt(i%17)*.056;
-    const u=i<17?52:53.12,y=i<17?1.06:1.37;
-    ball(u+r*Math.sin(p)*(i<17?1.64:1),y,36+r*Math.cos(p),.081,.087,.079,i%2?ruby:0x6b142b,6);
+    const tray=i<17,p=i*2.4,r=Math.sqrt(i%17)*(tray?.073:.051),size=(tray?.079:.06)+.005*Math.cos(p);
+    const u=tray?52:53.12,y=(tray?1.02:1.326)+size*.79;
+    k.mesh(calyx,crimson,u+r*Math.sin(p)*(tray?1.39:1),y,36+r*Math.cos(p),p,1.08*Math.sin(p),i*.57,size);
   }
-  sheet(51.65,1.02,35.79);
+  sheet(53.585,.9,36);
   block(56.5,36,1.04,1.04);
   cyl(56.5,.206,36,.4,.4,.412,iron);
   drum(56.5,.627,36,.493,.614,copper);
@@ -397,11 +407,16 @@ export function commerce(k,hardware){
 
   // A shared quality laboratory and dual-mode bottle line.
   bench(69.7,27,3.55);
+  const clear=new T.MeshPhongMaterial({color:glass,transparent:true,opacity:.27,depthWrite:false,shininess:76});
   for(let j=0;j<3;j++){
     const x=68.41+j*.3;
-    cyl(x,1.197,27,.092,.092,.59,glass);
-    cyl(x,1.15,27,.098,.098,.39,[lime,amber,ruby][j]);
+    cyl(x,1.249,27,.097,.097,.52,clear,20);
+    cyl(x,1.166,27,.089,.089,.35,[lime,amber,ruby][j],20);
+    cyl(x,1.509,27,.106,.106,.015,steel,20);
     cyl(x,1.523,27,.032,.032,.18,iron);
+    for(const d of sides)for(let i=0;i<13;i++){
+      box(x,1.035+i*.034,27+d*.097,i%4?.028:.066,.005,.005,i<10?ivory:rim);
+    }
   }
   box(68.71,.947,27,1,.095,.37,rim);
   box(69.76,1.01,27,.6,.22,.63,cold);
@@ -540,18 +555,33 @@ export function commerce(k,hardware){
     for(const u of [-1.122,1.122])box(tx+side*.43,.412,tz+u,.049,.626,.049,brass);
   }
   order(k,tx,tz);
+  const trim=new T.TorusGeometry(.219,.0024,5,36);
   for(const u of [-.81,.81]){
-    cyl(tx+.15,.924,tz+u,.235,.235,.047,ivory);
-    cyl(tx+.15,.95,tz+u,.168,.168,.014,cream);
+    cyl(tx+.15,.924,tz+u,.226,.169,.047,ivory,36);
+    cyl(tx+.15,.95,tz+u,.173,.173,.014,0xfff8e5,36);
+    k.mesh(trim,brass,tx+.15,.948,tz+u,0,pi/2);
     for(const d of sides){
-      box(tx+.13,.911,tz+u+d*.28,.271,.022,.028,steel);
-      box(tx+.244,.922,tz+u+d*.28,.122,.017,.052,steel);
+      const z=tz+u+d*.281;
+      box(tx+.224,.911,z,.176,.013,.024,steel);
+      box(tx+.116,.913,z,.054,.009,.015,rim);
+      if(d<0)box(tx+.026,.913,z,.128,.008,.034,steel);
+      else{
+        box(tx+.082,.913,z,.022,.009,.045,steel);
+        for(let i=0;i<4;i++)box(tx+.034,.913,z-.018+i*.012,.075,.008,.006,steel);
+      }
     }
-    for(let i=0;i<4;i++)ball(tx+.15+.061*Math.cos(i*1.56),.989,tz+u+.059*Math.sin(i*1.56),.065,.063,.061,i%2?amber:lime);
   }
-  bottle(tx-.2,.902,tz+.79,teal);
-  cyl(tx-.21,1.059,tz-.81,.189,.189,.307,steel);
-  bottle(tx-.21,1.072,tz-.81,ruby);
+  // Water stays on ice opposite the featured order.
+  const {geometry:bottle,material:label}=packedProduct(T,'water',384);
+  const bx=tx-.25,bz=tz-.81;
+  cyl(bx,1.056,bz,.162,.122,.307,steel,24);
+  cyl(bx,1.207,bz,.167,.167,.015,rim,24);
+  k.mesh(bottle,label,bx,1.08,bz,pi/2,0,0,1.52);
+  for(let i=0;i<12;i++){
+    const a=i*pi/6;
+    box(bx+.114*Math.cos(a),1.222,bz+.114*Math.sin(a),.059,.051,.058,
+      i%3?0xcbe6ed:0xe5fcfb,a*.73,a*.37,a);
+  }
   staff('Beverage steward',tx-.73,tz,'pour',ruby,pi/2);
 
   // Local animation batches. Each set is one draw, culled outside its workshop.
@@ -563,7 +593,8 @@ export function commerce(k,hardware){
     m.instanceMatrix.setUsage(T.DynamicDrawUsage);
     k.scene.add(m);
     let first=true,prev=-1,lastTint;
-    const set=(i,u,y,v,w,h,d,c)=>{
+    const set=(i,u,y,v,w,h,d,c,yaw=0,tilt=0)=>{
+      o.rotation.set(tilt,yaw,0);
       o.position.set(u,y,v);o.scale.set(w,h,d);o.updateMatrix();m.setMatrixAt(i,o.matrix);
       if(first)m.setColorAt(i,new T.Color(c));
     };
@@ -586,12 +617,12 @@ export function commerce(k,hardware){
   motion(new T.SphereGeometry(1,6,4),14,64.5,26,(t,set)=>{
     for(let i=0;i<14;i++)set(i,.021*Math.sin(i*23),.821+(t*.39+i*.223)%.684,(i%2-.5)*1.42,.014,.02,.014,ivory);
   });
-  motion(new T.SphereGeometry(1,6,4),23,56.5,36,(t,set)=>{
+  motion(calyx,23,56.5,36,(t,set)=>{
     for(let i=0;i<23;i++){
       const a=i*2.38+t*.82,r=.154+i*.011;
-      set(i,r*Math.cos(a),.948+.007*Math.sin(a*4),r*Math.sin(a),.033,.017,.026,i%3?0x741132:0xe05858);
+      set(i,r*Math.cos(a),.948+.007*Math.sin(a*4),r*Math.sin(a),.035,.025,.031,i%3?0xfcd0ca:0xffffff,a,Math.sin(a));
     }
-  });
+  },{material:crimson});
   // Both press plates meet the fruit before liquid reaches the collector.
   // The shaft slides through a fixed bush and the jet tapers on release.
   motion(new T.CylinderGeometry(1,1,1,16),6,56.5,26,(t,set)=>{
@@ -605,15 +636,15 @@ export function commerce(k,hardware){
     }
   });
   // Retained calyces circle the screen while the comparison batch mixes.
-  motion(new T.SphereGeometry(1,6,4),18,60.5,36,(t,set)=>{
+  motion(calyx,18,60.5,36,(t,set)=>{
     for(let i=0;i<18;i++){
       const j=i%9, strainer=i<9;
       const a=t*(strainer?.69:1.46)+i*2.399;
       const r=strainer?.141+.007*j:.163;
       set(i,(strainer?0:3.016)+r*Math.cos(a),(strainer?2.583:1.618)+.008*Math.sin(a*4),r*Math.sin(a),
-        strainer?.039:.014,.012,.023,strainer?0x65122e:0xe98078);
+        strainer?.04:.016,.021,.025,strainer?0xf3c3ca:0xffffff,a,i*.73);
     }
-  });
+  },{material:crimson});
   // Keep the beverage and glass on the same carrier. A pressure collar
   // closes around the neck only on the soda run. Labels follow the cap.
   const shades={fermented:amber,regional:ruby};
@@ -628,7 +659,26 @@ export function commerce(k,hardware){
   motion(shell,6,69.7,34.4,(t,set)=>{
     lane(t,(i,u)=>set(i,u,.961,0,1,1,1,0xb9e9f2));
   },{material:new T.MeshPhongMaterial({transparent:true,opacity:.37,depthWrite:false,shininess:62})});
-  motion(new T.CylinderGeometry(1,1,1,12),42,69.7,34.4,(t,set,liquid)=>{
+  // A single sleeve batch follows the travelling bottles. Swap its map
+  // only when the selected production line changes.
+  const sleeve=new T.CylinderGeometry(.084,.084,.103,24,1,true);
+  const uv=sleeve.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setY(i,(137+288*uv.getY(i))/768);
+  const print=wrapper(T,'carbonated',384);
+  let active=lime;
+  motion(sleeve,6,69.7,34.4,(t,set,liquid)=>{
+    if(active!==liquid){
+      print.map.dispose();
+      print.map=wrapper(T,liquid===lime?'carbonated':liquid===amber?'fermented':'regional',384).map;
+      active=liquid;
+    }
+    lane(t,(i,u,f)=>{
+      const labelled=u>1.041||u>=1.039&&f>.19;
+      const scale=labelled?1:0;
+      set(i,u,1.076,0,scale,scale,scale,0xffffff);
+    });
+  },{tint:drink,material:print});
+  motion(new T.CylinderGeometry(1,1,1,12),30,69.7,34.4,(t,set,liquid)=>{
     const phase=(t*.7)%1;
     const stroke=Math.min(1,Math.sin(Math.min(1,phase/.57)*pi)*1.38);
     lane(t,(i,u,f)=>{
@@ -637,20 +687,47 @@ export function commerce(k,hardware){
       const shoulder=Math.max(0,Math.min(1,(progress-.88)/.064));
       const neck=Math.max(0,(progress-.944)/.056);
       const baseRadius=progress>0?.076:.001,bodyRadius=shoulder>0?.052:.001,neckRadius=neck>0?.032:.001;
-      set(30+i,u,1.206+shoulder*.015,0,bodyRadius,.001+.03*shoulder,bodyRadius,liquid);
-      set(36+i,u,1.236+neck*.021,0,neckRadius,.001+.042*neck,neckRadius,liquid);
+      set(18+i,u,1.206+shoulder*.015,0,bodyRadius,.001+.03*shoulder,bodyRadius,liquid);
+      set(24+i,u,1.236+neck*.021,0,neckRadius,.001+.042*neck,neckRadius,liquid);
       const capped=u>.521||u>=.519&&f>=.25;
-      const labelled=u>1.041||u>=1.039&&f>.19;
-      set(i*4,u,.967+h/2,0,baseRadius,h,baseRadius,liquid);
-      set(i*4+1,u,1.076,0,labelled?.084:.001,.103,labelled?.084:.001,cream);
-      set(i*4+2,u,1.109,0,labelled?.085:.001,.022,labelled?.085:.001,liquid);
-      set(i*4+3,u,capped?1.348:1.082,0,capped?.046:.001,.041,capped?.046:.001,brass);
+      set(i*2,u,.967+h/2,0,baseRadius,h,baseRadius,liquid);
+      set(i*2+1,u,capped?1.348:1.082,0,capped?.046:.001,.041,capped?.046:.001,brass);
     });
-    for(let j=0;j<3;j++)set(24+j,(j-1)*.52,1.506-stroke*.055,0,.05,.21,.05,brass);
+    for(let j=0;j<3;j++)set(12+j,(j-1)*.52,1.506-stroke*.055,0,.05,.21,.05,brass);
     const flow=phase>.125&&phase<.416;
-    set(27,0,1.175,0,flow?.019:.001,flow?.356:.001,flow?.019:.001,liquid);
-    set(28,0,1.464-stroke*.102,0,.072,liquid===lime?.088:.009,.072,rim);
+    set(15,0,1.175,0,flow?.019:.001,flow?.356:.001,flow?.019:.001,liquid);
+    set(16,0,1.464-stroke*.102,0,.072,liquid===lime?.088:.009,.072,rim);
     const seal=phase<.25?.046:.001;
-    set(29,.52,1.482-.136*stroke,0,seal,phase<.25?.043:.001,seal,brass);
+    set(17,.52,1.482-.136*stroke,0,seal,phase<.25?.043:.001,seal,brass);
   },{tint:drink});
+}
+
+// Roselle calyx. The red cup flares into five pleated, tapering sepals.
+// One hollow mesh is shared by the dry trays, scale, kettle and strainer.
+function hibiscus(T){
+  const position=[],color=[],index=[],n=40;
+  const tones=[0x340823,0x75142e,0xc12f41,0x971039,0xd52b47,0xfa6554];
+  const {PI,sin,cos}=Math;
+  for(let j=0;j<tones.length;j++){
+    const base=new T.Color(tones[j]);
+    for(let i=0;i<n;i++){
+      const u=i*2*PI/n,a=u+.11*j+.13*sin(u*3);
+      const fold=cos(5*u),ridge=(fold+1)/2,wrinkle=.054*sin(14*u+j*.74);
+      const r=[.018,.49,.75,.71,.66,.54+.38*ridge][j]*(1+.17*fold+wrinkle);
+      const y=[-.86,-.66,-.26,.03,.25+.24*ridge,.37+.75*ridge][j]+wrinkle+.07*cos(u*3);
+      position.push(r*cos(a),y,r*sin(a));
+      const shadow=.76+.24*fold+.13*sin(15*u);
+      color.push(base.r*shadow,base.g*shadow,base.b*shadow);
+      if(!j)continue;
+      const p=j*n+i,q=j*n+(i+1)%n;
+      index.push(p-n,p,q,q,q-n,p-n);
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(position,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(color,3));
+  geometry.setIndex(index);geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  const material=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:8,specular:0x28131c});
+  material.userData.fineDetail=true;
+  return {geometry,material};
 }

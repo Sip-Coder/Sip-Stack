@@ -1,33 +1,29 @@
+import {steepCrops} from './steep-crops.js';
+
 // Steep guild teaching models, in tabletop coordinates.
 const {PI,sin,cos,sqrt}=Math;
 const enamel=0x10443f, graphite=0x202829, cream=0xffecc4;
 
-export function steepDisplay(d,id){
-  if(id==='coffee')roaster(d);
-  if(id==='tea')witheringRack(d);
+export function steepDisplay(d,id,k,s,Y){
+  const crop=steepCrops(k),sign=s.angle?-1:1;
+  function sample(name,x,y,z,r,yaw=0,pitch=0,roll=0){
+    crop(name,s.x+sign*x,Y+y,s.z+sign*z,r,yaw+(s.angle||0),pitch,roll);
+  }
+  if(id==='coffee')roaster(d,sample);
+  if(id==='tea')witheringRack(d,sample);
   if(id==='kombucha')fermentationJar(d);
 }
 
-// Relief above the sample bed. Two convex lobes flank the center crease.
-function beans(T,mesh){
-  const positions=[],indices=[];
-  for(let j=0;j<=5;j++){
-    const u=cos(j*PI/5),r=sin(j*PI/5);
-    for(const [v,h] of [[-1,0],[-.52,1],[0,.3],[.52,1],[1,0]]){
-      positions.push(-u*.018,h*r*.011,(v*r+.14*sin(PI*u))*.011);
-    }
-    if(j)for(let i=j*5-5;i<j*5-1;i++)indices.push(i,i+1,i+5,i+1,i+6,i+5);
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-  g.setIndex(indices);g.computeVertexNormals();
-  return (x,y,z,c,angle)=>mesh(g,x,y,z,c,angle);
-}
-
-function roaster({T,mesh,metal,glass,wood,box,tube,disc,rod,ring,pipe,lathe,ball,gauge,shadow,label}){
+function roaster({metal,glass,wood,box,tube,disc,rod,ring,pipe,lathe,gauge,shadow,label},sample){
   const brass=metal(0xd59b48),copper=metal(0xb46536),steel=metal(0xafbfbd);
   const walnut=wood(0x71341c),dark=metal(0x384547),x=-.196;
-  const bean=beans(T,mesh);
+  function beans(name,u,h,v,n,r){
+    for(let j=0;j<n;j++){
+      const a=2.4*j,t=sqrt((j+.5)/n);
+      sample(name,u+r*t*sin(a),h+.022*(1-t)+.002*sin(31*j),v+r*t*cos(a),
+        .019+.002*sin(a),a*2,.39*cos(j),.104*sin(j*4));
+    }
+  }
   shadow(-.044,-.079,.64,.343);
   shadow(x,.221,.26,.204);
   // Plinth, ventilated cabinet and horizontal drum.
@@ -51,7 +47,8 @@ function roaster({T,mesh,metal,glass,wood,box,tube,disc,rod,ring,pipe,lathe,ball
   lathe(x,.719,-.132,[[.082,0],[.082,.022],[.218,.204],[.218,.22],
     [.209,.22],[.209,.205],[.075,.026],[.075,0]],copper,36);
   ring(x,.939,-.132,.214,.009,brass,'y',36);
-  tube(x,.723,-.132,.076,.011,graphite);
+  tube(x,.895,-.132,.177,.011,0x767548,32);
+  beans('green',x,.902,-.132,69,.166);
   box(x,.714,-.099,.209,.02,.238,dark);
   rod([x,.714,.02],[x,.714,.114],.01,brass);
   rod([x,.714,.114],[x,.714,.218],.021,walnut);
@@ -63,7 +60,7 @@ function roaster({T,mesh,metal,glass,wood,box,tube,disc,rod,ring,pipe,lathe,ball
   disc(x,.439,.095,.064,.028,brass);
   disc(x,.439,.111,.052,.012,0x201616);
   for(let j=0;j<7;j++)
-    ball(x+.012*(j-3),.425+.008*sin(j*4),.118,.008,.011,.004,j%2?0x985834:0x704431,6,0,0,j);
+    sample('roast',x+.012*(j-3),.424+.012*sin(j*4),.118,.012,0,PI/2,j);
   disc(x,.439,.127,.048,.004,glass(0xa2ccca));
   ring(x,.439,.128,.052,.005,steel,'z',20,5);
   box(x,.326,.097,.197,.078,.027,brass);
@@ -78,10 +75,7 @@ function roaster({T,mesh,metal,glass,wood,box,tube,disc,rod,ring,pipe,lathe,ball
   tube(x,.106,z,.192,.083,steel,32);
   tube(x,.151,z,.19,.016,0x452315,32);
   ring(x,.155,z,.19,.009,brass,'y',32);
-  for(let j=0;j<45;j++){
-    const a=2.4*j,r=.023*sqrt(j+1);
-    bean(x+r*sin(a),.158,z+r*cos(a),j%3?0x69381d:0x854c27,a*2);
-  }
+  beans('roast',x,.159,z,84,.168);
   tube(x,.176,z,.027,.054,dark,12);
   tube(x,.207,z,.018,.011,brass,12);
   for(let j=0;j<3;j++){
@@ -108,29 +102,12 @@ function roaster({T,mesh,metal,glass,wood,box,tube,disc,rod,ring,pipe,lathe,ball
   shadow(.492,.146,.197,.188);
   lathe(.492,0,.146,[[.106,0],[.107,.022],[.159,.093],[.16,.113],[.147,.113],[.142,.084]],walnut,24);
   lathe(.492,0,.146,[[.142,.082],[.142,.097],[0,.119]],0x787546,24);
-  for(let i=0;i<42;i++){
-    const a=i*2.4,r=.0192*sqrt(i);
-    bean(.492+r*sin(a),.096+.022*(1-r/.142),.146+r*cos(a),i%3?0xacaa75:0x938e58,a*3);
-  }
+  beans('green',.492,.097,.146,50,.126);
   box(.492,.046,.334,.235,.092,.027,walnut);
   label(.492,.046,.35,.222,.077,['Green coffee'], '#efe2bd','#3b3424');
 }
 
-// One folded blade with a raised midrib. The tip curls away from the rack.
-function blade(T,length,width,lift){
-  const pos=[],indices=[];
-  for(let j=0;j<=6;j++){
-    const t=j/6,bow=sin(t*PI),r=.0003+width*bow*(1.1-.25*t);
-    const z=(t-.5)*length,y=lift*t*t+.008*bow;
-    pos.push(-r,y-.007*bow,z,0,y,z,r,y-.004*bow,z);
-    if(j)for(const i of [3*j-3,3*j-2])indices.push(i,i+3,i+1,i+1,i+3,i+4);
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  g.setIndex(indices);g.computeVertexNormals();
-  return g;
-}
-function witheringRack({T,metal,wood,box,rod,mesh,ring,tube,lathe,disc,label,shadow}){
+function witheringRack({metal,wood,box,rod,ring,tube,lathe,disc,label,shadow},sample){
   const oak=wood(0xa76334),bamboo=wood(0xd6a260),dark=wood(0x713f23),brass=metal(0xbc873c);
   const x=-.16;
   shadow(x,0,.529,.415);
@@ -145,7 +122,6 @@ function witheringRack({T,metal,wood,box,rod,mesh,ring,tube,lathe,disc,label,sha
     rod([u,.077,-.278],[u,.758,.206],.008,brass,6);
   }
   for(const y of [.063,.766])box(x,y,-.278,.926,.041,.04,dark);
-  const leaves=[blade(T,.124,.025,.018),blade(T,.097,.02,.034),blade(T,.108,.024,.013)];
   // Open lattice floors let air pass through the thin layer of shoots.
   for(let i=0;i<3;i++){
     const y=.115+i*.28,z=.081-i*.08;
@@ -164,7 +140,8 @@ function witheringRack({T,metal,wood,box,rod,mesh,ring,tube,lathe,disc,label,sha
       const n=i*72+j,a=cos(n*n*3.179)*PI;
       const u=x+(j%9-4)*.088+.014*cos(n*23.347);
       const v=z+(Math.floor(j/9)-3.5)*.055+.012*sin(n*5.679);
-      mesh(leaves[n%3],u,y-.005+(j%2)*.005,v,[0x4f7a25,0x6e9137,0x386732,0x86a541,0x486b24][n%5],a);
+      const len=.104+.024*sin(n*24.11);
+      sample(n%3?'leaf':'tip',u-len*.5*cos(a),y-.006+(j%2)*.006,v+len*.5*sin(a),len,a,.29*cos(n),-.1*sin(n));
     }
   }
   // Raised paper labels and lid seams on a tea caddy beside the rack.
@@ -178,7 +155,13 @@ function witheringRack({T,metal,wood,box,rod,mesh,ring,tube,lathe,disc,label,sha
   label(u,.251,.039,.204,.154,['Black tea','Loose leaf'],'#f2e4bd','#264432');
   shadow(u,.238,.17,.158);
   lathe(u,0,.238,[[.069,0],[.069,.017],[.127,.095],[.129,.131],[.121,.132],[.117,.094]],cream);
-  tube(u,.106,.238,.118,.008,0x8b4620);
+  // Rolled and dried black tea curls much more tightly than a fresh shoot.
+  lathe(u,0,.238,[[.116,.099],[.116,.111],[0,.137]],0x442016);
+  for(let j=0;j<69;j++){
+    const a=2.4*j,r=.088*sqrt(j/69),len=.039+.014*sin(j);
+    sample('dried',u+r*sin(a)-.5*len*cos(3*a),.139-.218*r,.238+r*cos(a)+.5*len*sin(3*a),
+      len,3*a,.86*sin(j*55),.152*sin(a));
+  }
   ring(u,.131,.238,.126,.005,enamel);
 }
 
@@ -201,14 +184,20 @@ function cover(T,rows){
 }
 
 function fermentationJar({T,metal,glass,wood,box,tube,ring,pipe,lathe,ball,mesh,shadow,label}){
-  const pane=glass(0xc8f4e7),edge=glass(0x8bccc1),tea=0xbf631e;
+  const pane=glass(0xc8f4e7),edge=glass(0x8bccc1);
   const band=0x9d3441,steel=metal(0xaac0bc);
   shadow(0,0,.358,.355);
   // Opaque contents and a separate glass shell with a thick, rounded heel.
   lathe(0,0,0,[[.21,.001],[.248,.002],[.273,.012],[.281,.036],[.281,.527],
     [.28,.579],[.271,.606],[.237,.648],[.228,.669],[.228,.759]],pane,44);
   ring(0,.028,0,.265,.013,edge,'y',40);
-  lathe(0,0,0,[[0,.028],[.238,.029],[.26,.043],[.263,.064],[.263,.487],[0,.487]],tea,40);
+  // The settled lees at the heel are darker than the clear amber layer.
+  lathe(0,0,0,[[0,.028],[.238,.029],[.26,.043],[.263,.064]],0x783416,40);
+  lathe(0,0,0,[[.263,.064],[.263,.489],[0,.489]],0xb85a17,40);
+  for(let i=0;i<48;i++){
+    const a=i*2.399,r=.002+(i%4)*.001;
+    ball(.263*sin(a),.065+.014*sin(i),.263*cos(a),r,r*1.7,r,i%2?0x92411b:0xe08a29,5);
+  }
   // An irregular pale film rests at the liquid surface below the headspace.
   lathe(0,0,0,[[.25,.48],[.262,.486],[.263,.499],[.253,.513],[0,.513]],0xf0c27b,40);
   for(let i=0;i<25;i++){
@@ -239,7 +228,8 @@ function fermentationJar({T,metal,glass,wood,box,tube,ring,pipe,lathe,ball,mesh,
   shadow(x,z,.156,.176);
   lathe(x,0,z,[[.098,.001],[.116,.012],[.127,.331],[.132,.358]],pane,28);
   ring(x,.357,z,.131,.005,edge,'y',24,5);
-  tube(x,.099,z,.108,.174,0xb4531c,28);
+  lathe(x,0,z,[[0,.012],[.107,.012],[.113,.19],[.108,.186],[0,.186]],0xbd6021,28);
+  ring(x,.187,z,.111,.003,0xe69a3a,'y',28,5);
   pipe([[x-.118,.297,z],[x-.193,.268,z],[x-.192,.129,z],[x-.11,.091,z]],.013,edge,16);
   for(let i=0;i<8;i++)box(x,.062+.034*i,.124+i*.001,.041+(i%2)*.033,.005,.005,enamel);
   // Support the meter on a clamp stand above a separate sample beaker.
@@ -253,7 +243,8 @@ function fermentationJar({T,metal,glass,wood,box,tube,ring,pipe,lathe,ball,mesh,
   shadow(u,.05,.165,.176);
   lathe(u,0,.05,[[.104,.001],[.116,.007],[.119,.242]],pane,24);
   ring(u,.24,.05,.118,.005,edge,'y',24);
-  tube(u,.065,.05,.106,.097,0xd88a32);
+  lathe(u,0,.05,[[0,.017],[.106,.017],[.11,.114],[.104,.111],[0,.111]],0xd88a32);
+  ring(u,.113,.05,.108,.002,0xfcc56a,'y',24,5);
   tube(u,.196,.05,.034,.25,graphite,16);
   tube(u,.308,.05,.045,.034,steel,16);
   box(u,.449,.05,.14,.256,.091,enamel);

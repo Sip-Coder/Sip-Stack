@@ -1,3 +1,5 @@
+import {provisions} from './provisions.js';
+import {vineyard} from './vineyard.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 import {barrelGallery} from './cellar.js';
 
@@ -52,12 +54,23 @@ export function wine(k,hardware) {
   const worker=(name,role,x,z,yaw,style={})=>workers.push({name,role,x,z,yaw,
     shirt:0xffedcc,apron:red,skin:0xbc7c54,hair:0x3f271e,...style});
 
-  // All moving parts share three small instance buffers. The paddle, cap,
+  // Moving parts share instance buffers. The paddle, cap,
   // press and conveyor use campus time so nearby work stays synchronized.
+  const stock=provisions(k),grapes=vineyard(k);
+  // Crushed skins have folded edges and a depressed centre. The berry
+  // skin and the wet cap use the same colour palette.
+  const skin=new T.SphereGeometry(1,9,6),position=skin.attributes.position;
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+    position.setXYZ(i,x+.1*z*z,y*(1-.89*y*y)+.28*sin(5*x+z)+.12*z,z*(1+.16*x));
+  }
+  skin.computeVertexNormals();
   const motion=[
     {geo:new T.SphereGeometry(1,6,4),parts:[]},
     {geo:new T.CylinderGeometry(1,1,1,10),parts:[]},
-    {geo:new T.BoxGeometry(),parts:[]}
+    {geo:new T.BoxGeometry(),parts:[]},
+    ...stock.rotating.map(geo=>({geo,parts:[],material:stock.glass})),
+    {geo:skin,parts:[],material:new T.MeshPhongMaterial({shininess:19,specular:0x8a4152})}
   ];
   const animate=(type,color,place)=>motion[type].parts.push({color,place});
   function start(){
@@ -67,7 +80,7 @@ export function wine(k,hardware) {
       tool.rotation.set(rx,ry,rz,'YXZ');tool.updateMatrix();
     }
     for(const entry of motion){
-      const m=new T.InstancedMesh(entry.geo,finish,entry.parts.length);
+      const m=new T.InstancedMesh(entry.geo,entry.material||finish,entry.parts.length);
       entry.parts.forEach(({color},i)=>m.setColorAt(i,new T.Color(color)));
       m.instanceMatrix.setUsage(T.DynamicDrawUsage);
       m.boundingSphere=new T.Sphere(new T.Vector3(-35,1.7,14),13.7);
@@ -156,15 +169,7 @@ export function wine(k,hardware) {
     for(let j=0;j<5;j++)box(x,y-.045,z+d*(j-2)/5,w,.09,d/5-.006,j%2?wood:honey);
     block(x,z,w,d);
   }
-  function bunch(x,y,z,s=1){
-    for(let i=0;i<11;i++){
-      const r=i<5?.052:i<9?.032:.011;
-      const a=i*2.51, u=s*r*cos(a),v=s*r*sin(a);
-      const w=s*(.033+.008*rand());
-      ball(x+u,y-s*.013*i,z+v,w,w*1.08,w,grape(),5);
-    }
-    rod([x,y,z],[x+.029*s,y+.11*s,z],.008*s,leaf,5);
-  }
+
   function crate(x,y,z,w=.61,d=.42,full=true){
     box(x,y+.02,z,w,.04,d,heart);
     for(const s of [-1,1]){
@@ -176,7 +181,10 @@ export function wine(k,hardware) {
     }
     if(!full)return;
     box(x,y+.191,z,w-.052,.107,d-.036,0x472242);
-    for(let i=0;i<5;i++)bunch(x+w*(rand()-.5)*.7,y+.316+.038*rand(),z+d*(rand()-.5)*.56,.87);
+    for(let i=0;i<5;i++){
+      const a=i*2.5;
+      grapes.bunch(x+.14*sin(a),y+.304+.028*rand(),z+.088*cos(a),.84,a,1.4);
+    }
   }
   function harvest({x,z}){
     for(const s of [-1,1]){
@@ -192,13 +200,22 @@ export function wine(k,hardware) {
       rod([x-.17,b,v+.09],[x,b+.92,v],.064,heart,7);
       for(const s of [-1,1]){
         rod([x,b+.88,v],[x,b+1.25,v+s*.35],.034,oak);
+        const end=[x+.04*s,b+1.619,v+s*.196];
+        rod([x,b+1.25,v+s*.35],end,.016,leaf);
         for(let j=0;j<9;j++){
-          const t=v+s*rand()*.42;
-          ball(x+rand()*.23-.134,ground(x,t)+1.26+.34*rand(),t,
-            .155,.108,.147,[leaf,0x567226,0x869a31,0x719033][j%4],6);
+          const a=j*2.4+s,t=.105*j;
+          const start=[x+.04*s*t,b+1.25+.369*t,v+s*(.35-.154*t)];
+          const tip=[x+cos(a)*.139,start[1]+.055,start[2]+sin(a)*.144];
+          rod(start,tip,.005,leaf,5);
+          grapes.leaf(...tip,.123+.045*rand(),PI/2+.62*sin(a),-.45+.42*cos(a),1.13*s+.74*sin(a));
         }
       }
-      for(const n of [-1,0,1])bunch(x+.09,b+1.07+n*.047,v+.197*n,1.18);
+      for(const n of [-1,0,1]){
+        const h=b+1.07+n*.047,a=2.42*(i+n);
+        rod([x,b+1.24,v+.28*n],[x+.115,h+.113,v+.212*n],.009,leaf,5);
+        grapes.bunch(x+.115,h,v+.212*n,1.18,a);
+        grapes.leaf(x+.115,h+.113,v+.212*n,.118,PI/2+sin(a)*.43,-.65,1.03);
+      }
     }
     block(x,z,.42,2.43);
     worker('Harvest picker','sort',x+.51,z,-PI/2,{hat:'straw',apron:green});
@@ -216,13 +233,41 @@ export function wine(k,hardware) {
     const y=ground(x,z-.62)+.90;
     bench(x,z,2.53,.72,y);
     worker('Grape sorter','sort',x,z-.62,0,{man:true,hair:0x6a3923,apron:0x284d53});
-    box(x,y+.01,z,1.32,.02,.684,steel);
+    box(x,y+.009,z,1.32,.018,.684,steel);
     for(const s of [-1,1])box(x,y+.045,z+s*.342,1.41,.087,.029,iron);
-    for(let i=0;i<10;i++)bunch(x+(i%5-2)*.228,y+.145+.025*rand(),z-.14+Math.floor(i/5)*.26,.85);
-    for(let i=0;i<12;i++)ball(x+rand()-.5,y+.055,z+.19*rand(),.031,.032,.031,grape(),6);
+    // Bake contact shadows into the brushed-steel table. The tiny fruit
+    // and their stems keep their grounding even with shadows switched off.
+    const tray=texture(c=>{
+      const g=c.createLinearGradient(0,0,0,384);
+      ['#5b6563','#c3cecb','#b4bfb7','#80918e'].forEach((color,i)=>g.addColorStop(i/3,color));
+      c.fillStyle=g;c.fillRect(0,0,768,384);
+      for(let i=0;i<810;i++){
+        c.fillStyle=i%2?'#42484f17':'#ffffff21';
+        c.fillRect(768*(sin(i*4)+1)/2,384*(cos(i*7)+1)/2,83,.79);
+      }
+      function shadow(u,v,a,w,h){
+        c.save();c.translate(384+u*768/1.32,192+v*384/.684);c.rotate(-a);
+        c.scale(w,h);
+        const shade=c.createRadialGradient(0,0,0,0,0,1);
+        shade.addColorStop(0,'#280f27c0');shade.addColorStop(.6,'#30213a6b');shade.addColorStop(1,'#291c3100');
+        c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
+      }
+      for(let i=0;i<10;i++){
+        const row=i<5?-1:1,angle=(row>0?PI:0)+.54*sin(i*2.72+1.4);
+        const u=(i%5-2)*.229+.017*sin(3*i),v=.124*row+.022*sin(5*i);
+        grapes.bunch(x+u,y+.095,z+v,.828,angle,1.326);
+        shadow(u-.057*sin(angle),v-.057*cos(angle),angle,58,84);
+      }
+      for(let i=0;i<12;i++){
+        const u=rand()-.5,v=.043*sin(i*2.45);
+        grapes.loose(x+u,y+.052,z+v,i*2.4);
+        shadow(u,v,0,21,21);
+      }
+    });
+    mesh(new T.PlaneGeometry(1.32,.684),tray,x,y+.021,z,0,-PI/2);
     crate(x-.936,y,z,.52,.55);
     box(x+.941,y+.027,z,.56,.056,.53,oak);
-    for(let i=0;i<8;i++)ball(x+.73+rand()*.38,y+.066,z-.15+rand()*.33,.072,.022,.061,leaf,6);
+    for(let i=0;i<6;i++)grapes.leaf(x+.79+.115*(i%3),y+.079+i*.003,z-.08+.17*(i>>1),.094,i*2.4,-PI/2);
   }
   function crusher({x,z}){
     const y=ground(x,z);
@@ -242,7 +287,8 @@ export function wine(k,hardware) {
       box(x-.38+side*.42,y+1.574,z,.041,.44,.785,steel,0,0,-side*.424);
     }
     box(x-.38,y+1.695,z,.862,.096,.626,0x522338);
-    for(let i=0;i<7;i++)bunch(x-.721+.66*rand(),y+1.86+.049*rand(),z+.405*(rand()-.5),1.08);
+    for(let i=0;i<7;i++)grapes.bunch(x-.66+.185*(i%4),y+1.85+.038*rand(),
+      z+.115-.251*(i>>2),.94,i*2.26,1.07);
     // Spoked flywheel on the front shaft.
     const u=x+.48,v=z+.445;
     mesh(new T.TorusGeometry(.343,.043,6,24),red,u,y+1.205,v);
@@ -256,7 +302,7 @@ export function wine(k,hardware) {
       animate(1,red,(t,p)=>p(x-.409+.093*j,y+.644,z+.466,.017+.008*sin(8*t+j),.281,.021));
     for(let i=0;i<10;i++){
       const q=rand();
-      animate(0,grape(),(t,p)=>{
+      animate(6,grape(),(t,p)=>{
         const f=(q+t*1.91)%1;
         p(x-.403+q*.31,y+.769-.266*f*f,z+.397+.065*f,.043,.065,.038);
       });
@@ -332,7 +378,7 @@ export function wine(k,hardware) {
     for(let i=0;i<147;i++){
       const a=i*2.39996,r=.471*Math.sqrt((i+.5)/147);
       const u=r*cos(a),v=r*sin(a),size=.036+.018*rand();
-      animate(0,grape(),(t,p)=>{
+      animate(6,grape(),(t,p)=>{
         if(i===0){
           dx=.10*sin(1.58*t);dz=-.155*cos(1.58*t);
           dip=1-.32*sin(3.16*t);
@@ -341,7 +387,7 @@ export function wine(k,hardware) {
         const push=Math.max(0,1-dist2/.091);
         const bob=sin(i+t*2.6);
         p(x+u+du*push*.43,y+.966+.01*bob-push*push*dip*.147,z+v+dv*push*.43,
-          size,.029+.006*bob,size*.942);
+          size,.039+.006*bob,size*.942,.14*bob,.21*sin(a),a);
       });
     }
     for(let j=0;j<19;j++){
@@ -552,12 +598,20 @@ export function wine(k,hardware) {
     cyl(x+.768,1.353,z+.115,.066,.066,.124,red,10);
     cyl(x+.768,1.435,z+.115,.073,.073,.048,iron,10);
     for(let j=0;j<3;j++)box(x+.778+.066*j,1.128,z+.031,.032,.036,.009,leaf);
+    const bowl=new T.LatheGeometry([[0,.009],[.045,.016],[.071,.043],[.081,.087],[.079,.147],[.064,.208],
+      [.061,.208],[.076,.147],[.078,.085],[.069,.045],[.043,.019],[0,.012]].map(p=>new T.Vector2(...p)),22);
+    const crystal=new T.MeshPhongMaterial({color:0xcde9f1,specular:0xffffff,shininess:68,transparent:true,opacity:.24,depthWrite:false});
+    const rim=new T.TorusGeometry(.062,.0023,4,24);
     for(let i=0;i<3;i++){
       const v=x+.62+i*.227;
-      cyl(v,.93,z-.143,.057,.057,.018,steel,10);
-      cyl(v,1,z-.143,.01,.01,.149,steel,6);
-      cyl(v,1.118,z-.143,.073,.039,.125,i===0?0x58212e:i===1?0x8a2739:0xb33e4c,10);
-      cyl(v,1.183,z-.143,.074,.074,.009,cream,10);
+      cyl(v,.922,z-.143,.054,.068,.01,steel,16);
+      cyl(v,.988,z-.143,.007,.008,.126,steel,8);
+      mesh(bowl,crystal,v,1.04,z-.143);
+      mesh(rim,steel,v,1.248,z-.143,0,PI/2);
+      const hue=[0x54213e,0x8a2139,0xbf4352][i];
+      cyl(v,1.084,z-.143,.073,.027,.062,hue,18);
+      cyl(v,1.132,z-.143,.077,.073,.036,hue,18);
+      cyl(v,1.151,z-.143,.077,.076,.003,[0x832944,0xad344c,0xda5c66][i],18);
     }
     worker('Cellar analyst','sample',x+.844,z+.701,PI,{man:false,skin:0x834c37,shirt:0xffeed9,apron:0x283f58});
   }
@@ -594,14 +648,12 @@ export function wine(k,hardware) {
     animate(1,steel,(t,p)=>p(x-.405,1.557-.137*stroke(t*.67),z,.026,.25,.026));
     animate(1,brass,(t,p)=>p(x+.405,1.566-.118*stroke(t*.67),z,.064,.228,.064));
     for(let i=0;i<6;i++){
-      for(const [y,h,r,color,from] of [[1.046,.301,.078,green,0],[1.199,.05,.062,green,0],
-        [1.26,.115,.032,green,0],[1.305,.028,.04,green,0],[1.292,.076,.041,red,4],
-        [1.051,.136,.079,cream,4.65],[1.022,.019,.08,red,4.65]]){
-        animate(1,color,(t,p)=>{
+      for(const [part,from] of [[3,0],[4,4],[5,4.65]]){
+        animate(part,0xffffff,(t,p)=>{
           const j=(i+index(t*.67))%6;
           const sealed=from!==4||j>4||t*.67%1>.19;
-          const size=j<from||!sealed?.001:r*Math.max(.001,Math.min(1,j*3,(6-j)*3));
-          p(x+(j-3)*.405,y,z,size,h,size);
+          const size=j<from||!sealed?.001:Math.max(.001,Math.min(1,j*3,(6-j)*3));
+          p(x+(j-3)*.405,.896,z,size,1,size);
         });
       }
     }
@@ -612,10 +664,7 @@ export function wine(k,hardware) {
       box(x,h+.027,20.121,2.53,.022,.041,honey);
       for(let j=-5;j<=5;j++){
         const u=x+.205*j;
-        cyl(u,h+.194,20.31,.064,.064,.339,green,7);
-        cyl(u,h+.417,20.31,.027,.038,.12,green,7);
-        cyl(u,h+.462,20.31,.031,.031,.069,red,7);
-        cyl(u,h+.188,20.31,.066,.066,.112,cream,7);
+        stock.package(0,u,h+.028,20.31,.061*sin(j*2+h),1.035);
       }
     }
     // Cased bottles waiting for dispatch.
@@ -625,9 +674,7 @@ export function wine(k,hardware) {
       block(u,19.57,.746,.571);
       for(let n=0;n<6;n++){
         const a=u+.178*(n%3-1),v=19.48+.187*Math.floor(n/3);
-        cyl(a,.531,v,.079,.079,.342,green,8);
-        cyl(a,.726,v,.032,.047,.117,green,8);
-        cyl(a,.786,v,.034,.034,.054,red,8);
+        stock.package(0,a,.353,v,.193*sin(7*n+.59),1.084);
       }
     }
   }

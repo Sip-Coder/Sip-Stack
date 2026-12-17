@@ -6,7 +6,7 @@
  border:1px solid #f4d69c;border-radius:22px;max-height:50dvh;padding:20px;overflow:auto;
  box-shadow:0 18px 70px #0218116e;
 }
-#discovery::backdrop{background:linear-gradient(transparent 45%,#10261948)}
+#discovery::backdrop{touch-action:none;cursor:grab;background:linear-gradient(transparent 45%,#10261948)}
 @media(min-width:760px),(orientation:landscape){
  #discovery{inset:0 max(2vw,env(safe-area-inset-right)) 0 auto;margin:auto 0;width:min(414px,45vw);max-height:92dvh}
  #discovery::backdrop{background:linear-gradient(90deg,transparent 45%,#10261948)}
@@ -43,6 +43,11 @@ body:has(#discovery[open]) :is(main,header,#course,#notice,#hint,#veil,#stick,#j
 
 /* Each plant can be enlarged without leaving the current lesson. */
 .plant-image{display:block;width:100%;aspect-ratio:1;background-size:307% 205%;background-repeat:no-repeat}
+.plant-image.malt{background-image:url(botanical-malt.webp)}
+.plant-image.cellar{background-image:url(botanical-cellar.webp)}
+.plant-image.drinks{background-image:url(botanical-drinks.webp)}
+.plant-image.steeped{background-image:url(botanical-steeped.webp)}
+.plant-image.pours{background-image:url(botanical-pours.webp)}
 .plant-image.citrus{background-image:url(botanical-citrus.webp)}
 .plant-image.harvest{background-image:url(botanical-harvest.webp)}
 .plant-image.spice{background-image:url(botanical-spice.webp)}
@@ -69,6 +74,7 @@ body:has(#discovery[open]) :is(main,header,#course,#notice,#hint,#veil,#stick,#j
 #botanical-view{color:var(--ink);border:1px solid var(--sand);padding:0;background:#fff7e1;border-radius:18px;max-width:95vw;max-height:96dvh}
 #botanical-view::backdrop{background:#071f1ccd}
 #botanical-view figure{width:min(90vw,72dvh,540px);margin:0}
+#botanical-view figcaption{text-align:center;font-size:12px;color:#685130;padding-top:8px}
 #botanical-view form{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
 #botanical-view h2{margin:0;font:normal clamp(18px,4vw,28px)/1.1 Georgia,serif}
 #botanical-view button{padding:0 15px}

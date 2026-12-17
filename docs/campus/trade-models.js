@@ -1,12 +1,8 @@
 import {paintContext,paintedTexture} from './surface-texture.js';
+import {packedProduct} from './packages.js';
 import {products} from './products.js';
 import {lotNumber,stageFor} from './production.js';
 
-const colors={
-  water:0x2888ac,juice:0xe58b13,milk:0x23648d,beer:0x86521b,wine:0x602338,spirits:0x993d0b,
-  tea:0x446143,coffee:0x704433,kombucha:0xa84226,health:0xdb8426,protein:0xb99b6b,
-  carbonated:0x638836,energy:0xbc4018,fermented:0xae6523,regional:0x961c4d
-};
 const oak=0xb6743a,walnut=0x5d341f,green=0x16504a,cream=0xffedc4,brass=0xd9a142,steel=0xadbfc4,ink=0x252929;
 const part=(name,note,...position)=>({name,note,position});
 const ease=(t,a,b)=>{
@@ -16,7 +12,7 @@ const ease=(t,a,b)=>{
 
 export function tradeModel(stop,academy){
   const id=stop?.id??stop;
-  if(!colors[academy])return null;
+  if(!products[academy])return null;
   const {product,finish}=products[academy];
   const cold=stageFor(academy,'trade-receiving').tools.includes('@Temperature probe');
   const keg=academy==='beer';
@@ -75,7 +71,7 @@ export function tradeModel(stop,academy){
 function buildTrade(id,academy,product,lot,cold){
   const T=globalThis.THREE;
   const root=new T.Group(),materials=new Map(),resources=new Set();
-  const color=colors[academy],keg=academy==='beer';
+  const keg=academy==='beer';
   function group(parent,x=0,y=0,z=0){
     const obj=new T.Group();
     obj.position.set(x,y,z);parent.add(obj);return obj;
@@ -111,44 +107,32 @@ function buildTrade(id,academy,product,lot,cold){
     }
     return mesh(p,new T.PlaneGeometry(w,h),mat,x,y,z);
   }
+  let unit;
   function item(p,x,y,z){
-    const a=group(p,x,y,z);
-    if(keg){
-      cyl(a,0,.19,0,.145,.38,steel);
-      for(const h of [.025,.13,.25,.355])cyl(a,0,h,0,.153,.019,steel);
-      cyl(a,0,.388,0,.058,.018,ink);cyl(a,0,.399,0,.035,.012,color);
-      for(const h of [.05,.33])box(a,0,h,.144,.094,.022,.008,ink);
-      cyl(a,0,.19,0,.146,.079,color);
-      label(a,0,.19,.148,.129,.058,'ALE');
-    }else if(academy==='milk'){
-      box(a,0,.099,0,.108,.198,.108,cream);
-      box(a,0,.089,0,.11,.085,.11,color);
-      for(const side of [-1,1])box(a,0,.219,.027*side,.108,.011,.072,cream).rotation.x=side*.69;
-      box(a,0,.247,0,.109,.018,.011,color);
-      label(a,0,.089,.056,.092,.05,'MILK');
-    }else if(academy==='tea'||academy==='coffee'){
-      box(a,0,.115,0,.144,.23,.082,color);
-      for(const h of [.016,.231])box(a,0,h,0,.152,.018,.086,brass);
-      if(academy==='coffee')cyl(a,0,.182,.043,.013,.006,ink).rotation.x=Math.PI/2;
-      label(a,0,.103,.042,.127,.083,academy==='tea'?'TEA':'COFFEE','#f3dfbc','#4d281b');
-    }else{
-      lathe(a,0,0,0,[[0,0],[.041,0],[.045,.009],[.045,.174],[.042,.186],[.023,.211],[.018,.217],[.018,.271],[0,.271]],color);
-      cyl(a,0,.27,0,.021,.022,brass);
-      cyl(a,0,.116,0,.0454,.084,cream);
-      for(const h of [.077,.155,.227])cyl(a,0,h,0,h>.2?.019:.046,.005,brass);
-      label(a,0,.117,.046,.07,.049,lot);
+    if(!unit){
+      unit=packedProduct(T,academy);
+      if(unit.material.map)resources.add(unit.material.map);
     }
-    return a;
+    return mesh(p,unit.geometry,unit.material,x,y,z);
   }
   function shipment(x,y){
     const g=group(root,x,y,0);
     if(keg){
       item(g,0,0,.1);
     }else{
-      box(g,0,.123,0,.51,.246,.49,oak);
-      for(const side of [-1,1])box(g,.199*side,.124,0,.026,.249,.494,walnut);
-      for(const i of [-1,0,1])item(g,i*.163,.106,.095);
-      box(g,0,.252,-.102,.51,.016,.254,oak);
+      // A low front reveals the lot on the units. Partitions keep the
+      // two rows of sealed stock off one another during the transfer.
+      box(g,0,.01,0,.51,.02,.49,oak);
+      box(g,0,.152,-.233,.51,.276,.022,oak);
+      box(g,0,.035,.233,.51,.068,.022,oak);
+      box(g,0,.141,.233,.225,.144,.022,oak);
+      for(const side of [-1,1]){
+        box(g,.246*side,.148,-.108,.018,.278,.23,oak);
+        box(g,.246*side,.056,.115,.018,.094,.216,oak);
+        box(g,.078*side,.088,0,.006,.136,.447,walnut);
+        for(const i of [-1,0,1])item(g,i*.156,.02,.113*side);
+      }
+      box(g,0,.125,0,.473,.206,.008,walnut);
     }
     const card=group(g,0,.15,.257);
     box(card,0,0,0,.217,.115,.014,cream);

@@ -1,4 +1,8 @@
+import {grainSacks} from './sacks.js';
+import {kernels} from './kernels.js';
 import {hopCrates} from './hops.js';
+import {orchard} from './orchard.js';
+import {packedProduct} from './packages.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 // Two open workshops. The Source bays sit below the matching dairy, orchard
 // and spring doors. The two Cask lines share the malt mill and mash tun.
@@ -105,7 +109,8 @@ const finishes={milk:0x36768a,juice:0xb9551b,water:0x156660,beer:0x8e3821,spirit
 
 export function source(k,hardware) {
   const T=k.THREE;
-  const moving={box:[],sphere:[],cylinder:[]};
+  const fruit=orchard(k);
+  const moving={box:[],sphere:[],cylinder:[],orange:[],half:[]};
   const metal=hardware.brushed(new T.MeshPhongMaterial({vertexColors:true,specular:0x8a715b,shininess:47}));
   // Bake the custom copper and steel profiles into a single indexed mesh.
   const positions=[],colors=[],faces=[];
@@ -220,9 +225,9 @@ export function source(k,hardware) {
       }
       for(let i=1;i<12;i++)box(x+.053,b+(t-b)*i/12,z+.021,i%3?.022:.044,.009,.011,white);
     }
-    function bench(x,z,w,d=.72) {
+    function bench(x,z,w,d=.72,shelf=.285) {
       for(const s of [-1,1])for(const a of [-1,1])box(x+s*(w/2-.08),.52,z+a*(d/2-.08),.094,.73,.091,wood);
-      box(x,.285,z,w-.06,.06,d-.06,oak);
+      box(x,shelf,z,w-.06,.06,d-.06,oak);
       box(x,.83,z,w,.12,d,pine);
       box(x,.884,z,w+.03,.024,d+.02,white);
     }
@@ -246,13 +251,12 @@ export function source(k,hardware) {
       cyl(x,y,z,.069,.12,gold,1);
     }
     function bottleLine(c){
-      const cartons=product==='milk',whisky=product==='spirits';
-      const cap=whisky?pine:enamel;
-      bench(0,-.05,2.74,.92);
-      box(0,.933,0,2.72,.089,.608,slate);
+      const cartons=product==='milk';
+      bench(0,-.05,2.92,.92,.226);
+      box(0,.933,0,2.91,.089,.608,slate);
       for(const s of [-1,1]){
-        drum(1.31*s,.928,0,.107,.64,steel,1);
-        cyl(1.31*s,.928,.336,.048,.046,slate,1);
+        drum(1.395*s,.907,0,.07,.64,steel,1);
+        cyl(1.395*s,.907,.336,.04,.046,slate,1);
         for(const d of [-1,1])box(1.178*s,.972,d*.226,.032,.167,.029,slate);
         pipe([-1.32,1.041,s*.199],[1.32,1.041,s*.199],.025,brass);
         box(.60*s,1.4,-.36,.146,1.04,.156,steel);
@@ -265,34 +269,85 @@ export function source(k,hardware) {
         drum(p,1.693,0,.083,.236,steel);
         drum(p,1.624,0,.096,.032,slate);
         drum(p,1.756,0,.102,.035,steel);
-        move('cylinder',brass,t=>[p,1.549-.095*cos(t*turn),0,p<0?.039:.106,.207,p<0?.039:.106]);
+        const radius=p<0?.018:cartons?.035:.069;
+        move('cylinder',brass,t=>[p,(p<0?1.549:1.582)-.095*cos(t*turn),0,radius,.207,radius]);
       }
-      for(let i=0;i<7;i++){
-        // Index the conveyor one bottle per stroke. The two heads descend
-        // during the pause, so the closure appears only at the second head.
-        const u=t=>((i+Math.floor(t)+(.5-.5*cos(PI*Math.max(0,Math.min(1,(t%1-.21)/.58)))))%7-3.5)*.4;
-        const sealed=t=>u(t)>.61||(u(t)>.599&&(t%1<=.75||t%1>.974));
-        if(cartons){
-          move('box',white,t=>[u(t),1.136,0,.186,.324,.178]);
-          for(const d of [-1,1])move('box',enamel,t=>{
-            const shut=sealed(t);
-            return [u(t),shut?1.34:1.36,d*(shut?.046:.085),.19,.126,.02,0,shut?-d*.75:0];
-          });
-          move('box',enamel,t=>[u(t),1.146,.089,.185,.071,.008]);
-        } else {
-          const r=whisky?.081:.071;
-          move('cylinder',0x94b7b6,t=>[u(t),1.117,0,r-.003,.275,r-.003]);
-          move('cylinder',c,t=>{
-            const x=u(t),h=x<-.605?.001:x>-.599?.275:.012+.263*((t+.21)%1)/.423;
-            return [x,.98+Math.min(.275,h)*.5,0,r,Math.min(.275,h),r];
-          });
-          move('sphere',c,t=>[u(t),1.253,0,r,.061,r]);
-          move('cylinder',c,t=>[u(t),1.325,0,.032,.111,.032]);
-          move('cylinder',white,t=>[u(t),1.133,0,r+.002,whisky&&u(t)<.9?.001:.107,r+.002]);
-          move('cylinder',cap,t=>[u(t),1.388,0,.035,sealed(t)?.026:.001,.035]);
+      // The case, the label roller and the dispatch team all use the same
+      // finished package. Only the gable-top dairy carton arrives preprinted.
+      const finished=packedProduct(T,product,384);
+      const blank=packedProduct(T,product,cartons?384:128,{open:true});
+      finished.material.userData.fineDetail=true;
+      finished.geometry.computeBoundingBox();
+      const scale=.405/finished.geometry.boundingBox.max.y;
+      crate(-.85,.256,.1,.82,.54);
+      for(let i=0;i<8;i++){
+        const p=pt(-1.12+.18*(i%4),.336,i<4?.01:.19);
+        k.mesh(finished.geometry,finished.material,...p,side<0?PI:0,0,0,scale);
+      }
+
+      // Compact the seven units into their current stages each stroke, so
+      // no hidden lids, labels or empty bottles ride along inside the others.
+      const stages=[],pose=new T.Matrix4();
+      function stage({geometry,material}){
+        const batch=new T.InstancedMesh(geometry,material,7);
+        batch.position.set(...pt(0,.979,0));
+        batch.rotation.y=side<0?PI:0;
+        batch.boundingSphere=new T.Sphere(new T.Vector3(0,.2,0),1.55);
+        batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        stages.push(batch);k.scene.add(batch);
+        return batch;
+      }
+      const packed=stage(finished),open=stage(blank);
+      const capped=cartons?packed:stage(packedProduct(T,product,128,{unlabelled:true}));
+      const folding=cartons?stage({geometry:blank.geometry.clone(),material:blank.material}):null;
+      const empty=cartons?open:stage({geometry:blank.geometry,material:new T.MeshPhongMaterial({
+        color:product==='water'?0x64cbdb:0xc7e2ec,transparent:true,opacity:.38,
+        specular:0xffffff,shininess:70,depthWrite:false,side:T.DoubleSide
+      })});
+      // Hold still for the filling and sealing stroke, then advance one place.
+      const fill=t=>Math.min(1,((t+.21)%1)/.42);
+      const travel=t=>.5-.5*cos(PI*Math.max(0,Math.min(1,(t%1-.21)/.58)));
+      const slot=(i,slide)=>((i+slide)%7-3.5)*.4;
+      const radius=finished.geometry.boundingBox.max.x*scale*.93;
+      const depth=cartons?.3:.244;
+      move('cylinder',c,t=>{
+        const bottom=.987+depth*fill(t),tip=1.446-.095*cos(t*turn);
+        return fill(t)<1?[-.6,(bottom+tip)/2,0,.011,tip-bottom,.011]:[-.6,.94,0,.001,.001,.001];
+      });
+      if(cartons){
+        // The printed shell stays open between the spout and the jaws.
+        for(let i=0;i<7;i++)move('box',c,t=>{
+          const p=slot(i,travel(t)),h=depth*(p<-.601?0:p>-.599?1:fill(t));
+          return [p,.987+h/2,0,2*radius,Math.max(.001,h),2*radius];
+        });
+      }else move('cylinder',c,t=>{
+        const h=fill(t)<1?depth*fill(t):0;
+        return [-.6,h?.987+h/2:.94,0,radius,Math.max(.001,h),radius];
+      });
+      function index(t){
+        const slide=travel(t);
+        for(const batch of stages)batch.count=0;
+        for(let i=0;i<7;i++){
+          const x=slot(i,slide);
+          const full=x>-.599||(x>=-.601&&fill(t)===1);
+          const sealed=x>.601||(x>=.599&&(t%1<=.5||t%1>.974));
+          const batch=x>=.995?packed:sealed?capped:folding&&x>=.599?folding:full?open:empty;
+          batch.setMatrixAt(batch.count++,pose.makeScale(scale,scale,scale).setPosition(x,0,0));
         }
+        if(folding?.count){
+          const rim=folding.geometry.attributes.position,original=blank.geometry.attributes.position;
+          const gap=Math.min(1,(.109-.101*cos(t*turn))/(scale*.054));
+          for(let i=0;i<rim.count;i++)if(rim.getY(i)>.2)rim.setZ(i,gap*original.getZ(i));
+          rim.needsUpdate=true;folding.geometry.computeVertexNormals();
+        }
+        for(const batch of stages)batch.instanceMatrix.needsUpdate=true;
       }
-      crate(-.89,.182,.21,.86,.6);
+      index(0);
+      k.tick(t=>{
+        const near=(k.camera.position.x-X)**2+(k.camera.position.z-Z)**2<=35**2;
+        for(const batch of stages)batch.visible=near;
+        if(near&&!k.state.reduced)index(t);
+      });
     }
     // Slightly raised tiled plinths keep feet and vessels grounded on the slope.
     const casks=stop.id==='source-oak',mid=casks?-.343:0,width=casks?2.42:3.09;
@@ -423,15 +478,22 @@ export function source(k,hardware) {
           });
         }
         for(let i=0;i<7;i++)cyl(-.94+i*.175,.961,0,.082,.69,i%2?pine:oak,1);
-        for(let i=0;i<6;i++)move('sphere',juiceGold,t=>[-.96+((i*.183+t*.33)%1.08),1.131,.125*cos(i*PI),.102,.102,.102]);
-        for(const z of [-.15,.15])ball(-1.36,.98,z,.084,.083,.087,juiceGold);
+        // Roll each orange along the washer at the belt's surface speed.
+        for(let i=0;i<6;i++)move('orange',0xffffff,t=>[-.96+((i*.18+t*.33)%1.08),1.137,
+          .125*cos(i*PI),.102,.102,.102,0,0,2.39*i-t*.33/.102]);
+        for(const z of [-.15,.15])fruit.orange(...pt(-1.36,.98,z),.084,z*11);
         worker('Sol',-1.78,0,'sort',false,1,'straw');
         for(const [x,y,z] of [[.864,.18,-.27],[.864,.18,.36],[.864,.56,-.27]]) {
           crate(x,y,z,.91,.59);
+          // The lower crate in the stack needs clearance for the box above.
           for(let i=0;i<12;i++){
-            const a=x-.31+i%4*.205,b=z-.195+Math.floor(i/4)*.19;
-            ball(a,y+.35+.045*sin(i),b,.103,.114,.107,i%3?juiceGold:0xf88316);
-            if(i%3===0)ball(a+.037,y+.46+.045*sin(i),b,.078,.025,.03,emerald);
+            const a=x-.285+i%4*.19,b=z-.18+Math.floor(i/4)*.18;
+            fruit.orange(...pt(a,y+.17,b),.088,2.4*i);
+            if(z>0||y>.2){
+              const center=pt(a+.013*sin(i),y+.343,b+.007*cos(i));
+              fruit.orange(...center,.089,2.3*i+.7);
+              if(i%5===1)k.mesh(...fruit.model('leaf'),center[0],center[1]+.09,center[2],2.3*i,.6,.11,.113);
+            }
           }
         }
         break;
@@ -453,9 +515,7 @@ export function source(k,hardware) {
         for(const x of [-.96,.44])for(const h of [.657,2.349])cyl(x,h,0,.126,.074,brass);
         for(let i=-2;i<=2;i++)cyl(-.26+i*.241,.422,.54,.032,.033,brass,1);
         const seat=t=>1.301+.235*cos(t*1.9);
-        move('cylinder',0xf58110,t=>[-.26,seat(t)+.085,0,.319,.172,.319]);
-        move('cylinder',white,t=>[-.26,seat(t),0,.296,.021,.296]);
-        move('cylinder',juiceGold,t=>[-.26,seat(t)-.015,0,.272,.016,.272]);
+        move('half',0xffffff,t=>[-.26,seat(t),0,.319,.319,.319,0,PI]);
         move('cylinder',steel,t=>[-.26,seat(t)+.244,0,.39,.21,.39]);
         move('cylinder',brass,t=>[-.26,seat(t)+.156,0,.407,.045,.407]);
         move('cylinder',steel,t=>[-.26,seat(t)+.802,0,.078,.92,.078]);
@@ -470,10 +530,7 @@ export function source(k,hardware) {
         // A half-orange on the sample tray shows the orientation of the cut.
         box(-1.284,.513,.199,.463,.033,.437,steel);
         box(-1.284,.355,.199,.066,.344,.067,slate);
-        ball(-1.284,.716,.177,.185,.185,.124,juiceGold);
-        cyl(-1.284,.716,.27,.184,.022,white,1);
-        cyl(-1.284,.716,.284,.168,.023,juiceGold,1);
-        for(let i=0;i<5;i++)box(-1.284,.716,.299,.325,.009,.009,white,0,0,i*PI/5);
+        fruit.half(...pt(-1.284,.714,.267),.185,-.08,.89);
         break;
       }
       case 'spring':
@@ -542,37 +599,42 @@ export function source(k,hardware) {
         k.beacon?.(...pt(0,1.22,.432),.32,true);
         worker('Inez',1.73,.024,'sample',false,-1);
         break;
-      case 'mill':
+      case 'mill': {
+        const grains=kernels(k);
         box(-.38,.854,0,1.12,1.329,.76,enamel);
         turnMetal(-.38,0,[[1.48,.18],[2.029,.595],[2.195,.598],[2.195,0]],copper);
         hoop(-.38,2.19,0,.613,brass,.026);
         for(const s of [-1,1])box(-.38+s*.261,1.381,.393,.058,.278,.028,slate);
         box(-.38,1.437,.41,.453,.051,.071,steel);
-        ball(-.38,2.171,0,.568,.142,.568,oat);
+        grains.pile(...pt(-.38,2.197,0),1.153,1.153,0,true,212);
         wheel(-.38,.93,.466,.433,bronze);
         cyl(-.38,.924,.339,.125,.342,steel,1);
         // Keep the cutaway grist chute clear of the mill's drive wheel.
         box(.226,.84,.339,.357,.113,.247,bronze,0,0,-.342);
         box(.303,.319,.399,.344,.25,.334,wood);
         box(.303,.453,.399,.318,.027,.306,oat);
+        grains.pile(...pt(.303,.465,.399),.299,.29,0,false,83);
         for(let i=0;i<13;i++)move('sphere',i%3?oat:gold,t=>{
           const f=(t*1.91+i/13)%1;
           return [.338+.04*cos(i*5),.778-.319*f*f,.385+.057*sin(i),.021,.029,.019];
         });
-        for(const [x,z] of [[.629,-.132],[1.019,.32]]) {
-          ball(x,.543,z,.284,.377,.23,oat);
-          cyl(x,.896,z,.16,.15,pine,0,.081);
-          cyl(x,.821,z,.104,.036,wood);
-        }
+        grainSacks(k)(...pt(.61,.182,-.108),.81,-.25);
+        grainSacks(k)(...pt(1.052,.182,.32),.86,.16);
         cyl(.91,.416,-.31,.159,.465,oak,0,.122);
         for(let i=0;i<9;i++){
           const a=.94+.372*cos(i*2.39),h=1.76+.193*sin(i),b=-.273+.25*sin(i*2.39);
-          pipe([.91,.23,-.31],[a,h,b],.015,oat);
-          ball(a,h,b,.047,.177,.047,gold);
-          for(let j=-2;j<=2;j++)ball(a+.042*cos(PI*j),h+.06*j,b,.032,.041,.046,oat);
+          pipe([.91,.23,-.31],[a,h+.164,b],.009,oat);
+          // Alternate spikelets along the rachis. Each hull tapers into an awn.
+          for(let j=0;j<12;j++){
+            const t=i*2.39+j*PI,r=.031-.01*(j/12)**3,v=h-.14+j*.027;
+            grains.barley(...pt(a+r*sin(t),v,b+r*cos(t)),.058,t,.46);
+            pipe([a+(r+.02)*sin(t),v+.038,b+(r+.02)*cos(t)],
+              [a+.083*sin(t),v+.21,b+.083*cos(t)],.0028,i%2?gold:oat);
+          }
         }
         worker('Tomas',-1.79,0,'carrier',true,1,'straw');
         break;
+      }
       case 'mash':
       case 'wash': {
         const grain=stop.id==='source-mash',x=grain?-1.198:0,r=grain?.373:.643,h=grain?1.06:1.491;
@@ -799,10 +861,14 @@ export function source(k,hardware) {
   equipment.castShadow=equipment.receiveShadow=true;
   k.scene.add(equipment);
 
-  // Three shared instance buffers serve every moving part on both lines.
+  // Batch matching moving parts. Moving fruit uses the same skins as the crates.
   const material=new T.MeshPhongMaterial({shininess:29}),obj=new T.Object3D();
-  for(const [kind,geo] of [['box',new T.BoxGeometry()],['sphere',new T.SphereGeometry(1,8,5)],['cylinder',new T.CylinderGeometry(1,1,1,10)]]) {
-    const parts=moving[kind],batch=new T.InstancedMesh(geo,material,parts.length);
+  for(const [kind,geo,finish=material] of [
+    ['box',new T.BoxGeometry()],['sphere',new T.SphereGeometry(1,8,5)],
+    ['cylinder',new T.CylinderGeometry(1,1,1,10)],
+    ['orange',...fruit.model('orange')],['half',...fruit.model('half')]
+  ]) {
+    const parts=moving[kind],batch=new T.InstancedMesh(geo,finish,parts.length);
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
     const update=(t,init=false)=>{
       let changed=false;

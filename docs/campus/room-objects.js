@@ -1,3 +1,8 @@
+import {kernels} from './kernels.js';
+import {orchard} from './orchard.js';
+import {tasting} from './tasting.js';
+import {grainSacks} from './sacks.js';
+import {sampleTrays} from './sample-trays.js';
 import {vessels,fountain,pressHardware,regulator,hourBell,tradeGlobe,watershed} from './room-machines.js';
 import {hopCrates} from './hops.js';
 // Each floor has a working exhibit, two study bays and storage along the back.
@@ -40,19 +45,19 @@ const collections={
   ]
 };
 const notes={
-  wine:['Wine glasses','Look at the coloured rim of each pour. A thin edge lets more light through than the centre of the glass.'],
-  rack:['Bottle library','Each row holds a different vintage. The dark shelf protects the bottles from light.'],
-  malt:['Malt samples','Pale, amber and roasted malt begin as similar grains. Heat brings out deeper colours and toasted aromas.'],
+  wine:['Wine glasses','Compare the straw colour of Riesling, the salmon pink of Pinot rosé and the deep ruby of Cabernet. Where does the light pass most easily through each pour?','Wine tasting'],
+  rack:['Bottle library','Each row holds a different vintage. Look for the year the grapes were harvested on the label. Dark glass helps shield the wine from light.','Cellar bottles'],
+  malt:['Malt samples','Follow the crease along each grain of malted barley. Gentle drying leaves pale malt golden. More intense heating can bring out biscuit aromas in amber malt and coffee notes in dark roasted malt.','Malt samples'],
   hops:['Hop cones','Look beneath the overlapping scales, called bracts. The tiny golden glands there contain lupulin, a powder rich in aromatic oils and bitter resins.','Hops'],
-  water:['Mineral samples','Two waters can look identical and taste different. The mineral record beside each sample tells them apart.'],
-  milk:['Dairy churns','A broad metal can is easy to clean and close. The handles let two people lift a full can together.'],
-  fruit:['Orchard crates','Different apple varieties bring sweetness, tartness and structure. Blending changes the balance in a glass of juice.'],
-  peas:['Pea protein','The pale powder comes from the protein fraction of yellow peas. The comparison jars show how fine particles can clump in water.'],
-  ginger:['Citrus and ginger','Look for the rings where the ginger grew new shoots. The sliced rhizome adds warmth, while oils in the orange peel give the blend a bright citrus aroma.','Ginger'],
-  dining:['Table setting','The side glass holds plain water for tasting between sips. A wide bowl releases more aroma above the drink.'],
+  water:['Mineral samples','Compare the sample labels. From A to C, calcium (Ca) and magnesium (Mg) increase. Dissolved minerals can change the taste of water even when it looks clear.','Mineral water'],
+  milk:['Dairy churns','A broad metal can is easy to clean and close. The handles let two people lift a full can together.','Dairy churn'],
+  fruit:['Orchard crates','Different apple varieties bring sweetness, tartness and structure. Blending changes the balance in a glass of juice.','Orchard apples'],
+  peas:['Pea protein','The pale powder comes from the protein fraction of yellow peas. The comparison jars show how fine particles can clump in water.','Yellow peas and protein powder'],
+  ginger:['Citrus and ginger','Look for the rings where the ginger grew new shoots. The sliced rhizome adds warmth, while oils in the orange peel give the blend a bright citrus aroma.','Citrus and ginger'],
+  dining:['Table setting','The side glass holds plain water for tasting between sips. A wide bowl releases more aroma above the drink.','Wine and water'],
   books:['Study collection','The gilt stripes mark related volumes. Each shelf brings together notes from a different season.'],
   maps:['Survey desk','The brass compass sits beside a north-up plan. Match the bend in the drawn river to the two banks on the model.'],
-  sacks:['Grain sacks','The sacks rest on raised timber. Air can pass underneath, keeping the grain off the damp stone.']
+  sacks:['Grain sacks','Look at the long husks on the barley. Raising the sacks on timber keeps them off the damp stone and allows air to pass underneath.','Barley sacks']
 };
 export function furnish(k,id,p){
   const {THREE:T,box,cyl,ball,rod,mesh,block,discover}=k;
@@ -60,21 +65,33 @@ export function furnish(k,id,p){
   const {cos,sin,PI}=Math;
   const polish=color=>new k.THREE.MeshPhongMaterial({color,specular:0xd4b272,shininess:19});
   const oak=0xb37235,steel=polish(0xabc4c1),cream=0xffefcb,glass=0x74bbbf;
-  function object(y,x,z,w,h,d,[name,detail,photo],kind,focusY,model){
+  function object(y,x,z,w,h,d,[name,detail,photo],kind,model,frame){
     block(x,z,w,d,y,y+h);
-    discover({x,y:y+h/2,z,w,h,d,name,kind,detail,photo,focusY,model,action:'Examine'});
+    discover({x,y:y+h/2,z,w,h,d,name,kind,detail,photo,model,...frame,action:'Examine'});
   }
-  const samples=new Map();
+  const {bottle,goblet,waterGlass,flight,churns,vintage,carafe}=tasting(k);
+  const trays=sampleTrays(k,wood,brass,steel);
+  const photos={tree:id==='source'?'Orchard apples':'Sweet orange',press:'Orchard apples',grind:'Malt grist',hoist:'Barley sacks',banquet:'Hibiscus calyces',counter:'Lime soda'};
   let fillHops;
   for(const [index,[model,title,text,left,right]] of collections[id].entries()){
     const y=(index-1)*rise,kind=[p.lower,p.name,p.upper][index];
     const height=model==='clock'?3.68:model==='wheel'?3.33:model==='bell'?3.24:3.17;
-    object(y,0,-3.4,4.42,height,2.44,[title,text],kind,undefined,model);
+    object(y,0,-3.4,4.42,height,2.44,[title,text,photos[model]],kind,model);
     display(model,y);
     for(const [type,x] of [[left,-3.9],[right,3.9]]){
-      // The hit box includes the table legs. Frame the samples on its top.
-      const focusY=['hops','fruit','ginger','peas','malt'].includes(type)?y+1.4:undefined;
-      object(y,x,.36,2.42,1.92,1.73,notes[type],kind,focusY);
+      if(type==='rack'||type==='books'){
+        const frame={viewFrom:[x+.29,y+1.64,4.1],focusY:y+1.4,focusWidth:3.15,focusHeight:3.3};
+        object(y,x,.36,2.62,2.82,.82,notes[type],kind,undefined,frame);
+      }else{
+        // Pick the table legs too, but centre the view on the samples.
+        const high=['fruit','hops','ginger','malt','peas'].includes(type);
+        const focus={malt:1.165,milk:1.39,sacks:1.39};
+        const frame=notes[type][2]?{
+          viewFrom:[x+.21,y+(high?2.68:2.37),high?2.84:3.44],
+          focusY:y+(focus[type]??(high?1.3:1.21)),focusWidth:2.83,focusHeight:1.66
+        }:undefined;
+        object(y,x,.36,2.42,1.92,1.73,notes[type],kind,undefined,frame);
+      }
       study(type,x,y,.36);
     }
   }
@@ -88,23 +105,6 @@ export function furnish(k,id,p){
         cyl(a,y+.096,b,.098,.096,.13,brass,8);
       }
     }
-  }
-  function bottle(x,y,z,c,h=.46){
-    cyl(x,y+h*.31,z,h*.153,h*.16,h*.62,c);
-    cyl(x,y+h*.674,z,h*.065,h*.153,h*.13,c);
-    cyl(x,y+h*.87,z,h*.065,h*.065,h*.26,c);
-    cyl(x,y+h*.98,z,h*.076,h*.076,h*.066,brass);
-    cyl(x,y+h*.32,z,h*.166,h*.166,h*.26,cream);
-  }
-  function goblet(x,y,z,c){
-    const bowl=profile('glass',[[0,.188],[.057,.214],[.099,.252],[.113,.308],[.112,.357],[.091,.452],[.087,.451],[.108,.357],[.109,.308],[.095,.255],[0,.198]],18);
-    if(!samples.has('crystal'))samples.set('crystal',new T.MeshPhongMaterial({color:0xdef8ff,transparent:true,opacity:.28,shininess:55,depthWrite:false}));
-    mesh(bowl,samples.get('crystal'),x,y,z);
-    cyl(x,y+.012,z,.078,.084,.024,steel,16);
-    cyl(x,y+.106,z,.009,.013,.189,steel);
-    mesh(profile('pour',[[0,.203],[.056,.224],[.089,.258],[.105,.308],[.104,.339],[0,.339]],16),c,x,y,z);
-    if(!samples.has('rim'))samples.set('rim',new T.TorusGeometry(.089,.003,5,20));
-    mesh(samples.get('rim'),steel,x,y+.452,z,0,PI/2);
   }
   function place(x,y,z){
     cyl(x,y+.03,z,.282,.231,.059,cream,24);
@@ -120,8 +120,7 @@ export function furnish(k,id,p){
       }
     }
     goblet(x+.303,y,z-.344,0xaf3b3f);
-    cyl(x+.098,y+.122,z-.357,.074,.064,.244,0xb4dce4,16);
-    cyl(x+.098,y+.243,z-.357,.066,.066,.005,glass,16);
+    waterGlass(x+.098,y,z-.357);
   }
   function shelf(x,y,z,books){
     box(x,y+1.41,z-.29,2.53,2.82,.12,wood);
@@ -131,12 +130,13 @@ export function furnish(k,id,p){
       box(x,v,z,2.62,.08,.77,wood);
       box(x,v,z+.391,2.62,.044,.037,brass);
       if(i===5)break;
+      if(!books)vintage(x,v,z+.418,i);
       if(books)for(let n=0;n<13;n++){
         const a=x-1.06+n*.173,h=.297+.15*((n*7+i*3)%11)/11;
         box(a,v+.041+h/2,z+.094,.153,h,.44,[0x75332f,0x244b4a,0x85512d,0x373e65,accent][(n+i*3)%5]);
         for(const band of [.12,.23])box(a,v+band,z+.32,.155,.018,.013,brass);
       }else for(let n=-5;n<=5;n++)
-        bottle(x+n*.205,v+.04,z+.166,[0x215646,0x674324,0x4e2644][(n+i+5)%3],.394);
+        bottle(x+n*.205,v+.04,z+.166,[0x215646,0x674324,0x4e2644][(n+i+5)%3],.394,i);
     }
   }
   function leaves(x,y,z,r){
@@ -147,97 +147,6 @@ export function furnish(k,id,p){
   }
   // Each outline is shared across the trays on all three floors. The kit
   // instances the shapes, including the different colours of each harvest.
-  function profile(name,points,sides=12,depth=1){
-    if(!samples.has(name)){
-      const shape=new T.LatheGeometry(points.map(([r,h])=>new T.Vector2(r,h)),sides);
-      if(depth!==1)shape.scale(1,1,depth);
-      shape.computeBoundingSphere();
-      samples.set(name,shape);
-    }
-    return samples.get(name);
-  }
-  function orchard(a,y,z,side,citrus){
-    const skin=citrus?[0xe9680e,0xf69919,0xffb619]:side<0?
-      [0xb82121,0xe54426,0xcb1828]:[0xa2bb33,0xdfbb2d,0xc5ce37];
-    const apple=!citrus&&profile('apple',[[0,.01],[.059,0],[.099,.027],[.135,.113],[.137,.161],
-      [.118,.213],[.078,.24],[.045,.234],[0,.201]]);
-    const leaf=profile('leaf',[[0,0],[.027,.033],[.034,.058],[.024,.092],[0,.14]],6,.19);
-    for(let i=0;i<9;i++){
-      const x=a+(i%3-1)*.283+.009*sin(i*5),b=z+(Math.floor(i/3)-1)*.283+.009*cos(i*3);
-      const tint=skin[(i+Math.floor(i/3))%3],turn=i*2.4+side;
-      if(citrus&&[1,5,6].includes(i)){
-        // Half an orange tipped towards the viewer, with pith between segments.
-        const tilt=.83+.24*sin(i),v=y+.134;
-        mesh(profile('rind',[[0,-.134],[.068,-.116],[.114,-.067],[.135,-.01],[.134,0],[0,0]],20),tint,x,v,b,0,tilt);
-        cyl(x,v+.002*cos(tilt),b+.002*sin(tilt),.124,.124,.006,cream,20,tilt);
-        if(!samples.has('segment'))samples.set('segment',new T.RingGeometry(.015,.11,3,1,.032,PI/5-.064));
-        for(let j=0;j<10;j++)
-          mesh(samples.get('segment'),j%2?0xffb51c:0xf9890c,x,v+.007*cos(tilt),b+.007*sin(tilt),0,tilt-PI/2,j*PI/5);
-        continue;
-      }
-      if(citrus)ball(x,y+.132,b,.137,.132,.137,tint,12);
-      else mesh(apple,tint,x,y,b,turn);
-      const h=y+(citrus?.26:.219),tip=[x+.029*cos(turn),h+.069,b-.029*sin(turn)];
-      rod([x,h-.023,b],tip,.009,0x633922);
-      if(i%3!==1)mesh(leaf,i%2?0x467926:0x6a9d27,...tip,turn,.32,-1.28);
-    }
-  }
-  function rhizomes(a,y,z){
-    const root=profile('ginger',[[0,-.17],[.054,-.154],[.083,-.113],[.078,-.073],[.066,-.067],
-      [.083,-.059],[.092,-.008],[.069,.045],[.065,.053],[.078,.058],[.075,.101],[.053,.143],[0,.154]],10);
-    // Jointed fingers branch off the central rhizome. Show the cut flesh
-    // beside the skin, as it appears in the citrus lesson.
-    for(const side of [-1,1]){
-      const b=z-.04+.17*side,h=y+.089,x=a+.039*side;
-      mesh(root,0xc58744,x-.118,h,b,.35*side,0,-1.5);
-      mesh(root,0xda9e53,x+.135,h,b,-.35*side,0,-1.65);
-      mesh(root,0xe5ac61,x-.161,h+.072,b+.083*side,.44,1.06*side);
-      mesh(root,0xb37838,x+.11,h+.062,b-.028*side,-.64,-1.06*side);
-      mesh(root,0xd99854,x+.195,h+.05,b+.066*side,1.13,.91*side);
-    }
-    for(let i=0;i<4;i++){
-      const x=a-.06+i*.087,b=z+.347-.009*i,h=y+.035+.018*i;
-      cyl(x,h,b,.088,.09,.035,0xba7735,14,.12,0,-.22);
-      cyl(x+.004,h+.018,b+.002,.08,.08,.004,0xffdc76,14,.12,0,-.22);
-    }
-  }
-  function protein(a,y,z){
-    for(const side of [-1,1]){
-      const x=a+.205*side,b=z-.149,h=y+.039;
-      cyl(x,h-.017,b,.159,.148,.044,steel,14);
-      cyl(x,h+.157,b,.151,.151,.314,side<0?0xedd79b:0xbfd6b7,14);
-      cyl(x,h+.338,b,.121,.151,.052,glass,14);
-      cyl(x,h+.387,b,.131,.131,.055,brass,14);
-      for(let i=0;i<5;i++)box(x+.07,h+.057*i+.048,b+.136,i%2?.027:.046,.01,.012,iron);
-      if(side>0)for(let i=0;i<8;i++){
-        const t=i*2.4;
-        ball(x+.132*sin(t),h+.151+.098*cos(t*1.5),b+.132*cos(t),.032,.026,.033,cream,7);
-      }
-    }
-    cyl(a-.139,y+.079,z+.222,.149,.116,.157,steel,14);
-    ball(a-.139,y+.15,z+.222,.143,.073,.143,0xffedb9,12);
-    box(a+.162,y+.127,z+.222,.36,.033,.073,wood);
-    box(a+.042,y+.129,z+.222,.083,.041,.079,brass);
-  }
-  function grain(a,y,z,peas,roast){
-    const swatches=peas?[0xfccc48,0xf2b630,0xf2d767]:roast?
-      [0x672b12,0x8b411a,0x4f2013]:[0xffcd72,0xe89a34,0xdeae53];
-    const kernel=!peas&&profile('malt',[[0,-.077],[.028,-.042],[.034,.005],[.027,.047],[0,.077]],6);
-    box(a,y+.041,z,.876,.082,.877,swatches[1]);
-    ball(a,y+.08,z,.433,.065,.433,swatches[1],10);
-    for(let i=0;i<81;i++){
-      const r=i*2.4,dx=(i%9-4)*.093+.021*sin(r),dz=(Math.floor(i/9)-4)*.093+.021*cos(r);
-      const x=a+dx,b=z+dz,h=y+.095+.071*cos(dx*4)*cos(dz*4)+.012*sin(i*6.9),c=swatches[(i+Math.floor(i/9))%3];
-      if(peas){
-        ball(x,h,b,.052,.048,.052,c,6);
-        if(i%3)ball(x+.024*sin(r),h+.038,b+.024*cos(r),.012,.006,.008,0xad691e,5);
-      }else{
-        mesh(kernel,c,x,h,b,r,PI/2);
-        const dx=.043*sin(r),dz=.043*cos(r);
-        rod([x-dx,h+.031,b-dz],[x+dx,h+.031,b+dz],.005,roast?0x38170c:0x9f571f,4);
-      }
-    }
-  }
   function study(type,x,y,z){
     if(type==='books'||type==='rack'){shelf(x,y,z,type==='books');return}
     if(type==='dining'){
@@ -264,30 +173,18 @@ export function furnish(k,id,p){
       for(const s of [-1,1])cyl(x+s*.899,v+.086,z,.095,.095,1.24,light,12,PI/2);
       cyl(x+.542,v+.083,z+.23,.19,.19,.064,brass,24);
       box(x+.542,v+.126,z+.23,.046,.025,.291,accent,.52);
-    }else if(type==='milk'){
-      for(const offset of [-.74,0,.74]){
-        const a=x+offset;
-        cyl(a,v+.29,z,.25,.28,.58,steel,18);
-        cyl(a,v+.655,z,.156,.25,.15,steel,18);
-        cyl(a,v+.74,z,.184,.184,.058,iron,18);
-        cyl(a,v+.796,z,.133,.186,.064,steel,18);
-        for(const s of [-1,1])box(a+s*.274,v+.552,z,.068,.17,.153,iron);
+    }else if(type==='milk')churns(x,v,z);
+    else if(type==='wine'||type==='water')flight(x,v,z,type==='water');
+    else if(type==='malt')trays.malt(x,v,z);
+    else if(type==='sacks'){
+      for(const s of [-1,1]){
+        box(x,v+.046,z+.36*s,2.03,.092,.1,wood);
+        grainSacks(k)(x+.493*s,v+.155,z,1.13,-s*.22);
       }
-    }else if(type==='wine'||type==='water'){
-      for(let j=-3;j<=3;j++){
-        const c=type==='water'?glass:[0x5b1536,0xbf5c50,0xf6b448,0x4c1d2e][(j+3)%4];
-        bottle(x+j*.302,v,z-.29,c,.594);
-        goblet(x+j*.302,v,z+.283,c);
-      }
+      for(let i=-2;i<=2;i++)box(x+i*.411,v+.123,z,.391,.064,1.02,trays.oak);
     }else{
       for(const s of [-1,1]){
         const a=x+.557*s;
-        if(type==='sacks'){
-          ball(a,v+.343,z,.363,.462,.323,0xcf9b62);
-          cyl(a,v+.826,z,.187,.117,.14,light);
-          cyl(a,v+.763,z,.145,.151,.08,wood);
-          continue;
-        }
         for(const q of [-1,1]){
           for(const t of [-1,1]){
             box(a+t*.405,v+.205,z+.402*q,.07,.41,.08,wood);
@@ -296,8 +193,8 @@ export function furnish(k,id,p){
           }
           for(let j=0;j<3;j++){
             const h=v+.079+j*.137;
-            box(a,h,z+.471*q,.987,.097,.053,[0x985529,oak,0xbe8045][j]);
-            box(a+.468*q,h,z,.053,.097,.89,wood);
+            box(a,h,z+.471*q,.987,.097,.053,trays.oak);
+            box(a+.468*q,h,z,.053,.097,.89,trays.oak);
             box(a,h+.045,z+.496*q,.979,.008,.005,0xe0a361);
           }
         }
@@ -307,11 +204,10 @@ export function furnish(k,id,p){
           fillHops??=hopCrates(k);
           fillHops(a,bed,z,s);
         }
-        else if(type==='fruit')orchard(a,bed,z,s,false);
-        else if(type==='ginger'&&s>0)orchard(a,bed,z,s,true);
-        else if(type==='ginger')rhizomes(a,bed,z);
-        else if(type==='peas'&&s>0)protein(a,bed,z);
-        else grain(a,bed,z,type==='peas',s>0);
+        else if(type==='peas'){
+          if(s>0)trays.protein(a,bed,z);
+          else kernels(k).pile(a,bed,z,.88,.88,3,false,183);
+        }else trays.produce(type,a,bed,z,s);
       }
     }
   }
@@ -392,13 +288,13 @@ export function furnish(k,id,p){
         for(let j=-3;j<=3;j++){
           box(j*.593,y+.424,z+.881,.534,.635,.061,accent);
           if(Math.abs(j)<3)goblet(j*.571,y+1.004,z+.359,[0xa82248,0xf69d38,0xc62c39,0x992c39,0x9b244c][j+2]);
-          bottle(j*.559,y+.96,z-.54,j%2?0x207066:0x962e38,.593);
+          bottle(j*.559,y+.96,z-.54,j%2?0x207066:0x962e38,.593,'syrup');
         }
         fountain(k,y+.946,z);
       }else{
         box(0,y+.95,z-.471,4.273,.012,.461,accent);
         for(const a of [-1.432,-.48,.48,1.432]){
-          place(a,y+.95,z+.35);bottle(a,y+.96,z-.54,0x8c2331,.526);
+          place(a,y+.95,z+.35);carafe(a,y+.96,z-.54);
         }
         for(const a of [-.95,0,.95]){
           cyl(a,y+1.131,z-.454,.063,.099,.338,brass,14);
@@ -439,11 +335,7 @@ export function furnish(k,id,p){
           box(x,y+.439,z,.138,.141,1.461,iron);
         }
         for(let j=-2;j<=2;j++)box(0,y+.567,z+j*.284,1.641,.122,.279,wood);
-        for(const a of [-.33,.33]){
-          ball(a,y+.983,z,.323,.381,.318,light);
-          cyl(a,y+1.376,z,.164,.084,.17,light);
-          cyl(a,y+1.324,z,.137,.126,.061,wood);
-        }
+        for(const a of [-.33,.33])grainSacks(k)(a,y+.628,z,.987,-a*.5);
       }
     }else if(model==='wheel'||model==='grind'){
       if(model==='wheel'){
@@ -489,7 +381,7 @@ export function furnish(k,id,p){
         cyl(0,y+2.129,z,.773,.157,.744,oak,4,0,PI/4);
         cyl(0,y+2.515,z,.785,.785,.056,wood,4,0,PI/4);
         cyl(0,y+2.544,z,.703,.703,.018,0xc69249,4,0,PI/4);
-        for(let i=0;i<54;i++)ball(.424*sin(i*5.47),y+2.558,z+.425*cos(i*1.682),.032,.016,.051,light,5);
+        kernels(k).pile(0,y+2.554,z,1,1);
       }
     }else if(model==='tree'){
       for(let j=-1;j<=1;j++){
@@ -505,7 +397,7 @@ export function furnish(k,id,p){
             for(const s of [-1,1]){
               rod([x,y+h-.117,z],[x+s*.51,y+h+.06,z],.039,wood);
               leaves(x+s*.311,y+h+.035,z,.296);
-              ball(x+s*.331,y+h-.06,z+.148,.096,.087,.096,0xd53121,10);
+              orchard(k).apple(x+s*.331,y+h-.06,z+.148,.096,j===1,h*s);
               rod([x+s*.331,y+h+.009,z+.148],[x+s*.326,y+h+.099,z+.103],.01,wood);
             }
           }
@@ -515,7 +407,7 @@ export function furnish(k,id,p){
             leaves(x+s*.43,y+2.206,z,.565);
             leaves(x,y+2.657,z,.567);
           }
-          for(let j=0;j<8;j++)ball(x+.55*cos(j*2.52),y+2.014+.721*sin(j*1.21)**2,z+.509,.107,.108,.107,0xf0a424,10);
+          for(let j=0;j<8;j++)orchard(k).orange(x+.55*cos(j*2.52),y+2.014+.721*sin(j*1.21)**2,z+.509,.107,j);
         }
       }
     }else if(model==='bell'){

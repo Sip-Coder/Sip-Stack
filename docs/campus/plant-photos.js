@@ -1,6 +1,11 @@
 // Six square subjects per sheet. Use the same botanical names in a field
 // note, the herbarium and the corresponding production or story lesson.
 const sheets={
+  malt:['Malt samples','Yellow peas and protein powder','Orchard apples','Citrus and ginger','Guaraná fruit','Hibiscus calyces'],
+  cellar:['Wine tasting','Cellar bottles','Mineral water','Dairy churn','Barley sacks','Wine and water'],
+  drinks:['Still spring water','Orange juice','Whole milk','Barrel-aged red wine','Golden ale','Malt whisky'],
+  steeped:['Brewed Arabica coffee','Black tea','Kombucha','Citrus & ginger blend','Pea protein shake','Guarana energy drink'],
+  pours:['Lime soda','Dry apple cider','Agua de jamaica','Roasted coffee beans','Loose black tea','Malt grist'],
   citrus:['Lemon blossom','Young lemon','Lemon tree','Lemon peel','Lemon juice','Persian lime'],
   harvest:['Sweet orange','Date palm','Tea bush','Wine grapes','Hops','Rooibos'],
   bloom:['English lavender','Fragrant water lily','Garden primrose','Arabian jasmine','Trailing petunia','Brazilian jasmine'],
@@ -27,7 +32,7 @@ document.addEventListener('click',e=>{
   if(!button)return;
   const name=button.dataset.photo;
   if(!plates.has(name))return;
-  viewer.querySelector('figure').innerHTML=plates.get(name);
+  viewer.querySelector('figure').innerHTML=plates.get(name)+'<figcaption>AI-generated illustration</figcaption>';
   viewer.querySelector('h2').textContent=name;
   viewer.showModal();
 });

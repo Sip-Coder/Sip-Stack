@@ -1,3 +1,5 @@
+import {provisions} from './provisions.js';
+import {orchard} from './orchard.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 // The striped market faces the river along both banks. A cross-lane at
 // z=30 runs between the flowers and the bakery toward the upper gardens.
@@ -148,7 +150,7 @@ function cloth(k,rand) {
 export function market(k) {
   let seed=103918;
   const rand=()=>(seed=seed*16807%2147483647)/2147483647;
-  const atlas=cloth(k,rand);
+  const atlas=cloth(k,rand),pantry=provisions(k),trees=orchard(k);
   const honey=new k.THREE.MeshBasicMaterial({color:0xffd67e});
   for(const [i,[x,z]] of stalls.entries()){
     const s=x>0 ? 1:-1, a=-s*PI/2, h=k.ground(x,z);
@@ -255,55 +257,32 @@ export function market(k) {
           hue ? [0xff7064,0xffbd25,0xfdf6c4][j%3] : [0xe390dc,0x8b68bc,0xfef1e8][j%3]);
       }
     }
-    function orchard(u,y,d,r,hue) {
-      const colors=[[0xe4bb17,0xf9da2e,0xfaae31],[0xc53721,0x912515,0xfd6a28],[0x758d23,0xabbb36,0xe1db56]];
-      for(let j=0;j<25;j++){
-        const a=j*2.4,dist=r*.878*Math.sqrt(j/25),
-          p=u+dist*sin(a),q=d+dist*cos(a),b=y+.061+.145*(1-j/25);
-        bead(p,b,q,.079,.079,.088,colors[hue][j%3],6);
-        if(j%4===0) {
-          stick([p,b+.054,q],[p+.01,b+.11,q],.007,wood);
-          bead(p-.024,b+.094,q,.044,.011,.029,0x577535);
+    function basket(u,y,d,r,hue){
+      const pear=hue===2, radius=pear?.064:.072;
+      // Interleave the layers so the upper fruit settles into the hollows.
+      for(const [n,ring,rise] of [[9,.73,0],[5,.36,.024],[4,.35,.121],[1,0,.184]]){
+        for(let j=0;j<n;j++){
+          const a=2*PI*j/n+rise*12+u,b=r*ring;
+          const point=pos(u+b*sin(a),y+rise*(pear?1.32:1)+(pear?.069:.043)+.007*sin(7*a),d+b*cos(a));
+          if(pear)trees.pear(...point,radius,a);
+          else if(hue===1)trees.apple(...point,radius,false,a);
+          else if(i===3){
+            if(n===1)trees.lemonHalf(...point,radius,-s*PI/2-.15,1.03);
+            else trees.lemon(...point,radius,a);
+          }
+          else if(n===1)trees.half(...point,radius,-s*PI/2,.76);
+          else trees.orange(...point,radius,a);
         }
       }
     }
-    function loaf(u,y,d,size=1) {
-      bead(u,y+.127*size,d,.269*size,.143*size,.189*size,0xc76726,8);
-      for(let j=-1;j<=1;j++){
-        stick([u+(.103*j-.036)*size,y+(.25-.024*Math.abs(j))*size,d-.052*size],
-              [u+(.103*j+.036)*size,y+(.25-.024*Math.abs(j))*size,d+.052*size],.017,birch);
+    function loaf(u,y,d,size=1){
+      pantry.loaf(...pos(u,y,d),a+.067*sin(4*u+2*y),size);
+    }
+    function baguettes(u,y,d){
+      for(let j=0;j<8;j++){
+        const angle=j*PI/4,du=sin(angle),dd=cos(angle);
+        pantry.baguette(...pos(u+.216*du,y+.18+.078*sin(7*angle),d+.201*dd),a,.348*dd,-.362*du);
       }
-    }
-    function baguettes(u,y,d) {
-      // Split crusts travel with the slant of each loaf.
-      for(let j=0;j<9;j++){
-        const a=j*2.4,l=.395+rand()*.25;
-        const dx=.301*sin(a), dz=.267*cos(a);
-        const pt=(v,s=0)=>[u+dx*(.54+v*.494)+s,y-.087+l*v,d+dz*(.55+v*.425)];
-        stick(pt(0),pt(1),.088,j%2?0xdc8833:0xc4772b);
-        bead(...pt(1),.088,.101,.088,j%2?0xdc8833:0xc4772b);
-        if(dz>0)for(let b=0;b<3;b++){
-          const A=pt(.347+.189*b,-.051),B=pt(.401+.189*b,.051);
-          A[2]+=.081;B[2]+=.081;
-          stick(A,B,.013,0xf0b973);
-        }
-      }
-    }
-    function bottle(u,y,d,shade,scale=1) {
-      const r=.108*scale;
-      tub(u,y+.167*scale,d,r,r,.334*scale,shade);
-      tub(u,y+.384*scale,d,r*.406,r,.102*scale,shade);
-      tub(u,y+.469*scale,d,r*.41,r*.41,.081*scale,shade);
-      tub(u,y+.514*scale,d,r*.505,r*.505,.052*scale,brass);
-      tub(u,y+.195*scale,d,r*1.055,r*1.055,.118*scale,chalk);
-      bead(u,y+.192*scale,d+r*1.03,.03,.039,.009,stripe);
-    }
-    function preserve(u,y,d,t) {
-      tub(u,y+.114,d,.109,.109,.224,t);
-      tub(u,y+.244,d,.109,.124,.057,chalk);
-      tub(u,y+.242,d,.124,.122,.018,stripe);
-      beam(u,y+.111,d+.105,.119,.083,.012,0xffeeaf);
-      bead(u,y+.111,d+.118,.024,.024,.009,t);
     }
     function display(u,w) {
       beam(u,.986,.549,w,.045,.602,heartwood);
@@ -327,7 +306,7 @@ export function market(k) {
     const flowersAt=hamper(bucket,.089,.665,.313,.601);
     flowers(bucket,flowersAt,.665,.413,i%2);
     const bin=-bucket, topY=hamper(bin,.088,.677,.301,.506);
-    if(i===0||i===3)orchard(bin,topY,.677,.259,0);
+    if(i===0||i===3)basket(bin,topY,.677,.259,0);
     if(i===1)flowers(bin,topY,.677,.416,0);
     if(i===2)baguettes(bin,topY,.677);
 
@@ -336,12 +315,12 @@ export function market(k) {
       for(const u of [-.848,0,.848]){
         display(u,.78);
         const j=Math.round(u/.848)+1;
-        orchard(u,1.037,.568,.282,[1,0,2][j]);
+        basket(u,1.037,.568,.282,[1,0,2][j]);
         const y=hamper(u,1.606,-.684,.287,.193);
-        orchard(u,y,-.684,.26,j);
+        basket(u,y,-.684,.26,j);
       }
       for(let j=0;j<11;j++){
-        bottle(-1.459+.289*j,1.014,-.643,[0xaa301d,0xe9941a,0x70844f][j%3],.805+(j%2)*.16);
+        pantry.package(j%3+1,...pos(-1.459+.289*j,1.014,-.643),a+PI,1.083+(j%2)*.16);
       }
     } else if(i===1) {
       // Clusters of lavender, chamomile and sunflowers wrap the stand.
@@ -362,29 +341,27 @@ export function market(k) {
     } else if(i===2) {
       // The baker displays loaves in two heights and hanging pretzels.
       display(-.407,1.684);
-      for(let j=0;j<6;j++)loaf(-.938+.528*(j%3),1.004+.178*Math.floor(j/3),.674-.228*Math.floor(j/3),.9);
+      for(let j=0;j<3;j++)loaf(-.938+.528*j,1.009,.433,.899);
+      for(let j=0;j<6;j++)pantry.brioche(...pos(-1.071+.268*j,1.009,.718),j*1.3,.96+.086*sin(5*j));
       const h=hamper(.869,.965,.55,.286,.251);
       baguettes(.869,h,.55);
       for(let j=0;j<5;j++) {
         const u=-1.25+j*.625;
         loaf(u,1.011,-.643);
         loaf(u,1.609,-.643,.91);
-        const ring=t=>[u+.19*cos(t),2.134+.123*sin(t),-.603];
-        stick([u,2.224,-.603],[u,height-.147,-.603],.012,wood);
-        for(let n=0;n<10;n++)stick(ring(n*PI/5),ring((n+1)*PI/5),.041,maple);
-        stick([u-.1,2.25,-.605],[u+.12,2.024,-.573],.026,birch);
-        stick([u+.1,2.25,-.605],[u-.12,2.024,-.573],.026,birch);
+        stick([u,2.148,-.603],[u,height-.147,-.603],.009,wood);
+        pantry.pretzel(...pos(u,2.134,-.603),a);
       }
     } else {
-      display(-.678,1.046);orchard(-.678,1.054,.538,.321,0);
-      for(let j=0;j<4;j++)preserve(.163+j*.309,.972,.692,j%2?0xf29a14:0xbb5811);
-      for(let j=0;j<3;j++)preserve(.313+j*.309,1.246,.671,j%2?0xf29a14:0xbb5811);
+      display(-.678,1.046);basket(-.678,1.054,.538,.321,0);
+      for(let j=0;j<4;j++)pantry.package(4+j%2,...pos(.163+j*.309,.972,.692),a+PI);
+      for(let j=0;j<3;j++)pantry.package(4+j%2,...pos(.313+j*.309,1.246,.671),a+PI);
       for(let j=0;j<8;j++) {
         const u=-1.32+.372*j;
-        preserve(u,1.012,-.64,j%2?0xffa10c:bronze);
-        bottle(u,1.61,-.64,j%2?0xe08a1c:0xa84413,.78+rand()*.435);
+        pantry.package(4+j%2,...pos(u,1.012,-.64),a+PI);
+        pantry.package(4+j%2,...pos(u,1.61,-.64),a+PI,1.12+rand()*.29);
       }
-      stick([-.214,1.066,.864],[.137,1.294,.896],.021,birch);
+      stick([-.214,1.066,.864],[.137,1.107,.896],.021,birch);
       for(let j=0;j<4;j++)tub(-.214,1.037+j*.031,.865,.061,.061,.022,maple);
     }
     for(const end of [-1,1]){

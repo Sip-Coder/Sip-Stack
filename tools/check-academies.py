@@ -200,7 +200,16 @@ def run(page, selected, guided=False):
                 assert "preview" not in dialog.locator(".head small").inner_text().lower()
                 for part in (".role", ".look", ".equipment"):
                     assert stage.locator(part).inner_text().strip(), (stop, part)
+                if stop == "leaf-guarana":
+                    assert "aril" in stage.inner_text() and "eye" in stage.inner_text()
+                    photo = stage.locator('[data-photo="Guaraná fruit"]')
+                    photo.press("Enter")
+                    assert page.locator("#botanical-view h2").inner_text() == "Guaraná fruit"
+                    page.keyboard.press("Enter")
+                    assert stage.is_visible() and not page.locator("#botanical-view").is_visible()
                 if stop in TRADE:
+                    name = "Brewed Arabica coffee" if academy == "coffee" else product["product"]
+                    assert stage.locator(".plant-photo").get_attribute("data-photo") == name
                     assert product["finish"][TRADE.index(stop)] in stage.text_content(), stop
                 seen = page.evaluate("id => academyTest.savedStudy().seen[id]", academy)
                 assert seen == stops[:n], (academy, seen)

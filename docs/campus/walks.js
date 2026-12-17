@@ -4,10 +4,16 @@ import {stationNotes} from './service-notes.js';
 import {products} from './products.js';
 import {lookup,spots} from './world.js';
 import {objectPlate} from './story.js?v=viewer1';
-import {routes} from './workshops.js?v=craft1';
+import {routes,shipment} from './workshops.js?v=craft1';
 import {lines,stageFor,lotNumber,branch,references} from './production.js';
 
 const crops={
+  'source-spring':'Mineral water','source-press':'Orange juice','source-mash':'Malt grist',
+  'wine-sort':'Wine grapes','wine-crush':'Wine grapes','wine-bottle':'Cellar bottles',
+  'leaf-guarana':'Guaraná fruit','leaf-peas':'Yellow peas and protein powder',
+  'leaf-roast':'Roasted coffee beans','leaf-mill':'Yellow peas and protein powder','leaf-tea-pack':'Loose black tea',
+  'trade-apple':'Orchard apples','trade-crush':'Orchard apples','trade-flor':'Hibiscus calyces',
+  'trade-steep':'Hibiscus calyces',
   'source-sort':'Sweet orange','wine-pick':'Wine grapes','source-mill':'Barley','source-kettle':'Hops',
   'leaf-cherry':'Arabica coffee','leaf-tips':'Tea bush','leaf-citrus':'Ginger','trade-lime':'Persian lime'
 };
@@ -168,12 +174,14 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
       next==='trade-sommelier'?'Follow the restaurant order':
       next==='trade-retail'?'Follow the shop order':'Walk to '+lookup[next].name;
     const movement=fork||('Stage '+number(j+1));
+    const finished=shipment.includes(id)||stage.to.includes(shipment[0]);
+    const photo=crops[id] || (finished?(key==='coffee'?'Brewed Arabica coffee':products[key].product):'');
     const origin=preview?'Preview':('Lot '+lotNumber(key));
     show(origin+'   /   '+lookup[key].name+'   /   '+movement,name,
       `<div data-stage="${id}">
         <div class="passage"><div><small>${fork?'From distributor':'Arrives as'}</small>${stage.input}</div>
         <b aria-hidden="true">→</b><div><small>${fork?'Ready for':'Leaves as'}</small>${stage.output}</div></div>
-        ${plantPhoto(crops[id])}<p class="change">${stage.note}${alternate?' Visit both before the field check. You choose which comes first.':''}</p>
+        ${plantPhoto(photo)}<p class="change">${stage.note}${alternate?' Visit both before the field check. You choose which comes first.':''}</p>
         <div class="look">${state.reduced?(stillQuestions[id]??watch):watch}</div>
         ${state.quiet?'<details class="equipment"><summary>Explore the equipment</summary>':'<div class="equipment">'}
           <div class="role">${role} · Equipment in order</div>

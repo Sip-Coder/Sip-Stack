@@ -1,9 +1,10 @@
+import {spices} from './spice-samples.js';
 import {hopCones} from './hops.js';
 
 // A demonstration alembic, as seen on both approaches to Vineyard Hill.
 // The worm sits inside the copper tub. Its upper turns are visible from above.
 const {PI,sin,cos}=Math;
-function alembic(d){
+function alembic(d,k,s,Y){
   const {metal,glass,wood,lathe,tube,pipe,rod,ring,ball,shadow}=d;
   const copper=metal(0xd47843),warm=metal(0xb95c33),seam=metal(0x914126);
   const brass=metal(0xdaa54c),iron=metal(0x41433d),tin=metal(0xa88d73);
@@ -81,11 +82,22 @@ function alembic(d){
   const u=-.516,v=.267;
   shadow(u,v,.183,.149);
   lathe(u,0,v,[[0,.002],[.099,.002],[.125,.046],[.122,.055],[.112,.052],[.09,.024],[0,.024]],wood(0x66351c),26);
-  for(let i=0;i<23;i++){
-    const r=.019*Math.sqrt(i),a=i*2.4;
-    ball(u+r*cos(a),.065-.0014*i,v+r*sin(a),.019,.018,.019,i%3?0x303347:0x4a5366,8);
+  shadow(u,v,.103,.103,.025);
+  spices(k).tray('juniper',s.x+u,Y+.024,s.z+v,.36);
+  // A pared ribbon of zest has a broad coloured rind and pale inner pith.
+  const peel=new d.T.BoxGeometry(1,1,1,36,1,1);
+  const pos=peel.attributes.position;
+  for(const [offset,shade] of [[0,0xffa115],[-.003,0xffe8af]]){
+    const ribbon=peel.clone();
+    for(let i=0;i<pos.count;i++){
+      const t=pos.getX(i)+.5,a=9*t-.9;
+      const r=.059-.019*t+offset+.003*pos.getZ(i)+.004*cos(2*a);
+      const h=.094+.067*t+.006*sin(2*a)+pos.getY(i)*(.026+.005*cos(4*a));
+      ribbon.attributes.position.setXYZ(i,r*sin(a),h,r*cos(a));
+    }
+    ribbon.computeVertexNormals();
+    d.mesh(ribbon,u,0,v,shade);
   }
-  pipe(Array.from({length:18},(_,i)=>[u+.046*cos(.53*i),.064+.004*i,v+.046*sin(.53*i)]),.009,0xf6ae2f,28,6);
 }
 // Horizontal cooperage sample. The clearances between each stave follow
 // the bilge, including where the six tapered hoops cross the joints.
@@ -160,7 +172,9 @@ function barrel(d){
       disc(u+(i-1+row/2)*.021,.253-row*.019,mark,.009,.005,0x75233b,10);
     ball(u-.008,.274,mark,.019,.006,.004,0x355439,8,0,0,-.31);
   }
+  for(const y of [.181,.292])ring(u,y,-.142,.128,.0017,metal(0xba944b),'y',28);
   tube(u,.704,-.142,.044,.124,0x6d1427);
+  for(const y of [.65,.718,.736])ring(u,y,-.142,.044,.002,metal(0xd8a449),'y',20);
   tube(u,.751,-.142,.051,.029,metal(0xab5240));
   const v=.024;
   const glassX=-.561;
@@ -233,7 +247,7 @@ function kettle(d,k,s,Y){
 }
 
 export function caskDisplay(d,id,k,s,Y){
-  if(id==='spirits')alembic(d);
+  if(id==='spirits')alembic(d,k,s,Y);
   if(id==='wine')barrel(d);
   if(id==='beer')kettle(d,k,s,Y);
 }

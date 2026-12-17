@@ -1,6 +1,10 @@
+import {kernels} from './kernels.js';
+import {orchard} from './orchard.js';
+import {steepCrops} from './steep-crops.js';
+
 // Local, enlarged teaching models. The two serving glasses share a bore, so
 // the height of each liquid column is proportional to the sample volume.
-export function energyDisplay(d,id){
+export function energyDisplay(d,id,k,s,Y){
   const {T,metal,wood,glass,box,ball,tube,disc,rod,pipe,ring,lathe,mesh,label,shadow}=d;
   const {PI,sin,cos}=Math;
   const brass=metal(0xc89a51),steel=metal(0xb2c4c7),oak=wood(0x89512c),walnut=wood(0x593621);
@@ -33,6 +37,11 @@ export function energyDisplay(d,id){
       tube(x,y+height/2,0,.148,height,0xbd5214,36);
       tube(x,y+height,0,.148,.003,0xe69e37,36);
       ring(x,y+height+.003,0,.145,.0035,0xf4bd54,'y',36);
+      // The broad meniscus breaks up in small clusters against the glass.
+      for(let i=0;i<33;i++){
+        const a=i*2.4,r=.003+.0025*cos(i*5),rad=.139-.007*sin(i*2);
+        ball(x+rad*sin(a),y+height+.002,rad*cos(a),r,r*.77,r,i%3?0xffd583:0xffedbe,5);
+      }
       // Ten 50 mL intervals. The two broad index lines align with the pours.
       for(let i=1;i<=10;i++){
         const r=i%5===0?.27:.115;
@@ -80,13 +89,14 @@ export function energyDisplay(d,id){
     // Ingredient specimens in a shallow wooden dish.
     shadow(.049,.248,.34,.16);
     box(.049,.022,.258,.585,.044,.251,oak);
-    ball(-.108,.176,.255,.137,.132,.136,0xed8417,20);
-    ball(-.104,.307,.253,.023,.008,.022,0x596426);
-    ball(-.042,.301,.244,.082,.011,.032,0x487238,10,.32,0,-.13);
-    for(const [u,v,tilt] of [[.231,.088,.24],[.303,.103,-.24],[.385,.099,.10],[.274,.161,1.32],[.386,.163,.92]]){
-      ball(u-.141,v,.273,.074,.048,.054,0xc79251,12,0,0,tilt);
-      ball(u-.141-.029*cos(tilt),v-.029*sin(tilt),.273,.012,.047,.052,0xb27f47,10,0,0,tilt);
-    }
+    shadow(-.108,.255,.135,.118,.045);
+    shadow(.179,.248,.151,.11,.045);
+    shadow(.154,.33,.074,.056,.045);
+    const fruit=orchard(k);
+    fruit.orange(s.x-.108,Y+.174,s.z+.255,.132);
+    k.mesh(...fruit.model('leaf'),s.x-.108,Y+.305,s.z+.255,.35,0,-.14,.154);
+    fruit.ginger(s.x+.184,Y+.107,s.z+.248,.135,.054);
+    for(let j=0;j<3;j++)fruit.slice(s.x+.132+.023*j,Y+.057+.008*j,s.z+.33,.044,.7*j,-.14);
   }
 
   if(id==='protein'){
@@ -134,11 +144,23 @@ export function energyDisplay(d,id){
       [.152,.399],[.141,.399],[.141,.319]],ivory,28);
     for(const y of [.366,.383,.399])tube(c,y,0,.158,.009,0xddd0b7,28);
     tube(c,.372,0,.141,.032,0xe9d49a,24);
-    ball(c,.378,0,.131,.038,.131,0xf0dca5,14);
+    steepCrops(k)('fine',s.x+c,Y+.384,s.z,.136);
     box(c,.198,.171,.251,.163,.046,jade);
     label(c,.198,.197,.233,.143,['Pea protein','Powder']);
     rod([c-.015,.397,0],[c+.15,.598,0],.02,oak);
     ball(c+.149,.597,0,.027,.026,.026,oak);
+    // A small dish lets the student compare the crop with the ground isolate.
+    lathe(.33,0,.275,[[0,0],[.073,0],[.11,.043],[.107,.05],[.098,.048],[.084,.024],[0,.019]],ivory,24);
+    ring(.33,.048,.275,.104,.003,brass,'y',24,4);
+    shadow(.33,.275,.082,.082,.022);
+    const seeds=kernels(k);
+    for(let i=0;i<23;i++){
+      const a=i*2.4,r=.016*Math.sqrt(i),size=.015+.001*sin(i*5);
+      seeds.pea(s.x+.33+r*cos(a),Y+.035,s.z+.275+r*sin(a),size,a,i,.73*sin(i));
+      if(i<15)seeds.pea(s.x+.33-r*cos(a),Y+.058,s.z+.275-r*sin(a),size,a+.5,i,.41*cos(i));
+    }
+    shadow(.549,.309,.093,.039);
+    steepCrops(k)('pod',s.x+.466,Y+.017,s.z+.298,.175,-.08,.32,1.57);
   }
 
   if(id==='lab'){
@@ -183,6 +205,17 @@ export function energyDisplay(d,id){
       rod([x+side*.294,y+.31,z],[x+side*.301,y+.314,z],.018,ink);
       // Matching porcelain cup, saucer and visible sample.
       const cup=.224;
+      // Fine red cut stems and twisted oxidised leaves sit by their own cups.
+      const dish=x+side*.214;
+      lathe(dish,y,cup,[[0,0],[.066,0],[.085,.037],[.082,.041],[.063,.018],[0,.013]],ivory,20);
+      tube(dish,y+.019,cup,.064,.011,side===1?0x893710:0x351812,20);
+      for(let i=0;i<36;i++){
+        const a=i*2.4,d=.045*Math.sqrt(i/36);
+        const u=dish+d*cos(a),v=cup+d*sin(a),h=y+.051-.47*d;
+        if(side===1)box(u,h,v,.041,.004,.007,[0xc65416,0xdc8533,0x983819][i%3],i*3.89,0,.4*sin(i));
+        else steepCrops(k)('dried',s.x+u,Y+h,s.z+v,.043+.009*cos(i),a,.8*sin(i));
+      }
+
       shadow(x,cup,.133,.13,y+.002);
       lathe(x,y,cup,[[0,0],[.063,0],[.116,.012],[.121,.021],[.113,.021],[.066,.011],[0,.011]],ivory,24);
       lathe(x,y,cup,[[0,.011],[.052,.011],[.051,.024],[.072,.044],[.085,.091],[.084,.107],[.078,.107],[.077,.087]],ivory,24);
