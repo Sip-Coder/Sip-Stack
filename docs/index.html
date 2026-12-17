@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/sip-crest-192.png" />
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/sip-crest.svg" />
 <link rel="apple-touch-icon" sizes="192x192" href="assets/sip-crest-192.png" />
-<link rel="stylesheet" href="assets/sip-stack.css?v=screen1" />
+<link rel="stylesheet" href="assets/sip-stack.css?v=faces1" />
 <style>
   .seg { grid-template-columns: repeat(4, 1fr); }
   .seg .thumb { width: calc((100% - 6px) / 4); }
@@ -24,7 +24,7 @@
   #character-status { text-align: center; padding: 2rem; color: var(--teal); }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="assets/sip-app.js?v=uni1" onerror="import('./assets/sip-recover.js').then(m => m.recover('Site navigation', new Error('Site navigation could not load.'), ['./assets/sip-app.js?v=uni1']))"></script>
+<script type="module" src="assets/sip-app.js?v=faces1" onerror="import('./assets/sip-recover.js').then(m => m.recover('Site navigation', new Error('Site navigation could not load.'), ['./assets/sip-app.js?v=faces1']))"></script>
 <script type="module" src="characters/route.js" onerror="import('./assets/sip-recover.js').then(m => m.recover('Heroes navigation', new Error('Heroes navigation could not load.'), ['./characters/route.js']))"></script>
 </head>
 <body data-mode="world">
@@ -60,6 +60,12 @@
       </svg>Cathedral
     </button>
     <a href="#cathedral" data-mode="cathedral"><b>Cathedral</b><span>Fly among Gothic spires at blue hour or orbit the rooftop.</span></a>
+    <button type="button" role="tab" data-mode="faces" id="faces-tab" aria-controls="faces" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 8V4a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4M8 9v1m8-1v1m-8 4q4 5 8 0"/>
+      </svg>Faces
+    </button>
+    <a href="#faces" data-mode="faces"><b>Faces</b><span>Shape a clay face and compare expressions with AI portraits.</span></a>
     <button type="button" role="tab" data-mode="astra" id="astra-tab" aria-controls="astra" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
         <path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2Z"/>
@@ -85,6 +91,8 @@
            data-src="isg/?v=17" data-title="ISG · Isabella Stewart Gardner Museum"></section>
   <section id="cathedral" class="view scene-view" role="tabpanel" aria-labelledby="cathedral-tab"
            data-src="cathedral/?tab" data-title="Blue Hour Cathedral"></section>
+  <section id="faces" class="view scene-view" role="tabpanel" aria-labelledby="faces-tab"
+           data-src="faces/index.html" data-title="Faces · Expression studio"></section>
   <section id="astra" class="view scene-view" role="tabpanel" aria-labelledby="astra-tab"
            data-src="astra/?v=original-crew" data-title="Astra · Vineyard and winery tour"></section>
   <p id="chart-status" role="status" hidden></p>
@@ -697,7 +705,7 @@
 
   <footer>
     <p><b>Sip-Stack</b> · Sip Studios · Ai Edu · Water to Wine</p>
-    <p>Link directly to <code>#world/05/red</code>, <code>#cathedral</code>, <code>#outline/05</code>, <code>#village/auger</code>, <code>#heros</code>, <code>#astra</code>, <code>#isg</code> or <code>#uni</code>. Source: <a href="https://github.com/Sip-Coder/Sip-Stack">github.com/Sip-Coder/Sip-Stack</a>.</p>
+    <p>Link directly to <code>#world/05/red</code>, <code>#cathedral</code>, <code>#outline/05</code>, <code>#village/auger</code>, <code>#heros</code>, <code>#faces</code>, <code>#astra</code>, <code>#isg</code> or <code>#uni</code>. Source: <a href="https://github.com/Sip-Coder/Sip-Stack">github.com/Sip-Coder/Sip-Stack</a>.</p>
     <p id="human-skeleton-credit">Human skeletons adapted from <a href="https://doi.org/10.57967/hf/10464">Visible-Human-3d-Models</a> by Seyed Hamidreza Alavi and Malte Asseln (BoneHub, University of Twente), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, doi:10.57967/hf/10464. Derived from Andreassen et al., <cite>Scientific Data</cite> 10, 34 (2023), <a href="https://doi.org/10.1038/s41597-022-01905-2">doi:10.1038/s41597-022-01905-2</a>. CT data from the U.S. National Library of Medicine Visible Human Project. <a href="characters/assets/SKELETON-LICENSE.md">Asset credits and modifications</a>.</p>
     <p id="human-muscle-credit">BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>. Roma’s lower-limb surfaces come from <a href="https://doi.org/10.56902/COB.vh.2022.1">Andreassen et al., Visible Human Female</a>, CC BY 4.0. <a href="characters/assets/MUSCLE-SKIN-LICENSE.md">Muscle atlas sources and adaptations</a>.</p>
     <p id="human-z-anatomy-credit">Latissimus dorsi and rectus abdominis: Z-Anatomy (<a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">https://github.com/Z-Anatomy/Models-of-human-anatomy</a>), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, derived from BodyParts3D. Share-alike applies to this pack.</p>
