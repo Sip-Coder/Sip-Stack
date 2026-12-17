@@ -139,6 +139,10 @@ def run(page):
                 assert section["name"] == ("Pilsner", "Helles", "Dark lager")[slot], section
             if 7 <= door <= 12:
                 assert section["name"] == ("Pale ale", "IPA", "Stout")[slot], section
+            if door > 12:
+                ordered = ("Beer variety packs", "Kombucha", "White wine", "Rosé", "Sparkling wine",
+                           "Juice", "Milk", "Hard seltzer", "Canned cocktail", "Dry cider", "Pear perry", "Rosé cider")
+                assert section["name"] == ordered[(door - 13) // 2], section
             assert abs(target["width"] - 5 / 6) < .001, section
             assert abs(target["x"] - section["x"]) < .01, section
             assert find("#interact span").inner_text() == "Study door"

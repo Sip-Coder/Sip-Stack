@@ -3,6 +3,7 @@ import {paintContext,paintedTexture,mobileGraphics} from './surface-texture.js';
 // Three print runs per beer style. The primary inks vary along each shelf,
 // while the style name stays prominent across cans, carriers and cartons.
 const inks={
+  'cold-packs':[['#095968','#9d4125','#304b86']],
   lager:[
     ['#075543','#82ae32','#007779'],
     ['#1f549b','#b62f21','#0686b0'],
@@ -110,12 +111,21 @@ function printRun(T,face){
     c.restore();
   }
   face.doors.forEach(({slot,style},door)=>{
-    if(door%2)return;
+    if(door%2||!inks[face.id][slot])return;
     for(let run=0;run<3;run++){
       c.save();c.translate(slot*cell,run*cell);
       const ink=inks[face.id][slot][run];
       rect(0,0,cell,cell,ink);
-      art(style,slot,run,false);
+      if(face.id==='cold-packs'){
+        for(let i=0;i<3;i++){
+          const x=112*i;
+          rect(x,0,112,188,[ink,'#b44026','#e3a134'][(i+run)%3]);
+          text(['LAGER','PALE ALE','IPA'][i],x+56,149,96,'bold 21px sans-serif',paper);
+        }
+        rect(0,24,336,98,dark);rect(0,30,336,2,paper);rect(0,114,336,2,paper);
+        text('VARIETY',168,87,268,'900 66px Georgia',paper);
+        text('B E E R   S E L E C T I O N',168,108,240,'bold 15px sans-serif',gold[run]);
+      }else art(style,slot,run,false);
       c.save();c.translate(0,196);art(style,slot,run,true);c.restore();
       // Count patches and barcode are independent of the illustration.
       [6,12,24].forEach((count,i)=>{
@@ -275,8 +285,8 @@ function packs(k,map){
     const stamp=count===6?146:count===12?209:272,tag=carrier?.033:.046;
     panel(.008-w,h-tag-.006,.001,tag,tag,0,[stamp,197,58,60],1);
     panel(w-.01-1.55*tag,.008,.001,1.55*tag,tag*.77,0,[146,266,123,65],1);
+    panel(w,0,-d,-width,h,0,front,.82);
     if(carrier){
-      panel(-w,0,-d,width,h,0,front,.62);
       panel(-w,0,-d/2,width,.195,0,ink,.88);
       for(const a of [-w,.041])panel(a,.195,-d/2,w-.041,.027,0,ink,.95);
       panel(-w,.222,-d/2,width,.017,0,ink,.98);
@@ -345,4 +355,18 @@ export function beerStock(k,face,shelves,feature){
   cases.finish();
   singles(k,face,map,false,bottles);
   singles(k,face,map,true,cans);
+}
+
+
+export function varietyPacks(k,face,shelves){
+  const cases=packs(k,printRun(k.THREE,face));
+  for(const {slot,x,width,number} of face.doors){
+    if(slot)continue;
+    const count=number%2?12:24;
+    shelves.forEach((y,row)=>{
+      for(const side of [-1,1])for(let layer=0;layer<2;layer++)for(let j=0;j<24/count;j++)
+        cases.pack(slot,(row+j+side+1)%3,x+side*.176,y+j*.137,face.z-.165-layer*.246,(width-.16)/2,count);
+    });
+  }
+  cases.finish();
 }

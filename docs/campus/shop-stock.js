@@ -1,6 +1,6 @@
 import {shopFeature,displayOrder} from './shop-tour.js';
 import {coolerWall} from './shop-cooler.js';
-import {beerStock} from './shop-beer.js';
+import {beerStock,varietyPacks} from './shop-beer.js';
 import {paintContext,paintedTexture,mobileGraphics} from './surface-texture.js';
 
 // Every bay uses its own three style names, in the same order on the
@@ -89,9 +89,10 @@ const glass={
 // Products whose contents or carton identify a more specific colour.
 const paletteByStyle={
   white:[null,null,0xcd8273],
-  'cold-wine':[0xd9cc7d,0xc57667],
+  'cold-wine':[0xc57667,null,0xea9222],
   cordial:[0xb55722,0x3d1911,0x2f542a],
-  fresh:[0xea9222,0xcce7eb,0x5d2c12],
+  'cold-packs':[null,0x5d2c12,0xd9cc7d],
+  'cold-cans':[0xcce7eb],
   water:[null,null,0x412013],
   pantry:[0x89362a,0x344257,0x3a6347]
 };
@@ -212,15 +213,22 @@ function packaging(T,{map,columns,rows}){
 
 // Grouped stock keeps the label and package consistent from the front
 // row to the next unit behind it. Chilled doors hold the same styles.
+function stockType(face,slot){
+  if(face.id==='cold-packs')return ['assortment','soft','wine'][slot];
+  if(face.id==='cold-wine'&&slot===2||face.id==='cold-cans'&&!slot)return 'soft';
+  return face.form;
+}
+
 function packages(k,face,start,rows,lathe,material,feature){
-  const {THREE:T,camera}=k,{id,form,width,cold,x,z,yaw}=face;
+  const {THREE:T,camera}=k,{id,width,cold,x,z,yaw}=face;
   const pose=[],cut=[],ink=[];
   const tint=new T.Color();
   const span=width/3;
   let front;
   for(let layer=0;layer<3;layer++){
     for(let slot=0;slot<3;slot++){
-      const style=start+slot;
+      const style=start+slot,form=stockType(face,slot);
+      if(form==='assortment')continue;
       const type=(id==='rum'&&!slot||id==='white'&&slot<2||id==='water'&&slot<2||
         id==='mixers'&&slot!==1)?'clear':(id==='agave'&&slot===1?'amber':form);
       const palette=glass[type];
@@ -231,7 +239,7 @@ function packages(k,face,start,rows,lathe,material,feature){
         const step=(span-.094)/count;
         for(let j=0;j<count;j++){
           const n=seq+Math.floor(j/4)*13;
-          const can=type==='can',box=id==='pantry'||id==='fresh'&&slot===1||
+          const can=type==='can',box=id==='pantry'||id==='cold-cans'&&!slot||
             !cold&&(form==='amber'||form==='cream')&&row>=2&&n%6===0;
           const shoulder=tall?-.054:.022*(n%5-2);
           const radius=step*(box?.467:can?.354:.38+.016*(n%4));
@@ -280,7 +288,7 @@ function packages(k,face,start,rows,lathe,material,feature){
 
 export function stockShelves(k,faces){
   const T=k.THREE;
-  const bays=faces.flatMap(f=>f.styles.map(name=>({name,form:f.form,color:'#'+f.color.toString(16).padStart(6,'0')})));
+  const bays=faces.flatMap(f=>f.styles.map((name,i)=>({name,form:stockType(f,i),color:'#'+f.color.toString(16).padStart(6,'0')})));
   const labels=artwork(T,bays,10,1,label), tickets=artwork(T,bays,5,4,ticket);
   const lathe=profile(T),material=packaging(T,labels);
   const lit=new T.MeshBasicMaterial({color:0xfff7db});
@@ -327,6 +335,7 @@ export function stockShelves(k,faces){
       }
     }
     if(feature)displayOrder(k,feature,shelves[feature.row]);
+    if(face.id==='cold-packs')varietyPacks(k,face,shelves);
     if(face.id==='lager'||face.id==='ale')beerStock(k,face,shelves,feature);
     else packages(k,face,i*3,shelves,lathe,material,feature);
   });

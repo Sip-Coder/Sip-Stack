@@ -494,8 +494,8 @@ export function shopShell(k){
   const mural=new T.PlaneGeometry(8.8,3.3);
   for(const [x,...design] of [
     [-10,'Lager & Ale','beer','#143c39','#38776f','#d79336'],
-    [0,'Cider & Wine','wine','#641f39','#b25954','#edb755'],
-    [10,'Cold Drinks','cold','#173c61','#378791','#f79842']
+    [0,'Kombucha & Wine','wine','#641f39','#b25954','#edb755'],
+    [10,'Cider & More','cold','#173c61','#378791','#f79842']
   ]){
     box(x,4.77,-14.90,8.9,3.4,.07,0x3d3731);
     mesh(mural,coolerMural(T,...design),x,4.77,-14.86);

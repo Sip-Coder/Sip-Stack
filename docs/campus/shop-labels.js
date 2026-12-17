@@ -78,9 +78,9 @@ const notes={
     'A wine from the Jerez area of Spain. Compare a dry Fino with a sweet Pedro Ximénez.',
     'An aromatized wine. Compare dry and sweet versions, and look for the botanical ingredients.'],
   'cold-wine':[
-    'This cooler holds selected whites. Look in aisle 4 to compare grape names and places of origin.',
     'The cooler groups pink wines together despite differences in sweetness. Compare them with the dry rosé in aisle 4.',
-    'Look for the style or region. A cold bottle could be Champagne, Cava or another sparkling wine.'],
+    'Look for the style or region. A cold bottle could be Champagne, Cava or another sparkling wine.',
+    'Check the percentage of juice. A fruit drink can contain much less juice than a product labeled 100% juice.'],
   beer:[
     'The lager family includes both pale and dark styles. Find more examples behind doors 1–6.',
     'Pale ale, IPA and stout are grouped here. Find chilled examples behind doors 7–12.',
@@ -98,9 +98,9 @@ const notes={
     'A berry illustration gives no reliable indication of juice content. Read the ingredient or juice declaration.',
     'Compare the alcohol by volume and can size with the lime version. Flavor names give neither measurement.'],
   'cold-cans':[
+    'Whole and skim refer to milk fat content. Compare equal serving sizes on the nutrition panels.',
     'Look for a fermented or spirit base. The word “seltzer” also appears on plain carbonated water.',
-    'Check the base drink, alcohol by volume and container size. Ready-to-drink is a package format.',
-    'The outer sleeve lists the assortment. Individual flavors may have different alcohol contents.'],
+    'Check the base drink, alcohol by volume and container size. Ready-to-drink is a package format.'],
   mixers:[
     'Quinine contributes the characteristic bitterness. Compare the ingredients with club soda.',
     'This example is a soft drink flavored with ginger. Other products with this name can contain alcohol.',
@@ -117,10 +117,10 @@ const notes={
     'Spring describes the water source. It tells you nothing about whether the drink has bubbles.',
     'Sparkling indicates carbonation. Compare the ingredients with a flavored soda and a hard seltzer.',
     'Look for sweetener and caffeine information. A sugar-free cola can still contain caffeine.'],
-  fresh:[
-    'Check the percentage of juice. A fruit drink can contain much less juice than a product labeled 100% juice.',
-    'Whole and skim refer to milk fat content. Compare equal serving sizes on the nutrition panels.',
-    'This example is a refrigerated fermented tea. Check storage instructions and alcohol information on the package.']
+  'cold-packs':[
+    'A variety pack contains more than one beer. Here a 12-pack has four cans each of lager, pale ale and IPA. A 12-pack of just IPA belongs with that single style.',
+    'This example is a refrigerated fermented tea. Check storage instructions and alcohol information on the package.',
+    'This cooler holds selected whites. Look in aisle 4 to compare grape names and places of origin.']
 };
 
 export function doorNote(face,door){

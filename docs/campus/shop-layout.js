@@ -33,8 +33,8 @@ const rows=[
       'Brandy is distilled from wine or fermented fruit. Cognac and Armagnac come from specific French regions. Compare apple brandy with hard cider in aisle 5. Only one has been distilled.'),
     bay('bitters','Aperitifs & amari','liqueur',['Bitter aperitif','Amaro','Herbal bitter'],
       'Many amari are bittersweet herbal liqueurs. This store keeps them beside the cordials. For a wine-based aperitif such as vermouth, cross to the fortified wines in aisle 4.'),
-    bay('cold-cider','Chilled cider','can',['Dry cider','Pear perry','Rosé cider'],
-      'Hard cider starts with fermented apple juice and perry with pears. These cans often share a cooler with beer because the pack sizes and storage needs overlap.')],
+    bay('cold-packs','Variety packs to white wine','soft',['Beer variety packs','Kombucha','White wine'],
+      'Follow the cooler from beer assortments to fermented tea and then white wine. Check the contents of each pack and the alcohol statement on each drink.')],
   ['Wine',0x78253e,
     bay('red','Red wine','wine',['Cabernet','Pinot noir','Rioja'],
       'A grape name such as Pinot noir and a place name such as Rioja can both guide you to a red wine. Find the country and region to see how the shelf is organized.'),
@@ -44,8 +44,8 @@ const rows=[
       'Champagne, Cava and Prosecco are distinct protected names. This store groups these wines by their bubbles first, then by origin. Look for the sweetness term on the bottle.'),
     bay('fortified','Fortified wine','wine',['Port','Sherry','Vermouth'],
       'These wines have added spirit. Vermouth also contains botanicals. You might use it with gin, but its wine base explains why it sits here. Check the storage advice after opening.'),
-    bay('cold-wine','Chilled wine','sparkling',['White wine','Rosé','Sparkling'],
-      'This is a second location for selected wines from aisle 4. The cooler groups them by serving temperature. The main wine shelves hold the broader choice by style and origin.')],
+    bay('cold-wine','Rosé, sparkling & juice','sparkling',['Rosé','Sparkling wine','Juice'],
+      'White wine starts at door 17, followed by rosé and sparkling wine. Juice starts at door 23. For the full wine selection, return to aisle 4.')],
   ['Beer & cider',0x815124,
     bay('beer','Beer styles','beer',['Lager','Ale','Wheat beer'],
       'Try sorting by style before pack size. Lager and ale are broad fermentation families. Wheat describes an ingredient and can appear in different styles.'),
@@ -55,8 +55,8 @@ const rows=[
       'Ready-to-drink describes the package and convenience. A canned cocktail can have a spirit, malt or wine base. Look for the base and alcohol by volume on each label.'),
     bay('seltzer','Hard seltzer','can',['Lime','Berry','Grapefruit'],
       'Look for the alcohol statement. Hard seltzers can be fermented or made with added spirits. Similar-looking sparkling waters in aisle 6 can contain no alcohol at all.'),
-    bay('cold-cans','Chilled cans','can',['Hard seltzer','Canned cocktail','Mixed pack'],
-      'This cooler groups several ready-to-drink products together. Read the base ingredient and alcohol by volume on the individual can. Similar cans can have different strengths.')],
+    bay('cold-cans','Milk & canned drinks','can',['Milk','Hard seltzer','Canned cocktail'],
+      'Milk ends the juice and dairy run. The next doors start a new section of alcoholic drinks. Check the base and strength on each can.')],
   ['Mixers & more',0x285379,
     bay('mixers','Mixers','soft',['Tonic water','Ginger beer','Club soda'],
       'Tonic contains quinine. Club soda is carbonated water with added minerals. The ginger beer stocked here is a soft drink. Check the label when names cross categories.'),
@@ -66,8 +66,8 @@ const rows=[
       'This dry bay holds sealed coffee and tea. Light, moisture and strong odors affect their flavor. Check the package for its date and storage guidance.'),
     bay('water','Water & soda','soft',['Spring water','Sparkling','Cola'],
       'Look for the source on a water label and the ingredients on a soda. Carbonation describes bubbles. It does not tell you whether a drink contains alcohol.'),
-    bay('fresh','Cold drinks','soft',['Juice','Milk','Kombucha'],
-      'These packages carry refrigeration directions. The cooler maintains the cold chain from delivery to display. Find the date code and compare it with a shelf-stable product in aisle 6.')]
+    bay('cold-cider','Chilled cider','can',['Dry cider','Pear perry','Rosé cider'],
+      'Hard cider starts with fermented apple juice and perry with pears. These cans often share a cooler with beer because the pack sizes and storage needs overlap.')]
 ];
 
 export const aisles=rows.map(([name,color,...bays],i)=>{
