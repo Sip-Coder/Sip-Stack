@@ -50,7 +50,8 @@ function campusCast(k,cast){
     crew('path',true,0xfff6e6,navy,0xcf895f,0x49342a,0x1d584e,{stall:true,hat:'toque',grips:['crate']}));
   cast('Water student',1,14.53,-.24,
     crew('garden',false,cotton,navy,0xac6c4d,0x3c2520,teal,{hat:'straw',grips:['paddle','paddle']}));
-  cast('Terrace server',29.7,32,-2.6,crew('stir',false,0xfff9e9,wool,0x87482f,0x301e19,claret));
+  cast('Terrace server',29.7,32,-2.6,crew('stir',false,0xfff9e9,wool,0x87482f,0x301e19,claret,
+    {job:'stir',grips:['paddle','paddle'],bowlBase:.99}));
   cast('Dinner guest',26,32,2.1,student(17,true,0xc98e49,navy,0xdf9b6c,0x784122,{reader:false,style:3}));
 
   cast('Field notes',26,-33,-2.14,student(0,false,teal,0xa1683b,0xa25b41,0x382b21),.98);
@@ -70,7 +71,7 @@ function campusCast(k,cast){
   cast('Palm walk',34.5,-11,0,crew('carrier',false,cotton,wool,0xe09e68,0x64311f,ivy),1,[34.5,11]);
   cast('Pond walk',24,.44,0,student(0,false,0xf5dbb1,0x2a443a,0x754733,0x261d1e),1,[46,.44]);
   cast('Lab walk',52,5.25,0,crew('hall',true,0xe2cf9d,navy,0x774434,0x272121,teal),.98,[73,5.25]);
-  cast('Café walk',24.6,30.4,0,crew('garden',true,cotton,navy,0x9b6541,0x351e1c,amber,{hat:'straw'}),1,[41.5,30.4]);
+  cast('Café walk',24.6,27,0,crew('garden',true,cotton,navy,0x9b6541,0x351e1c,amber,{hat:'straw'}),1,[41.5,27]);
   cast('Market walk',22.7,18.45,0,student(20,false,ochre,wool,0xd59a6a,0x774b2e,{reader:false,pack:true}),.99,[36.2,18.45]);
   cast('Orchard crossing',-9,-29,0,student(8,true,claret,wool,0x9b6742,0x251d1b,{pack:true}),1.01,[9,-29]);
   cast('Dining crossing',10,43,0,crew('stir',false,cotton,navy,0xb7794a,0x68301b,teal),.97,[-10,43]);
@@ -413,7 +414,7 @@ export function people(k,ground,assemble){
       case 'stir': {
         // The cap uses the same clock and blade position as the punch-down.
         const phase=1.58*(time-a.phase),wide=reach===.76;
-        const tip=[(wide?.155:.103)*cos(phase),.87+(wide?.105:.035)*sin(2*phase),(reach??.58)+.10*sin(phase)];
+        const tip=[(wide?.155:.103)*cos(phase),(a.spec.bowlBase??.87)+(wide?.105:.035)*sin(2*phase),(reach??.58)+.10*sin(phase)];
         const upper=[-.207+.036*cos(phase),1.425+.034*sin(phase),wide?.351:.305];
         shaft.set(upper[0]-tip[0],upper[1]-tip[1],upper[2]-tip[2]).normalize();
         a.tool.position.fromArray(tip);

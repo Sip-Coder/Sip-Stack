@@ -1,3 +1,4 @@
+import {patioMenu} from './patio-menu.js';
 import {spices} from './spice-samples.js';
 import {orchard} from './orchard.js';
 
@@ -81,6 +82,7 @@ function fountain(d,service,k,s,Y){
   }
   label(bx,.23,bz+.12,.175,.109,service?['ROOIBOS','Infusion']:['WATER','Sparkling'],'#f2e4c5','#1a4144');
   if(service){
+    patioMenu(d,k,s,Y);
     shadow(-.33,.239,.27,.167);
     box(-.33,.016,.239,.513,.032,.311,wood(0xb07845));
     const fruit=orchard(k);

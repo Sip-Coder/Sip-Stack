@@ -1,3 +1,4 @@
+import {marketFeature} from './terrace-market.js';
 import {plantPhoto} from './plant-photos.js';
 import {stillQuestions} from './still-questions.js';
 import {stationNotes} from './service-notes.js';
@@ -17,12 +18,13 @@ const crops={
   'source-sort':'Sweet orange','wine-pick':'Wine grapes','source-mill':'Barley','source-kettle':'Hops',
   'leaf-cherry':'Arabica coffee','leaf-tips':'Tea bush','leaf-citrus':'Ginger','trade-lime':'Persian lime'
 };
+const stopName=(key,id)=>id==='trade-retail'&&marketFeature(key)?'Terrace Market':lookup[id].name;
 const guilds=['Source','Cask','Steep','Energy','Culture'];
 const guides={
   welcome:['Mira','Welcome to Sip Academy','Choose a drink and follow it from the first ingredient to the glass. Meet Theo just past the striped stall. He’ll show you the way to Compass Court.','mentor','Walk to Theo'],
   mentor:['Theo','Up the canal steps','Keep the river on your right and take the first stone steps onto the island. Look for Inés with the green book beside the brass globe.','guide','Walk to Compass Court']
 };
-export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
+export function academyWalks({state,save,pause,resume,equip,enterShop,openRestaurant,travel}){
   const panel=document.getElementById('walks');
   const data=()=>state.study??={arrival:state.quest?.accepted?'': 'welcome',current:'',seen:{},complete:[]};
   // Replaying a finished batch has its own temporary itinerary. Previously
@@ -45,7 +47,7 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     if(arrival)return ({welcome:'Meet Mira at the arch',mentor:'Follow the river road to Theo',guide:'Find Inés in Compass Court'})[arrival];
     if(current){
       const place=remaining(current);
-      return lesson(current)+' · '+(place?lookup[place].name:'Finish the field check');
+      return lesson(current)+' · '+(place?stopName(current,place):'Finish the field check');
     }
     return '';
   }
@@ -119,7 +121,7 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
         const fork=branch(key);
         return `<li class="${fork?'fork':''}"><button data-on="${id}" data-stop="${key}" ${key===destination?'aria-current="step"':''}>
           <i>${seen.includes(key)?'✓':fork?(key==='trade-retail'?'A':'B'):number(i+1)}</i>
-          <span>${lookup[key].name}<em>${output}</em></span><b>›</b></button></li>`;
+          <span>${stopName(id,key)}<em>${output}</em></span><b>›</b></button></li>`;
       }).join('')+'</ol>'+
       `<div class="links"><button data-equip="${id}">All ${lookup[id].name} equipment</button>
         <button data-exhibit="${id}">Academy exhibit</button></div>
@@ -160,7 +162,8 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     }
   }
   function stop(s,key,shelf=null){
-    const {id,name,role}=s;
+    const {id}=s,market=id==='trade-retail'&&marketFeature(key);
+    const name=stopName(key,id),role=market?'Market vendor':s.role;
     const track=routes[key],j=track.indexOf(id),q=data(),stage=stageFor(key,id);
     const {action,gear,watch}=stationNotes(s,key,stage);
     start(key);
@@ -180,8 +183,9 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     const next=remaining(key);
     const fork=branch(id);
     const shopping=!preview&&next==='trade-retail';
-    const nextLabel=!next?'Field check':preview?'Return to '+lookup[next].name:
-      next==='trade-sommelier'?'Visit restaurant':'Walk to '+lookup[next].name;
+    const nextLabel=!next?'Field check':preview?'Return to '+stopName(key,next):
+      next==='trade-sommelier'?'Visit restaurant':'Walk to '+stopName(key,next);
+    const invitation=marketFeature(key)?' Meet the vendor at Terrace Market, then visit the restaurant.':' Follow the order to the Bottle Shop, then visit the restaurant.';
     const movement=fork||('Stage '+number(j+1));
     const finished=shipment.includes(id)||stage.to.includes(shipment[0]);
     const photo=crops[id] || (finished?(key==='coffee'?'Brewed Arabica coffee':products[key].product):'');
@@ -189,8 +193,8 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     show(origin+'   /   '+lookup[key].name+'   /   '+movement,shelf?shelf.label:name,
       `<div class="passage"><div><small>${fork?'From distributor':'Arrives as'}</small>${stage.input}</div>
         <b aria-hidden="true">→</b><div><small>${shelf?'On display':fork?'Ready for':'Leaves as'}</small>${stage.output}</div></div>
-        ${plantPhoto(photo)}<p class="change">${stage.note}${shopping?' Follow the shop order to its shelf, then visit the restaurant.':''}</p>
-        <div class="look">${state.reduced?(stillQuestions[id]??watch):watch}</div>
+        ${plantPhoto(photo)}<p class="change">${stage.note}${shopping?invitation:''}</p>
+        <div class="look">${state.reduced?(market?watch:stillQuestions[id]??watch):watch}</div>
         ${state.quiet?'<details class="equipment"><summary>Explore the equipment</summary>':'<div class="equipment">'}
           <div class="role">${role} · Equipment in order</div>
           <ol class="tools" tabindex="-1" aria-label="Equipment in production order"><li>${gear}</li></ol>
@@ -199,9 +203,11 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
           <p>${action}</p><p>${gear}</p>
           <button class="shelf" data-equip="${key}" data-bench="${id}">Compare other equipment</button>
         </details>
-        ${preview?'<p class="route-tip">Your batch is still at '+lookup[next].name+'. You can explore this station now and return with the batch later.</p>':''}
+        ${preview?'<p class="route-tip">Your batch is still at '+stopName(key,next)+'. You can explore this station now and return with the batch later.</p>':''}
       `,true,{id,actions:`<div class="links"><button data-academy="${key}">Itinerary</button>
-          ${id==='trade-retail'?'<button data-shop>Browse aisles</button>':'<button data-dismiss>'+(state.reduced?'Back to the bench':'Keep watching')+'</button>'}</div>
+          ${id==='trade-retail'?'<button data-shop>'+ (market?'Browse market':'Browse aisles')+'</button>':
+            id==='trade-sommelier'&&!preview?'<button data-restaurant>Tour restaurant</button>':
+            '<button data-dismiss>'+(state.reduced?'Back to the bench':'Keep watching')+'</button>'}</div>
         <div class="next-leg">
           <button class="primary full" aria-keyshortcuts="ArrowRight Enter" title="Next step (Right Arrow or Enter)" data-next="${next||''}">${shopping?"Let's Shop!":nextLabel+' →'}</button>
         </div>`});
@@ -285,7 +291,8 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
     const button=e.target.closest('button');
     if(!button)return;
     const d=button.dataset;
-    if('shop' in d){leave();return enterShop()}
+    if('restaurant' in d){leave();return openRestaurant()}
+    if('shop' in d){leave();return enterShop(data().current)}
     if('dismiss' in d)leave();
     if('all' in d)open();
     if('equip' in d)equip(d.equip,d.bench,d.machine===undefined?undefined:Number(d.machine));
@@ -309,7 +316,7 @@ export function academyWalks({state,save,pause,resume,equip,enterShop,travel}){
   };
   function label(s){
     if(!s)return '';
-    if(s.id==='trade-retail')return data().current?'Shop order':'Enter shop';
+    if(s.id==='trade-retail')return s.market?'Market order':data().current&&!marketFeature(data().current)?'Shop order':'Enter shop';
     if(s.workshop)return 'See how it works';
     return ({welcome:'Meet Mira',mentor:'Meet Theo',guide:'Meet Inés',plaza:'Choose a guild'})[s.id];
   }

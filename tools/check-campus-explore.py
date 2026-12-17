@@ -95,7 +95,10 @@ valley.PROBE = """
       // Close-ups should show the same side as the doorway or stair landing.
       const approach=p.y===0?1:-1;
       for(const item of items){
-        if(item.viewFrom && (item.viewFrom[2]-item.z)*approach<=0)
+        // Market stalls face the central promenade, perpendicular to the stairs.
+        if(explore.inside==='culture' && item.x>10 && item.viewFrom){
+          if(Math.abs(item.viewFrom[0]-18)>=Math.abs(item.x-18))throw Error('Rear view of '+item.name);
+        }else if(item.viewFrom && (item.viewFrom[2]-item.z)*approach<=0)
           throw Error('Rear view of '+item.name+' at '+explore.level());
       }
       return items.find(e=>e.x===0 && e.z<0).name;
@@ -295,6 +298,13 @@ def run(page):
                 page.evaluate("tour.followPath([{x:3.9,z:-5.9},{x:0,z:-5.9}])")
             examine(page.evaluate("tour.exhibit()"))
             assert page.evaluate("side => tour.stairs(side,true)", side) == 0
+        if room == "culture":
+            # Walk through the kitchen into receiving, cross the service
+            # corridor to the keg room and return through the dining hall.
+            assert page.evaluate('''tour.followPath([
+                {x:0,z:-11.55},{x:-5.7,z:-11.55},{x:8.05,z:-11.55},
+                {x:8.05,z:-18.55},{x:-5.7,z:-18.55},{x:0,z:-18.55},
+                {x:0,z:6.65}])''') == 0
         if i == 1:
             page.keyboard.press("Escape")
         elif i == 2:

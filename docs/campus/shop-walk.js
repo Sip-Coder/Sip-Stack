@@ -63,7 +63,7 @@ const stops=[
     'Find tonics, sodas and ginger mixers opposite the alcohol-free shelf. Four 200 mL bottles give 800 mL. Six 150 mL cans give 900 mL. Compare price per litre as well as how many servings stay sealed.',
     [18.1,4.7,west,-.23],[[12.5,9.85],[18.1,9.85]]],
   ['07 · Mixers & more','Protect dry stock',
-    'Store sealed coffee and tea away from moisture and strong odors. Water and soda are opposite. For heavy packs, use a stable low shelf and keep the path to receiving clear.',
+    'Keep dry garnishes sealed. Group them near tonics, sodas and alcohol-free alternatives for shoppers planning cocktails. Terrace Market at Sunset Terrace carries the full range of non-alcoholic drinks.',
     [17.5,-4.7,west,-.2]],
   ['Rear passage · 27–36','Find the back room',
     'Hard seltzer and canned cocktails lead into the cider doors at this end. Past door 36, turn left for cold storage or keep going to the receiving dock. Follow the delivery first.',
