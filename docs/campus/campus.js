@@ -24,7 +24,7 @@ import {sunLink} from './sun-link.js';
 import {halls,readingRoom} from './halls.js?v=surface1';
 import {quay} from './quay.js?v=compact1';
 import {glass,interior} from './glass.js?v=harvest1';
-import {students} from './students.js?v=receiving1';
+import {students} from './students.js?v=staging1';
 import {createStory} from './story.js?v=viewer1';
 import {exhibits} from './exhibits.js?v=craft1';
 import {workshopMetal} from './workshop-metal.js';

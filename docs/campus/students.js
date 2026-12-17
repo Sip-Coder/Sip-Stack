@@ -162,7 +162,7 @@ export function people(k,ground,assemble){
       const curve=Array.isArray(end)
         ?new T.LineCurve3(new T.Vector3(x,0,z),new T.Vector3(end[0],0,end[1])):end;
       actor.route={curve,length:curve.getLength(),speed:.96*scale};
-    } else if(!spec.seated && !spec.stall) {
+    } else if(!spec.seated && !spec.stall && !spec.mobile) {
       k.block(x,z,.44,.44);
     }
     actors.push(actor);
@@ -699,7 +699,7 @@ export function people(k,ground,assemble){
       a.distance=a.obj.position.distanceTo(camera.position);
       sphere.center.copy(a.obj.position);
       sphere.center.y+=.9;
-      const near=a.route&&hypot(a.obj.position.x-camera.position.x,a.obj.position.z-camera.position.z)<.38;
+      const near=(a.route||a.spec.mobile)&&hypot(a.obj.position.x-camera.position.x,a.obj.position.z-camera.position.z)<.38;
       a.obj.visible=!near&&a.distance<(state.quality==='light'?23:48)&&frustum.intersectsSphere(sphere);
     }
     actors.sort((a,b)=>a.distance-b.distance);

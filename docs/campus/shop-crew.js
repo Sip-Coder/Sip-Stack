@@ -1,5 +1,6 @@
+import {stageCases} from './shop-staging.js';
 import {makeKit} from './kit.js';
-import {people} from './students.js?v=receiving1';
+import {people} from './students.js?v=staging1';
 import {identity} from './identity.js';
 
 const {PI,sin,cos}=Math;
@@ -96,7 +97,7 @@ function crew(k,cast,load){
   function meet(name,role,x,z,yaw,face,man,skin,hair,clothes,detail){
     const a=cast(name,x,z,yaw,{identity:identity(face),man,skin,hair,role:'hall',style:2,
       shirt:denim,pants:navy,leather:0x55362a,thread:0xeabc68,...clothes});
-    k.discover({name,role,x,get z(){return a.obj.position.z},y:.94,w:.52,h:1.88,d:.52,focusY:1.24,
+    k.discover({name,role,get x(){return a.obj.position.x},get z(){return a.obj.position.z},y:.94,w:.52,h:1.88,d:.52,focusY:1.24,
       kind:role==='Receiver'?'Store receiver · Dock 01':role+' · '+(z< -21?'Dock 01':'Bottle shop'),action:'Talk to '+name,detail});
     return a;
   }
@@ -138,15 +139,15 @@ function crew(k,cast,load){
     trolley(k,x,7.06,glass,foil);
     const a=meet(i?'Ada':'Rafi','Stocker',x,z,-PI/2,i?'Green coffee grader':'Harvest picker',!i,
       i?0xc98561:0x804322,i?0x492925:0x281915,{...uniform,shirt:0x99c1c0,hat:'cap'},
-      i?'I match the shelf tag to the bottle size and style. A flavored vodka can look almost identical to the plain one. Then I turn the labels forward.':
-        'These reds came from bay B2 in receiving. I check the variety and bottle size against the shelf tag, bring older stock forward and put new bottles behind it.');
+      i?'We call stocking a case “throwing”. I set each bottle down carefully. I match the shelf tag to the bottle size and style. A flavored vodka can look almost identical to the plain one. Then I turn the labels forward.':
+        'We call this “throwing” a case. I place the bottles by hand, flatten the empty carton and clear the path. These reds came from bay B2 in receiving. I check the variety and bottle size against the shelf tag, bring older stock forward and put new bottles behind it.');
     const item=bottle(T,a,glass,cream,foil);
-    a.action=t=>{
-      const reach=.5+.5*sin(t*1.3),right=[-.221+.116*reach,1.168+.174*reach,.272+.245*reach];
-      item.position.fromArray(right);
-      return {right,grip:{right:vertical},left:[.173,1.215+.08*reach,.46],
-        bend:.078+.042*reach,sway:.018*sin(t),look:right};
-    };
+    const aisle=i?'02':'04';
+    const runner=meet(i?'Jo':'Kai','Runner',x+.59,-11.244,0,i?'Welcome guide':'Riverside guide',!i,
+      i?0x965738:0xd58f58,i?0x291810:0x583021,{mobile:true,shirt:teal,hat:'cap',vest:0xe8a044,grips:['crank','crank']},
+      'Staging means getting the right cases to the right shelf before stocking starts. I bring four cases of '+(i?'grain vodka':'Cabernet Sauvignon')+
+      ' to aisle '+aisle+', park beside the shelf and take the flattened cartons back. The center stays clear for shoppers.');
+    stageCases(k,runner,a,item,x,aisle,glass,foil);
   }
 
   const shopper=meet('Noor','Customer',-11.29,-2.96,PI/2,'Reading a map',false,0xbc764f,0x292018,
