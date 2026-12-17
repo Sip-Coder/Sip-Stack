@@ -332,6 +332,12 @@ def run(page):
         find(f'#shop-guide [data-aisle="{aisle:02d}"]').click()
         span = find("#shop-guide .shop-bays div:last-child small").text_content()
         assert span == (f"Doors {6 * aisle - 5}–{6 * aisle}" if aisle < 7 else "Rear passage"), (aisle, span)
+    find(".shop-search summary").click()
+    for drink, place in [("ouzo", "03 · Back right"), ("curacao", "03 · Front left"),
+                         ("schnapps", "03 · Back left"), ("tonic", "07 · Front left"), ("moscato d'asti", "05 · Back left")]:
+        find(".shop-search input").fill(drink)
+        assert place in find(".shop-search ul").inner_text()
+    find(".shop-search summary").click()
     find("#shop-guide [data-hunt]").click()
     assert find("#shop-guide").is_hidden()
     check(True, spawn)

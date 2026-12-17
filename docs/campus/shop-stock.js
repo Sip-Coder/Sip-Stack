@@ -1,3 +1,4 @@
+import {mixers} from './shop-mixers.js';
 import {ranges} from './shop-ranges.js';
 import {shopFeature,displayOrder} from './shop-tour.js';
 import {coolerWall} from './shop-cooler.js';
@@ -90,7 +91,6 @@ const glass={
 // Products whose contents or carton identify a more specific colour.
 const paletteByStyle={
   'cold-wine':[0xc57667,null,0xea9222],
-  cordial:[0xb55722,0x3d1911,0x2f542a],
   'cold-packs':[null,0x5d2c12,0xd9cc7d],
   'cold-cans':[0xcce7eb],
   water:[null,null,0x412013],
@@ -219,6 +219,9 @@ function stockType(face,slot){
   return ranges[face.id]?.[slot][3]??face.form;
 }
 
+const sizes=['375 mL','750 mL','1 L','1.75 L'];
+const sizeRun=face=>!face.cold&&['01','02'].includes(face.number);
+
 function packages(k,face,start,rows,lathe,material,feature){
   const {THREE:T,camera}=k,{id,width,cold,x,z,yaw}=face;
   const pose=[],cut=[],ink=[];
@@ -229,21 +232,21 @@ function packages(k,face,start,rows,lathe,material,feature){
     for(let slot=0;slot<slots;slot++){
       const style=start+slot,form=stockType(face,slot);
       if(form==='assortment')continue;
-      const type=(id==='rum'&&!slot||id==='water'&&slot<2||
-        id==='mixers'&&slot!==1)?'clear':(id==='agave'&&slot===1?'amber':form);
+      const type=(id==='rum'&&!slot||id==='water'&&slot<2)?'clear':(id==='agave'&&slot===1?'amber':form);
       const palette=glass[type];
       const tall=form==='wine'||form==='sparkling';
       for(let row=0;row<rows.length;row++){
         const seq=style*37+row*7;
-        const count=id==='pantry'?11:cold?12:slots>3?Math.floor(span/.109):tall?16:14+seq%2;
+        const sized=sizeRun(face)&&row<3;
+        const count=sized?12:id==='pantry'?11:cold?12:slots>3?Math.floor(span/.109):tall?16:14+seq%2;
         const step=(span-.094)/count;
         for(let j=0;j<count;j++){
-          const n=seq+Math.floor(j/4)*13;
+          const size=Math.floor(j/3),n=sized?style:seq+Math.floor(j/4)*13;
           const can=type==='can',box=id==='pantry'||id==='cold-cans'&&!slot||
-            !cold&&(form==='amber'||form==='cream')&&row>=2&&n%6===0;
+            !cold&&!sized&&(form==='amber'||form==='cream')&&row>=2&&n%6===0;
           const shoulder=tall?-.054:.022*(n%5-2);
-          const radius=step*(box?.467:can?.354:.38+.016*(n%4));
-          const height=can?.202+.013*(n%4):tall?.304+.004*(n%3):.255+.012*(n%5);
+          const radius=sized?[.035,.044,.05,.061][size]:step*(box?.467:can?.354:.38+.016*(n%4));
+          const height=sized?[.208,.254,.282,.309][size]:can?.202+.013*(n%4):tall?.304+.004*(n%3):.255+.012*(n%5);
           const neck=id==='pantry'&&!slot?1.3:box?1.1:can?.93:tall?.34:.32+.035*(n%5);
           const u=cold?face.doors[2*slot+(j<6?0:1)].x-x+((j%6)-2.5)*.118:
             (slot-(slots-1)/2)*span+(j-(count-1)/2)*step;
@@ -289,7 +292,7 @@ function packages(k,face,start,rows,lathe,material,feature){
 export function stockShelves(k,faces){
   const T=k.THREE;
   const bays=faces.flatMap(f=>f.styles.map((name,i)=>({name,form:stockType(f,i),color:'#'+f.color.toString(16).padStart(6,'0')})));
-  const labels=artwork(T,bays,10,1,label), tickets=artwork(T,bays,5,4,ticket);
+  const labels=artwork(T,bays,10,1,label), tickets=artwork(T,[...bays,...sizes.map(name=>({name,color:"#103a34"}))],5,4,ticket);
   const lathe=profile(T),material=packaging(T,labels);
   const lit=new T.MeshBasicMaterial({color:0xfff7db});
   const led=new T.MeshBasicMaterial({color:0xe2f9ff});
@@ -307,11 +310,11 @@ export function stockShelves(k,faces){
     function box(u,y,d,w,b,l,paint){
       k.box(x+u*c+d*s,y,z-u*s+d*c,w,b,l,paint,yaw);
     }
-    function railTag(u,y,index){
+    function railTag(u,y,index,w=.171,h=.041){
       const {columns,rows}=tickets;
       for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
-        const across=u+(a-.5)*.171,d=lip+.002;
-        points.push(x+across*c+d*s,y+(b-.5)*.041,z-across*s+d*c);
+        const across=u+(a-.5)*w,d=lip+.002;
+        points.push(x+across*c+d*s,y+(b-.5)*h,z-across*s+d*c);
         uv.push((index%columns+.015+.97*a)/columns,1-(Math.floor(index/columns)+.97-.94*b)/rows);
       }
     }
@@ -324,12 +327,17 @@ export function stockShelves(k,faces){
       box(u,h/2,-depth+.062,.048,h,.08,edge);
       if(j===0||j===3)box(u,h/2,-depth/2,.043,h,depth,steel);
     }
-    for(const y of shelves){
+    if(!cold)for(let i=0;i<slots;i++)
+      railTag((i-(slots-1)/2)*span,h-.038,start+i,Math.min(.51,span*.88),.071);
+    for(const [row,y] of shelves.entries()){
       box(0,y-.016,(lip-depth)/2,width,.032,depth+lip-.008,cold?0x848688:0x222529);
       box(0,y-.024,lip-.024,width,.05,.048,cold?0x494845:0x141619);
       if(cold){
         for(const {x:doorX,slot} of face.doors)for(const side of [-1,1])
           railTag(doorX-x+side*.183,y-.024,start+slot);
+      }else if(sizeRun(face)&&row<3){
+        for(let bay=0;bay<slots;bay++)for(let j=0;j<sizes.length;j++)
+          railTag((bay-(slots-1)/2)*span+(j-1.5)*(span-.094)/4,y-.024,bays.length+j);
       }else{
         for(let bay=0;bay<slots;bay++)for(let j=-1;j<=1;j++)
           railTag((bay-(slots-1)/2)*span+j*span*.332,y-.024,start+bay);
@@ -337,7 +345,8 @@ export function stockShelves(k,faces){
     }
     if(feature)displayOrder(k,feature,shelves[feature.row]);
     if(face.id==='cold-packs')varietyPacks(k,face,shelves);
-    if(face.id==='lager'||face.id==='ale')beerStock(k,face,shelves,feature);
+    if(face.id==='mixers')mixers(k,face,shelves);
+    else if(face.id==='lager'||face.id==='ale')beerStock(k,face,shelves,feature);
     else packages(k,face,start,shelves,lathe,material,feature);
     start+=slots;
   });

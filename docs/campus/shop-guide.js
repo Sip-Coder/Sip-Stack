@@ -1,5 +1,23 @@
 import {aisles,faces,reserveCases,counterBays} from './shop-layout.js';
 
+const positions=['Front left','Front right','Back left','Back right'];
+const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/schnapps/g,'schnaps').replace(/amari/g,'amaro').replace(/[’']/g,'').trim();
+function findDrink(input,output){
+  const term=normalize(input.value);
+  output.replaceChildren();
+  if(!term)return;
+  for(const a of aisles)for(const [side,face] of a.faces.entries()){
+    const aliases=face.id==='cordial'?'cordial orange liqueur':'';
+    const matches=face.styles.filter(style=>normalize(style).includes(term));
+    if(!matches.length&&!normalize(face.name+' '+aliases).includes(term))continue;
+    const location=face.cold?'Doors '+face.doors.filter(d=>!matches.length||matches.includes(d.style)).map(d=>d.number).join(', '):positions[side];
+    const row=document.createElement('li');
+    row.textContent=a.number+' · '+location+' · '+face.name+(matches.length?' — '+matches.join(', '):'');
+    output.append(row);
+  }
+  if(!output.childElementCount)output.textContent='Try a style such as ouzo, triple sec or tonic.';
+}
+
 // A floor plan with the same coordinates as the real fixtures. Looking
 // north from the entrance, left and right on the plan match the aisles.
 function plan(player,selected){
@@ -82,6 +100,12 @@ export function shopGuide(state){
     if(task())return task()[1];
     if(sight?.role)return sight.role+' · '+sight.name;
     if(sight?.door)return 'Door '+sight.door.number+' · '+sight.name;
+    if(sight?.shelf){
+      const {z,yaw,width,styles}=sight.shelf;
+      const u=-(p.z-z)*Math.sin(yaw);
+      const slot=Math.floor((.5+u/width)*styles.length);
+      return sight.name+' · '+styles[Math.max(0,Math.min(styles.length-1,slot))];
+    }
     if(!sight&&p.x>15&&state.player.z< -8)return 'Receiving ahead · Cooler on the left';
     return sight?.name||'Face a shelf to study it';
   }
@@ -106,19 +130,24 @@ export function shopGuide(state){
       const nav=aisles.map(a=>`<button data-aisle="${a.number}" style="--dept:#${a.color.toString(16).padStart(6,'0')}" aria-pressed="${a===aisle}">
         <b>${a.number}</b>${a.name}</button>`).join('');
       const bays=aisle.faces.map(({name,id,doors,styles},j)=>
-        `<div><small>${doors?'Doors '+doors[0].number+'–'+doors[doors.length-1].number:['Front left','Front right','Back left','Back right'][j]}</small>
+        `<div><small>${doors?'Doors '+doors[0].number+'–'+doors[doors.length-1].number:positions[j]}</small>
           <span>${doors?styles.join(" · "):name}${seen().includes(id)?' <b aria-label="studied">✓</b>':''}</span></div>`).join('')+(aisle.faces.length===4?'<div><small>Rear passage</small>Walk-in cooler &amp; receiving</div>':'');
       dialog.innerHTML=`<div class="shop-head"><div><small>Merchant row · ${seen().length} of ${faces.length} studied</small>
         <h2 id="shop-title">Store map</h2></div><button data-close aria-label="Close store map">×</button></div>
         <div class="shop-layout">${plan(p,aisle.number)}<div class="shop-index">${nav}</div></div>
         <p class="shop-key">Blue arrow · You &nbsp; <b style="color:#ad263c">Red locks · Fine spirits</b><br>${p.z< -15?(p.x<16?'Exit at door 36 to reach receiving or the sales floor.':'Follow Sales Floor to aisle 07.'):'Follow aisle 07 past door 36. Turn left for cold storage or continue to receiving.'}</p>
         <div class="shop-bays" aria-live="polite">${bays}</div>
+        <details class="shop-search"><summary>Find a drink</summary>
+          <input type="search" aria-label="Find a drink by style" placeholder="Try ouzo, curaçao or tonic" maxlength="60">
+          <ul aria-live="polite"></ul>
+        </details>
         <div class="shop-game"><div><small>Shelf hunt · ${index()} / ${tasks.length}</small>
           <p>${task()?task()[1]:index()===tasks.length?'All eight shelves found.':'Follow eight clues and study the matching shelves.'}</p></div>
           <button data-hunt>${task()?'Pause':index()===tasks.length?'Try again':index()?'Resume':'Start'}</button>
         </div><button data-close class="shop-return">Back to the aisles</button>`;
     }
     draw();
+    dialog.oninput=e=>findDrink(e.target,dialog.querySelector('.shop-search ul'));
     dialog.onclick=e=>{
       const target=e.target.closest('button');
       if(!target)return;
@@ -134,7 +163,7 @@ export function shopGuide(state){
       dialog.querySelector('[aria-pressed=true]').focus({preventScroll:true});
     };
     dialog.onclose=()=>{
-      dialog.onclick=dialog.onclose=null;
+      dialog.oninput=dialog.onclick=dialog.onclose=null;
       dialog.replaceChildren();
       resume();
     };

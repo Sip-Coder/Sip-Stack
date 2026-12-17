@@ -93,3 +93,8 @@
 #shop-activity:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 #shop-activity p{grid-column:1/-1;margin:3px 0;line-height:1.36}
 #discovery #shop-activity button{background:#f6dda5;color:#153d37;font-size:14px}
+.shop-search{border-top:1px solid #d9bc83;padding-top:8px}
+.shop-search summary{cursor:pointer;font-weight:600}
+.shop-search input{margin:8px 0;width:100%;padding:8px;border-radius:8px;color:var(--ink);background:#fffdf6;border:1px solid #ac905d;font:inherit;font-size:16px}
+.shop-search ul{margin:0;padding:0;list-style:none;font-size:14px}
+.shop-search li{padding:5px 0}
