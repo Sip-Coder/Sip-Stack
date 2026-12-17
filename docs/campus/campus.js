@@ -184,7 +184,7 @@ function init(audioContext){
   }});
   story.target();
   let route=[],destination=null,auto=false,overhead=false,moved=false;
-  let drag=null,stick=null,dx=0,dy=0,step=0,active=null,extra=false;
+  let drag=null,pinch=null,stick=null,dx=0,dy=0,step=0,active=null,extra=false;
   let scale=1,minScale=1,maxScale=1,clock=0,dirty=true,paused=false,stableY=0;
   const keys=new Set();
   let width=0,height=0,density=0,resizeTimer=0;
@@ -555,7 +555,7 @@ function init(audioContext){
   jumpButton.onclick=e=>{if(e.detail===0&&!e.pointerType)jump()};
   function resetInput(){
     land();
-    keys.clear();dx=dy=0;stick=drag=null;
+    keys.clear();dx=dy=0;stick=drag=pinch=null;
     $('stick').firstElementChild.style.transform='';
   }
   function pause(){shopTrip=null;resetInput();setAuto(false,true);save()}
@@ -581,6 +581,14 @@ function init(audioContext){
   let orbit=camera.aspect>=1.2?-.24:-.42, pitch=.66;
   // Frame the western bend and both river crossings on wide displays.
   let zoom=camera.aspect>=1.2?clamp(28+140/camera.aspect,107,145):110;
+  const zoomIn=$('zoom-in'),zoomOut=$('zoom-out');
+  function mapZoom(distance){
+    zoom=clamp(distance,55,164);
+    zoomIn.disabled=zoom===55;
+    zoomOut.disabled=zoom===164;
+  }
+  zoomIn.onclick=()=>mapZoom(zoom/1.2);
+  zoomOut.onclick=()=>mapZoom(zoom*1.2);
   function toggleVista(){
     pause();overhead=!overhead;
     $('vista').setAttribute('aria-pressed',String(overhead));
@@ -685,6 +693,11 @@ function init(audioContext){
       return;
     }
     if(a==='tab')return;
+    if(overhead&&['+','=','-'].includes(a)){
+      e.preventDefault();
+      (a==='-'?zoomOut:zoomIn).click();
+      return;
+    }
     if(storeTour.active)return storeTour.key(e);
     if(shopTrip){
       if(a==='escape'||a==='e'||a==='enter'&&e.target===view){
@@ -746,10 +759,15 @@ function init(audioContext){
   };
   view.onpointerdown=encyclopedia.onpointerdown=e=>{
     if(e.currentTarget===encyclopedia)sunPan=!!drag;
+    if(overhead&&drag&&!pinch&&e.pointerType==='touch'&&drag.touch){
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pinch={id:e.pointerId,x:e.clientX,y:e.clientY,travel:0,touch:true};
+      return;
+    }
     if(drag)return;
     if(shopTrip)pause();
     drawer.close();
-    view.focus();e.currentTarget.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0};
+    view.focus();e.currentTarget.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0,touch:e.pointerType==='touch'};
   };
   view.onpointermove=encyclopedia.onpointermove=e=>{
     if(!drag&&e.pointerType==='mouse'&&e.currentTarget===view){
@@ -757,6 +775,15 @@ function init(audioContext){
       tapRay.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},camera);
       const sight=explore.pick(tapRay.ray,swim.active?22:36);
       view.style.cursor=(swim.active?sight?.aquatic:sight)?'pointer':'';
+    }
+    if(pinch){
+      const finger=e.pointerId===drag.id?drag:e.pointerId===pinch.id?pinch:null;
+      if(!finger)return;
+      const gap=()=>Math.max(12,Math.hypot(drag.x-pinch.x,drag.y-pinch.y));
+      const before=gap();
+      finger.x=e.clientX;finger.y=e.clientY;
+      mapZoom(zoom*before/gap());
+      return;
     }
     if(!drag||drag.id!==e.pointerId)return;
     const distance=Math.hypot(drag.x-e.clientX,drag.y-e.clientY);
@@ -820,9 +847,16 @@ function init(audioContext){
     }
   };
   view.onlostpointercapture=encyclopedia.onlostpointercapture=e=>{
-    if(drag?.id===e.pointerId){drag=null;save()}
+    // Either finger can continue orbiting after a pinch.
+    if(pinch?.id===e.pointerId)pinch=null;
+    else if(drag?.id===e.pointerId){drag=pinch;pinch=null;save()}
   };
-  view.onwheel=e=>{if(overhead)zoom=clamp(zoom+e.deltaY*.05,55,164)};
+  view.onwheel=e=>{
+    if(!overhead||loop.riding()||modal())return;
+    e.preventDefault();
+    const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+    mapZoom(zoom+pixels*.05);
+  };
   const pad=$('stick');
   function joy(e){
     if(e.pointerId!==stick)return;
@@ -857,7 +891,7 @@ function init(audioContext){
     const pan=held('arrowright')-held('arrowleft'),tilt=held('arrowup')-held('arrowdown');
     look(pan*dt*1.7,tilt*dt*1.35);
     if(overhead){
-      orbit+=a*dt;zoom=clamp(zoom-b*dt*35,55,164);
+      orbit+=a*dt;if(b)mapZoom(zoom-b*dt*35);
       return;
     }
     if(swim.active){
@@ -1006,6 +1040,7 @@ function init(audioContext){
   const projected=new T.Vector3();
   function showPins(){
     const shown=[];
+    const controls=$('map-zoom').getBoundingClientRect();
     const hud=$('location').getBoundingClientRect(),sheet=$('guild-drawer');
     for(const {btn,point,edge,start} of pinOrder){
       const v=projected.copy(point).project(camera);
@@ -1018,7 +1053,8 @@ function init(audioContext){
         if(hud.width&&x>hud.left-edge&&x<hud.right+edge)y=Math.min(y,hud.top-20);
       }
       const inHud=hud.width&&x>hud.left-edge&&x<hud.right+edge&&y>hud.top-14;
-      btn.hidden=v.z>=1||x<edge||x>innerWidth-edge||y<100||y>innerHeight*.79||inHud||
+      btn.hidden=x-edge<controls.right+6&&x+edge>controls.left-6&&y>controls.top-14&&y<controls.bottom+42||
+        v.z>=1||x<edge||x>innerWidth-edge||y<100||y>innerHeight*.79||inHud||
         !sheet.hidden&&x>sheet.offsetLeft-edge&&x<sheet.offsetLeft+sheet.offsetWidth+edge&&y>sheet.offsetTop-12||
         shown.some(([a,b,w])=>Math.abs(x-a)<edge+w&&Math.abs(y-b)<45);
       if(!btn.hidden){shown.push([x,y,edge]);btn.style.left=x+'px';btn.style.top=y+'px'}

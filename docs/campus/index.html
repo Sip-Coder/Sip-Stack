@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../assets/sip-crest-192.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/sip-crest.svg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/sip-crest-192.png">
-<link rel="stylesheet" href="campus.css?v=mapstart1">
+<link rel="stylesheet" href="campus.css?v=mapzoom1">
 <link rel="stylesheet" href="campus-loop.css">
 <link rel="stylesheet" href="explore.css?v=harvest1">
 <link rel="stylesheet" href="story.css">
@@ -88,7 +88,7 @@
     "./process-leaf.js": "./process-leaf.js?v=harvest1"
   }
 }</script>
-<script type="module" src="campus.js?v=mapstart1"></script>
+<script type="module" src="campus.js?v=mapzoom1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -174,6 +174,10 @@
   </nav>
 </header>
 <div id="pins" hidden></div>
+<div id="map-zoom" role="group" aria-label="Academy Map zoom">
+  <button id="zoom-in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button>
+  <button id="zoom-out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>
+</div>
 <section id="film" hidden aria-label="Campus film">
   <div id="fade"></div>
   <button id="end-film">× &nbsp; Back to walk</button>

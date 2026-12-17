@@ -42,6 +42,7 @@ REGIONS = {
 
 PROBE = """
   window.valleyTest = {
+    mapView:()=>[zoom,orbit,pitch],
     arrive() {
       if (!auto) throw Error('Expected a guided walk');
       for (let i=0; auto && i<5000; i++) walk(.075);
@@ -115,6 +116,23 @@ def run(page):
     # Bank a real story decision and a guided academy visit. Leaving the
     # observation panel should retain the bench until a map jump clears it.
     start("#start")
+    zoom = find("#map-zoom")
+    assert zoom.is_hidden()
+    find("#vista").click()
+    assert zoom.is_visible()
+    def distance():
+        return page.evaluate("valleyTest.mapView()[0]")
+    initial = distance()
+    find("#zoom-in").click()
+    assert distance() < initial
+    page.keyboard.press("-")
+    assert abs(distance() - initial) < .001
+    page.keyboard.press("=")
+    assert distance() < initial
+    find("#zoom-out").click()
+    assert abs(distance() - initial) < .001
+    find("#vista").click()
+    assert zoom.is_hidden()
     pins = find("#pins button")
     drawer = find("#guild-drawer")
     guilds = find("#guilds")
