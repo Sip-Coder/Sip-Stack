@@ -15,17 +15,17 @@ place(40,0,-87,26,45,84,0x637852,"Evans Way Park","The Fenway as it might look i
 place(41,0,-65,17,-39,26,0xded9c8,"New Wing · Lobby","The museum moved its public entrance to 25 Evans Way in 2012. Look up at the meeting of copper, glass and steel.");
 place(42,0,-65,6,-55,17,0xe3dccc,"Museum Store","Books and decorative objects recall the collections inside the Palace.");
 place(43,0,-47,6,-39,17,0xe1dfd3,"Living Room","A pause before the galleries, with books and seats facing the gardens.");
-place(44,0,-55,6,-47,17,0xe8e5d9,"Main Stair","The New Wing’s glass circulation space connects the visitor amenities and upper galleries.");
+place(44,0,-55,6,-47,17,0xe8e5d9,"Main Stair","Walk up to Calderwood Hall and Hostetter Gallery. The store and Living Room are on either side of the stairs.");
 place(45,0,-65,-10,-55,6,0xdcdbcd,"Studio","A work space for making art, with broad tables and natural light.");
 place(46,0,-55,-10,-39,6,0xd7d8c9,"Café G","The café looks out over the gardens. Continue east to the passage through the trees.");
 place(47,0,-39,8,-24.4,12,0xc9d8ce,"Glass Walkway","Two buildings, more than a century apart. Follow the glazed link into the Palace.",Math.PI/2);
-place(48,0,-39,12,-13,24.5,0x697e4b,"Jordan Garden","The modern link runs between garden spaces. Look back at the copper-clad pavilions.",-Math.PI/2);
+place(48,0,at(47).x1,at(47).z2,at(47).x2,24.5,0x697e4b,"Jordan Garden","Follow the granite path to the Glass Walkway or turn toward the copper-clad pavilions.");
 place(49,0,-24.4,7.9,-11.4,12,0xcaba94,"Palace Entrance","The low passage opens onto an indoor garden. Notice the change from glass and steel to brick and carved stone.",Math.PI/2);
 place(6,0,-11.4,7.9,11.4,12,0xc2a378,"East Cloister","A Roman mosaic lies between four tree ferns. The brick arcades frame a different garden as the seasons change.");
-place(3,0,-11.4,-8,11.4,7.9,0xddaf92,null,"Walk between the arches to the mosaic and look up at the hanging nasturtiums. This virtual walk includes the planted court.");
+place(3,0,-11.4,-8,11.4,7.9,0xddaf92,null,"Walk between the arches to the mosaic and look up at the hanging nasturtiums. Climb either garden stair to the overlook and descend the other side.");
 place(50,0,11.4,-8,15.5,12,0xd0b98e,"North Cloister","Look between the carved capitals towards the double stairs. Stone fragments and sarcophagi line the walk.",-Math.PI/2);
-place(51,0,-11.4,-12.6,11.4,-8,0xb9a17f,"West Cloister","Stone benches under the vaults offer a view of the opposite balconies. The Palace stairs rise from this side.",Math.PI);
-place(52,0,-15.6,-8,-11.4,7.9,0xd8b583,"South arcade","A shaded turn below the grand return stairs.",Math.PI/2);
+place(51,0,-11.4,-12.6,11.4,-8,0xb9a17f,"West Cloister","Walk up the stone stairs to the second floor, or follow the arcade beside them to the Main Entrance Passage.",Math.PI);
+place(52,0,-15.6,-8,-11.4,7.9,0xd8b583,"South arcade","A shaded turn between the Rear Hall and the Courtyard.",Math.PI/2);
 place(24,0,-24.4,-12.6,-11.4,-8,0x998468,null,"The old Worthington Street entrance faced today’s Palace Road. Wood carvings recall Isabella’s travels in Asia.");
 place(53,0,-24.4,-8,-15.6,7.9,0xc8ac8b,"Rear Hall","A transition between the historic domestic entrance and the cloister.");
 place(11,0,11.4,-12.6,24.4,-8,0xd6c29e,"Main Entrance Passage","The Palace originally welcomed visitors from the Fenway side. Today the public arrives through the New Wing.",Math.PI/2);
@@ -38,7 +38,7 @@ place(17,0,-11.4,12,15.5,18.1,0x785338,null,"John Singer Sargent’s El Jaleo fi
 place(16,0,11.4,18.1,15.5,21.6,0x90673d,null,"A wrought-iron screen frames a small commemorative altar at the end of the Spanish Cloister.",Math.PI);
 place(2,0,-11.4,18.1,11.4,21.6,0xb1a07c,null,"Windows facing the Monk’s Garden bring daylight to the Buddhist sculpture.",Math.PI/2);
 place(55,0,-13,21.6,16.5,38,0x687747,"Monk’s Garden","A winding garden walk beneath a mixed canopy, beside the Chinese Loggia.",Math.PI);
-place(14,1,-11.4,-12.6,11.4,-8,0x40678b,"Second Floor Stairhall","Bardini blue walls and Flemish tapestries announce the second floor.",Math.PI/2);
+place(14,1,-11.4,-12.6,11.4,-8,0x40678b,"Second Floor Stairhall","Follow the blue hall alongside the stairwell. One end leads down to the West Cloister, the other up to the third floor.",Math.PI/2);
 place(5,1,11.4,-12.6,24.4,-4.8,0x817851,null,"Gold grounds, early Italian panels and fragments of fresco draw the eye across the walls.");
 place(12,1,11.4,-4.8,24.4,7.9,0x862f33,null,"Red damask fragments form a patchwork behind Renaissance painting and ancient sculpture.");
 place(15,1,11.4,7.9,24.4,12.8,0x82624a,null,"Drawings, books and family portraits bring a more intimate scale to this passage.",Math.PI/2);
@@ -53,8 +53,8 @@ place(9,2,-17.4,7.9,24.4,12.8,0x846747,null,"Art, books, letters and keepsakes s
 place(1,2,-24.4,7.9,-17.4,12.8,0x675446,null,"A Gothic window from Soissons Cathedral rises over the consecrated altar at the south end of the Long Gallery.",-Math.PI/2);
 place(19,2,-24.4,3.8,-11.4,7.9,0x724334,null,"Painted screens and lacquer make this passage a gallery in its own right.");
 place(7,2,-24.4,-12.6,-11.4,3.8,0x615440,null,"Closed to the public in Gardner’s lifetime, the Gothic Room holds Sargent’s portrait of Isabella.");
-place(56,-1,-65,4,-55,22,0xe3e4de,"New Wing · Upper Landing","The contemporary galleries and performance space are reached from the New Wing.",Math.PI/2);
-place(57,-1,-55,10,-39,22,0xd8d7d1,"Hostetter Gallery","Birds, plants and changing seasons in East Asian art. This selection from the Gardner collection is curated for the virtual tour.");
+place(56,-1,-65,6,-50.5,22,0xe3e4de,"New Wing · Upper Landing","The stairs descend to the lobby. Follow the landing around to Hostetter Gallery or continue through to Calderwood Hall.",Math.PI/2);
+place(57,-1,-50.5,10,-39,22,0xd8d7d1,"Hostetter Gallery","Birds, plants and changing seasons in East Asian art. This selection from the Gardner collection is curated for the virtual tour.");
 place(58,-1,-55,-10,-39,6,0x996643,"Calderwood Hall","Balconies rise around a central performance floor in the intimate, vertically arranged concert hall.",Math.PI);
 function connect(a,b,c,w=2.05){
  const r=at(a),s=at(b);let j;
@@ -69,8 +69,16 @@ function connect(a,b,c,w=2.05){
  [49,6,10,2.8],[49,53,-20],[53,24,-20],[53,52,4],[52,24,-13.5,2.7],[24,51,-10,3.2],[52,49,-13.5,3],[51,11,-10,3.1],[11,50,13.4,3],[50,10,-5.5],[50,22,-1],[50,0,4],[10,22,19.8,1.4],[22,0,19.8,1.5],[50,6,10,3.4],[50,17,13.5,3],[0,54,21],[54,25,20.2],[25,17,17.48,1.08],[17,16,13.5,1.8],[17,2,0,2],[2,55,0],[6,17,0,2.6],
  [14,5,-10.1],[5,12,18.5],[12,15,18.6],[15,8,18.6],[8,18,19],[15,18,10.2],[18,13,-19],[13,4,-17.8],[4,14,-10.1],
  [20,23,-10.1],[23,21,18.6],[21,9,18.5],[9,1,10.2],[9,19,-14.6],[19,7,-17.6],[7,20,-10.1],
- [56,57,14,3],[56,58,5,1.7]
+ [56,57,18.6,3],[56,58,-52.5,2.6]
 ].forEach(a=>connect(...a));
+// Each stair links two modeled floors. Its footprint drives the treads,
+// slab openings, rails and walk controls. The two Palace runs stack.
+const stairs=[
+ {lower:44,upper:56,x1:-53.55,x2:-51.45,z1:8.3,z2:15.25,steps:28,alongX:false},
+ ...[[51,14,26],[14,20,34]].map(([lower,upper,steps])=>
+  ({lower,upper,x1:-5.25,x2:5.25,z1:-12.14,z2:-10.23,steps,alongX:true}))
+];
+const overlookStairs={x:10.21,width:2.23,top:1.99,foot:6.73,height:4.16,steps:18};
 const stops=[40,41,42,44,56,57,58,45,46,43,48,47,49,6,3,50,10,22,0,54,25,17,16,2,55,52,53,24,11,51,14,5,12,15,8,18,13,4,20,23,21,9,1,19,7];
 const wallNames=['North','East','South','West'];
 function side(r,j){
@@ -195,8 +203,9 @@ function build(T,world,paintings){
   batches.forEach(({geo,m,layer,transforms})=>{
    const mesh=transforms.length===1?new T.Mesh(geo,m):new T.InstancedMesh(geo,m,transforms.length);
    if(mesh.isInstancedMesh)transforms.forEach((a,i)=>mesh.setMatrixAt(i,a));else{mesh.matrix.copy(transforms[0]);mesh.matrixAutoUpdate=false}
-   mesh.castShadow=(layer==='outside'||layer==='court')&&!m.transparent&&transforms.length<1250;
-   mesh.receiveShadow=layer==='outside'||layer==='court'||typeof layer==='number';sections.get(layer).add(mesh)
+   mesh.castShadow=(layer==='outside'||layer==='pavilions'||layer==='court')&&!m.transparent&&transforms.length<1250;
+   mesh.receiveShadow=layer==='outside'||layer==='pavilions'||layer==='court'||typeof layer==='number'||layer.startsWith('shell');
+   sections.get(layer).add(mesh)
   });batches.clear()
  }
  const box=(x,y,z,w,h,d,m,ry=0,rz=0,rx=0)=>put(cube,m,x,y,z,w,h,d,rx,ry,rz);
@@ -442,18 +451,28 @@ for(const s of [-1,1]){
   for(let i=0;i<10;i++)frond(8.63*s,.78,5.41*t,i*2.4,1.14,1.46,green);
   vase(s*8.63,.07,5.41*t,.44,pot);
   for(let i=0;i<18;i++)foliage(s*(3.5+i*.375),.108,t*1.31,.414,9);
-  for(let i=0;i<8;i++)cluster((1.26+i*1.27)*s,t*6.7,.59,pick([white,amber,orange]));
+  for(let i=0;i<8;i++){
+   const x=(1.26+i*1.27)*s;
+   cluster(x>9?8.56:x,t*6.7,.59,pick([white,amber,orange]))
+  }
   vase(s*3.02,0,t*1.7,.35,ivory);cluster(s*3.02,t*1.7,.58,orange,.69)
  }
  if(s===1)pedestal(.23,4.4,1.03,.45);
  column(2.95,s*2.61,2.65,.109,white);
  for(let j=0;j<21;j++)sphere(2.95+.095*cos(j*.75),.235+.109*j,s*2.61+.095*sin(j*.75),.061,.083,.061,sand);
- for(let i=0;i<14;i++)box(10.21,.149*(i+1),s*(6.55-i*.348),2.23,.298*(i+1),.356,ivory);
- rod([9.08,.91,s*6.55],[9.08,4.97,s*1.94],.075,ivory);
- for(let i=0;i<14;i++)cyl(9.08,.55+i*.297,s*(6.55-i*.347),.049,.84,ivory);
+ const {x,width,top,foot,height,steps}=overlookStairs;
+ const run=(foot-top)/steps,rise=height/steps;
+ for(let i=0;i<steps;i++){
+  const h=rise*(i+1),z=s*(foot-(i+.5)*run);
+  box(x,h/2,z,width,h,run,ivory);
+  box(x,h-.027,z+s*run/2,width,.048,.04,sand);
+  cyl(x-width/2,h+.434,z,.047,.87,ivory)
+ }
+ rod([x-width/2,1.01,s*foot],[x-width/2,height+1.01,s*top],.061,ivory);
  vase(8.68,.05,s*1.45,.32);foliage(8.68,.671,s*1.45,.874,24)
 }
-box(10.21,2.08,0,2.23,4.16,3.98,0xb59174);box(9,1.75,0,.23,2.83,2.37,sand);
+const balcony=overlookStairs;
+box(balcony.x,balcony.height/2,0,balcony.width,balcony.height,2*balcony.top,0xb59174);box(9,1.75,0,.23,2.83,2.37,sand);
 box(9.1,4.85,0,.16,.15,4,ivory);for(let i=-6;i<=6;i++)cyl(9.1,4.49,i*.302,.06,.73,ivory);
 box(8.68,.3,0,1.12,.48,3.6,ivory);box(8.68,.55,0,.95,.037,3.42,mist);
 // A tessellated Gorgon head and guilloche border for the balcony view.
@@ -1237,6 +1256,11 @@ function hang(r,j,wall,items,H){
  for(let n=0;n<labels.length;n+=7)pictures.push({k:'index',type:'register',entries:labels.slice(n,n+7),e:[]});
  let available=[[-span*.5+.51,span*.5-.51]];
  for(const [u,w] of cuts)available=split(available,u,w+.51);
+ // Keep unnumbered highlights and their inspection cameras on solid landings.
+ if(j===3&&(r.id===14||r.id===20)){
+  const well=stairs.find(f=>f.upper===r.id);
+  available=r.id===14?[[well.x2+.4,span/2-.51]]:[[-span/2+.51,well.x1-.4]]
+ }
  const displayAt=(o,u,y,z,w,h,kind=o.type)=>{
   record(r,o.k,o.e,j,u,y,z,w,h,kind);
   local(u,kind==='picture'||kind==='hanging'||kind==='relief'?y:0,z,0,()=>specimen(o.k,()=>display(o.k,o.e,kind,w,h)))
@@ -1476,7 +1500,55 @@ function paneled(r,j,W,H,modern){
  }
  wall(prev,span*.5)
 }
+// Split a horizontal surface into the four solid strips around its opening.
+// The stairwell gets its own ceiling so no beams or lights cross the flight.
+function surround(r,opening,draw){
+ if(!opening){draw(0,0,r.w,r.d);return}
+ const {x1,x2,z1,z2}=opening;
+ const strip=(a,b,c,d)=>draw((a+b)/2-r.x,(c+d)/2-r.z,b-a,d-c);
+ strip(r.x1,x1,r.z1,r.z2);strip(x2,r.x2,r.z1,r.z2);
+ strip(x1,x2,r.z1,z1);strip(x1,x2,z2,r.z2)
+}
+function staircase(f){
+ const {lower,upper,x1,x2,z1,z2,steps,alongX}=f;
+ const height=at(upper).y-at(lower).y,width=alongX?z2-z1:x2-x1;
+ const length=alongX?x2-x1:z2-z1,run=length/steps,rise=height/steps;
+ const rail=alongX?brass:steel,tread=alongX?ivory:wood;
+ // The steps and handrails are visible from both ends of the flight.
+ section('stairs'+lower);
+ local((x1+x2)/2,at(lower).y,(z1+z2)/2,alongX?-PI/2:0,()=>{
+  const end=length/2,edge=width/2-.06;
+  for(let i=0;i<steps;i++){
+   const y=(i+1)*rise,z=end-(i+.5)*run;
+   box(0,y-rise*.5-.041,z,width,rise+.082,run,tread);
+   box(0,y-.027,z+run*.5,width,.048,.046,alongX?sand:oak);
+   for(const side of [-edge,edge])cyl(side,y+.436,z,.024,.88,rail)
+  }
+  for(const side of [-edge,edge]){
+   rod([side,.99,end],[side,height+.99,-end],.048,rail);
+   rod([side,-.15,end],[side,height-.15,-end],.071,rail);
+   // Protect the open floor on the landing. At the intermediate level
+   // the next flight starts here and needs an unobstructed entry.
+   for(let i=0;i<=steps;i++)cyl(side,height+.495,end-i*run,.023,.99,rail);
+   rod([side,height+1,end],[side,height+1,-end],.044,rail)
+  }
+  if(!stairs.some(other=>other.lower===upper)){
+   for(let i=1;i<6;i++)cyl(edge*(i/3-1),height+.495,end,.026,.99,rail);
+   rod([-edge,height+1,end],[edge,height+1,end],.044,rail)
+  }
+ })
+}
 function ceiling(r,H,modern){
+ const opening=stairs.find(f=>f.lower===r.id);
+ if(opening){
+  surround(r,opening,(x,z,w,d)=>box(x,H+.052,z,w,.153,d,modern?pearl:r.l?wood:rose));
+  // Keep the lights over the level passage alongside the stairs.
+  for(const side of [-1,1]){
+   if(modern)box(side*3,H-.05,0,.087,.064,r.d-.4,lamp);
+   else local(side*7.82,0,.59,0,()=>fixture(H-.19))
+  }
+  return
+ }
  const w=r.w,d=r.d;
  if([6,50,51,52].includes(r.id)){vault(r,H);return}
  if(r.id===47){box(0,H,0,w,.09,d,glass);for(let i=-7;i<=7;i++)box(i,H-.028,0,.067,.123,d,steel);return}
@@ -1552,6 +1624,7 @@ function furnishings(r,H){
    for(let i=0;i<n;i++){
     const u=((i+.5)/n-.5)*span;
     if(cuts.some(([k,w])=>abs(k-u)<w/2+1.14))continue;
+    if(id===51&&j===3&&abs(u)<8)continue;
     const [x,z]=sideInfo.point(u,.62);
     local(x-r.x,0,z-r.z,yaw,()=>{
      if(id===14||id===20){
@@ -1581,11 +1654,20 @@ function furnishings(r,H){
    box(x,H-.373,0,.442,.472,r.d,wood)
   }
  }
- if(id===42||id===43||id===45||id===46){
+ if(id===43){
+  // Keep the cross aisle from the Main Stair to the Glass Walkway clear.
+  // The longer wall bays on the lobby side fit two cases opposite one.
+  for(const [s,z] of [[-1,1.55],[-1,3.94],[1,2.745]]){
+   local(s*(r.w/2-.312),0,z,-s*PI/2,()=>bookcase(2.244,2.42))
+  }
+  for(const s of [-1,1])for(const z of [-4.12,2.745]){
+   local(s*r.w*.226,0,z,-s*1.24,()=>chair(1.429,true,oak,royal,true))
+  }
+ }
+ if(id===42||id===45||id===46){
   if(id!==46)for(let i=-1;i<=1;i++)local(-r.w/2+.312,0,i*2.39,PI/2,()=>bookcase(2.244,2.42));
   for(let k of [-1,1])for(let i of [-1,1]){
    const x=k*r.w*.226,z=i*r.d*.213;
-   if(id===43){local(x,0,z,-k*1.24,()=>chair(1.429,true,oak,royal,true));continue}
    bench(x,0,z,id===45?2.266:1.721,wood,.744);
    for(let t of [-1,1])local(x,0,z+.818*t,t>0?PI:0,()=>chair(.54,true,oak,royal))
   }
@@ -1595,10 +1677,6 @@ function furnishings(r,H){
    box(x,.511,0,4.49,1.022,1.115,oak);box(x,1.065,0,4.721,.092,1.291,white);
    for(let k=-1;k<=1;k++){box(x+k*1.341,1.316,.007,.441,.306,.063,steel);cyl(x+k*1.341,1.193,0,.035,.213,steel)}
   }
- }
- if([44,56].includes(id)){
-  for(let i=0;i<18;i++)box(-r.w*.5+1.28,(i+1)*.145,r.d*.291-i*.297,1.99,(i+1)*.29,.31,wood);
-  rod([-r.w*.5+2.24,1,r.d*.291],[-r.w*.5+2.24,6.01,r.d*.291-5.048],.047,steel)
  }
  if(id===58){
   for(let j=0;j<3;j++)for(let s=0;s<4;s++)local(0,3.27+j*3.28,0,s*PI/2,()=>{
@@ -1611,20 +1689,28 @@ function furnishings(r,H){
   box(0,1.111,1.209,1.616,.062,.311,white);for(let i=-12;i<=12;i++)box(i*.064,1.159,1.134,.029,.04,.209,dark)
  }
 }
+for(const f of stairs)staircase(f);
 for(const r of places){
  const id=r.id;if([3,40,48,55].includes(id))continue;
- section(id);
+ // Through a distant open doorway we only need the room envelope.
+ // Keep the adjacent gallery's full collection out of that draw pass.
+ const shell=[4,5,6,23].includes(id)?'shell'+id:id;
+ r.shell=shell;
+ section(shell);
  const modern=id>=41&&id<=47||id>=56;
  const H=modern?(id===58?13.7:id===47?4.31:5.266):[4.365,5.911,5.78][r.l];
  const lists=stock(r);
  local(r.x,r.y,r.z,0,()=>{
-  tiled(0,-.065,0,r.w,.13,r.d,modern?0xd9d6c6:r.l?0xa56d43:id===17?0x8c8177:0xd2b995,r.l&&r.l>0?timber:stone,r.l?2.18:2.05);
-  ceiling(r,H,modern);furnishings(r,H)
+  surround(r,stairs.find(f=>f.upper===id),(x,z,w,d)=>
+   tiled(x,-.065,z,w,.13,d,modern?0xd9d6c6:r.l?0xa56d43:id===17?0x8c8177:0xd2b995,r.l>0?timber:stone,r.l?2.18:2.05));
+  ceiling(r,H,modern);section(id);furnishings(r,H)
  });
  for(let j=0;j<4;j++){
-  const wall=side(r,j),[x,z]=wall.point(0);
+  // Line the stairhall side of the deep courtyard window wall.
+  const inset=j===1&&(id===14||id===20) ? .54 : 0;
+  const wall=side(r,j),[x,z]=wall.point(0,inset);
   local(x,r.y,z,wall.yaw,()=>{
-   paneled(r,j,wall,H,modern);
+   section(shell);paneled(r,j,wall,H,modern);section(id);
    if(!modern||id===57)hang(r,j,wall,lists[j],H)
   })
  }
@@ -1881,9 +1967,14 @@ function pavilion(x,z,w,d,h){
   })
  }
 }
+// The solid skyline volumes stand in for the upper interiors from outside.
+// Keep them out of the sightline up the open stairwell.
+section('pavilions');
 pavilion(-60,17,10.42,16.236,8.719);pavilion(-60,-.74,10.267,16.59,10.543);
 pavilion(-47,-1.968,15.298,15.88,14.271);pavilion(-44,16.95,10.234,16.212,8.261);
-box(-52,5.335,21.37,26.31,.206,10.793,steel);box(-52,4.36,27.23,12.55,.183,3.552,steel);
+box(-52,5.335,21.37,26.31,.206,10.793,steel);
+section('outside');
+box(-52,4.36,27.23,12.55,.183,3.552,steel);
 for(let x of [-63.92,-58,-46,-40.08])cyl(x,2.656,26.45,.106,5.294,steel);
 for(let i=-7;i<=7;i++)box(-52+.82*i,4.446,27.151,.086,.221,3.651,steel);
 sign('Isabella Stewart Gardner Museum',-52,4.751,29.031,12.721,.874,'#fff7da','#24413e');
@@ -1899,13 +1990,23 @@ for(let s of [-1,1]){
 
 tiled(-52,-.016,27.48,9,.031,3.044,0xe9e2d4,stone,3);
 for(let k=0;k<3;k++)local(-63.161+10.338*k,0,28.909,0,()=>{if(k===1)return;vase(0,.024,0,.47,pot);cluster(0,0,.927,orange,.906)});
+// Connect the glass walkway threshold to the winding path, clearing a gap in the border.
+const gate=at(48).doors[3][0],run=gardenPoint(gate.x)[1]-gate.z;
+box(gate.x,-.026,gate.z+run/2,gate.w-.25,.12,run,granite,0,0,-Math.atan2(.068,run));
 for(let j=0;j<21;j++){
- const x=-38+j*.592,z=17.876+3.396*sin(j*.34);
+ const [x,z]=gardenPoint(-38+j*.592);
  box(x,.022,z,1.685,.095,1.532,granite,.24*cos(j));
- if(j%4===0)tree(x,z-2.137,4.584+rng(),.824);
+ if(j%4===0){
+  const trunk=abs(x-gate.x)<gate.w/2+.3?gate.x-gate.w/2-.6:x;
+  tree(trunk,z-2.137,4.584+rng(),.824)
+ }
  // Keep the border planting off the bends of the visitor path.
  const bend=j<5?0:cos(.34*j);
- for(let k of [-1,1])put(orbGeo,pick([moss,green]),x-.52*k*bend,.317,z+k*(1.26+.17*abs(bend)),.74,.51,.58)
+ for(let k of [-1,1]){
+  const bx=x-.52*k*bend,foliage=pick([moss,green]);
+  if(k<0&&abs(bx-gate.x)<gate.w/2+.65)continue;
+  put(orbGeo,foliage,bx,.317,z+k*(1.26+.17*abs(bend)),.74,.51,.58)
+ }
 }
 for(let i=0;i<15;i++){
  let x=-11.668+1.867*i;
@@ -1930,5 +2031,5 @@ flush();
 return {sections,exhibits,markers,animate,people,portrait,mirror}
 }
 
-return {at,stops,places,build,titles}
+return {at,stops,places,build,titles,stairs,overlookStairs}
 }

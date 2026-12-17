@@ -3,12 +3,12 @@
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),drawer=$('drawer'),dom=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e};
 const museum='https://www.gardnermuseum.org',DIANA='10.3.18';
-const {at,stops,places,build,titles}=gardnerSite();
+const {at,stops,places,build,titles,stairs,overlookStairs}=gardnerSite();
 
 // Eye height and portal-based motion in plan coordinates. The virtual courtyard can also be explored at ground level.
 const limit=(v,l,h)=>Math.max(l,Math.min(h,v));
 const eye={x:0,y:0,z:0,yaw:0,pitch:0};
-let current=40,detail=null,study=false,overlook=false,orbit=0,tilt=.085,zoom=1;
+let flight=null,current=40,detail=null,study=false,overlook=false,orbit=0,tilt=.085,zoom=1;
 // Target, visible spans, orbit and tilt for the bronze inspection camera.
 const studies={
  whole:['Full sculpture',-.045,1.115,0,2.01,3.18,.015,.039],
@@ -265,6 +265,7 @@ function panStudy(dx,dy){
  lensY=limit(lensY-dy*perPixel,-h,h);dirty=true
 }
 const PARK=[40,48,55];
+const jordan=at(48),gardenGate=jordan.doors[3][0];
 // A second outlook at two stops. Stay in free walk, with the same music and
 // route index, and return to the landing point with the same control or R.
 const outlooks={
@@ -282,14 +283,15 @@ function showOutlook(id){
  visit()
 }
 function locate(id){
- outlook=null;
+ flight=null;outlook=null;
  const r=at(id),long=r.w>r.d,portrait=cam.aspect<.85;
  let x=r.x,z=r.z,yaw=r.heading,pitch=.032;
- if([40,41,44,47,48,49,50,51,52,3,6,10,17,16,55,1,21,7,23,58,18,4].includes(id)){
+ if([40,41,44,56,47,48,49,50,51,14,20,52,3,6,10,17,16,55,1,21,7,23,58,18,4].includes(id)){
   [x,z,yaw,pitch]=({
-   40:portrait?[-51.64,44.147,.025,.117]:[-51.85,44.147,-.008,.18],41:[-52,24.74,.29,.033],44:[-49,15,-.443,.326],
-   47:[-37.55,10,1.571,.084],48:[-35.03,23.63,.421,.133],49:[-22.437,10,1.571,.033],
-   6:[-6.278,10.804,.433,.215],3:[-.72,7.515,0,.319],50:[14.089,5.205,-1.131,.227],51:[1.498,-11.326,-2.978,.251],52:[-14.37,-1.09,1.533,.198],
+   40:portrait?[-51.64,44.147,.025,.117]:[-51.85,44.147,-.008,.18],41:[-52,24.74,.29,.033],44:[-52.5,16.68,0,.127],56:[-52.5,6.68,Math.PI,-.55],
+   47:[-37.55,10,1.571,.084],48:[...gardenPoint(gardenGate.x),0,.033],49:[-22.437,10,1.571,.033],
+   6:[-6.278,10.804,.433,.215],3:[-.72,7.515,0,.319],50:[13.72,7.21,-Math.PI/2,.074],51:[-7.93,-10.79,Math.PI/2,.1],
+   14:[-7.93,-10.79,Math.PI/2,.124],20:[7.93,-10.79,-Math.PI/2,-.446],52:[-14.37,-1.09,1.533,.198],
    10:[18.19,-3.957,portrait?.165:-.041,portrait?-.086:.076],17:[-4.789,15.038,-1.571,.078],16:[13.398,18.78,3.142,.2],
    55:[-2,24.003,-2.32,.117],1:[-18.523,10.348,-1.571,.252],21:[14.704,3.07,3.131,.075],
    7:[-17.821,-6.82,0,.081],23:[18.41,-6.658,-.102,.65],58:[-47.24,3.114,-.04,.244],18:[7.17,15.81,-1.634,.144],4:[-20.732,-2.421,1.356,.113]
@@ -300,6 +302,7 @@ function locate(id){
  current=id;detail=null;study=false;overlook=false;zoom=1
 }
 function focus(item,aspect,spin=false){
+ flight=null;
  const {r,x,y,z,angle,w,h}={...item,...item.panel};current=r.id;overlook=false;detail=item;
  if(item.kind==='source'||(item.kind==='plant'||item.paper)&&!spin){locate(r.id);detail=item;return}
  const roomDepth=item.j%2?r.d:r.w;
@@ -347,6 +350,19 @@ function visibility(){
  }
  if(PARK.includes(id)||id===41)for(const k of [42,44,45,46,17,25,16])set.add(k);
  if(id===3)for(const passage of [6,50,51,52])for(const k of at(passage).next)set.add(k);
+ // Draw both ends before crossing the threshold, including the view back
+ // down. A flight can be visible through an adjacent room's doorway.
+ for(const f of stairs)if(id===f.lower||id===f.upper){set.add(f.lower);set.add(f.upper)}
+ for(const f of stairs)if(set.has(f.lower)||set.has(f.upper))set.add('stairs'+f.lower);
+ if(id===44||id===56)for(const k of [41,42,43,46,57,58])set.add(k);
+ // Continue the view through the doorway directly beyond each landing.
+ if(id===51)set.add(at(5).shell);
+ if(id===14){set.add(at(23).shell);set.add(24);if(flight?.lower===51)set.add('court')}
+ if(id===20)set.add(at(4).shell);
+ if(id===43)set.add(42);
+ if(id===47)set.add(at(6).shell);
+ if(set.has('outside')&&![41,42,43,44,46].includes(id))set.add('pavilions');
+ for(const k of set)if(typeof k==='number'&&at(k).shell)set.add(at(k).shell);
  return set
 }
 // Free movement uses the open arches and garden paths in addition to the mapped doorways.
@@ -357,13 +373,13 @@ function openGround(id,x,z){
   // widths as the rooms inside, even where garden polygons meet the park.
   if(x< -82.2&&z<21.1||x< -94||x>48.9||z< -34.2||z>96)return -1;
   if(Math.abs(x+52)<1.83&&Math.abs(z-26)<.37)return z<26?41:40;
-  if(Math.abs(x+33)<.83&&Math.abs(z-12)<.37)return z<12?47:48;
+  if(Math.abs(x-gardenGate.x)<gardenGate.w/2-.165&&Math.abs(z-gardenGate.z)<.354)return z<gardenGate.z?47:48;
   if(ax<.86&&Math.abs(z-21.6)<.37)return z<21.6?2:55;
   if(x> -65.38&&x< -38.64&&z> -10.36&&z<26.32||
     x> -39.35&&x< -24.36&&z>7.61&&z<12.33||
     ax<25.09&&z> -13.29&&z<22.22&&!(ax<.86&&z>21.57))return -1;
   if(x>=-13&&x<=16.5&&z>=21.6&&z<=38)return 55;
-  if(x>=-39&&x< -13&&z>12&&z<=24.5)return 48;
+  if(x>=jordan.x1&&x<jordan.x2&&z>jordan.z1&&z<=jordan.z2)return 48;
   return 40
  }
  if(![3,6,50,51,52].includes(id))return;
@@ -375,7 +391,12 @@ function openGround(id,x,z){
   for(let j=1;j<5;j++)if(Math.abs(z+8-3.2*j)<.337)return -1
  }
  if(x>=-11.4&&x<=11.4&&z>=-8&&z<=7.9){
-  if(x>8.87&&az<6.92||x>7.96&&az<2.01)return -1;
+  // The twin garden stairs meet at an overlook, with access from
+  // either foot only. Never step through the side of the stonework.
+  const b=overlookStairs;
+  if(x>b.x-b.width/2-.17&&az<b.foot){
+   if(Math.abs(x-b.x)>b.width/2-.48)return -1
+  }else if(x>7.96&&az<2.01)return -1;
   if(Math.hypot(ax-3.72,az-3.37)<.41||Math.hypot(x-2.95,az-2.61)<.265||
      Math.hypot(ax-3.02,az-1.7)<.444||Math.hypot(ax-8.63,az-5.41)<.54||
      Math.abs(x-.23)<.61&&Math.abs(az-4.4)<.59)return -1;
@@ -391,9 +412,40 @@ function openGround(id,x,z){
  if(ax<11.19&&(id===6&&z<8.2||id===51&&z> -8.3))return id;
  if(az<7.69&&(id===50&&x<11.71||id===52&&x> -11.71))return id
 }
+// Progress along a flight controls elevation continuously, including when
+// backing up. Only the ends are portals. At the second floor the two runs
+// share a footprint, so pick by the end crossed, never by plan position alone.
+function stairStep(x,z){
+ let blocked=false;
+ for(const f of stairs){
+  if(flight?flight!==f:current!==f.lower&&current!==f.upper)continue;
+  const {alongX,x1,x2,z1,z2,lower,upper}=f;
+  const run=alongX?x2-x1:z2-z1;
+  const t=alongX?x-x1:z2-z;
+  const margin=alongX?Math.min(z-z1,z2-z):Math.min(x-x1,x2-x);
+  if(!flight){
+   if(t<=0||t>=run||margin<-.16)continue;
+   // The ground-floor cross aisle passes beneath the high end of the
+   // open risers. Leave head clearance under the treads and stringers.
+   if(current===lower&&at(lower).l===0&&t/run*at(upper).y>2.36)continue;
+   blocked=true;
+   const from=alongX?eye.x-x1:z2-eye.z;
+   if(current===lower?from>0:from<run)continue
+  }
+  if(margin<.25)return false;
+  flight=f;
+  eye.x=x;eye.z=z;
+  eye.y=at(lower).y+1.599+(at(upper).y-at(lower).y)*limit(t/run,0,1);
+  if(t<=0||t>=run){current=t<=0?lower:upper;flight=null}
+  return true
+ }
+ if(blocked)return false
+}
 function moveStep(dx,dz){
  const id=current,r=at(id);
  const x=eye.x+dx,z=eye.z+dz;
+ const stair=stairStep(x,z);
+ if(stair!==undefined)return stair;
  const inside=(s,margin)=>x>=s.x1+margin&&x<=s.x2-margin&&z>=s.z1+margin&&z<=s.z2-margin;
  const free=openGround(id,x,z);
  if(free===-1)return false;
@@ -413,7 +465,10 @@ function moveStep(dx,dz){
  if(next===41&&Math.abs(z-21.5)<.777&&Math.abs(Math.abs(x+52)-6.4)<2.496)return false;
  if(next===58&&Math.abs(z+2)<1.477&&Math.abs(x+47)<1.13)return false;
  if(next!==current)outlook=null;
- eye.x=x;eye.z=z;current=next;eye.y=at(next).y+1.599;return true
+ eye.x=x;eye.z=z;current=next;eye.y=at(next).y+1.599;
+ const b=overlookStairs;
+ if(next===3&&Math.abs(x-b.x)<b.width/2)eye.y+=b.height*limit((b.foot-Math.abs(z))/(b.foot-b.top),0,1);
+ return true
 }
 function walk(dx,dz){
  const n=Math.ceil(Math.hypot(dx,dz)/.115);
@@ -693,6 +748,10 @@ function ui(){
    if(current===6&&markers.has(LION_KEY))btn('Stylobate Lion',()=>look(markers.get(LION_KEY),true),'accent');
    const to={41:47,44:56,56:44,51:14,14:20,20:14,3:10,10:DIANA}[current];
    if(to!=null)btn(({41:'Glass Walkway',44:'Go upstairs',56:'Go downstairs',51:'Second floor',14:'Third floor',20:'Second floor',3:'Macknight Room',10:'View Diana'})[current],()=>to===DIANA?look(markers.get(DIANA),true):go(to),'accent');
+   if(current===14)btn('First floor',()=>go(51));
+   if(current===50)btn('Garden stairs',()=>{
+    locate(3);Object.assign(eye,{x:overlookStairs.x,z:7.72,yaw:0,pitch:.14});visit()
+   },'accent');
    if(current===10)btn(outlooks[10][outlook===10?1:0],()=>showOutlook(10));
    if(r.items.length||r.references)btn('Collection',()=>panel(1,current),to==null&&current!==6?'accent':'');
    if(!r.references&&!r.items.length&&r.guide&&current!==3)link('Room guide',museum+r.guide.path);
@@ -1089,13 +1148,13 @@ function update(dt){
  if(r||u)rotate(r*dt*1.7,u*dt*1.35);
  if(!f&&!s)return;
  if(overlook){go(3);return}
- const before=current,inspecting=detail;
+ const before=current,onStairs=flight,inspecting=detail;
  if(inspecting){detail=null;zoom=1;eye.pitch=limit(eye.pitch,-.54,.55)}
  const speed=dt*(key('shift')?6.5:3.45)/Math.max(1,Math.hypot(f,s));
  const px=eye.x,pz=eye.z;
  walk(speed*(f*Math.sin(eye.yaw)+s*Math.cos(eye.yaw)),speed*(-f*Math.cos(eye.yaw)+s*Math.sin(eye.yaw)));
  if(px!==eye.x||pz!==eye.z)footfall(dt);
- if(before!==current||inspecting)apply();dirty=true
+ if(before!==current||inspecting||current===14&&onStairs!==flight)apply();dirty=true
 }
 let last=0,portraits;
 function loop(now){
