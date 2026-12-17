@@ -27,6 +27,23 @@ export function plantPhoto(name,caption=''){
 }
 
 const viewer=document.getElementById('botanical-view');
+// Clicking the image can move focus off Close. Handle both shortcuts before
+// the underlying note or lesson, including key repeats after focus returns.
+let closingKey;
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'&&e.key!=='Escape')return;
+  if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  if(!viewer.open&&!(e.repeat&&closingKey===e.key))return;
+  e.preventDefault();
+  e.stopPropagation();
+  if(e.repeat)return;
+  closingKey=e.key;
+  viewer.close();
+},true);
+document.addEventListener('keyup',e=>{
+  if(e.key===closingKey)closingKey=undefined;
+});
+
 document.addEventListener('click',e=>{
   const button=e.target.closest('button[data-photo]');
   if(!button)return;

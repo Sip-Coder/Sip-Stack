@@ -177,6 +177,17 @@ def run(page):
             assert find("#botanical-view h2").inner_text() == (photo or name)
             find("#botanical-view button").tap()
             assert find("#discovery").is_visible()
+            if name == "Malt samples":
+                viewer = find("#botanical-view")
+                for key in ("Enter", "Escape"):
+                    plate.press("Enter")
+                    viewer.locator("figure").click()
+                    assert viewer.is_visible()
+                    page.keyboard.down(key)
+                    page.keyboard.down(key)  # Holding the key should dismiss only the image.
+                    page.keyboard.up(key)
+                    assert viewer.is_hidden() and find("#discovery").is_visible()
+                    assert plate.evaluate("button => document.activeElement === button")
         back = find("#discovery button[autofocus]")
         if name == "Bottle library":
             player = page.evaluate("tour.status().player")
