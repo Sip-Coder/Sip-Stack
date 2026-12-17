@@ -231,8 +231,8 @@ def run(page):
 
     launch("#start")
     assert find("#wordmark div").inner_text().splitlines() == ["Sip", "ACADEMY"]
-    sip = find("#wordmark div svg").bounding_box()
-    academy = find("#wordmark small").bounding_box()
+    sip = find("#wordmark span").bounding_box()
+    academy = find("#wordmark small text").bounding_box()
     assert sip and academy and abs(sip["width"] - academy["width"]) < 3, (sip, academy)
     # The desktop toolbar uses the same icons as mobile and keeps its names.
     tools = find('header nav button:visible').evaluate_all("""buttons => buttons.map(b => ({

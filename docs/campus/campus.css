@@ -25,10 +25,15 @@ header{top:var(--header-top)}
 #wordmark{display:flex;align-items:center;gap:.7rem;--academy-size:clamp(8px,.65vw,12px);text-shadow:0 2px 5px #0b211de0}
 #wordmark>svg{width:clamp(42px,4vw,64px);color:#ffd58b;filter:drop-shadow(0 1px 3px #291b0a)}
 small,#district{display:block;font:700 10px/1.35 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.19em}
-/* The lower line sets the width. Fit the serif title to its ink edges. */
-#wordmark div{font-size:calc(var(--academy-size) + 2pt);width:max-content}
-#wordmark div svg{display:block;width:100%;contain:inline-size;height:3.55em;overflow:visible;fill:currentColor;font-family:Georgia,serif}
-#wordmark small{font-size:inherit;letter-spacing:.17em;margin:.24em -.17em 0 0}
+/* Set the width in natural serif type. Space the capitals to match. */
+#wordmark div{font-size:calc(var(--academy-size) + 2pt);width:min-content}
+#wordmark span{display:block;font:4.5em/1 Georgia,serif;letter-spacing:-.035em;text-indent:-.064em}
+#wordmark small{font-size:inherit;letter-spacing:normal;margin-top:.42em}
+@supports(text-box:trim-both cap alphabetic){
+ #wordmark span{text-box:trim-both cap alphabetic;margin-bottom:.30em}
+ #wordmark small{margin-top:0}
+}
+#wordmark small svg{display:block;width:100%;height:1.35em;overflow:visible;fill:currentColor}
 nav,.row,#controls,#brief,#course{display:flex;align-items:center;gap:9px}
 button,select,input,#stick{pointer-events:auto;touch-action:manipulation;cursor:pointer;font:inherit}
 button{background:#0e2c27db;border-radius:40px;border:1px solid #fff4ce73;display:inline-flex;align-items:center;justify-content:center;gap:.58em;min-height:44px;min-width:44px;color:var(--ivory);font-size:.89rem;font-weight:600;padding:0;box-shadow:0 3px 9px #10261828}
@@ -180,8 +185,7 @@ dialog::backdrop{background:#081e1b78}
  #pins button{padding:4px 7px;min-height:29px;font-size:11px}
 }
 @media(max-width:355px){
- #wordmark>svg{width:21px}
- #wordmark small{letter-spacing:.04em;margin-right:-.04em}
+ body:not(.at-gate) #wordmark span{font-size:4.05em}
 }
 @media(max-height:520px){#caption{bottom:23%}}
 /* Keep walking directions clear of the toolbar on tablets and when rotated. */
