@@ -1,5 +1,7 @@
 // Each supplier offers a sensory clue and a contrasting sample.
-import {lookup} from './world.js';
+import {addService} from './chef-service.js';
+import {lookup as campus} from './world.js';
+const lookup={...campus,accessories:{name:'Bottle Shop · 08 Accessories'}};
 const supplies={
  gin:['spirits','Dry gin','Juniper leads this botanical spirit.','Vodka','White rum'],
  rum:['spirits','White rum','Choose the clear cane spirit with a light body.','Vodka','Dark rum'],
@@ -41,7 +43,7 @@ const supplies={
  cream:['milk','Fresh cream','Find the fat-rich layer separated from milk.','Kefir','Skim milk'],
  coconut:['regional','Cream of coconut','Choose a sweetened tropical palm fruit cream.','Coconut water','Orgeat']
 };
-// House measures for one serving. Ice, garnishes and finishing ingredients stay at the stall.
+// House measures for one serving. Ice and finishing ingredients stay at the stall.
 export const cases=[
  ['The brass clock','Old Fashioned','bourbon sugar bitters','60 ml bourbon · 5 ml simple syrup · 2 dashes aromatic bitters','Stir over a large cube in a rocks glass. Express orange peel over the drink.'],
  ['A train to Midtown','Manhattan','rye vermouth bitters','60 ml rye · 30 ml sweet red vermouth · 2 dashes aromatic bitters','Stir with ice, strain into a chilled coupe and add a cherry.'],
@@ -75,6 +77,8 @@ export const cases=[
  ['The Andean summit','Pisco Sour','pisco lime sugar bitters','60 ml pisco · 30 ml lime juice · 20 ml simple syrup · 20 ml pasteurized egg white · 3 dashes aromatic bitters','Shake with the chef’s pasteurized egg white without ice, then with ice. Strain into a coupe and dot the foam with bitters.']
 ].map(([title,name,ids,measure,method])=>({title,name,items:ids.split(' ').map(id=>supplies[id]),measure,method}));
 
+addService(cases,supplies);
+
 // Recipe illustrations use a shared ink outline and a separate bowl for each glass.
 const glasses={
  rocks:['M23 43H97L93 111H27Z','M27 60H93L90 104H30Z'],
@@ -86,10 +90,8 @@ const glasses={
  mug:['M27 25H84V109H27Z M84 39Q121 39 110 76Q106 92 84 92V83Q104 81 102 60Q102 47 84 48Z','M31 36H80V104H31Z']
 };
 function sketch(i){
-  const shape=['rocks','coupe','cocktail','rocks','rocks','tall','wine','flute','flute','flute',
-    'coupe','tall','tall','tall','rocks','cocktail','tall','tall','mug','tall',
-    'cocktail','tall','coupe','mug','coupe','tall','tall','coupe','rocks','coupe'][i];
-  const hue=['c3722a','8d3924','d5e9df','c23d20','aa4429','df7051','ef762a','ffba87','ffbe34','f2d77d',
+  const {shape}=cases[i];
+  const hue=cases[i].hue??['c3722a','8d3924','d5e9df','c23d20','aa4429','df7051','ef762a','ffba87','ffbe34','f2d77d',
     'dde4aa','c3dc88','783c27','ffe59b','ea993c','ebe395','f7a096','fa902e','deb164','a76129',
     'e06574','bb3c1e','552f1f','573325','edc247','e0dc99','d6eae3','e69c40','e8a732','e4d8a4'][i];
   const [bowl,fill,stem]=glasses[shape];
@@ -108,56 +110,65 @@ export function chefCases({state,save,page,actions,button,primary,choices,close,
   const at=i=>cases[i].items[count(i)]?.[0]||'stall';
   const target=()=>data().active==null?null:at(data().active);
   const number=i=>String(i+1).padStart(2,'0');
-  const link=()=>button('classics','Chef’s mysteries · '+data().done.length+'/30',board,'primary');
+  const link=()=>button('classics','Chef’s mysteries · '+data().done.length+'/60',board,'primary');
+  let section;
   function board(){
+    section??=data().active>=30?1:0;
     actions.clear();
     const {done,active}=data();
     const cards=cases.map(({title,name,items},i)=>{
+      if(Math.floor(i/30)!==section)return "";
       const solved=done.includes(i);
       const status=solved?'✓':count(i)?count(i)+'/'+items.length:'›';
       return button('case-'+i,'<small>'+number(i)+'</small><span>'+(solved?name:title)+'</span><b>'+status+'</b>',()=>ticket(i),active===i?'primary':'');
     });
-    page('Riverside stall   /   '+done.length+' of 30 solved','Chef’s mysteries',
-      '<p>Pick a case. Follow the clues around campus, collect the ingredients and name the classic back at the stall. Solved cases become recipe cards.</p>'+
+    page('Riverside stall   /   '+done.length+' of 60 solved','Chef’s mysteries',
+      '<p>Pick a case. Follow the clues around campus, find ingredients, a garnish and glassware. Name the drink back at the stall. Solved cases become recipe cards.</p>'+
       (active==null?'':choices(primary('resume-case','Continue · '+cases[active].title,()=>ticket(active)),
         button('pause-case','Pause case',()=>{data().active=null;save();board()})))+
+      choices(...['Classics','Alcohol-free'].map((label,j)=>button('collection-'+j,label+' · '+done.filter(n=>Math.floor(n/30)===j).length+'/30',()=>{section=j;board()},section===j?'primary':'')))+
       '<div class="case-board">'+cards.join('')+'</div>',button('journal','Field journal',()=>journal()));
   }
   function ticket(i){
+    section=Math.floor(i/30);
     actions.clear();
     const c=cases[i],n=count(i),stop=at(i);
     const solved=data().done.includes(i);
     const back=button('classics','All mysteries',board);
     if(solved)return page('Recipe '+number(i)+'   /   '+c.title,c.name,
-      '<div class="case-slip">'+sketch(i)+'<small>Chef’s measure · One serving</small><p>'+c.measure+'</p><b>Method</b><p>'+c.method+'</p></div>',
+      '<div class="case-slip">'+sketch(i)+'<small>Chef’s measure · One serving</small><p>'+c.measure+'</p><b>Method</b><p>'+c.method+'</p><b>To serve</b><p>'+c.glass+' · '+c.garnish+'</p></div>',
       choices(primary('another',data().done.length===cases.length?'Collection complete ✓':'Next mystery',()=>{
-        const next=cases.findIndex((_,j)=>!data().done.includes(j));
+        const next=cases.map((_,j)=>(i+j+1)%cases.length).find(j=>!data().done.includes(j))??-1;
         if(next<0)board();else ticket(next);
       }),back));
     const basket=c.items.map((item,j)=>'<li>'+(j<n?'✓ '+item[1]:lookup[item[0]].name+' · ?')+'</li>').join('');
     const final=n===c.items.length;
-    const lead=final?'Bring the ingredients back to the striped stall and identify the classic.':c.items[n][2];
+    const lead=final?'Bring the ingredients back to the striped stall and identify the drink.':c.items[n][2];
     const content='<div class="case-slip"><small>Basket · '+n+' / '+c.items.length+'</small><ul>'+basket+'</ul><b>'+lookup[stop].name+'</b><p>'+lead+'</p></div>';
     page('Chef’s mystery   /   '+number(i),c.title,content+choices(primary('source','Go to '+lookup[stop].name+' →',()=>{
       data().active=i;save();close();walk(stop);
     })),back);
   }
-  function collect(){
+  function collect(selection){
     const i=data().active;
     if(i==null)return;
     actions.clear();
     const c=cases[i],n=count(i),item=c.items[n];
-    const answers=item?[item[1],item[3],item[4]]:[c.name,cases[(i+1)%30].name,cases[(i+7)%30].name];
+    const answers=item?[item[1],item[3],item[4]]:[c.name,cases[30*Math.floor(i/30)+(i+1)%30].name,cases[30*Math.floor(i/30)+(i+7)%30].name];
     const correct=answers[0];
+    if(selection===correct){
+      data().progress[i]=n+1;
+      save();return ticket(i);
+    }
     for(let j=2;j>0;j--){
       const k=Math.floor(Math.random()*(j+1));
       [answers[j],answers[k]]=[answers[k],answers[j]];
     }
-    const clue=item?item[2]:c.items.map(a=>a[1]).join(' · ');
+    const clue=item?(selection?'Try another shape. ':'')+item[2]:c.items.map(a=>a[1]).join(' · ');
     const options=answers.map((label,j)=>button('sample-'+j,label,()=>{
       if(label!==correct){
         const feedback=document.getElementById('case-feedback');
-        feedback.textContent=item?'Check the flavor or origin in the clue and try again.':'Compare the base spirit and mixers with the title. Try again.';
+        feedback.textContent=item?'Read the clue closely and try again.':'Compare the ingredients with the title. Try again.';
         return;
       }
       if(item)data().progress[i]=n+1;
@@ -165,7 +176,7 @@ export function chefCases({state,save,page,actions,button,primary,choices,close,
       save();ticket(i);
     }));
     page('Case '+number(i)+'   /   '+lookup[at(i)].name,c.title,
-      '<div class="case-slip"><small>'+(item?'Ingredient '+(n+1)+' of '+c.items.length:'Back with the chef')+'</small><p>'+clue+'</p><b>'+(item?'Which sample fits?':'Which cocktail did you source?')+'</b></div>'+
+      '<div class="case-slip"><small>'+(item?(n===c.items.length-1?'Glassware':n===c.items.length-2?'Garnish':'Ingredient')+' · '+(n+1)+' of '+c.items.length:'Back with the chef')+'</small><p>'+clue+'</p><b>'+(item?'Which sample fits?':'Which cocktail did you source?')+'</b></div>'+
       choices(...options)+'<p role="status" id="case-feedback"></p>',button('classics','All mysteries',board));
   }
   return {link,board,collect,target,resume:()=>ticket(data().active)};

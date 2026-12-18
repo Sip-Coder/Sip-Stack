@@ -83,9 +83,12 @@ const stops=[
   ['Keg bay','Keep kegs upright',
     'Match the keg collar, lot and date to the order. Keep kegs upright and cold as directed by the brewer. Use suitable handling equipment to move them. Keep the next keg due for service accessible.',
     [-12.7,-17.65,0,-.26]],
+  ['08 · Accessories','Match glassware to service',
+    'Find the coupe and the flute beside checkout. A shallow coupe spreads aroma across a wide surface. The narrow flute slows the loss of bubbles. Keep fragile pieces upright and check the rims for chips.',
+    [16.5,11.5,south,-.12],[[18,-17.65],[18,9.76]]],
   ['Checkout','Scan the selling unit',
     'The cashiers face the entrance. A single bottle and its sealed multipack have different identifiers. Scan the item the shopper is buying and verify the price and quantity on the receipt.',
-    [10.9,9.76,south,-.12],[[18,-17.65],[18,9.76]]],
+    [10.9,9.76,south,-.12],[[16.5,9.76]]],
   ['Review','Did the shelf work?',
     'Review the plan with the team. Compare sales, margin, empty shelves and shopper feedback with your goal. Adjust the assortment, shelf space, prices or promotions, then check again. Try a shelf hunt on the store map.',
     [0,10.33,0,-.05]]

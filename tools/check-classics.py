@@ -29,9 +29,9 @@ with sync_playwright() as pw:
     page.locator("#resume-walk").tap(timeout=60000)
     page.locator("#entry").wait_for(state="detached",timeout=60000)
     page.locator("#chef-cases").tap()
-    assert "1 / 3" in page.locator(".case-slip small").text_content()
+    assert "1 / 5" in page.locator(".case-slip small").text_content()
     page.locator('[data-action=classics]').tap()
-    for i in range(30):
+    for i in range(60):
         print(page.evaluate("""async i=>{
           const recipe=(await import('./classics.js')).cases[i];
           const click=key=>{
@@ -39,10 +39,14 @@ with sync_playwright() as pw:
             if(!b)throw Error(key+' missing at '+document.querySelector('#story-heading').textContent);
             b.click();
           };
+          if(i===30)click('collection-1');
           click('case-'+i);
           for(const item of [...recipe.items.slice(i===0?1:0),['stall',recipe.name]]){
             click('source');
-            if(!document.querySelector('#story').open)valleyTest.arrive();
+            if(item[0]==='accessories'){
+              if(document.querySelector('#shop-plan').hidden)throw Error('Outside shop');
+              document.querySelector('#chef-cases').click();
+            }else if(!document.querySelector('#story').open)valleyTest.arrive();
             const options=[...document.querySelectorAll('#story [data-action^="sample-"]')];
             if(options.length!==3)throw Error('No samples at '+item[0]+' '+JSON.stringify(valleyTest.read().player));
             options.find(b=>b.innerText!==item[1]).click();
@@ -59,10 +63,12 @@ with sync_playwright() as pw:
     page.locator("#journal").tap()
     page.locator('#story [data-action=classics]').tap()
     assert page.locator('.case-board b').all_text_contents()==['✓']*30
+    page.locator('[data-action=collection-1]').tap()
+    assert page.locator('.case-board b').all_text_contents()==['✓']*30
     assert not errors,errors
     page.keyboard.press("Escape")
     page.locator("#interact").tap()
     page.locator('[data-action=accept]').tap()
     assert page.locator('[data-action=classics]').is_visible()
-    print("All 30 recipes restored and original mystery accepted")
+    print("All 60 recipes restored and original mystery accepted")
     browser.close()

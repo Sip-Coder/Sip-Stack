@@ -1,3 +1,4 @@
+import {accessories} from './accessories.js';
 import {coldRoom} from './shop-cold-room.js';
 import {shopCrew} from './shop-crew.js';
 import {warehouse} from './shop-warehouse.js';
@@ -73,6 +74,7 @@ export function bottleShop(k){
     return null;
   });
   shopShell(k);
+  accessories(k);
   stockShelves(k,faces);
   shopDisplays(k);
   reserveDisplays(k);
@@ -144,6 +146,7 @@ export function bottleShop(k){
       if(z< -21)return 'Receiving warehouse';
       if(z< -15)return x<16?'Walk-in cooler':'Receiving passage';
       if(z>11.3&&x> -13.95&&x< -5.05)return 'Fine Wines counter';
+      if(x>12&&z>9)return '08 · Accessories';
       if(z>8.75)return x>5&&z>10.25?'Checkout':'Bottle shop';
       if(z< -9.2)return x>15?'Receiving entrance':'Cooler wall';
       if(Math.abs(z)<1.65)return 'Cross aisle';

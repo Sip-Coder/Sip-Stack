@@ -29,7 +29,7 @@ import {halls,readingRoom} from './halls.js?v=surface1';
 import {quay} from './quay.js?v=compact1';
 import {glass,interior} from './glass.js?v=harvest1';
 import {students} from './students.js?v=staging1';
-import {createStory} from './story.js?v=classics1';
+import {createStory} from './story.js?v=chefzero1';
 import {exhibits} from './exhibits.js?v=craft1';
 import {workshopMetal} from './workshop-metal.js';
 
@@ -143,6 +143,13 @@ function init(audioContext){
   const story=createStory({
     walk(id){
       if(overhead)toggleVista();
+      if(id==='accessories'){
+        go(null);
+        enterShop(null);
+        Object.assign(p,{x:16.5,z:11.5,y:0,yaw:Math.PI,pitch:-.21});
+        save();refresh();
+        return;
+      }
       go(id);
       if(inRange(destination)){
         watching=destination;reached();story.chef.collect();
@@ -440,8 +447,9 @@ function init(audioContext){
     tutorial.invite(active?.id==='welcome'&&!destination&&!explore.inside&&!state.film);
     const chefTarget=story.chef.target();
     const chefButton=$('chef-cases');
-    const collecting=chefTarget&&active?.id===chefTarget;
-    chefButton.hidden=overhead||auto||swim.active||!!explore.inside||(!chefTarget&&active?.id!=='stall');
+    const glassSearch=atAccessories();
+    const collecting=glassSearch||chefTarget&&active?.id===chefTarget;
+    chefButton.hidden=overhead||auto||swim.active||(!!explore.inside&&!(explore.inside==='shop'&&chefTarget))||(!chefTarget&&active?.id!=='stall');
     chefButton.textContent=collecting?(chefTarget==='stall'?'Name the cocktail':'Check clue'):chefTarget?'Resume mystery':'Chef’s mysteries';
     const target=training.target()||story.target();
     const inside=!overhead&&explore.inside;
@@ -579,13 +587,21 @@ function init(audioContext){
     $('stick').firstElementChild.style.transform='';
   }
   function pause(){shopTrip=null;resetInput();setAuto(false,true);save()}
+  function atAccessories(){
+    return explore.inside==='shop'&&p.x>12&&p.z>9&&story.chef.target()==='accessories';
+  }
+  function inspect(sight){
+    if(!sight.glassware||!atAccessories())return explore.visit(sight);
+    pause();
+    story.chef.collect(sight.name);
+  }
   function interact(selected){
     if(shopTrip)return finishShopping();
     if(overhead)return toggleVista();
     if(swim.active){swim.assist();refresh();view.focus();return}
     const chosen=selected?.id?selected:nearest();
     const sight=explore.nearby();
-    if(!selected?.id&&canInspect(sight,chosen))return explore.visit(sight);
+    if(!selected?.id&&canInspect(sight,chosen))return inspect(sight);
     if(!chosen)return;
     if(destination===chosen)reached();
     pause();
@@ -721,7 +737,7 @@ function init(audioContext){
   $('cancel').onclick=()=>go(null);
   $('chef-cases').onclick=()=>{
     pause();
-    if(active?.id===story.chef.target())story.chef.collect();
+    if(active?.id===story.chef.target()||atAccessories())story.chef.collect();
     else if(story.chef.target())story.chef.resume();
     else story.chef.board();
   };
@@ -896,7 +912,7 @@ function init(audioContext){
       if(sight.market&&training.target()==='trade-retail'&&marketFeature(state.study?.current)&&inRange(marketStop))return interact(marketStop);
       if(sight.patio&&story.target()!=='service')return explore.visit(sight);
       if(host&&inRange(host))return interact(host);
-      return explore.visit(sight);
+      return inspect(sight);
     }
     if(closest){
       if(destination===closest)reached();else go(null);
