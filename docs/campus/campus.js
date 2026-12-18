@@ -9,6 +9,7 @@ import {shopFeature,shelfTrip} from './shop-tour.js';
 import {lines,stageFor,lotNumber,branch} from './production.js';
 import {transfers} from './transfers.js';
 import {routes,workshops,buildWorkshops,aimForBench} from './workshops.js?v=craft1';
+import {gateTour} from './gate-tour.js';
 import {welcome} from './welcome.js?v=compact1';
 import {compassCourt,lamplight} from './court.js';
 import {court,radius,riverside,navigation, ground, spots, spawn, lookup, clamp} from './world.js';
@@ -261,7 +262,8 @@ function init(audioContext){
   const instruments=workshopMetal(k);
   valley(k);halls(k);quay(k);glass(k);exhibits(k,instruments);
   pasture(k);market(k);wildlife(k);
-  const isReading=()=>$('equipment').open||$('walks').open||story.isOpen()||$('discovery').open||$('shop-guide').open||$('terrace-guide').open;
+  const tutorial=gateTour(state,pause,resume);
+  const isReading=()=>$('gate-tour').open||$('equipment').open||$('walks').open||story.isOpen()||$('discovery').open||$('shop-guide').open||$('terrace-guide').open;
   const music=$('music'), track=$('track');
   const sliders=[[$('music-volume'),'musicVolume'],[$('ambient-volume'),'ambientVolume']];
   const tracks=Array.from(track.options,option=>option.dataset.track);
@@ -423,6 +425,7 @@ function init(audioContext){
   function refresh(){
     // Passing another station on a guided walk should not advertise a different lesson.
     active=overhead||auto?null:nearest();
+    tutorial.invite(active?.id==='welcome'&&!destination&&!explore.inside&&!state.film);
     const target=training.target()||story.target();
     const inside=!overhead&&explore.inside;
     const sight=overhead||swim.active||auto?null:explore.nearby();
@@ -450,10 +453,10 @@ function init(audioContext){
     $('trolley').hidden=!overhead&&!stop;
     $('trolley').title=stop?'Board at '+stop.station:'Campus Loop';
     jumpButton.hidden=overhead||swim.active;
-    pad.setAttribute('aria-label',overhead?'Orbit Academy Map':swim.active?'Drag thumbstick to swim':'Drag thumbstick to walk');
+    pad.setAttribute('aria-label',overhead?(panning?'Pan Academy Map':'Orbit Academy Map'):swim.active?'Drag thumbstick to swim':'Drag thumbstick to walk');
     if(overhead||inside)encyclopedia.hidden=true;
     if(!overhead)drawer.close();
-    $('goal').textContent=overhead?'Drag to orbit':inside?
+    $('goal').textContent=overhead?(panning?'Drag to pan':'Drag to rotate'):inside?
       (sight?.name||(Math.abs(p.y)<.2?'Left stairs down · Right stairs up':p.y< -4?'Green doors to the trolley · Stairs to the hall':'Take the stairs back to the hall')):destination?
        destination.name+' · '+Math.ceil(Math.hypot(p.x-destination.x,p.z-destination.z))+' m':training.objective()||story.objective();
     if(active?.id==='trade-retail'&&!active.market&&(!state.study?.current||marketFeature(state.study.current))&&!destination){
@@ -578,13 +581,37 @@ function init(audioContext){
       story.interact(active.id);
     }
   }
-  let orbit=camera.aspect>=1.2?-.24:-.42, pitch=.66;
+  const initialOrbit=camera.aspect>=1.2?-.24:-.42;
+  let orbit=initialOrbit,pitch=.66,centreX=0,centreZ=court.z,panning=false;
   // Frame the western bend and both river crossings on wide displays.
-  let zoom=camera.aspect>=1.2?clamp(28+140/camera.aspect,107,145):110;
+  const initialZoom=camera.aspect>=1.2?clamp(28+140/camera.aspect,107,145):110;
+  let zoom=initialZoom;
+  const panButton=$('map-pan');
+  function panMode(on){
+    panning=on;
+    panButton.setAttribute('aria-pressed',String(on));
+    if(overhead){
+      $('goal').textContent=on?'Drag to pan':'Drag to rotate';
+      pad.setAttribute('aria-label',on?'Pan Academy Map':'Orbit Academy Map');
+    }
+  }
+  // Translate in the horizontal camera frame. Foreshortening makes a
+  // vertical drag cover more ground at low viewing angles.
+  function panMap(right,forward){
+    const c=Math.cos(orbit),s=Math.sin(orbit);
+    centreX=clamp(centreX+c*right-s*forward,-76,76);
+    centreZ=clamp(centreZ-s*right-c*forward,-68,61);
+  }
+  panButton.onclick=()=>panMode(!panning);
+  $('map-home').onclick=()=>{
+    centreX=0;centreZ=court.z;orbit=initialOrbit;pitch=.66;
+    mapZoom(initialZoom);panMode(false);
+  };
   const zoomIn=$('zoom-in'),zoomOut=$('zoom-out');
   function mapZoom(distance){
-    zoom=clamp(distance,55,164);
-    zoomIn.disabled=zoom===55;
+    if(zoom>=initialZoom&&distance<initialZoom)panMode(true);
+    zoom=clamp(distance,32,164);
+    zoomIn.disabled=zoom===32;
     zoomOut.disabled=zoom===164;
   }
   zoomIn.onclick=()=>mapZoom(zoom/1.2);
@@ -693,6 +720,10 @@ function init(audioContext){
       return;
     }
     if(a==='tab')return;
+    if(overhead&&(a==='p'||a==='0')){
+      if(!e.repeat)(a==='p'?panButton:$('map-home')).click();
+      return;
+    }
     if(overhead&&['+','=','-'].includes(a)){
       e.preventDefault();
       (a==='-'?zoomOut:zoomIn).click();
@@ -796,7 +827,10 @@ function init(audioContext){
     // A first-person swipe turns toward the finger. Mouse and map drags pull the scene.
     const direction=e.pointerType==='touch'&&!overhead?1:-1;
     const rate=direction*2.2/Math.max(430,Math.min(innerWidth,innerHeight));
-    look((e.clientX-drag.x)*rate,(drag.y-e.clientY)*rate);
+    if(overhead&&(panning!==e.shiftKey)){
+      const scale=2*zoom*Math.tan(camera.fov*Math.PI/360)/innerHeight;
+      panMap((drag.x-e.clientX)*scale,(e.clientY-drag.y)*scale/Math.max(.35,Math.sin(pitch)));
+    }else look((e.clientX-drag.x)*rate,(drag.y-e.clientY)*rate);
     drag.x=e.clientX;drag.y=e.clientY;
   };
   function faceBench(s){
@@ -889,9 +923,13 @@ function init(audioContext){
   function move(dt){
     const a=held('d')-held('a')+dx,b=held('w')-held('s')+dy;
     const pan=held('arrowright')-held('arrowleft'),tilt=held('arrowup')-held('arrowdown');
-    look(pan*dt*1.7,tilt*dt*1.35);
+    if(overhead&&held('shift'))panMap(pan*dt*zoom*.55,tilt*dt*zoom*.55);
+    else look(pan*dt*1.7,tilt*dt*1.35);
     if(overhead){
-      orbit+=a*dt;if(b)mapZoom(zoom-b*dt*35);
+      if(panning)panMap(dx*dt*zoom*.55,dy*dt*zoom*.55);
+      orbit+=(panning?a-dx:a)*dt;
+      const change=panning?b-dy:b;
+      if(change)mapZoom(zoom-change*dt*35);
       return;
     }
     if(swim.active){
@@ -1047,7 +1085,7 @@ function init(audioContext){
       let x=innerWidth*(v.x+1)*.5,y=innerHeight*(1-v.y)*.5;
       // The gate is in the foreground on opening the map. Keep its label
       // just above the controls on short screens and in portrait mode.
-      if(start===spawn&&zoom>=100){
+      if(start===spawn&&zoom>=100&&centreX===0&&centreZ===court.z){
         if(x>=0&&x<=innerWidth)x=clamp(x,edge+2,innerWidth-edge-2);
         y=Math.min(y,innerHeight*.79);
         if(hud.width&&x>hud.left-edge&&x<hud.right+edge)y=Math.min(y,hud.top-20);
@@ -1063,8 +1101,8 @@ function init(audioContext){
   function position(dt){
     if(overhead){
       const d=zoom*Math.cos(pitch);
-      camera.position.set(d*Math.sin(orbit),zoom*Math.sin(pitch),d*Math.cos(orbit)+court.z);
-      camera.lookAt(0,5.6,court.z);
+      camera.position.set(centreX+d*Math.sin(orbit),Math.max(11,zoom*Math.sin(pitch)),centreZ+d*Math.cos(orbit));
+      camera.lookAt(centreX,5.6,centreZ);
     }else{
       stableY+=(p.y-stableY)*Math.min(1,dt*11);
       const eyeBase=jumps?(explore.inside?Math.min(feet,p.y+1.2):feet):stableY+(state.reduced?0:.018*Math.sin(step));

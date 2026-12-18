@@ -42,7 +42,7 @@ REGIONS = {
 
 PROBE = """
   window.valleyTest = {
-    mapView:()=>[zoom,orbit,pitch],
+    mapView:()=>[zoom,orbit,pitch,centreX,centreZ],
     arrive() {
       if (!auto) throw Error('Expected a guided walk');
       for (let i=0; auto && i<5000; i++) walk(.075);
@@ -116,6 +116,18 @@ def run(page):
     # Bank a real story decision and a guided academy visit. Leaving the
     # observation panel should retain the bench until a map jump clears it.
     start("#start")
+    find("#gate-start").click()
+    assert find("#gate-tour").is_visible()
+    for _ in range(16):
+        if find("#gate-next").inner_text() == "Finish tutorial":
+            break
+        page.keyboard.press("ArrowRight")
+    assert "0 / 15" in find("#gate-copy").inner_text()
+    find("#gate-next").click()
+    find("#options").click()
+    find("#gate-replay").click()
+    assert find("#gate-title").inner_text() == "Welcome to Sip Academy"
+    page.keyboard.press("Escape")
     zoom = find("#map-zoom")
     assert zoom.is_hidden()
     find("#vista").click()
@@ -131,6 +143,17 @@ def run(page):
     assert distance() < initial
     find("#zoom-out").click()
     assert abs(distance() - initial) < .001
+    start_view = page.evaluate("valleyTest.mapView()")
+    find("#zoom-in").click()
+    assert find("#map-pan").get_attribute("aria-pressed") == "true"
+    page.mouse.move(320, 280)
+    page.mouse.down()
+    page.mouse.move(450, 370, steps=4)
+    page.mouse.up()
+    shifted = page.evaluate("valleyTest.mapView()")
+    assert shifted[1:3] == start_view[1:3] and shifted[3:] != start_view[3:]
+    find("#map-home").click()
+    assert page.evaluate("valleyTest.mapView()") == start_view
     find("#vista").click()
     assert zoom.is_hidden()
     pins = find("#pins button")
