@@ -1,3 +1,4 @@
+import {vessels} from './chef-service.js';
 import {aisles,faces,reserveCases,counterBays} from './shop-layout.js';
 
 const positions=['Front left','Front right','Back left','Back right'];
@@ -6,6 +7,9 @@ function findDrink(input,output){
   const term=normalize(input.value);
   output.replaceChildren();
   if(!term)return;
+  for(const [name] of Object.values(vessels))if(normalize("glassware stemware accessories "+name).includes(term)){
+    const li=document.createElement("li");li.textContent="08 · Beside checkout · "+name;output.append(li);
+  }
   for(const a of aisles)for(const [side,face] of a.faces.entries()){
     const aliases=face.id==='cordial'?'cordial orange liqueur':'';
     const matches=face.styles.filter(style=>normalize(style).includes(term));
@@ -63,7 +67,7 @@ function plan(player,selected){
     ${aisleMarks}<g fill="#a89b7b">${racks}</g>
     <g font-size="1.4" font-weight="700"><text y="-10.65">COOLER WALL</text>
       <text y="10.7">FRONT DISPLAYS</text><text x="-6.7" y="12.65">ENTRANCE →</text>
-      <text x="9" y="10.15">TILLS</text></g>
+      <text x="9" y="10.15">TILLS</text><text x="16.6" y="12">08</text><rect x="13" y="14" width="7" height=".8"/></g>
     ${cabinets}${locks}
     <path d="M7 10.8v3m4-3v3" stroke="#885640" stroke-width="1"/>
     <path aria-label="You" transform="translate(${player.x} ${player.z}) rotate(${player.yaw*180/Math.PI})" d="M0-1.53 1.03 1.1 0 .62-1.03 1.1Z" fill="#106599" stroke="white" stroke-linejoin="round" stroke-width=".23"/>
@@ -135,7 +139,7 @@ export function shopGuide(state){
       dialog.innerHTML=`<div class="shop-head"><div><small>Merchant row · ${seen().length} of ${faces.length} studied</small>
         <h2 id="shop-title">Store map</h2></div><button data-close aria-label="Close store map">×</button></div>
         <div class="shop-layout">${plan(p,aisle.number)}<div class="shop-index">${nav}</div></div>
-        <p class="shop-key">Blue arrow · You &nbsp; <b style="color:#1a5552">Green locks · Fine Wines at front, spirits at crossing</b><br>${p.z< -15?(p.x<16?'Exit at door 36 to reach receiving or the sales floor.':'Follow Sales Floor to aisle 07.'):'Follow aisle 07 past door 36. Turn left for cold storage or continue to receiving.'}</p>
+        <p class="shop-key">Blue arrow · You &nbsp; <b style="color:#1a5552">Green locks · Fine Wines at front, spirits at crossing</b><br>08 Accessories · Glassware beside checkout<br>${p.z< -15?(p.x<16?'Exit at door 36 to reach receiving or the sales floor.':'Follow Sales Floor to aisle 07.'):'Follow aisle 07 past door 36. Turn left for cold storage or continue to receiving.'}</p>
         <div class="shop-bays" aria-live="polite">${bays}</div>
         <details class="shop-search"><summary>Find a drink</summary>
           <input type="search" aria-label="Find a drink by style" placeholder="Try ouzo, curaçao or tonic" maxlength="60">
