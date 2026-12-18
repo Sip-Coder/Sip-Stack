@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../assets/sip-crest-192.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/sip-crest.svg">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/sip-crest-192.png">
-<link rel="stylesheet" href="campus.css?v=mapzoom1">
+<link rel="stylesheet" href="campus.css?v=gatetour1">
 <link rel="stylesheet" href="campus-loop.css">
 <link rel="stylesheet" href="explore.css?v=harvest1">
 <link rel="stylesheet" href="story.css">
@@ -88,7 +88,7 @@
     "./process-leaf.js": "./process-leaf.js?v=harvest1"
   }
 }</script>
-<script type="module" src="campus.js?v=mapzoom1"></script>
+<script type="module" src="campus.js?v=gatetour1"></script>
 </head>
 <body class="at-gate">
 <section id="entry" aria-labelledby="welcome-title">
@@ -173,10 +173,28 @@
     </button>
   </nav>
 </header>
+<aside id="gate-welcome" hidden>
+  <div><small>Welcome to Sip Academy</small><button id="gate-start">Take the campus tutorial <span aria-hidden="true">→</span></button></div>
+  <button id="gate-hide" aria-label="Dismiss welcome">×</button>
+</aside>
+<dialog id="gate-tour" aria-labelledby="gate-title">
+  <div id="gate-ring" hidden></div>
+  <div class="gate-head"><small id="gate-step"></small><button aria-label="Close tutorial" id="gate-close">×</button></div>
+  <div id="gate-body" aria-live="polite" aria-atomic="true">
+    <h2 id="gate-title"></h2><div id="gate-copy"></div>
+  </div>
+  <footer><button id="gate-prev">Back</button><button id="gate-next" autofocus>Next →</button></footer>
+</dialog>
 <div id="pins" hidden></div>
-<div id="map-zoom" role="group" aria-label="Academy Map zoom">
+<div id="map-zoom" role="group" aria-label="Academy Map controls">
+  <button id="map-pan" aria-label="Pan map" aria-pressed="false" title="Toggle pan mode (P)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
+  </button>
   <button id="zoom-in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button>
   <button id="zoom-out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>
+  <button id="map-home" aria-label="Reset map view" title="Reset map view (0)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>
+  </button>
 </div>
 <section id="film" hidden aria-label="Campus film">
   <div id="fade"></div>
@@ -397,6 +415,7 @@
     <label class="mix">Ambience<input type="range" id="ambient-volume" min="0" max="100" value="60"><span aria-hidden="true">60%</span></label>
     <p id="music-note" role="status"></p>
     <div id="walk-settings">
+    <button id="gate-replay" type="button">Campus tutorial</button>
     <label>Graphics<select id="quality"><option value="auto">Adaptive</option><option value="high">High</option><option value="light">Light</option></select></label>
     <label>Blue hour lighting<input type="checkbox" id="dusk"></label>
     <label>Reduce motion<input type="checkbox" id="motion"></label>
@@ -408,7 +427,7 @@
     <p>In Field Notes, use the arrow keys or drag the scene to look around. Home centres the view again. Press Enter to return to your walk.</p>
     <p>For a guided walk, choose the compass beside your objective and select Follow path. All guided routes run at twice walking speed. Drag or use the arrow keys to look around as you run. At a lesson, press Right Arrow or Enter for the next step. WASD or the thumbstick takes over walking.</p>
     <p>Look up at the sun outdoors. When the Sipopedia label appears, tap the sun to open the Encyclopedia in a new tab. Dragging across it turns the view.</p>
-    <p>Open the Academy Map with the mountains or V. Select a guild to visit an academy, or choose Trolley to ride the Campus Loop. You can also tap a green street sign or the double doors in a cellar to board.</p>
+    <p>Open the Academy Map with the mountains or V. Zoom in to pan by dragging. Toggle the four arrows to switch between panning and rotating. The target restores the original view. Select a guild to visit an academy, or choose Trolley to ride the Campus Loop. You can also tap a green street sign or the double doors in a cellar to board.</p>
     </details>
     <div class="row"><button id="rescue">Back to the path</button><button type="button" id="reset">Reset progress</button></div>
     <p id="saved"></p>

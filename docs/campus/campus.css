@@ -384,3 +384,40 @@ body.riding nav #fullscreen{display:inline-flex}
 .quiet #place{font-size:clamp(24px,3.1vw,42px)}
 .quiet #walks .equipment summary{margin-top:10px;border-block:1px solid var(--border);font-size:14px;color:var(--ink)}
 .quiet #walks .equipment .role{border-top:0}
+
+/* Academy Map and welcome road */
+#map-zoom #map-pan[aria-pressed=true]{background:var(--sand);color:var(--ink)}
+@media(max-height:490px){
+ #map-zoom{top:47%;grid-template-columns:repeat(2,44px)}
+}
+#gate-welcome{position:fixed;top:calc(var(--header-top) + 84px);left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;display:flex;align-items:center;padding:10px 8px 3px 18px;gap:14px;background:#103a34f5;border:1px solid #e0bc7c;border-radius:18px;box-shadow:0 5px 18px #0003}
+#gate-welcome small{color:#ffda97;letter-spacing:.13em}
+#gate-welcome button{background:none;border:none;box-shadow:none}
+#gate-start{font:normal 19px Georgia,serif;gap:7px}
+#gate-start span{color:#ffda97}
+#gate-hide,#gate-close{font-size:22px}
+body:has(dialog[open],#tools-toggle[aria-expanded=true],#notice:not(:empty)) #gate-welcome,.watching #gate-welcome,.riding #gate-welcome{display:none}
+#gate-tour{padding:0;width:min(410px,92vw);max-height:85dvh;border:1px solid #ffda97;border-radius:19px;background:#fff8e8;color:var(--ink);box-shadow:0 14px 44px #051a1766;overflow:visible}
+#gate-tour[open]{display:flex;flex-direction:column}
+#gate-tour::backdrop{background:#041b1861}
+#gate-ring{pointer-events:none;position:fixed;border:3px solid #ffda82;border-radius:80px;box-shadow:0 0 0 3px #123a34,0 0 20px #ffda8277}
+.gate-head,#gate-tour footer{display:flex;align-items:center;justify-content:space-between;flex:none}
+.gate-head{background:var(--ink);color:var(--sand);padding:5px 10px 5px 21px;border-radius:18px 18px 0 0}
+#gate-close{background:none;box-shadow:none;border:0}
+#gate-body{overflow:auto;overscroll-behavior:contain;padding:20px 21px;font-size:15px;line-height:1.48}
+#gate-title{font:normal 29px/1.08 Georgia,serif;margin:0;display:flex;align-items:center;gap:10px}
+#gate-title svg{flex:none;width:34px;height:34px;stroke:currentColor;stroke-width:1.65;fill:none;background:#ede2c8;border-radius:50%;padding:7px}
+#gate-copy p{margin:12px 0 0}
+#gate-copy ul{padding:12px 12px 12px 30px;background:#e4ecd9;border-radius:9px;margin:10px 0;font-weight:600}
+#gate-tour footer{padding:12px 20px;background:#f9edcf;border-top:1px solid #dabc82;border-radius:0 0 18px 18px}
+#gate-prev,#gate-next,#gate-replay{padding:0 18px;background:var(--ink)}
+#gate-replay{margin:8px 0 12px;width:100%}
+#gate-prev{color:var(--ink);background:transparent;box-shadow:none;border-color:#c7a76a}
+#gate-prev:disabled{visibility:hidden}
+@media(max-height:540px){
+ #gate-welcome{top:calc(var(--header-top) + 57px)}
+ .gate-head{padding-block:0}
+ #gate-tour footer{padding-block:5px}
+ #gate-body{padding:12px 18px;font-size:14px}
+ #gate-title{font-size:24px}
+}
