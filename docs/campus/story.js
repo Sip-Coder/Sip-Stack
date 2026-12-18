@@ -1,3 +1,4 @@
+import {chefCases} from './classics.js';
 import {plantPhoto} from './plant-photos.js';
 // Field plates are drawn in the journal's coordinate space, not sampled from the world.
 import { spots, crossings, court, spokes, radius } from './world.js';
@@ -307,7 +308,7 @@ const specimenNotes = {
   Angelica:'Pale, branching roots with an earthy scent.'
 };
 
-export function createStory({ state, save, close: focusWorld, go, visitCourt, course }) {
+export function createStory({ state, save, close: focusWorld, go, visitCourt, course, walk }) {
   const dialog = document.getElementById('story');
   const actions = new Map();
   const quest = () => {
@@ -370,6 +371,8 @@ export function createStory({ state, save, close: focusWorld, go, visitCourt, co
     dialog.scrollTop = 0;
     if(conflict) dialog.querySelector('.error').scrollIntoView({block:'nearest'});
   }
+
+  const chef=chefCases({state,save,page,actions,button,primary,choices,close,walk,journal});
 
   function foldedMap(id, back) {
     const label = id ? 'Red mark · '+spot(id).name : 'Campus plan';
@@ -437,7 +440,7 @@ export function createStory({ state, save, close: focusWorld, go, visitCourt, co
         <li><b>Carbonation</b> · ${fizz[q.fizz]||'Set at the terrace'}</li></ul>`)
         +(q.citrus ? hint(drinks.find(([v])=>v===q.citrus)[2]) : '');
     }
-    page('Sip Academy  /  Field journal',title[tab],chapters+contents,
+    page('Sip Academy  /  Field journal',title[tab],chapters+choices(chef.link())+contents,
       `<span class="number">${q.academy.length} / 15 academies</span>`);
   }
 
@@ -472,22 +475,23 @@ export function createStory({ state, save, close: focusWorld, go, visitCourt, co
     const mark = (key,label,value,main=false) =>
       button(key,label,()=>update(value),main?'primary':'');
     const book = button('journal','Field journal',()=>journal(),'secondary');
+    const chefMenu=id==='stall'?choices(chef.link()):'';
     const task = (heading,art,caption,body,options='',lead='The Cloudy Current') => {
       page(`${lead}  /  ${spot(id).name}`,heading,
-        spread(figure(art,caption),'<div>'+body+'</div>'+(options?choices(...options):'')),book,conflict);
+        chefMenu+spread(figure(art,caption),'<div>'+body+'</div>'+(options?choices(...options):'')),book,conflict);
     };
     const done = (heading,art,caption,body) => {
       const [nextId,,instruction,clue] = next() ?? [];
       const prompt = nextId ? `<p><b>${instruction}.</b> ${clue}</p>` : '<p>Open the Academies page in your journal for directions to every exhibit.</p>';
       page(`The Cloudy Current  /  ${spot(id).name}`,heading,
-        spread(figure(art,caption),`<p>${body}</p>${prompt}`+choices(primary('continue','Keep walking',close),directions(nextId))),book);
+        chefMenu+spread(figure(art,caption),`<p>${body}</p>${prompt}`+choices(primary('continue','Keep walking',close),directions(nextId))),book);
     };
     if(id==='stall') {
       if(q.served && !q.reward) return task('A page for your book',spritz(q,true),'The chef’s sketch',
         '“You traced that amber streak all the way to the garden. The pipe is mended. We’re still waiting for the water test. Here, I drew what you made.”',
         [mark('claim','Keep the recipe sketch',{reward:true},true)]);
       if(q.reward) return page('The Cloudy Current  /  Service complete','Sunset spritz',
-        spread(figure(spritz(q,true),'Filed in your journal'),
+        chefMenu+spread(figure(spritz(q,true),'Filed in your journal'),
           `<p>One garden, two journeys. Runoff carried soil from the citrus bed to the river. Your lemon went from blossom to kitchen basket to glass.</p>
           <p>You used kitchen water, caffeine-free rooibos, lemon ${q.citrus} and ${fizz[q.fizz].toLowerCase()} bubbles.</p>`
           +choices(primary('recipe','Read recipe',()=>journal('drink')),button('explore','Keep exploring',close))),book);
@@ -650,5 +654,5 @@ export function createStory({ state, save, close: focusWorld, go, visitCourt, co
         [mark('serve','Serve the guest',{served:true},true)]);
     }
   }
-  return { interact, journal, objective, target, isOpen:()=>dialog.open };
+  return { chef, interact, journal, objective, target, isOpen:()=>dialog.open };
 }

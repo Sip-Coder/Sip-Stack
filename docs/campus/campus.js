@@ -29,7 +29,7 @@ import {halls,readingRoom} from './halls.js?v=surface1';
 import {quay} from './quay.js?v=compact1';
 import {glass,interior} from './glass.js?v=harvest1';
 import {students} from './students.js?v=staging1';
-import {createStory} from './story.js?v=viewer1';
+import {createStory} from './story.js?v=classics1';
 import {exhibits} from './exhibits.js?v=craft1';
 import {workshopMetal} from './workshop-metal.js';
 
@@ -139,7 +139,18 @@ function init(audioContext){
     }
   });
   const resume=()=>{dirty=true;view.focus();refresh()};
+  let caseDestination=null;
   const story=createStory({
+    walk(id){
+      if(overhead)toggleVista();
+      go(id);
+      if(inRange(destination)){
+        watching=destination;reached();story.chef.collect();
+      }else{
+        caseDestination=destination;
+        setAuto(true);
+      }
+    },
     state,save,close:resume,course:id=>training.detail(id),
     go:id=>{if(overhead)toggleVista();go(id)},
     visitCourt:()=>travelTo(courtLanding)
@@ -386,6 +397,7 @@ function init(audioContext){
     }
   }
   function go(id){
+    caseDestination=null;
     if(id&&swim.active){swim.toBank();stableY=p.y;step=0;save()}
     if(id&&explore.inside){explore.leave(true);stableY=p.y;dirty=true}
     observe=null;
@@ -426,6 +438,11 @@ function init(audioContext){
     // Passing another station on a guided walk should not advertise a different lesson.
     active=overhead||auto?null:nearest();
     tutorial.invite(active?.id==='welcome'&&!destination&&!explore.inside&&!state.film);
+    const chefTarget=story.chef.target();
+    const chefButton=$('chef-cases');
+    const collecting=chefTarget&&active?.id===chefTarget;
+    chefButton.hidden=overhead||auto||swim.active||!!explore.inside||(!chefTarget&&active?.id!=='stall');
+    chefButton.textContent=collecting?(chefTarget==='stall'?'Name the cocktail':'Check clue'):chefTarget?'Resume mystery':'Chef’s mysteries';
     const target=training.target()||story.target();
     const inside=!overhead&&explore.inside;
     const sight=overhead||swim.active||auto?null:explore.nearby();
@@ -702,6 +719,12 @@ function init(audioContext){
     },{passive:false});
   }
   $('cancel').onclick=()=>go(null);
+  $('chef-cases').onclick=()=>{
+    pause();
+    if(active?.id===story.chef.target())story.chef.collect();
+    else if(story.chef.target())story.chef.resume();
+    else story.chef.board();
+  };
   $('interact').onclick=()=>interact();
   const film=createFilm(k,{
     walk(){lighting(state.dusk);projection();view.focus();refresh()},
@@ -977,6 +1000,7 @@ function init(audioContext){
     }
     step+=Math.hypot(vx,vz)*2.65;
     if(auto&&!route.length){
+      const collecting=caseDestination===destination;
       const open=observe===destination;
       setAuto(false);
       // Route to an open patch of pavement, then face the person speaking.
@@ -988,7 +1012,8 @@ function init(audioContext){
       if(destination.workshop)faceBench(destination);
       watching=inRange(destination)?destination:null;
       reached();
-      if(open&&watching?.workshop)interact();
+      if(collecting&&watching?.id===story.chef.target())story.chef.collect();
+      else if(open&&watching?.workshop)interact();
     }else if(!auto&&destination&&nearest()===destination)reached();
     if(!explore.inside)loadInterior();
   }

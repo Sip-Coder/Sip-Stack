@@ -421,3 +421,5 @@ body:has(dialog[open],#tools-toggle[aria-expanded=true],#notice:not(:empty)) #ga
  #gate-body{padding:12px 18px;font-size:14px}
  #gate-title{font-size:24px}
 }
+#chef-cases{padding:0 14px;background:var(--sand);color:var(--ink);white-space:nowrap}
+#brief:has(#chef-cases:not([hidden])){flex-wrap:wrap}

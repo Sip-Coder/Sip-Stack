@@ -128,3 +128,16 @@
   #story figure svg { max-height: 126px; }
   #story .foot { margin-top: 9px; padding-top: 3px; }
 }
+
+#story .case-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:8px;margin-top:16px}
+#story .case-board button{display:grid;grid-template-columns:auto 1fr auto;gap:10px;text-align:left;min-height:54px;padding:8px 12px}
+#story .case-board small{font:italic 17px Georgia,serif;color:var(--copper)}
+#story .case-board .primary small{color:#ffda97}
+#story .case-slip{border-block:1px solid var(--rule);background:#f6ecd1;padding:16px 18px;margin:14px 0;line-height:1.5}
+#story .case-slip small,#story #case-feedback{color:var(--copper);font-weight:700}
+#story .case-slip ul{list-style:none;display:flex;gap:6px;flex-wrap:wrap;padding:0}
+#story .case-slip li{background:#fffaf0;border:1px solid #d7be86;border-radius:5px;padding:5px 9px;font-size:14px}
+#story .case-slip p:last-child{margin-bottom:0}
+#story .case-glass{float:right;width:min(32%,115px);margin:0 0 10px 12px}
+#story .case-slip{display:flow-root}
+#story .case-slip p{margin:8px 0 12px}
