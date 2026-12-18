@@ -1,3 +1,4 @@
+import {chefStall} from './chef-stall.js';
 import {terraceGlass} from './terrace-glass.js';
 import {streetLevel} from './terrace-front.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
@@ -67,7 +68,6 @@ export function quay(k) {
       for(const [m,color,lit,day] of [
         [dome,0x7ddfff,.51,.13],[plaque,0xffdd9d,.57,.135],
         [cafe,0xffd796,.87,.16],[planks,0xffba62,.26,.029],
-        [glaze,0xca6b27,.36,0]
       ]){
         m.emissive.set(color);m.emissiveIntensity=dusk?lit:day;
       }
@@ -271,7 +271,6 @@ export function quay(k) {
     box(-19.58,y,29,.6,.08,4.35,oak);
     box(-19.279,y-.011,29,.028,.017,4.35,pin);
     for(const v of [27.68,29,30.32])glow(-19.26,y+.205,v,1.67,.29);
-    for(let i=0;i<14;i++)bottle(-19.46,y+.04,27.28+i*.263,[teal,wood,0x9a6933,0x487f55][(a+i)%4],.26+rand()*.20);
   }
   for(const z of [27.87,30.13]){
     lantern(-18.64,2.537,z,1.26);
@@ -334,39 +333,7 @@ export function quay(k) {
     ball(sx+dx*cos(yaw),sy+.232,sz-dx*sin(yaw)+.079,.032,.032,.032,brass);
   }
   // Copper urn, tea service and cut citrus.
-  const urnX=-15.24, urnZ=28.53;
-  const glaze=new T.MeshPhongMaterial({color:0xbe713f,specular:0xffe486,shininess:21});
-  cyl(urnX,1.067,urnZ,.129,.203,.085,copper);
-  cyl(urnX,1.153,urnZ,.104,.095,.132,gold);
-  ball(urnX,1.397,urnZ,.222,.227,.222,glaze,16);
-  cyl(urnX,1.584,urnZ,.151,.143,.086,gold);
-  ball(urnX,1.643,urnZ,.046,.052,.046,dark);
-  for(const s of [-1,1]) mesh(new T.TorusGeometry(.079,.014,5,11),gold,urnX,1.44,urnZ+s*.21,pi/2);
-  rod([urnX,1.327,urnZ],[urnX+.292,1.327,urnZ],.026,gold);
-  rod([urnX+.292,1.282,urnZ],[urnX+.292,1.394,urnZ],.021,gold);
-  for(const z of [27.22,27.72,30.65]){
-    const x=-15.29;
-    cyl(x,1.258,z,.152,.152,.412,z===27.72?0xff9b19:0xf6cf52,14);
-    for(const y of [1.06,1.463])cyl(x,y,z,.16,.16,.019,cream,14);
-    cyl(x,1.496,z,.056,.151,.053,glaze,14);
-    ball(x,1.535,z,.033,.03,.033,wood);
-    rod([x+.122,1.077,z+.098],[x+.122,1.427,z+.098],.008,cream,5);
-    rod([x+.139,1.077,z+.084],[x+.139,1.427,z+.084],.003,cream,5);
-    rod([x+.143,1.145,z],[x+.212,1.145,z],.019,gold);
-    rod([x+.212,1.11,z],[x+.212,1.184,z],.014,gold);
-    for(let j=0;j<3;j++){
-      const y=1.142+j*.115, v=z+sin(j*3.9)*.05;
-      cyl(x+.151,y,v,.057,.057,.012,cream,10,0,0,pi/2);
-      cyl(x+.16,y,v,.05,.05,.009,0xffae16,10,0,0,pi/2);
-    }
-  }
-  for(const z of [28.12,28.94,29.24,30.23])teacup(-15.05,1.03,z);
-  cyl(-15.17,1.141,29.748,.294,.225,.212,oak,14);
-  for(const y of [1.07,1.205])cyl(-15.17,y,29.748,.237+(y-1.07)*.4,.237+(y-1.07)*.4,.026,wood,14);
-  for(let i=0;i<16;i++){
-    const r=.205*Math.sqrt(i/16);
-    ball(-15.17+sin(i*2.4)*r,1.35-r*.5,29.748+cos(i*2.4)*r,.067,.056,.073,i%4?0xffcc25:0xff9214);
-  }
+  chefStall(k,rand);
   for(const z of [26.95,31.05]){
     bouquet(-14.81,0,z,1.45);bouquet(-15.77,1.022,z,.82);
   }
