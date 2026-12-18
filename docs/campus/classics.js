@@ -79,31 +79,6 @@ export const cases=[
 
 addService(cases,supplies);
 
-// Recipe illustrations use a shared ink outline and a separate bowl for each glass.
-const glasses={
- rocks:['M23 43H97L93 111H27Z','M27 60H93L90 104H30Z'],
- tall:['M34 13H86L83 111H37Z','M38 28H82L80 105H40Z'],
- coupe:['M10 23H110Q106 66 60 66Q14 66 10 23Z','M16 33H104Q96 63 60 63Q24 63 16 33Z',66],
- cocktail:['M10 20H110L60 74Z','M24 31H96L60 69Z',74],
- flute:['M42 8H78Q78 79 60 79Q42 79 42 8Z','M46 19H74Q73 75 60 75Q47 75 46 19Z',79],
- wine:['M28 16H92Q106 79 60 79Q14 79 28 16Z','M29 34H91Q94 75 60 75Q26 75 29 34Z',79],
- mug:['M27 25H84V109H27Z M84 39Q121 39 110 76Q106 92 84 92V83Q104 81 102 60Q102 47 84 48Z','M31 36H80V104H31Z']
-};
-function sketch(i){
-  const {shape}=cases[i];
-  const hue=cases[i].hue??['c3722a','8d3924','d5e9df','c23d20','aa4429','df7051','ef762a','ffba87','ffbe34','f2d77d',
-    'dde4aa','c3dc88','783c27','ffe59b','ea993c','ebe395','f7a096','fa902e','deb164','a76129',
-    'e06574','bb3c1e','552f1f','573325','edc247','e0dc99','d6eae3','e69c40','e8a732','e4d8a4'][i];
-  const [bowl,fill,stem]=glasses[shape];
-  return `<svg class="case-glass" viewBox="0 0 120 125" aria-label="${shape} glass" role="img" fill="none" stroke="#274c43" stroke-width="2" stroke-linejoin="round">
-    <ellipse cx="60" cy="112" rx="50" ry="5" fill="#b6a77b66" stroke="none"/>
-    <path d="${bowl}" fill="#fffaf0"/>
-    <path d="${fill}" fill="#${hue}" stroke="none"/>
-    ${stem?`<path d="M60 ${stem}V103Q60 109 38 111H82Q60 109 60 103"/>`:''}
-    <path d="M48 39l3 11M50 34l1 2" stroke="white" stroke-linecap="round" stroke-width="3"/>
-  </svg>`;
-}
-
 export function chefCases({state,save,page,actions,button,primary,choices,close,walk,journal}){
   const data=()=>state.classics??={done:[],progress:{},active:null};
   const count=i=>data().progress[i]||0;
@@ -136,7 +111,7 @@ export function chefCases({state,save,page,actions,button,primary,choices,close,
     const solved=data().done.includes(i);
     const back=button('classics','All mysteries',board);
     if(solved)return page('Recipe '+number(i)+'   /   '+c.title,c.name,
-      '<div class="case-slip">'+sketch(i)+'<small>Chef’s measure · One serving</small><p>'+c.measure+'</p><b>Method</b><p>'+c.method+'</p><b>To serve</b><p>'+c.glass+' · '+c.garnish+'</p></div>',
+      '<div class="case-slip">'+'<span role="img" aria-label="'+c.name+' · '+c.glass+' · '+c.garnish+'" class="case-glass drink-'+i+'"></span>'+'<small>Chef’s measure · One serving</small><p>'+c.measure+'</p><b>Method</b><p>'+c.method+'</p><b>To serve</b><p>'+c.glass+' · '+c.garnish+'</p></div>',
       choices(primary('another',data().done.length===cases.length?'Collection complete ✓':'Next mystery',()=>{
         const next=cases.map((_,j)=>(i+j+1)%cases.length).find(j=>!data().done.includes(j))??-1;
         if(next<0)board();else ticket(next);

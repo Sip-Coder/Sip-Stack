@@ -138,6 +138,68 @@
 #story .case-slip ul{list-style:none;display:flex;gap:6px;flex-wrap:wrap;padding:0}
 #story .case-slip li{background:#fffaf0;border:1px solid #d7be86;border-radius:5px;padding:5px 9px;font-size:14px}
 #story .case-slip p:last-child{margin-bottom:0}
-#story .case-glass{float:right;width:min(32%,115px);margin:0 0 10px 12px}
 #story .case-slip{display:flow-root}
 #story .case-slip p{margin:8px 0 12px}
+#story .case-glass{display:block;float:right;width:min(44%,186px);aspect-ratio:1;background:#16352e center/contain no-repeat;border-radius:8px;box-shadow:0 2px 7px #35200938;margin:0 0 12px 14px}
+#story .drink-60{float:none;margin:auto;width:min(100%,220px)}
+#story .drink-0{background-image:url(chef-0.webp)}
+#story .drink-1{background-image:url(chef-1.webp)}
+#story .drink-2{background-image:url(chef-2.webp)}
+#story .drink-3{background-image:url(chef-3.webp)}
+#story .drink-4{background-image:url(chef-4.webp)}
+#story .drink-5{background-image:url(chef-5.webp)}
+#story .drink-6{background-image:url(chef-6.webp)}
+#story .drink-7{background-image:url(chef-7.webp)}
+#story .drink-8{background-image:url(chef-8.webp)}
+#story .drink-9{background-image:url(chef-9.webp)}
+#story .drink-10{background-image:url(chef-10.webp)}
+#story .drink-11{background-image:url(chef-11.webp)}
+#story .drink-12{background-image:url(chef-12.webp)}
+#story .drink-13{background-image:url(chef-13.webp)}
+#story .drink-14{background-image:url(chef-14.webp)}
+#story .drink-15{background-image:url(chef-15.webp)}
+#story .drink-16{background-image:url(chef-16.webp)}
+#story .drink-17{background-image:url(chef-17.webp)}
+#story .drink-18{background-image:url(chef-18.webp)}
+#story .drink-19{background-image:url(chef-19.webp)}
+#story .drink-20{background-image:url(chef-20.webp)}
+#story .drink-21{background-image:url(chef-21.webp)}
+#story .drink-22{background-image:url(chef-22.webp)}
+#story .drink-23{background-image:url(chef-23.webp)}
+#story .drink-24{background-image:url(chef-24.webp)}
+#story .drink-25{background-image:url(chef-25.webp)}
+#story .drink-26{background-image:url(chef-26.webp)}
+#story .drink-27{background-image:url(chef-27.webp)}
+#story .drink-28{background-image:url(chef-28.webp)}
+#story .drink-29{background-image:url(chef-29.webp)}
+#story .drink-30{background-image:url(chef-30.webp)}
+#story .drink-31{background-image:url(chef-31.webp)}
+#story .drink-32{background-image:url(chef-32.webp)}
+#story .drink-33{background-image:url(chef-33.webp)}
+#story .drink-34{background-image:url(chef-34.webp)}
+#story .drink-35{background-image:url(chef-35.webp)}
+#story .drink-36{background-image:url(chef-36.webp)}
+#story .drink-37{background-image:url(chef-37.webp)}
+#story .drink-38{background-image:url(chef-38.webp)}
+#story .drink-39{background-image:url(chef-39.webp)}
+#story .drink-40{background-image:url(chef-40.webp)}
+#story .drink-41{background-image:url(chef-41.webp)}
+#story .drink-42{background-image:url(chef-42.webp)}
+#story .drink-43{background-image:url(chef-43.webp)}
+#story .drink-44{background-image:url(chef-44.webp)}
+#story .drink-45{background-image:url(chef-45.webp)}
+#story .drink-46{background-image:url(chef-46.webp)}
+#story .drink-47{background-image:url(chef-47.webp)}
+#story .drink-48{background-image:url(chef-48.webp)}
+#story .drink-49{background-image:url(chef-49.webp)}
+#story .drink-50{background-image:url(chef-50.webp)}
+#story .drink-51{background-image:url(chef-51.webp)}
+#story .drink-52{background-image:url(chef-52.webp)}
+#story .drink-53{background-image:url(chef-53.webp)}
+#story .drink-54{background-image:url(chef-54.webp)}
+#story .drink-55{background-image:url(chef-55.webp)}
+#story .drink-56{background-image:url(chef-56.webp)}
+#story .drink-57{background-image:url(chef-57.webp)}
+#story .drink-58{background-image:url(chef-58.webp)}
+#story .drink-59{background-image:url(chef-59.webp)}
+#story .drink-60{background-image:url(chef-60.webp)}

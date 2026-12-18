@@ -99,6 +99,7 @@ export function objectPlate(id) {
 }
 
 function spritz(q, filled = false, pouring = false) {
+  if(q.served&&!pouring)return '<span class="case-glass drink-60" role="img" aria-label="Sunset spritz with a lemon wheel"></span>';
   const garnish = q.citrus === 'juice' ? group('translate(152 44)',wheel)
     : q.citrus === 'peel' ? path('M149 54C114 16 182 17 158 48S137 21 179 23L180 29C149 29 151 45 155 42S157 15 144 35L153 53Z', gold) : '';
   const liquid = path('M80 52Q115 57 150 52Q148 101 115 102Q82 101 80 52Z', q.citrus==='juice' ? '#efb441' : '#da8d3b')
@@ -406,7 +407,7 @@ export function createStory({ state, save, close: focusWorld, go, visitCourt, co
         [q.linked,'Garden plan','The old side channel passes beneath today’s citrus bed.'],
         [q.sent,'Citrus bed','A split pipe washed soil into the grate. I sent the sketch to the groundskeeper.'],
         [q.served,'Update','Pipe repaired. Water test pending.'],
-        [q.reward,'Chef’s sketch','The recipe is on the last leaf of this book.']
+        [q.reward,'Chef’s recipe','The recipe is on the last leaf of this book.']
       ].filter(([ok])=>ok);
       contents = spread(foldedMap(target(),()=>journal()),
         (q.accepted?'':hint('Optional mystery · Find out why the river turned cloudy and make a citrus spritz.'))+
@@ -487,7 +488,7 @@ export function createStory({ state, save, close: focusWorld, go, visitCourt, co
         chefMenu+spread(figure(art,caption),`<p>${body}</p>${prompt}`+choices(primary('continue','Keep walking',close),directions(nextId))),book);
     };
     if(id==='stall') {
-      if(q.served && !q.reward) return task('A page for your book',spritz(q,true),'The chef’s sketch',
+      if(q.served && !q.reward) return task('A page for your book',spritz(q,true),'The chef’s recipe',
         '“You traced that amber streak all the way to the garden. The pipe is mended. We’re still waiting for the water test. Here, I drew what you made.”',
         [mark('claim','Keep the recipe sketch',{reward:true},true)]);
       if(q.reward) return page('The Cloudy Current  /  Service complete','Sunset spritz',
