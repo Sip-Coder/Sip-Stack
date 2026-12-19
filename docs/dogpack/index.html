@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4ead8">
+<title>Dogpack · Sip-Stack</title>
+<meta name="description" content="Dogpack — a blank Sip-Stack starter site, ready to build.">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/sip-crest-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/sip-crest-192.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="../assets/sip-crest.svg">
+<link rel="apple-touch-icon" sizes="192x192" href="../assets/sip-crest-192.png">
+<script>
+  // Inside Sip-Stack the parent tab bar provides navigation, so hide the back link before first paint.
+  if (window.self !== window.top) document.documentElement.classList.add('in-tab');
+</script>
+<link rel="stylesheet" href="dogpack.css?v=1">
+</head>
+<body>
+  <header class="dp-bar">
+    <a class="dp-back" href="../">‹ &nbsp;Sip-Stack</a>
+    <span class="dp-mark">Dogpack</span>
+  </header>
+  <main id="dogpack" class="dp-canvas" aria-label="Dogpack">
+    <h1>Dogpack</h1>
+    <p>A blank canvas, ready to build.</p>
+  </main>
+</body>
+</html>

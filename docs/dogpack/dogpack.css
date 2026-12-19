@@ -1,0 +1,56 @@
+/* Dogpack · blank starter canvas in the Sip-Stack palette */
+:root {
+  --clay: #914C2C;
+  --teal: #1A5552;
+  --mauve: #817985;
+  --ink: #2a221d;
+  --paper: #f4ead8;
+  --serif: "Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--sans);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.dp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: max(.7rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) .7rem max(1rem, env(safe-area-inset-left));
+  border-bottom: 1px solid rgba(58, 49, 43, .18);
+}
+.in-tab .dp-bar { display: none; }
+.dp-back { color: var(--clay); text-decoration: none; font-weight: 500; font-size: .9rem; }
+.dp-back:hover { text-decoration: underline; }
+.dp-back:focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; border-radius: 2px; }
+.dp-mark { font-family: var(--serif); font-weight: 600; color: var(--teal); }
+
+.dp-canvas {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  gap: .4rem;
+  padding: 2rem max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  text-align: center;
+}
+.dp-canvas h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(2rem, 7vw, 3.4rem);
+  line-height: 1.05;
+  letter-spacing: -.01em;
+}
+.dp-canvas p { margin: 0; color: var(--mauve); font-size: clamp(.9rem, 2.6vw, 1rem); }
