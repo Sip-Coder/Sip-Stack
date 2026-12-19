@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/sip-crest-192.png" />
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/sip-crest.svg" />
 <link rel="apple-touch-icon" sizes="192x192" href="assets/sip-crest-192.png" />
-<link rel="stylesheet" href="assets/sip-stack.css?v=dogpack1" />
+<link rel="stylesheet" href="assets/sip-stack.css?v=dogpack-removed1" />
 <style>
   .seg { grid-template-columns: repeat(4, 1fr); }
   .seg .thumb { width: calc((100% - 6px) / 4); }
@@ -24,7 +24,7 @@
   #character-status { text-align: center; padding: 2rem; color: var(--teal); }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="assets/sip-app.js?v=dogpack1" onerror="import('./assets/sip-recover.js').then(m => m.recover('Site navigation', new Error('Site navigation could not load.'), ['./assets/sip-app.js?v=dogpack1']))"></script>
+<script type="module" src="assets/sip-app.js?v=dogpack-removed1" onerror="import('./assets/sip-recover.js').then(m => m.recover('Site navigation', new Error('Site navigation could not load.'), ['./assets/sip-app.js?v=dogpack-removed1']))"></script>
 <script type="module" src="characters/route.js" onerror="import('./assets/sip-recover.js').then(m => m.recover('Heroes navigation', new Error('Heroes navigation could not load.'), ['./characters/route.js']))"></script>
 </head>
 <body data-mode="world">
@@ -78,17 +78,7 @@
       </svg>Uni
     </button>
     <a href="#uni" data-mode="uni"><b>Uni</b><span>Walk the campus and follow a drink from its source to the table or shop.</span></a>
-    <button type="button" role="tab" data-mode="dogpack" id="dogpack-tab" aria-controls="dogpack" aria-selected="false" title="Dogpack">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-        <path d="M12 13c-3 0-5.5 2.6-5.5 5 0 1.7 1.4 2.5 2.8 2.1 1-.3 1.8-.6 2.7-.6s1.7.3 2.7.6c1.4.4 2.8-.4 2.8-2.1 0-2.4-2.5-5-5.5-5Z"/>
-        <ellipse cx="4.6" cy="10.6" rx="1.8" ry="2.3"/><ellipse cx="9" cy="5.8" rx="1.9" ry="2.5"/>
-        <ellipse cx="15" cy="5.8" rx="1.9" ry="2.5"/><ellipse cx="19.4" cy="10.6" rx="1.8" ry="2.3"/>
-      </svg>Dogpack
-    </button>
-    <a href="#dogpack" data-mode="dogpack"><b>Dogpack</b><span>A blank starter site, ready to build.</span></a>
   </template>
-  <section id="dogpack" class="view scene-view" role="tabpanel" aria-labelledby="dogpack-tab"
-           data-src="dogpack/?v=1" data-title="Dogpack"></section>
   <section id="uni" class="view scene-view" role="tabpanel" aria-labelledby="uni-tab"
            data-src="campus/?v=urn1" data-title="Uni · Sip Academy"></section>
   <section id="isg" class="view scene-view" role="tabpanel" aria-labelledby="isg-tab"
@@ -707,7 +697,7 @@
 
   <footer>
     <p><b>Sip-Stack</b> · Sip Studios · Ai Edu · Water to Wine</p>
-    <p>Link directly to <code>#world/05/red</code>, <code>#cathedral</code>, <code>#outline/05</code>, <code>#village/auger</code>, <code>#heros</code>, <code>#astra</code>, <code>#isg</code>, <code>#uni</code> or <code>#dogpack</code>. Source: <a href="https://github.com/Sip-Coder/Sip-Stack">github.com/Sip-Coder/Sip-Stack</a>.</p>
+    <p>Link directly to <code>#world/05/red</code>, <code>#cathedral</code>, <code>#outline/05</code>, <code>#village/auger</code>, <code>#heros</code>, <code>#astra</code>, <code>#isg</code> or <code>#uni</code>. Source: <a href="https://github.com/Sip-Coder/Sip-Stack">github.com/Sip-Coder/Sip-Stack</a>.</p>
     <p id="human-skeleton-credit">Human skeletons adapted from <a href="https://doi.org/10.57967/hf/10464">Visible-Human-3d-Models</a> by Seyed Hamidreza Alavi and Malte Asseln (BoneHub, University of Twente), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, doi:10.57967/hf/10464. Derived from Andreassen et al., <cite>Scientific Data</cite> 10, 34 (2023), <a href="https://doi.org/10.1038/s41597-022-01905-2">doi:10.1038/s41597-022-01905-2</a>. CT data from the U.S. National Library of Medicine Visible Human Project. <a href="characters/assets/SKELETON-LICENSE.md">Asset credits and modifications</a>.</p>
     <p id="human-muscle-credit">BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>. Roma’s lower-limb surfaces come from <a href="https://doi.org/10.56902/COB.vh.2022.1">Andreassen et al., Visible Human Female</a>, CC BY 4.0. <a href="characters/assets/MUSCLE-SKIN-LICENSE.md">Muscle atlas sources and adaptations</a>.</p>
     <p id="human-z-anatomy-credit">Latissimus dorsi and rectus abdominis: Z-Anatomy (<a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">https://github.com/Z-Anatomy/Models-of-human-anatomy</a>), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, derived from BodyParts3D. Share-alike applies to this pack.</p>
