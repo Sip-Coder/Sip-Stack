@@ -624,23 +624,22 @@ nav.tabs { gap: .35rem; padding-bottom: 1rem; }
   .topbar .seg button { min-height: 2.15rem; font-size: .8rem; }
   .topbar .seg button[aria-selected="true"] { background: var(--teal); }
 }
-body:is([data-mode="dogpack"], [data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="cathedral"]) {
+body:is([data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="cathedral"]) {
   display: flex;
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
   min-height: 0;
 }
-body:is([data-mode="dogpack"], [data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="cathedral"]) > .topbar { flex: none; }
+body:is([data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="cathedral"]) > .topbar { flex: none; }
 body[data-mode="isg"]:has(#isg > iframe[data-expanded]) > .topbar,
 body[data-mode="uni"]:has(#uni > iframe[data-expanded]) > .topbar { display: none; }
-body:is([data-mode="dogpack"], [data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="cathedral"]) > :is(.hero, footer) { display: none; }
+body:is([data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="cathedral"]) > :is(.hero, footer) { display: none; }
 @media (max-height: 520px) and (max-width: 720px) {
-  body:is([data-mode="dogpack"], [data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="cathedral"]) .brand { display: none; }
+  body:is([data-mode="uni"], [data-mode="isg"], [data-mode="astra"], [data-mode="cathedral"]) .brand { display: none; }
 }
 .scene-view.active { flex: 1; min-height: 0; animation: none; background: var(--teal); }
 .scene-view iframe { display: block; width: 100%; height: 100%; border: 0; }
-#dogpack.scene-view.active { background: var(--paper); }
 
 /* Four tabs per row on phones, a single row on wider screens. */
 @media (min-width: 521px) and (max-width: 980px) {
@@ -649,7 +648,6 @@ body:is([data-mode="dogpack"], [data-mode="uni"], [data-mode="isg"], [data-mode=
 }
 @media (max-width: 520px) {
   .topbar .seg button { padding-inline: .1rem; font-size: clamp(.66rem, 3vw, .79rem); }
-  .topbar .seg button[data-mode="dogpack"] { grid-column: 1 / -1; }
 }
 
 @media (min-width: 981px) and (max-width: 1210px) {
@@ -658,7 +656,4 @@ body:is([data-mode="dogpack"], [data-mode="uni"], [data-mode="isg"], [data-mode=
 }
 @media (min-width: 900px) {
   .hero .modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (min-width: 641px) {
-  .hero .modes a[data-mode="dogpack"] { grid-column: 1 / -1; }
 }
