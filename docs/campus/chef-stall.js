@@ -1,7 +1,33 @@
+import {orchard} from './orchard.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 
+// A settled arrangement inside the curved bowl. Offsets from its foot
+// and equatorial radii are in mm, followed by tilt and yaw in radians.
+export const bowlFruit=[
+  ['orange',-2,110,9,69,2.47,-1.06],
+  ['lemon',93,117,-83,58,2.02,-2.88],
+  ['orange',-139,125,-19,69,-2.47,0.6],
+  ['lime',142,118,69,55,0.19,-0.51],
+  ['lemon',-59,117,-121,58,-1.03,0.77],
+  ['orange',-94,127,116,70,-0.39,1.48],
+  ['lemon',200,170,-22,59,0.11,0.5],
+  ['orange',-22,232,-60,71,0.91,3.08],
+  ['lemon',36,119,139,58,2.01,-0.55],
+  ['orange',33,171,-192,68,2.36,2.03],
+  ['lemon',-195,203,76,59,-2.8,1.37],
+  ['lime',89,208,11,56,2.0,0.99],
+  ['lemon',-99,228,-185,58,1.31,0.26],
+  ['orange',-27,216,207,71,-2.36,2.88],
+  ['lemon',52,328,20,58,-0.61,-1.78],
+  ['lemon',-155,257,-51,62,1.37,3.11],
+  ['lemon',137,207,150,59,-1.54,1.08],
+  ['orange',156,216,-140,70,0.62,1.37],
+  ['lemon',-21,229,74,60,-0.95,1.35]
+];
+
 // The counter faces +X. Keep the service grouped so distant views can skip it.
-export function chefStall({THREE:T,scene,tick,camera},rand){
+export function chefStall(k,rand){
+  const {THREE:T,scene,tick,camera}=k;
   const {PI,sin,cos}=Math,group=new T.Group(),batches=new Map(),shapes=new Map();
   group.name='Riverside tea service';
   scene.add(group);
@@ -90,20 +116,11 @@ export function chefStall({THREE:T,scene,tick,camera},rand){
     bend(china,u,h,v,[[0,.089,.069],[0,.096,.098],[0,.074,.109],[0,.049,.092],[0,.042,.058]],.007);
     turn(tea,u,h,v,[[.066,.087],[0,.087]]);
   }
-  const zest=paint(c=>{
-    c.translate(128,128);
-    c.fillStyle='#ffad18';c.fillRect(-128,-128,256,256);
-    c.fillStyle='#fff3c1';c.beginPath();c.arc(0,0,119,0,2*PI);c.fill();
-    for(let i=0;i<10;i++){
-      c.rotate(PI/5);
-      for(let j=0;j<42;j++){
-        c.fillStyle=['#ffb31c','#ffcc37','#ff9915','#ffcf56'][(i*7+j*13+Math.floor(j/3))%4];
-        c.beginPath();c.arc(0,0,109+3*sin(j),.018+j*.014,.036+j*.014);
-        c.lineTo(8,2);c.fill();
-      }
-    }
-  });
-  const wheel=gloss(0xffffff,{map:zest});
+  const fruit=orchard(k);
+  function produce(name,x,y,z,r,tilt,yaw){
+    const [geometry,material]=fruit.model(name);
+    place(name,()=>geometry,material,x,y,z,tilt,yaw,0,r);
+  }
   const drinks=[0xf0b838,0xff8416,0xffce57].map(color=>gloss(color,{transparent:true,opacity:.85,depthWrite:false}));
   [27.22,27.72,30.65].forEach((v,i)=>{
     const u=-15.29,h=v===27.22?1.018:y;
@@ -114,7 +131,7 @@ export function chefStall({THREE:T,scene,tick,camera},rand){
     turn(drinks[i],u,h,v,[[.15,.112],[.154,.13],[.154,level],[0,level]],48);
     for(let j=0;j<3;j++){
       const a=(j%2?.42:-.39)+i*.06;
-      place('slice',()=>new T.CircleGeometry(.051,28),wheel,u+.155*cos(a),h+.183+j*.087,v+.155*sin(a),0,PI/2-a,j);
+      produce(i===1?'orangeWheel':'lemonWheel',u+.14*cos(a),h+.183+j*.087,v+.14*sin(a),.049,PI/2,PI/2-a);
     }
     turn(copper,u,h,v,[[.164,.486],[.172,.5],[.165,.515],[.125,.522],[.093,.547],[.042,.56],[0,.56]]);
     turn(black,u,h,v,[[0,.56],[.026,.56],[.016,.578],[.031,.592],[.026,.612],[0,.619]]);
@@ -124,19 +141,50 @@ export function chefStall({THREE:T,scene,tick,camera},rand){
   turn(jade,bowl,1.018,fruitZ,[[0,0],[.128,0],[.134,.022],[.206,.049],[.263,.104],[.29,.17],[.295,.195],[.278,.195],[.25,.12],[.18,.059],[0,.038]],56);
   ring(brass,bowl,1.213,fruitZ,.287,.009);
   ring(brass,bowl,1.182,fruitZ,.288,.003);
-  const rind=paint(c=>{
-    c.fillStyle='#ffca23';c.fillRect(0,0,256,256);
-    for(let i=0;i<11000;i++){
-      c.fillStyle=i%2?'#fffbad80':'#b8670860';
-      c.fillRect((i*123.31)%256,128+128*sin(i*34.26),1.4,1.4);
+  const pile=bowlFruit;
+  // Bake soft contact shading between neighbours once, in bowl coordinates.
+  // Share a single draw and keep the orchard originals clean for other stalls.
+  const positions=[],colors=[],normals=[],uv=[],indices=[];
+  const delta=new T.Vector3(),point=new T.Vector3(),normal=new T.Vector3();
+  for(const item of pile){
+    const [kind,x,y,z,r,tilt,yaw]=item;
+    const geo=fruit.model(kind)[0],attrs=geo.attributes,base=positions.length/3;
+    const rotation=new T.Quaternion().setFromEuler(new T.Euler(tilt,yaw,0,'YXZ')),center=new T.Vector3(x,y,z);
+    for(let i=0;i<attrs.position.count;i++){
+      point.fromBufferAttribute(attrs.position,i).applyQuaternion(rotation).multiplyScalar(r).add(center);
+      normal.fromBufferAttribute(attrs.normal,i).applyQuaternion(rotation);
+      let shade=Math.min(1,point.y/240);
+      for(const other of pile){
+        if(other===item)continue;
+        delta.set(other[1],other[2],other[3]).sub(point);
+        const coverage=Math.min(1,other[4]**2/delta.lengthSq());
+        shade*=1-.81*coverage**2*Math.max(0,normal.dot(delta.normalize()));
+      }
+      positions.push(point.x/1000,point.y/1000,point.z/1000);
+      normals.push(normal.x,normal.y,normal.z);
+      colors.push(attrs.color.getX(i)*shade,attrs.color.getY(i)*shade,attrs.color.getZ(i)*shade);
+      uv.push(attrs.uv.getX(i),attrs.uv.getY(i));
     }
-  });
-  const lemon=gloss(0xffffff,{map:rind,bumpMap:rind,bumpScale:.0009,specular:0x765527});
-  const orange=gloss(0xffab58,{map:rind,bumpMap:rind,bumpScale:.0009});
-  for(let i=0;i<16;i++){
-    const a=i*2.4,r=.211*Math.sqrt(i/16);
-    place('fruit',()=>new T.SphereGeometry(.069,20,14).scale(1.22,1,1),i%4?lemon:orange,
-      bowl+sin(a)*r,1.345-r*.68,fruitZ+cos(a)*r,a,a,.35*sin(i));
+    for(const index of geo.index.array)indices.push(base+index);
+  }
+  const geometry=new T.BufferGeometry();
+  for(const [name,data] of Object.entries({position:positions,color:colors,normal:normals,uv})){
+    geometry.setAttribute(name,new T.Float32BufferAttribute(data,name==='uv'?2:3));
+  }
+  geometry.setIndex(indices);
+  const arrangement=new T.Mesh(geometry,fruit.material);
+  arrangement.name='Chef’s citrus bowl';
+  arrangement.position.set(bowl,1.018,fruitZ);
+  arrangement.rotation.y=1.06;
+  group.add(arrangement);
+  // Attach leaves to the calyx of the uppermost lemon.
+  const [,dx,dy,dz,r,tilt,yaw]=pile.reduce((a,b)=>a[2]>b[2]?a:b);
+  const stem=new T.Vector3(0,r*1.3,0).applyEuler(new T.Euler(tilt,yaw,0,'YXZ'))
+    .add(new T.Vector3(dx,dy,dz)).multiplyScalar(.001);
+  for(const a of [-.64,-1.56]){
+    const leaf=new T.Mesh(...fruit.model('leaf'));
+    leaf.position.copy(stem);leaf.scale.setScalar(.102);
+    leaf.rotation.set(.18,a,-.12,'YXZ');arrangement.add(leaf);
   }
   const syrups=[0x124336,0x632519,0x9c4f16,0x345723].map(color=>gloss(color));
   const labels=['MINT','HIBISCUS','HONEY','LIME'].map(name=>gloss(0xffffff,{map:paint(c=>{

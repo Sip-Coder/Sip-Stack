@@ -126,7 +126,7 @@ export function commerce(k,hardware){
   }
   const harvest=orchard(k);
   function goblet(x,y,z,c){
-    const sample=serviceDrink(T,'sample',c);
+    const sample=serviceDrink(k,'sample',c);
     sample.position.set(x,y,z);k.scene.add(sample);
     k.tick(()=>{
       const range=k.state.quality==='light'?25:40;

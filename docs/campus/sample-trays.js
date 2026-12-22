@@ -63,15 +63,15 @@ export function sampleTrays(k,wood,brass,steel){
       return;
     }
     function whole(x,h,b,i){
-      const r=.137+.009*sin(i*14.5);
+      const r=type==='fruit'?.137+.009*sin(i*14.5):.136;
       if(type==='fruit')fruit.apple(x,h,b,r,side>0,i*2.4);
       else fruit.orange(x,h,b,r,i*2.4);
     }
     for(let i=0;i<9;i++)
-      whole(a+(i%3-1)*.281,y+.124,z+.279*(Math.floor(i/3)-1),i);
+      whole(a+(i%3-1)*.281,y+(type==='fruit'?.124:.128),z+.279*(Math.floor(i/3)-1),i);
     for(let i=0;i<4;i++){
-      const x=a+(i%2-.5)*.291,h=y+.328,b=z+(i<2?-.143:.143);
-      if(type==='ginger'&&i>=2)fruit.half(x,h,b,.147,i===2?.26:-.23,i===2?.74:.98);
+      const x=a+(i%2-.5)*.291,h=y+(type==='fruit'?.328:.334),b=z+(i<2?-.143:.143);
+      if(type==='ginger'&&i>=2)fruit.half(x,h,b,.136,i===2?.26:-.23,i===2?.74:.98);
       else whole(x,h,b,i+9);
     }
   }

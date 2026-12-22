@@ -86,13 +86,13 @@ function fountain(d,service,k,s,Y){
     shadow(-.33,.239,.27,.167);
     box(-.33,.016,.239,.513,.032,.311,wood(0xb07845));
     const fruit=orchard(k);
-    for(const [x,z,a] of [[-.48,.256,.26],[-.26,.17,-.1]]){
+    for(const [x,z,a] of [[-.48,.256,.26],[-.29,.166,-.1]]){
       shadow(x,z,.111,.083,.033);
       k.mesh(...fruit.model('lemon'),s.x+x,Y+.112,s.z+z,a,0,pi/2,.08);
       k.mesh(...fruit.model('leaf'),s.x+x-.037,Y+.19,s.z+z,a,0,.14,.11);
     }
-    shadow(-.195,.30,.097,.086,.033);
-    k.mesh(...fruit.model('lemonHalf'),s.x-.195,Y+.122,s.z+.30,-.13,1.21,0,.085);
+    shadow(-.176,.312,.097,.086,.033);
+    k.mesh(...fruit.model('lemonHalf'),s.x-.176,Y+.117,s.z+.312,-.13,1.21,0,.085);
   }
 }
 

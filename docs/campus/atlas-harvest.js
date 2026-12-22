@@ -1,3 +1,5 @@
+import {orchardSkin,rindUV} from './orchard.js'
+
 // The comparisons describe design principles. Field exhibits can combine several passes or show a component in section.
 const ctc = {label:"UK Tea and Infusions Association · Tea processing", url:"https://www.tea.co.uk/tea-processing-and-blending"}
 const spur = {label:"Penn State Extension · Dormant cane and spur pruning", url:"https://extension.psu.edu/dormant-cane-and-spur-pruning-in-bunch-grape-vineyards"}
@@ -143,6 +145,19 @@ export function study({key,sources}) {
 // while a few vineyard models use synthetic frames solely for the pins.
 const ink=0x202f33, rubber=0x16242a, cream=0xece6cd
 const sides=[-1,1]
+
+// The pruning demo batches all eight oranges into one mesh. Keep its
+// existing pivots and remap each sphere's UVs to the orchard rind tile.
+function orangeTree({T,root}){
+  const batch=root.getObjectsByProperty('isMesh',true).find(o=>o.material.color?.getHex()===0xdc9237)
+  if(!batch?.geometry.attributes.uv)return
+  const skin=orchardSkin(T)
+  rindUV(batch.geometry)
+  batch.material.dispose()
+  skin.vertexColors=false
+  skin.color.setHex(0xff8011)
+  batch.material=skin
+}
 
 function tools(d,id) {
   const {T,root,mount,mesh,metal,box,disc,ring,wood}=d
@@ -725,6 +740,7 @@ function machinery(d,family,id){
 
 export function detail(d,{item,station,model}) {
   const family=item.exhibitFamily,id=station.id
+  if(id==='orchard-pruners')orangeTree(d)
   switch(family){
     case 'weather-field': case 'soil-survey': case 'orchard-drip':
       return instruments(d,family)

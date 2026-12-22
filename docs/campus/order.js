@@ -1,3 +1,4 @@
+import {orchard} from './orchard.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 import {packedProduct} from './packages.js';
 import {serviceDrink,liquid} from './drinkware.js';
@@ -34,16 +35,18 @@ export function order(k,serviceX,serviceZ){
       const release=new Set();
       display.traverse(o=>{
         if(o.isMesh){
+          if(o.isInstancedMesh)release.add(o);
+          // The fruit geometry and material also serve the permanent stalls.
+          if(o.material===orchard(k).material)return;
           release.add(o.geometry);release.add(o.material);
           if(o.material.map)release.add(o.material.map);
-          if(o.isInstancedMesh)release.add(o);
         }
       });
       for(const asset of release)asset.dispose();
     }
     display=new T.Group();
     table=plates(k,id,serviceX,serviceZ);display.add(table);
-    const serving=serviceDrink(T,id);
+    const serving=serviceDrink(k,id);
     serving.position.set(serviceX-.31,.907,serviceZ);
     serving.rotation.y=Math.PI/2;
     table.add(serving);
@@ -174,13 +177,9 @@ function plates(k,id,x,z){
         const f=i*2.39,r=.105*Math.sqrt(i/22);
         mesh(leaf,greens[i%3],a+r*sin(f),h+.031-.022*i/22,b+r*cos(f),f+.32,-.32*sin(f*3),.16);
       }
-      // Fine pith separates the juicy wedges on the citrus salad.
       for(let j=0;j<3;j++){
-        const u=a+.068*sin(j*2.09),v=b+.065*cos(j*2.09),y=h+.057+.005*j;
-        cyl(u,y,v,.062,.062,.016,0xf89611,24);
-        cyl(u,y+.009,v,.057,.057,.003,0xffefc4,24);
-        cyl(u,y+.011,v,.053,.053,.003,j===1?0xf5682d:0xffb21e,24);
-        for(let i=0;i<10;i++)rod([u,y+.013,v],[u+.054*sin(i*.628),y+.013,v+.054*cos(i*.628)],.0019,0xffe8be,4);
+        const u=a+.071*sin(j*2.09),v=b+.071*cos(j*2.09);
+        mesh(...orchard(k).model(j===1?'grapefruitWheel':'orangeWheel'),u,h+.047,v,j*.82,0,0,.059);
       }
     }
   }

@@ -490,8 +490,8 @@ export function source(k,hardware) {
             const a=x-.285+i%4*.19,b=z-.18+Math.floor(i/4)*.18;
             fruit.orange(...pt(a,y+.17,b),.088,2.4*i);
             if(z>0||y>.2){
-              const center=pt(a+.013*sin(i),y+.343,b+.007*cos(i));
-              fruit.orange(...center,.089,2.3*i+.7);
+              const center=pt(a+.004*sin(i),y+.345,b+.002*cos(i));
+              fruit.orange(...center,.087,2.3*i+.7);
               if(i%5===1)k.mesh(...fruit.model('leaf'),center[0],center[1]+.09,center[2],2.3*i,.6,.11,.113);
             }
           }
