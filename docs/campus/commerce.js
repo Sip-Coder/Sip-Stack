@@ -203,7 +203,7 @@ export function commerce(k,hardware){
     drum(x,.712,z,.64,.086);
     for(const s of sides){
       drum(x+s*.65,.798,z,.103,.083,steel);
-      cyl(x+s*.65,2.282,z,.089,.064,steel,6);
+      cyl(x+s*.65,2.282,z,.089,.089,.064,steel,6);
     }
     for(const d of sides)box(x+d*.65,1.48,z,.11,1.5,.11,rim);
     box(x,2.16,z,1.52,.19,.38,rim);

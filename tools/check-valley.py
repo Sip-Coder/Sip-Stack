@@ -43,6 +43,16 @@ REGIONS = {
 PROBE = """
   window.valleyTest = {
     mapView:()=>[zoom,orbit,pitch,centreX,centreZ],
+    checkSkyline() {
+      // A missing press bolt dimension once turned a color into a height.
+      scene.traverse(mesh=>{
+        if (!mesh.isInstancedMesh || !mesh.count) return;
+        mesh.computeBoundingBox();
+        const {min,max}=mesh.boundingBox;
+        if (!(max.y-min.y < camera.far))
+          throw Error(mesh.geometry.type + ' extends from y=' + min.y + ' to ' + max.y);
+      });
+    },
     arrive() {
       if (!auto) throw Error('Expected a guided walk');
       for (let i=0; auto && i<5000; i++) walk(.075);
@@ -116,6 +126,7 @@ def run(page):
     # Bank a real story decision and a guided academy visit. Leaving the
     # observation panel should retain the bench until a map jump clears it.
     start("#start")
+    page.evaluate("valleyTest.checkSkyline()")
     find("#gate-start").click()
     assert find("#gate-tour").is_visible()
     for _ in range(16):
