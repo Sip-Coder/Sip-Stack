@@ -1,3 +1,4 @@
+import {orchard} from './orchard.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 import {packedProduct} from './packages.js';
 
@@ -172,7 +173,7 @@ export function marketCourt(k,windows){
       }
       const fruit=[u+.317*cos(a),y-.122,v+.307*sin(a)];
       rod([u,y,v],fruit,.009,0x546125,5);
-      ball(...fruit,.086,.085,.086,0xff9b20,9);
+      orchard(k).orange(...fruit,.086,a);
     }
     k.block(x,-7,.87,.87);
   }
@@ -328,11 +329,13 @@ function stallCraft(k,index,color){
     }else{
       cyl(x,1.145,0,.212,.137,.209,0xcb914d,12);
       for(let i=0;i<4;i++)cyl(x,1.064+.06*i,0,.156+i*.021,.156+i*.021,.019,oak,12);
-      for(let j=0;j<10;j++){
-        const a=j*2.4,r=.168*Math.sqrt(j/10);
-        const u=x+r*cos(a),y=1.405-r*.87,v=r*sin(a);
-        ball(u,y,v,.072,.07,.071,j%4?shade:index===0?0xb0c73f:0xe9c533,8);
-        if(index===5){
+      if(index===0||index===4){
+        orchard(k).basket(index===0?'orange':'lime',x,1.25,0,.207,s*.54);
+      }else{
+        for(let j=0;j<10;j++){
+          const a=j*2.4,r=.168*Math.sqrt(j/10);
+          const u=x+r*cos(a),y=1.405-r*.87,v=r*sin(a);
+          ball(u,y,v,.072,.07,.071,j%4?shade:0xe9c533,8);
           ball(u,y-.011,v+.039,.05,.051,.048,cream);
           ball(u,y-.008,v+.068,.039,.041,.041,0x2c1719);
         }

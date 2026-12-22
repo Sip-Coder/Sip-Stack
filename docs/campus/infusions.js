@@ -327,6 +327,7 @@ export function infusions(k,hardware){
       }
     }
     function plot(){
+      const hanging=[];
       const trellis=id==='guarana'||id==='peas';
       box(.561,1,0,1.13,.22,1.052,oak);
       box(.561,1.112,0,1.073,.034,.99,walnut);
@@ -364,7 +365,10 @@ export function infusions(k,hardware){
             }
           }else if(!(i%2)){
             if(id==='peas')sample('pod',u,b,d,.258,a,0,.32*sin(i));
-            if(id==='citrus')fruit.orange(...pt(u,b-.077,d),.081,a);
+            if(id==='citrus'&&hanging.every(([x,y,z])=>Math.hypot(x-u,y-b,z-d)>.166)){
+              hanging.push([u,b,d]);
+              fruit.orange(...pt(u,b-.077,d),.081,a);
+            }
             if(id==='guarana')capsule(u,b-.061,d,.073,.68*sin(a));
           }
         }

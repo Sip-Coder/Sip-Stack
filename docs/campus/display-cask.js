@@ -1,3 +1,4 @@
+import {orchard,rindUV} from './orchard.js';
 import {spices} from './spice-samples.js';
 import {hopCones} from './hops.js';
 
@@ -96,7 +97,16 @@ function alembic(d,k,s,Y){
       ribbon.attributes.position.setXYZ(i,r*sin(a),h,r*cos(a));
     }
     ribbon.computeVertexNormals();
-    d.mesh(ribbon,u,0,v,shade);
+    if(offset===0){
+      const colors=new Float32Array(pos.count*3),ink=new d.T.Color(shade);
+      for(let i=0;i<pos.count;i++){
+        ink.toArray(colors,i*3);
+        ribbon.attributes.uv.setXY(i,pos.getX(i)+.5,.5+pos.getY(i)*.14);
+      }
+      rindUV(ribbon);
+      ribbon.setAttribute('color',new d.T.BufferAttribute(colors,3));
+      k.mesh(ribbon,orchard(k).material,s.x+u,Y,s.z+v);
+    }else d.mesh(ribbon,u,0,v,shade);
   }
 }
 // Horizontal cooperage sample. The clearances between each stave follow

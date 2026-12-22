@@ -1,3 +1,5 @@
+import {orchard} from './orchard.js';
+
 // The restaurant, cider tasting and hibiscus bench share a glass library.
 // Measurements are in scene metres and profiles start at the tabletop.
 export const liquid={
@@ -18,7 +20,8 @@ function flecks(T,group,material,count,place){
   group.add(dots);
 }
 
-export function serviceDrink(T,id,tint=liquid[id]){
+export function serviceDrink(k,id,tint=liquid[id]){
+  const T=k.THREE;
   const group=new T.Group();
   const clear=new T.MeshPhongMaterial({color:0xb5dbed,opacity:.21,transparent:true,
     depthWrite:false,shininess:90,specular:0xe6fcff});
@@ -132,19 +135,10 @@ export function serviceDrink(T,id,tint=liquid[id]){
     group.add(fruit);
     fruit.position.set(.065,top+.008,0);
     fruit.rotation.set(.18,-.46,-.28);
-    const peel=new T.MeshLambertMaterial({color:soda?0x69962f:0xf27314});
-    const rind=new T.Mesh(new T.CylinderGeometry(.042,.042,.009,32),peel);
-    rind.rotation.x=PI/2;fruit.add(rind);
-    const pith=new T.Mesh(new T.CylinderGeometry(.0395,.0395,.01,32),porcelain);
-    pith.rotation.x=PI/2;fruit.add(pith);
-    // A gap between each of the ten wedges exposes the pale membrane.
-    const wedges=new T.RingGeometry(.004,.036,100,1);
-    wedges.setIndex(Array.from(wedges.index.array).filter((_,i)=>Math.floor(i/6)%10!==0));
-    const juicy=new T.MeshLambertMaterial({color:soda?0xc6df63:0xffad19,side:T.DoubleSide});
-    for(const sign of [-1,1]){
-      const flesh=new T.Mesh(wedges,juicy);
-      flesh.position.z=sign*.0056;fruit.add(flesh);
-    }
+    const wheel=new T.Mesh(...orchard(k).model(soda?'limeWheel':'orangeWheel'));
+    wheel.scale.setScalar(.042);
+    wheel.rotation.x=PI/2;
+    fruit.add(wheel);
   }
   if(id==='regional'){
     const ice=new T.MeshPhongMaterial({color:0xffd9db,shininess:72,opacity:.57,transparent:true,depthWrite:false});

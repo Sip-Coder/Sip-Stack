@@ -686,6 +686,7 @@ export function interior(k){
   }
   function citrus(id,x,z,h){
     const y=.59,b=h/3;
+    const hanging=[],clearance=id==='orange'?.31:id==='lime'?.23:.29;
     cyl(x,y+b/2,z,.082,.129,b,w,7);
     mark(id,x,y+b/2,z,.26,b,.26);
     for(let i=0;i<7;i++){
@@ -700,10 +701,14 @@ export function interior(k){
         leaf(q,Y+dy+.28,p,t,rand()*.51-.19,.31+rand()*.19,pick(greens),.095);
         if(j<4){
           const X=q+.13*cos(t),Z=p+.13*sin(t);
-          rod([q,Y+dy+.29,p],[X,Y+dy+.08,Z],.012,iron,4);
-          if(id==='orange')fruit.orange(X,Y+dy,Z,.147,t);
-          else if(id==='lime')fruit.lime(X,Y+dy,Z,.102,t,j===0);
-          else k.mesh(...fruit.model('lemon'),X,Y+dy,Z,t,.102*sin(a),0,.109);
+          // Adjacent crowns can reach the same space. Keep the leaves on both.
+          if(hanging.every(([fx,fy,fz])=>Math.hypot(X-fx,Y+dy-fy,Z-fz)>clearance)){
+            hanging.push([X,Y+dy,Z]);
+            rod([q,Y+dy+.29,p],[X,Y+dy+.08,Z],.012,iron,4);
+            if(id==='orange')fruit.orange(X,Y+dy,Z,.147,t);
+            else if(id==='lime')fruit.lime(X,Y+dy,Z,.102,t,j===0);
+            else k.mesh(...fruit.model('lemon'),X,Y+dy,Z,t,.102*sin(a),0,.109);
+          }
         }
         if(j%9===0)flower(q,Y+dy+.32,p,.103,0xfffdeb);
       }
@@ -942,15 +947,15 @@ export function interior(k){
   }
   // The highest lemon is the monarch's perch.
   for(let j=0;j<4;j++){
-    const x=30.955+(j===3?0:.129*cos(TAU/3*j)),z=10.5+(j===3?0:.129*sin(TAU/3*j));
-    const y=j===3?1.566:1.366;
-    k.mesh(...fruit.model('lemon'),x,y,z,j*.65,0,0,j===3?.105:.095);
+    const x=30.955+(j===3?0:.124*cos(TAU/3*j)),z=10.5+(j===3?0:.124*sin(TAU/3*j));
+    const y=j===3?1.566:1.371;
+    k.mesh(...fruit.model('lemon'),x,y,z,j*.65,0,0,j===3?.105:.097);
     for(let i=0;i<5;i++)leaf(x,y+.123,z,i*TAU/5,-.017,.036,0x759028,.01);
   }
   for(let i=0;i<3;i++)k.mesh(...fruit.model('leaf'),30.955,1.655,10.5,1.3+1.71*i,0,-.31,.246);
   for(let j=0;j<2;j++){
-    const z=9.7+(j?.122:-.122);
-    k.mesh(...fruit.model('lemonHalf'),30.994,1.38,z,PI/2+(j?.19:-.21),.65,0,.118);
+    const z=9.688+(j?.132:-.132);
+    k.mesh(...fruit.model('lemonHalf'),30.994,1.379,z,PI/2+(j?.19:-.21),.65,0,.118);
   }
   // The shade-house runs along the south side. Planters and the plant
   // collection stop short of the east aisle to keep the lab doorway clear.

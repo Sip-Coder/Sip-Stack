@@ -356,7 +356,14 @@ export function furnish(k,id,p){
             leaves(x+s*.43,y+2.206,z,.565);
             leaves(x,y+2.657,z,.567);
           }
-          for(let j=0;j<8;j++)orchard(k).orange(x+.55*cos(j*2.52),y+2.014+.721*sin(j*1.21)**2,z+.509,.107,j);
+          // Stagger fruit around the front of the crown, including the gap between trees.
+          for(let i=0;i<8;i++){
+            const a=i*PI/4+.15*j;
+            const u=x+.49*cos(a),v=y+2.39+.344*sin(a),d=z+.62-.042*sin(3*a);
+            orchard(k).orange(u,v,d,.107,a);
+            const branch=v>y+2.29?[x+.2*cos(a),y+2.7,z+.254]:[x+.39*cos(a),y+2.207,z+.262];
+            rod([u,v+.097,d],branch,.009,wood);
+          }
         }
       }
     }else if(model==='bell'){

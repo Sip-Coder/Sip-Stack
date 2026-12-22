@@ -1,3 +1,4 @@
+import {orchard} from './orchard.js';
 import {paintContext,paintedTexture} from './surface-texture.js';
 
 // A shared illuminated backing for the six deep cabinets. The trays, doors,
@@ -112,6 +113,7 @@ export function streetLevel(k){
     for(let j=0;j<4;j++)box(x+.617+j*.21,1.567,41.04,.183,.224,.28,j%2?linen:brass);
     pendant(x,39.34);
   }
+  const fruit=orchard(k);
   // Fruit and creamery islands frame the entrance and leave the centre walk free.
   for(const [x,z,tint] of [[19.35,36.69,berry],[23.01,37.85,green]]){
     counter(x,z,2.65,tint);
@@ -121,8 +123,13 @@ export function streetLevel(k){
       if(tint===green){
         for(let j=-1;j<=1;j++)bottle(u+j*.225,1.265,z,[linen,0xe8b474,0xbc6342][i],.539);
       }else{
-        for(let j=0;j<12;j++)ball(u+(j%4-1.5)*.186,1.305+.055*sin(j*.8),z+(Math.floor(j/4)-1)*.18,
-          .108,.114,.108,[0xf79c12,0xc23e28,0xb2b536][i],6);
+        for(let j=0;j<12;j++){
+          const X=u+(j%4-1.5)*.186,Z=z+(Math.floor(j/4)-1)*.18;
+          fruit.contact(X,1.2625,Z,.081);
+          if(i===0)fruit.orange(X,1.342,Z,.084,j);
+          else if(i===1)fruit.apple(X,1.337,Z,.084,false,j);
+          else fruit.lime(X,1.347,Z,.077,j,j%5===0);
+        }
       }
     }
     pendant(x,z);

@@ -3,10 +3,48 @@ import {paintContext,paintedTexture} from './surface-texture.js';
 const {PI,sin,cos}=Math,turn=2*PI;
 const orchards=new WeakMap();
 
-// Keep the wax, rind and cut faces in one small sheet. The lime and the
-// orange share a neutral dimpled rind, tinted on the mesh. Painted pores
-// and veins follow the surface even on a rolling or upside-down fruit.
-function skin(T){
+// Oil glands sit in little hollows with a raised lip. Derive both pigment
+// and surface normals from the same height field so the highlights move
+// across the pores when the fruit rolls. The other atlas tiles sample the
+// flat border of this small normal map.
+function peel(T,map,rand){
+  const h=new Float32Array(256*256),pixels=new Uint8Array(h.length*4),rgb=map.image.data;
+  for(let i=0;i<h.length;i++)h[i]=.13*(rand()-.5);
+  for(let i=0;i<3700;i++){
+    const x=4+248*rand(),y=4+248*rand(),r=.54+.77*rand(),depth=.25+.65*rand();
+    for(let v=Math.floor(y)-3;v<=y+3;v++)for(let u=Math.floor(x)-2;u<=x+2;u++){
+      const q=((x-u)**2*1.75+(y-v)**2*.65)/(r*r);
+      h[u+v*256]+=depth*(q-1)*Math.exp(-q);
+    }
+  }
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+    const i=x+256*y,j=4*i,k=4*(512+x+768*y);
+    const edge=Math.min(1,x/5,(255-x)/5,y/5,(255-y)/5);
+    const dx=edge?(h[i-1]-h[i+1])*edge:0,dy=edge?(h[i+256]-h[i-256])*edge:0;
+    const gain=127/Math.hypot(dx,dy,1);
+    pixels[j]=128+dx*gain;pixels[j+1]=128+dy*gain;pixels[j+2]=128+gain;pixels[j+3]=255;
+    const bloom=sin(x*.116+sin(y*.18))+cos(y*.095+x*.044)+sin(x*.36+y*.17);
+    const shade=Math.min(255,242+edge*(h[i]*52+4*bloom+8*(rand()-.5)));
+    rgb[k]=shade;rgb[k+1]=shade;rgb[k+2]=shade;rgb[k+3]=255;
+  }
+  const normal=new T.DataTexture(pixels,256,256);
+  normal.repeat.set(3,2);normal.offset.set(-2,-1);
+  normal.flipY=true;normal.generateMipmaps=true;
+  normal.minFilter=T.LinearMipmapLinearFilter;normal.magFilter=T.LinearFilter;
+  normal.needsUpdate=true;
+  return normal;
+}
+
+// Fit existing unit UVs, such as a curled strip of zest, to the peel tile.
+export function rindUV(geometry){
+  const uv=geometry.attributes.uv;
+  for(let i=0;i<uv.count;i++){
+    const u=Math.min(1,Math.max(0,uv.getX(i)));
+    uv.setXY(i,(516+248*u)/768,(260+248*uv.getY(i))/512);
+  }
+}
+
+export function orchardSkin(T){
   if(typeof document==='undefined')return new T.MeshPhongMaterial({vertexColors:true});
   const sheet=document.createElement('canvas');
   sheet.width=768;sheet.height=512;
@@ -32,14 +70,6 @@ function skin(T){
     for(let i=0;i<490;i++)oval(rand()*256,rand()*256,.18+rand()*.52,.45+rand()*.57,i%5?'#ffe8a382':'#4e3a1899');
   }
   tile(0,()=>apple(false));tile(1,()=>apple(true));
-  tile(2,()=>{
-    c.fillStyle='#f5f5f5';c.fillRect(0,0,256,256);
-    for(let i=0;i<4600;i++){
-      const x=rand()*256,y=rand()*256,r=.28+.77*rand();
-      oval(x,y,r,r*1.33,'#41241344');
-      oval(x,y+r*.91,r,.45,'#ffffffcf');
-    }
-  });
   function citrus(lime){
     c.fillStyle=lime?'#7bb125':'#f67907';c.fillRect(0,0,256,256);
     c.translate(128,128);
@@ -97,7 +127,9 @@ function skin(T){
     c.fillStyle='#fff';c.fillRect(128,0,17,17);
   });
   const map=paintedTexture(sheet,3);map.colorSpace=T.SRGBColorSpace;
-  const m=new T.MeshPhongMaterial({map,vertexColors:true,shininess:27,specular:0x44362b});
+  const m=new T.MeshPhongMaterial({map,vertexColors:true,shininess:33,specular:0x70593d});
+  m.normalMap=peel(T,map,rand);
+  m.normalScale.set(.57,.57);
   m.userData.fineDetail=true;
   return m;
 }
@@ -168,34 +200,41 @@ function form(T,name,radius){
     finger(.43,.003,-.015,.625,.212,1.04,.41);
     finger(-.65,.016,.03,.49,.211,2.1,1);
   }else{
-    const slice=name==='slice',half=name==='half'||name==='limeHalf'||name==='lemonHalf';
-    const lemon=name==='lemon'||name==='lemonHalf';
-    const lime=name==='lime'||name==='limeHalf'||name==='yellowLime';
-    const color=slice?white:lemon?0xffcf1b:!lime?0xff8815:name==='yellowLime'?0xe1d737:0x91bb31;
-    const n=20,steps=slice?3:half?7:13,extension=lemon?1.24:lime?1.075:.986;
+    const slice=name==='slice',wheel=name.endsWith('Wheel'),half=name==='half'||name.endsWith('Half');
+    const lemon=name.startsWith('lemon'),lime=name.startsWith('lime')||name==='yellowLime';
+    const pink=name==='grapefruitWheel';
+    const color=slice?white:lemon?0xffd42a:pink?0xffaf41:!lime?0xff8011:name==='yellowLime'?0xd3d439:0x85ba23;
+    const n=slice?20:28,steps=slice||wheel?3:half?8:16,extension=lemon?1.22:lime?1.065:.978;
     grid(n,steps,(i,u)=>{
-      const t=i/steps,a=turn*u,b=t*PI*(half?.5:1);
-      const h=slice?[-.17,-.124,.124,.17][i]:-cos(b)*extension*(lemon?1+.08*cos(b)**14:1);
-      const r=(slice?[.957,1,1,.957][i]:sin(b))*(1+(slice?.042:.015)*sin(3*a+h)+.019*sin(2*a+.6*h));
-      point(r*sin(a),h,r*cos(a),516+u*(slice?119:248),slice?500-t*124:252-t*248,color,.89+.095*t+.11*cos(a+.31));
+      const t=i/steps,a=turn*u,b=t*PI*(half?.5:1),pole=cos(b);
+      // Lemons taper to a nipple, while oranges have a shallow navel.
+      const tip=lemon?.069:lime?.023:-.047;
+      const h=slice||wheel?[-.17,-.124,.124,.17][i]*(wheel?.7:1):-pole*extension*(1+tip*pole**16);
+      const r=(slice||wheel?[.957,1,1,.957][i]:sin(b))*(1+(slice?.042:.011)*sin(3*a+h)+.009*sin(2*a+.6*h));
+      const y=slice||wheel?h:h+.019*sin(8*a)*pole**6*r;
+      const shade=slice?.89+.095*t+.11*cos(a+.31):.95+.075*cos(a+.31)-.18*pole**8+.047*sin(3*a+2*h);
+      point(r*sin(a),y,r*cos(a),516+u*(slice?119:248),slice?500-t*124:wheel?140-t*25:252-t*(half?124:248),color,shade);
     });
-    if(slice||half){
-      for(const side of slice?[-1,1]:[1]){
+    if(slice||wheel||half){
+      for(const side of half?[1]:[-1,1]){
         const cx=slice?704:lime||lemon?384:128,scale=slice?59:122;
         grid(n,4,(i,u)=>{
           const a=turn*u*side,rad=[.957,.914,.86,.43,0][i];
-          const y=slice?.17:[0,.009,.021,.033,.026][i];
-          const r=(i===0&&!slice?1:rad)*(1+(slice?.042:.015)*sin(3*a+side*y)+.019*sin(2*a+.6*side*y));
+          const y=slice?.17:wheel?.119:[0,.009,.021,.033,.026][i];
+          const r=(i===0&&half?1:rad)*(1+(slice?.042:.011)*sin(3*a+side*y)+.009*sin(2*a+.6*side*y));
           // Warm the lime cross-section to straw and yellow for lemons.
-          const tint=lemon?(i?0xffcc99:0xff9f34):white,gain=lemon?(i?1.36:4.3):1;
+          const tint=lemon?(i?0xffcc99:0xff9f34):pink&&i>1?0xff999b:white;
+          const gain=lemon?(i?1.36:4.3):1;
           point(r*sin(a),side*y,r*cos(a),cx+rad*scale*sin(a),384-(slice?64:0)+rad*scale*cos(a),tint,gain);
         });
       }
     }else{
-      // Small green calyx in a shallow depression at the stem end.
-      grid(10,2,(i,u)=>{
-        const r=[.16+.066*cos(u*5*turn),.086,0][i];
-        point(r*sin(turn*u),extension*(lemon?1.08:1)+[-.028,.016,.031][i],r*cos(turn*u),649,8,i===2?0x80502a:0x667533);
+      // A five-pointed calyx curves over the stem end.
+      const end=extension*(lemon?1.069:lime?1.023:.953);
+      grid(20,3,(i,u)=>{
+        const r=[.162+.072*cos(u*5*turn),.104,.051,0][i];
+        point(r*sin(turn*u),end+[lemon?-.066:-.019,.004,.018,.024][i],r*cos(turn*u),649,8,
+          [0x557224,0x929535,0x67431d,0xb68741][i]);
       });
     }
   }
@@ -216,7 +255,7 @@ function form(T,name,radius){
 
 export function orchard(k){
   if(orchards.has(k))return orchards.get(k);
-  const mat=skin(k.THREE),models=new Map();
+  const mat=orchardSkin(k.THREE),models=new Map();
   function model(name,r=1){
     const key=name+'/'+r;
     if(!models.has(key))models.set(key,[form(k.THREE,name,r),mat]);
@@ -230,8 +269,40 @@ export function orchard(k){
     put(name,x,y,z,r,yaw);
     if(++count%3===1)put('leaf',x+r*.088*cos(yaw),y+r*(name==='pear'?1.62:.919),z-r*.088*sin(yaw),r,yaw,.18);
   }
+  // Contact shadows under fruit on flat counters, shared across all trays.
+  let disk,shade;
+  function contact(x,y,z,r){
+    if(!disk){
+      const T=k.THREE;
+      disk=new T.CircleGeometry(1,16).rotateX(-PI/2);
+      const colors=new Float32Array(disk.attributes.position.count*4);
+      colors[3]=.74;
+      disk.setAttribute('color',new T.BufferAttribute(colors,4));
+      shade=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false});
+      shade.userData.fineDetail=true;
+    }
+    k.mesh(disk,shade,x,y+.001,z,0,0,0,r*1.13);
+  }
+  // Seven fruit on the base, three in the gaps and one on top. Adjacent
+  // layers are separated by the height of a tetrahedron of four fruit.
+  function basket(kind,x,y,z,radius,yaw){
+    const r=radius*.32,d=2.04*r,stretch=kind==='lemon'?1.28:kind==='lime'?1.08:1;
+    const base=y+r*(kind==='lemon'?1.304:kind==='lime'?1.09:.944),rise=d*Math.sqrt(2/3)*stretch;
+    contact(x,y,z,r);
+    put(kind,x,base,z,r,yaw);
+    for(let i=0;i<6;i++){
+      const a=yaw+i*PI/3;
+      contact(x+d*sin(a),y,z+d*cos(a),r);
+      put(kind,x+d*sin(a),base,z+d*cos(a),r,a,.09*sin(4*a));
+      if(i%2===0){
+        const angle=a+PI/6,b=d/Math.sqrt(3);
+        put(kind,x+b*sin(angle),base+rise,z+b*cos(angle),r,angle,.13*cos(3*a));
+      }
+    }
+    put(kind==='orange'?'half':kind+'Half',x,base+2*rise,z,r,yaw,.86);
+  }
   const api={
-    model,
+    model,basket,contact,material:mat,
     apple:(x,y,z,r,green=false,yaw=0)=>pome(green?'greenApple':'apple',x,y,z,r,yaw),
     pear:(x,y,z,r,yaw=0)=>pome('pear',x,y,z,r,yaw),
     orange:(x,y,z,r,yaw=0)=>put('orange',x,y,z,r,yaw),

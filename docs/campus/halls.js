@@ -1,5 +1,6 @@
 import {paintContext,paintedTexture,mobileGraphics} from './surface-texture.js';
 import {crossings} from './world.js';
+import {orchard} from './orchard.js';
 
 function paint(w, h, draw) {
   const canvas = document.createElement('canvas');
@@ -1228,6 +1229,7 @@ export function halls(k) {
       cyl(u,y+13.91,-59,.4,.4,.56,iron,10);
     }
     // Fruit trees trained against the orchard wall.
+    const fruit=orchard(k);
     for(let i=0;i<4;i++){
       const u=-40.9+2.15*i;
       box(u,y+.42,-49.84,1.66,.76,.44,brick);
@@ -1236,9 +1238,9 @@ export function halls(k) {
       for(let j=-1;j<=1;j++){
         rod([u,y+1.57,-49.8],[u+j*.66,y+2.9,-49.8],.05,oak,5);
         for(let p=0;p<4;p++){
-          const px=u+j*.63+(rand()-.5)*.4, py=y+2.21+p*.41+rand()*.32;
+          const px=u+j*.63+(rand()-.5)*.4, py=y+2.21+p*.41+rand()*.22;
           ball(px,py,-49.82,.42,.47,.4,rand()<.4?0x567825:0x788e24,7);
-          ball(px+.11,py-.15,-49.44,.084,.089,.084,rand()<.5?0xfd9d20:0xc94220,6);
+          mesh(...fruit.model(rand()<.5?'orange':'apple'),px+.11,py-.15,-49.39,p+j,0,0,.084);
         }
       }
     }

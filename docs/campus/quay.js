@@ -199,10 +199,6 @@ export function quay(k) {
     for(let i=0;i<6;i++)leavesAt(-15.18,.899,z+sin(i*2.6)*.2,.147,7);
   }
   for(let i=0;i<9;i++)leavesAt(-15.63+i*.214,3.364,27.33,.158,8);
-  for(let i=0;i<4;i++){
-    const z=29.57+i*.105;
-    leavesAt(-15.20,1.389,z,.061,2);
-  }
   for(let i=0;i<18;i++){
     const a=i*2*pi/18;
     petal(-15.23+.208*cos(a),1.41,28.53+.208*sin(a),.017,.014,a,-3.11,0xffdc65);

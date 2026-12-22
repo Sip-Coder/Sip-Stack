@@ -258,6 +258,10 @@ export function market(k) {
       }
     }
     function basket(u,y,d,r,hue){
+      if(hue===0){
+        trees.basket(i===3?'lemon':'orange',...pos(u,y,d),r,a);
+        return;
+      }
       const pear=hue===2, radius=pear?.064:.072;
       // Interleave the layers so the upper fruit settles into the hollows.
       for(const [n,ring,rise] of [[9,.73,0],[5,.36,.024],[4,.35,.121],[1,0,.184]]){
@@ -265,14 +269,22 @@ export function market(k) {
           const a=2*PI*j/n+rise*12+u,b=r*ring;
           const point=pos(u+b*sin(a),y+rise*(pear?1.32:1)+(pear?.069:.043)+.007*sin(7*a),d+b*cos(a));
           if(pear)trees.pear(...point,radius,a);
-          else if(hue===1)trees.apple(...point,radius,false,a);
-          else if(i===3){
-            if(n===1)trees.lemonHalf(...point,radius,-s*PI/2-.15,1.03);
-            else trees.lemon(...point,radius,a);
-          }
-          else if(n===1)trees.half(...point,radius,-s*PI/2,.76);
-          else trees.orange(...point,radius,a);
+          else trees.apple(...point,radius,false,a);
         }
+      }
+    }
+    // Fill the broad trays edge to edge. The second row sits in the
+    // hollows of the first, with one cut sample facing the visitor.
+    function citrusTray(u,columns,kind){
+      const r=.079,lemon=kind==='lemon',base=1.009+r*(lemon?1.304:.944);
+      for(let layer=0;layer<2;layer++)for(let j=0;j<3-layer;j++)for(let n=0;n<columns-layer;n++){
+        const du=(n-(columns-layer-1)*.5)*.171,v=.55+(j-1+layer*.5)*.17;
+        const point=pos(u+du,base+layer*(lemon?.141:.107),v);
+        if(!layer)trees.contact(...pos(u+du,1.009,v),r);
+        if(layer&&j===1&&n===1){
+          if(lemon)trees.lemonHalf(...point,r,a,.78);
+          else trees.half(...point,r,a,.78);
+        }else k.mesh(...trees.model(kind),...point,a+2.4*n+j,.1*cos(n+4*j),0,r);
       }
     }
     function loaf(u,y,d,size=1){
@@ -306,7 +318,7 @@ export function market(k) {
     const flowersAt=hamper(bucket,.089,.665,.313,.601);
     flowers(bucket,flowersAt,.665,.413,i%2);
     const bin=-bucket, topY=hamper(bin,.088,.677,.301,.506);
-    if(i===0||i===3)basket(bin,topY,.677,.259,0);
+    if(i===0||i===3)basket(bin,topY+.0265,.677,.259,0);
     if(i===1)flowers(bin,topY,.677,.416,0);
     if(i===2)baguettes(bin,topY,.677);
 
@@ -315,9 +327,10 @@ export function market(k) {
       for(const u of [-.848,0,.848]){
         display(u,.78);
         const j=Math.round(u/.848)+1;
-        basket(u,1.037,.568,.282,[1,0,2][j]);
+        if(j===1)citrusTray(u,4,'orange');
+        else basket(u,1.037,.568,.282,j===0?1:2);
         const y=hamper(u,1.606,-.684,.287,.193);
-        basket(u,y,-.684,.26,j);
+        basket(u,y+(j===0?.0265:0),-.684,.26,j);
       }
       for(let j=0;j<11;j++){
         pantry.package(j%3+1,...pos(-1.459+.289*j,1.014,-.643),a+PI,1.083+(j%2)*.16);
@@ -353,7 +366,7 @@ export function market(k) {
         pantry.pretzel(...pos(u,2.134,-.603),a);
       }
     } else {
-      display(-.678,1.046);basket(-.678,1.054,.538,.321,0);
+      display(-.678,1.046);citrusTray(-.678,5,'lemon');
       for(let j=0;j<4;j++)pantry.package(4+j%2,...pos(.163+j*.309,.972,.692),a+PI);
       for(let j=0;j<3;j++)pantry.package(4+j%2,...pos(.313+j*.309,1.246,.671),a+PI);
       for(let j=0;j<8;j++) {

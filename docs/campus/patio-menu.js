@@ -96,10 +96,10 @@ export function patioMenu(d,k,s,Y){
   box(2.452,.037,z,.409,.072,.442,oak);
   const fruit=orchard(k);
   for(let i=0;i<6;i++){
-    const u=2.368+i%2*.151,v=z-.139+.137*Math.floor(i/2);
+    const u=2.366+i%2*.155,v=z-.151+.151*Math.floor(i/2);
     fruit.orange(s.x+u,Y+.141,s.z+v,.071,i*.729);
   }
-  fruit.half(s.x+2.47,Y+.236,s.z+z-.066,.088,.7,1.22);
+  fruit.half(s.x+2.444,Y+.253,s.z+z-.076,.083,.7,1.22);
   for(const u of [bx,1.1,1.954])shadow(u,z,.211,.189);
   tube(1.959,.012,-1.019,.215,.023,teal);
   ring(1.959,.023,-1.019,.208,.005,brass,'y');
@@ -114,7 +114,7 @@ export function patioMenu(d,k,s,Y){
   function display(index,served=false){
     const [name,id,,color]=menu[index];
     if(!drinks.has(index)){
-      const glass=serviceDrink(T,id,color);
+      const glass=serviceDrink(k,id,color);
       glass.name='Nina · '+name;
       if(color){
         const straw=new T.Mesh(new T.CylinderGeometry(.007,.007,.182,8),new T.MeshPhongMaterial({color:teal}));

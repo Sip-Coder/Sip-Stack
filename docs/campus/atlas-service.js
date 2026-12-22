@@ -1,3 +1,5 @@
+import {orchard} from './orchard.js'
+
 // References describe a particular design choice. The models are teaching
 // cutaways and may use different controls, dimensions or arrangements.
 const food = {label:'FDA · Food Code 2022',url:'https://www.fda.gov/media/164194/download'}
@@ -157,6 +159,44 @@ function grip(d,x,y,z,r,h,n,finish) {
   }
 }
 
+// Keep each viewer's orchard materials and meshes under its own root.
+// The catalogue releases the shared textures once when the model closes.
+function fruitDisplay(T,parent){
+  const crop=orchard({THREE:T})
+  return (name,x,y,z,r,pitch,spin)=>{
+    const part=new T.Mesh(...crop.model(name))
+    part.position.set(x,y,z)
+    part.rotation.set(pitch,spin,0)
+    part.scale.setScalar(r)
+    parent.add(part)
+  }
+}
+
+function infusionFruit(d,academy){
+  const basket=d.root.getObjectByName('Removable strainer')
+  const contents=d.root.getObjectByName('Retained fruit')
+  if(!basket||!contents)return
+  // Travel with the removable basket. Offset the wheels so each rind clears
+  // both the next slice and the wire cage as the strainer lifts.
+  contents.visible=false
+  d.mount(basket)
+  const fruit=fruitDisplay(d.T,basket)
+  const wheel={water:'limeWheel',tea:'limeWheel',health:'grapefruitWheel',
+    energy:'orangeWheel',regional:'orangeWheel'}[academy]
+  const berry={water:0x303d62,tea:0x91272a,health:0x823654,energy:0xc22038}[academy]
+  for(let i=0;i<4;i++){
+    const x=i%2?-.019:.019,y=.051+i*.066
+    fruit(wheel,x,y,.015,.035,Math.PI/2,i*.73)
+    if(academy==='regional'){
+      fruit('limeWheel',-x,y,-.015,.033,Math.PI/2,-i*.81)
+    }else{
+      for(const s of sides)d.ball(-1.82*x,y+.016*s,.013*s,.014,.014,.014,berry,10)
+      if(academy==='water')d.ball(-x,y,-.028,.013,.027,.004,0x498442,9,0,0,.43)
+    }
+  }
+  d.mount(d.partRoot)
+}
+
 function service(d,key,academy){
   const {box,tube,disc,rod,ring,metal,glass,wood}=d
   const steel=metal(0xacbfc2), polished=metal(0xe6ede4), brass=metal(0xd3a058)
@@ -313,6 +353,7 @@ function service(d,key,academy){
       tube(-.369,1.218,.193,.013,.022,steel,8)
       break
     case 'infusion':
+      infusionFruit(d,academy)
       // Rolled lip around the basket opening and sealed tap bulkhead.
       ring(-.091,1.591,-.051,.121,.003,polished)
       ring(-.091,1.232,-.051,.136,.003,polished)
@@ -577,14 +618,9 @@ const specimens={
   carbonated:['peel','leaf','notes'], fermented:['oat','powder','notes'], regional:['chufa','chufa','notes']
 }
 function citrus(d,x,y,z){
-  d.ball(x-.056,y+.111,z-.031,.119,.119,.116,0xe88c19,18)
-  d.ball(x-.056,y+.228,z-.031,.022,.006,.023,0x748834,9)
-  d.tube(x+.103,y+.021,z+.073,.121,.041,0xeb9212)
-  d.tube(x+.103,y+.042,z+.073,.113,.004,ivory)
-  for(let j=0;j<10;j++){
-    const a=tau*j/10
-    d.ball(x+.103+.057*Math.sin(a),y+.044,z+.073+.057*Math.cos(a),.022,.007,.048,j%2?0xe99930:0xf1b645,10,a)
-  }
+  const fruit=fruitDisplay(d.T,d.root)
+  fruit('orange',x-.123,y+.111,z-.036,.118,.19,.47)
+  fruit('orangeWheel',x+.125,y+.0133,z+.056,.116,0,.32)
 }
 function cone(d,x,y,z){
   // Individual overlapping papery bracts in offset ranks.
