@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#113c37">
+<title>Sip Academy | Sip-Stack</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/sip-crest-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/sip-crest-192.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="../assets/sip-crest.svg">
+<link rel="apple-touch-icon" sizes="192x192" href="../assets/sip-crest-192.png">
+<link rel="stylesheet" href="campus.css?v=cheflens1">
+<link rel="stylesheet" href="campus-loop.css">
+<link rel="stylesheet" href="explore.css?v=harvest1">
+<link rel="stylesheet" href="story.css?v=cheflens1">
+<link rel="stylesheet" href="walks.css?v=footer1">
+<link rel="stylesheet" href="equipment.css?v=viewer1">
+<link rel="stylesheet" href="shop.css?v=storewalk2">
+<script defer src="../isg/three.min.js"></script>
+<link rel="stylesheet" href="terrace.css?v=solenne1">
+<link rel="stylesheet" href="terrace-market.css?v=sunset1">
+<link rel="stylesheet" href="patio-menu.css?v=sunset1">
+<script type="importmap">{
+  "imports": {
+    "./atlas-harvest.js": "./atlas-harvest.js?v=citrus1",
+    "./atlas-service.js?v=fitting3": "./atlas-service.js?v=citrus1",
+    "./chef-stall.js": "./chef-stall.js?v=citrus1",
+    "./drinkware.js": "./drinkware.js?v=citrus1",
+    "./glass.js?v=harvest1": "./glass.js?v=citrus1",
+    "./halls.js?v=surface1": "./halls.js?v=citrus1",
+    "./orchard.js": "./orchard.js?v=citrus1",
+    "./patio-menu.js": "./patio-menu.js?v=citrus1",
+    "./sample-trays.js": "./sample-trays.js?v=citrus1",
+    "./terrace-front.js": "./terrace-front.js?v=citrus1",
+    "./quay.js?v=compact1": "./quay.js?v=citrus1",
+    "./terrace.js": "./terrace.js?v=solenne1",
+    "./terrace-guide.js": "./terrace-guide.js?v=solenne1",
+    "./terrace-market.js": "./terrace-market.js?v=solenne1",
+    "./terrace-stalls.js": "./terrace-stalls.js?v=citrus1",
+    "./room-windows.js": "./room-windows.js?v=solenne1",
+    "./students.js?v=staging1": "./students.js?v=sunset1",
+    "./people.js?v=carry1": "./people.js?v=val1",
+    "./wardrobe.js": "./wardrobe.js?v=viktor1",
+    "./shop-walk.js": "./shop-walk.js?v=cheflens1",
+    "./shop-staging.js": "./shop-staging.js?v=storewalk2",
+    "./shop-wine-stock.js": "./shop-wine-stock.js?v=finewine1",
+    "./shop-wine.js": "./shop-wine.js?v=finewine1",
+    "./shop-mixers.js": "./shop-mixers.js?v=shelves4",
+    "./shop-ranges.js": "./shop-ranges.js?v=shelves4",
+    "./shop-cooler.js": "./shop-cooler.js?v=cellarwalk1",
+    "./shop-warehouse.js": "./shop-warehouse.js?v=cellarwalk1",
+    "./shop-crew.js": "./shop-crew.js?v=staging1",
+    "./explore.js?v=harvest1": "./explore.js?v=sunset1",
+    "./shop-tour.js": "./shop-tour.js?v=sunset1",
+    "./shop-reserve-stock.js": "./shop-reserve-stock.js?v=cellarwalk1",
+    "./walks.js?v=shoptour1": "./walks.js?v=sunset1",
+    "./production.js": "./production.js?v=shoptour1",
+    "./shop-beer.js": "./shop-beer.js?v=cellarwalk1",
+    "./atlas-core.js": "./atlas-core.js?v=shoots1",
+    "./world.js": "./world.js?v=passage1",
+    "./boarding.js": "./boarding.js?v=surface1",
+    "./tram-bridges.js": "./tram-bridges.js?v=passage1",
+    "./underground.js": "./underground.js?v=grade1",
+    "./source.js": "./source.js?v=citrus1",
+    "./workshops.js?v=craft1": "./workshops.js?v=shop1",
+    "./classics.js": "./classics.js?v=cheflens1",
+    "./bottle-shop.js": "./bottle-shop.js?v=cheflens1",
+    "./shop-reserve.js": "./shop-reserve.js?v=finewine1",
+    "./shop-stock.js": "./shop-stock.js?v=shelves4",
+    "./shop-displays.js": "./shop-displays.js?v=cellarwalk1",
+    "./shop-labels.js": "./shop-labels.js?v=sunset1",
+    "./shop-layout.js": "./shop-layout.js?v=sunset1",
+    "./shop-guide.js": "./shop-guide.js?v=cheflens1",
+    "./shop-shell.js": "./shop-shell.js?v=cellarwalk1",
+    "./commerce.js": "./commerce.js?v=citrus1",
+    "./order.js": "./order.js?v=citrus1",
+    "./wine.js": "./wine.js?v=vine1",
+    "./kit.js": "./kit.js?v=landings1",
+    "./interiors.js?v=river1": "./interiors.js?v=solenne1",
+    "./landmarks.js?v=shop1": "./landmarks.js?v=sunset1",
+    "./farm.js": "./farm.js?v=vine1",
+    "./river-steps.js": "./river-steps.js?v=surface1",
+    "./textiles.js": "./textiles.js?v=receiving1",
+    "./cellar.js": "./cellar.js?v=surface1",
+    "./underground-art.js": "./underground-art.js?v=surface1",
+    "./trade-models.js": "./trade-models.js?v=harvest1",
+    "./court.js": "./court.js?v=surface1",
+    "./market.js": "./market.js?v=citrus1",
+    "./room-objects.js": "./room-objects.js?v=citrus1",
+    "./infusions.js": "./infusions.js?v=citrus1",
+    "./bench-models.js": "./bench-models.js?v=harvest1",
+    "./display-cask.js": "./display-cask.js?v=citrus1",
+    "./display-culture.js": "./display-culture.js?v=citrus1",
+    "./display-energy.js": "./display-energy.js?v=harvest1",
+    "./display-source.js": "./display-source.js?v=harvest1",
+    "./display-steep.js": "./display-steep.js?v=harvest1",
+    "./encounters.js": "./encounters.js?v=sunset1",
+    "./plant-photos.js": "./plant-photos.js?v=photokeys1",
+    "./process-leaf.js": "./process-leaf.js?v=harvest1"
+  }
+}</script>
+<script type="module" src="campus.js?v=urn1"></script>
+</head>
+<body class="at-gate">
+<section id="entry" aria-labelledby="welcome-title">
+  <img src="compass-court.jpg?v=field1" alt="" fetchpriority="high">
+  <div class="invitation">
+    <small>Five guilds &nbsp; · &nbsp; Fifteen academies</small>
+    <h1 id="welcome-title">Sip <em>Academy</em></h1>
+    <div class="choices">
+      <button id="start" aria-describedby="entry-note" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></svg>Start
+      </button>
+      <button id="resume-walk" aria-describedby="entry-note" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.7 7M12 8v4l3 2"/></svg>Resume
+      </button>
+    </div>
+    <label class="quiet-choice">
+      <input id="entry-quiet" type="checkbox" autocomplete="off" aria-labelledby="quiet-label" aria-describedby="quiet-entry-info">
+      <span><b id="quiet-label">Quiet mode</b><em id="quiet-entry-info">Fewer controls, less motion, soft ambience</em></span>
+    </label>
+    <p id="entry-note" role="status">Preparing the campus…</p>
+    <p id="loading" role="status" hidden>Opening the campus…</p>
+  </div>
+</section>
+<dialog id="new-walk" aria-labelledby="new-title" aria-describedby="new-warning">
+  <form method="dialog">
+    <h2 id="new-title">Start a new walk?</h2>
+    <p id="new-warning">Starting at the gate will replace your saved walk, journal and academy progress in this browser.</p>
+    <div class="choices">
+      <button value="cancel" autofocus>Cancel</button>
+      <button id="start-over" value="restart">Start over</button>
+    </div>
+  </form>
+</dialog>
+<canvas id="view" tabindex="0" aria-label="Sip Academy. Drag to look and use WASD to walk. Press Space to jump and again in the air to double jump. Press E to interact, J for your journal or G for academy walks."></canvas>
+<div id="veil"></div>
+<a hidden id="encyclopedia" href="https://sipopedia.com/#app/sipopedia" target="_blank" rel="noopener noreferrer"
+   aria-label="Open Sipopedia Encyclopedia in a new tab" draggable="false">
+  <span>Sipopedia Encyclopedia ↗</span>
+</a>
+<div id="arrival" aria-hidden="true" hidden><div class="orb"></div></div>
+<header>
+  <div id="wordmark">
+    <svg viewBox="0 0 56 60" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+      <path d="M27 51Q8 50 6 27M29 51Q48 50 50 27M16 23Q16 41 28 41T40 23ZM39 25Q52 22 39 33M18 44H38M23 46H33M27 19C34 10 20 14 29 5M34 18Q40 13 35 10M21 19Q17 16 21 12"/>
+      <path d="M9 37Q0 33 2 24Q8 27 9 37M13 44Q4 44 3 37Q10 37 13 44M21 49Q15 55 9 47Q17 45 21 49M47 37Q56 33 54 24Q48 27 47 37M43 44Q52 44 53 37Q46 37 43 44M35 49Q41 55 47 47Q39 45 35 49" fill="currentColor" stroke="none"/>
+      <path d="m28 49 3 4-3 4-3-4Z" fill="currentColor"/>
+    </svg>
+    <div>
+      <span>Sip</span>
+      <small><svg><text y="1em" textLength="100%" lengthAdjust="spacing">Academy</text></svg></small>
+    </div>
+  </div>
+  <nav aria-label="Campus tools">
+    <button id="tools-toggle" aria-controls="tool-list" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Tools
+    </button>
+    <div id="tool-list">
+      <button id="academies" data-name="Walks" aria-keyshortcuts="G" title="Academy walks (G)" aria-label="Academy walks">
+        <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M22 8v8"/></svg>
+      </button>
+      <button id="journal" data-name="Journal" aria-keyshortcuts="J" aria-label="Field journal" title="Field journal (J)">
+        <svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20M17 4V11L19 9L20 10V5"/></svg>
+      </button>
+      <button id="cinema" data-name="Film" aria-keyshortcuts="F" aria-label="Watch the campus film" title="Campus film (F)">
+        <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg>
+      </button>
+      <button id="vista" data-name="Map" aria-keyshortcuts="V" aria-pressed="false" title="Academy Map (V)" aria-label="Academy Map">
+        <svg viewBox="0 0 24 24"><path d="m2 19 8-15 5 9 3-5 5 11ZM7 10l3 2 3-2M15 13l-3 6"/></svg>
+      </button>
+    </div>
+    <button id="sound" aria-pressed="false" aria-label="Campus sound" title="Toggle all sound">
+      <svg viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg>
+    </button>
+    <button id="options" aria-keyshortcuts="H" title="Settings (H)" aria-label="Walk controls and settings">
+      <svg viewBox="0 0 24 24"><path d="M3 7H7M12 7H21M3 17H13M18 17H21"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+    </button>
+    <button id="fullscreen" type="button" aria-label="Full screen" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+        <path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
+      </svg>
+    </button>
+  </nav>
+</header>
+<aside id="gate-welcome" hidden>
+  <div><small>Welcome to Sip Academy</small><button id="gate-start">Take the campus tutorial <span aria-hidden="true">→</span></button></div>
+  <button id="gate-hide" aria-label="Dismiss welcome">×</button>
+</aside>
+<dialog id="gate-tour" aria-labelledby="gate-title">
+  <div id="gate-ring" hidden></div>
+  <div class="gate-head"><small id="gate-step"></small><button aria-label="Close tutorial" id="gate-close">×</button></div>
+  <div id="gate-body" aria-live="polite" aria-atomic="true">
+    <h2 id="gate-title"></h2><div id="gate-copy"></div>
+  </div>
+  <footer><button id="gate-prev">Back</button><button id="gate-next" autofocus>Next →</button></footer>
+</dialog>
+<div id="pins" hidden></div>
+<div id="map-zoom" role="group" aria-label="Academy Map controls">
+  <button id="map-pan" aria-label="Pan map" aria-pressed="false" title="Toggle pan mode (P)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
+  </button>
+  <button id="zoom-in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button>
+  <button id="zoom-out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>
+  <button id="map-home" aria-label="Reset map view" title="Reset map view (0)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>
+  </button>
+</div>
+<section id="film" hidden aria-label="Campus film">
+  <div id="fade"></div>
+  <button id="end-film">× &nbsp; Back to walk</button>
+  <div id="caption"><small id="chapter"></small><h2 id="shot"></h2></div>
+  <div id="transport">
+    <button id="rewind" aria-label="Previous scene">‹</button>
+    <button id="pause" aria-label="Pause film">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M5 3h3.5v14H5zm6.5 0H15v14h-3.5z"/>
+        <path d="M5 2.5 17 10 5 17.5Z"/>
+      </svg>
+    </button>
+    <button id="forward" aria-label="Next scene">›</button>
+    <input id="seek" type="range" min="0" max="126" value="0" step="0.05" aria-label="Film position">
+  </div>
+</section>
+<main>
+  <div id="location"><span id="district"></span><h1 id="place">The Cloudy Current</h1>
+    <div id="brief"><span id="goal"></span>
+      <button id="chef-cases" hidden>Chef’s mysteries</button>
+      <button id="guilds" aria-controls="guild-drawer" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM6 10v7q6 5 12 0v-7M22 8v7"/></svg>Guilds
+      </button>
+      <button id="trolley" aria-haspopup="dialog" aria-controls="line" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M8 1.5h8M12 2v2M5 12h14M12 7v5M9 18l-3 4m9-4 3 4M8 15h2m4 0h2"/></svg>Trolley
+      </button>
+      <select id="travel" aria-label="Travel to a landmark" hidden>
+        <option value="" disabled selected>Travel to…</option>
+      </select>
+      <button id="terrace-plan" aria-haspopup="dialog" aria-controls="terrace-guide" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q4-2 9 1 5-3 9-1v15q-4-2-9 1-5-3-9-1ZM12 6v15"/></svg>Terrace guide
+      </button>
+      <button id="shop-tour" aria-controls="tour-panel" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z" fill="currentColor"/></svg>Store tour
+      </button>
+      <button id="shop-plan" aria-haspopup="dialog" aria-controls="shop-guide" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2ZM9 3v16m6-14v16"/></svg>Store map
+      </button>
+      <button id="outdoors" hidden title="Return to campus (Escape)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6V3H4v18h10v-3M9 12h12m-5-5 5 5-5 5"/></svg>Exit
+      </button>
+      <button id="directions" aria-pressed="false" title="Show walking directions" aria-label="Show walking directions">
+        <svg viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7Z"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="controls">
+    <div id="stick" role="group" aria-label="Drag thumbstick to walk"><i></i></div>
+    <div id="actions">
+      <button id="jump" type="button" aria-label="Jump" aria-keyshortcuts="Space" title="Jump · Press again in midair to double jump" data-jumps="0">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 11 7-7 7 7"/><path d="m5 19 7-7 7 7"/></svg>
+        Jump
+      </button>
+      <button id="interact"><kbd>E</kbd><span>Interact</span></button>
+    </div>
+  </div>
+</main>
+<aside id="guild-drawer" hidden aria-labelledby="guild-title">
+  <div class="row">
+    <div><small>Choose an academy</small><h2 id="guild-title"></h2></div>
+    <button id="close-guilds" aria-label="Close guilds">×</button>
+  </div>
+  <div id="guild-list" role="group" aria-label="Browse guilds"></div>
+  <div id="academy-stops"></div>
+  <button id="guild-entrance"></button>
+</aside>
+<section id="tour-panel" hidden aria-label="Store tour">
+  <div class="tour-head">
+    <label for="tour-stop">Store tour <span id="tour-count"></span> ▾</label>
+    <select id="tour-stop" aria-label="Go to a store tour stop"></select>
+    <button id="tour-end">End tour</button>
+  </div>
+  <div id="tour-copy" aria-live="polite" aria-atomic="true" tabindex="0">
+    <small id="tour-position"></small>
+    <h2 id="tour-name"></h2>
+    <p id="tour-text"></p>
+    <details id="tour-notes">
+      <summary>CatMan field guide</summary>
+      <h3>Plan a category</h3>
+      <p>Try the <a href="https://www.gs1-germany.de/branchen-themen/category-management/" target="_blank" rel="noopener noreferrer">GS1 Germany / ECR process</a> with mixers.</p>
+      <ol>
+        <li>Agree on scope with the team and suppliers.</li>
+        <li>Define the category around a shopper need, such as mixing a drink at home.</li>
+        <li>Decide its role. Do shoppers make a special trip for it or add it to another purchase?</li>
+        <li>Review sales, margin and how often the shelf runs empty.</li>
+        <li>Set a measurable goal, such as fewer gaps on Fridays.</li>
+        <li>Choose the range, placement, promotion and signs. Give a fast seller another facing.</li>
+        <li>Set the shelf, match tags to packs and brief the next shift.</li>
+        <li>Repeat the Friday check and compare results with the baseline.</li>
+      </ol>
+      <h3>What is standard?</h3>
+      <p>GS1 uses a Global Trade Item Number (GTIN) to identify a trade item. A change in <a href="https://www.gs1.org/1/gtinrules/en/rule/266/declared-net-content" target="_blank" rel="noopener noreferrer">declared net content</a> or <a href="https://www.gs1.org/1/gtinrules/en/rule/270/packcase-quantity" target="_blank" rel="noopener noreferrer">case quantity</a> requires a new GTIN at the affected level.</p>
+      <p>Our <a href="https://dotactiv.com/blog/4-reasons-why-you-should-staple-down-your-merchandising-principles" target="_blank" rel="noopener noreferrer">small-to-large layout</a> helps shoppers scan prices in sequence. Retailers choose their own planograms. The 1.75 L bottle is the largest in our display. <a href="https://www.law.cornell.edu/cfr/text/27/5.203" target="_blank" rel="noopener noreferrer">US rules</a> allow larger formats too.</p>
+    </details>
+  </div>
+  <progress id="tour-time" max="1" value="0" aria-label="Time at this stop"></progress>
+  <div class="tour-buttons">
+    <button id="tour-prev">Back</button>
+    <button id="tour-play">Pause</button>
+    <button id="tour-next">Next</button>
+  </div>
+</section>
+<dialog id="terrace-guide" aria-labelledby="terrace-title">
+  <div class="terrace-head">
+    <div><small>Culture Guild · Riverfront</small><h2 id="terrace-title">Sunset Terrace</h2></div>
+    <button type="button" aria-label="Close" data-dismiss>×</button>
+  </div>
+  <div class="terrace-tabs">
+    <button type="button" data-group="restaurant">Restaurant</button>
+    <button type="button" data-group="fine">Fine dining</button>
+    <button type="button" data-group="market">Terrace Market</button>
+  </div>
+  <div class="terrace-itinerary"></div>
+  <div class="terrace-footer"><button type="button" data-patio>Outside with Nina</button><button type="button" data-start></button></div>
+</dialog>
+<dialog id="shop-guide" aria-labelledby="shop-title"></dialog>
+<dialog id="discovery" aria-labelledby="specimen-name" aria-describedby="specimen-detail">
+  <form method="dialog">
+    <small>Campus field notes</small>
+    <h2 id="specimen-name"></h2>
+    <p id="specimen-kind"></p>
+    <div id="specimen-photo"></div>
+    <p id="specimen-detail"></p>
+    <a id="specimen-reference" hidden target="_blank" rel="noopener noreferrer"></a>
+    <div id="shop-activity" hidden></div>
+    <p id="shop-result" role="status" hidden></p>
+    <details id="shop-labels" hidden>
+      <summary>Compare the labels</summary>
+      <dl></dl>
+    </details>
+    <div id="species" hidden></div>
+    <div class="study-controls">
+      <div id="terrace-next" hidden></div>
+      <button autofocus>Back to walk</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="botanical-view" aria-labelledby="plant-title">
+  <figure></figure>
+  <form method="dialog"><h2 id="plant-title"></h2><button autofocus aria-keyshortcuts="Enter Escape" title="Close (Enter or Esc)">Close</button></form>
+</dialog>
+<dialog id="line" aria-labelledby="line-title">
+  <div class="line-layout">
+    <div class="line-info">
+      <button id="close-line" aria-label="Close trolley map" autofocus>×</button>
+      <small>Underground · Nine stops</small>
+      <h2 id="line-title">Campus Loop</h2>
+      <p>Board at <b id="boarding"></b>. <span id="ride-info">Pick a stop or ride through the tunnels and across both river bridges.</span></p>
+      <button id="full-lap">Ride the full loop</button>
+    </div>
+    <div id="line-map" role="group" aria-label="Trolley stops">
+      <svg viewBox="0 0 300 300" aria-hidden="true">
+        <circle cx="150" cy="150" r="108" fill="none" stroke="#d08a31" stroke-width="6"/>
+        <circle cx="150" cy="150" r="66" fill="none" stroke="#cdb380" stroke-dasharray="1.5 6"/>
+        <g id="line-arrows" fill="#894718"></g>
+        <g transform="translate(150 150)">
+          <circle r="38" fill="none" stroke="#ceac69"/>
+          <path d="M-32-32 0-9 32-32 9 0 32 32 0 9-32 32-9 0Z" fill="#d0b17c"/>
+          <path d="M0-51 10-10 51 0 10 10 0 51-10 10-51 0-10-10Z" fill="#1f6356"/>
+          <path d="M0-51 10-10 0 0 51 0 10 10 0 0 0 51-10 10 0 0-51 0-10-10 0 0Z" fill="#e8a848"/>
+          <circle r="5" fill="#ffefc8" stroke="#184237" stroke-width="2"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+</dialog>
+<section id="ride" aria-label="Trolley ride" hidden>
+  <div class="ride-label">
+    <small id="ride-heading"></small>
+    <strong id="next-stop" role="status"></strong>
+    <progress id="ride-distance" aria-label="Ride progress"></progress>
+  </div>
+  <div class="row">
+    <button id="exit-ride">Back to map</button>
+    <button id="skip-ride">Arrive now</button>
+  </div>
+</section>
+<div id="hint">WASD to walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; Space to jump, twice to double jump</div>
+<div id="course" hidden>
+  <button id="follow">Follow path</button><button id="cancel" aria-label="Stop directions">×</button>
+</div>
+<div id="notice" role="status"></div>
+<dialog id="equipment" aria-label="Sip Equip equipment atlas"></dialog>
+<dialog id="walks" aria-labelledby="walk-heading"></dialog>
+<dialog id="story"></dialog>
+<dialog id="settings" aria-labelledby="guide">
+  <form method="dialog">
+    <button class="exit" aria-label="Resume walk">×</button>
+    <small>Sip Academy &nbsp; / &nbsp; Uni</small><h2 id="guide">Campus settings</h2>
+    <label class="quiet-choice" id="quiet-setting">
+      <span>Quiet mode<em>Fewer controls, reduced motion and soft nature sounds</em></span>
+      <input id="quiet" type="checkbox" autocomplete="off" aria-label="Quiet mode">
+    </label>
+    <label>Campus sound<input id="master-sound" type="checkbox" role="switch" autocomplete="off"></label>
+    <label>Music<select id="music">
+      <option value="highland">Highland techno</option>
+      <option value="piano">Piano &amp; strings</option>
+      <option value="ambience">Ambience only</option>
+    </select></label>
+    <div id="album" hidden>
+      <div class="album-title"><small>Songs of the Valley</small><span id="track-number"></span></div>
+      <div class="album-controls">
+        <select id="track" aria-label="Now playing">
+          <option data-track="Viaduct-Reel.mp3">The Viaduct Reel</option>
+          <option data-track="Orchard-Rain.mp3">Orchard Rain</option>
+          <option data-track="Copper-and-Oak.mp3">Copper &amp; Oak</option>
+          <option data-track="Glasshouse-Waltz.mp3">Glasshouse Waltz</option>
+          <option data-track="Spark-at-the-Lab.mp3">Spark at the Lab</option>
+          <option data-track="Library-at-Blue-Hour.mp3">Library at Blue Hour</option>
+          <option data-track="Night-Market-Jig.mp3">Night Market Jig</option>
+          <option data-track="Lanterns-on-the-Bridge.mp3">Lanterns on the Bridge</option>
+          <option data-track="Compass-Rose.mp3">Compass Rose</option>
+        </select>
+        <button id="next-track" type="button" aria-label="Next track">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7zM19 5v14"/></svg></button>
+      </div>
+    </div>
+    <label class="mix">Music volume<input type="range" id="music-volume" min="0" max="100" value="65"><span aria-hidden="true">65%</span></label>
+    <label class="mix">Ambience<input type="range" id="ambient-volume" min="0" max="100" value="60"><span aria-hidden="true">60%</span></label>
+    <p id="music-note" role="status"></p>
+    <div id="walk-settings">
+    <button id="gate-replay" type="button">Campus tutorial</button>
+    <label>Graphics<select id="quality"><option value="auto">Adaptive</option><option value="high">High</option><option value="light">Light</option></select></label>
+    <label>Blue hour lighting<input type="checkbox" id="dusk"></label>
+    <label>Reduce motion<input type="checkbox" id="motion"></label>
+    <details><summary>Walk and map controls</summary>
+    <p>Swipe in the direction you want to look. The scenery moves the other way. Walk with the thumbstick or WASD. Hold Shift to run. Tap Jump or press Space to jump. Do it again in midair for a double jump. Use the arrow keys to look, E to interact, J for your journal, G for academy walks and I for equipment.</p>
+    <p>Tap a door or face it and press E to enter a building. Take the stairs on your left down to the cellar or the stairs on your right up to the gallery. Use the door, Exit or Escape to leave.</p>
+    <p>Tap a plant to add it to your herbarium, greet pasture animals or study an exhibit. Look under Travel to… on the Academy Map for the fields and building entrances.</p>
+    <p>Jump from a bridge or riverbank, or walk down the marked stairs. Drift with the current or swim with WASD or the stick. Tap wildlife to learn about it. Swim up the steps or choose Swim to exit.</p>
+    <p>In Field Notes, use the arrow keys or drag the scene to look around. Home centres the view again. Press Enter to return to your walk.</p>
+    <p>For a guided walk, choose the compass beside your objective and select Follow path. All guided routes run at twice walking speed. Drag or use the arrow keys to look around as you run. At a lesson, press Right Arrow or Enter for the next step. WASD or the thumbstick takes over walking.</p>
+    <p>Look up at the sun outdoors. When the Sipopedia label appears, tap the sun to open the Encyclopedia in a new tab. Dragging across it turns the view.</p>
+    <p>Open the Academy Map with the mountains or V. Zoom in to pan by dragging. Toggle the four arrows to switch between panning and rotating. The target restores the original view. Select a guild to visit an academy, or choose Trolley to ride the Campus Loop. You can also tap a green street sign or the double doors in a cellar to board.</p>
+    </details>
+    <div class="row"><button id="rescue">Back to the path</button><button type="button" id="reset">Reset progress</button></div>
+    <p id="saved"></p>
+    </div>
+    <button id="resume">Resume walk</button>
+  </form>
+</dialog>
+</body>
+</html>

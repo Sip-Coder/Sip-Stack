@@ -4,13 +4,16 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sip-Stack · Water to Wine</title>
-<meta name="description" content="Sip Studies Ai Edu — nine world scenes from vineyard to table, outline charts, and a wine-coast village. Five making styles stay separate." />
+<meta name="description" content="Sip Studies Ai Edu — nine world scenes from vineyard to table, outline charts, a cathedral flythrough, a wine-coast village, Astra’s interactive 3D winery tour, the ISG museum walk, and Uni’s 15 beverage academies." />
 <meta name="theme-color" content="#f4ead8" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;family=Inter:wght@400;500;600&amp;display=swap" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M12 3l8 4.5v9L12 21l-8-4.5v-9z%27 fill=%27%23914C2C%27/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="assets/sip-stack.css" />
+<link rel="icon" type="image/png" sizes="32x32" href="assets/sip-crest-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/sip-crest-192.png" />
+<link rel="icon" type="image/svg+xml" sizes="any" href="assets/sip-crest.svg" />
+<link rel="apple-touch-icon" sizes="192x192" href="assets/sip-crest-192.png" />
+<link rel="stylesheet" href="assets/sip-stack.css?v=dogpack-removed1" />
 <style>
   .seg { grid-template-columns: repeat(4, 1fr); }
   .seg .thumb { width: calc((100% - 6px) / 4); }
@@ -21,35 +24,69 @@
   #character-status { text-align: center; padding: 2rem; color: var(--teal); }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="assets/sip-app.js" onerror="import('./assets/sip-recover.js').then(m => m.recover('Site navigation', new Error('Site navigation could not load.'), ['./assets/sip-app.js']))"></script>
-<script type="module" src="characters/route.js" onerror="import('./assets/sip-recover.js').then(m => m.recover('Heros navigation', new Error('Heros navigation could not load.'), ['./characters/route.js']))"></script>
+<script type="module" src="assets/sip-app.js?v=dogpack-removed1" onerror="import('./assets/sip-recover.js').then(m => m.recover('Site navigation', new Error('Site navigation could not load.'), ['./assets/sip-app.js?v=dogpack-removed1']))"></script>
+<script type="module" src="characters/route.js" onerror="import('./assets/sip-recover.js').then(m => m.recover('Heroes navigation', new Error('Heroes navigation could not load.'), ['./characters/route.js']))"></script>
 </head>
 <body data-mode="world">
   <div class="topbar">
-    <div class="brand"><span class="mark">Sip-Stack</span><span class="sub">Sip Studios · Ai Edu · Water to Wine</span> <nav aria-label="Site demos"><a href="cathedral/" aria-label="Cathedral demo">Cathedral</a></nav></div>
+    <div class="brand"><span class="mark">Sip-Stack</span><span class="sub">FROM AI RND OF SIP STUDIES</span></div>
     <div class="seg" role="tablist" aria-label="View" data-mode="world">
       <span class="thumb" aria-hidden="true"></span>
       <button type="button" role="tab" data-mode="world" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>World</button>
       <button type="button" role="tab" data-mode="outline" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h4v4H4zM16 14h4v4h-4zM8 8h5a3 3 0 0 1 3 3v3"/></svg>Outline</button>
       <button type="button" role="tab" data-mode="village" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 20h18M5 20v-7l4-3 4 3v7M13 20v-9l3-2.5 3 2.5v9M8 16h2M16 13h1"/></svg>Village</button>
-      <button type="button" role="tab" data-mode="heros" id="heros-tab" aria-controls="heros" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="3.4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>Heros</button>
+      <button type="button" role="tab" data-mode="heros" id="heros-tab" aria-controls="heros" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="3.4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>Heroes</button>
     </div>
   </div>
 
   <header class="hero">
     <p class="eyebrow">Experience Charts · Wine · Vineyard to Table</p>
     <h1>Sip Studies · <em>Water to Wine</em></h1>
-    <p class="lede">Nine scenes from vineyard to table, and a wine-coast village.</p>
+    <p class="lede">Explore nine wine scenes, a cathedral rooftop, a coastal village, a Tuscan estate, Boston’s Gardner Museum, and Sip Academy.</p>
     <nav class="modes" aria-label="Explore Sip-Stack">
       <a href="#world" data-mode="world"><b>World</b><span>Nine scenes. Pins and toolbar buttons change the picture.</span></a>
       <a href="#outline" data-mode="outline"><b>Outline</b><span>The journey charts. Five making styles stay apart.</span></a>
       <a href="#village" data-mode="village"><b>Village</b><span>Auger, press, tanks, barrels, lab, and the café table.</span></a>
-      <a href="#heros" data-mode="heros"><b>Heros</b><span>Meet Sippy, Roma, and Hummin in 3D.</span></a>
+      <a href="#heros" data-mode="heros"><b>Heroes</b><span>Meet Sippy, Roma, and Hummin in 3D.</span></a>
     </nav>
     <p class="fine-print">Original Sip Studies teaching material. Not affiliated with any court, guild, or credentialing body.</p>
     <p class="values">Culture · Credible · Catalyze · Legacy</p>
   </header>
 
+  <template id="scene-links">
+    <button type="button" role="tab" data-mode="cathedral" id="cathedral-tab" aria-controls="cathedral" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 21h20M3 21V10l2-6 2 6v11m10 0V10l2-6 2 6v11M7 12l5-6 5 6m-7 9v-4a3 3 0 0 1 2-3 3 3 0 0 1 2 3v4"/>
+      </svg>Cathedral
+    </button>
+    <a href="#cathedral" data-mode="cathedral"><b>Cathedral</b><span>Fly among Gothic spires at blue hour or orbit the rooftop.</span></a>
+    <button type="button" role="tab" data-mode="astra" id="astra-tab" aria-controls="astra" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2Z"/>
+      </svg>Astra
+    </button>
+    <a href="#astra" data-mode="astra"><b>Astra</b><span>Tour the vines, winery and barrel cellar in 3D.</span></a>
+    <button type="button" role="tab" data-mode="isg" id="isg-tab" aria-controls="isg" aria-selected="false" title="Isabella Stewart Gardner Museum">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 9 12 3l10 6H2ZM3 20h18M5 17h14M6 17V9m6 8V9m6 8V9"/>
+      </svg>ISG
+    </button>
+    <a href="#isg" data-mode="isg"><b>ISG</b><span>Walk through Boston’s Isabella Stewart Gardner Museum.</span></a>
+    <button type="button" role="tab" data-mode="uni" id="uni-tab" aria-controls="uni" aria-selected="false" title="Sip Academy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v6q6 5 12 0v-6m4-2v7"/>
+      </svg>Uni
+    </button>
+    <a href="#uni" data-mode="uni"><b>Uni</b><span>Walk the campus and follow a drink from its source to the table or shop.</span></a>
+  </template>
+  <section id="uni" class="view scene-view" role="tabpanel" aria-labelledby="uni-tab"
+           data-src="campus/?v=citrus1" data-title="Uni · Sip Academy"></section>
+  <section id="isg" class="view scene-view" role="tabpanel" aria-labelledby="isg-tab"
+           data-src="isg/?v=19" data-title="ISG · Isabella Stewart Gardner Museum"></section>
+  <section id="cathedral" class="view scene-view" role="tabpanel" aria-labelledby="cathedral-tab"
+           data-src="cathedral/?tab" data-title="Blue Hour Cathedral"></section>
+  <section id="astra" class="view scene-view" role="tabpanel" aria-labelledby="astra-tab"
+           data-src="astra/?v=original-crew" data-title="Astra · Vineyard and winery tour"></section>
   <p id="chart-status" role="status" hidden></p>
   <section id="world" class="view active" aria-label="World view">
     <div class="world-wrap">
@@ -661,14 +698,14 @@
     </div>
     <div id="hero-floor" hidden>
       <a class="btn-world" href="#heros">Back to the lineup</a>
-      <p id="character-status" role="status">Preparing Heros…</p>
+      <p id="character-status" role="status">Preparing Heroes…</p>
       <div id="character-test"></div>
     </div>
   </section>
 
   <footer>
     <p><b>Sip-Stack</b> · Sip Studios · Ai Edu · Water to Wine</p>
-    <p>Explore World scenes, Outline stops, the Village, and Heros. Deep links: <code>#world/05/red</code>, <code>#outline/05</code>, <code>#village/auger</code>, <code>#heros</code>. Source: <a href="https://github.com/Sip-Coder/Sip-Stack">github.com/Sip-Coder/Sip-Stack</a>.</p>
+    <p>Link directly to <code>#world/05/red</code>, <code>#cathedral</code>, <code>#outline/05</code>, <code>#village/auger</code>, <code>#heros</code>, <code>#astra</code>, <code>#isg</code> or <code>#uni</code>. Source: <a href="https://github.com/Sip-Coder/Sip-Stack">github.com/Sip-Coder/Sip-Stack</a>.</p>
     <p id="human-skeleton-credit">Human skeletons adapted from <a href="https://doi.org/10.57967/hf/10464">Visible-Human-3d-Models</a> by Seyed Hamidreza Alavi and Malte Asseln (BoneHub, University of Twente), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, doi:10.57967/hf/10464. Derived from Andreassen et al., <cite>Scientific Data</cite> 10, 34 (2023), <a href="https://doi.org/10.1038/s41597-022-01905-2">doi:10.1038/s41597-022-01905-2</a>. CT data from the U.S. National Library of Medicine Visible Human Project. <a href="characters/assets/SKELETON-LICENSE.md">Asset credits and modifications</a>.</p>
     <p id="human-muscle-credit">BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>. Roma’s lower-limb surfaces come from <a href="https://doi.org/10.56902/COB.vh.2022.1">Andreassen et al., Visible Human Female</a>, CC BY 4.0. <a href="characters/assets/MUSCLE-SKIN-LICENSE.md">Muscle atlas sources and adaptations</a>.</p>
     <p id="human-z-anatomy-credit">Latissimus dorsi and rectus abdominis: Z-Anatomy (<a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">https://github.com/Z-Anatomy/Models-of-human-anatomy</a>), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, derived from BodyParts3D. Share-alike applies to this pack.</p>

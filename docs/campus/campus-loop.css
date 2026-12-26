@@ -1,0 +1,68 @@
+#trolley,#full-lap,#skip-ride,#line-map button.current{background:linear-gradient(120deg,#fff1c7,#f8cd83);border-color:#fff1c4;color:var(--ink)}
+#trolley{padding:0 15px}
+#line{
+ width:min(740px,94vw);max-width:96vw;max-height:95dvh;padding:0;
+ border-radius:22px;border:1px solid #e6c785;overflow:auto;
+ color:var(--ink);background:radial-gradient(circle at 68%,#fffcf0,#f4e3bc);
+ box-shadow:0 20px 100px #031c1e77;
+}
+#line::backdrop{background:#0a2623a3}
+.line-layout{display:grid;grid-template-columns: .81fr 1.3fr;align-items:center;padding:20px;gap:8px}
+.line-info{padding-left:10px}
+.line-info small{color:#995321}
+.line-info h2{font:normal clamp(32px,4vw,48px)/1 Georgia,serif;letter-spacing:-.05em;margin:8px 0 14px}
+.line-info p{font-size:16px;max-width:22ch;margin:0 0 18px}
+#close-line{position:absolute;right:9px;top:9px;color:var(--ink);border-color:#bf995a;background:#fff7de;font-size:22px;z-index:1}
+#full-lap{background:var(--ink);color:#fff5d1;padding:0 18px}
+#full-lap:before{content:"↻";font:21px system-ui}
+#line-map{position:relative;aspect-ratio:1;width:100%}
+#line-map>svg{position:absolute;inset:0;width:100%}
+#line-map button{
+ position:absolute;transform:translate(-50%,-50%);color:#fff9e6;
+ background:#17483e;border:1px solid #fff6d3;padding:4px 11px;
+ font-size:14px;line-height:1.13;min-height:42px;max-width:25%;border-radius:15px;
+}
+#line-map button:hover,#full-lap:hover,#line-map button:focus-visible{background:#93491e;color:white}
+#ride{position:fixed;inset:auto 0 max(5vh,env(safe-area-inset-bottom)) 0;
+ width:max-content;max-width:95%;margin:auto;display:flex;gap:20px;align-items:center;
+ padding:16px 20px;border:1px solid #f9d99577;border-radius:20px;background:#0b332dec;box-shadow:0 5px 22px #0b211d55}
+.ride-label{min-width:210px}
+#ride strong{font:26px/1.2 Georgia,serif}
+#ride small{color:#ffda97;margin-bottom:5px}
+#ride button{padding:0 16px}
+#ride-distance{display:block;width:100%;height:6px;margin-top:7px;accent-color:#f5c870}
+.riding :is(main,#hint,#notice,#course,#pins,#guild-drawer,nav button:not(#sound)){display:none}
+.riding #view{pointer-events:none}
+@media(max-width:1040px){
+ #pins:not([hidden])~main #goal{display:none}
+}
+@media(max-width:720px) and (orientation:portrait){
+ #line{width:min(410px,95vw)}
+ .line-layout{display:flex;flex-direction:column;gap:0;padding:18px 10px 10px}
+ .line-info{padding:0 10px;width:100%}
+ .line-info p{max-width:none;font-size:14px;margin:0 0 10px}
+ .line-info h2{margin:5px 0 8px}
+ #full-lap{min-height:40px;font-size:13px}
+}
+@media(max-width:660px){
+ #ride{flex-direction:column;gap:14px}
+ .ride-label{width:100%;text-align:center}
+ #ride strong{font-size:23px}
+}
+@media(max-width:460px),(max-height:435px) and (orientation:landscape){
+ #line-map button{padding:4px 6px;font-size:clamp(11px,3vw,12px);min-height:40px}
+ #guilds,#trolley{padding:0 11px;gap:5px}
+ #brief{gap:6px}
+ #travel{width:7.9em;font-size:13px}
+}
+@media(max-width:366px),(max-height:540px) and (max-width:690px){
+ #guilds svg,#trolley svg{display:none}
+ #guilds,#trolley{padding:0 9px}
+}
+@media(max-height:470px) and (orientation:landscape){
+ #line{width:min(95vw,615px)}
+ .line-layout{padding:8px;grid-template-columns:1fr min(53%,89dvh)}
+ .line-info h2{font-size:31px}
+ .line-info p{font-size:14px;margin-bottom:10px}
+ #close-line{top:6px;right:6px;min-width:36px;min-height:36px}
+}

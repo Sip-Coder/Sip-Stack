@@ -1,0 +1,131 @@
+.watching #academies,body:has(#walks[open]) :is(#hint,header,main,#veil,#course,#notice){display:none}
+#walks{--border:#d1b889;color:#123c35;width:min(680px,94vw);padding:0;border:1px solid #fbe0ab;border-radius:7px 17px 17px 7px;max-width:96vw;max-height:92dvh;overscroll-behavior:contain;background:#fff8e8;box-shadow:-6px 2px #195548,0 22px 56px #00151366;scrollbar-color:#c1a570 transparent}
+#walks .folio{margin:6px;padding:16px 24px 23px;border:1px solid var(--border)}
+#walks.live{position:fixed;inset:0 max(var(--pad),env(safe-area-inset-right)) 0 auto;margin:auto 0;width:min(410px,42vw);font-size:15px}
+#walks.live::backdrop{background:transparent}
+/* Keep the scrolling region inside the card. A scrolling top-layer dialog
+   can occlude the WebGL surface above the sheet on touch devices. */
+#walks.live{overflow:hidden;max-height:none}
+#walks.live .folio{max-height:calc(92dvh - 14px);overflow:auto;overscroll-behavior:contain}
+#walks .head,#walks .links,#walks .product{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#walks small,#walks .role{color:#954821;font-weight:700;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase}
+#walks h2{font:400 clamp(29px,3vw,41px)/1.04 Georgia,serif;letter-spacing:-.04em;margin:0 0 12px;outline:none}
+#walks p{margin:12px 0}
+#walks button{background:transparent;color:var(--ink);border:1px solid var(--border);padding:8px 14px;line-height:1.2;box-shadow:none;border-radius:8px;font-size:14px;text-align:left;min-height:42px}
+#walks button:hover{background:#f1dfb9}
+#walks button.primary{background:#154e42;color:#fff6de;border-color:#295141}
+#walks button.primary:hover{background:#246756}
+#walks .full{width:100%;padding:14px 8px}
+#walks .head button{padding:0;font-size:22px;border:none;border-radius:50%;margin:-4px -6px 0 0}
+#walks .links{margin-top:12px}
+#walks .links button{flex:auto;font-size:13px}
+#walks .product{justify-content:flex-start;flex-wrap:nowrap;gap:16px}
+#walks .product .engraving{width:100px;flex-shrink:0}
+#walks .full:is([data-intro],[data-continue]){margin-bottom:10px;text-align:center;text-wrap:balance}
+#walks .faculty{display:grid;grid-template-columns:80px 1fr;padding:10px 0;border-top:1px solid var(--border)}
+#walks .faculty h3{margin:auto 0;font:20px Georgia,serif;color:#853919}
+#walks .faculty>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#walks .faculty button{padding:4px 1px;font-size:13px;gap:0;justify-content:flex-start;line-height:1.36}
+#walks .engraving{width:54px;display:block}
+#walks svg{display:block;width:100%}
+#walks svg text{fill:var(--ink);stroke:none;font:bold 11px sans-serif}
+#walks button i{font:500 11px system-ui;display:block;color:#7b5126}
+#walks .itinerary{padding:0;margin:15px 0 0;list-style:none}
+#walks .itinerary button{width:100%;display:grid;grid-template-columns:32px 1fr 14px;border:none;border-top:1px solid var(--border);border-radius:0}
+#walks .itinerary i{font-size:14px}
+#walks .role{border-top:1px solid var(--border);padding-top:12px}
+#walks .look{color:#134a40;border-left:3px solid #b27e37;padding:7px 12px;background:#efdfbc80;font:italic 17px/1.32 Georgia,serif}
+#walks .trade{color:#7a3a16}
+#walks .equipment{margin-top:12px;font-size:13px;color:#60482d}
+#walks .options{display:grid;gap:8px;margin-top:12px}
+#walks [role=alert]{color:#8d3919}
+@media(max-width:760px){
+ #walks .folio{padding:9px 13px 14px}
+ #walks.live{margin:0 auto;inset:auto 0 max(5px,env(safe-area-inset-bottom));width:95vw;font-size:14px}
+ #walks.live .folio{max-height:calc(53dvh - 14px);padding:6px 11px 8px}
+ #walks.live .folio:has([data-stage]){max-height:calc(58dvh - 14px)}
+ #walks.live .links{margin-top:6px}
+ #walks.live h2{margin-bottom:7px}
+ #walks.live .role{padding-top:7px}
+ #walks .look{font-size:16px}
+ #walks .faculty{display:block;padding:7px 0}
+ #walks .faculty h3{font-size:16px;margin-bottom:6px}
+ #walks .faculty button{flex-direction:column;font-size:12px;justify-content:center;text-align:center}
+ #walks .engraving{width:50px}
+ #walks .product .engraving{width:67px}
+ #walks .faculty>div{gap:3px}
+ #walks .links button{padding:9px 6px}
+ #walks .head small{font-size:9px}
+ #walks p{margin:.52rem 0}
+}
+@media(max-height:600px) and (orientation:portrait){
+ #walks.live .folio:has([data-stage]){max-height:calc(76dvh - 14px)}
+}
+@media(max-width:395px){
+ #wordmark>svg{width:24px}
+ nav{gap:2px}
+ nav button{min-width:35px}
+}
+@media(max-width:365px){#wordmark>svg{display:none}}
+@media(max-width:319px){#wordmark{display:none}header{justify-content:center}}
+
+@media(max-width:760px) and (orientation:landscape){
+ #walks.live{inset:0 max(7px,env(safe-area-inset-right)) 0 auto;width:44vw;margin:auto 0}
+ #walks.live .folio,#walks.live .folio:has([data-stage]){max-height:calc(95dvh - 14px)}
+}
+
+/* One batch unfolds from its first ingredient. The two final cards are
+   independent allocations from the same receiving bench. */
+#walks .route-tip{font-size:13px;line-height:1.42;color:#76532c}
+#walks .itinerary em{display:block;font:13px/1.35 system-ui,sans-serif;color:#655436;margin-top:3px}
+#walks .itinerary [aria-current=step]{background:#f5ecd1;border-left:3px solid #b58637}
+#walks .itinerary .fork{margin-left:20px;border-left:1px solid var(--border)}
+#walks .references,#walks .background{margin-top:10px;font-size:14px}
+#walks summary{cursor:pointer;font-weight:600;padding:8px 0}
+#walks .references a{display:block;color:#1a5146;line-height:1.5;text-underline-offset:3px;padding:6px 0}
+#walks .passage,#equipment .material{display:grid;grid-template-columns:1fr 17px 1fr;gap:9px;align-items:center;background:#e4eddb;color:#1e4234;padding:10px 12px;border-radius:6px;font-size:14px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+#walks .passage b,#equipment .material b{color:#955e19;font-size:19px}
+#walks .passage small{font-size:10px;display:block;margin-bottom:2px;letter-spacing:.1em}
+#walks .change{line-height:1.43}
+#walks .tools{list-style:none;padding:0;margin:6px 0 13px}
+#walks .tools li+li{margin-top:4px}
+#walks .tools :is(span,button){display:flex;padding:8px 10px;align-items:center;text-align:left;justify-content:flex-start;gap:10px;font-size:14px;line-height:1.3;min-height:37px}
+#walks .tools button{width:100%;background:#fffcf0;border-radius:6px;border-color:#d9c399}
+#walks .tools button:hover{background:#f1e2c7}
+#walks .tools i{color:#8b5a24;font:italic 15px Georgia,serif}
+#walks .tools b{margin-left:auto;white-space:nowrap;color:#266253;font:700 12px system-ui,sans-serif}
+/* The lesson owns the scrollbar. Navigation occupies its own row so
+   expanding an equipment list cannot cover text or move the buttons. */
+#walks.live .folio:has(>[data-stage]){
+  --gutter:20px;display:flex;flex-direction:column;overflow:hidden;padding:0
+}
+#walks.live .folio:has(>[data-stage]) .head{flex:none;padding:8px var(--gutter) 4px}
+#walks [data-stage]{display:flex;flex-direction:column;min-height:0}
+#walks .station-notes{overflow:auto;overscroll-behavior:contain;padding:3px var(--gutter) 12px;scroll-padding-block:6px;outline-offset:-3px}
+#walks footer{flex:none;display:grid;gap:8px;padding:12px var(--gutter);background:#f5e8cb;border-top:1px solid #bc985d}
+#walks footer .links,#walks .next-leg{display:flex;flex-wrap:nowrap;gap:8px;margin:0}
+#walks footer .links button,#walks .next-leg button{flex:1;min-width:0;justify-content:center;text-align:center;text-wrap:balance}
+#walks footer button:not(.primary){background:#fffbef;border-color:#b59865}
+#walks footer button:not(.primary):hover{background:#f1dfb9}
+#walks .next-leg button{padding:11px 7px}
+@media(max-width:760px),(max-height:640px){
+ #walks.live .folio:has(>[data-stage]){--gutter:12px}
+ #walks.live .folio:has(>[data-stage]) .head{padding-block:3px 0}
+ #walks footer{padding-block:7px;gap:6px}
+ #walks footer .links button,#walks .next-leg button{padding:8px 5px;min-height:40px}
+}
+#walks .head .show-tools{display:none}
+@media(max-width:760px),(max-height:640px){
+ #walks .head:has(.show-tools) small{flex:1;min-width:0}
+ #walks .head .show-tools{display:inline-flex;margin:0;font-size:13px;padding:0 5px;border-radius:7px;text-decoration:underline;text-underline-offset:3px}
+}
+#walks .links button{min-height:39px}
+#walks .background p{font-size:14px}
+@media(max-width:760px){
+ #walks .passage{font-size:13px;gap:5px;padding:7px 9px}
+ #walks .change{font-size:14px;line-height:1.35}
+ #walks .role{font-size:10px}
+ #walks .tools :is(button,span){padding:6px 9px;font-size:13px}
+ #walks.live .look{font-size:15px}
+ #walks.live h2{font-size:27px}
+}

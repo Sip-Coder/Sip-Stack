@@ -1,0 +1,35 @@
+#shop-activity .patio-list{
+ display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px
+}
+#discovery #shop-activity .patio-list button{
+ font-size:14px;min-height:38px;padding:5px 2px;border:1px solid #d9b06f;border-radius:9px;background:#fff8e6
+}
+#discovery #shop-activity .patio-list button:hover{background:#fae5b7}
+#discovery #shop-activity .patio-list button[aria-pressed=true]{
+ background:#175547;color:#fff7e6;border-color:#175547
+}
+#discovery #shop-activity .patio-send{
+ grid-column:1/-1;min-height:40px;border-radius:9px
+}
+#discovery:has(.patio-list,.patio-check){
+ padding:15px 18px;scroll-padding-bottom:60px
+}
+#discovery:has(.patio-list,.patio-check) #specimen-detail{font-size:15px;line-height:1.35;margin:10px 0}
+#discovery:has(.patio-list,.patio-check) #shop-activity p{font-size:15px;padding:6px 10px;background:#f3ebd3;border-left:2px solid #c78b35}
+#discovery:has(.patio-list,.patio-check) button[autofocus]{
+ position:sticky;bottom:0;min-height:41px;box-shadow:0 9px 0 10px #fff4d8
+}
+@media(max-width:759px) and (orientation:portrait){
+ #discovery:has(.patio-list,.patio-check){max-height:62dvh;padding:12px 15px}
+ #discovery:has(.patio-list,.patio-check) #specimen-kind{font-size:15px}
+ #discovery:has(.patio-list,.patio-check) #specimen-name{font-size:27px}
+ #discovery:has(.patio-list,.patio-check) #specimen-detail{margin:7px 0}
+}
+@media(max-height:775px) and (orientation:portrait){
+ #discovery:has(.patio-list,.patio-check){padding:9px 13px;max-height:max(66dvh,min(412px,76dvh))}
+ #discovery:has(.patio-list,.patio-check) small,#discovery:has(.patio-list) #specimen-detail{display:none}
+ #discovery:has(.patio-list,.patio-check) #specimen-name{margin:2px 0}
+ #discovery:has(.patio-list,.patio-check) #specimen-kind{margin-bottom:8px}
+ #discovery:has(.patio-list,.patio-check) #shop-activity p{font-size:14px;line-height:1.23}
+ #discovery:has(.patio-list,.patio-check) #shop-activity{margin-bottom:6px}
+}

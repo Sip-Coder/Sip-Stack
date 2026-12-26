@@ -1,0 +1,15 @@
+.market-trade{grid-column:1/-1;border-top:1px solid #d8ba82;padding-top:10px;font-size:14px;display:grid;gap:6px}
+.market-options,.market-actions{display:flex;flex-wrap:wrap;gap:5px}
+#discovery #shop-activity .market-trade button{width:auto;flex:1 1 auto;min-height:39px;padding:6px 10px;border-radius:10px;border:1px solid #d8ba82;background:#fffaf0;box-shadow:none;font-size:13px}
+#discovery #shop-activity .market-trade :is([aria-pressed=true],.market-actions button:first-child,ul+button){background:#14554b;color:white;border-color:#14554b}
+#discovery #shop-activity .market-trade button:hover{outline:2px solid #dba758}
+.market-trade [role=status]{font-size:13px;color:#77532e}
+.market-trade ul{list-style:none;padding:0;margin:0 0 7px}
+.market-trade li{display:flex;gap:5px;align-items:center;justify-content:space-between;border-bottom:1px solid #e4d5b1;padding:4px 0}
+#discovery #shop-activity .market-trade li button{flex:none;min-width:36px;font-size:18px}
+#discovery:has(.market-trade){scroll-padding-bottom:60px}
+#discovery:has(.market-trade) button[autofocus]{position:sticky;bottom:0;box-shadow:0 8px 0 8px #fff4d8}
+#discovery:has(.market-trade) #specimen-detail{font-size:15px;margin:12px 0}
+@media(max-width:759px) and (orientation:portrait){
+ #discovery:has(.market-trade){max-height:61dvh;padding:14px}
+}
