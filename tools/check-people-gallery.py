@@ -30,6 +30,18 @@ with sync_playwright() as pw:
     view.locator('.portrait').first.click()
     view.wait_for_selector('[data-ready]')
     canvas = view.locator('canvas')
+    assert view.locator('.action').inner_text() == 'Steam milk and pour latte art'
+    view.click('.playback')
+    assert view.locator('.playback').inner_text() == 'Play'
+    initial = canvas.screenshot()
+    page.wait_for_timeout(350)
+    assert initial == canvas.screenshot(), 'Paused frame changed'
+    canvas.press('Space')
+    assert view.locator('.playback').inner_text() == 'Pause'
+    page.wait_for_timeout(600)
+    canvas.press('Space')
+    assert view.locator('.playback').inner_text() == 'Play'
+    assert initial != canvas.screenshot(), 'Resume did not move the barista'
     initial = canvas.screenshot()
 
     def drag():
@@ -59,11 +71,27 @@ with sync_playwright() as pw:
     view.click('[data-pair]')
     view.wait_for_function("document.querySelectorAll('[data-ready]').length === 2")
     assert view.locator('.tag').all_text_contents() == ['Sip Academy · Chef Leo', 'Uni · Chef Leo']
+    view.locator('.playback').first.click()
+    assert view.locator('.playback').all_text_contents() == ['Play', 'Pause']
     view.locator('[data-action="in"]').first.click()
     view.wait_for_function("document.querySelector('.factor').textContent !== '1×'")
     assert view.locator('.factor').last.inner_text() == '1×'
     page.set_viewport_size({'width': 320, 'height': 780})
     assert view.evaluate("document.querySelector('dialog').scrollWidth <= innerWidth")
+    view.click('#close')
+
+    page.emulate_media(reduced_motion='reduce')
+    view.click('#example')
+    view.wait_for_function("document.querySelectorAll('[data-ready]').length === 2")
+    assert view.locator('.playback').all_text_contents() == ['Play', 'Play']
+    view.select_option('.action select', 'Walk')
+    assert view.locator('.playback').all_text_contents() == ['Pause', 'Play']
+    view.click('#close')
+    view.locator('button[type=reset]').click()
+    view.select_option('#kind', 'Sculpture')
+    view.locator('.portrait').first.click()
+    view.wait_for_selector('[data-ready]')
+    assert view.locator('.playback').is_hidden()
     view.click('#close')
 
     if args.all:
@@ -72,10 +100,16 @@ with sync_playwright() as pw:
           const {Box3} = await import('three');
           for (const row of cast) {
             const root = await model(row);
-            root.updateMatrixWorld(true);
-            const box = new Box3().setFromObject(root);
-            if (box.isEmpty() || ![...box.min, ...box.max].every(Number.isFinite))
-              throw Error(row.image + ' has invalid bounds');
+            const move = root.userData.animate;
+            if (Boolean(move) !== (row.kind !== 'Sculpture'))
+              throw Error(row.image + ' has the wrong playback type');
+            for (let frame = 0; frame < (move ? 3 : 1); frame++) {
+              move?.(frame * .05, .05);
+              root.updateMatrixWorld(true);
+              const box = new Box3().setFromObject(root);
+              if (box.isEmpty() || ![...box.min, ...box.max].every(Number.isFinite))
+                throw Error(row.image + ' has invalid bounds');
+            }
             dispose(root);
           }
           return cast.length;

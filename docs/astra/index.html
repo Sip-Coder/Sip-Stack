@@ -2302,16 +2302,20 @@ function fermentSurface(time,paddle){
  }
 }
 
+// The study viewer requests one cast member at a time. In the tour these
+// filters pass through and the whole crew shares the usual scene buffer.
+let solo=null,anchor;
+const include=name=>!solo||solo===name;
 function motion(idx,time,progress){
  seed=554;
  const p=ease(clamp(progress)),snap=sin(pi*p);
  const at=station=>idx===station?p:(done.has(station)?1:0);
- if(!lit){
+ if(!lit&&include("picker")){
    const p=at(1),snap=sin(pi*p);
    const x=-3.33+p*.16,y=1.18-.66*p+.33*snap,z=20.5-.04*p+.16*snap;
    bunch(x,y,z,1.28);
  }
- if(!lit){
+ if(!lit&&!solo){
    const p=at(2),snap=sin(pi*p);
    const X=-14,Z=7.5,h=1.746-.354*p;
    cyl(X,h,Z,.683,.108,oak,28);
@@ -2325,15 +2329,15 @@ function motion(idx,time,progress){
    cyl(X,y-.008,Z+1.08,.16+.035*p,.011,mat(12,'#da8b73'),24);
  }
  const paddle=idx===3?stirPose(time,p):null;
- if(paddle)fermentSurface(time,paddle);
- if(idx===4){
+ if(paddle&&!solo)fermentSurface(time,paddle);
+ if(idx===4&&include("sampler")){
    glass(0,.604,5.6,p,1.03);
    if(snap>.006)cyl(0,.715+p*.054,5.6,.0042*snap,.222-p*.054,vino,8);
    box(0,1.16,5.49,.237,.028,.031,gold,pi*p);
    for(let s of [-1,1])ball(s*.112*cos(pi*p),1.16,5.49-s*.112*sin(pi*p),.023,.023,.023,gold,6,4);
  }
  let pourHand;
- if(!lit){
+ if(!lit&&include("pour")){
    const v=at(5),lift=ease(clamp(min(v,1-v)*5)),fill=ease(clamp((v-.2)/.6));
    glass(19.79,1.084,7.66,fill,1.056);
    const angle=lerp(-pi/2,.27,lift);
@@ -2661,24 +2665,29 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
 
 }
 function hands(idx,time,p,pourHand,press,paddle){
- const t=time,s=sin(p*pi),b=sin(1.54*t),staff=(x,y,z,...args)=>{
- shadow(x+.06,y+.005,z,.32,.24,.34);
+ const t=time,s=sin(p*pi),b=sin(1.54*t),staff=(name,x,y,z,...args)=>{
+ if(!include(name))return;
+ if(solo){
+  anchor=[x,y,z,args[0]];
+  cam=[x,y+1,z+1]
+ }else shadow(x+.06,y+.005,z,.32,.24,.34);
  human(x,y,z,...args)
  };
  // Continuous walking loops turn through a tangent, keeping actors clear of equipment.
  if(idx===3||idx===4){
  const v=.31*t,xx=1.48+.55*cos(v),zz=-3.5+4.81*sin(v),speed=hypot(.55*sin(v),4.81*cos(v))*.31;
- staff(xx,.005,zz,atan2(-.55*sin(v),4.81*cos(v)),idx===4?3:1,6.24*t,speed/1.5);
+ staff("walk",xx,.005,zz,atan2(-.55*sin(v),4.81*cos(v)),idx===4?3:1,6.24*t,speed/1.5);
  if(idx===4){
- staff(.747,.004,5.79,-1.96,4,t,0,.534+.042*b,[.071,.987,5.442],[.097*cos(pi*p),1.159,5.49-.097*sin(pi*p)])
+ staff("sampler",.747,.004,5.79,-1.96,4,t,0,.534+.042*b,[.071,.987,5.442],[.097*cos(pi*p),1.159,5.49-.097*sin(pi*p)])
  }else{
- stirPaddle(paddle);
- staff(-1.575,.002,4.536,pi/2,2,paddle.angle,0,.092+.047*cos(paddle.angle),paddle.upper,paddle.lower,paddle)
+ if(include("stir"))stirPaddle(paddle);
+ staff("stir",-1.575,.002,4.536,pi/2,2,paddle.angle,0,.092+.047*cos(paddle.angle),paddle.upper,paddle.lower,paddle)
  }
  return
  }
  const x=-3.33+p*.16,y=1.18-.66*p+.33*s,z=20.5-.04*p+.16*s;
- staff(-2.655,.004,20.26,-1.36,0,t,0,.327+.592*p+.035*b,[-3.138,1.206+.026*b-.355*p,20.156+.061*p],[x,y+.042,z]);
+ staff("picker",-2.655,.004,20.26,-1.36,0,t,0,.327+.592*p+.035*b,[-3.138,1.206+.026*b-.355*p,20.156+.061*p],[x,y+.042,z]);
+ if(include("carrier")){
  // Carry a shallow lug by its end handles, just above belt height.
  const v=t*.168,xx=-2.91+7.07*sin(v),zz=9.76+1.026*cos(v),yaw=atan2(7.07*cos(v),-1.026*sin(v)),C=cos(yaw),S=sin(yaw);
  const speed=hypot(7.07*cos(v),1.026*sin(v))*.168,phase=5.37*t;
@@ -2691,7 +2700,7 @@ function hands(idx,time,p,pourHand,press,paddle){
  box(...local(k*.277,.026,0),.017,.051,.389,rim,yaw)
  }
  const fruit=mat(9,'#75384c'),grape=mat(9,'#492032');
- const close=cam&&hypot(cam[0]-xx,cam[2]-zz)<5.4;
+ const close=solo||cam&&hypot(cam[0]-xx,cam[2]-zz)<5.4;
  box(X,h+.014,Z,.53,.025,.36,grape,yaw);
  if(close){
  for(let i=-14;i<=14;i++)for(let j=-9;j<=9;j++){
@@ -2701,19 +2710,22 @@ function hands(idx,time,p,pourHand,press,paddle){
  }else{
  for(let j=-2;j<=2;j++)for(let n=0;n<3;n++)ball(...local(j*.098,.028,n*.102-.102),.052,.024,.052,j%2?fruit:grape,5,2)
  }
- staff(xx,.012,zz,yaw,1,phase,clamp(speed/1.21),.126,local(-.285,.014,0),local(.285,.014,0));
+ staff("carrier",xx,.012,zz,yaw,1,phase,clamp(speed/1.21),.126,local(-.285,.014,0),local(.285,.014,0));
+ }
+ if(include("press")){
  const lever=1.31+.21*sin(1.91*t+press*tau*3);
  tube([-13.05,1.17,7.51],[-12.97,lever,8.06],.022,.024,mat(22,'#383633'),8);
  ball(-12.97,lever,8.06,.046,.046,.046,mat(11,'#b58d4d'));
- staff(-12.567,.012,8.474,-2.29,3,t,0,.227+.087*b,[-13.05,1.158,7.879],[-12.97,lever,8.06]);
+ staff("press",-12.567,.012,8.474,-2.29,3,t,0,.227+.087*b,[-13.05,1.158,7.879],[-12.97,lever,8.06]);
+ }
  for(let k=0;k<2;k++){
  // The guides welcome visitors near z=16.35. Leave this aisle clear.
  const u=.284*t+k*2.6,Z=23.44+9.64*k+3.57*sin(u),dZ=3.57*cos(u),dX=(.47+.43*cos((Z-14)/4))*dZ-.977*sin(u);
  const X=path(Z)+.977*cos(u);
- staff(X,.018,Z,atan2(dX,dZ),k?0:4,t*5.61+k*2.6,clamp(hypot(dX,dZ)/4.77),.036)
+ staff(k?"far":"near",X,.018,Z,atan2(dX,dZ),k?0:4,t*5.61+k*2.6,clamp(hypot(dX,dZ)/4.77),.036)
  }
  // Grip the actual bottle, with the other hand resting on the table.
- staff(20.51,.08,7.225,-.998,2,t,0,.185+.023*b,pourHand,[20.042,1.12,7.713],5)
+ staff("pour",20.51,.08,7.225,-.998,2,t,0,.185+.023*b,pourHand,[20.042,1.12,7.713],5)
 }
 
 // Local wildlife, in metres. The dog follows a fixed loop by arc length so
@@ -2730,8 +2742,8 @@ const dogTrack=(()=>{
 function wildlife(time,idx){
  const t=time,camX=cam[0],camY=cam[1],camZ=cam[2];
  const frontX=sin(cam[3])*cos(cam[4]),frontY=sin(cam[4]),frontZ=-cos(cam[3])*cos(cam[4]);
- const visible=(x,y,z,r)=>(x-camX)*frontX+(y-camY)*frontY+(z-camZ)*frontZ > -r;
- const dist=(x,y,z)=>hypot(camX-x,camY-y,camZ-z);
+ const visible=(x,y,z,r)=>solo||(x-camX)*frontX+(y-camY)*frontY+(z-camZ)*frontZ > -r;
+ const dist=(x,y,z)=>solo?1:hypot(camX-x,camY-y,camZ-z);
  const step=(v,a,b)=>ease(clamp((v-a)/(b-a)));
  const lagotto=()=>{
   // Pauses at two scent trails and a glance back at the picker.
@@ -2749,6 +2761,7 @@ function wildlife(time,idx){
   const go=1-bell(2.25,4.8,.87)-bell(8.36,9.15,.82)-bell(12.15,13.95,.84);
   const phase=arc*9*tau;
   const yaw=atan2(-.26*sin(a),.91*cos(a));
+  if(solo)anchor=[X,0,Z,yaw];
   const c=cos(yaw),s=sin(yaw),P=(u,v,w)=>[X+c*u+s*w,v,Z-s*u+c*w];
   const stroke=(a,b,r,q,m,count=n)=>tube(a,b,r,q,m,count);
   const ell=(p,rx,ry,rz,col,k=n,b=fine?5:3)=>ball(p[0],p[1],p[2],rx,ry,rz,col,k,b);
@@ -2854,11 +2867,12 @@ function wildlife(time,idx){
    }
   }
  };
- lagotto();
+ if(include("dog"))lagotto();
+ if(solo==="dog")return;
  // Barn swallows. Wrist and hand wing lag the shoulder during the
  // downstroke, with long forked streamers and short glides between flaps.
  const charcoal=mat(2,'#182839'),slate=mat(2,'#314357'),cream=mat(2,'#d4ccb9');
- for(let k=0;k<(quality===0?4:7);k++){
+ for(let k=0;k<(solo?(solo==="bird"?1:0):quality===0?4:7);k++){
   const high=k<4,rate=.51+.024*k;
   const a=t*rate+(high?1.67:.56)+k*.081;
   const width=high?14.4+.76*k:8.6+.6*k,depth=high?13.8-.55*k:7.3-.32*k;
@@ -2869,6 +2883,7 @@ function wildlife(time,idx){
   const range=dist(x,y,z);
   if(range>42)continue;
   const dir=atan2(-width*sin(a),depth*cos(a)),cs=cos(dir),sn=sin(dir);
+  if(solo)anchor=[x,y,z,dir];
   const bank=-.32+.16*cos(3*a+k),sb=sin(bank),cb=cos(bank);
   const pitch=.17*cos(2*a+k*.68)+.055*sin(4.1*t+k);
   const F=(r,u,f)=>[x+cs*(r*cb-u*sb)+sn*f,y+r*sb+u*cb+pitch*f,z-sn*(r*cb-u*sb)+cs*f];
@@ -2895,12 +2910,14 @@ function wildlife(time,idx){
    }
   }
  }
+ if(solo==="bird")return;
  // Old World swallowtails visit the vineyard edge and the beds off the drive.
  const nectar=(x,y,z,offset)=>{
   if(dist(x,y,z)>8||!visible(x,y,z,1.6))return;
   const q=t+offset,drift=.5+.5*sin(q*1.3);
   const X=x+(.035+.219*drift)*sin(q*1.6),Y=y+.124*drift+.045*sin(q*3.26)+.013*sin(q*12),Z=z+.24*sin(q*.92);
   const yaw=1.33*sin(q*1.4),c=cos(yaw),s=sin(yaw),wing=.36+.94*sin(q*47.2),cw=cos(wing),sw=sin(wing);
+  if(solo)anchor=[X,Y,Z,0];
   const P=(u,v,f)=>[X+c*cw*u+s*f,Y+v+sw*abs(u)+f*.34,Z-s*cw*u+c*f];
   const black=mat(2,'#302818'),lemon=mat(2,'#f4cc46');
   tube(P(0,0,-.017),P(0,0,.014),.0015,.0025,black,4);
@@ -2917,6 +2934,7 @@ function wildlife(time,idx){
   }
  };
  nectar(-3.17,1.46,20.18,.3);
+ if(solo)return;
  nectar(-10.09,.49,6.82,8.3);
  nectar(20.85,1.41,7.02,2.5);
  for(let z=12;z<37;z+=6.72)nectar(path(z)+2.44,.46,z,z)
@@ -6165,12 +6183,13 @@ function ambience(time,room,walking){
 }
 
 
+const studyOnly=window.parent!==window&&location.hash==='#people';
 const root=document.getElementById('astra'),$=id=>root.querySelector('#a-'+id);
 const sky=$('sky'),air=$('air'),skyC=sky.getContext('2d'),airC=air.getContext('2d');
 let game=$('game'),gl=null;
-try{gl=glEngine(game)}catch(e){console.warn(e);const copy=game.cloneNode(false);game.replaceWith(copy);game=copy}
+if(!studyOnly)try{gl=glEngine(game)}catch(e){console.warn(e);const copy=game.cloneNode(false);game.replaceWith(copy);game=copy}
 if(!gl)quality=0;
-const draw=gl||cpuEngine(game.getContext('2d'));
+const draw=studyOnly?null:gl||cpuEngine(game.getContext('2d'));
 const stops=[
  ['Villa Solara','', 'Begin tour'],
  ['The vineyard','Pick whole bunches of Sangiovese for the estate’s rosato.','Pick a bunch'],
@@ -6180,10 +6199,38 @@ const stops=[
  ['The terrace','A pale pink pour. Look for hints of red cherry and wild strawberry.','Pour a glass']
 ];
 const route=[0,1,2,3,4,5],done=new Set(),rooms=[0,0,0,1,2,0],models=[];
-const slow=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const slow=!studyOnly&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let stop=0,cam,currentRoom=0,width=0,height=0,roam=false,shifted=false,acting=false,progress=0,actionClock=0,start=0,tick=0,step=0;
 let nearby=0,panning=null,stick=null,changing=0,playing=true;
 const keys=new Set(),joy=[0,0],tourButtons=[];
+// Share the exact game poses and tools without creating a WebGL context,
+// registering controls or running a second frame loop in the People viewer.
+if(studyOnly){
+ quality=2;
+ const lens=axes(look(0,1,5,0,1,0,23),640,840);
+ window.astraPose=(name,station,t)=>{
+  if(name==="guide"){
+   study=station;
+   const beat=Math.floor(t/4);
+   mood=beat%6;
+   previousPose=attitudes[(beat+5)%6];
+   expressionStart=beat?beat*4:-Infinity;
+   return getCast(t,lens)
+  }
+  solo=name;
+  baking=true;
+  cam=[0,1,0,0,0];
+  begin(rooms[station]);
+  if(station===0)wildlife(t,0);
+  else motion(station,t,.5-.5*cos(tau*t/5.3));
+  const [x,y,z,yaw]=anchor;
+  const m=compose(joint(0,0,0,-yaw),joint(-x,-y,-z));
+  // End the packet before ground shadows, then append any glass surfaces.
+  umbras.length=0;
+  return [{mesh:end(),m}]
+ };
+ return
+}
 function size(){
  const w=max(1,root.clientWidth),h=max(1,root.clientHeight);
  const [ratio,maxW,maxH]=gl

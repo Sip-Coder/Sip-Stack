@@ -1,0 +1,182 @@
+import * as T from 'three';
+
+// The museum uses classic scripts. Load their factories once, but allocate
+// a separate full-detail wardrobe, body and animation state in each panel.
+const scripts = new Map();
+function classic(path) {
+  if (!scripts.has(path)) scripts.set(path, new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL(path, import.meta.url);
+    script.onload = () => resolve();
+    script.onerror = () => {
+      scripts.delete(path);
+      script.remove();
+      reject(new Error('Unable to load ' + path));
+    };
+    document.head.appendChild(script);
+  }));
+  return scripts.get(path);
+}
+
+async function visitor(id, signal) {
+  await Promise.all([classic('../tour-people.js'), classic('../isg/visitors.js')]);
+  if (signal?.aborted) return new T.Group();
+  const {rig, mesh, spec} = window.visitorPortrait(T, id);
+  mesh.rotation.y = -.24;
+  mesh.userData.action = spec.reader ? 'Walk and read the guide' : 'Walk and study the art';
+  mesh.userData.animate = (seconds) => {
+    // Walk four strides on the spot, using the pause and ease durations
+    // of the room paths. No world translation or turn at the end of the path.
+    const ramp = .28, pause = 3.33, walk = 4.96;
+    const t = seconds % (walk + pause);
+    const swing = T.MathUtils.clamp(Math.min(t, walk - t) / ramp, 0, 1);
+    const studyArt = Math.sin(Math.PI * Math.max(0, t - walk) / pause);
+    rig.pose(seconds + id * 3.15 + .81, swing, t / 1.24, {studyArt});
+    const {position, normal} = mesh.geometry.attributes;
+    position.needsUpdate = normal.needsUpdate = true;
+  };
+  mesh.userData.animate(0);
+  return mesh;
+}
+
+// Each callback owns a private copy of the inline estate model builders.
+// The frame is needed only during loading. Its renderless entry point does
+// not create a GL renderer, add input handlers or start a frame loop.
+function estate(signal) {
+  return new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    const abort = () => {
+      frame.remove();
+      resolve(null);
+    };
+    if (signal?.aborted) return abort();
+    signal?.addEventListener('abort', abort, {once:true});
+    frame.hidden = true;
+    frame.src = new URL('../astra/index.html#people', import.meta.url);
+    frame.onload = () => {
+      signal?.removeEventListener('abort', abort);
+      try {
+        const pose = frame.contentWindow.astraPose;
+        if (!pose) throw new Error('Astra model builder unavailable');
+        resolve(pose);
+      } catch (error) {
+        reject(error);
+      } finally {
+        frame.remove();
+      }
+    };
+    document.body.appendChild(frame);
+  });
+}
+
+const cast = {
+  sippy: ['guide', 0, 'Greet and change expression'],
+  roma: ['guide', 1, 'Greet and change expression'],
+  hummin: ['guide', 2, 'Wave and change display'],
+  astra01: ['picker', 1, 'Pick a grape cluster'],
+  astra02: ['carrier', 1, 'Carry a tray of grapes'],
+  astra03: ['press', 2, 'Turn the press lever'],
+  astra04: ['near', 1, 'Walk the near path'],
+  astra05: ['far', 1, 'Walk the far path'],
+  astra06: ['pour', 5, 'Pour a tasting glass'],
+  astra07: ['walk', 3, 'Walk the fermentation hall'],
+  astra08: ['stir', 3, 'Stir with the paddle'],
+  astra09: ['walk', 4, 'Walk the barrel cellar'],
+  astra10: ['sampler', 4, 'Draw a barrel sample'],
+  astra11: ['dog', 0, 'Walk and follow a scent'],
+  astra12: ['bird', 0, 'Bank, flap and glide'],
+  astra13: ['butterfly', 0, 'Hover and beat wings']
+};
+
+const linear = Array.from({length:256}, (_,i) => T.ColorManagement.toWorkingColorSpace(
+  new T.Color().setScalar(i/255), T.SRGBColorSpace
+).r);
+
+// Astra packs colour as four bytes in the last float of each 7-float vertex.
+// Reuse the dynamic GPU buffers; counts vary with blinks and flowing liquid.
+function update(node, packet, dynamic) {
+  const data = packet.v;
+  const count = data.length / 7;
+  const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  let geo = node.geometry;
+  if (!geo.attributes.position || geo.attributes.position.count < count) {
+    geo.dispose();
+    node.geometry = geo = new T.BufferGeometry();
+    const size = dynamic ? Math.ceil(count * 1.25) : count;
+    for (const key of ['position','normal','color']) {
+      const attribute = new T.BufferAttribute(new Float32Array(size * 3), 3);
+      if (dynamic) attribute.setUsage(T.DynamicDrawUsage);
+      geo.setAttribute(key, attribute);
+    }
+  }
+  const {position, normal, color} = geo.attributes;
+  for (let i = 0, k = 0; i < count; i++, k += 7) {
+    position.setXYZ(i, data[k], data[k+1], data[k+2]);
+    normal.setXYZ(i, data[k+3], data[k+4], data[k+5]);
+    const b = 4 * (k+6);
+    color.setXYZ(i, linear[bytes[b]], linear[bytes[b+1]], linear[bytes[b+2]]);
+  }
+  position.needsUpdate = normal.needsUpdate = color.needsUpdate = true;
+  geo.setDrawRange(0, count);
+  geo.clearGroups();
+  geo.addGroup(0, packet.opaque, 0);
+  if (count > packet.opaque) geo.addGroup(packet.opaque, count - packet.opaque, 1);
+  // Let the viewer frame only live vertices, excluding spare buffer space.
+  if (!geo.boundingBox) geo.boundingBox = new T.Box3().setFromArray(position.array.subarray(0, count * 3));
+}
+
+async function astra(key, signal) {
+  const [name, station, action] = cast[key];
+  const pose = await estate(signal);
+  if (!pose || signal?.aborted) return new T.Group();
+  const root = new T.Group();
+  const guide = name === 'guide';
+  const material = new T.MeshStandardMaterial({vertexColors:true, roughness:.78, side:T.DoubleSide});
+  const glass = material.clone();
+  glass.transparent = true;
+  glass.opacity = .25;
+  glass.depthWrite = false;
+  const materials = [material, glass];
+  // The guides use static local meshes with animated transforms. Cache each
+  // surface (including blink states) only once per part, keeping both hoops.
+  const partsByIndex = [];
+  root.rotation.y = name === 'dog' ? -.95 : name === 'bird' ? -.61 : -.28;
+  root.userData.action = action;
+  root.userData.animate = seconds => {
+    const parts = pose(name, station, seconds);
+    if (guide) for (const child of root.children) child.visible = false;
+    for (const [index, part] of parts.entries()) {
+      const cache = partsByIndex[index] ??= new Map();
+      const id = guide ? part.mesh : index;
+      let node = cache.get(id);
+      if (!node) {
+        // Roma's two earrings share the same mesh data and different poses.
+        node = new T.Mesh(new T.BufferGeometry(), materials);
+        node.frustumCulled = node.matrixAutoUpdate = false;
+        root.add(node);
+        cache.set(id, node);
+        update(node, part.mesh, !guide);
+      } else if (!guide) update(node, part.mesh, true);
+      node.visible = true;
+      node.matrix.fromArray(part.m);
+      node.matrixWorldNeedsUpdate = true;
+    }
+  };
+  root.userData.animate(0);
+  // Reserve space for full wing extension and the low sniff pose. A single
+  // initial frame can otherwise crop the next wingbeat on a wider canvas.
+  const node = root.children[0];
+  if (name === 'butterfly' || name === 'bird') {
+    const c = new T.Vector3().applyMatrix4(node.matrix.clone().invert());
+    const span = name === 'butterfly' ? .092 : .35;
+    node.geometry.boundingBox.setFromCenterAndSize(c, new T.Vector3(span, span, span / 2));
+  } else if (name === 'dog') {
+    node.geometry.boundingBox.expandByScalar(.055);
+  }
+  return root;
+}
+
+export async function tourModel(row, signal) {
+  const key = row.image.split('/').pop().replace(/^tours-|\.webp$/g,'');
+  return row.tab === 'ISG' ? visitor(Number(key.slice(3)) - 1, signal) : astra(key, signal);
+}

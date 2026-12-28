@@ -83,6 +83,34 @@ function visitorFloor(r,x,z){
  return r.y+(onTrim?.03+.002*line:rug.top)
 }
 
+// The People viewer uses the gallery's full resolution and the exact
+// wardrobe draw order without building a museum or the other 35 rigs.
+function visitorPortrait(T,id){
+ const wardrobe=museumWardrobe();
+ let spec;
+ for(let i=0;i<=id;i++)spec=wardrobe(i,visitorRoutes[i][3]);
+ const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});
+ return {spec,...visitorFigure(T,spec,2,cloth)}
+}
+
+// One indexed draw per person, with just position and normal streams
+// updated during a stride. Delay building a visitor until their section opens.
+function visitorFigure(T,spec,level,cloth){
+ const rig=TourPeople.createVisitor(level===0?{...spec,distant:true}:spec,level<2);
+ const geo=new T.BufferGeometry();
+ geo.setIndex(new T.BufferAttribute(rig.indices,1));
+ geo.setAttribute('position',new T.BufferAttribute(rig.positions,3).setUsage(T.DynamicDrawUsage));
+ geo.setAttribute('normal',new T.BufferAttribute(rig.normals,3).setUsage(T.DynamicDrawUsage));
+ const source=new T.BufferAttribute(rig.colors,3,true),color=new T.Color();
+ const linear=new Float32Array(rig.colors.length);
+ for(let i=0;i<source.count;i++)color.fromBufferAttribute(source,i).convertSRGBToLinear().toArray(linear,3*i);
+ geo.setAttribute('color',new T.BufferAttribute(linear,3));
+ geo.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.12);
+ const mesh=new T.Mesh(geo,cloth);
+ mesh.receiveShadow=true;
+ return {rig,mesh,level,soles:rig.groups.filter(g=>g.shoe),last:-Infinity}
+}
+
 function museumVisitors(T,sections,at,plane,shade){
  const {PI,min,max,sin,cos}=Math,wardrobe=museumWardrobe();
  const small=innerWidth<750||matchMedia('(pointer: coarse)').matches;
@@ -110,23 +138,7 @@ function museumVisitors(T,sections,at,plane,shade){
   return {r,actor,spec,p,q,phase,len,walk,offset,yaw:Math.atan2(dx,dz),contacts:[shadow(),shadow()]}
  });
 
- // One indexed draw per person, with just position and normal streams
- // updated during a stride. Delay building a visitor until their section opens.
- function figure(spec,level){
-  const rig=TourPeople.createVisitor(level===0?{...spec,distant:true}:spec,level<2);
-  const geo=new T.BufferGeometry();
-  geo.setIndex(new T.BufferAttribute(rig.indices,1));
-  geo.setAttribute('position',new T.BufferAttribute(rig.positions,3).setUsage(T.DynamicDrawUsage));
-  geo.setAttribute('normal',new T.BufferAttribute(rig.normals,3).setUsage(T.DynamicDrawUsage));
-  const source=new T.BufferAttribute(rig.colors,3,true),color=new T.Color();
-  const linear=new Float32Array(rig.colors.length);
-  for(let i=0;i<source.count;i++)color.fromBufferAttribute(source,i).convertSRGBToLinear().toArray(linear,3*i);
-  geo.setAttribute('color',new T.BufferAttribute(linear,3));
-  geo.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.12);
-  const mesh=new T.Mesh(geo,cloth);
-  mesh.receiveShadow=true;
-  return {rig,mesh,level,soles:rig.groups.filter(g=>g.shoe),last:-Infinity}
- }
+ const figure=(spec,level)=>visitorFigure(T,spec,level,cloth);
  function pose(v,t,swing,cycle,studyArt,distance){
   // Separate approach and retreat thresholds avoid rebuilding each time
   // a camera or visitor passes back and forth across a detail boundary.

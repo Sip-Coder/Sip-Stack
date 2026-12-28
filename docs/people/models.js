@@ -3,7 +3,8 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 const decoder = new DRACOLoader().setDecoderPath('./vendor/').setWorkerLimit(2);
 
-// Keep the original hero skin, hair and clothing materials. Freeze one idle step.
+// Hero controllers use world-space foot contacts. Let the actor travel on the
+// test floor, then follow its stride and part of its jump with the camera framing.
 async function explorer(name) {
   const [{loadAvatar}, {createActor}, {createController, FIXED_DT}, {setModelDetail}] =
     await Promise.all([
@@ -15,61 +16,62 @@ async function explorer(name) {
   const pose = build(rig);
   setModelDetail(rig.root, 'high');
   const ctrl = createController(rig);
-  ctrl.reset(0,0);
-  pose(ctrl.step(FIXED_DT, { x:0, z:0, run:false, jump:false, roll:false, emote:false }));
-  ctrl.finishPose();
-  return rig.root;
-}
-
-// Use the same seeded job names as the three Village dioramas.
-const jobs = {
-  harvester: [0, 'Harvester', 'walk'], porter: [1, 'Porter', 'walk'],
-  taster: [2, 'Taster', 'talk'], 'cellar-worker': [3, 'Cellar worker', 'walk'],
-  'stair-walker': [4, 'Stair walker', 'walk'], oarsman: [5, 'Oarsman', 'row'],
-  'cantina-guest': [6, 'Cantina guest', 'talk'], talk: [7, 'talk', 'talk'],
-  'pier-hand': [7, 'Pier hand', 'talk'], 'terrace-taster': [6, 'Terrace taster', 'talk'],
-  cooper: [7, 'Cooper', 'inspect']
-};
-async function village(name) {
-  const group = new T.Group();
-  if (jobs[name]) {
-    const {worker} = await import('../life/people.js');
-    const [index, job, pose] = jobs[name];
-    const actor = worker(group, index, 1, job, name === 'talk');
-    actor.setLOD(0);
-    for (let t = 0; t <= .55; t += .02) {
-      actor.pose(t, pose);
-      actor.dynamics.finish();
+  await rig.loadSecondary();
+  const track = new T.Group();
+  track.add(rig.root);
+  const actions = ['Sequence', 'Walk', 'Run', 'Jump', 'Roll', 'Emote', 'Idle'];
+  const input = {x:0, z:0, run:false, jump:false, roll:false, emote:false};
+  let mode = 'Sequence', ticks = 0, pending = 0;
+  function step() {
+    const beat = ticks % 810;
+    const cycle = mode === 'Sequence';
+    input.run = cycle ? beat >= 210 && beat < 360 : mode === 'Run';
+    input.z = Number(input.run || (cycle ? beat < 210 : mode === 'Walk'));
+    input.jump = cycle ? beat === 390 : mode === 'Jump' && ticks % 112 === 5;
+    input.roll = cycle ? beat === 506 : mode === 'Roll' && ticks % 112 === 5;
+    input.emote = cycle ? beat === 635 : mode === 'Emote' && ticks % 150 === 5;
+    pose(ctrl.step(FIXED_DT,input));
+    ctrl.finishPose();
+    ticks++;
+  }
+  track.userData.actions = actions;
+  track.userData.selectAction = next => {
+    mode = next;
+    ticks = pending = 0;
+    track.position.set(0,0,0);
+    track.updateMatrixWorld();
+    ctrl.reset(0,0);
+    step();
+  };
+  track.userData.selectAction(mode);
+  track.userData.animate = (_, delta) => {
+    pending += delta;
+    track.position.set(0,0,0);
+    track.updateMatrixWorld();
+    while (pending >= FIXED_DT) {
+      step();
+      pending -= FIXED_DT;
     }
-    return actor.g;
-  }
-  const [{flock}, {trout, insects}] = await Promise.all([
-    import('../life/birds.js'), import('../life/wildlife.js')
-  ]);
-  if (['swallow', 'songbird', 'kingfisher', 'gull'].includes(name)) {
-    flock(group, {sceneKey:'village', kind:name, count:1, center:[0,1,0], radii:[2,2], perch:[1,1,2]})(.4);
-  } else if (name === 'trout') {
-    trout(group, 1, 0, 0, () => 0, 1, 'creek', .35)(.4, false);
-  } else {
-    insects(group, name, 1, [0,1,0], [.1,.1,.1], 'creek')(.42, false, true);
-  }
-  const animal = group.children[0];
-  if (animal.isInstancedMesh) {
-    animal.setMatrixAt(0, new T.Matrix4());
-    animal.instanceMatrix.needsUpdate = true;
-    animal.computeBoundingSphere();
-  }
-  animal.position.set(0,0,0);
-  animal.rotation.set(0,0,0);
-  animal.visible = true;
-  return animal;
+    // Keep the same framing for walking and jumping. Preserve the lift
+    // of the feet while following enough of the jump to keep the head in view.
+    track.position.set(0,-.65 * rig.root.position.y,-rig.root.position.z);
+  };
+  track.userData.action = 'Test floor';
+  return track;
 }
 
 export async function model(row, signal) {
   const key = row.image.split('/').pop().replace('.webp','');
-  if (row.tab === 'Heroes') return explorer(key.slice(5));
-  if (row.tab === 'Village') return village(key.slice(5));
-
+  switch (row.tab) {
+    case 'Heroes': return explorer(key.slice(5));
+    case 'Village': return (await import('./village-live.js')).villageModel(row);
+    case 'Sip Equip': return (await import('./equip-live.js')).equipModel(row, signal);
+    case 'Uni':
+    case 'Sip Academy': return (await import('./campus-live.js')).campusModel(row, signal);
+    case 'Astra':
+    case 'ISG': return (await import('./tour-live.js')).tourModel(row, signal);
+  }
+  // Cathedral ornament and the museum collection have no source motion.
   const response = await fetch('./models/' + key.replace(/^tours-/, '') + '.drc', {signal});
   if (!response.ok) throw new Error('Mesh unavailable: ' + response.status);
   const bytes = await response.arrayBuffer();
@@ -85,6 +87,7 @@ export async function model(row, signal) {
 }
 
 export function dispose(root) {
+  root.userData.dispose?.();
   const items = new Set();
   root.traverse(node => {
     if (node.geometry) items.add(node.geometry);

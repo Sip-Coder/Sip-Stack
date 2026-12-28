@@ -35,7 +35,7 @@ Home: Sip Studios › Ai Edu · Through-line: Somm Support water accessibility
 
 - **[Uni](https://sip-coder.github.io/Sip-Stack/#uni)** opens Sip Academy. Meet the welcome team, choose from 15 academy walks and follow a batch through production, distribution, service and retail. [Enter the full-screen campus](https://sip-coder.github.io/Sip-Stack/campus/) or [read the controls and walkthrough](docs/campus/README.md).
 
-- **[People](https://sip-coder.github.io/Sip-Stack/#people)** opens a [3D character matrix](docs/people/README.md) spanning Sip-Stack, Sip Equip and Sip Academy. Open a portrait to rotate, pan and zoom, or pick two entries for independent side-by-side inspection.
+- **[People](https://sip-coder.github.io/Sip-Stack/#people)** opens a [3D character matrix](docs/people/README.md) spanning Sip-Stack, Sip Equip and Sip Academy. Open a portrait to watch its scene action. Pause the motion to rotate, pan and zoom in on a pose, or pick two entries for independent side-by-side playback.
 
 Use the nine tabs to change views. Each Outline chart has an **Open in World** button that goes back to its card. You can link to a view directly with `#world/02`, `#cathedral`, `#outline/05`, `#village/auger`, `#heros`, `#astra`, `#isg`, `#uni` or `#people`. Files: `docs/index.html`, `docs/assets/sip-stack.css`, `docs/assets/sip-app.js`, `docs/assets/sip-world.js`.
 

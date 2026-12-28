@@ -90,7 +90,7 @@ function trolley(k,x,z,glass,foil){
   }
 }
 
-function crew(k,cast,load){
+export function crew(k,cast,load){
   const T=k.THREE;
   // Each actor has a distinct face from the campus portrait library.
   // Work poses use local metres with +Z towards the counter or shelf.

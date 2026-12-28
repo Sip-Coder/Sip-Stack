@@ -306,7 +306,7 @@ const cast = [
     "anatomy": "The torso leans into the vines. Both elbow chains track the grapes. The shoulders remain visibly angular.",
     "image": "portraits/tours-astra01.webp",
     "count": 1,
-    "notes": "Estate outfit. The studio render isolates the body, so scene props are omitted.",
+    "notes": "Estate outfit. Open the 3D view to see the work cycle and hand movements.",
     "score": [
       3,
       3,
@@ -357,7 +357,7 @@ const cast = [
     "anatomy": "Tangent turns on the curved path. Knees and heels rise out of phase, while arms swing from pronounced shoulder caps.",
     "image": "portraits/tours-astra04.webp",
     "count": 1,
-    "notes": "Estate outfit. The studio render isolates the body, so scene props are omitted.",
+    "notes": "Estate outfit. Open the 3D view to see the work cycle and hand movements.",
     "score": [
       3,
       3,
@@ -374,7 +374,7 @@ const cast = [
     "anatomy": "A second offset walking loop. Bent knees and swinging hands are readable, with little heel articulation.",
     "image": "portraits/tours-astra05.webp",
     "count": 1,
-    "notes": "Estate outfit. The studio render isolates the body, so scene props are omitted.",
+    "notes": "Estate outfit. Open the 3D view to see the work cycle and hand movements.",
     "score": [
       3,
       3,
@@ -391,7 +391,7 @@ const cast = [
     "anatomy": "The bottle hand wraps around a tilted axis with four fingers and a thumb. The free hand braces against the table.",
     "image": "portraits/tours-astra06.webp",
     "count": 1,
-    "notes": "Estate outfit. The studio render isolates the body, so scene props are omitted.",
+    "notes": "Estate outfit. Open the 3D view to see the work cycle and hand movements.",
     "score": [
       4,
       4,
@@ -408,7 +408,7 @@ const cast = [
     "anatomy": "The hip-to-ankle chain solves the knee bend along an elliptical route. The hands swing freely without the crate.",
     "image": "portraits/tours-astra07.webp",
     "count": 1,
-    "notes": "Estate outfit. The studio render isolates the body, so scene props are omitted.",
+    "notes": "Estate outfit. Open the 3D view to see the work cycle and hand movements.",
     "score": [
       3,
       3,
@@ -442,7 +442,7 @@ const cast = [
     "anatomy": "The walker uses the same gait as the hall counterpart, with pronounced elbow and knee segments.",
     "image": "portraits/tours-astra09.webp",
     "count": 1,
-    "notes": "Estate outfit. The studio render isolates the body, so scene props are omitted.",
+    "notes": "Estate outfit. Open the 3D view to see the work cycle and hand movements.",
     "score": [
       3,
       3,
@@ -459,7 +459,7 @@ const cast = [
     "anatomy": "A strong forward bend and two extended arms frame the tap. One hand rotates but fingers use the standard grip.",
     "image": "portraits/tours-astra10.webp",
     "count": 1,
-    "notes": "Estate outfit. The studio render isolates the body, so scene props are omitted.",
+    "notes": "Estate outfit. Open the 3D view to see the work cycle and hand movements.",
     "score": [
       3,
       3,

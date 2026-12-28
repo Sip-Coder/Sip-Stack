@@ -570,10 +570,11 @@ function portal(k,s,x,z,side){
 }
 
 // Close-up exhibits and botanical specimens.
-export function interior(k){
+export function interior(k,specimen=null){
   const {THREE:T,box,rod,ball,cyl,scene,tick}=k;
   const s=sheet(k), rand=seeded(78632), pick=a=>a[Math.floor(rand()*a.length)];
   const {mark,patch}=gardenGuide(k,s.positions);
+  if(specimen!==null)return pollinators();
   const fruit=orchard(k),herbs=spices(k),crop=steepCrops(k);
   const greens=[0x286232,0x659437,0x98b63d,0x375f22,0x719a2c,0xb4c950,0x3b7731,0x82a13f];
   const foliage=[0x305c2b,0x426829,0x21552d,0x557d29,0x759121];
@@ -1135,6 +1136,7 @@ export function interior(k){
       [30.5,-7.85,2],[30.83,11.29,2,1.31],[30.57,8.47,2],[30.55,3.51,2],
       [28.2,-4,2],[37.95,13.81,2],[29.65,-9.81,2]
     ];
+    if(specimen!==null)lanes.splice(0,lanes.length,[34,0,specimen]);
     const flyers=lanes.map(([x,z,kind,perch],i)=>{
       const pond=x>37&&x<43&&z<10;
       const bee=kind===2;
@@ -1178,7 +1180,7 @@ export function interior(k){
     let painted=false, frozen=false;
     function flight(time){
       const {x,z}=k.camera.position;
-      group.visible=(x-34)**2+z*z<31**2;
+      group.visible=specimen!==null||(x-34)**2+z*z<31**2;
       if(!group.visible||(frozen&&k.state.reduced))return;
       frozen=k.state.reduced;
       const now=frozen?0:time, counters=[0,0,0];
@@ -1198,6 +1200,10 @@ export function interior(k){
         }
         const yaw=Math.atan2(-dir.x,-dir.z);
         body.rotation.set(air*(dir.y*.49+sin(wave)*.09),yaw,air*.46*sin(TAU*u*3),'YXZ');
+        if(specimen!==null){
+          body.position.set(0,0,0);
+          body.rotation.y=PI;
+        }
         body.scale.setScalar(size);body.updateMatrix();
         const ink=0x211b23,honey=0xffac26;
         part(0,0,-.095,.089,.087,.14,bee?honey:ink);

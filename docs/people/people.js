@@ -81,6 +81,10 @@ function study(row, single) {
       <span class="factor"></span>
       <output>Preparing model…</output>
     </div>
+    <div class="motion" hidden>
+      <button class="playback"></button>
+      <span class="action"></span>
+    </div>
     <div class="tools" role="group" aria-label="Camera controls for ${row.name}">
       <button data-action="rotate" aria-pressed="true">Rotate</button>
       <button data-action="pan" aria-pressed="false">Pan</button>
