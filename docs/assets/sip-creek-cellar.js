@@ -7,7 +7,7 @@ import { ground, tau } from './sip-creek-land.js';
 import { peopleNav } from '../life/nav.js';
 import { worker } from '../life/people.js';
 import { wind } from '../life/forms.js';
-export function cellar(scene, wood, rng) {
+export function cellar(scene, wood, rng, inspectionOnly = false) {
   const station = new T.Group();
   station.position.set(3.8, ground(3.8, -14), -14);
   station.rotation.y = -0.52;
@@ -164,6 +164,22 @@ export function cellar(scene, wood, rng) {
   }
   scaleSpec(cradle, 'creek', 'cask cradle', [0.27, 0.62, 0.3], 'Cooper’s saddle cradle');
   const main = cask(-0.42, 0, true);
+  function inspection() {
+    const cooper = worker(station, 7, SCENE_M.creek, 'Cooper');
+    nav.place(cooper, 0.215, 0, -Math.PI / 2);
+    // Keep the stave working arc in comfortable reach for this cooper's stature.
+    // The foot solver bends the knees around the two planted soles.
+    const workTop = main.position.y + metres(bellyRadius) - deckY;
+    cooper.g.userData.inspectLowering = Math.max(0, 0.99 - workTop / cooper.g.scale.y);
+    const touchStaves = inspectCask(cooper, main);
+    return {cooper, touchStaves};
+  }
+  if (inspectionOnly) {
+    for (const part of [...station.children]) if (part !== cradle && part !== main) station.remove(part);
+    station.position.set(0,0,0);
+    station.rotation.y = Math.PI / 2;
+    return {...inspection(), nav};
+  }
   const upright = cask(1.08, -0.51, false);
   const label = document.createElement('canvas');
   label.width = label.height = 512;
@@ -342,13 +358,7 @@ export function cellar(scene, wood, rng) {
   // the casks themselves; their measurement frames remain in place.
   batchStaticMeshes(hanger);
   batchStaticMeshes(station, { exclude: new Set([hanger]), worldSpaceMaterials: new Set([wood]) });
-  const cooper = worker(station, 7, SCENE_M.creek, 'Cooper');
-  nav.place(cooper, 0.215, 0, -Math.PI / 2);
-  // Keep the stave working arc in comfortable reach for this cooper's stature.
-  // The foot solver bends the knees around the two planted soles.
-  const workTop = main.position.y + metres(bellyRadius) - deckY;
-  cooper.g.userData.inspectLowering = Math.max(0, 0.99 - workTop / cooper.g.scale.y);
-  const touchStaves = inspectCask(cooper, main);
+  const {cooper, touchStaves} = inspection();
   const glow = new T.PointLight('#ffbd72', 4, 8, 2);
   glow.position.set(lx, ly + 0.02, lz + 0.2);
   station.add(glow);

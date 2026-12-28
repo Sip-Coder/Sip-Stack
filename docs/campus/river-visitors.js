@@ -42,7 +42,7 @@ function sculpt(T,material){
   return {point,oval,cord,faces,finish};
 }
 
-function manta(T,material){
+export function manta(T,material){
   const {oval,cord,finish,point,faces}=sculpt(T,material);
   const back=0x163554,shoulder=0xe0f2ee,slate=0x265677;
   const glints=Array.from({length:13},(_,i)=>new T.Color(back).lerp(new T.Color(shoulder),i/12).getHex());
@@ -89,7 +89,7 @@ function manta(T,material){
   }};
 }
 
-function seal(T,material){
+export function seal(T,material){
   const body=sculpt(T,material),head=sculpt(T,material);
   const fur=0x9d948c,shadow=0x565662,pale=0xe5d4b7;
   body.oval(0,0,0,.76,.289,.301,fur,16,.11);

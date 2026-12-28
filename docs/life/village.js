@@ -11,7 +11,7 @@ import { smooth } from './forms.js';
 
 // Integrating the speed ramp keeps the travelled distance and each arrival
 // exact, with a short stationary interval to turn or work at the destination.
-function workRoute(length, speed, hold) {
+export function workRoute(length, speed, hold) {
   const ramp=.28, duration=length/speed+ramp, half=duration+hold;
   const result={forward:true, moving:false, distance:0, pause:0};
   return t=>{
@@ -24,6 +24,67 @@ function workRoute(length, speed, hold) {
     result.distance=result.forward?d:length-d;
     return result;
   };
+}
+
+export function pickingTask(picker) {
+  const hamper = basket(picker),
+    berry = new T.Group(),
+    grapeMaterial = new T.MeshPhysicalMaterial({ color: '#67445d', roughness: 0.52, sheen: 0.3 });
+  const berryShape = new T.SphereGeometry(0.010, 10, 7);
+  for (let i = 0; i < 14; i++) {
+    const bead = new T.Mesh(berryShape, grapeMaterial),
+      a = i * 2.399,
+      r = 0.021 * (1 - i / 17);
+    bead.position.set(r * Math.sin(a), -0.005 * i, r * Math.cos(a));
+    berry.add(bead);
+  }
+  berry.position.set(0, -0.095, 0.01);
+  picker.hands[1].add(berry);
+  const pickTarget = new T.Object3D();
+  picker.g.add(pickTarget);
+  const toBasket = new T.Vector3(),
+    pickGrips = [hamper.socket, pickTarget], carryBasket = [hamper.socket,null];
+  function pick(t, harvest, floor) {
+    const move = harvest.moving;
+    picker.dynamics.load(2.4,-.2,1,.29);
+    picker.pose(t, move ? 'walk' : 'pick',floor);
+    hamper.settle();
+    berry.visible = false;
+    if (!move) {
+      const phase = harvest.pause,
+        deposit = smooth((phase - 0.25) / 0.46) * (1 - smooth((phase - 0.73) / 0.27));
+      hamper.body.getWorldPosition(toBasket);
+      picker.g.worldToLocal(toBasket);
+      toBasket.y += 0.38;
+      toBasket.x += .093; // Drop grapes over the inside edge of the opening.
+      pickTarget.position.set(0.24, 1.39, 0.46).lerp(toBasket, deposit);
+      picker.grasp(pickGrips);
+      berry.visible = phase > 0.17 && phase < 0.71;
+    } else picker.grasp(carryBasket);
+  }
+  return {pick, hamper};
+}
+
+export function carryingTask(docker) {
+  const cargo = crate();
+  // Clothing stature varies. Cargo retains the same external dimensions as a quay case.
+  cargo.scale.setScalar(SCENE_M.village / docker.g.scale.y);
+  scaleSpec(cargo, 'village', 'wine case', [.30, .50, .33], 'Carried wine case');
+  cargo.position.set(0, -0.05, 0.36);
+  docker.hip.add(cargo);
+  const handles = [-1, 1].map((side) => {
+    const grip = new T.Object3D();
+    grip.position.set(side * 0.244, 0.263, -0.068);
+    cargo.add(grip);
+    return grip;
+  });
+  function carry(t, forward, floor) {
+    cargo.visible = forward;
+    docker.dynamics.load(forward?8.4:0,0,1,.29);
+    docker.pose(t, forward ? 'carry' : 'walk', floor);
+    if(forward){const lag=docker.dynamics.lag;cargo.position.set(lag[0],-.05+lag[1],.50+lag[2]);docker.grasp(handles);}
+  }
+  return {carry, cargo};
 }
 
 export function villageLife(scene, boats, swell, houses, nav) {
@@ -52,37 +113,10 @@ export function villageLife(scene, boats, swell, houses, nav) {
     return [...record.position.toArray(),angle,scale];
   });
   const people = [picker, docker, host, cellarman, walker, rower, guest];
-  const hamper = basket(picker),
-    berry = new T.Group(),
-    grapeMaterial = new T.MeshPhysicalMaterial({ color: '#67445d', roughness: 0.52, sheen: 0.3 });
-  const berryShape = new T.SphereGeometry(0.010, 10, 7);
-  for (let i = 0; i < 14; i++) {
-    const bead = new T.Mesh(berryShape, grapeMaterial),
-      a = i * 2.399,
-      r = 0.021 * (1 - i / 17);
-    bead.position.set(r * Math.sin(a), -0.005 * i, r * Math.cos(a));
-    berry.add(bead);
-  }
-  berry.position.set(0, -0.095, 0.01);
-  picker.hands[1].add(berry);
-  const pickTarget = new T.Object3D();
-  picker.g.add(pickTarget);
-  const toBasket = new T.Vector3(),
-    pickGrips = [hamper.socket, pickTarget], carryBasket = [hamper.socket,null];
+  const {pick, hamper} = pickingTask(picker);
   const taste = tastingGlass(host);
   nav.agents.find(a=>a.actor===host).props=[taste.prop];
-  const cargo = crate();
-  // Clothing stature varies. Cargo retains the same external dimensions as a quay case.
-  cargo.scale.setScalar(SCENE_M.village / docker.g.scale.y);
-  scaleSpec(cargo, 'village', 'wine case', [.30, .50, .33], 'Carried wine case');
-  cargo.position.set(0, -0.05, 0.36);
-  docker.hip.add(cargo);
-  const handles = [-1, 1].map((side) => {
-    const grip = new T.Object3D();
-    grip.position.set(side * 0.244, 0.263, -0.068);
-    cargo.add(grip);
-    return grip;
-  });
+  const {carry, cargo} = carryingTask(docker);
   const rake = new T.Mesh(
     new T.CylinderGeometry(0.017, 0.021, 0.92, 10),
     new T.MeshStandardMaterial({ color: '#785c44' }),
@@ -127,27 +161,10 @@ export function villageLife(scene, boats, swell, houses, nav) {
     crowd(t);
     const harvest=harvestClock(t),move=harvest.moving;
     nav.follow(harvester,harvest.distance,harvest.forward,move ? undefined : -2.42);
-    picker.dynamics.load(2.4,-.2,1,.29);
-    picker.pose(t, move ? 'walk' : 'pick',nav.floor);
-    hamper.settle();
-    berry.visible = false;
-    if (!move) {
-      const phase = harvest.pause,
-        deposit = smooth((phase - 0.25) / 0.46) * (1 - smooth((phase - 0.73) / 0.27));
-      hamper.body.getWorldPosition(toBasket);
-      picker.g.worldToLocal(toBasket);
-      toBasket.y += 0.38;
-      toBasket.x += .093; // Drop grapes over the inside edge of the opening.
-      pickTarget.position.set(0.24, 1.39, 0.46).lerp(toBasket, deposit);
-      picker.grasp(pickGrips);
-      berry.visible = phase > 0.17 && phase < 0.71;
-    } else picker.grasp(carryBasket);
+    pick(t, harvest, nav.floor);
     const dock=porterClock(t),forward=dock.forward;
     nav.follow(porter,dock.distance,forward);
-    cargo.visible = forward;
-    docker.dynamics.load(forward?8.4:0,0,1,.29);
-    docker.pose(t, forward ? 'carry' : 'walk', nav.floor);
-    if(forward){const lag=docker.dynamics.lag;cargo.position.set(lag[0],-.05+lag[1],.50+lag[2]);docker.grasp(handles);}
+    carry(t, forward, nav.floor);
     host.dynamics.load(.31,.16,1.28,.23);
     host.pose(t, 'taste',nav.floor);
     taste(t);

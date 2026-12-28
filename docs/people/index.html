@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="../assets/sip-crest.svg" type="image/svg+xml">
+  <title>People · Sip-Stack</title>
+  <link rel="stylesheet" href="people.css">
+  <script type="importmap">
+    {"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}
+  </script>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="eyebrow">Sip Studies &nbsp; / &nbsp; 3D character matrix</p>
+      <h1>People</h1>
+      <p>Open a character to watch or pause the action. Rotate, pan and zoom, or pick two with + to compare.</p>
+      <button id="example">Roma · Heroes vs. Astra <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    </div>
+    <img src="lineup.webp" alt="Sippy, Roma and Hummin in their Heroes outfits">
+  </header>
+  <details>
+    <summary>How to read the scores &amp; what’s included</summary>
+    <div id="guide">
+      <p><b>Quality</b> measures how clearly the silhouette, expression and finish communicate the role. A simple model can work well at a distance.</p>
+      <p><b>Detail</b> considers visible forms in faces, hair, clothes, surfaces and tools. A color swap alone earns no extra credit.</p>
+      <p><b>Anatomy</b> considers proportions, joint placement and pose. Robots use mechanical articulation, animals use species-specific structure and statues use visible form.</p>
+      <p><b>Scale</b> &nbsp; 1 Basic shapes · 2 Simplified · 3 Readable · 4 Refined · 5 Reference for the role. These are editorial judgments from renders and model code. Equal scores are common for a shared rig.</p>
+      <p><b>Coverage</b> includes playable characters, workers, visitors, wildlife and architectural figures. World uses SVG figures and Outline uses charts. Flat art is excluded. The matrix has 466 cast, wildlife and architectural entries, plus 110 ISG collection studies listed separately.</p>
+      <p><b>Portraits</b> isolate the models, sometimes without tools, scenery or furniture. Framing varies, so image height does not indicate stature. Flocks and identical background extras are grouped. Uni and Sip Academy share the same 22 animal designs.</p>
+      <p><b>3D views</b> follow the character in place using scene rigs or recorded motion. Sculptures are static. Some fine textile patterns, reflective surfaces, eye highlights and transparent parts differ from the scene shaders.</p>
+      <p><b>Sources</b> include Sip-Stack and the Sip Equip and Sip Academy tabs in Sipopedia. Counts describe appearances. Different jobs can share a character model. Body triangle counts exclude separate props.</p>
+    </div>
+  </details>
+  <form id="filters" role="search">
+    <label>Search<input id="search" type="search" placeholder="Name, role or place"></label>
+    <label>Tab<select id="tab"><option value="">All tabs</option></select></label>
+    <label>Type<select id="kind"><option value="">All types</option></select></label>
+    <label>Sort by<select id="sort">
+      <option value="">Scene order</option><option value="name">Name A–Z</option>
+      <option value="0">Quality · high first</option><option value="1">Detail · high first</option><option value="2">Anatomy · high first</option>
+      <option value="low">Anatomy · low first</option>
+    </select></label>
+    <button type="reset">Reset</button>
+  </form>
+  <div class="bar"><span id="count" role="status"></span><span id="selection"></span><button id="clear" hidden>Clear</button><button id="pick" disabled>Compare (0/2)</button></div>
+  <h2 class="sr-only">Character matrix</h2>
+
+  <section id="rows" aria-label="Character matrix"></section>
+  <p id="empty" hidden>No characters match those filters. Try another name or reset the filters.</p>
+  <footer>
+    <a href="#filters">Back to filters ↑</a>
+    <p>Sip-Stack · c7c56c5 &nbsp; / &nbsp; Sipopedia · cf73891</p>
+    <p>Human reference credits for Heroes · <a href="https://github.com/Sip-Coder/Sip-Stack/blob/c7c56c5/docs/characters/assets/SKELETON-LICENSE.md">BoneHub and Visible Human</a> · <a href="https://github.com/Sip-Coder/Sip-Stack/blob/c7c56c5/docs/characters/assets/MUSCLE-SKIN-LICENSE.md">BodyParts3D, Z-Anatomy and HuBMAP</a></p>
+  </footer>
+</main>
+<dialog aria-labelledby="title">
+  <div class="bar"><h2 id="title">Character study</h2><button id="previous" aria-label="Previous character">‹ Prev</button><button id="next" aria-label="Next character">Next ›</button><button id="close">Close ×</button></div>
+  <div id="studies"></div>
+  <p class="help">Space pauses or resumes a focused model. Drag to rotate. Right-drag or choose Pan to move. Scroll or pinch to zoom. Use two fingers to pan. Keyboard on model: arrows rotate, Shift + arrows pan, + / − zoom, Home resets.</p>
+</dialog>
+<script src="cast.js"></script>
+<script src="people.js"></script>
+</body>
+</html>

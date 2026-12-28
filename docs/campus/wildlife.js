@@ -43,7 +43,7 @@ function sculpt(T) {
   return {oval,neck,finish};
 }
 
-function bird(T,mat,kind){
+export function bird(T,mat,kind){
   if(kind==='goose')return canadaGoose(T,mat);
   const swan=kind==='swan',young=kind==='duckling',drake=kind==='drake';
   const pearl=0xfff3d8, white=0xfffef3, dark=0x251a1f;
@@ -169,7 +169,7 @@ function makeWakes(T,scene,count){
 
 // One animated mesh for the flock. In a bank the outside wing rises;
 // the shorter upstroke folds the tips in and a glide holds both extended.
-function swallows(T,scene){
+export function swallows(T,scene,isolated=false){
   const geometry=new T.BufferGeometry(),shape=[],rgb=[];
   const midnight=0x152539, slate=0x304663, russet=0x9c5738,cream=0xded3b3;
   function tri(a,b,c,tone) {
@@ -190,7 +190,7 @@ function swallows(T,scene){
     tri(elbow,wrist,tip,midnight);
     tri(elbow,[-.102,.017,.321*s],[-.158,-.004,.492*s],slate);
   }
-  const offsets=[0,.14,-.23,.32,-.39,.49,-.54,.65,-.72];
+  const offsets=isolated?[0]:[0,.14,-.23,.32,-.39,.49,-.54,.65,-.72];
   const coord=new T.BufferAttribute(new Float32Array(shape.length*3*offsets.length),3);
   coord.setUsage(T.DynamicDrawUsage);geometry.setAttribute('position',coord);
   geometry.setAttribute('color',new T.Float32BufferAttribute(offsets.flatMap(()=>rgb),3));
@@ -200,10 +200,10 @@ function swallows(T,scene){
     let j=0;
     for(let i=0;i<offsets.length;i++){
       const a=.352*t+offsets[i]+.96;
-      const cx=-5+(13+i*.48)*cos(a);
-      const cz=-32+(9+.45*i)*sin(a);
-      const cy=22+2.75*sin(2*a)+2.16*sin(.57*t+i*1.17);
-      const angle=atan2((9+.45*i)*cos(a),-(13+i*.48)*sin(a));
+      const cx=isolated?0:-5+(13+i*.48)*cos(a);
+      const cz=isolated?0:-32+(9+.45*i)*sin(a);
+      const cy=isolated?0:22+2.75*sin(2*a)+2.16*sin(.57*t+i*1.17);
+      const angle=isolated?0:atan2((9+.45*i)*cos(a),-(13+i*.48)*sin(a));
       const ca=cos(angle),sa=sin(angle);
       const flap=Math.min(1,Math.max(0,.65+sin(t*1.85+1.9*i)));
       const beat=sin(t*(19+i*.38)+i*3.65);
@@ -285,7 +285,8 @@ export function wildlife({THREE:T,scene,tick,state,discover}) {
 
 // Lantern-coloured koi. Project the submerged geometry onto the opaque
 // pond surface along the view ray. This keeps the fish below the lily pads.
-function koi(T,scene) {
+export function koi(T,scene,isolated=false) {
+  const count=isolated?1:4;
   const v=[],colors=[],indices=[],fish=new T.BufferGeometry();
   const salt=0xfff3d5, coal=0x242e35, pumpkin=0xff7d27, amber=0xffc53d;
   function point(x,y,z,c) {
@@ -294,7 +295,7 @@ function koi(T,scene) {
     return v.push(x,y,z)/3-1;
   }
   const rings=[[.36,.014],[.315,.071],[.211,.091],[.104,.102],[-.018,.093],[-.107,.069],[-.207,.04],[-.29,.021]];
-  for(let i=0;i<4;i++) {
+  for(let i=0;i<count;i++) {
     const base=[salt,pumpkin,amber,salt][i];
     for(let j=0;j<rings.length;j++) {
       const [x,width]=rings[j];
@@ -323,7 +324,7 @@ function koi(T,scene) {
   fish.setAttribute('position',position);
   fish.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   fish.setIndex(indices);
-  const material=new T.ShaderMaterial({
+  const material=isolated?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):new T.ShaderMaterial({
     side:T.DoubleSide,vertexColors:true,
     vertexShader:`varying vec3 tone;
       void main(){
@@ -340,12 +341,12 @@ function koi(T,scene) {
   });
   const mesh=new T.Mesh(fish,material);
   mesh.frustumCulled=false;mesh.name='Lily pond koi';scene.add(mesh);
-  const stride=position.count/4;
+  const stride=position.count/count;
   return t=>{
-    for(let i=0;i<4;i++){
+    for(let i=0;i<count;i++){
       const side=i%2?1:-1;
-      const a=.255*t+i*1.41,x=40.49+1.74*cos(a),z=side*5.87+2.98*sin(a);
-      const angle=atan2(2.98*cos(a),-1.74*sin(a));
+      const a=.255*t+i*1.41,x=isolated?0:40.49+1.74*cos(a),z=isolated?0:side*5.87+2.98*sin(a);
+      const angle=isolated?0:atan2(2.98*cos(a),-1.74*sin(a));
       for(let j=i*stride;j<(i+1)*stride;j++){
         const px=v[3*j],py=v[3*j+1],pz=v[3*j+2]+.19*(.34-px)**2*sin(4.7*t+5*px+i);
         position.setXYZ(j,x+px*cos(angle)-pz*sin(angle),-.056+py+.032*sin(t+i),z+px*sin(angle)+pz*cos(angle));

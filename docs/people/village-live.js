@@ -1,0 +1,158 @@
+import * as T from 'three';
+import { SCENE_M } from '../life/scale.js';
+import { worker } from '../life/people.js';
+import { peopleNav } from '../life/nav.js';
+import { stairWalk } from '../life/stair-walk.js';
+import { villageStairs } from '../life/stairs.js';
+import { pickingTask, carryingTask, workRoute } from '../life/village.js';
+import { cutter, tastingGlass } from '../life/harbor.js';
+import { cellarRake } from '../life/tasks.js';
+import { flock } from '../life/birds.js';
+import { trout, insects } from '../life/wildlife.js';
+import { cellar } from '../assets/sip-creek-cellar.js';
+import { seeded } from '../assets/sip-creek-land.js';
+
+const jobs = {
+  harvester: [0, 'Harvester', 'Walk and pick grapes'],
+  porter: [1, 'Porter', 'Carry case and return'],
+  taster: [2, 'Taster', 'Taste wine'],
+  'cellar-worker': [3, 'Cellar worker', 'Work the rake'],
+  'stair-walker': [4, 'Stair walker', 'Climb and descend'],
+  oarsman: [5, 'Oarsman', 'Row'],
+  'cantina-guest': [6, 'Cantina guest', 'Conversation'],
+  talk: [7, 'talk', 'Conversation'],
+  'pier-hand': [7, 'Pier hand', 'Conversation'],
+  'terrace-taster': [6, 'Terrace taster', 'Taste wine'],
+};
+
+function wildlife(name) {
+  const group = new T.Group();
+  if (['swallow','songbird','kingfisher','gull'].includes(name)) {
+    // Keep the path in scene coordinates for banking, landing and takeoff.
+    const fly = flock(group, {sceneKey:'village', kind:name, count:1,
+      center:[0,2,0], radii:[2,2], perch:[1,1,2]});
+    const bird = group.children[0];
+    group.userData.action = 'Flight and perching';
+    group.userData.animate = t => {
+      fly(t + 10);
+      group.position.copy(bird.position).negate();
+    };
+  } else {
+    const fish = name === 'trout';
+    const update = fish ? trout(group,1,0,0,()=>0,1,'creek',.35)
+      : insects(group,name,1,[0,1,0],[.1,.1,.1],'creek');
+    const matrix = new T.Matrix4();
+    group.userData.action = fish ? 'Swim' : 'Flight';
+    group.userData.animate = t => {
+      update(t + .42, false, true);
+      // Center each instance while keeping the original shader clock and roll.
+      for (const mesh of group.children) {
+        if (!mesh.isInstancedMesh) continue;
+        mesh.getMatrixAt(0,matrix);
+        mesh.setMatrixAt(0,matrix.setPosition(0,0,0));
+        mesh.frustumCulled = false;
+      }
+    };
+  }
+  group.userData.animate(0);
+  return group;
+}
+
+function stairs(group, actor) {
+  const nav = peopleNav(group);
+  for (let i = 0; i < 4; i++) {
+    nav.surface('terrace', -10, 2, -1.5-i*3, 1.5-i*3, 1.05+i*2);
+  }
+  // Generate the six tread and handrail profiles without displaying the hill.
+  villageStairs(new T.Group(), nav);
+  const step = stairWalk(group, nav, actor);
+  return t => {
+    nav.begin(t);
+    step(t + 1.5);
+    group.position.copy(actor.g.position).negate();
+  };
+}
+
+function task(name, group, actor, scene) {
+  if (name === 'stair-walker') return stairs(group, actor);
+  if (name === 'harvester' || name === 'porter') {
+    const picking = name === 'harvester';
+    const {pick, carry} = picking ? pickingTask(actor) : carryingTask(actor);
+    const clock = picking ? workRoute(3.72,1.20*SCENE_M.village,3)
+      : workRoute(11.93,1.18*SCENE_M.village,.40);
+    // The gait solver needs the distance travelled. Track the worker rather
+    // than eliminating root motion before computing the foot contacts.
+    return t => {
+      const phase = clock(t + (picking ? 6.5 : 1));
+      actor.g.position.z = phase.distance;
+      group.position.z = -phase.distance;
+      if (picking) pick(t,phase);
+      else carry(t,phase.forward);
+    };
+  }
+  if (name === 'taster' || name === 'terrace-taster') {
+    const sip = tastingGlass(actor,scene);
+    return t => {
+      actor.dynamics.load(.31,.16,1.28,.23);
+      actor.pose(t,'taste');
+      sip(t);
+    };
+  }
+  if (name === 'cellar-worker') {
+    const rake = cellarRake(actor,new T.Mesh(new T.CylinderGeometry(.017,.021,.92,10),
+      new T.MeshStandardMaterial({color:'#785c44'})));
+    return t => {
+      actor.dynamics.load(1.1,0,1.17,.31);
+      actor.pose(t,'inspect');
+      rake(t);
+    };
+  }
+  if (name === 'oarsman') {
+    const boat = cutter('#f4f1ea','#914c2c');
+    group.add(boat.root);
+    boat.root.add(actor.g);
+    actor.g.rotation.y = Math.PI / 2;
+    actor.g.position.copy(boat.seat);
+    actor.g.position.y -= (actor.hip.position.y - .07) * actor.g.scale.y;
+    boat.root.rotation.y = -Math.PI/2;
+    const grips = [boat.grips[1], boat.grips[0]];
+    return t => {
+      boat.stroke(t,true);
+      actor.dynamics.load(2.2,0,1.1,.22);
+      actor.pose(t,'row',boat.deckHeight);
+      actor.grasp(grips);
+    };
+  }
+  return t => actor.pose(t,'talk');
+}
+
+export function villageModel(row) {
+  const name = row.image.split('/').pop().slice(5,-5);
+  if (row.kind === 'Wildlife') return wildlife(name);
+  const group = new T.Group();
+  let actor, update;
+  if (name === 'cooper') {
+    const wood = new T.MeshStandardMaterial({color:'#a56d45',roughness:.8,vertexColors:true});
+    const {cooper, touchStaves, nav} = cellar(group, wood, seeded(17), true);
+    actor = cooper;
+    group.userData.action = 'Inspect barrel staves';
+    update = t => {
+      nav.begin(t);
+      actor.pose(t,'inspect',nav.floor);
+      touchStaves(t);
+    };
+  } else {
+    const [variant, job, action] = jobs[name];
+    const scene = ['pier-hand','terrace-taster'].includes(name) ? 'tidelight' : 'village';
+    actor = worker(group,variant,SCENE_M[scene],job,name === 'talk');
+    group.userData.action = action;
+    update = task(name,group,actor,scene);
+  }
+  actor.setLOD(0);
+  group.userData.animate = t => {
+    update(t);
+    actor.dynamics.finish();
+  };
+  group.userData.animate(0);
+  return group;
+}

@@ -3435,5 +3435,5 @@ export const TourPeople = (() => {
     actor.pose(0)
     return actor
   }
-  return { create, createCrew, createVisitor }
+  return { create, createCrew, createVisitor, fromMesh: actorFor }
 })()

@@ -111,7 +111,7 @@ function checkDelivery(k,actor){
   };
 }
 
-function work(k,actor,member){
+export function work(k,actor,member){
   const {job,prop}=member;
   if(job==='pour'||job==='book'||job==='guest')return; // Existing tableside pour and seated poses.
   if(job==='server')return carry(k,actor);

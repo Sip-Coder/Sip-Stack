@@ -146,7 +146,7 @@ function campusCast(k,cast){
 
 // Each scene owns its actors, pose cache and contact shadows. The store
 // supplies a flat floor and registers its staff without the outdoor routes.
-export function people(k,ground,assemble){
+export function people(k,ground,assemble,studio){
   const {THREE:T, camera, scene, state}=k;
   const actors=[];
   function cast(name,x,z,yaw,spec,scale=1,end=null) {
@@ -232,7 +232,7 @@ export function people(k,ground,assemble){
   }
   function figure(spec,level) {
     const uniformSpec={...spec,distant:level===0};
-    const rig=spec.museum?TourPeople.createVisitor(uniformSpec,level<2):TourPeople.createCrew(uniformSpec,level<2);
+    const rig=studio?.rig??(spec.museum?TourPeople.createVisitor(uniformSpec,level<2):TourPeople.createCrew(uniformSpec,level<2));
     const geo=new T.BufferGeometry();
     geo.setIndex(new T.BufferAttribute(rig.indices,1));
     const dynamic=buffer=>new T.BufferAttribute(buffer,3).setUsage(T.DynamicDrawUsage);
@@ -591,6 +591,7 @@ export function people(k,ground,assemble){
   function animate(a,t) {
     const {rig,body}=a, time=t+a.phase;
     const pose=activity(a,time,camera.position);
+    studio?.adjust?.(a,time,pose);
     if(pose?.look) {
       // Aim past the near counter. Looking straight at a hand a few
       // centimetres below the chin can fold the face through the collar.
@@ -655,6 +656,14 @@ export function people(k,ground,assemble){
     a.obj.rotation.y=yaw+turn;
     a.walk=state.reduced?0:stride;
     a.cycle=travelled/(.952*a.scale);
+  }
+
+  // A single studio actor uses the same tools, skinning and gaze as the world.
+  // Leave scene traversal, LOD scheduling and contact shadows to the campus.
+  if(studio) {
+    first.distance=3;
+    outfit(first,2);
+    return time=>animate(first,time);
   }
 
   // The sun shadows use a static cache. One dynamic instanced pass

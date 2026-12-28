@@ -1,0 +1,3048 @@
+[
+ {
+  "key": "Stall chef",
+  "identity": "Stall chef",
+  "spec": {
+   "role": "path",
+   "man": true,
+   "shirt": 15856612,
+   "pants": 4737105,
+   "hair": 4797482,
+   "skin": 13601119,
+   "apron": 1198417,
+   "leather": 10049070,
+   "style": 2,
+   "stall": true,
+   "hat": "toque",
+   "grips": [
+    "crate"
+   ],
+   "guild": "Uni",
+   "pattern": 0,
+   "thread": 16773077,
+   "neckwear": "kerchief",
+   "scarf": 10437174
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 16511454
+  }
+ },
+ {
+  "key": "Water student",
+  "identity": "Water student",
+  "spec": {
+   "role": "garden",
+   "man": false,
+   "shirt": 10208722,
+   "pants": 2308178,
+   "hair": 3941664,
+   "skin": 11299917,
+   "apron": 1198417,
+   "leather": 10049070,
+   "style": 2,
+   "hat": "straw",
+   "grips": [
+    "paddle",
+    "paddle"
+   ],
+   "guild": "Source",
+   "pattern": 1,
+   "thread": 15856612
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619
+  }
+ },
+ {
+  "key": "Terrace server",
+  "identity": "Terrace server",
+  "spec": {
+   "role": "stir",
+   "man": false,
+   "shirt": 16773077,
+   "pants": 2435382,
+   "hair": 3153433,
+   "skin": 8865839,
+   "apron": 6303319,
+   "leather": 10049070,
+   "style": 2,
+   "job": "stir",
+   "grips": [
+    "paddle",
+    "paddle"
+   ],
+   "bowlBase": 0.99,
+   "guild": "Culture",
+   "pattern": 0,
+   "thread": 15902365,
+   "neckwear": "bow",
+   "scarf": 4597830
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 16511454,
+   "leather": 8472619,
+   "thread": 13276036
+  }
+ },
+ {
+  "key": "Dinner guest",
+  "identity": "Dinner guest",
+  "spec": {
+   "museum": true,
+   "id": 17,
+   "man": true,
+   "shirt": 12024384,
+   "pants": 2308178,
+   "skin": 14654316,
+   "hair": 7880994,
+   "longHair": false,
+   "reader": false,
+   "style": 3,
+   "scarf": 15243653,
+   "role": "visitor",
+   "leather": 6503468,
+   "shoe": 15856612,
+   "guild": "Culture",
+   "apron": null,
+   "pattern": 4,
+   "thread": 15243653
+  },
+  "walk": false,
+  "changes": {
+   "scarf": 13602168,
+   "thread": 13602168
+  }
+ },
+ {
+  "key": "Field notes",
+  "identity": "Field notes",
+  "spec": {
+   "museum": true,
+   "id": 0,
+   "man": false,
+   "shirt": 1472627,
+   "pants": 13016429,
+   "skin": 10640193,
+   "hair": 3681057,
+   "longHair": true,
+   "reader": true,
+   "style": 2,
+   "scarf": 15978627,
+   "role": "visitor",
+   "leather": 10049070,
+   "shoe": 4271146,
+   "guild": "Uni",
+   "apron": null,
+   "pattern": 0,
+   "thread": 15978627
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 1336415,
+   "scarf": 14992776,
+   "leather": 8472619,
+   "thread": 14992776
+  }
+ },
+ {
+  "key": "Brewing student",
+  "identity": "Brewing student",
+  "spec": {
+   "role": "hall",
+   "man": true,
+   "shirt": 7444390,
+   "pants": 2435382,
+   "hair": 3023130,
+   "skin": 9064757,
+   "apron": 10049070,
+   "leather": 4271146,
+   "style": 2,
+   "guild": "Cask",
+   "pattern": 3,
+   "thread": 15907702,
+   "hat": "cap"
+  },
+  "walk": false,
+  "changes": {
+   "apron": 8472619,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Orchard student",
+  "identity": "Orchard student",
+  "spec": {
+   "role": "garden",
+   "man": false,
+   "shirt": 15243653,
+   "pants": 4282426,
+   "hair": 7815201,
+   "skin": 14788468,
+   "apron": 2051640,
+   "leather": 10049070,
+   "style": 2,
+   "hat": "straw",
+   "guild": "Source",
+   "pattern": 2,
+   "thread": 8969682
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 13602168,
+   "leather": 8472619,
+   "thread": 9551289
+  }
+ },
+ {
+  "key": "Health student",
+  "identity": "Health student",
+  "spec": {
+   "museum": true,
+   "id": 21,
+   "man": true,
+   "shirt": 3489127,
+   "pants": 4544875,
+   "skin": 8801590,
+   "hair": 2562067,
+   "longHair": false,
+   "reader": true,
+   "style": 1,
+   "scarf": 10604720,
+   "role": "visitor",
+   "leather": 10049070,
+   "shoe": 4271146,
+   "glasses": true,
+   "guild": "Energy",
+   "apron": null,
+   "pattern": 1,
+   "thread": 10604720
+  },
+  "walk": false,
+  "changes": {
+   "scarf": 9811623,
+   "leather": 8472619,
+   "thread": 9811623
+  }
+ },
+ {
+  "key": "On break",
+  "identity": "On break",
+  "spec": {
+   "role": "pour",
+   "man": false,
+   "shirt": 10604720,
+   "pants": 4597830,
+   "hair": 3022871,
+   "skin": 9852730,
+   "apron": null,
+   "leather": 10049070,
+   "style": 2,
+   "guild": "Culture",
+   "pattern": 5,
+   "thread": 15902365,
+   "scarf": 6303319,
+   "neckwear": "ribbon"
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 9811623,
+   "leather": 8472619,
+   "thread": 13276036
+  }
+ },
+ {
+  "key": "Reading a map",
+  "identity": "Reading a map",
+  "spec": {
+   "museum": true,
+   "id": 4,
+   "man": false,
+   "shirt": 8595777,
+   "pants": 13016429,
+   "skin": 14393713,
+   "hair": 7419683,
+   "longHair": true,
+   "reader": true,
+   "style": 4,
+   "scarf": 14786619,
+   "role": "visitor",
+   "leather": 10049070,
+   "shoe": 4271146,
+   "guild": "Cask",
+   "apron": null,
+   "pattern": 4,
+   "thread": 14786619,
+   "pack": true
+  },
+  "walk": false,
+  "changes": {
+   "scarf": 13600566,
+   "leather": 8472619,
+   "thread": 13600566
+  }
+ },
+ {
+  "key": "Riverside walk",
+  "identity": "Riverside walk",
+  "spec": {
+   "museum": true,
+   "id": 10,
+   "man": false,
+   "shirt": 3489127,
+   "pants": 12024384,
+   "skin": 12551001,
+   "hair": 5122074,
+   "longHair": true,
+   "reader": true,
+   "style": 0,
+   "scarf": 14786619,
+   "role": "visitor",
+   "leather": 6503468,
+   "shoe": 4271146,
+   "guild": "Uni",
+   "apron": null,
+   "pattern": 3,
+   "thread": 14786619
+  },
+  "walk": true,
+  "changes": {
+   "scarf": 13600566,
+   "thread": 13600566
+  }
+ },
+ {
+  "key": "Bridge walk",
+  "identity": "Bridge walk",
+  "spec": {
+   "role": "hall",
+   "man": true,
+   "shirt": 1472627,
+   "pants": 2308178,
+   "hair": 3941919,
+   "skin": 12814674,
+   "apron": null,
+   "leather": 12024384,
+   "style": 2,
+   "guild": "Source",
+   "pattern": 2,
+   "thread": 8969682,
+   "hat": "cap"
+  },
+  "walk": true,
+  "changes": {
+   "shirt": 1336415,
+   "thread": 9551289
+  }
+ },
+ {
+  "key": "Coffee break",
+  "identity": "Coffee break",
+  "spec": {
+   "role": "stir",
+   "man": false,
+   "shirt": 2051640,
+   "pants": 13016429,
+   "hair": 4531233,
+   "skin": 12416086,
+   "apron": null,
+   "leather": 10049070,
+   "style": 2,
+   "seated": true,
+   "guild": "Steep",
+   "pattern": 5,
+   "thread": 13361279,
+   "neckwear": "kerchief",
+   "scarf": 15978627
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 11977099,
+   "scarf": 14992776
+  }
+ },
+ {
+  "key": "Tea break",
+  "identity": "Tea break",
+  "spec": {
+   "role": "garden",
+   "man": false,
+   "shirt": 12542783,
+   "pants": 4597830,
+   "hair": 8800037,
+   "skin": 14787434,
+   "apron": null,
+   "leather": 10049070,
+   "style": 2,
+   "seated": true,
+   "guild": "Steep",
+   "pattern": 1,
+   "thread": 13361279,
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 11977099
+  }
+ },
+ {
+  "key": "Cask walk",
+  "identity": "Cask walk",
+  "spec": {
+   "role": "pour",
+   "man": false,
+   "shirt": 15323051,
+   "pants": 2435382,
+   "hair": 2234646,
+   "skin": 7684912,
+   "apron": 8595777,
+   "leather": 6503468,
+   "style": 2,
+   "guild": "Cask",
+   "pattern": 1,
+   "thread": 15907702
+  },
+  "walk": true,
+  "changes": {
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Orchard walk",
+  "identity": "Orchard walk",
+  "spec": {
+   "role": "garden",
+   "man": true,
+   "shirt": 5469764,
+   "pants": 4544875,
+   "hair": 5912353,
+   "skin": 13733734,
+   "apron": null,
+   "leather": 10049070,
+   "style": 2,
+   "hat": "straw",
+   "guild": "Source",
+   "pattern": 3,
+   "thread": 8969682
+  },
+  "walk": true,
+  "changes": {
+   "leather": 8472619,
+   "thread": 9551289
+  }
+ },
+ {
+  "key": "Campus walk",
+  "identity": "Campus walk",
+  "spec": {
+   "museum": true,
+   "id": 19,
+   "man": true,
+   "shirt": 12542783,
+   "pants": 2308178,
+   "skin": 10577985,
+   "hair": 4268833,
+   "longHair": false,
+   "reader": true,
+   "style": 1,
+   "scarf": 16773077,
+   "role": "visitor",
+   "leather": 10049070,
+   "shoe": 4271146,
+   "pack": true,
+   "guild": "Uni",
+   "apron": null,
+   "pattern": 0,
+   "thread": 16773077,
+   "hat": "cap"
+  },
+  "walk": true,
+  "changes": {
+   "scarf": 16511454,
+   "leather": 8472619,
+   "thread": 16511454
+  }
+ },
+ {
+  "key": "Palm walk",
+  "identity": "Palm walk",
+  "spec": {
+   "role": "carrier",
+   "man": false,
+   "shirt": 10604720,
+   "pants": 6503468,
+   "hair": 6566175,
+   "skin": 14720616,
+   "apron": 5469764,
+   "leather": 10049070,
+   "style": 2,
+   "guild": "Steep",
+   "pattern": 5,
+   "thread": 16773077
+  },
+  "walk": true,
+  "changes": {
+   "shirt": 9811623,
+   "leather": 8472619,
+   "thread": 16511454
+  }
+ },
+ {
+  "key": "Pond walk",
+  "identity": "Pond walk",
+  "spec": {
+   "museum": true,
+   "id": 24,
+   "man": false,
+   "shirt": 12024384,
+   "pants": 2051640,
+   "skin": 7685939,
+   "hair": 2497822,
+   "longHair": true,
+   "reader": true,
+   "style": 4,
+   "scarf": 1198417,
+   "role": "visitor",
+   "leather": 10049070,
+   "shoe": 4271146,
+   "guild": "Steep",
+   "apron": null,
+   "pattern": 1,
+   "thread": 1198417,
+   "glasses": true
+  },
+  "walk": true,
+  "changes": {
+   "leather": 8472619
+  }
+ },
+ {
+  "key": "Lab walk",
+  "identity": "Lab walk",
+  "spec": {
+   "role": "hall",
+   "man": true,
+   "shirt": 10208722,
+   "pants": 3489127,
+   "hair": 2564385,
+   "skin": 7816244,
+   "apron": 2308178,
+   "leather": 10049070,
+   "style": 2,
+   "guild": "Energy",
+   "pattern": 0,
+   "thread": 10016244,
+   "glasses": true
+  },
+  "walk": true,
+  "changes": {
+   "leather": 8472619,
+   "thread": 10010066
+  }
+ },
+ {
+  "key": "Café walk",
+  "identity": "Café walk",
+  "spec": {
+   "role": "garden",
+   "man": true,
+   "shirt": 14136255,
+   "pants": 4737105,
+   "hair": 3481116,
+   "skin": 10184001,
+   "apron": 4597830,
+   "leather": 10049070,
+   "style": 2,
+   "hat": "straw",
+   "guild": "Culture",
+   "pattern": 2,
+   "thread": 15902365,
+   "neckwear": "bow",
+   "scarf": 5972277
+  },
+  "walk": true,
+  "changes": {
+   "leather": 8472619,
+   "thread": 13276036
+  }
+ },
+ {
+  "key": "Market walk",
+  "identity": "Market walk",
+  "spec": {
+   "museum": true,
+   "id": 20,
+   "man": false,
+   "shirt": 14786619,
+   "pants": 4597830,
+   "skin": 13998698,
+   "hair": 7818030,
+   "longHair": true,
+   "reader": false,
+   "style": 5,
+   "scarf": 10437174,
+   "role": "visitor",
+   "leather": 10049070,
+   "shoe": 4271146,
+   "pack": true,
+   "guild": "Culture",
+   "apron": null,
+   "pattern": 0,
+   "thread": 10437174
+  },
+  "walk": true,
+  "changes": {
+   "shirt": 13600566,
+   "leather": 8472619
+  }
+ },
+ {
+  "key": "Orchard crossing",
+  "identity": "Orchard crossing",
+  "spec": {
+   "museum": true,
+   "id": 8,
+   "man": true,
+   "shirt": 4282426,
+   "pants": 6503468,
+   "skin": 10184514,
+   "hair": 2432283,
+   "longHair": false,
+   "reader": true,
+   "style": 2,
+   "scarf": 15978627,
+   "role": "visitor",
+   "leather": 10049070,
+   "shoe": 10049070,
+   "pack": true,
+   "guild": "Source",
+   "apron": null,
+   "pattern": 4,
+   "thread": 15978627
+  },
+  "walk": true,
+  "changes": {
+   "scarf": 14992776,
+   "leather": 8472619,
+   "shoe": 8472619,
+   "thread": 14992776
+  }
+ },
+ {
+  "key": "Dining crossing",
+  "identity": "Dining crossing",
+  "spec": {
+   "role": "stir",
+   "man": false,
+   "shirt": 16773077,
+   "pants": 2435382,
+   "hair": 6828059,
+   "skin": 12024138,
+   "apron": 5972277,
+   "leather": 4271146,
+   "style": 2,
+   "guild": "Culture",
+   "pattern": 1,
+   "thread": 15902365
+  },
+  "walk": true,
+  "changes": {
+   "shirt": 16511454,
+   "thread": 13276036
+  }
+ },
+ {
+  "key": "Harvest class",
+  "identity": "Harvest class",
+  "spec": {
+   "role": "carrier",
+   "man": false,
+   "shirt": 14786619,
+   "pants": 2308178,
+   "hair": 3940889,
+   "skin": 11232065,
+   "apron": 6503468,
+   "leather": 10049070,
+   "style": 2,
+   "hat": "straw",
+   "guild": "Cask",
+   "pattern": 2,
+   "thread": 15907702
+  },
+  "walk": true,
+  "changes": {
+   "shirt": 13600566,
+   "leather": 8472619,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Quay walk",
+  "identity": "Quay walk",
+  "spec": {
+   "role": "hall",
+   "man": true,
+   "shirt": 10437174,
+   "pants": 2308178,
+   "hair": 2759189,
+   "skin": 7946543,
+   "apron": null,
+   "leather": 10049070,
+   "style": 2,
+   "guild": "Uni",
+   "pattern": 1,
+   "thread": 15250268,
+   "scarf": 15978627,
+   "neckwear": "kerchief"
+  },
+  "walk": true,
+  "changes": {
+   "leather": 8472619,
+   "thread": 13212762,
+   "scarf": 14992776
+  }
+ },
+ {
+  "key": "Library walk",
+  "identity": "Library walk",
+  "spec": {
+   "role": "garden",
+   "man": false,
+   "shirt": 10604720,
+   "pants": 4737105,
+   "hair": 3283220,
+   "skin": 9458747,
+   "apron": null,
+   "leather": 10049070,
+   "style": 2,
+   "hat": "straw",
+   "guild": "Uni",
+   "pattern": 5,
+   "thread": 15250268,
+   "glasses": true
+  },
+  "walk": true,
+  "changes": {
+   "shirt": 9811623,
+   "leather": 8472619,
+   "thread": 13212762
+  }
+ },
+ {
+  "key": "North quay",
+  "identity": "North quay",
+  "spec": {
+   "role": "path",
+   "man": true,
+   "shirt": 3300743,
+   "pants": 2435382,
+   "hair": 5713184,
+   "skin": 11760210,
+   "apron": null,
+   "leather": 10049070,
+   "style": 2,
+   "guild": "Uni",
+   "pattern": 4,
+   "thread": 15250268,
+   "scarf": 15250268,
+   "neckwear": "bow"
+  },
+  "walk": true,
+  "changes": {
+   "leather": 8472619,
+   "thread": 13212762,
+   "scarf": 13212762
+  }
+ },
+ {
+  "key": "Southwest crossing",
+  "identity": "Southwest crossing",
+  "spec": {
+   "museum": true,
+   "id": 6,
+   "man": true,
+   "shirt": 1198417,
+   "pants": 4544875,
+   "skin": 9130298,
+   "hair": 2693653,
+   "longHair": false,
+   "reader": false,
+   "style": 3,
+   "scarf": 15978627,
+   "role": "visitor",
+   "leather": 10049070,
+   "shoe": 6503468,
+   "pack": true,
+   "guild": "Cask",
+   "apron": null,
+   "pattern": 4,
+   "thread": 15978627
+  },
+  "walk": true,
+  "changes": {
+   "scarf": 14992776,
+   "leather": 8472619,
+   "thread": 14992776
+  }
+ },
+ {
+  "key": "Southeast crossing",
+  "identity": "Southeast crossing",
+  "spec": {
+   "role": "carrier",
+   "man": false,
+   "shirt": 15323051,
+   "pants": 2308178,
+   "hair": 4597280,
+   "skin": 12617569,
+   "apron": 6303319,
+   "leather": 10049070,
+   "style": 2,
+   "guild": "Culture",
+   "pattern": 5,
+   "thread": 15902365,
+   "scarf": 15243653,
+   "neckwear": "ribbon"
+  },
+  "walk": true,
+  "changes": {
+   "leather": 8472619,
+   "thread": 13276036,
+   "scarf": 13602168
+  }
+ },
+ {
+  "key": "Compass walk",
+  "identity": "Compass walk",
+  "spec": {
+   "museum": true,
+   "id": 18,
+   "man": false,
+   "shirt": 8542085,
+   "pants": 2435382,
+   "skin": 12089683,
+   "hair": 3482645,
+   "longHair": true,
+   "reader": false,
+   "style": 0,
+   "scarf": 16773077,
+   "role": "visitor",
+   "leather": 10049070,
+   "shoe": 4271146,
+   "pack": true,
+   "guild": "Uni",
+   "apron": null,
+   "pattern": 1,
+   "thread": 16773077,
+   "hat": "cap"
+  },
+  "walk": true,
+  "changes": {
+   "scarf": 16511454,
+   "leather": 8472619,
+   "thread": 16511454
+  }
+ },
+ {
+  "key": "Welcome guide",
+  "identity": "Welcome guide",
+  "spec": {
+   "role": "welcome",
+   "man": false,
+   "shirt": 16773077,
+   "pants": 2308178,
+   "hair": 2891543,
+   "skin": 10313279,
+   "apron": 1472627,
+   "leather": 10049070,
+   "style": 2,
+   "job": "welcome",
+   "hat": "straw",
+   "reach": null,
+   "grips": null,
+   "guild": "Uni",
+   "pattern": 5,
+   "thread": 15250268,
+   "scarf": 14786619,
+   "neckwear": "kerchief"
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 16511454,
+   "apron": 1336415,
+   "leather": 4271146,
+   "pattern": 1,
+   "thread": 12620896,
+   "scarf": 13600566
+  }
+ },
+ {
+  "key": "Riverside guide",
+  "identity": "Riverside guide",
+  "spec": {
+   "role": "welcome",
+   "man": true,
+   "shirt": 10208722,
+   "pants": 2435382,
+   "hair": 7947049,
+   "skin": 14722417,
+   "apron": null,
+   "leather": 4271146,
+   "style": 2,
+   "job": "welcome",
+   "hat": null,
+   "reach": null,
+   "grips": null,
+   "guild": "Uni",
+   "pattern": 1,
+   "thread": 15250268,
+   "vest": 1198417,
+   "neckwear": "bow",
+   "scarf": 8595777
+  },
+  "walk": false,
+  "changes": {
+   "thread": 13212762
+  }
+ },
+ {
+  "key": "Compass guide",
+  "identity": "Compass guide",
+  "spec": {
+   "role": "book",
+   "man": false,
+   "shirt": 15856612,
+   "pants": 4597830,
+   "hair": 4730923,
+   "skin": 13142114,
+   "apron": null,
+   "leather": 10049070,
+   "style": 2,
+   "job": "book",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "crate",
+    "crate"
+   ],
+   "guild": "Uni",
+   "pattern": 4,
+   "thread": 15978627,
+   "glasses": true,
+   "vest": 6303319,
+   "neckwear": "ribbon",
+   "scarf": 1472627
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 14992776,
+   "vestPattern": 1,
+   "scarf": 1336415
+  }
+ },
+ {
+  "key": "Harvest picker",
+  "identity": "Harvest picker",
+  "spec": {
+   "role": "sort",
+   "man": true,
+   "shirt": 15978627,
+   "pants": 4544875,
+   "hair": 4138782,
+   "skin": 12352596,
+   "apron": 2051640,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sort",
+   "hat": "straw",
+   "reach": null,
+   "grips": null,
+   "guild": "Cask",
+   "pattern": 3,
+   "thread": 15907702
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 14992776,
+   "leather": 8472619,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Grape sorter",
+  "identity": "Grape sorter",
+  "spec": {
+   "role": "sort",
+   "man": true,
+   "shirt": 10208722,
+   "pants": 2308178,
+   "hair": 6961443,
+   "skin": 12352596,
+   "apron": 5972277,
+   "leather": 4271146,
+   "style": 2,
+   "job": "sort",
+   "hat": "cap",
+   "reach": null,
+   "grips": null,
+   "guild": "Cask",
+   "pattern": 1,
+   "thread": 15907702
+  },
+  "walk": false,
+  "changes": {
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Crush pad operator",
+  "identity": "Crush pad operator",
+  "spec": {
+   "role": "carrier",
+   "man": true,
+   "shirt": 14786619,
+   "pants": 2435382,
+   "hair": 4138782,
+   "skin": 12352596,
+   "apron": 6503468,
+   "leather": 4271146,
+   "style": 2,
+   "job": "carrier",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "crate",
+    "crate"
+   ],
+   "guild": "Cask",
+   "pattern": 2,
+   "thread": 15907702
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 15323051,
+   "pattern": 3,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Fermentation lead",
+  "identity": "Fermentation lead",
+  "spec": {
+   "role": "stir",
+   "man": false,
+   "shirt": 16773077,
+   "pants": 4271146,
+   "hair": 5516322,
+   "skin": 14195564,
+   "apron": 8595777,
+   "leather": 10049070,
+   "style": 2,
+   "job": "stir",
+   "hat": null,
+   "reach": 0.76,
+   "grips": [
+    "paddle",
+    "paddle"
+   ],
+   "guild": "Cask",
+   "pattern": 0,
+   "thread": 15250268
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 16511454,
+   "leather": 8472619,
+   "thread": 13212762
+  }
+ },
+ {
+  "key": "Basket press operator",
+  "identity": "Basket press operator",
+  "spec": {
+   "role": "cellar",
+   "man": true,
+   "shirt": 4544875,
+   "pants": 4737105,
+   "hair": 4138782,
+   "skin": 9393723,
+   "apron": 10049070,
+   "leather": 4271146,
+   "style": 2,
+   "job": "cellar",
+   "hat": "cap",
+   "reach": null,
+   "grips": null,
+   "guild": "Cask",
+   "pattern": 0,
+   "thread": 15907702
+  },
+  "walk": false,
+  "changes": {
+   "apron": 8472619,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Cellar hand",
+  "identity": "Cellar hand",
+  "spec": {
+   "role": "cellar",
+   "man": true,
+   "shirt": 15323051,
+   "pants": 2435382,
+   "hair": 4138782,
+   "skin": 10642502,
+   "apron": 5972277,
+   "leather": 6503468,
+   "style": 2,
+   "job": "cellar",
+   "hat": null,
+   "reach": null,
+   "grips": null,
+   "guild": "Cask",
+   "pattern": 4,
+   "thread": 15907702,
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Cellar analyst",
+  "identity": "Cellar analyst",
+  "spec": {
+   "role": "sample",
+   "man": false,
+   "shirt": 15856612,
+   "pants": 2308178,
+   "hair": 4138782,
+   "skin": 8604727,
+   "apron": 3489127,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sample",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "stem",
+    "stem"
+   ],
+   "guild": "Cask",
+   "pattern": 1,
+   "thread": 15907702,
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Bottling operator",
+  "identity": "Bottling operator",
+  "spec": {
+   "role": "cellar",
+   "man": false,
+   "shirt": 14136255,
+   "pants": 4737105,
+   "hair": 2300440,
+   "skin": 12352596,
+   "apron": 5972277,
+   "leather": 4271146,
+   "style": 2,
+   "job": "cellar",
+   "hat": "cap",
+   "reach": null,
+   "grips": null,
+   "guild": "Cask",
+   "pattern": 0,
+   "thread": 15907702
+  },
+  "walk": false,
+  "changes": {
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Mara",
+  "identity": "Mara",
+  "spec": {
+   "role": "carrier",
+   "man": false,
+   "shirt": 10604720,
+   "pants": 4544875,
+   "hair": 3481371,
+   "skin": 10838850,
+   "apron": 2051640,
+   "leather": 10049070,
+   "style": 2,
+   "job": "carrier",
+   "hat": "straw",
+   "reach": null,
+   "grips": [
+    "crate",
+    "crate"
+   ],
+   "guild": "Source",
+   "pattern": 2,
+   "thread": 8969682
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 9811623,
+   "leather": 8472619,
+   "thread": 9551289
+  }
+ },
+ {
+  "key": "Arlo",
+  "identity": "Arlo",
+  "spec": {
+   "role": "sample",
+   "man": true,
+   "shirt": 15856612,
+   "pants": 4737105,
+   "hair": 2891543,
+   "skin": 10838850,
+   "apron": 3300743,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sample",
+   "hat": "cap",
+   "reach": null,
+   "grips": [
+    "stem",
+    "stem"
+   ],
+   "guild": "Source",
+   "pattern": 1,
+   "thread": 8969682
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 9551289
+  }
+ },
+ {
+  "key": "Sol",
+  "identity": "Sol",
+  "spec": {
+   "role": "sort",
+   "man": false,
+   "shirt": 14786619,
+   "pants": 4282426,
+   "hair": 7947049,
+   "skin": 8472367,
+   "apron": 1198417,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sort",
+   "hat": "straw",
+   "reach": null,
+   "grips": null,
+   "guild": "Source",
+   "pattern": 5,
+   "thread": 8969682
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 13600566,
+   "leather": 8472619,
+   "thread": 9551289
+  }
+ },
+ {
+  "key": "Inez",
+  "identity": "Inez",
+  "spec": {
+   "role": "sample",
+   "man": false,
+   "shirt": 10208722,
+   "pants": 2308178,
+   "hair": 4730923,
+   "skin": 10838850,
+   "apron": 1472627,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sample",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "stem",
+    "stem"
+   ],
+   "guild": "Source",
+   "pattern": 0,
+   "thread": 8969682,
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "apron": 1336415,
+   "leather": 8472619,
+   "thread": 9551289
+  }
+ },
+ {
+  "key": "Tomas",
+  "identity": "Tomas",
+  "spec": {
+   "role": "carrier",
+   "man": true,
+   "shirt": 10437174,
+   "pants": 4544875,
+   "hair": 3481371,
+   "skin": 14722945,
+   "apron": 4271146,
+   "leather": 10049070,
+   "style": 2,
+   "job": "carrier",
+   "hat": "straw",
+   "reach": null,
+   "grips": [
+    "crate",
+    "crate"
+   ],
+   "guild": "Cask",
+   "pattern": 3,
+   "thread": 15907702
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Aline",
+  "identity": "Aline",
+  "spec": {
+   "role": "stir",
+   "man": false,
+   "shirt": 15323051,
+   "pants": 2435382,
+   "hair": 2891543,
+   "skin": 14722945,
+   "apron": 12542783,
+   "leather": 10049070,
+   "style": 2,
+   "job": "stir",
+   "hat": "cap",
+   "reach": null,
+   "grips": [
+    "paddle",
+    "paddle"
+   ],
+   "guild": "Cask",
+   "pattern": 2,
+   "thread": 15907702
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Ellis",
+  "identity": "Ellis",
+  "spec": {
+   "role": "sample",
+   "man": true,
+   "shirt": 15856612,
+   "pants": 6503468,
+   "hair": 7947049,
+   "skin": 14722945,
+   "apron": 8595777,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sample",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "stem",
+    "stem"
+   ],
+   "guild": "Cask",
+   "pattern": 1,
+   "thread": 15907702,
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Luca",
+  "identity": "Luca",
+  "spec": {
+   "role": "cellar",
+   "man": true,
+   "shirt": 10208722,
+   "pants": 4737105,
+   "hair": 4730923,
+   "skin": 10838850,
+   "apron": 6503468,
+   "leather": 10049070,
+   "style": 2,
+   "job": "cellar",
+   "hat": "cap",
+   "reach": null,
+   "grips": null,
+   "guild": "Cask",
+   "pattern": 3,
+   "thread": 15907702
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Esme",
+  "identity": "Esme",
+  "spec": {
+   "role": "pour",
+   "man": false,
+   "shirt": 16773077,
+   "pants": 2308178,
+   "hair": 3481371,
+   "skin": 10838850,
+   "apron": 4597830,
+   "leather": 10049070,
+   "style": 2,
+   "job": "pour",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "bottle"
+   ],
+   "guild": "Cask",
+   "pattern": 1,
+   "thread": 15907702,
+   "neckwear": "bow",
+   "scarf": 8595777
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 16511454,
+   "leather": 8472619,
+   "thread": 14924686
+  }
+ },
+ {
+  "key": "Coffee picker",
+  "identity": "Coffee picker",
+  "spec": {
+   "role": "sort",
+   "man": false,
+   "shirt": 14786619,
+   "pants": 4544875,
+   "hair": 2891543,
+   "skin": 10313279,
+   "apron": 6503468,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sort",
+   "hat": "straw",
+   "reach": null,
+   "grips": null,
+   "guild": "Steep",
+   "pattern": 3,
+   "thread": 13361279
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 13600566,
+   "leather": 8472619,
+   "thread": 11977099
+  }
+ },
+ {
+  "key": "Green coffee grader",
+  "identity": "Green coffee grader",
+  "spec": {
+   "role": "sort",
+   "man": true,
+   "shirt": 10604720,
+   "pants": 2435382,
+   "hair": 7947049,
+   "skin": 14722417,
+   "apron": 2051640,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sort",
+   "hat": "cap",
+   "reach": null,
+   "grips": null,
+   "guild": "Steep",
+   "pattern": 1,
+   "thread": 13361279,
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 9811623,
+   "leather": 8472619,
+   "thread": 11977099
+  }
+ },
+ {
+  "key": "Tea picker",
+  "identity": "Tea picker",
+  "spec": {
+   "role": "sort",
+   "man": false,
+   "shirt": 15856612,
+   "pants": 4282426,
+   "hair": 4730923,
+   "skin": 13142114,
+   "apron": 5469764,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sort",
+   "hat": "straw",
+   "reach": null,
+   "grips": null,
+   "guild": "Steep",
+   "pattern": 5,
+   "thread": 13361279
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 11977099
+  }
+ },
+ {
+  "key": "Tea brewer",
+  "identity": "Tea brewer",
+  "spec": {
+   "role": "stir",
+   "man": true,
+   "shirt": 15323051,
+   "pants": 2051640,
+   "hair": 3481371,
+   "skin": 7554609,
+   "apron": 1198417,
+   "leather": 10049070,
+   "style": 2,
+   "job": "stir",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "paddle",
+    "paddle"
+   ],
+   "guild": "Steep",
+   "pattern": 4,
+   "thread": 13361279
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 11977099
+  }
+ },
+ {
+  "key": "Cellar attendant",
+  "identity": "Cellar attendant",
+  "spec": {
+   "role": "sample",
+   "man": false,
+   "shirt": 10208722,
+   "pants": 2308178,
+   "hair": 2891543,
+   "skin": 14196088,
+   "apron": 4282426,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sample",
+   "hat": "cap",
+   "reach": null,
+   "grips": [
+    "stem",
+    "stem"
+   ],
+   "guild": "Steep",
+   "pattern": 0,
+   "thread": 13361279
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 11977099
+  }
+ },
+ {
+  "key": "Produce grader",
+  "identity": "Produce grader",
+  "spec": {
+   "role": "sort",
+   "man": true,
+   "shirt": 12542783,
+   "pants": 2308178,
+   "hair": 7947049,
+   "skin": 10313279,
+   "apron": 2435382,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sort",
+   "hat": "straw",
+   "reach": null,
+   "grips": null,
+   "guild": "Energy",
+   "pattern": 2,
+   "thread": 10016244
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 10010066
+  }
+ },
+ {
+  "key": "Pulse grower",
+  "identity": "Pulse grower",
+  "spec": {
+   "role": "sort",
+   "man": false,
+   "shirt": 15856612,
+   "pants": 4544875,
+   "hair": 4730923,
+   "skin": 14722417,
+   "apron": 3300743,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sort",
+   "hat": "cap",
+   "reach": null,
+   "grips": null,
+   "guild": "Energy",
+   "pattern": 3,
+   "thread": 10016244
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 10010066
+  }
+ },
+ {
+  "key": "Seed grader",
+  "identity": "Seed grader",
+  "spec": {
+   "role": "sort",
+   "man": true,
+   "shirt": 7444390,
+   "pants": 2308178,
+   "hair": 3481371,
+   "skin": 13142114,
+   "apron": 3489127,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sort",
+   "hat": null,
+   "reach": null,
+   "grips": null,
+   "guild": "Energy",
+   "pattern": 1,
+   "thread": 10016244,
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 10010066
+  }
+ },
+ {
+  "key": "Juice operator",
+  "identity": "Juice operator",
+  "spec": {
+   "role": "sample",
+   "man": false,
+   "shirt": 16773077,
+   "pants": 2435382,
+   "hair": 2891543,
+   "skin": 7554609,
+   "apron": 3300743,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sample",
+   "hat": "cap",
+   "reach": null,
+   "grips": [
+    "stem",
+    "stem"
+   ],
+   "guild": "Energy",
+   "pattern": 0,
+   "thread": 15250268
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 16511454,
+   "leather": 8472619,
+   "thread": 13212762
+  }
+ },
+ {
+  "key": "Ingredient technician",
+  "identity": "Ingredient technician",
+  "spec": {
+   "role": "pour",
+   "man": true,
+   "shirt": 15856612,
+   "pants": 4544875,
+   "hair": 7947049,
+   "skin": 14196088,
+   "apron": 3489127,
+   "leather": 10049070,
+   "style": 2,
+   "job": "pour",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "bottle"
+   ],
+   "guild": "Energy",
+   "pattern": 1,
+   "thread": 10016244,
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 10010066
+  }
+ },
+ {
+  "key": "Dispatch packer",
+  "identity": "Dispatch packer",
+  "spec": {
+   "role": "book",
+   "man": false,
+   "shirt": 10208722,
+   "pants": 2435382,
+   "hair": 4730923,
+   "skin": 10313279,
+   "apron": 2308178,
+   "leather": 10049070,
+   "style": 2,
+   "job": "book",
+   "hat": "cap",
+   "reach": null,
+   "grips": [
+    "crate",
+    "crate"
+   ],
+   "guild": "Energy",
+   "pattern": 3,
+   "thread": 10016244
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 10010066
+  }
+ },
+ {
+  "key": "Orchard grader",
+  "identity": "Orchard grader",
+  "spec": {
+   "role": "sort",
+   "man": true,
+   "shirt": 15243653,
+   "pants": 4737105,
+   "hair": 3481371,
+   "skin": 14722417,
+   "apron": 6303319,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sort",
+   "hat": "cap",
+   "reach": null,
+   "grips": null,
+   "guild": "Culture",
+   "pattern": 2,
+   "thread": 15902365
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 13602168,
+   "leather": 8472619,
+   "thread": 13276036
+  }
+ },
+ {
+  "key": "Cider taster",
+  "identity": "Cider taster",
+  "spec": {
+   "role": "sample",
+   "man": false,
+   "shirt": 15323051,
+   "pants": 4597830,
+   "hair": 2891543,
+   "skin": 13142114,
+   "apron": 10437174,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sample",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "stem",
+    "stem"
+   ],
+   "guild": "Culture",
+   "pattern": 1,
+   "thread": 15902365,
+   "neckwear": "bow",
+   "scarf": 5972277
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 13276036
+  }
+ },
+ {
+  "key": "Agua fresca maker",
+  "identity": "Agua fresca maker",
+  "spec": {
+   "role": "stir",
+   "man": true,
+   "shirt": 15978627,
+   "pants": 2308178,
+   "hair": 7947049,
+   "skin": 7554609,
+   "apron": 8595777,
+   "leather": 10049070,
+   "style": 2,
+   "job": "stir",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "paddle",
+    "paddle"
+   ],
+   "guild": "Culture",
+   "pattern": 5,
+   "thread": 15902365
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 14992776,
+   "leather": 8472619,
+   "thread": 13276036
+  }
+ },
+ {
+  "key": "Quality analyst",
+  "identity": "Quality analyst",
+  "spec": {
+   "role": "sample",
+   "man": false,
+   "shirt": 14136255,
+   "pants": 2435382,
+   "hair": 4730923,
+   "skin": 14196088,
+   "apron": 4597830,
+   "leather": 10049070,
+   "style": 2,
+   "job": "sample",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "stem",
+    "stem"
+   ],
+   "guild": "Culture",
+   "pattern": 0,
+   "thread": 15902365,
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 13276036
+  }
+ },
+ {
+  "key": "Shipping clerk",
+  "identity": "Shipping clerk",
+  "spec": {
+   "role": "carrier",
+   "man": true,
+   "shirt": 7444390,
+   "pants": 2435382,
+   "hair": 3481371,
+   "skin": 10313279,
+   "apron": 1198417,
+   "leather": 10049070,
+   "style": 2,
+   "job": "carrier",
+   "hat": "cap",
+   "reach": null,
+   "grips": [
+    "crate",
+    "crate"
+   ],
+   "guild": "Uni",
+   "pattern": 3,
+   "thread": 15250268
+  },
+  "walk": false,
+  "changes": {
+   "leather": 8472619,
+   "thread": 13212762
+  }
+ },
+ {
+  "key": "Receiving supervisor",
+  "identity": "Receiving supervisor",
+  "spec": {
+   "role": "book",
+   "man": false,
+   "shirt": 16773077,
+   "pants": 4737105,
+   "hair": 2891543,
+   "skin": 14722417,
+   "apron": 10049070,
+   "leather": 10049070,
+   "style": 2,
+   "job": "book",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "crate",
+    "crate"
+   ],
+   "guild": "Uni",
+   "pattern": 1,
+   "thread": 15250268,
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 16511454,
+   "apron": 8472619,
+   "leather": 8472619,
+   "thread": 13212762
+  }
+ },
+ {
+  "key": "Retail specialist",
+  "identity": "Retail specialist",
+  "spec": {
+   "role": "book",
+   "man": true,
+   "shirt": 16777215,
+   "pants": 4597830,
+   "hair": 7947049,
+   "skin": 13142114,
+   "apron": null,
+   "leather": 10049070,
+   "style": 2,
+   "job": "book",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "crate",
+    "crate"
+   ],
+   "guild": "Culture",
+   "pattern": 0,
+   "thread": 15902365,
+   "bag": false,
+   "vest": 4597830,
+   "vestPattern": 5,
+   "neckwear": "tie",
+   "scarf": 1725778
+  },
+  "walk": false,
+  "changes": {
+   "leather": 4271146,
+   "thread": 13936233
+  }
+ },
+ {
+  "key": "Beverage steward",
+  "identity": "Beverage steward",
+  "spec": {
+   "role": "pour",
+   "man": false,
+   "shirt": 15856612,
+   "pants": 2435382,
+   "hair": 4730923,
+   "skin": 7554609,
+   "apron": 5972277,
+   "leather": 4271146,
+   "style": 2,
+   "job": "pour",
+   "hat": null,
+   "reach": null,
+   "grips": [
+    "bottle"
+   ],
+   "guild": "Culture",
+   "pattern": 1,
+   "thread": 15902365,
+   "neckwear": "bow",
+   "scarf": 2435382
+  },
+  "walk": false,
+  "changes": {
+   "thread": 13276036
+  }
+ },
+ {
+  "key": "Mina",
+  "identity": "Orchard student",
+  "spec": {
+   "man": false,
+   "skin": 8734247,
+   "hair": 3152665,
+   "role": "hall",
+   "style": 2,
+   "shirt": 15852479,
+   "pants": 2569289,
+   "leather": 5584426,
+   "thread": 15383656,
+   "apron": 1204318,
+   "pattern": 1,
+   "grips": [
+    "bottle"
+   ],
+   "glasses": false
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 15986143,
+   "thread": 9218209
+  }
+ },
+ {
+  "key": "Leon",
+  "identity": "Southwest crossing",
+  "spec": {
+   "man": true,
+   "skin": 9982513,
+   "hair": 2430741,
+   "role": "hall",
+   "style": 2,
+   "shirt": 4745088,
+   "pants": 2569289,
+   "leather": 5584426,
+   "thread": 15383656,
+   "pattern": 3,
+   "grips": [
+    null,
+    "crate"
+   ]
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 5335419,
+   "thread": 14201985
+  }
+ },
+ {
+  "key": "Ben",
+  "identity": "Bridge walk",
+  "spec": {
+   "man": true,
+   "skin": 14062433,
+   "hair": 5778974,
+   "role": "hall",
+   "style": 2,
+   "shirt": 15852479,
+   "pants": 2569289,
+   "leather": 5584426,
+   "thread": 15383656,
+   "apron": 1204318,
+   "pattern": 1,
+   "grips": [
+    "bottle"
+   ],
+   "glasses": true
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 15986143,
+   "thread": 9218209
+  }
+ },
+ {
+  "key": "Tess",
+  "identity": "Compass walk",
+  "spec": {
+   "man": false,
+   "skin": 14788472,
+   "hair": 10442027,
+   "role": "hall",
+   "style": 2,
+   "shirt": 13533253,
+   "pants": 4599875,
+   "leather": 5584426,
+   "thread": 15383656,
+   "pattern": 5,
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "changes": {
+   "thread": 14201985
+  }
+ },
+ {
+  "key": "Rafi",
+  "identity": "Harvest picker",
+  "spec": {
+   "man": true,
+   "skin": 8405794,
+   "hair": 2627861,
+   "role": "hall",
+   "style": 2,
+   "shirt": 10076608,
+   "pants": 2569289,
+   "leather": 5584426,
+   "thread": 15383656,
+   "apron": 1204318,
+   "pattern": 1,
+   "grips": [
+    "bottle"
+   ],
+   "hat": "cap"
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 9219756,
+   "thread": 9218209,
+   "pattern": 4
+  }
+ },
+ {
+  "key": "Kai",
+  "identity": "Riverside guide",
+  "spec": {
+   "man": true,
+   "skin": 13995864,
+   "hair": 5779489,
+   "role": "hall",
+   "style": 2,
+   "shirt": 1204318,
+   "pants": 2569289,
+   "leather": 5584426,
+   "thread": 15383656,
+   "mobile": true,
+   "hat": "cap",
+   "vest": 15245380,
+   "grips": [
+    "crank",
+    "crank"
+   ]
+  },
+  "walk": false,
+  "changes": {
+   "thread": 14201985
+  }
+ },
+ {
+  "key": "Ada",
+  "identity": "Green coffee grader",
+  "spec": {
+   "man": false,
+   "skin": 13206881,
+   "hair": 4794661,
+   "role": "hall",
+   "style": 2,
+   "shirt": 10076608,
+   "pants": 2569289,
+   "leather": 5584426,
+   "thread": 15383656,
+   "apron": 1204318,
+   "pattern": 1,
+   "grips": [
+    "bottle"
+   ],
+   "hat": "cap"
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 9219756,
+   "thread": 9218209,
+   "pattern": 4
+  }
+ },
+ {
+  "key": "Jo",
+  "identity": "Welcome guide",
+  "spec": {
+   "man": false,
+   "skin": 9852728,
+   "hair": 2693136,
+   "role": "hall",
+   "style": 2,
+   "shirt": 1204318,
+   "pants": 2569289,
+   "leather": 5584426,
+   "thread": 15383656,
+   "mobile": true,
+   "hat": "cap",
+   "vest": 15245380,
+   "grips": [
+    "crank",
+    "crank"
+   ]
+  },
+  "walk": false,
+  "changes": {
+   "thread": 14201985
+  }
+ },
+ {
+  "key": "Noor",
+  "identity": "Reading a map",
+  "spec": {
+   "man": false,
+   "skin": 12351055,
+   "hair": 2695192,
+   "role": "hall",
+   "style": 2,
+   "shirt": 10047845,
+   "pants": 5718584,
+   "leather": 5584426,
+   "thread": 15383656,
+   "pattern": 5,
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "changes": {
+   "thread": 14201985
+  }
+ },
+ {
+  "key": "Owen",
+  "identity": "Campus walk",
+  "spec": {
+   "museum": true,
+   "id": 18,
+   "style": 3,
+   "man": true,
+   "shirt": 12681782,
+   "scarf": 8990276,
+   "shoe": 5253414,
+   "pants": 2569289,
+   "skin": 11298622,
+   "hair": 3481877,
+   "leather": 5779752,
+   "pack": true
+  },
+  "walk": true,
+  "changes": {}
+ },
+ {
+  "key": "Rosa",
+  "identity": "Quality analyst",
+  "spec": {
+   "man": false,
+   "skin": 11299141,
+   "hair": 2694166,
+   "role": "hall",
+   "style": 2,
+   "shirt": 15852479,
+   "pants": 2569289,
+   "leather": 5584426,
+   "thread": 15383656,
+   "apron": 1204318,
+   "glasses": true,
+   "pattern": 1
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 15986143,
+   "thread": 14201985,
+   "pattern": 4
+  }
+ },
+ {
+  "key": "Drew",
+  "identity": "Shipping clerk",
+  "spec": {
+   "man": true,
+   "skin": 14063977,
+   "hair": 4860953,
+   "role": "hall",
+   "style": 2,
+   "shirt": 4745088,
+   "pants": 2569289,
+   "leather": 5584426,
+   "thread": 15383656,
+   "pattern": 2,
+   "hat": "cap"
+  },
+  "walk": false,
+  "changes": {
+   "shirt": 5335419,
+   "thread": 12174788
+  }
+ },
+ {
+  "key": "Eli",
+  "identity": "Crush pad operator",
+  "spec": {
+   "man": true,
+   "skin": 8537898,
+   "hair": 2103316,
+   "role": "hall",
+   "style": 2,
+   "shirt": 3428984,
+   "pants": 2569289,
+   "leather": 5584426,
+   "thread": 15383656,
+   "hat": "cap",
+   "vest": 15307317,
+   "grips": [
+    "crank",
+    "crank"
+   ]
+  },
+  "walk": false,
+  "changes": {
+   "thread": 14201985
+  }
+ },
+ {
+  "key": "Clémence",
+  "identity": "Grape sorter",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 16775135,
+   "pants": 2106932,
+   "apron": 1329986,
+   "skin": 12021576,
+   "hair": 2694168,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "job": "book",
+   "grips": [
+    "crate",
+    "crate"
+   ]
+  },
+  "walk": false,
+  "role": "Captain",
+  "job": "book",
+  "prop": null,
+  "changes": {
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Pia",
+  "identity": "Coffee break",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 14644562,
+   "pants": 2106932,
+   "apron": null,
+   "skin": 10313279,
+   "hair": 5714981,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": true,
+   "glasses": false,
+   "hat": null
+  },
+  "walk": false,
+  "role": "Guest",
+  "job": "guest",
+  "prop": null,
+  "changes": {
+   "thread": 16774366,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Luca",
+  "identity": "Riverside guide",
+  "spec": {
+   "man": true,
+   "role": "hall",
+   "shirt": 9351112,
+   "pants": 2106932,
+   "apron": null,
+   "skin": 8669234,
+   "hair": 2694168,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": true,
+   "glasses": false,
+   "hat": null
+  },
+  "walk": false,
+  "role": "Guest",
+  "job": "guest",
+  "prop": null,
+  "changes": {
+   "pattern": 4,
+   "thread": 16774366,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Émile",
+  "identity": "Campus walk",
+  "spec": {
+   "man": true,
+   "role": "pour",
+   "shirt": 16775135,
+   "pants": 2106932,
+   "apron": 8990277,
+   "skin": 15315594,
+   "hair": 5714981,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "neckwear": "bow",
+   "scarf": 2106932,
+   "job": "pour",
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "role": "Sommelier",
+  "job": "pour",
+  "prop": null,
+  "changes": {
+   "pattern": 4,
+   "leather": 3482147,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Idris",
+  "identity": "Crush pad operator",
+  "spec": {
+   "man": true,
+   "role": "hall",
+   "shirt": 16775135,
+   "pants": 2106932,
+   "apron": 1329986,
+   "skin": 12021576,
+   "hair": 4006424,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "neckwear": "bow",
+   "scarf": 2106932,
+   "grips": [
+    "crate",
+    "crate"
+   ]
+  },
+  "walk": true,
+  "role": "Server",
+  "job": "server",
+  "prop": null,
+  "changes": {
+   "pattern": 4,
+   "leather": 3482147,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Joana",
+  "identity": "Fermentation lead",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 16773072,
+   "pants": 2106932,
+   "apron": 1329986,
+   "skin": 7684912,
+   "hair": 4006424,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "neckwear": "bow",
+   "scarf": 2106932,
+   "grips": [
+    "bottle",
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "role": "Bartender",
+  "job": "bartender",
+  "prop": null,
+  "changes": {
+   "pattern": 4,
+   "leather": 3482147,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Sofia",
+  "identity": "Mara",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 16776692,
+   "pants": 2106932,
+   "apron": 1331276,
+   "skin": 14655867,
+   "hair": 2234648,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": true,
+   "hat": "toque",
+   "grips": [
+    "stem"
+   ]
+  },
+  "walk": false,
+  "role": "Chef",
+  "job": "chef",
+  "prop": null,
+  "changes": {
+   "thread": 16774366,
+   "guild": "Culture",
+   "neckwear": "kerchief",
+   "scarf": 1071697
+  }
+ },
+ {
+  "key": "Bruno",
+  "identity": "Green coffee grader",
+  "spec": {
+   "man": true,
+   "role": "hall",
+   "shirt": 11589091,
+   "pants": 2106932,
+   "apron": 3424581,
+   "skin": 7684912,
+   "hair": 9262131,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": "cap",
+   "grips": [
+    "crate",
+    "crate"
+   ]
+  },
+  "walk": false,
+  "role": "Receiver",
+  "job": "receiver",
+  "prop": null,
+  "changes": {
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Armand",
+  "identity": "Arlo",
+  "spec": {
+   "man": true,
+   "role": "hall",
+   "shirt": 16774366,
+   "pants": 2106932,
+   "apron": 1329986,
+   "skin": 10313279,
+   "hair": 2234648,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": true,
+   "hat": null,
+   "neckwear": "bow",
+   "scarf": 2106932,
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "role": "Cellar lead",
+  "job": "sommelier",
+  "prop": null,
+  "changes": {
+   "pattern": 4,
+   "leather": 3482147,
+   "guild": "Culture",
+   "scarf": 7479874
+  }
+ },
+ {
+  "key": "Lina",
+  "identity": "Esme",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 16772559,
+   "pants": 2106932,
+   "apron": 11814951,
+   "skin": 12614484,
+   "hair": 9262131,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "role": "Juice maker",
+  "job": "vendor",
+  "prop": "cup",
+  "changes": {
+   "pattern": 2,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Hugo",
+  "identity": "North quay",
+  "spec": {
+   "man": true,
+   "role": "hall",
+   "shirt": 16772559,
+   "pants": 2106932,
+   "apron": 3501205,
+   "skin": 14655867,
+   "hair": 2694168,
+   "style": 2,
+   "pattern": 1,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "role": "Dairy producer",
+  "job": "vendor",
+  "prop": "bottle",
+  "changes": {
+   "pattern": 3,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Matteo",
+  "identity": "Tomas",
+  "spec": {
+   "man": true,
+   "role": "hall",
+   "shirt": 16772559,
+   "pants": 2106932,
+   "apron": 8930606,
+   "skin": 12614484,
+   "hair": 5714981,
+   "style": 2,
+   "pattern": 2,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "role": "Roaster",
+  "job": "vendor",
+  "prop": "cup",
+  "changes": {
+   "pattern": 5,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Amélie",
+  "identity": "Compass guide",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 16772559,
+   "pants": 2106932,
+   "apron": 9188440,
+   "skin": 8669234,
+   "hair": 2694168,
+   "style": 2,
+   "pattern": 1,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "role": "Tea maker",
+  "job": "vendor",
+  "prop": "bottle",
+  "changes": {
+   "pattern": 3,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Anouk",
+  "identity": "Beverage steward",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 16772559,
+   "pants": 2106932,
+   "apron": 1668972,
+   "skin": 15315594,
+   "hair": 5714981,
+   "style": 2,
+   "pattern": 2,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "role": "Bottler",
+  "job": "vendor",
+  "prop": "cup",
+  "changes": {
+   "pattern": 5,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Rui",
+  "identity": "Shipping clerk",
+  "spec": {
+   "man": true,
+   "role": "hall",
+   "shirt": 16772559,
+   "pants": 2106932,
+   "apron": 11696931,
+   "skin": 8669234,
+   "hair": 4006424,
+   "style": 2,
+   "pattern": 3,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "role": "Botanical blender",
+  "job": "vendor",
+  "prop": "bottle",
+  "changes": {
+   "pattern": 1,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Léonie",
+  "identity": "Orchard student",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 16775919,
+   "pants": 2106932,
+   "apron": 2106169,
+   "skin": 12021576,
+   "hair": 4006424,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null
+  },
+  "walk": false,
+  "role": "Host",
+  "job": "host",
+  "prop": null,
+  "changes": {
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Mina",
+  "identity": "Tea picker",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 13133399,
+   "pants": 2106932,
+   "apron": null,
+   "skin": 10313279,
+   "hair": 2234648,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": true,
+   "glasses": true,
+   "hat": null
+  },
+  "walk": false,
+  "role": "Guest",
+  "job": "guest",
+  "prop": null,
+  "changes": {
+   "pattern": 1,
+   "thread": 16774366,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Kai",
+  "identity": "Cellar hand",
+  "spec": {
+   "man": true,
+   "role": "hall",
+   "shirt": 5470074,
+   "pants": 2106932,
+   "apron": null,
+   "skin": 15315594,
+   "hair": 2234648,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": true,
+   "glasses": true,
+   "hat": null
+  },
+  "walk": false,
+  "role": "Guest",
+  "job": "guest",
+  "prop": null,
+  "changes": {
+   "pattern": 1,
+   "thread": 16774366,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Rosa",
+  "identity": "Cellar analyst",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 10635369,
+   "pants": 2106932,
+   "apron": null,
+   "skin": 7684912,
+   "hair": 9262131,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": true,
+   "glasses": false,
+   "hat": null
+  },
+  "walk": false,
+  "role": "Guest",
+  "job": "guest",
+  "prop": null,
+  "changes": {
+   "pattern": 4,
+   "thread": 16774366,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Henri",
+  "identity": "Dinner guest",
+  "spec": {
+   "man": true,
+   "role": "hall",
+   "shirt": 4741235,
+   "pants": 2106932,
+   "apron": null,
+   "skin": 12021576,
+   "hair": 9262131,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": true,
+   "glasses": false,
+   "hat": null
+  },
+  "walk": false,
+  "role": "Guest",
+  "job": "guest",
+  "prop": null,
+  "changes": {
+   "pattern": 4,
+   "thread": 16774366,
+   "guild": "Culture"
+  }
+ },
+ {
+  "key": "Cyril",
+  "identity": "Riverside guide",
+  "spec": {
+   "man": true,
+   "role": "hall",
+   "shirt": 16775919,
+   "pants": 2106932,
+   "apron": 2106169,
+   "skin": 10313279,
+   "hair": 2694168,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "neckwear": "bow",
+   "scarf": 2106932,
+   "grips": [
+    "bottle"
+   ]
+  },
+  "walk": false,
+  "role": "Sommelier",
+  "job": "sommelier",
+  "prop": null,
+  "changes": {
+   "pattern": 4,
+   "leather": 3482147,
+   "guild": "Culture",
+   "scarf": 7479874
+  }
+ },
+ {
+  "key": "Giselle",
+  "identity": "Grape sorter",
+  "spec": {
+   "man": false,
+   "role": "hall",
+   "shirt": 16775919,
+   "pants": 2106932,
+   "apron": 2106169,
+   "skin": 14655867,
+   "hair": 2694168,
+   "style": 2,
+   "pattern": 0,
+   "leather": 6503465,
+   "thread": 14066773,
+   "mobile": true,
+   "seated": false,
+   "glasses": false,
+   "hat": null,
+   "neckwear": "bow",
+   "scarf": 2106932,
+   "grips": [
+    "crate",
+    "crate"
+   ]
+  },
+  "walk": true,
+  "role": "Server",
+  "job": "server",
+  "prop": null,
+  "changes": {
+   "pattern": 4,
+   "leather": 3482147,
+   "guild": "Culture"
+  }
+ }
+]
