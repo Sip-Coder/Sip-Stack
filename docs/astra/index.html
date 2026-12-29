@@ -5241,6 +5241,12 @@ const bearing=(()=>{
  const n=[b*f-c*e,c*d-a*f,a*e-b*d],len=hypot(...n);
  return n.map(x=>x/len)
 })();
+// One rest chain for both the enamel shells and the three finger joints.
+function curledDigit(i){
+ const y=.979-.0229*i,z=.223+.002*sin(i),x=.459+.006*sin(i*1.4)-.003*i;
+ const bend=.392+.003*abs(i-1.5)+.0011*i*i;
+ return [[x+.009,y-.004,z],[x-.005,y+.005,z+.031],[bend+.018,y+.004,z+.043],[bend,y-.003,z+.023]]
+}
 function emitHummin(part,expression=0){
  const pearl=mat(25,'#f4e6d4'),cream=mat(25,'#ffefdf'),shade=mat(25,'#c9b59f'),rim=mat(25,'#dbcebf'),
    tire=mat(0,'#191820'),coal=mat(22,'#282732'),shiny=mat(22,'#454452'),black=mat(0,'#0a0b11'),glass=mat(26,'#060d1a'),
@@ -5860,7 +5866,7 @@ function emitHummin(part,expression=0){
   band(el,wr,.87,.891,.042,coal,20);
   band(el,wr,.892,.906,.0418,shade,20);
  }
- if(part!=='glove')arm(part==='body'?-1:1);
+ if(part!=='glove'&&part!=='thumb'&&part!=='finger')arm(part==='body'?-1:1);
  if(part==='salute'||part==='forearm')return;
  // Each digit has three tapered enamel shells over flexible bearings.
  // Keep a narrow dark gap at the bend and a soft black contact pad.
@@ -5888,15 +5894,25 @@ function emitHummin(part,expression=0){
   surface(rings,20,([center,r,u,v],t)=>A(A(center,u,r*cos(tau*t)),v,.92*r*sin(tau*t)),
    j=>j===12||j===13?coal:j===11||j===14?shade:j<6?pearl:cream)
  }
- function digit(points,r,thumb=false){
+ function digit(points,r,thumb=false,segment=-1){
   for(let j=0;j<3;j++){
+   if(segment!==-1&&segment!==j)continue;
    const p=points[j],q=points[j+1],w=r*[1,.955,.87][j];
    E(p,.863*w,coal,8,4);
    shell(p,q,[[0,w*.73],[.116,w*.79],[.18,w*.97],[.31,w],[.737,w*.958],
      [.814,w*.927],[.862,w*.79],[1,w*.75]],i=>[tire,shade,pearl,cream,pearl,rim,tire][i],thumb?11:8);
    if(j===1||thumb)bolt(A(p,[0,0,w*.818]),w*.276,[0,0,1],shiny)
   }
-  E(points[3],r*.735,tire,9,5)
+  if(segment===-1||segment===2)E(points[3],r*.735,tire,9,5)
+ }
+ if(part==='finger'){
+  const i=Math.floor(expression/3);
+  digit(curledDigit(i),.013-i*.00051,false,expression%3);
+  return
+ }
+ if(part==='thumb'){
+  thumbPlate([.424,.934,.215],[.368,.970,.218],[.366,1.021,.232],[.383,1.065,.244],.0185);
+  return
  }
  if(part==='glove'){
   // Rotate the four knuckles inward, with the thumb raised clear of the fist.
@@ -5915,17 +5931,8 @@ function emitHummin(part,expression=0){
    const a=(t-.5)*1.83,v=.25+.099*cos(a);
    return [.433+.005*v+.054*sin(a),.9+.086*v+.0021*cos(a),.198+.006*v-.0298*cos(a)]
   }),.00105,shade,5);
-  for(let i=0;i<4;i++){
-   const y=.979-.0229*i,z=.223+.002*sin(i),x=.459+.006*sin(i*1.4)-.003*i;
-   const bend=.392+.003*abs(i-1.5)+.0011*i*i;
-   digit([[x+.009,y-.004,z],[x-.005,y+.005,z+.031],[bend+.018,y+.004,z+.043],
-    [bend,y-.003,z+.023]],.013-i*.00051)
-  }
-  // The thumb pivots out of the palm with a wider basal plate.
-  if(refined){
-   thumbPlate([.424,.934,.215],[.368,.970,.218],[.366,1.021,.232],[.383,1.065,.244],.0185);
-   return
-  }
+  if(refined)return; // Movable plates are drawn separately in the study.
+  for(let i=0;i<4;i++)digit(curledDigit(i),.013-i*.00051);
   const root=[.395,.957,.213],joint=[.369,.995,.221];
   E(root,.027,coal,10,5);
   shell(root,joint,[[-.18,.018],[.12,.028],[.39,.028],[.735,.023],[.84,.018],[.92,.016]],pearl,13);
@@ -6106,6 +6113,29 @@ function guideMotion(id,time,view,x,y,z,yaw){
   lift:greet,bend:salute(.075),wave:salute(.14)
  }
 }
+// Extend the greeting fingers from the actual knuckle pivots. Angles are
+// absolute in palm space, with a small stagger from index to little finger.
+// Transport each tip into the next hinge so the plate lengths never change.
+const gloveChains=[0,1,2,3].map(curledDigit);
+function openGlove(frame,hand,wave,rest){
+ const thumb=hinge([.424,.934,.215],joint(0,0,0,.12*wave,.30*rest,-.31*wave-.44*rest));
+ frame(2,'thumb',compose(hand,thumb));
+ for(let i=0;i<4;i++){
+  const pts=gloveChains[i];
+  const spread=(1.5-i)*.079*wave;
+  const lift=clamp(wave-.058*i*wave*(1-wave)*4);
+  let base=pts[0];
+  for(let k=0;k<3;k++){
+   const p=pts[k],q=pts[k+1];
+   const extended=atan2(q[2]-p[2],q[0]-p[0])-(.085+.11*k+.025*i);
+   const angle=extended*(lift+.31*rest);
+   const axis=compose(joint(...base,0,0,spread),joint(0,0,0,angle));
+   const plate=compose(axis,joint(-p[0],-p[1],-p[2]));
+   frame(2,'finger',compose(hand,plate),3*i+k);
+   base=[0,1,2].map(j=>plate[j]*q[0]+plate[4+j]*q[1]+plate[8+j]*q[2]+plate[12+j])
+  }
+ }
+}
 function getCast(time,view){
  const people=[];
  if(study<0&&(currentRoom||aerial&&!stop&&!roam))return people;
@@ -6125,16 +6155,25 @@ function getCast(time,view){
   const waist=beltHeight[id];
   const sway=refined?shift*(bot?.019:.026):0;
   const lead=refined?turnBody*.092+pan*.125:0;
-  const chest=compose(foot,compose(joint(.0025*shift+sway*.27,waist+.0034*breath,0,
-     .015*shift+.019*turnBody+lead,.007*breath+(refined?.12*pitch:0),.009*shift-sway),joint(0,-waist,0)));
+  const age=time-expressionStart;
+  const laugh=refined&&!bot&&pose===3?beatAt(age,.14,.23,.08,.29)+.65*beatAt(age,.78,.19,0,.41):0;
+  const lean=refined&&!bot?-.058*turnBody+.039*beatAt(time%8,.23,.5,.36,.54)-.083*laugh:0;
+  const chest=compose(foot,compose(joint(.0025*shift+sway*.27,waist+.0034*breath+.007*laugh,0,
+     .015*shift+.019*turnBody+lead,.007*breath+(refined?.12*pitch:0)+lean,.009*shift-sway),joint(0,-waist,0)));
   const head=compose(chest,joint(0,headPivot[id],bot?0:.019,pan,pitch,roll,headScale[id]));
   frame(id,'base',foot);frame(id,'body',chest);
   if(bot){
-   const arm=compose(chest,hinge(greeting[0],joint(0,0,0,.032*breath,-.14*lift,.047*lift+.019*shift)));
-   const elbow=compose(arm,flexElbow(.116*bend));
+   const clock=time%8;
+   const hello=refined?beatAt(clock,.41,.51,1.12,.65):0;
+   const rest=refined?beatAt(clock,2.68,.74,3.12,.87):0;
+   const arm=compose(chest,hinge(greeting[0],joint(0,0,0,.032*breath-.17*rest,
+     -.14*lift-.13*hello+.17*rest,.047*lift+.019*shift+.09*hello-.12*rest)));
+   const elbow=compose(arm,flexElbow(.116*bend+.105*hello-.24*rest));
    const follow=refined?.093*(wave-lift)+.061*wave*sin(8.4*time):0;
-   const hand=compose(elbow,hinge(greeting[2],joint(0,0,0,-.093*wave,.163*wave,-.105*wave+follow)));
+   const fan=hello*(1.21+.21*sin(8.2*time))-.23*rest;
+   const hand=compose(elbow,hinge(greeting[2],joint(0,0,0,-.093*wave+.67*hello,.163*wave+.09*hello,-.105*wave+follow+fan)));
    frame(id,'salute',arm);frame(id,'forearm',elbow);frame(id,'glove',hand);
+   if(refined)openGlove(frame,hand,hello,rest);
    const shell=compose(head,joint(0,-headPivot[id],0));
    frame(id,'head',shell);frame(id,'display',shell,pose);
    // Let the hanging end trail the shoulder without moving the collar.
@@ -6143,9 +6182,11 @@ function getCast(time,view){
   }else{
    if(refined){
     const pivot=id===1?[.168,1.377,0]:[.178,1.394,0];
-    const cue=turnBody+.4*beatAt(time%8,.49+.17*id,.49,.26,.71);
+    const cue=turnBody+.72*beatAt(time%8,.49+.17*id,.49,.26,.71)+.38*laugh;
     const reach=joint(0,0,0,.05*cue,-.067-.031*breath-.31*cue,.047+.128*cue+.026*shift);
-    frame(id,'gesture',compose(chest,hinge(pivot,reach)))
+    frame(id,'gesture',compose(chest,hinge(pivot,reach)));
+    const offer=beatAt(time%8,.64+.17*id,.51,.45,.83);
+    people[people.length-1].bend=.092+.036*breath+(id===1?.93:.74)*offer+.34*laugh
    }
    frame(id,'face',head,pose);frame(id,'eyes',head,pose,lid);frame(id,'hair',head);
    if(id===1){
