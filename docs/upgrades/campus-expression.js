@@ -336,7 +336,7 @@ export function expression(m,actor,id) {
   const eyes=indices.map(i=>parts[i]);
   const lower=parts[indices[1]+9], upper=parts[indices[1]+10];
   const seam=parts[indices[1]+11];
-  const detailed=[0,1,2,5,6,8,31,32,33].includes(id);
+  const detailed=spec.job==='sort' || [0,1,2,5,6,8,31,32,33,37,38,39,41,47,49,54,61,64,67,68,83].includes(id);
   if(detailed) contours(m,actor,parts,indices);
   profile(m,parts[0],parts.at(-1).to);
   const hair=looseHair(m,actor,id);
@@ -405,7 +405,8 @@ export function expression(m,actor,id) {
     const {voice,listen,emphasis}=cue;
     const cycle=(time+blink+.73*id)%(10.18+.149*(id%9));
     const at=t=>ease((t+.087)/.087)*ease((.172-t)/.151);
-    const shut=at(cycle-1.29)+at(cycle-4.18-.104*(id%12))+at(cycle-8.57);
+    const blinkAmount=at(cycle-1.29)+at(cycle-4.18-.104*(id%12))+at(cycle-8.57);
+    const shut=blinkAmount+(1-blinkAmount)*(attention?.closeEyes??0);
     const fold=shut*shut;
     // The upper lids ease down with a lowered gaze. A listener's smile
     // tightens the eyes briefly at the crest of a nod.

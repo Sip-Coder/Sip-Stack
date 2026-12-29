@@ -1,3 +1,4 @@
+import {grading} from './campus-grading.js';
 // Hand targets and moved props use the same actor-local frame, in metres.
 // Recompute each phase from the studio clock so seeking and pausing are safe.
 import * as T from 'three';
@@ -29,91 +30,6 @@ function transfer(time,seconds) {
   const up = ease(t,.15,.36)-ease(t,.64,.83);
   const move = ease(t,.265,.72);
   return {hold,up,place:u<1 ? move : 1-move};
-}
-
-function sorting(actor,id,kit) {
-  const grapes = id===34 || id===35, tea = id===53;
-  const colors = grapes ? [0x79495c,0x593555,0x974b60] :
-    tea ? [0x6c8748,0x446b46,0xa3b95d] :
-    id===51 || id===52 ? [0x92382a,0xb54737,0x879851] : [0xd48743,0x998747,0x993c28];
-  // A central collection lane and a separate inspection well on each side.
-  for (const s of [-1,1]) {
-    kit.box(.14*s,.938,.433,.008,.02,.293,wood);
-    kit.box(.29*s,.938,.433,.011,.02,.31,brass);
-    kit.box(0,.938,.433+.153*s,.58,.02,.011,brass);
-  }
-  for (let j=0;j<9;j++) {
-    const r=.021+.003*cos(j);
-    kit.ball((j-4)*.058,.928+r,.538+.007*sin(j),r,r,r,colors[j%3],12);
-  }
-  const picked = [-1,1].map(s=> mobile(actor,'Selection',({ball,rod})=>{
-    if (grapes) {
-      for(let j=0;j<7;j++){
-        const a=j*2*PI/7;
-        ball(.021*cos(a),.01*sin(3*a),.021*sin(a),.016,.018,.016,colors[j%3],10);
-      }
-      ball(0,-.02,0,.017,.016,.017,colors[1],10);
-    } else if (tea) {
-      for(let j=-1;j<=1;j++) ball(.015*j,-.003,.009*j,.011,.033,.023,colors[j+1],12);
-    } else {
-      ball(0,0,0,.036,.036,.036,colors[s+1],18);
-    }
-    rod([0,.022,0],[.004,.05,0],.003,wood);
-    ball(.013,.042,.002,.017,.004,.008,0x69874c,10);
-  }));
-  const period=2.37+.14*(id%4);
-  return (pose,time)=>{
-    let attention = 0, focus = 0;
-    pose.grip={};
-    for(const [i,key] of ['right','left'].entries()){
-      const s=i ? 1 : -1;
-      const {hold,up,place}=transfer(time+.19*id+i*period/2,period);
-      const x=s*(.066+.148*place), y=.964+(.178+.023*(id%3))*up, z=.406-.032*place;
-      picked[i].position.set(x,y,z);
-      picked[i].rotation.y=s*.93*up;
-      pose[key]=[x+.032*s*(1-hold),y+.118*(1-hold),z-.082*(1-hold)];
-      pose.grip[key]={axis:vertical,close:hold};
-      attention+=up;
-      focus+=up*x;
-    }
-    pose.look=[focus,1.04+.13*attention,.49];
-    pose.bend=.277-.11*attention;
-    pose.sway=.027*sin(PI*(time+.19*id)/period);
-  };
-}
-
-function cellar(actor,id) {
-  const bottles=[-1,1].map(s=>mobile(actor,'Cellar sample',({cyl,box})=>{
-    const glass=s<0 ? 0x30503b : 0x673a24;
-    cyl(0,-.025,0,.035,.036,.112,glass,24);
-    cyl(0,.047,0,.014,.035,.032,glass,24);
-    cyl(0,.075,0,.014,.014,.026,glass,20);
-    cyl(0,.096,0,.015,.015,.024,s<0?brass:0x993745,20);
-    cyl(0,-.026,0,.036,.037,.061,paper,24);
-    box(0,-.018,.037,.027,.008,.002,glass);
-    box(0,-.033,.037,.022,.003,.002,brass);
-  }));
-  const period=3.3+.16*(id%4);
-  return (pose,time)=>{
-    pose.grip={};
-    const t=(time+.14*id)/period;
-    let lean=0;
-    for(const [i,key] of ['right','left'].entries()){
-      const s=i ? 1 : -1, p=(t+.5*i)%1;
-      const hold=ease(p,.025,.15)-ease(p,.72,.92);
-      const lift=ease(p,.16,.354)-ease(p,.538,.714);
-      const turn=ease(p,.31,.47)-ease(p,.47,.65);
-      const x=s*(.149-.06*lift),y=1+.286*lift,z=.422-.083*lift+.042*turn;
-      bottles[i].position.set(x,y,z);
-      bottles[i].rotation.y=s*1.45*turn;
-      pose[key]=[x+.044*s*(1-hold),y+.107*(1-hold),z-.126*(1-hold)];
-      pose.grip[key]={axis:vertical,close:hold};
-      lean+=s*lift;
-    }
-    pose.bend=.209-.157*Math.abs(lean);
-    pose.sway=.035*lean;
-    pose.look=[.117*lean,1.19+.13*Math.abs(lean),.486];
-  };
 }
 
 // The isolated actor walks in place. Compress the approach into four steps,
@@ -303,8 +219,7 @@ function serve(actor) {
 export function handling(actor,job,id,kit) {
   if ([71,73,78,90].includes(id)) return shopping(actor,id);
   if (job==='pour') return serve(actor);
-  if (job==='sort') return sorting(actor,id,kit);
-  if (job==='cellar') return cellar(actor,id);
+  if (job==='sort') return grading(actor,id,kit);
   if (job==='carrier') return carrier(actor,id);
   if (job==='chef') return plating(actor);
   if (id===74 || id===76) return stocker(actor,id,kit);

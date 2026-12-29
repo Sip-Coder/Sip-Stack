@@ -144,6 +144,10 @@ function uniform(mesh,actor,id) {
     };
     return;
   }
+  lineVest(mesh,actor,compass);
+}
+
+export function lineVest(mesh,actor,accessory) {
   // The fitted waistcoat follows the neck while the shirt turns from
   // the waist. Tuck it into the lining in the final moving vest frame.
   let vest;
@@ -154,9 +158,9 @@ function uniform(mesh,actor,id) {
   actor.afterPose=()=>{
     pose();
     if(!vest){
-      vest=actor.obj.children.find(c=>c.material===material&&c!==actor.body&&!c.matrixAutoUpdate);
+      vest=actor.obj.children.find(c=>c.material===actor.body.material&&c!==actor.body&&!c.matrixAutoUpdate);
       if(!vest)return;
-      compass(vest,man);
+      accessory(vest,man);
     }
     inverse.copy(vest.matrix).invert();
     for(let i=shirt.from;i<shirt.to;i+=3){

@@ -93,7 +93,20 @@ const campusFocus={
    8:{face:[-2.4,-2.3,.035],  hands:[ 2.4,1.2,.117]},
   31:{face:[ 1.4,-1.3,.031],  hands:[-1.1, .4,.142]},
   32:{face:[ -.7, -.8,.029],  hands:[ 1.8,1.2,.052]},
-  33:{face:[-2.6,-2.2,.025],  hands:[ 2.8,2.4,.073]}
+  33:{face:[-2.6,-2.2,.025],  hands:[ 2.8,2.4,.073]},
+  38:{face:[-1.9,-4.1,.048],  hands:[-3.1,3,.108],body:[4.3,2.1,7]},
+  39:{face:[ 2.3,-1.8,.059],  hands:[ 2.4,2.5,.111],body:[3.9,2.1,7]},
+  41:{face:[-3.9,-1.5,.042],  hands:[-2,.4,.191]},
+  49:{face:[-3.2,-2.4,.043],  hands:[-2,.4,.146]}
+};
+for (const i of [37,47,54,64]) campusFocus[i]={
+  face:[i===47?5.8:3.5,i===47?-2.14:-1.82,.038],hands:[-3.8,4.4,.103],body:[-5.7,3.2,7]
+};
+for (const i of [61,67,68,83]) campusFocus[i]={
+  face:[2.22,i===61?-2.1:-1.38,.048],hands:[-3,2.44,.067]
+};
+for (const i of [34,35,44,51,52,53,56,57,58,62]) campusFocus[i]={
+  face:[i===51?-3.44:2.47,[44,53,56].includes(i)?-5.8:-4.12,.062],hands:[-2.9,3.72,.042],body:[-3.4,2.3,7]
 };
 
 export function createStage(host, onState) {
@@ -336,11 +349,16 @@ export function createStage(host, onState) {
         camera.zoom=.77;
       }
     }
+    const campus = settings.mode!=='original' && (row.tab==='Uni' || row.tab==='Sip Academy')
+      && campusFocus[row.image.match(/uni-(\d+)\.webp$/)?.[1]];
+    if (campus?.body && (key==='body' || key==='reset')) {
+      direction.set(...campus.body);
+      target.z+=.17*pivot.scale.x;
+      camera.zoom=.925;
+    }
     if (key === 'portrait' || key === 'hands') {
       const portrait = key === 'portrait';
       const person = row.kind === 'Human' || row.kind === 'Robot';
-      const campus = settings.mode!=='original' && (row.tab==='Uni' || row.tab==='Sip Academy')
-        && campusFocus[row.image.match(/uni-(\d+)\.webp$/)?.[1]];
       target.copy(center);
       // Frame Hummin's actual raised glove, even partway through a wave.
       // Keep the camera shared so both thumbs stay at the same scale.

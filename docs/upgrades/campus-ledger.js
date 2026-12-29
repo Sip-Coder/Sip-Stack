@@ -3,17 +3,22 @@ const {sin,cos,PI}=Math;
 const {smoothstep:ease}=T.MathUtils;
 const hold=(t,a,b,c,d)=>ease(t,a,b)-ease(t,c,d);
 
-export function ledger(mesh,actor) {
+export function binding(mesh,actor,illustrate,pressure) {
   const book=actor.tool;
   book.name='Campus ledger';
-  casework(actor);
+  casework(actor,illustrate);
   const holdBook=[clasp(mesh,actor,-1),clasp(mesh,actor,1)], inverse=new T.Matrix4();
   const pose=actor.afterPose;
   actor.afterPose=()=>{
     pose();
     inverse.copy(book.matrix).invert();
-    for(const update of holdBook)update(book.matrix,inverse);
+    for(const [i,update] of holdBook.entries())update(book.matrix,inverse,pressure?.[i]);
   };
+  return book;
+}
+
+export function ledger(mesh,actor) {
+  const book=binding(mesh,actor);
   const p=new T.Vector3(), route=new T.Vector3(), eye=new T.Vector3(0,1.58,.065);
   return (t,pose,look)=>{
     const u=(t+.936)%8.93;
@@ -50,10 +55,7 @@ export function ledger(mesh,actor) {
 // Use the same dimensions as the two outside rails (264 × 201 × 46 mm).
 // A single rounded case carries the pressed leather cover, endpaper route
 // and cut paper edges, so the clasp has one continuous contact surface.
-function casework(actor) {
-  const canvas=document.createElement('canvas');
-  canvas.width=1024; canvas.height=512;
-  const g=canvas.getContext('2d');
+function atlas(g) {
   const gold='#efc06c', teal='#17524e', paper='#f3e1bb', ink='#184841';
   const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
   const frame=(x,y,w,h,c,line)=>{g.lineWidth=line;g.strokeStyle=c;g.strokeRect(x,y,w,h)};
@@ -96,6 +98,12 @@ function casework(actor) {
   for(const y of [397,489])box(0,y,1024,3,gold);
   for(let y=401;y<487;y++)box(512,y,512,1,y%3?'#f3d6a3':'#b4885e');
   for(let x=32;x<512;x+=111)box(x,384,10,128,gold);
+}
+
+function casework(actor,illustrate=atlas) {
+  const canvas=document.createElement('canvas');
+  canvas.width=1024; canvas.height=512;
+  illustrate(canvas.getContext('2d'));
   const map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   const geo=new T.BoxGeometry(.264,.201,.046,42,32,8);
@@ -120,7 +128,7 @@ function casework(actor) {
   }
   geo.computeVertexNormals();
   const caseMesh=new T.Mesh(geo,new T.MeshStandardMaterial({map,roughness:.71}));
-  caseMesh.name='Compass binding';
+  caseMesh.name=illustrate===atlas?'Compass binding':'Record binding';
   actor.tool.geometry.setDrawRange(0,0);
   actor.tool.add(caseMesh);
 }
@@ -200,7 +208,7 @@ function clasp(mesh,actor,s) {
     for(let i=0;i<15;i++)out.add(q.fromArray(positions,3*(fore.vert+15*j+i)));
     return out.divideScalar(15);
   };
-  return (matrix,inverse)=>{
+  return (matrix,inverse,load=0)=>{
     // Project the real posed radiocarpal joint into the moving case frame.
     ring(wrist,14).lerp(ring(p,15),.71).applyMatrix4(inverse);
     direction.copy(wrist).sub(ring(p,10).applyMatrix4(inverse)).normalize();
@@ -223,7 +231,14 @@ function clasp(mesh,actor,s) {
       }
     }
     for(let k=0;k<digit.length;k+=3) {
-      p.fromArray(digit,k).applyMatrix4(matrix).toArray(positions,first*3+k);
+      p.fromArray(digit,k);
+      if(load) {
+        // Slide the thumb pad along the paper as the load shifts. Leave
+        // its base fixed and counter with a smaller shift of the index.
+        const finger=Math.floor(k/432),ring=Math.floor((k%432)/27);
+        if(finger===0||finger===4)p.y+=(finger===4?.0065:.0016)*load*ease(ring,3,13);
+      }
+      p.applyMatrix4(matrix).toArray(positions,first*3+k);
       q.fromArray(normal,k).transformDirection(matrix).toArray(normals,first*3+k);
     }
   };

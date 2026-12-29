@@ -270,7 +270,12 @@ function stir({tool,obj}) {
 }
 
 export function kitchen(actor,id) {
-  const move=[greeting,compare,stir][id](actor);
+  return kitchenStudy([greeting,compare,stir][id](actor),id?1.8:1.5);
+}
+
+// Batch stations use the same two-hand pressure and binocular gaze fit.
+export {add,turn,trim,ease,wood,refocus};
+export function kitchenStudy(move,radius) {
   let cue,squeeze;
   const attention={ray:new T.Vector3(),printedPoint:()=>cue.point,studyArt:1};
   return {
@@ -279,7 +284,7 @@ export function kitchen(actor,id) {
       p.look=cue.point.toArray();
     },
     perform(mesh,p,face,t) {
-      squeeze??=pressure(mesh,id?1.8:1.5);
+      squeeze??=pressure(mesh,radius);
       squeeze(cue.load);
       const {heading:point,shoulder,bank,grin,accent,focus,breath,tilt,voice=0,nod=0}=cue;
       const x=point.x-p.sway, y=(mesh.man?1.65:1.58)-.1*p.bend-point.y;

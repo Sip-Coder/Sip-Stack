@@ -20,7 +20,9 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the kitchen, breaks and guides review](review/campus-commons.md) for 18 appearances across Uni and Sip Academy.
 
-The seven reviews cover **270 distinct appearances**. There are **306 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
+[Open the campus workshop review](review/campus-workshops.md) for 44 cellar, production, grading and order desk appearances.
+
+The eight reviews cover **314 distinct appearances**. There are **262 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
 
 ## Anatomy and motion
 
