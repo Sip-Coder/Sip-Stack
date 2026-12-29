@@ -2,7 +2,7 @@
 // ridge share the same deforming surface, including in the swimmer's view.
 const {sin,cos,abs,PI,atan2}=Math, tau=2*PI;
 
-function fishShape(T,koi){
+export function fishShape(T,koi){
   const xyz=[],rgb=[],faces=[],flutter=[],spots=[];
   const color=new T.Color();
   const pearl=0xfff9e2,ink=0x1d2831;

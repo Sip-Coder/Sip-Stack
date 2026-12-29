@@ -1,7 +1,7 @@
 // Each swimming bird has one sculpted body and one articulated head.
 // In bird space +X points along the beak, Y is up and Z spans the wings.
 const {sin,cos,PI,abs,atan2}=Math, turn=2*PI;
-function sculpt(T) {
+export function sculpt(T) {
   const xyz=[],col=[],faces=[];
   function point(p,color,shade=1) {
     const c=new T.Color(color);

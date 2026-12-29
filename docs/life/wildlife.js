@@ -151,7 +151,40 @@ export function trout(scene, count, centerX, centerZ, height, radius, sceneKey, 
   swim(0, false);
   return swim;
 }
-function insectGeometry(kind) {
+// Close studies use the same wing membrane as the flock. Add the finer
+// structures to the body stream so they bank with it and never flap.
+function insectDetails(f,fly,night) {
+  const dark = fly ? '#20414a' : '#352928';
+  function taper(a,b,r,tip,color=dark) {
+    const axis = b.clone().sub(a).normalize();
+    const right = new T.Vector3().crossVectors(axis, new T.Vector3(0,1,0)).normalize();
+    const up = new T.Vector3().crossVectors(right,axis);
+    f.loft([[0,r,r],[1,tip,tip]],color,7,0,([x,t,z]) =>
+      a.clone().lerp(b,t).addScaledVector(right,x).addScaledVector(up,z).toArray());
+  }
+  for (const side of [-1,1]) {
+    const at = (x,y,z) => new T.Vector3(side*x,y,z);
+    // Three thoracic segments, each with a folded femur, tibia and tarsus.
+    for (let i=-1;i<=1;i++) {
+      const hip=at(.023,-.019,.036+i*.024);
+      const knee=at(.049,-.043,.037+i*.039);
+      const foot=at(.036,-.072,.01+i*.059);
+      taper(hip,knee,.006,.0048);
+      taper(knee,foot,.0045,.003);
+      taper(foot,at(.04,-.075,.027+i*.059),.003,.001);
+    }
+    const length=fly?.024:night?.065:.114;
+    let p=at(.014,.016,.083);
+    for (let k=1;k<=6;k++) {
+      const t=k/6;
+      const q=at(.014+length*.58*t,.016+length*(.58*t+.16*Math.sin(Math.PI*t)),.083+length*t);
+      taper(p,q,.0028,!night&&!fly&&k===6?.005:.0027);
+      p=q;
+    }
+  }
+}
+
+function insectGeometry(kind,study) {
   const f = new Sections(),
     fly = kind === 'dragonfly',
     night = kind === 'firefly';
@@ -198,6 +231,7 @@ function insectGeometry(kind) {
       0,
       axial,
     );
+  if (study) insectDetails(f,fly,night);
   const bodyCount = f.p.length / 3;
   // Wing contours are tapered at the hinge and vein tips; a raised midrib catches sky light.
   for (const s of [-1, 1])
@@ -224,7 +258,7 @@ function insectGeometry(kind) {
   g.setAttribute('wing', new T.BufferAttribute(wing, 1));
   return g;
 }
-export function insects(scene, kind, count, center, spread, sceneKey) {
+export function insects(scene, kind, count, center, spread, sceneKey, study=false) {
   const time = { value: 0 },
     night = kind === 'firefly',
     fly = kind === 'dragonfly';
@@ -271,7 +305,7 @@ export function insects(scene, kind, count, center, spread, sceneKey) {
   // Design spans (firefly body length) and the corresponding original pattern dimensions.
   const dimension = night ? 0.018 : fly ? 0.115 : 0.060;
   const size = metres(sceneKey, dimension) / (night ? 0.235 : fly ? 0.62 : 0.428);
-  const batch = new T.InstancedMesh(insectGeometry(kind), m, count),
+  const batch = new T.InstancedMesh(insectGeometry(kind,study), m, count),
     dummy = new T.Object3D();
   batch.name = kind;
   batch.frustumCulled = false;
@@ -287,13 +321,13 @@ export function insects(scene, kind, count, center, spread, sceneKey) {
         transparent: true,
         depthWrite: false,
         blending: T.AdditiveBlending,
-        uniforms: { clock: time },
-        vertexShader: `uniform float clock;varying vec2 haloUv;varying float intensity;
+        uniforms: { clock: time, diameter: {value:study ? .068 : .14} },
+        vertexShader: `uniform float clock,diameter;varying vec2 haloUv;varying float intensity;
         void main(){haloUv=uv-.5;intensity=pow(.5+.5*sin(clock*1.9+float(gl_InstanceID)*2.41),2.);
         vec4 eye=modelViewMatrix*instanceMatrix*vec4(0.,0.,-.1,1.);
-        eye.xy+=position.xy*.14;gl_Position=projectionMatrix*eye;}`,
+        eye.xy+=position.xy*diameter;gl_Position=projectionMatrix*eye;}`,
         fragmentShader: `varying vec2 haloUv;varying float intensity;void main(){float r=length(haloUv)*2.;
-        gl_FragColor=vec4(2.1,1.69,.47,intensity*exp(-7.*r*r)*(1.-smoothstep(.64,1.,r)));}`,
+        gl_FragColor=vec4(2.1,1.69,.47,${study ? ".32" : "1."}*intensity*exp(-7.*r*r)*(1.-smoothstep(.64,1.,r)));}`,
       }),
       count,
     );

@@ -5,9 +5,9 @@ const palettes = {
 };
 
 // The first five indices share the Village worker's tissue convention.
-const surfaces = ['skin','cloth','leather','hair','eye','metal','plumage','fur','water','stone','mixed'];
+const surfaces = ['skin','cloth','leather','hair','eye','metal','plumage','fur','water','stone','mixed','wood','clay'];
 function profile(row, node, mat) {
-  if (row.kind === 'Sculpture') return /gold robe/i.test(row.name) ? 'metal' : 'stone';
+  if (row.kind === 'Sculpture') return mat.userData.medium || 'stone';
   if (row.kind === 'Wildlife') {
     if (/seal|ray|trout|salmon|koi|fish/i.test(row.name) && !/kingfisher/i.test(row.name)) return 'water';
     if (/bird|kingfisher|finch|swallow|swan|mallard|duck|goose|gull|fly|bee|monarch/i.test(row.name)) return 'plumage';
@@ -102,7 +102,7 @@ float labValue=dot(labInk,vec3(.24,.67,.09));
     labInk=mix(labInk,thread,.84*clamp(piping,0.,1.));
   }
 #endif
-if (labKind>9.5) {
+if (labKind>9.5 && labKind<10.5) {
   // Baked visitor / tour buffers lack clothing IDs. Keep warm skin and
   // dark hair pigments out of the dye pass, even on a combined mesh.
   bool warm=labInk.r>labInk.g*1.23 && labInk.g>labInk.b*1.14;
@@ -183,6 +183,15 @@ if (labKind<.5) {
   labPattern=.10*labLine((labUV.x+labUV.y)*222.)*labLine((labUV.x-labUV.y)*222.);
   labSatin=.49;
   labTint=.36;
+} else if (labKind>11.5) {
+  labPattern=.22*labGrain+.042*labSpeck(labUV*138.);
+  labSatin=.16;
+  labTint=.31;
+} else if (labKind>10.5) {
+  float ring=labUV.x+.013*sin(22.*labPoint.y)+.025*sin(13.*labPoint.z);
+  labPattern=.058*labLine(ring*234.)+.06*labLine(ring*489.)+.075*labGrain;
+  labSatin=.23;
+  labTint=.31;
 } else {
   float vein=sin(36.*labUV.y+4.*sin(labUV.x*9.)+1.3*sin(labPoint.z*18.));
   labPattern=.064*vein+.158*labGrain-.08*smoothstep(.82,.99,vein);

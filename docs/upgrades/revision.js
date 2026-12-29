@@ -7,7 +7,7 @@ export async function revision(row, signal) {
   try {
     signal.throwIfAborted();
     if (row.kind === 'Sculpture') {
-      (await import('./carving.js')).carving(root);
+      (await import('./carving.js')).carving(root,row);
     } else if (row.kind === 'Wildlife') {
       (await import('./wildlife.js')).naturalMotion(root, row);
     } else if (row.tab === 'Sip Equip') {

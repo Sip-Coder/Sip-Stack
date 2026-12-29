@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {campusPortrait} from './campus-fauna.js';
 
 const {sin,cos,PI} = Math;
 const pulse = x => Math.max(0,cos(x)) ** 12;
@@ -190,21 +191,8 @@ function campus(root,actor,id) {
       head.rotation.x = -.076 * cos(paddle*t);
     };
   }
-  if (id === 13) {
-    const p = actor.geometry.attributes.position;
-    return t => {
-      actor.rotation.set(.29*sin(1.62*t),.24*cos(1.62*t),.11*sin(3*t));
-      // The source regenerates each wing. Delay the tips relative to the wrist.
-      for (let i=0;i<p.count;i++) {
-        const span = Math.hypot(p.getZ(i),p.getY(i));
-        const lag = T.MathUtils.smoothstep(span,.32,.7);
-        p.setY(i,p.getY(i)-lag*.12*cos(19*t));
-      }
-      p.needsUpdate = true;
-    };
-  }
   if (id < 17) {
-    // Retain the pond mesh and the river shader's own tail beat.
+    // Retain the river shader's own tail beat.
     const beat = id === 16 ? 6.3 : 4.7;
     return t => {
       root.rotation.set(.15*sin(1.23*t),.25*sin(1.23*t-.37)+.07*sin(beat*t),.076*sin(2*t));
@@ -229,7 +217,7 @@ function campus(root,actor,id) {
 export function naturalMotion(root,row) {
   if (row.tab === 'Astra') return root;
   const {animate,duration} = root.userData;
-  let refine;
+  let refine, source = animate;
   if (row.tab === 'Sip Equip') {
     const adjust = equip(root,Number(row.image.match(/fauna-(\d+)/)[1]));
     refine = t => adjust(t * 2*PI / duration);
@@ -248,10 +236,14 @@ export function naturalMotion(root,row) {
       };
     }
   } else {
-    refine = campus(root,root.children[0],Number(row.image.match(/-w(\d+)/)[1]));
+    const id=Number(row.image.match(/-w(\d+)/)[1]);
+    if (id===13 || id===14) {
+      source=null;
+      refine=campusPortrait(root,id);
+    } else refine=campus(root,root.children[0],id);
   }
   root.userData.animate = (t,dt) => {
-    animate(t,dt);
+    source?.(t,dt);
     refine(t);
   };
   root.userData.animate(0,0);

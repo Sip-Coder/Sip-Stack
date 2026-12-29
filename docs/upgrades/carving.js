@@ -1,7 +1,18 @@
 // Keep each sculpture stationary. Soften the shading across worn edges,
 // shading the hollows and polishing the ridges from local surface curvature.
 // Work only on the second Draco decode, in the sculpture's own units.
-export function carving(root) {
+// Match the modeled studies to the medium listed in the Gardner room
+// catalogue and object records. Keep the existing polychrome vertex paint.
+// Gilded wood has a wooden substrate, so avoid a solid metallic finish.
+const media = {
+  metal: ['gold','diana','obj005','obj014','obj019','obj046','obj053','obj084','obj085','obj139'],
+  wood: ['obj007','obj016','obj042','obj044','obj052','obj054','obj061','obj068','obj071',
+    'obj074','obj075','obj079','obj101','obj102','obj103','obj119','obj120','obj121',
+    'obj123','obj125','obj127','obj141','obj142','obj144','obj145','obj147'],
+  clay: ['obj076','obj091','obj093','obj094','obj106','obj112','obj116','obj129','obj140']
+};
+
+export function carving(root,row) {
   const geo = root.geometry;
   if (!geo.attributes.normal) geo.computeVertexNormals();
   const {position:p, normal:n, color} = geo.attributes;
@@ -39,5 +50,10 @@ export function carving(root) {
     }
   }
   geo.normalizeNormals();
-  root.material.roughness = .64;
+  const key = row.image.split('/').pop().replace(/^tours-|\.webp$/g,'');
+  const medium = Object.keys(media).find(type=>media[type].includes(key)) || 'stone';
+  root.material.userData.medium = medium;
+  root.material.roughness = medium === 'metal' ? .48 : medium === 'wood' ? .72 :
+    ['obj091','obj116'].includes(key) ? .32 : medium === 'clay' ? .82 : .64;
+  if (medium === 'metal') root.material.metalness = .42;
 }
