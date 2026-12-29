@@ -114,11 +114,13 @@ python tools/check-upgrade-campus-attention.py http://localhost:9000
 python tools/check-upgrade-campus-speech.py http://localhost:9000
 python tools/check-upgrade-campus-kitchen.py http://localhost:9000
 python tools/check-upgrade-campus-resting.py http://localhost:9000
+python tools/check-upgrade-campus-grasp.py http://localhost:9000
 python tools/check-upgrade-campus-welcome.py http://localhost:9000
 python tools/check-upgrade-campus-features.py http://localhost:9000
 python tools/check-upgrade-campus-portrait.py http://localhost:9000
 python tools/check-upgrade-campus-locks.py http://localhost:9000
 python tools/check-upgrade-campus-groom.py http://localhost:9000
+python tools/check-upgrade-campus-relief.py http://localhost:9000
 python tools/check-upgrade-campus-cellar.py http://localhost:9000
 python tools/check-upgrade-campus-vats.py http://localhost:9000
 python tools/check-upgrade-campus-grading.py http://localhost:9000
@@ -141,6 +143,7 @@ python tools/check-upgrade-campus-river.py http://localhost:9000
 python tools/check-upgrade-equip-wildlife.py http://localhost:9000
 python tools/check-upgrade-village-portrait.py http://localhost:9000
 python tools/check-upgrade-village-fit.py http://localhost:9000
+python tools/check-upgrade-village-waistcoat.py http://localhost:9000
 python tools/check-upgrade-equip-contours.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000

@@ -29,16 +29,23 @@ export function grip(m,actor,id,side,object,form) {
   const skin=new T.Color().fromBufferAttribute(color,hand.vert+67);
   const nail=new T.Color(0xe4ae91).lerp(skin,.55);
   const point=vec();
+  const bridges=[];
   // Shape the thenar pad and the web around the near side of the sample.
   for(let i=hand.from;i<hand.fingers;i+=3){
     point.fromArray(V,i).sub(centre);
+    // Taper the end of the palm into the web over the first phalanges.
+    const distal=ease(-point.y/size,-1.35,.91);
+    const back=ease((side*point.x-R)/size,1.04,2.49);
+    const knuckle=distal*back;
+    const crest=cos(3.5*((point.z+(apple?1.88:0))/size+.89));
+    point.x-=side*size*(.55-.191*crest)*knuckle;
+    const root=ease(-point.y/size,-2.75,-.12)*back;
+    if(root)bridges.push(i,.85*root);
+    point.y+=size*distal*(.47-.20*crest);
     const q=radius(point.z)**2-point.y**2;
     if(q>0)point.x=side*Math.max(side*point.x,Math.sqrt(q)-.018);
-    const knuckle=ease(-point.y,.12,1.67)*ease(side*point.x-R,1.56,3.2);
-    const crest=cos(3.5*(point.z+.89));
-    point.x+=side*.205*knuckle*crest;
     point.add(centre).toArray(V,i);
-    for(let k=0;k<3;k++) color.array[i+k]*=1+.127*knuckle*crest;
+    for(let k=0;k<3;k++) color.array[i+k]*=1+.082*knuckle*crest;
   }
   const first=hand.fingers;
   const columns=form?.bottle?9:8,rows=form?.bottle?16:12;
@@ -69,15 +76,31 @@ export function grip(m,actor,id,side,object,form) {
       pads.push(pad);
       widths.push(wt);
     }
+    // The first ring is open and must start inside the palm.
+    // Tuck the finger roots under the metacarpals, then guide the
+    // proximal bone into the fixed pads without folding back on itself.
+    const base=vec(x-side*.277*size,y-size*(thumb?3.86:5.67),
+      z+size*(thumb?1.08:(1.5-finger)*1.481));
+    const web=thumb?Math.round(n*.31):Math.round(n*.25);
+    const control=centres[web].clone().lerp(centres[web+1],-.52*web);
+    for(let j=0;j<web;j++) {
+      const f=j/web;
+      centres[j].lerpVectors(base,control,f).lerp(point.lerpVectors(control,centres[web],f),f);
+      widths[j]*=j===0?.37:j===1?.85:1.01;
+    }
     for(let j=0;j<n;j++){
       const t=j/(n-1);
       const tangent=centres[Math.min(n-1,j+1)].clone().sub(centres[Math.max(0,j-1)]).normalize();
       const across=tangent.clone().cross(pads[j]).normalize();
       const dorsal=across.clone().cross(tangent);
       const crease=j===4||j===7?.896:1;
+      const joint=exp(-(((t-.36)/.086)**2))+(thumb?0:.74*exp(-(((t-.61)/.064)**2)));
       for(let k=0;k<columns;k++){
         const a=k*2*PI/columns,v=start+3*(columns*j+k);
-        const r=widths[j]*(1-.057*exp(-(((t-.406)/.061)**2)));
+        const swell=Math.max(0,cos(a))*joint;
+        const root=(1-ease(t,.187,.39))*ease(cos(a),0,.91);
+        if(root&&!thumb)bridges.push(v,.73*root);
+        const r=widths[j]*(1+.136*swell-.065*exp(-(((t-.459)/.073)**2)));
         point.copy(centres[j]).addScaledVector(dorsal,r*cos(a)).addScaledVector(across,.964*r*sin(a));
         // Keep the thenar web outside the vessel as it rounds the base
         // of the thumb. Let the pads compress by a fraction of a mm.
@@ -94,10 +117,24 @@ export function grip(m,actor,id,side,object,form) {
     }
   }
   color.needsUpdate=stitch.needsUpdate=true;
+  const width=form?.bottle?23:11;
+  const a=hand.from+3*width*10, opposed=a+3*Math.floor(width/2);
+  // Match the light across the two surfaces while keeping the creases
+  // between fingers. Use the *posed* palm, including any tool rotation.
+  const dorsal=vec(),back=vec(),posed=actor.afterPose;
+  actor.afterPose=()=>{
+    posed();
+    const {positions:p,normals:n}=actor.rig;
+    dorsal.fromArray(p,a).multiplyScalar(2).sub(back.fromArray(p,opposed))
+      .sub(back.fromArray(p,opposed+3)).normalize();
+    for(let j=0;j<bridges.length;j+=2){
+      const i=bridges[j];
+      back.fromArray(n,i).lerp(dorsal,bridges[j+1]).normalize().toArray(n,i);
+    }
+  };
   // Three points in the rigid palm recover its transform after skinning.
   // Avoid reading the blended wrist, which follows the forearm twist.
-  const width=form?.bottle?23:11;
-  const a=hand.from+3*width*10, b=a+3*Math.floor(.4*width), c=a+3*width*4;
+  const b=a+3*Math.floor(.4*width), c=a+3*width*4;
   const X=vec(),Y=vec(),Z=vec(),o=vec(),matrix=new T.Matrix4();
   const frame=array=>{
     o.fromArray(array,a);

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {waistcoat} from './village-waistcoat.js';
 import {fittedCollar} from './village-collar.js';
 import {scarf, skirt} from './village-drape.js';
 
@@ -15,7 +16,6 @@ function sculpt(worker,accent) {
   const rig = worker.rig;
   const geo = worker.tiers[0][0].geometry;
   const {position:p,color:c,tissue} = geo.attributes;
-  const vest=rig.style==='vest';
   const seams=geo.userData.loops;
   const trim=new T.Color(accent);
   for (let i=0; i<p.count; i++) {
@@ -29,10 +29,6 @@ function sculpt(worker,accent) {
       const sleeve=x<0
         ? i>=seams.leftForearm[0] && i<=seams.leftShoulder.at(-1)
         : i>=seams.rightForearm[0] && i<=seams.rightShoulder.at(-1);
-      if (vest && !sleeve && a<.21 && z>.029 && y>1.286) {
-        // Underlay the tailored shoulder line with the matching vest cloth.
-        c.setXYZ(i,.08,.061,.042);
-      }
       const deltoid=smooth(.062,w+.066,a);
       // Recess the cloth under the arm. A short radial fan from the
       // armpit gives folds enough relief to survive a raised elbow.
@@ -253,6 +249,7 @@ export function tailorVillage(worker,row) {
   sculpt(worker,shade);
   if (row.image.endsWith('cast-pier-hand.webp')) deckGear(rig);
   collar(worker,shade,service);
+  if (style==='vest') waistcoat(worker,row);
   for (const panel of worker.dynamics.panels) {
     if (panel.kind==='skirt') skirt(panel);
     if (panel.kind==='apron') waistband(panel);

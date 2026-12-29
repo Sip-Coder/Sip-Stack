@@ -22,7 +22,7 @@ The revised beard curves back under the chin. Short, overlapping hairs break up 
 
 The geometry check loads all 210 human appearances across Uni and Sip Academy. It samples 0, 0.60, 1.32, 2.43 and 4.19 s and then seeks back to 0. It checks the posed vertices in the moving head frame, so a turn of the entire head cannot count as a loose hair swinging.
 
-- **44 beards and goatees.** The test casts a ray above and below each of 49 vertices in the hidden lower seam at every sample. All 12,936 checks found skin in both directions. The shortest downward distance from that hidden seam to skin was 10.15 mm. The other visible hairs stay on the outside of the jaw.
+- **44 beards and goatees.** The test casts a ray above and below each of 49 vertices in the hidden lower seam at every sample. All 12,936 checks found skin in both directions. The shortest downward distance from that hidden seam to skin was 17.20 mm. The other visible hairs stay on the outside of the jaw.
 - **74 appearances with loose temple curls.** In the archived Academy rest poses, the centres of the 74 individual root rings were 3.52–13.68 mm from the scalp edge. On both upgraded campuses, the greatest measured distance was below 0.001 mm. The largest change in tip position relative to its own head was 5.46 mm. Pia’s was 1.61 mm.
 - **62 appearances with moustaches, including bearded guests.** The extra hairs share the original fine hair draw. The largest primary guest buffer contained 26,252 vertices. The first pose replayed exactly across all 210 sampled hair buffers.
 

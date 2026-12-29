@@ -134,6 +134,7 @@ export function stain(material,size) {
         float zone=campusLock.z;
         float lipFilm=0.;
         float skinFilm=0.;
+        float skinRelief=0.;
         vec3 bounce=vec3(0.);
         if(zone>.5) {
           // Follow the authored sweep around each curl. Unresolved
@@ -185,7 +186,16 @@ export function stain(material,size) {
           float border=clamp(fwidth(air),.12,.72);
           float hole=1.-smoothstep(.64-border*.51,1.+border*.41,air);
           float ala=exp(-pow(abs(air-1.41),2.)*5.3)*smoothstep(-.04,.14,dy);
-          diffuseColor.rgb*=1.+.133*ala;
+          // Model the folded rim and curved wing in the skin rather
+          // than painting a black ellipse on a smooth slope.
+          float innerRim=exp(-5.4*(air-1.2)*(air-1.2));
+          float grooveX=sideX-1.952+.52*(noseY-.41)*(noseY-.41);
+          float groove=exp(-42.*grooveX*grooveX-2.8*(noseY-.46)*(noseY-.46));
+          float phil=exp(-9.*cm.x*cm.x-3.*(cm.y+4.89)*(cm.y+4.89));
+          float flare=exp(-4.*(sideX-1.46)*(sideX-1.46)-2.*(noseY-.41)*(noseY-.41));
+          skinRelief=.00019*innerRim-.00054*hole-.00031*groove+.00085*flare-.00036*phil;
+          float sidewall=exp(-2.1*(sideX-1.14)*(sideX-1.14)-.38*(noseY-1.56)*(noseY-1.56));
+          diffuseColor.rgb*=1.+.074*ala-.155*groove-.125*sidewall-.094*phil;
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.16,.098,.094),hole);
           float underNose=exp(-noseY*noseY*2.1-pow(abs(cm.x)*.54,2.));
           float underBrow=exp(-pow(abs(cm.y-.13),2.)*.84-pow(abs(abs(cm.x)-3.)*.6,2.));
@@ -206,17 +216,40 @@ export function stain(material,size) {
           diffuseColor.rgb*=1.-(.046+.084*age+.131*grin)*dimple-.183*crop*fold*tension
             -.113*crease*age*(1.-smoothstep(1.73,3.61,abs(cm.x)));
           float shade=exp(-pow(abs(cm.y+1.01-.118*(abs(cm.x)-3.)*(abs(cm.x)-3.)),2.)*7.);
-          diffuseColor.rgb*=vec3(1.,1.034,1.052)*(1.-.115*side*shade);
+          float socket=exp(-.66*(cm.y-.06)*(cm.y-.06)-.36*pow(abs(abs(cm.x)-3.1),2.));
+          float cheekFlush=exp(-.38*(cm.y+2.76)*(cm.y+2.76)-.28*pow(abs(abs(cm.x)-4.3),2.));
+          skinFilm+=.31*flare+.095*cheekFlush;
+          diffuseColor.rgb*=vec3(1.,1.034,1.052)*(1.-.12*side*shade-.19*socket);
+          diffuseColor.rgb*=1.+vec3(.095,-.086,-.093)*cheekFlush;
+          skinRelief-=.00074*(.36+.47*age+.71*grin)*dimple+.00029*crop*fold*tension
+            +.00021*crease*age*(1.-smoothstep(1.73,3.61,abs(cm.x)))+.00046*side*shade;
+          skinRelief-=.00019*socket;
         }
         #include <alphatest_fragment>
+      `)
+      // Displace the surface normal in the posed tangent frame. Derivatives
+      // of interpolated coordinates follow the angle of the turning head.
+      .replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        {
+          vec2 slope=vec2(dFdx(skinRelief),dFdy(skinRelief));
+          vec3 p=dFdx(-vViewPosition),q=dFdy(-vViewPosition);
+          vec3 dx=cross(q,normal),dy=cross(normal,p);
+          float det=dot(p,dx);
+          if(zone>.19&&zone<.21&&abs(det)>1.e-14) {
+            vec3 grad=(dx*slope.x+dy*slope.y)/det;
+            normal=normalize(normal-grad*min(1.,.34/max(.001,length(grad))));
+          }
+        }
       `)
       .replace('#include <opaque_fragment>',`
         outgoingLight+=bounce;
         #if NUM_DIR_LIGHTS > 0
         // A small reflected key, broader on skin than on the lip.
-        float facing=max(0.,dot(normal,normalize(normalize(vViewPosition)+directionalLights[0].direction)));
+        vec3 viewDir=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
+        float facing=max(0.,dot(normal,normalize(viewDir+directionalLights[0].direction)));
         outgoingLight+=directionalLights[0].color*
-          (.037*lipFilm*pow(facing,19.)+.014*skinFilm*pow(facing,11.));
+          (.061*lipFilm*pow(facing,23.)+skinFilm*(.033*pow(facing,16.)+.018*pow(facing,67.)));
         #endif
         #include <opaque_fragment>
       `);

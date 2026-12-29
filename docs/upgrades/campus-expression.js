@@ -3,6 +3,7 @@
 import {ears} from './campus-ear.js';
 import {flexNape,trimNape} from './nape.js';
 import {articulation} from './campus-speech.js';
+import {cartilage,movingNormals} from './campus-relief.js';
 import {groom} from './campus-groom.js';
 import {comb} from './campus-comb.js';
 import {sculpt,mouth,lidSkin} from './campus-countenance.js';
@@ -347,6 +348,7 @@ export function expression(m,actor,id) {
   const seam=parts[indices[1]+11];
   contours(m,actor,parts,indices);
   sculpt(m,actor,parts,indices);
+  cartilage(m,parts.at(-1).to);
   profile(m,parts[0],parts.at(-1).to);
   trimNape(m);
   const locks=patches(m,'Hair');
@@ -375,6 +377,7 @@ export function expression(m,actor,id) {
   const controls=[];
   const {color}=actor.body.geometry.attributes;
   const {length,width,blink,smile,mouth:breadth}=spec.identity;
+  const normals=movingNormals(actor,m,parts[0]);
   const lidsSkin=[];
   // When the upper lid comes down, let the orbital tissue cover the
   // corneal dome instead of leaving a hollow between the two lash lines.
@@ -384,7 +387,7 @@ export function expression(m,actor,id) {
       const x=V[i]-cx, y=V[i+1]-head;
       if(V[i+2]<3 || abs(x)>2.5 || abs(y)>2) continue;
       const height=.115*bell(x/1.13)*bell((y-.06)/.76);
-      lidsSkin.push([i,height,N[i],N[i+1],N[i+2],2*x/1.28,2*(y-.06)/.58]);
+      lidsSkin.push([i,height]);
     }
   }
   const half=(m.man?2.435:2.56)*width*breadth;
@@ -416,7 +419,7 @@ export function expression(m,actor,id) {
   let clock,look,pageScan,cupLook,focus;
   actor.afterPose=()=>{
     gaze(clock,look,pageScan,cupLook,focus);
-    nape();lining();cover();earpieces();
+    normals();nape();lining();cover();earpieces();
     cut.fall();fringe();strands?.();
     actor.printPage?.();
   };
@@ -454,12 +457,6 @@ export function expression(m,actor,id) {
       V[i+1]=y+.347*corner*lift+.223*cheek*pleasure-corner*(.137*voice-.64*spread)+accent*brow*(x>0?.79:1)-opening*jaw;
       V[i+2]=z+.172*cheek*pleasure+.83*round*lip-(.087+.048*opening*voice)*max(0,jaw)*opening-.083*corner*lift;
     }
-    for(const [i,height,x,y,z,u,v] of lidsSkin) {
-      const raise=height*fold;
-      V[i+2]=rest[i+2]+raise;
-      const a=x+raise*u,b=y+raise*v;
-      const scale=1/(Math.hypot(a,b,z)||1);
-      N[i]=a*scale; N[i+1]=b*scale; N[i+2]=z*scale;
-    }
+    for(const [i,height] of lidsSkin) V[i+2]=rest[i+2]+height*fold;
   };
 }

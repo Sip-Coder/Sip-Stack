@@ -16,7 +16,7 @@ function jaw({V,N,head},color,g) {
   const centre=new T.Vector3(0,head-4,1);
   for(let k=0;k<w;k++) {
     const hem=vec().fromArray(V,at(0,k));
-    const jaw=hem.clone().lerp(centre,.28);
+    const jaw=hem.clone().lerp(centre,.38);
     const edge=abs(2*k/(w-1)-1);
     const variation=.5+.27*sin(2.64*k)+.23*cos(5.54*k);
     const roll=hem.clone().lerp(jaw,.21);
