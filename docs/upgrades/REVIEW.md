@@ -30,7 +30,9 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the wildlife review](review/wildlife.md) for all 66 animals, including landing, grazing, swimming and close flight studies.
 
-The twelve reviews cover **464 distinct appearances**. There are **112 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
+[Open the sculpture review](review/sculpture.md) for 112 static studies, including paired gallery and studio inspections, close framing and shared source geometry.
+
+The thirteen reviews cover **576 distinct appearances**. This completes the first visual survey. Further work remains on skin and hair, hand articulation, repeated movements and the breadth of reactions in conversation.
 
 ## Anatomy and motion
 
