@@ -8,6 +8,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the serving and conversation review](review/service-and-conversation.md) for timed observations, measurements and remaining limitations across 49 appearances. It covers 22 Sip Equip studies, all 11 Village workers and all 16 seated café appearances in Uni and Sip Academy.
 
+[Service hands under load](review/service-hands.md) follows the grip around the steam valve, bottle, pitcher and probe, including the approach and release.
+
 [Open the carrying and walking review](review/carrying.md) for 43 more appearances, including every crate, tray and aisle walk in Sip Equip.
 
 [Open the inspection and workshop review](review/sample-inspections.md) for the other 60 Sip Equip staff. This completes the first pass through all 125 Sip Equip staff.
