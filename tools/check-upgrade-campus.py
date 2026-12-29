@@ -181,7 +181,21 @@ with sync_playwright() as pw:
           // closure and reopening. Compare iris UVs again on a reverse seek.
           const blink=identity(roster[id].identity).blink;
           const period=10.18+.149*(id%9);
-          const t=2*period+(1.30-blink-.73*id)%period;
+          // Matteo's first blink coincides with the inhale. Check the
+          // sustained narrowing, the blink inside it and the full return.
+          // Then probe the independent blink while he faces the shopper.
+          const at=beat=>2*period+(beat-blink-.73*id)%period;
+          if(id===94){
+            const first=at(1.30);
+            const open=snapshot(first-.8),scent=snapshot(first-.13);
+            const closed=snapshot(first),hold=snapshot(first+.21),release=snapshot(first+.98);
+            for(const i of [0,3]){
+              check(open[i]>.004&&release[i]>.004,'eyes stuck after smelling coffee');
+              check(scent[i]<.003&&hold[i]<.003&&hold[i]>.0006,'missing aroma response');
+              check(closed[i]<.0003,'missed blink during inhale');
+            }
+          }
+          const t=at(id===94?4.19+.104*(id%12):1.30);
           const before=snapshot(t-.13), half=snapshot(t-.053), shut=snapshot(t), after=snapshot(t+.21);
           for (const i of [0,3]) {
             check(before[i]>.004 && after[i]>.004,'lid failed to reopen');
