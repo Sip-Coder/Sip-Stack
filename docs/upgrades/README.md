@@ -22,6 +22,7 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Cooper](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-6) · Step through the three strikes on the hoop driver. Watch the mallet head meet the tool.
 - [Sofia](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-89) · Follow the garnish as the tweezers pick it up and release it on the plate.
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Check the glass stem during the pour, then zoom in on the embroidered apron and sleeve braid.
+- [Terrace taster](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-terrace-taster) · Watch the Pier hand wait for the sip, then follow the taster’s reply.
 - [Cantina host](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) · Compare the shoulders, neckline and wrist as the glass rises.
 
 The link selects the actor only. Your lighting, colors and notes stay local.
@@ -87,6 +88,7 @@ python tools/check-upgrade-jaw.py http://localhost:9000
 python tools/check-upgrade-nape.py http://localhost:9000
 python tools/check-upgrade-watch.py http://localhost:9000
 python tools/check-upgrade-village-dialogue.py http://localhost:9000
+python tools/check-upgrade-village-harbor.py http://localhost:9000
 python tools/check-upgrade-collar.py http://localhost:9000
 python tools/check-upgrade-fine-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000
@@ -108,6 +110,7 @@ python tools/check-upgrade-campus-kitchen.py http://localhost:9000
 python tools/check-upgrade-campus-resting.py http://localhost:9000
 python tools/check-upgrade-campus-welcome.py http://localhost:9000
 python tools/check-upgrade-campus-features.py http://localhost:9000
+python tools/check-upgrade-campus-portrait.py http://localhost:9000
 python tools/check-upgrade-campus-locks.py http://localhost:9000
 python tools/check-upgrade-campus-cellar.py http://localhost:9000
 python tools/check-upgrade-campus-vats.py http://localhost:9000
@@ -183,6 +186,10 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Campus walks](review/campus-walks.md) covers starts, stops, knee motion, loose fingers, sleeve and bag clearance, the page grip and gaze changes across both editions.
 
 [Museum visitors](review/museum-visitors.md) covers foot support through four strides and a stop, free sleeve and hand clearance, page contact and readers’ sightlines. After editing the shared tour rig, regenerate the campus copy with `node tools/build-people.mjs` and verify it with `node tools/build-people.mjs --check`.
+
+[Tidelight Coast](review/tidelight.md) follows the exchange between the Pier hand and Terrace taster, including the glass grip, eye lines and turn-taking.
+
+[Campus portraits](review/campus-profile.md) shows how the ear, loose hair, eyelids and reflected light respond to a turn across 210 appearances in Uni and Sip Academy.
 
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 

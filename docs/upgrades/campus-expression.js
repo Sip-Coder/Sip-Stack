@@ -1,5 +1,6 @@
 // Both campus editions have the same high-resolution facial patches. These
 // edits happen before skinning in the selected studio copy's own cm frame.
+import {ears} from './campus-ear.js';
 import {flexNape,trimNape} from './nape.js';
 import {comb} from './campus-comb.js';
 import {sculpt,mouth,lidSkin} from './campus-countenance.js';
@@ -166,21 +167,47 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
   geometry.setAttribute('shaft',axis);
   const material=actor.body.material, source=material.onBeforeCompile;
   const original=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>original+'-portrait-3';
+  material.customProgramCacheKey=()=>original+'-portrait-4';
   material.onBeforeCompile=(shader,renderer)=>{
     source(shader,renderer);
     shader.uniforms.hairBasis={value:basis};
     shader.vertexShader='attribute vec3 locks,shaft; varying vec3 campusLock,fiberAxis; uniform mat3 hairBasis;\n'+shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\ncampusLock=locks;fiberAxis=normalMatrix*hairBasis*shaft;'
+      '#include <begin_vertex>', `
+        #include <begin_vertex>
+        campusLock=locks;
+        // The eyes and hair occupy disjoint patches. Use the same head
+        // matrix for a corneal normal, centred on each animated pupil.
+        vec3 localAxis=shaft;
+        if(locks.z<-.5) {
+          vec2 iris=stitch.xy*.0001;
+          localAxis=vec3(iris,sqrt(max(.11,.95-dot(iris,iris))));
+        }
+        fiberAxis=normalMatrix*hairBasis*localAxis;
+      `
     );
     shader.fragmentShader='#define LAB_CAMPUS_HAIR\nvarying vec3 campusLock,fiberAxis;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
         if(campusLock.z<-.5) {
-          // Light falling under the brow and the wet edge of the lower lid.
+          // Curved limbus, radial striae and a warmer collarette
+          // surrounding the pupil. Filter the smallest details by size.
+          vec2 iris=cloth.xy*1.48;
+          float r=length(iris),theta=atan(iris.y,iris.x+.00001);
+          float aa=clamp(.64*fwidth(r),.007,.17);
+          float rays=theta*39.+sin(11.*theta)+.72*sin(r*21.);
+          float grain=sin(rays)+.59*cos(2.153*rays+1.3*sin(41.*theta));
+          float fibres=grain*(1.-smoothstep(.012,.069,aa));
+          float irisRim=smoothstep(.47-aa,.59+aa,r);
+          float stroma=smoothstep(.239-aa,.246+aa,r);
+          float shade=.79+.89*(1.-smoothstep(-.42,.37,iris.y));
+          vec3 colour=pow(trim,vec3(2.2))*(shade+.218*fibres);
+          colour+=vec3(.102,.039,.008)*exp(-158.*pow(abs(r-.296-.018*fibres),2.));
+          colour=mix(colour,vec3(.014,.013,.014),.92*irisRim);
+          colour=mix(vec3(.0031,.0023,.0026),colour,stroma);
           float u=campusLock.x, v=campusLock.y;
-          float corner=smoothstep(.22,.5,abs(u-.5));
-          diffuseColor.rgb*=1.-.22*corner-.12*smoothstep(.47,1.,v);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.087,.069),.42*corner);
+          float corner=smoothstep(.21,.5,abs(u-.5));
+          float lid=smoothstep(.53,.98,v);
+          vec3 sclera=mix(vec3(.62,.568,.511),vec3(.32,.146,.117),.68*corner);
+          diffuseColor.rgb=mix(colour,sclera,smoothstep(.579-aa,.587+aa,r))*(1.-.36*lid);
         }
         if(campusLock.z>.5) {
           float v=(campusLock.z-.6)*2.5;
@@ -197,14 +224,23 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
       `)
       .replace('#include <opaque_fragment>',`
         if(cloth.z < -1.5) {
-          vec2 delta=cloth.xy*1.48-vec2(-.16,.174);
-          float aa=clamp(fwidth(delta.x)+fwidth(delta.y),.04,.58);
-          float glint=1.-smoothstep(.036,.087+.24*aa,length(delta));
-          float rim=1.-smoothstep(.02,.12,abs(campusLock.y-.12));
-          float edge=1.-smoothstep(.28,.71,length(cloth.xy*1.48));
-          float sheen=exp(-15.*pow(abs(campusLock.y-.72),2.));
-          outgoingLight+=vec3(.041,.047,.054)*rim+vec3(.022,.031,.039)*sheen*edge;
-          outgoingLight+=vec3(1.,.98,.93)*glint*(1.-smoothstep(.19,.58,aa));
+          float edge=1.-smoothstep(.18,.81,length(cloth.xy*1.48));
+          float aa=clamp(length(fwidth(cloth.xy)),.01,.45);
+          float wet=1.-smoothstep(.009,.069+aa*.12,abs(campusLock.y-.094));
+          float bleed=1.-smoothstep(.13,.47,abs(campusLock.x-.5));
+          outgoingLight+=vec3(.045,.056,.067)*wet*bleed;
+          #if NUM_DIR_LIGHTS > 0
+            vec3 lens=normalize(fiberAxis);
+            vec3 h=normalize(normalize(vViewPosition)+.61*directionalLights[0].direction);
+            float d=max(0.,1.-dot(lens,h));
+            float glint=exp(-d/(.00234+aa*aa*.29))+.094*exp(-62.*d);
+            // A broad studio fill just above the viewer reflects at a
+            // second, cooler point and leaves the pupil as the head turns.
+            vec3 card=normalize(normalize(vViewPosition)+vec3(-.148,.139,0.));
+            float fill=exp(-max(0.,1.-dot(card,lens))/(.00175+aa*aa*.24));
+            vec3 sparkle=.51*directionalLights[0].color*glint+vec3(.53,.62,.71)*fill;
+            outgoingLight+=sparkle*edge*(1.-smoothstep(.12,.36,aa));
+          #endif
         }
         if(campusLock.z>.5) {
           vec3 tangent=fiberAxis;
@@ -311,6 +347,8 @@ export function expression(m,actor,id) {
   sculpt(m,actor,parts,indices);
   profile(m,parts[0],parts.at(-1).to);
   trimNape(m);
+  const locks=patches(m,'Hair');
+  const earpieces=ears(m,actor,parts,indices,locks);
   const hair=looseHair(m,actor,id);
   const rest=V.slice(0,parts.at(-1).to);
   const lids=indices.map(i=>eyelids(parts,i,rest,V));
@@ -318,7 +356,6 @@ export function expression(m,actor,id) {
   m.eyes=[[0,0],[0,0]];
   // Beard curls and moustaches are part of the portrait group. They use
   // the hair response and follow their own jaw rather than the static cap.
-  const locks=patches(m,'Hair');
   if(m.man)for(const patch of parts.slice(indices[1]+12)) {
     const {width,rows}=patch;
     if((width===4&&(rows===9||rows===12))||(width===8&&rows===14)||(width===49&&rows===15)) {
@@ -331,7 +368,7 @@ export function expression(m,actor,id) {
   const strands=comb(actor,locks,m);
   const nape=flexNape(actor.body,m);
   const lining=mouth(actor,lower,upper);
-  const cover=lidSkin(m,actor,parts[0],eyes);
+  const cover=lidSkin(m,actor,parts[0],eyes,true);
   const controls=[];
   const {color}=actor.body.geometry.attributes;
   const {length,width,blink,smile,mouth:breadth}=spec.identity;
@@ -376,7 +413,7 @@ export function expression(m,actor,id) {
   let clock,look,pageScan,cupLook,focus;
   actor.afterPose=()=>{
     gaze(clock,look,pageScan,cupLook,focus);
-    nape();lining();cover();
+    nape();lining();cover();earpieces();
     fringe();strands?.();
     actor.printPage?.();
   };

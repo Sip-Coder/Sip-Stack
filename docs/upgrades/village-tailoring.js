@@ -216,10 +216,47 @@ function waistband(panel) {
 function deckGear(rig) {
   const knit = new T.MeshStandardMaterial({color:0x254351, roughness:.87});
   knit.userData.surfaceDetail={kind:'cotton'};
+  const wool=knit.clone();
   const cap = new T.LatheGeometry([
-    [.099,.155],[.109,.154],[.108,.194],[.097,.196],[.083,.23],[.045,.252],[0,.258]
-  ].map(([r,y])=>new T.Vector2(r,y)),36);
-  const hat = attach(rig.bones[rig.head],cap,knit,0,.004,-.01);
+    [.096,.157],[.101,.153],[.107,.153],[.11,.156],[.111,.16],
+    [.111,.188],[.11,.193],[.107,.196],[.1,.195],[.1,.199],
+    [.096,.209],[.086,.223],[.076,.238],[.062,.248],[.046,.254],
+    [.022,.255],[.011,.252],[.001,.252]
+  ].map(([r,y])=>new T.Vector2(r,y)),168);
+  // Draw the ribs in at the crown with six decreases. Roll the bottom
+  // edge around the forehead instead of a flat cut across both temples.
+  const {position,uv}=cap.attributes;
+  for(let i=0;i<position.count;i++) {
+    const a=uv.getX(i)*2*Math.PI,y=position.getY(i);
+    const gathered=T.MathUtils.smoothstep(y,.194,.254);
+    const row=a+.069*gathered;
+    const r=Math.hypot(position.getX(i),position.getZ(i));
+    const folds=(1-Math.cos(row*6))**3;
+    const width=r*(1+.009*Math.sin(56*a)-gathered*folds*.0073);
+    const drape=(.004*Math.cos(a)-.0045*Math.sin(a))*(1-gathered);
+    position.setXYZ(i,width*Math.sin(a)+.009*gathered,y+drape,
+      width*Math.cos(a)-.018*gathered);
+  }
+  cap.computeVertexNormals();
+  wool.customProgramCacheKey=()=> 'harbor-knit';
+  wool.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec2 wale;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\nwale=uv;');
+    shader.fragmentShader='varying vec2 wale;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>',`#include <color_fragment>
+      float u=6.2831853*wale.x;
+      float v=wale.y;
+      float rib=56.*u;
+      float row=137.*v;
+      float fuzz=1.-smoothstep(.62,3.6,fwidth(rib));
+      float strand=cos(row-1.83*abs(sin(rib*.5)));
+      float knit=.24*sin(rib)+.13*strand*(1.-smoothstep(1.,4.,fwidth(row)));
+      float turn=1.-smoothstep(.357,.414,v);
+      float seam=1.-smoothstep(.015,.076,abs(v-.478));
+      diffuseColor.rgb*=1.16+.18*turn-.26*seam+.13*step(.58,v)*sin(6.*u)+knit*fuzz;
+      `);
+  };
+  const hat = attach(rig.bones[rig.head],cap,wool,0,.004,-.01);
   hat.scale.z = 1.13;
   const rope = new T.MeshStandardMaterial({color:0xd8a66a, roughness:.82});
   const hip = rig.bones[rig.hip];

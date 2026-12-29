@@ -36,7 +36,7 @@ with sync_playwright() as pw:
           if(!ok) throw Error(row.name+' · '+message);
         }
         check(lips.length===2&&brows.length===2&&eyes.length===2,'Missing facial surfaces');
-        const speaking=root.userData.duetSide||row.name==='Pier hand';
+        const speaking=root.userData.duetSide;
         // Capture both halves of the conversation. A shorter sample covers
         // a load/release, stair transition or a full wine-tasting gesture.
         const hz=24,frames=hz*(speaking?12:6);
@@ -100,7 +100,7 @@ with sync_playwright() as pw:
         dispose(root);
       }
 
-      if(speakers.length!==3) throw Error('Missing speaking roles');
+      if(speakers.length!==4) throw Error('Missing speaking roles');
       for(const [k,a] of speakers.entries())for(const b of speakers.slice(k+1)) {
         if(!a.some((gap,i)=>Math.abs(gap-b[i])>4))throw Error('Repeated voice performance');
       }
