@@ -2307,6 +2307,79 @@ function fermentSurface(time,paddle){
 // The studio creates a separate builder for each comparison side.
 let solo=null,anchor,refined=false;
 const include=name=>!solo||solo===name;
+// Studio workstations use the same world-space sockets as the crew. Only
+// include the equipment the selected hands touch, leaving the silhouette
+// open for the comparison camera. All lengths are in metres.
+function estateStation(time,p,paddle){
+ const pine=mat(4,'#b77b48'),light=mat(4,'#d59b59'),dark=mat(4,'#653a24');
+ function vat(x,z,r,base,top){
+  const wood=[oak,pine,dark,pine],h=top-base;
+  const rim=(a,v)=>[x+r*cos(a),v,z+r*sin(a)];
+  for(let k=0;k<32;k++){
+   const a=k*tau/32,b=(k+1)*tau/32;
+   quad(rim(a,base),rim(b,base),rim(b,top),rim(a,top),wood[k%4],true);
+   tube(rim(a,top),rim(b,top),.012,.012,light,6)
+  }
+  for(const f of [.09,.77,.935])cyl(x,base+h*f,z,r+.004,.027,iron,32);
+  cyl(x,base,z,r,.022,dark,32)
+ }
+ if(solo==='picker'){
+  const x=-3.17,z=20.46;
+  // Open slatted field lug. The stem lands inside the rim at the low reach.
+  box(x,.303,z,.33,.025,.34,dark);
+  for(const side of [-1,1]){
+   for(let i=0;i<3;i++){
+    box(x,.34+i*.052,z+side*.161,.33,.041,.015,pine);
+    box(x+side*.158,.34+i*.052,z,.015,.041,.309,light)
+   }
+   for(const end of [-1,1]){
+    box(x+.14*end,.239,z+side*.142,.027,.47,.027,oak);
+    for(const y of [.34,.444])ball(x+.14*end,y,z+side*.17,.005,.005,.005,iron,6,3)
+   }
+  }
+  // A pruned spur, leaves and a trellis post frame the blades.
+  tube([-3.401,.004,20.156],[-3.401,1.51,20.156],.03,.029,oak,10);
+  tube([-3.401,1.324,20.156],[-3.394,1.324,20.587],.013,.009,dark,8);
+  const swing=time%5.3>2.65?1-ease(clamp((time%5.3-2.65)/.96)):0;
+  tube([-3.394,1.324,20.472],[-3.362-.063*swing,1.242+.102*swing,20.5-.112*swing],.006,.003,oak,6);
+  seed=941;
+  for(let k=0;k<5;k++)vineLeaf(-3.392,1.325+.023*sin(4*k),20.295+.086*k,1,.114+.035*cos(k),2);
+  return
+ }
+ if(solo==='press'){
+  vat(-13.05,7.34,.247,.071,.853);
+  cyl(-13.05,.843,7.34,.238,.036,dark,24);
+  cyl(-13.05,.879,7.34,.06,.364,iron,14);
+  for(let i=0;i<12;i++)cyl(-13.05,.894+.02*i-.014*p,7.34,.064,.007,gold,16);
+  tube([-13.05,1.17,7.34],[-13.05,1.17,7.51],.046,.032,iron,14);
+  ball(-13.05,1.17,7.51,.038,.038,.038,gold,12,6);
+  box(-13.05,.044,7.34,.5,.063,.49,oak)
+ }
+ if(solo==='sampler'){
+  vat(-.285,5.309,.201,.54,1.246);
+  cyl(-.285,1.237,5.309,.2,.016,oak,32);
+  tube([-.201,1.054,5.448],[0,1.054,5.49],.035,.023,gold,14);
+  for(const s of [-1,1]){
+   box(-.285,.27,5.309+s*.109,.34,.534,.054,dark);
+   box(-.285,.39,5.309+s*.109,.37,.056,.062,oak)
+  }
+ }
+ if(solo==='stir'){
+  vat(-.45,4.35,.67,.002,juiceLevel+.021);
+  const lees=mat(9,'#6c2437');
+  cyl(-.45,juiceLevel-.017,4.35,.663,.015,lees,36);
+  // Two short wake crests follow the blade through the wine.
+  for(let j=0;j<2;j++){
+   const r=.055+.059*((2*time+.5*j)%1);
+   const h=juiceLevel+.002+.006*sin(pi*(r-.055)/.059);
+   for(let k=0;k<14;k++){
+    const a=tau*k/14,b=a+tau/14;
+    tube([paddle.x+r*cos(a),h,paddle.z+r*sin(a)],
+      [paddle.x+r*cos(b),h,paddle.z+r*sin(b)],.003,.003,vino,4)
+   }
+  }
+ }
+}
 function motion(idx,time,progress){
  seed=554;
  const p=ease(clamp(progress)),snap=sin(pi*p);
@@ -2314,7 +2387,18 @@ function motion(idx,time,progress){
  if(!lit&&include("picker")){
    const p=at(1),snap=sin(pi*p);
    const x=-3.33+p*.16,y=1.18-.66*p+.33*snap,z=20.5-.04*p+.16*snap;
-   bunch(x,y,z,1.28);
+   if(refined&&time%5.3>2.65){
+    // The cut bunch stays in the lug as the hand returns to the vine.
+    const returning=time%5.3-2.65;
+    bunch(-3.17,.52-.074*ease(clamp(returning/.31)),20.46,1.28);
+    seed=554; // Keep the new cluster’s color layout through the loop.
+    // Swing the next stem into place from behind the leaves.
+    const sprig=1-ease(clamp(returning/.96));
+    bunch(-3.33-.063*sprig,1.18+.102*sprig,20.5-.112*sprig,1.28)
+   }else{
+    bunch(x,y,z,1.28);
+    if(refined)bunch(-3.17,.446,20.46,1.28)
+   }
  }
  if(!lit&&!solo){
    const p=at(2),snap=sin(pi*p);
@@ -2331,6 +2415,7 @@ function motion(idx,time,progress){
  }
  const paddle=idx===3?stirPose(time,p):null;
  if(paddle&&!solo)fermentSurface(time,paddle);
+ if(refined&&solo)estateStation(time,p,paddle);
  if(idx===4&&include("sampler")){
    const raise=refined?.087:0;
    glass(0,.604+raise,5.6,p,1.03);
@@ -2346,7 +2431,8 @@ function motion(idx,time,progress){
  }
  let pourHand;
  if(!lit&&include("pour")){
-   const v=at(5),lift=ease(clamp(min(v,1-v)*5)),fill=ease(clamp((v-.2)/.6));
+   // Filling is one way. Recover the bottle before resetting the next serving.
+   const v=refined?ease(clamp((time%5.3)/4.72)):at(5),lift=ease(clamp(min(v,1-v)*5)),fill=ease(clamp((v-.2)/.6));
    glass(19.79,1.084,7.66,fill,1.056);
    const angle=lerp(-pi/2,.27,lift);
    pourHand=[19.96-.056*lift,1.40+.095*lift,7.44+.055*lift];
@@ -2468,7 +2554,7 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const sway=refined ? -.029*cs*walk+.024*lower+.027*effort+(serving?.018*sn:0) : .027*cs*walk;
  const weight=stirring?-.034*sn:sway;
  function T(u,v,w=0){
- const twist=(.106*sn*walk+(refined?.019*sin(1.31*phase)-.058*lower-.044*effort:0))*(v/.51);
+ const twist=((refined?.147:.106)*sn*walk+(refined?.019*sin(1.31*phase)-.058*lower-.044*effort:0))*(v/.51);
  return P(weight+u+w*twist,h+v*ct-(w-u*twist)*st,hipBack+v*st+(w-u*twist)*ct)
  }
  const py=.5+half;
@@ -2550,6 +2636,18 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
    A(at(u,.258),at(u,.355),.0015,apron?belt:fold,5);
    E(at(u,.351),.005,.005,.005,metal,7,4)
   }
+  // Leather tab, brass snap and a stitched grape motif follow the pocket
+  // surface as the torso twists. Keep it small on the vineyard shirt.
+  const tag=width*.68;
+  A(at(tag,.369),at(tag,.334),.008,belt,8);
+  E(at(tag,.333),.005,.005,.006,metal,7,4);
+  const thread=mat(2,apron?'#edbe71':'#7e3c34');
+  for(let j=0;j<3;j++)for(let k=0;k<3-j;k++){
+   const p=at((k-1+j*.5)*.011,.324-.01*j);
+   E(p,.0055,.0055,.005,thread,7,4)
+  }
+  A(at(0,.326),at(-.008,.341),.002,thread,6);
+  A(at(-.003,.333),at(.014,.34),.0035,thread,6,.001);
   if(!apron){
    const knot=T(-.031,py+.015,.088);
    E(knot,.023,.017,.017,bib,12,7);
@@ -2616,6 +2714,14 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  A(H(o,.174+.009*cos(j*1.36),.105*cos(a)),H(o*.75+.012,.221,.061*cos(a)),.009,j%3?hair:brow,5,.014)
  }
  }
+ if(refined&&(solo==='near'||solo==='walk'&&style===3)){
+  for(const s of side){
+   const rim=i=>H(.036*s+.028*cos(i*pi/8),.119+.022*sin(i*pi/8),.104-.004*s*cos(i*pi/8));
+   for(let i=0;i<16;i++)A(rim(i),rim(i+1),.0024,metal,6);
+   A(H(.064*s,.119,.1),H(.085*s,.12,.004),.0025,belt,6)
+  }
+  A(H(-.009,.12,.107),H(.009,.12,.107),.002,metal,6)
+ }
  if(style===4||style===3){
  const groom=style===4?hair:brow;
  for(const s of side){
@@ -2673,8 +2779,11 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  if(detailed)for(let i=0;i<3;i++)A(F(-.034,.092+.01*i,.096-.013*i),F(.034,.092+.01*i,.096-.013*i),.0035,sole,4)
  }else box(...P(stance,.056+heelHeight,footForward+.05),.115,.11,.258,boot,yaw);
  // Analytic elbow solver. Carrying and hand tool targets stay locked in the world.
- const shoulder=T((chest+.009)*s,py-(refined?.046:.031),refined?.012:-.001),target=s<0?left:right;
- const loose=refined?T(.246*s,-.115+.032*stride*stride,.076-.19*stride):null;
+ const armSwing=walk*s*sin(phase-.29);
+ const shoulder=T((chest+(refined?.003:.009))*s,py-(refined?.055+.009*armSwing:.031),
+   refined?.019-.026*armSwing:-.001),target=s<0?left:right;
+ const loose=refined?T((.238+.014*abs(armSwing))*s,-.14+.056*armSwing*armSwing,
+   .068-.246*armSwing+.012*sin(1.7*phase+style)):null;
  const hand=target||loose||T(.237*s,-.16,.077-.24*stride);
  const twist=target?.4:.12;
  // Offset the wrist to its own side of the shaft. A downward/outward
@@ -2687,8 +2796,8 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const d=unit(minus(hand,elbow)),wrist=gripWrist||add(hand,d,-.061);
  if(refined){
   // A fitted sleeve cap, deltoid, soft roll and contrasting turned cuff.
-  E(L(shoulder,T(s*.129,py-.05),.45),.081,.075,.083,shirt,n,9);
-  contour(shoulder,elbow,[[-.226,.01,.01],[-.19,.046,.047],[-.119,.067,.068],
+  E(L(shoulder,T(s*.129,py-.05),.45),.079,.074,.08,shirt,n,9);
+  contour(shoulder,elbow,[[-.19,.014,.014],[-.16,.041,.044],[-.105,.061,.064],
    [.022,.078,.077],[.13,.077,.076],[.33,.07,.066],[.5,.066,.063],[.57,.069,.065],
    [.603,.065,.065],[.64,.068,.066],[.71,.06,.059]],shirt,.029);
   contour(shoulder,elbow,[[.62,.064,.063],[.634,.07,.07],[.696,.071,.069],[.705,.065,.064],
@@ -2772,10 +2881,12 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   }
   for(let j=0;j<4;j++){
    const u=s*(j-1.5)*.0176,len=[.91,1,.95,.78][j];
-   const curl=target?.034:.009+.004*j;
+   const open=picking&&s>0 ?
+     beatAt(phase%5.3,2.65,.29,1.48,.58) : 0;
+   const curl=target?.034-.025*open:.009+.004*j;
    finger([point(u,-.007,pad),point(u,.024*len,pad+curl*.34),
      point(u*1.02,(target?.031:.045)*len,pad+curl),
-     point(u*1.05,(target?.019:.06)*len,pad+curl+(target?.011:.008))],.0093-.00037*j)
+     point(u*1.05,(target?.019+.04*open:.06)*len,pad+curl+(target?.011:.008))],.0093-.00037*j)
   }
   const thumb=point(-s*.025,-.033,pad+.013);
   E(thumb,.016,.016,.016,skin,9,5);
@@ -2863,11 +2974,14 @@ function hands(idx,time,p,pourHand,press,paddle){
  staff("carrier",xx,.012,zz,yaw,1,phase,clamp(speed/1.21),.126,local(-.285,.014,0),local(.285,.014,0));
  }
  if(include("press")){
- const lever=1.31+.21*sin(refined?2.38*t-.27*cos(1.19*t):1.91*t+press*tau*3);
- tube([-13.05,1.17,7.51],[-12.97,lever,8.06],.022,.024,mat(22,'#383633'),8);
- ball(-12.97,lever,8.06,.046,.046,.046,mat(11,'#b58d4d'));
- const steady=refined?[-13.05+.08*.59,lerp(1.17,lever,.59),7.51+.55*.59]:[-13.05,1.158,7.879];
- staff("press",-12.567,.012,8.474,-2.29,3,t,0,.227+.087*b,steady,[-12.97,lever,8.06]);
+ // Rotate both grips about the fulcrum on one rigid lever.
+ const stroke=.204+.378*sin(2.38*t-.27*cos(1.19*t));
+ const lever=refined?1.17+.55*sin(stroke):1.31+.21*sin(1.91*t+press*tau*3);
+ const tipZ=refined?7.51+.55*cos(stroke):8.06;
+ tube([-13.05,1.17,7.51],[-12.97,lever,tipZ],.022,.024,mat(22,'#383633'),8);
+ ball(-12.97,lever,tipZ,.046,.046,.046,mat(11,'#b58d4d'));
+ const steady=refined?[-13.05+.08*.59,lerp(1.17,lever,.59),lerp(7.51,tipZ,.59)]:[-13.05,1.158,7.879];
+ staff("press",-12.567,.012,8.474,-2.29,3,t,0,.227+.087*b,steady,[-12.97,lever,tipZ]);
  }
  for(let k=0;k<2;k++){
  // The guides welcome visitors near z=16.35. Leave this aisle clear.

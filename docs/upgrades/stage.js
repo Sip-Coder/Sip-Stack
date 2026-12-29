@@ -219,9 +219,21 @@ export function createStage(host, onState) {
   function focus(key) {
     const direction = new T.Vector3(.85,.55,8);
     if (row.tab === 'Heroes') direction.set(3,.55,7);
+    // Look along the grip line past the trellis and the barrel. Both
+    // actors still share one camera when a workstation is in front.
+    if (row.tab === 'Astra' && (key === 'body' || key === 'reset')) {
+      if (row.name === 'Grape picker') direction.set(3.4,1.5,7);
+      if (row.name === 'Press operator') direction.set(3.1,2.3,7);
+      if (row.name === 'Barrel sampler') direction.set(7.2,2.3,4);
+      if (row.name === 'Paddle operator') direction.set(-4.5,4.5,6);
+    }
     if (row.kind === 'Wildlife') direction.set(4,3,7);
     target.set(0,0,0);
     camera.zoom = 1;
+    if (row.tab === 'Astra' && (key === 'body' || key === 'reset')) {
+      if (row.name === 'Press operator') target.x -= .19;
+      if (row.name === 'Paddle operator') target.x += .19;
+    }
     if (key === 'portrait' || key === 'hands') {
       const portrait = key === 'portrait';
       const person = row.kind === 'Human' || row.kind === 'Robot';
@@ -255,6 +267,10 @@ export function createStage(host, onState) {
         target.y += span.y * (portrait ? .343 : raised ? .235 : .085);
         if (row.tab === 'Heroes' && portrait) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);
+        if (!portrait && row.tab === 'Astra') {
+          if (row.name === 'Barrel sampler') direction.set(7.2,2.8,4);
+          if (row.name === 'Paddle operator') direction.set(-4,5,6);
+        }
       }
       // Leave enough space at the sides for shoulders, props or both hands
       // in tall, narrow split panes. Portraits are cropped closer than hands.
