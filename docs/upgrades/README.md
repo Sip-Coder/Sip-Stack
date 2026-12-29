@@ -71,6 +71,7 @@ python tools/check-upgrade-astra.py http://localhost:9000
 python tools/check-upgrade-estate-portraits.py http://localhost:9000
 python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
+python tools/check-upgrade-hummin.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-explorer-face.py http://localhost:9000
 python tools/check-upgrade-explorer-hair.py http://localhost:9000
@@ -182,6 +183,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Campus walks](review/campus-walks.md) covers starts, stops, knee motion, loose fingers, sleeve and bag clearance, the page grip and gaze changes across both editions.
 
 [Museum visitors](review/museum-visitors.md) covers foot support through four strides and a stop, free sleeve and hand clearance, page contact and readers’ sightlines. After editing the shared tour rig, regenerate the campus copy with `node tools/build-people.mjs` and verify it with `node tools/build-people.mjs --check`.
+
+[Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 
 [Heroes and the estate](review/estate-and-heroes.md) covers support through heel strike and toe-off, work grips, the clearance around the sampling crank, gaze and expressions, the three guide greetings and the Heroes’ walk, run and gesture controls.
 

@@ -6684,17 +6684,21 @@ const gloveChains=[0,1,2,3].map(i=>{
  const length=[.089,.097,.091,.076][i];
  return [0,.435,.747,1].map(k=>[x,y+length*k,.236-.001*i])
 });
-function openGlove(frame,hand,wave,rest){
- const thumb=hinge(gloveHeel,joint(0,0,0,.13*wave,.48*rest-.094*wave,.30*wave+.12*rest));
+function openGlove(frame,hand,wave,rest,cue,clock){
+ // Lead with the index and let the outer two fingers settle first.
+ // The thumb turns out from the heel as the palm starts to open.
+ const oppose=cue(.074);
+ const thumb=hinge(gloveHeel,joint(0,0,0,.13*oppose,.48*rest-.094*oppose,.30*oppose+.12*rest));
  frame(2,'thumb',compose(hand,thumb));
  for(let i=0;i<4;i++){
   const pts=gloveChains[i];
   const spread=(1.5-i)*(.017+.086*wave);
-  const lift=wave-.049*i*wave*(1-wave)*4;
+  const lift=cue(.12+.034*i,.12-.068*i);
+  const flex=.046*sin(clock*8.4-.45*i)*lift;
   let base=pts[0];
   for(let k=0;k<3;k++){
    const p=pts[k],q=pts[k+1];
-   const curl=lerp([1.23,2.58,3.63][k],[.055,.124,.191][k]+.026*i,lift)-[.72,1.31,1.91][k]*rest;
+   const curl=lerp([1.23,2.58,3.63][k],[.055,.124,.191][k]+.026*i+flex*(k+1),lift)-[.72,1.31,1.91][k]*rest;
    const plate=compose(joint(...base,0,curl,spread),joint(-p[0],-p[1],-p[2]));
    frame(2,'finger',compose(hand,plate),3*i+k);
    base=[0,1,2].map(j=>plate[j]*q[0]+plate[4+j]*q[1]+plate[8+j]*q[2]+plate[12+j])
@@ -6731,8 +6735,8 @@ function getCast(time,view){
    // One greeting, an inquisitive half-wave, then a brief wink and
    // salute. Move the elbow before opening the palm. Let it settle last.
    const clock=time%24;
-   const cue=lag=>beatAt(clock,.27+lag,.58,1.19,.76)+.69*beatAt(clock,8.32+lag,.59,.57,.75)
-     +beatAt(clock,15.77+lag,.53,.45,.67);
+   const cue=(lag,hold=0)=>beatAt(clock,.27+lag,.58,1.19+hold,.76)+.69*beatAt(clock,8.32+lag,.59,.57+hold,.75)
+     +beatAt(clock,15.77+lag,.53,.45+hold,.67);
    const reach=refined?cue(0):0, hello=refined?cue(.13):0;
    const rest=refined?beatAt(clock,2.87,.97,3.07,.91)+beatAt(clock,10.58,.83,2.87,.93)
      +beatAt(clock,17.66,1.07,3.31,1.02):0;
@@ -6744,7 +6748,7 @@ function getCast(time,view){
      :joint(0,0,0,-.093*wave,.163*wave,-.105*wave);
    const hand=compose(elbow,hinge(greeting[2],wrist));
    frame(id,'salute',arm);frame(id,'forearm',elbow);frame(id,'glove',hand);
-   if(refined)openGlove(frame,hand,hello,rest);
+   if(refined)openGlove(frame,hand,hello,rest,cue,clock);
    const shell=compose(head,joint(0,-headPivot[id],0));
    frame(id,'head',shell);
    if(refined){

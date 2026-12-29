@@ -1,3 +1,4 @@
+import {servoHands} from './servo-hands.js';
 import {easeHand} from './hero-watch.js';
 import {explorerFace} from './explorer-face.js';
 import {gesture,openPalm} from './hero-performance.js';
@@ -10,7 +11,8 @@ export function heroStudy(rig) {
   const robot = rig.name === 'hummin', roma = rig.name === 'roma';
   // Settle the shoulders away from the jaw and ease the neckline. The
   // measured elbow and wrist offsets remain the same through each stride.
-  if (!robot) {
+  if (robot) rig.gloveContact=servoHands(rig);
+  else {
     explorerFace(rig);
     rig.head.position.y += roma ? .007 : .005;
     rig.root.userData.yoke = rig.chest.matrixWorld;

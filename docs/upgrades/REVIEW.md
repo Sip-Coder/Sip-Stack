@@ -12,6 +12,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the inspection and workshop review](review/sample-inspections.md) for the other 60 Sip Equip staff. This completes the first pass through all 125 Sip Equip staff.
 
+[Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
+
 [Open the Heroes and estate review](review/estate-and-heroes.md) for the three Heroes, three Villa Solara guides and ten estate workers.
 
 [Open the museum review](review/museum-visitors.md) for 12 guide readers and 24 other gallery visitors.
