@@ -74,18 +74,8 @@ with sync_playwright() as pw:
           [a,b]=await Promise.all([model(row,signal),revision(row,signal)]);
           if(a===b || a.userData.action!==b.userData.action) throw Error('Actor or action mismatch');
           s=await createSurface(b,row,signal);
-          const animated=row.kind!=='Sculpture';
-          let changes=false;
-          for(const t of [0,.53,1.27]){
-            if(animated){
-              a.userData.animate(t,1/30);
-              const still=shape(a);
-              b.userData.animate(t,1/30);
-              if(shape(a)!==still) throw Error('Upgrade moved the reference');
-              if(shape(b)!==still) changes=true;
-            }
-          }
-          if(animated&&!changes) throw Error('Identical geometry and transforms');
+          // Match stage.fit(), including the full wing span at time zero.
+          // Flight paths then move their local origin to follow the bird.
           const bounds=new T.Box3();
           a.updateMatrixWorld(true);
           a.traverseVisible(n=>{
@@ -101,6 +91,18 @@ with sync_playwright() as pw:
           camera.far=6*r+2;
           camera.lookAt(c);
           camera.updateProjectionMatrix();
+          const animated=row.kind!=='Sculpture';
+          let changes=false;
+          for(const t of [0,.53,1.27]){
+            if(animated){
+              a.userData.animate(t,1/30);
+              const still=shape(a);
+              b.userData.animate(t,1/30);
+              if(shape(a)!==still) throw Error('Upgrade moved the reference');
+              if(shape(b)!==still) changes=true;
+            }
+          }
+          if(animated&&!changes) throw Error('Identical geometry and transforms');
           const original=read(a);
           s.apply({detail:1,sheen:1,palette:'original'});
           if(original===read(b))throw Error('Identical render');
