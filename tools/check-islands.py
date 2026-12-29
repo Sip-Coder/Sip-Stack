@@ -12,7 +12,9 @@ from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
 parser.add_argument('url', help='Base URL of the Sip-Stack docs directory')
-base = parser.parse_args().url.rstrip('/')
+parser.add_argument('only', nargs='*', help='Parts to run: shell, pictures, hands, fingers (all of them take some minutes)')
+args = parser.parse_args()
+base = args.url.rstrip('/')
 # Software renderers draw a small picture without soft edges many times faster.
 FAST = 'pixels=60000&samples=0&shadow=512&coarse=2'
 RESTING = '!islands.studio.busy && !islands.studio.motion && !islands.world.camera.flight'
@@ -159,10 +161,10 @@ def hands(browser):
     button = lambda name: page.get_by_role('button', name=name, exact=True)
     button('Close this note').click()
 
-    for form, holder in [('island', 'studio.params'), ('island', 'world.look')]:
-        for name in page.evaluate(f"[...document.querySelectorAll('#{form} input[type=range]')].map(n => n.name).filter(n => n in islands.{holder})"):
-            slider = page.locator(f'#{form} input[name={name}]')
-            page.evaluate('id => { document.getElementById(id).closest("details").open = true; }', slider.evaluate('n => n.closest("details").id'))
+    for holder in ['studio.params', 'world.look']:
+        for name in page.evaluate(f"[...document.querySelectorAll('#island input[type=range]')].map(n => n.name).filter(n => n in islands.{holder})"):
+            slider = page.locator(f'#island input[name={name}]')
+            slider.evaluate('n => { n.closest("details").open = true; }')
             was = page.evaluate(f'islands.{holder}["{name}"]')
             slider.press('End')
             rest(page)
@@ -281,9 +283,9 @@ def hands(browser):
     assert ' ft' in text and not METRIC.search(text), METRIC.search(text)
 
     page.keyboard.press('h')
-    assert not page.locator('#tools').is_visible()
+    page.locator('#tools').wait_for(state='hidden')
     button('Show the controls').click()
-    assert page.locator('#tools').is_visible()
+    page.locator('#tools').wait_for(state='visible')
 
     # The island is still there on the next visit.
     kept = land(page)
@@ -356,9 +358,12 @@ with sync_playwright() as pw:
     chrome = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     try:
         for part in (shell, pictures, hands, fingers):
+            if args.only and part.__name__ not in args.only:
+                continue
             part(chrome)
             assert not errors, errors
             print(part.__name__, 'passed', flush=True)
     finally:
         chrome.close()
-print('Islands tab, pictures, sliders, tools, undo, camera, touch, phone layouts, units and saving passed.')
+if not args.only:
+    print('Islands tab, pictures, sliders, tools, undo, camera, touch, phone layouts, units and saving passed.')
