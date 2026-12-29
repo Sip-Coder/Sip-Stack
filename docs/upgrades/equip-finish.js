@@ -11,7 +11,7 @@ const dyes = {
 // exported vertex order, including separate tools with zero garment weights.
 let masks;
 async function loadMasks() {
-  const res = await fetch(new URL('./finish-data/equip.bin', import.meta.url));
+  const res = await fetch(new URL('./finish-data/equip.bin?v=2', import.meta.url));
   if (!res.ok) throw new Error('Equip finish data unavailable (' + res.status + ')');
   const bytes = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const offsets = new Uint32Array(bytes, 0, 126);

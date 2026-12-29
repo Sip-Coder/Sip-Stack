@@ -1,5 +1,7 @@
 # People review
 
+[Sip Equip arm motion before and after](equip-arms.jpg) · Matched playback times, camera angles and lighting for the espresso barista, sample inspection, tea grower and lab technician.
+
 [Scale and stair review](scale/README.md) · [Measured scale report](scale-report.md)
 
 ## Earlier human-realism review
