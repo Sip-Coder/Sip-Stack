@@ -375,7 +375,17 @@ export function createStage(host, onState) {
           else if (/straw hat|(?:dark|peaked|work) cap/i.test(row.look))
             direction.set(-1.45,raised ? -3.35 : -1.35,8);
         }
-        if (portrait && row.name === 'Grape picker') direction.set(2.3,-2.5,8);
+        if (portrait && marker?.userData.estateRole) {
+          // Keep the eyes clear of the brim, bottle and barrel through
+          // each work cycle. A stable angle leaves the pan to the viewer.
+          const role=marker.userData.estateRole;
+          if (role==='picker') direction.set(4,-6.04,8);
+          else if (role==='press') direction.set(-4.7,-4.7,8);
+          else if (role==='cellar') direction.set(4.7,-6.4,8);
+          else if (role==='pour') direction.set(-1.34,-1.55,8);
+          else if (role==='stir') direction.set(-1.32,-.96,8);
+          else direction.set(-1.14,role==='carrier'?-3.39:-.88,8);
+        }
         if (!portrait && cellar) {
           direction.set(-4,5,6);
           target.y+=span.y*.09;
@@ -393,6 +403,8 @@ export function createStage(host, onState) {
         const fitY = camera.top / (subject * (portrait ? .216 : .272));
         const fitX = camera.right / (subject * (portrait ? .153 : .208));
         camera.zoom = T.MathUtils.clamp(Math.min(fitX,fitY),1.3,5);
+        if (portrait && row.tab==='Astra' && second.getObjectByName('Estate portrait'))
+          camera.zoom=Math.min(5,camera.zoom*1.26);
         if (cellar && !portrait) camera.zoom*=.94;
         if (second.userData.duetSide && settings.mode === 'split')
           camera.zoom = Math.min(camera.zoom,portrait ? (row.tab==='Village'?1.35:1.5) : 1.3);

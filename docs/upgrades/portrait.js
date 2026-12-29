@@ -11,6 +11,7 @@ export function expression(mesh,m,id) {
   const {V, head, groups, eyeRegions, eyes} = m;
   const rest = V.slice(0,groups[1].vert*3);
   const {color,astraSurface} = mesh.geometry.attributes;
+  const estate=id>=36;
   const weights = [];
   for (let k=0;k<rest.length;k+=3) {
     const x=rest[k], u=abs(x), y=rest[k+1]-head, z=rest[k+2];
@@ -25,20 +26,33 @@ export function expression(mesh,m,id) {
     // the corners rise, without lifting the nose or pulling the eyelids.
     const bias=Math.sign(x)*sin(3.197*id);
     const lift = (.32+.067*bias)*corner+.14*cheek;
-    weights.push({k,eye,dx:Math.sign(x)*.19*corner,lift,jaw,brow,pinch});
+    const nostril=estate?field((u-1.35)/.69,(y+3.44)/.52):0;
+    const seal=estate?field(u/2.16,(y+6.17)/.61)*(y+6.17):0;
+    weights.push({k,eye,dx:Math.sign(x)*.19*corner,lift,jaw,brow,pinch,nostril,seal});
   }
   const irises=eyeRegions.map(({from,to,x,iris})=>{
     astraSurface.array.fill(4,from/3,to/3);
     return {from,to,x,ink:new T.Color(iris)};
   });
   const gaze=cornea(mesh,rest,head,irises);
+  const opening=mesh.geometry.attributes.eyeOpening;
+  if(estate) {
+    mesh.userData.gaze=gaze;
+    opening.setUsage(T.DynamicDrawUsage);
+  }
   // The lids sweep from the top, meeting along a shallow arc. The iris
   // stays round behind them, disappearing progressively as the gap closes.
-  function eyesAt(x,y,closed) {
+  function eyesAt(x,y,closed,distance) {
     gaze.set(x,y,closed);
+    if(estate) opening.clearUpdateRanges();
     for (const {from,to,x:center,ink} of irises) {
+      // Converge gently on a near stem or handle. Only send the two
+      // optical patches to the GPU, never a copy of the whole portrait.
+      const near=estate?1.2*center/Math.max(30,distance*100):0;
+      if(estate) opening.addUpdateRange(from,to-from);
       for (let k=from;k<to;k+=3) {
-        const u=V[k]-center-x, v=V[k+1]-head-y;
+        if(estate) opening.setX(k/3,rest[k]-center+near);
+        const u=V[k]-center-x+near, v=V[k+1]-head-y;
         const r=Math.sqrt(u*u+v*v);
         const sclera=ease(r,.558,.632);
         const edge=ease(r,.471,.575);
@@ -53,6 +67,7 @@ export function expression(mesh,m,id) {
         color.setXYZ(k/3,base*.96+ring*ink.r+wet,base*.86+ring*ink.g+wet,base*.79+ring*ink.b+wet);
       }
     }
+    if(estate) opening.needsUpdate=true;
     color.needsUpdate=true;
   }
   // Each museum visitor starts partway through its source track.
@@ -61,17 +76,24 @@ export function expression(mesh,m,id) {
   const start=id<36?id*3.15+.81:0;
   const phase=(start+id*1.761)%period;
   const shift=[1.91,6.39,9.5].some(b=>phase>b-.18&&phase<b+.29)?.5:0;
-  return (time,x,y,smile,effort,interest)=>{
+  return (time,x,y,smile,effort,interest,distance)=>{
     // A fast downstroke and a slower reopening. Pauses vary by identity.
     const t=(time+id*1.761+shift)%period;
     const pulse = d=>ease(d,0,.081)*(1-ease(d,.093,.227));
     const blink=pulse(t-1.91)+pulse(t-6.39)+pulse(t-9.5);
     const glance=Math.tanh(6*sin(time*1.71+id*3.2+.36*sin(time*1.58)));
-    const squeeze=.092*effort+.074*smile;
+    const squeeze=.092*effort+.074*smile+(estate?.14*ease(-y,.03,.30):0);
     const close=1-(1-squeeze)*(1-.986*blink);
-    for(const {k,eye,dx,lift,jaw,brow,pinch} of weights){
+    const breath=estate?.5+.5*sin(1.79*time+id):0;
+    for(const {k,eye,dx,lift,jaw,brow,pinch,nostril,seal} of weights){
       V[k]=rest[k]+dx*smile;
       let h=rest[k+1]+lift*smile-.107*jaw*interest+.21*brow*interest-.18*pinch*effort;
+      if(estate) {
+        // Compress the lips under load, flare the nostrils on inhalation
+        // and let one brow lead a small questioning lift.
+        V[k]+=Math.sign(rest[k])*(nostril*(.041*breath+.067*effort)-.049*pinch*effort);
+        h+=.077*brow*Math.sign(rest[k])*interest-.34*effort*seal-.048*jaw*breath;
+      }
       if(eye>=0) {
         const offset=(rest[k]-irises[eye].x)/1.5;
         const seam=head-.177+.17*offset*offset+.042*offset*Math.sign(rest[k]);
@@ -80,7 +102,7 @@ export function expression(mesh,m,id) {
       V[k+1]=h;
       V[k+2]=rest[k+2]+.17*lift*smile+.035*jaw*interest;
     }
-    eyesAt(x+.049*glance,y+.026*sin(time*2.2+id),close);
+    eyesAt(x+(estate?.019:.049)*glance,y+(estate?.013:.026)*sin(time*2.2+id),close,distance);
   };
 }
 
@@ -104,7 +126,21 @@ export function estatePortrait(createPortrait,key) {
   for(let i=0;i<source.count;i++)ink.fromBufferAttribute(source,i).convertSRGBToLinear().toArray(color.array,3*i);
   for(const [i,g] of m.groups.entries()) {
     const type=g.name==='Portrait'?0:g.name==='Hair'?3:g.name==='Spectacles'?5:1;
-    surface.array.fill(type,g.vert,m.groups[i+1]?.vert);
+    const end=m.groups[i+1]?.vert ?? color.count;
+    surface.array.fill(type,g.vert,end);
+    if(g.name==='Sun hat' && (role==='picker'||role==='carrier')) {
+      // A rolled front edge keeps the wearer's downward field of view
+      // open. Deform only the woven brim, including its bound edge.
+      const normal=new T.Vector3();
+      const height=role==='picker'?2.42:1.32;
+      for(let k=g.vert*3;k<end*3;k+=3) {
+        const u=T.MathUtils.clamp((m.V[k+2]-11.7)/5.4,0,1);
+        m.V[k+1]+=height*u*u;
+        normal.fromArray(m.N,k);
+        normal.z-=normal.y*2*height*u/5.4;
+        normal.normalize().toArray(m.N,k);
+      }
+    }
   }
   geo.setIndex(new T.BufferAttribute(m.indices,1));
   geo.setAttribute('color',color);
@@ -118,39 +154,86 @@ export function estatePortrait(createPortrait,key) {
   // Marker only. It contributes no geometry to the framing bounds.
   const grip=new T.Object3D();
   const basis=new T.Matrix4(), body=new T.Matrix4();
-  const origin=new T.Vector3(), axis=()=>new T.Vector3();
-  const X=axis(), Y=axis(), Z=axis();
-  let effort=0;
-  function socket(H,lower,force,bend,midpoint) {
+  const axis=()=>new T.Vector3();
+  const origin=axis(), Z=axis();
+  // Work in the same actor-local frame as the arm solver. Pitch and yaw
+  // pivot at the neck, not at the pupils. A fixed eye-to-neck offset keeps
+  // the face, hair, glasses and hat together as the worker turns.
+  const neck=axis(), target=axis(), optical=axis(), look=axis(), v=axis();
+  const rotate=new T.Euler(0,0,0,'YXZ');
+  const {clamp}=T.MathUtils;
+  const walking=[3,4,6,8].includes(id), carrier=role==='carrier';
+  const side=id%2?-1:1;
+  const beat=(t,start,rise,hold,end)=>ease(t,start,rise)*(1-ease(t,hold,end));
+  mesh.userData.estateRole=role;
+  mesh.userData.attention=target;
+  let effort=0, tilt=0;
+  function socket(H,lower,force,bend,midpoint,subject) {
     if (midpoint) {
       grip.name='Estate grip';
       grip.position.fromArray(midpoint);
     }
-    // Orient the new head from the worker's existing neck, including its
-    // full local pitch. The body stream and separate head use one transform.
-    origin.fromArray(H(0,.117,.018));
-    X.fromArray(H(1,.117,.018)).sub(origin);
-    Y.fromArray(H(0,1.117,.018)).sub(origin);
-    Z.fromArray(H(0,.117,1.018)).sub(origin);
-    basis.makeBasis(X,Y,Z).setPosition(origin);
+    if (subject) target.fromArray(subject);
+    neck.fromArray(H(0,.043));
+    Z.fromArray(H(0,.043,1)).sub(neck);
     effort=Math.min(1,lower+force*.74+.45*bend);
+    tilt=bend*.81;
   }
   function pose(t,world) {
-    const inspect=role==='pour'||role==='cellar';
-    const gaze=inspect?.5-.5*cos(t*1.1855):0;
-    const walking=[3,4,6,8].includes(id);
-    const glance=.5+.5*sin(t*1.07+id);
-    const smile=walking?.34*glance:inspect?.61*gaze:.21*(1-effort);
-    const aim=walking?.18*sin(t*1.18+id):role==='picker'?-.18:role==='pour'?.115:0;
-    emote(t,aim,walking?.054:-.129+.09*gaze,smile,effort,walking?.52*glance:gaze*.42);
+    body.fromArray(world);
+    if (grip.name) grip.position.applyMatrix4(body);
+    neck.applyMatrix4(body);
+    Z.transformDirection(body);
+    const cycle=(t+id*1.61)%8.8;
+    const notice=beat(cycle,1.12,1.68,2.48,3.27);
+    const greet=beat(cycle,1.47,2.18,2.83,3.97);
+    const load=carrier?beat(cycle,4.89,5.84,6.24,7.17):0;
+    const turn=(walking||carrier)?side*notice:0;
+    if(walking||carrier) {
+      // Check the route, glance to one side, then acknowledge someone
+      // there. The carrier also looks down at the grapes between strides.
+      target.set(.28*sin(.93*t+id)+1.82*turn,1.48+.1*notice,3.11);
+      if (carrier) {
+        v.copy(grip.position); v.z+=.184;
+        target.sub(neck).normalize().lerp(v.sub(neck).normalize(),load)
+          .setLength(3.1-load*2.36).add(neck);
+      }
+    } else target.applyMatrix4(body);
+
+    // Sight line through the centre of the eye sockets. Reserve a few
+    // degrees for the eyes to move independently of the head. The head
+    // turns through a smaller arc than the paddle sweeps across the vat.
+    v.subVectors(target,neck);
+    const wantYaw=Math.atan2(v.x,v.z);
+    const wantPitch=Math.atan2(-v.y,Math.hypot(v.x,v.z))+Math.asin(.074/Math.max(.1,v.length()));
+    const restPitch=Math.asin(-Z.y);
+    const restYaw=Math.atan2(Z.x,Z.z);
+    const yaw=role==='stir'?wantYaw-.324*Math.tanh(wantYaw*2.15)
+      :wantYaw-.152*Math.tanh((wantYaw-restYaw)*2.85);
+    const nod=(walking||carrier)?.057*beat(cycle,1.66,1.88,1.92,2.24):0;
+    // A close valve knob needs more of the turn to come from the neck.
+    const reserve=role==='cellar' ? .12 : (role==='picker'||carrier) ? .198 : .163;
+    const pitch=clamp(wantPitch-reserve*Math.tanh((wantPitch-restPitch)*3.21)+nod,-.28,.71+tilt);
+    const roll=-.115*yaw+.017*sin(1.91*t+id)+.039*turn;
+    basis.makeRotationFromEuler(rotate.set(pitch,yaw,roll));
+    origin.set(0,.074,.018).applyMatrix4(basis).add(neck);
+    mesh.matrix.copy(basis).setPosition(origin);
+    mesh.matrixWorldNeedsUpdate=true;
+    optical.set(0,0,.067).applyMatrix4(mesh.matrix);
+    look.subVectors(target,optical).transformDirection(basis.transpose());
+
+    // Release a furrow as the work eases. In service the smile arrives
+    // with the wine, while the stirrer squints on the outward stroke.
+    const serve=role==='pour'?beat(t%5.3,.75,1.87,3.15,4.5):0;
+    const attention=walking||carrier ? notice : .31+.19*sin(t*1.1855+id);
+    const exert=clamp(effort+(role==='stir'?.29+.19*sin(t*1.08):.18*load),0,1);
+    const smile=walking||carrier ? .07+.79*greet : .21+.46*serve-.43*exert+.058*sin(t*1.42+id);
+    emote(t,clamp(1.2*look.x,-.418,.418),clamp(1.2*look.y,-.323,.306),
+      smile,exert,attention+.17*sin(t*2.13+id),optical.distanceTo(target));
     for(let i=0;i<m.V.length;i+=3){
       position.setXYZ(i/3,m.V[i]*.01035,(m.V[i+1]-m.head)*.01,m.V[i+2]*.01);
     }
     position.needsUpdate=true;
-    body.fromArray(world);
-    if (grip.name) grip.position.applyMatrix4(body);
-    mesh.matrix.multiplyMatrices(body,basis);
-    mesh.matrixWorldNeedsUpdate=true;
   }
   return {mesh,grip,socket,pose};
 }

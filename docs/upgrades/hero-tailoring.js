@@ -92,7 +92,11 @@ function facing(mesh, color, apron=false) {
 export function heroTailoring(rig) {
   if (rig.name!=='hummin') lineShoulders(rig);
   if (rig.name==='roma') {
-    gather(rig.root.getObjectByName('Roma tailored explorer clothes'),true);
+    const clothes=rig.root.getObjectByName('Roma tailored explorer clothes');
+    // These indexed batches are cached across the two sides of the viewer.
+    clothes.geometry=clothes.geometry.clone();
+    gather(clothes,true);
+    fitRomaWaist(rig,clothes);
     return;
   }
   const pieces = rig.garments.surfaces;
@@ -100,6 +104,10 @@ export function heroTailoring(rig) {
     // The fitted, full-length trouser lining shares the leg weights.
     // It bridges the separate rise and leg panels through deep flexion.
     for (const leg of pieces.body) {
+      if (leg.name.endsWith(' arm skin')) {
+        leg.name = leg.name.replace('skin','liner');
+        leg.material = new T.MeshStandardMaterial({color:0x812237,roughness:.86});
+      }
       if (!leg.name.endsWith(' leg skin')) continue;
       leg.name = leg.name.replace('skin','liner');
       leg.material = pieces['trouser-rise'][0].material;
@@ -108,6 +116,12 @@ export function heroTailoring(rig) {
       const sleeve = pieces['sleeve-'+side][0];
       gather(sleeve,false);
       gather(pieces['trousers-'+side][0],false);
+      // Hold the top edge at the waistband as the runner pitches forward.
+      // The lower ring stays bound to the thigh through the stride.
+      const seat=pieces['trousers-'+side][1];
+      seat.skeleton.bones[1]=rig.hips;
+      rig.hips.updateWorldMatrix(true,false);
+      seat.skeleton.boneInverses[1].copy(rig.hips.matrixWorld).invert();
       facing(sleeve,'#8e233a');
     }
     facing(pieces.hoodie[0],'#791b2b');
@@ -188,5 +202,103 @@ function lineShoulders(rig) {
     const region='arm'+side;
     panel('Sleeve lining '+side,region,joints['upperArm'+side].y-.057,
       rig.exterior[region].at(-1)[0],40,16,false);
+  }
+}
+
+// The jogger seat and leather belt arrive as one rigid hip batch. Bind the
+// lower panels to the same thigh gradient as the legs and taper the open
+// edge inside them. All of the fitting happens once, in the neutral pose.
+function fitRomaWaist(rig,clothes) {
+  const {hips,joints}=rig;
+  const origin=rig.anatomy.joints.hips;
+  const hip=joints.indexOf(hips);
+  const ramp=T.MathUtils.smoothstep;
+  const thigh=y=>1-ramp(y,-.079,.018);
+  const seat=hips.children.find(m=>m.name==='Roma hips'&&m.material.metalness<.1);
+  const buckle=hips.children.find(m=>m.name==='Roma hips'&&m!==seat);
+  const g=seat.geometry.clone();
+  const {position:p,color}=g.attributes;
+  const bones=[],weights=[],rims=[[],[]];
+  for(let i=0;i<p.count;i++) {
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const belt=color.getX(i)>color.getY(i);
+    if(belt) rims[+(y>.07)].push(i);
+    const fork=1-ramp(Math.abs(x),.005,.048);
+    const inset=ramp(-y,.014+.019*fork,.084);
+    const factor=belt ? 1.033 : 1-.175*inset;
+    const hem=y+inset*(.007+.005*fork);
+    p.setXYZ(i,origin.x+x*factor,origin.y+hem,
+      origin.z+z*(factor-.37*inset)-.01*inset);
+    const left=ramp(x,-.036,.036),w=thigh(hem);
+    bones.push(hip,joints.indexOf(rig.thighL),joints.indexOf(rig.thighR),0);
+    weights.push(1-w,w*left,w*(1-left),0);
+  }
+  // Roll each leather edge back inside the trousers. Follow the sampled
+  // waist cross sections, including the taper between the two rows.
+  const positions=Array.from(p.array),colors=Array.from(color.array);
+  const index=Array.from(g.index.array);
+  for(const [row,rim] of rims.entries()) {
+    for(let k=0;k<rim.length;k++) {
+      const i=rim[k],j=positions.length/3;
+      positions.push(origin.x+.86*(p.getX(i)-origin.x),
+        p.getY(i)+(row ? .001 : -.001),origin.z+.86*(p.getZ(i)-origin.z));
+      colors.push(.113,.044,.017);
+      bones.push(hip,0,0,0);
+      weights.push(1,0,0,0);
+      if(k) index.push(rim[k-1],i,j,j,j-1,rim[k-1]);
+    }
+  }
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bones,4));
+  g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+  g.setIndex(index);
+  g.deleteAttribute('normal');
+  g.computeVertexNormals();
+  const panel=new T.SkinnedMesh(g,seat.material);
+  panel.name='Roma fitted trouser rise and belt';
+  panel.frustumCulled=false;
+  panel.castShadow=panel.receiveShadow=true;
+  panel.bind(clothes.skeleton,clothes.bindMatrix);
+  rig.root.add(panel);
+  hips.remove(seat);
+  buckle.position.z+=.003;
+  const harness=rig.chest.children.find(m=>m.name==='Roma chest'&&m.material.metalness<.1);
+  harness.geometry=harness.geometry.clone();
+  const tether=harness.geometry.attributes.position;
+  for(let k=0;k<tether.count;k++) {
+    const y=tether.getY(k),z=tether.getZ(k);
+    const tucked=ramp(-y,.014,.059)*(1-ramp(z,.02,.06));
+    tether.setZ(k,z+.053*tucked);
+    tether.setY(k,y+.021*tucked);
+  }
+  harness.geometry.computeVertexNormals();
+
+  // Tuck both torso layers below the belt. The skin, jacket and trousers
+  // yield to the chest and thighs progressively outside this narrow seam.
+  for(const part of [clothes,...['Subcutaneous torso and neck','Left leg skin','Right leg skin']
+      .map(name=>rig.root.getObjectByName(name))]) {
+    const {position,skinIndex,skinWeight}=part.geometry.attributes;
+    for(let i=0;i<position.count;i++) {
+      const y=position.getY(i)-origin.y;
+      if(y<-.1||y>.145) continue;
+      const bone=joints[skinIndex.getX(i)];
+      if(bone===hips||bone===rig.chest) {
+        const w=ramp(y,.059,.145)*ramp(y,-.025,.211);
+        skinIndex.setXYZW(i,hip,joints.indexOf(rig.chest),0,0);
+        skinWeight.setXYZW(i,1-w,w,0,0);
+        const strap=part===clothes && part.geometry.attributes.color.getY(i)<.1;
+        const scale=part===clothes ? strap ? 1+.054*(1-ramp(y,.08,.14)) :
+          1-.06*(1-ramp(y,.067,.089)) : 1-.23*(1-ramp(y,.006,.086));
+        if(part!==clothes) position.setY(i,position.getY(i)+.033*ramp(-y,.006,.068));
+        position.setX(i,position.getX(i)*scale);
+        position.setZ(i,position.getZ(i)*scale);
+      } else if(bone===rig.shinL||bone===rig.shinR||bone===rig.thighL||bone===rig.thighR) {
+        const w=thigh(y);
+        skinIndex.setXYZW(i,hip,joints.indexOf(rig['thigh'+bone.name.at(-1)]),0,0);
+        skinWeight.setXYZW(i,1-w,w,0,0);
+      }
+    }
+    part.geometry.computeVertexNormals();
   }
 }

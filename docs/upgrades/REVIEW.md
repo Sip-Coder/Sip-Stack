@@ -10,7 +10,9 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the carrying and walking review](review/carrying.md) for 43 more appearances, including every crate, tray and aisle walk in Sip Equip.
 
-[Open the inspection and workshop review](review/sample-inspections.md) for the other 60 Sip Equip staff. The three reviews cover **152 distinct appearances**, including all 125 Sip Equip humans. There are **424 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
+[Open the inspection and workshop review](review/sample-inspections.md) for the other 60 Sip Equip staff. This completes the first pass through all 125 Sip Equip staff.
+
+[Open the Heroes and estate review](review/estate-and-heroes.md) for the three Heroes, three Villa Solara guides and ten estate workers. The four reviews cover **168 distinct appearances**. There are **408 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
 
 ## Anatomy and motion
 
@@ -19,7 +21,7 @@ The tests measure each rig in its own coordinate system. Wrist swing on a Villag
 | Study | Observation from the motion checks | What to inspect |
 | --- | --- | --- |
 | [Harvester](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-harvester) and [Porter](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-porter) | At 30 Hz the largest sampled wrist speeds dropped from 17.24 to 1.64 m/s and 8.31 to 0.88 m/s with the new grips. Both loads now have grips. | View from below the handle as the worker turns. Watch the knees and the hand farthest from the camera. |
-| [Press operator](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra03) and [Terrace pourer](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra06) | Across 2,640 arm observations on ten workers, length error stayed under 0.1 mm. Maximum forearm angle to the handle centre was 40.4° at the press and 36.8° at the bottle. | Step through the direction reversal. Watch for changes in finger pressure, where some contacts still look rigid. |
+| [Press operator](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra03) and [Terrace pourer](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra06) | Across 2,640 arm observations on ten workers, length error stayed under 0.1 mm. Maximum forearm angle to the handle centre was 38.0° at the press and 36.0° at the bottle. | Step through the direction reversal. Watch for changes in finger pressure, where some contacts still look rigid. |
 | [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) and seven other tables | At least one hand rested on the table in each of 4,608 seated poses. Peak wrist bend measured 12.2° and the minimum gap from the cup handle was 9.0 mm. | Check both the speaker and listener. A low bend alone does not guarantee a relaxed hand. |
 | [Barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) and Sip Equip staff | Among 67,225 pose samples for 125 staff the maximum wrist angle fell from over 93° to 62.4°. Both café guests stayed below 35°. | Inspect the tightest grips in profile. The fingers release in sequence. Watch for a hard transition at the palm. |
 | [Village taster](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) | Peak swing at the two tasting grips measured 39.5° and 41.4° with the new stem holds. The greatest sampled lip-to-rim gap at deep tilt was 0.66 mm. | Follow the rim to the mouth and check the thumb against the stem from the other side. |

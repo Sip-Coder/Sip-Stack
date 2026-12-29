@@ -1,3 +1,4 @@
+import {gesture,openPalm} from './hero-performance.js';
 import {heroTailoring} from './hero-tailoring.js';
 
 // The controller rebuilds the joint rotations at each fixed tick. Add the
@@ -10,6 +11,7 @@ export function heroStudy(rig) {
   if (!robot) {
     rig.head.position.y += roma ? .007 : .005;
     if (!roma) {
+      rig.garments.surfaces.watch[0].parent.rotation.y=-.91;
       // Fold the hood away from the jaw as the head turns. Keep the
       // raised back and the thickness between the two fabric layers.
       for (const piece of rig.garments.surfaces.hood) {
@@ -24,9 +26,11 @@ export function heroStudy(rig) {
     rig.root.userData.yoke = rig.chest.matrixWorld;
     rig.head.traverse(node => { node.userData.aboveCollar = true; });
   }
+  const fingers=roma && openPalm(rig.handL.getObjectByName('Left hand'));
   const handedness = roma ? -1 : 1;
   const {sin,cos} = Math;
   return (frame,t) => {
+    if (fingers) fingers(frame);
     if (!robot) attention(frame,t,roma);
     if (frame.state === 'roll') return; // preserve the tuck and ground hull
     const run = Math.min(1,frame.speed / 3.6);
@@ -59,7 +63,15 @@ export function heroStudy(rig) {
       forearm.rotation.x -= (.19 + .09*s*handedness + .12*s*sin(p-.5)*moving) * (1-.72*run) * free;
       hand.rotation.y += s * (.15 + .085 * sin(p-.54)*moving) * free;
       hand.rotation.z -= s * (.056 + .04*cos(look*2.3)) * free;
+      // As pace builds, recover the elbow under the chest and let the
+      // forearm follow the upper arm. Avoid a straight punch on every step.
+      const race=Math.max(0,(run-.34)/.66);
+      arm.rotation.x += race*(.14-.11*s*cos(p-.13))+.043*moving*s*sin(p);
+      arm.rotation.y -= s*race*(.09+.08*(1-s*cos(p)));
+      forearm.rotation.x -= race*(.16-.13*s*cos(p-.22));
+      hand.rotation.x += .084*moving*s*sin(p-.61);
     }
+    gesture(rig,frame);
   };
 }
 

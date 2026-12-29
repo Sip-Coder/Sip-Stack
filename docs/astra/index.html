@@ -2310,7 +2310,14 @@ function fermentSurface(time,paddle){
 // The study viewer requests one cast member at a time. In the tour these
 // filters pass through and the whole crew shares the usual scene buffer.
 // The studio creates a separate builder for each comparison side.
-let solo=null,anchor,refined=false,portraitSocket,inspectArm;
+let solo=null,anchor,refined=false,portraitSocket,inspectArm,inspectLeg;
+const rackLift=.168;
+function drawSample(time){
+ // A quarter turn opens the valve. Close it as the sample reaches the fill line.
+ const v=clamp((time%5.3-.5)/3.8);
+ const turn=.5*ease(clamp(min(v,1-v)*4));
+ return {turn,fill:ease(v),hub:1.11+rackLift,handle:[.112*cos(pi*turn),1.236+rackLift,5.49-.112*sin(pi*turn)]}
+}
 const include=name=>!solo||solo===name;
 // Studio workstations use the same world-space sockets as the crew. Only
 // include the equipment the selected hands touch, leaving the silhouette
@@ -2361,12 +2368,12 @@ function estateStation(time,p,paddle){
   box(-13.05,.044,7.34,.5,.063,.49,oak)
  }
  if(solo==='sampler'){
-  vat(-.285,5.309,.201,.54,1.246);
-  cyl(-.285,1.237,5.309,.2,.016,oak,32);
-  tube([-.201,1.054,5.448],[0,1.054,5.49],.035,.023,gold,14);
+  vat(-.285,5.309,.201,.54+rackLift,1.246+rackLift);
+  cyl(-.285,1.237+rackLift,5.309,.2,.016,oak,32);
+  tube([-.201,1.054+rackLift,5.448],[0,1.054+rackLift,5.49],.035,.023,gold,14);
   for(const s of [-1,1]){
-   box(-.285,.27,5.309+s*.109,.34,.534,.054,dark);
-   box(-.285,.39,5.309+s*.109,.37,.056,.062,oak)
+   box(-.285,.27+rackLift/2,5.309+s*.109,.34,.534+rackLift,.054,dark);
+   box(-.285,.39+rackLift,5.309+s*.109,.37,.056,.062,oak)
   }
  }
  if(solo==='stir'){
@@ -2422,17 +2429,28 @@ function motion(idx,time,progress){
  if(paddle&&!solo)fermentSurface(time,paddle);
  if(refined&&solo)estateStation(time,p,paddle);
  if(idx===4&&include("sampler")){
-   const raise=refined?.087:0;
-   glass(0,.604+raise,5.6,p,1.03);
+   const dy=refined?rackLift:0,raise=refined?.087:0;
+   const {turn,fill,handle,hub}=refined?drawSample(time):{turn:p,fill:p};
+   const flow=refined?sin(pi*turn):snap;
+   glass(0,.604+dy+raise,5.6,fill,1.03);
    if(refined){
     // Keep the spigot connected to the handle in the isolated studio.
-    tube([0,1.16,5.49],[0,1.052,5.49],.017,.022,gold,12);
-    tube([0,1.052,5.49],[0,1.052,5.6],.023,.019,gold,12);
-    tube([0,1.052,5.6],[0,.942,5.6],.019,.015,gold,12)
+    tube([0,hub,5.49],[0,1.052+dy,5.49],.017,.022,gold,12);
+    tube([0,1.052+dy,5.49],[0,1.052+dy,5.6],.023,.019,gold,12);
+    tube([0,1.052+dy,5.6],[0,.942+dy,5.6],.019,.015,gold,12);
+    // A free-spinning hardwood knob lets the wrist stay neutral.
+    const [x,y,z]=handle;
+    tube([0,hub,5.49],[x,hub,z],.015,.013,gold,16);
+    for(const [u,w] of [[0,5.49],[x,z]])cyl(u,hub-.015,w,.018,.03,gold,16);
+    cyl(x,hub,z,.008,y-hub+.059,gold,12);
+    cyl(x,y-.049,z,.0155,.097,mat(4,'#7d492f'),18);
+    for(const end of [-1,1])cyl(x,y+end*.049-.004,z,.018,.008,gold,18);
    }
-   if(snap>.006)cyl(0,.715+raise+p*.054,5.6,.0042*snap,.222-raise-p*.054,vino,8);
-   box(0,1.16,5.49,.237,.028,.031,gold,pi*p);
-   for(let s of [-1,1])ball(s*.112*cos(pi*p),1.16,5.49-s*.112*sin(pi*p),.023,.023,.023,gold,6,4);
+   if(flow>.006)cyl(0,.715+dy+raise+fill*.054,5.6,.0042*flow,.222-raise-fill*.054+(refined?.006:0),vino,8);
+   if(!refined){
+    box(0,1.16,5.49,.237,.028,.031,gold,pi*p);
+    for(let s of [-1,1])ball(s*.112*cos(pi*p),1.16,5.49-s*.112*sin(pi*p),.023,.023,.023,gold,6,4)
+   }
  }
  let pourHand;
  if(!lit&&include("pour")){
@@ -2550,14 +2568,43 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const picking=refined&&solo==="picker",serving=refined&&solo==="pour";
  const lower=picking?ease(clamp((bend-.33)/.57)):0;
  const effort=refined&&solo==="press"?clamp((1.5-right[1])/.4):0;
- const brace=refined&&solo==="sampler"?.093:0;
- const h=.925+half-.110*bend-.017*walk*(1+cos(phase*2))+(stirring?.022:0)
-   -.084*lower-.029*effort-brace;
+ const sampling=refined&&solo==="sampler";
+ let h=.925+half-.110*bend-.017*walk*(1+cos(phase*2))+(stirring?.022:0)
+   -.084*lower-.029*effort;
  const hipW=worker?.092:.098,chest=worker?.168:.188;
  const tilt=.032+.81*bend+.031*walk+.008*sin(phase*1.44),ct=cos(tilt),st=sin(tilt);
  const hipBack=-.104*bend-.024*lower;
  const sway=refined ? -.029*cs*walk+.024*lower+.027*effort+(serving?.018*sn:0) : .027*cs*walk;
  const weight=stirring?-.034*sn:sway;
+ // In the studio a stride begins at heel strike. The entire boot rotates
+ // about its loaded edge. Its moving ankle drives the leg, not vice versa.
+ function plant(s){
+  const cycle=((phase/tau+(s<0?.5:0)+.805)%1+1)%1;
+  const swing=clamp((cycle-.61)/.39);
+  const footForward=walk?.54*walk*(.5+(ease(swing)-cycle)/.61):s*(stirring?.094:picking?.092:.058);
+  const stance=(stirring?.148:picking?.146:!walk?.124:.103)*s;
+  const land=1-ease(clamp(cycle/.11))+ease(clamp((swing-.58)/.42));
+  const push=ease(clamp((cycle-.415)/.195))*(1-ease(clamp(swing/.58)));
+  const pitch=walk*(.17*land-.33*push),air=.055*walk*sin(pi*swing)**2;
+  const pivot=pitch>=0?-.084:.18,cp=cos(pitch),sp=sin(pitch),cy=cos(.067*s),sy=sin(.067*s);
+  function boot(i,j,k){
+   const dz=pivot+(k-pivot)*cp-(j-.005)*sp;
+   return P(stance+i*cy+dz*sy,.005+air+(j-.005)*cp+(k-pivot)*sp,footForward+dz*cy-i*sy)
+  }
+  const ankle=boot(0,.107,0);
+  const pelvis=P(.095*s+weight,0,hipBack-.014*s*sn*walk);
+  const support=ankle[1]-y+sqrt((.866+half)**2-(pelvis[0]-ankle[0])**2-(pelvis[2]-ankle[2])**2);
+  return {boot,ankle,support,air,pitch,footForward}
+ }
+ const feet=refined?{[-1]:plant(-1),1:plant(1)}:null;
+ if(refined){
+  // Blend support from both legs during load transfer. Leave the knees
+  // unlocked even at the highest point of mid-stance.
+  const a=feet[-1].support,b=feet[1].support;
+  const ceiling=.5*(a+b-hypot(a-b,.006));
+  if(walk)h=ceiling-.005-(solo==='carrier'?.006:0)-.009*walk*(.5-.5*cos(2*phase-.67));
+  else h=min(ceiling-.006,h+(picking?.044*(1-lower):serving?.045:sampling?rackLift-.093:stirring?0:.044));
+ }
  function T(u,v,w=0){
  const twist=((refined?.147:.106)*sn*walk+(refined?.019*sin(1.31*phase)-.058*lower-.044*effort:0))*(v/.51);
  return P(weight+u+w*twist,h+v*ct-(w-u*twist)*st,hipBack+v*st+(w-u*twist)*ct)
@@ -2568,19 +2615,13 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  function legPose(s){
   const stride=s*sn*walk,lift=max(0,s*cs)*walk;
   const a=P(.095*s+(refined?weight:0),h,hipBack-.014*stride);
-  // Counter-swing the arms and legs. The stance foot travels back at
-  // nearly constant speed, then rolls through a shorter recovery arc.
-  let heelHeight=.096*lift,toe=lift,footForward=stirring?.094*s:.31*stride+(walk?0:.073*s*bend);
-  if(refined&&!stirring){
-   const cycle=((phase/tau+(s<0?.5:0)+.195)%1+1)%1;
-   const swing=clamp(cycle/.39),roll=sin(pi*swing);
-   const gait=(cycle<.39?ease(swing)-.5:.5-(cycle-.39)/.61)*.50*walk;
-   heelHeight=.083*roll*roll*walk;
-   toe=roll*walk*(1-1.71*swing);
-   footForward=walk?gait:s*(picking?.092:.058)
-  }
+  const foot=feet?.[s];
+  const heelHeight=foot?foot.air:.096*lift,toe=foot?foot.pitch:lift;
+  const footForward=foot?foot.footForward:stirring?.094*s:.31*stride+(walk?0:.073*s*bend);
   const stance=(stirring?.148:picking?.146:refined&&!walk?.124:.103)*s;
-  const ankle=P(stance,.107+heelHeight,footForward),knee=joint(a,ankle,[S+.065*s*C,0,C-.065*s*S],.441+half,.425);
+  const ankle=foot?foot.ankle:P(stance,.107+heelHeight,footForward);
+  const knee=joint(a,ankle,[S+.065*s*C,0,C-.065*s*S],.441+half,.425);
+  if(refined&&inspectLeg)inspectLeg(s,a,knee,ankle,foot.boot(0,.005,-.084),foot.boot(0,.005,.18),y+.005,walk);
   const pitch=refined?atan2((knee[0]-a[0])*S+(knee[2]-a[2])*C,a[1]-knee[1]):0;
   return {stride,toe,a,ankle,knee,heelHeight,footForward,stance,pitch}
  }
@@ -2612,7 +2653,35 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const i=k/4;
  quad(frontAt(i,j-1),frontAt(i+.25,j-1),frontAt(i+.25,j),frontAt(i,j),bib,true)
  }
- for(let s of side){
+ if(refined){
+  // Tailored hem and topstitching follow the same sections as the moving hem.
+  const flax=mat(2,'#b59969'),binding=shade(2,front,'#c69a65',.31);
+  for(let i=-1;i<1;i+=.25){
+   const stitch=(f)=>L(frontAt(f,0),frontAt(f,1),.081);
+   A(frontAt(i,0),frontAt(i+.25,0),.0026,binding,7);
+   A(stitch(i),stitch(i+.25),.00096,flax,5);
+   A(frontAt(i,5),frontAt(i+.25,5),.0028,binding,7)
+  }
+  for(const side of [-1,1]){
+   for(let j=1;j<panel.length;j++)A(frontAt(side,j-1),frontAt(side,j),.0023,binding,6);
+   // A flat leather strap fitted over the trapezius with a turned edge
+   // and a brass keeper. Continue it down the back to the waist tie.
+   const path=[[-.087,.132],[-.045,.108],[-.013,.091],[.014,.067],[.03,.037],
+    [.035,0],[.029,-.037],[.012,-.067],[-.021,-.09],[-.064,-.111],[-.124,-.127],
+    [-.228,-.117],[-.34,-.108],[.02-py,-.117]];
+   const strap=(j,w)=>T(side*(.102+w),py+path[j][0],path[j][1]);
+   for(let j=1;j<path.length;j++){
+    quad(strap(j-1,-.015),strap(j-1,.015),strap(j,.015),strap(j,-.015),belt,true);
+    for(const k of [-1,1]){
+     A(strap(j-1,.015*k),strap(j,.015*k),.0024,belt,6);
+     A(strap(j-1,.011*k),strap(j,.011*k),.00083,flax,4)
+    }
+   }
+   for(const j of [1,2])A(strap(j,-.017),strap(j,.017),.0025,metal,8);
+   for(const k of [-1,1])A(strap(1,k*.017),strap(2,k*.017),.0024,metal,7);
+   E(strap(0,0),.008,.008,.006,metal,10,6)
+  }
+ }else for(let s of side){
  let a=T(s*.101,py-.084,.13),b=T(s*.108,py+.035,.05);
  A(a,b,.014,belt,5);A(b,T(s*.11,py-.019,-.097),.014,belt,5);
  E(a,.011,.011,.008,metal,6,3)
@@ -2676,7 +2745,20 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  if(refined&&portraitSocket){
   // Socket for an independently animated portrait. Keep the pivot and
   // axes from the work pose, including shoulder lean and downward gaze.
-  portraitSocket(H,lower,effort,bend,left&&right?L(left,right):null)
+  // A work target is distinct from the grip marker used to frame the
+  // hands. Follow the stem, press handle, wine glass or moving juice.
+  const midpoint=left&&right?L(left,right):null;
+  let subject=picking?right:stirring?[grip.x,juiceLevel,grip.z]:midpoint;
+  if(serving||solo==='sampler'){
+   // Find the handle first, follow the flow, then look back before
+   // returning the bottle upright or shutting the barrel valve.
+   const sec=phase%5.3;
+   const watch=serving?ease(clamp((sec-.37)/.81))*ease(clamp((4.59-sec)/.81)):
+     ease(clamp((sec-.73)/.82))*ease(clamp((3.98-sec)/.84));
+   const stream=serving?add(right,[0,.108,0]):add(left,[0,.158,0]);
+   subject=L(serving?left:right,stream,watch)
+  }
+  portraitSocket(H,lower,effort,bend,midpoint,subject)
  }else{
  if(!near){
  E(H(0,.112),.084,.118,.099,skin,n,4);
@@ -2814,10 +2896,28 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  }
  if(near){
  A(L(knee,ankle,.91),ankle,.059,boot,n,.068);
- const F=(i,j,k)=>P(stance+i+.074*s*k,j+heelHeight-k*toe*.125,footForward+k);
+ const F=refined?feet[s].boot:(i,j,k)=>P(stance+i+.074*s*k,j+heelHeight-k*toe*.125,footForward+k);
  loft(F,[[.005,.059,.132,.048],[.026,.062,.136,.05]],sole,n);
  loft(F,[[.025,.062,.135,.05],[.053,.061,.133,.05],[.077,.059,.118,.04],[.099,.055,.086,.014],[.127,.053,.061]],boot,n);
- if(detailed)for(let i=0;i<3;i++)A(F(-.034,.092+.01*i,.096-.013*i),F(.034,.092+.01*i,.096-.013*i),.0035,sole,4)
+ if(refined){
+  const welt=mat(15,'#925e39'),wax=mat(2,'#c3a17b'),eyelet=mat(11,'#ab824f');
+  const edge=(v,k,inset=0)=>F((.062-inset)*sin(k*tau/n),v,.049+(.135-inset)*cos(k*tau/n));
+  for(let k=0;k<n;k++){
+   // Close the underside so toe-off does not expose a hollow last.
+   tri(F(0,.005,.048),edge(.005,k+1,.003),edge(.005,k,.003),sole);
+   A(edge(.027,k),edge(.027,k+1),.0034,welt,6);
+   A(edge(.03,k+.1),edge(.03,k+.75),.0012,wax,4)
+  }
+  loft(F,[[.063,.045,.084,.045],[.086,.045,.062,.041],[.116,.038,.036,.036],[.136,.029,.024,.033]],belt,12);
+  for(let k=0;k<4;k++){
+   const lace=(s,j)=>F(s*.028,.088+.012*j,.108-.014*j);
+   for(const end of side){
+    E(lace(end,k),.005,.004,.005,eyelet,8,4);
+    if(k)A(lace(end,k-1),lace(-end,k),.0026,wax,6)
+   }
+  }
+  A(F(-.028,.088,.108),F(.028,.088,.108),.0025,wax,6)
+ }else if(detailed)for(let i=0;i<3;i++)A(F(-.034,.092+.01*i,.096-.013*i),F(.034,.092+.01*i,.096-.013*i),.0035,sole,4)
  }else box(...P(stance,.056+heelHeight,footForward+.05),.115,.11,.258,boot,yaw);
  // Analytic elbow solver. Carrying and hand tool targets stay locked in the world.
  const armSwing=walk*s*sin(phase-.29);
@@ -2856,12 +2956,13 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const pole=cylinder?.bottle?[s*C*1.18,-.965-.215*cylinder.lift,-s*S*1.18-1.5*cylinder.lift]:
     [s*C*flare,-1.18,-s*S*flare+(pressing?.1*s:0)];
  const elbow=(stirring||cylinder)?joint(shoulder,gripWrist,pole,.305,.279)
+  :sampling&&s>0?joint(shoulder,hand,[C-.28*S,-.32,-S-.28*C],.316,.343)
   :refined?joint(shoulder,hand,target?[.69*s*C-.56*S,-.88,-.69*s*S-.56*C]:[.28*s*C-S,-.35,-.28*s*S-C],.316,.343)
   :joint(shoulder,hand,[twist*s*C-S,-.68,-twist*s*S-C],.316,.343);
  const d=unit(minus(hand,elbow)),wrist=gripWrist||add(hand,d,-.061);
  if(refined){
   // Optional read-only measurements in metres for the studio checks.
-  if(inspectArm)inspectArm(s,shoulder,elbow,wrist,hand);
+  if(inspectArm)inspectArm(s,shoulder,elbow,wrist,hand,sampling?drawSample(phase):null);
   // A fitted sleeve cap, deltoid, soft roll and contrasting turned cuff.
   E(L(shoulder,T(s*.129,py-.05),.45),.079,.074,.08,shirt,n,9);
   contour(shoulder,elbow,[[-.19,.014,.014],[-.16,.041,.044],[-.105,.061,.064],
@@ -2957,6 +3058,41 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   finger([thumb,at(-.026,.026,-.012),at(-.012,.024,.012)],.0135,lateral);
   continue
  }
+ if(refined&&solo==='sampler'&&s>0){
+  const up=[0,1,0],back=unit([-d[0],0,-d[2]]),side=cross(up,back);
+  const around=(u,a,r)=>add(add(add(hand,up,u),back,r*cos(a)),side,r*sin(a));
+  const heel=around(0,-.35,.044);
+  E(wrist,.028,.028,.028,skin,12,7);
+  contour(wrist,heel,[[-.28,.023,.022],[.31,.03,.023],[1.15,.033,.023]],skin);
+  for(let j=0;j<4;j++){
+   const u=.026-.017*j,r=.0094-.0004*j;
+   A(around(u,-.26,.044),around(u,-.93,.029),.013,skin,10,.011);
+   finger([around(u,-.88,.029),around(u,-1.86,.0155+r),
+    around(u,-2.75,.0155+r),around(u,-3.51+.044*j,.015+r)],r,up)
+  }
+  const base=around(.013,.12,.04);
+  E(base,.016,.017,.015,skin,12,6);
+  finger([base,around(.018,.86,.032),around(.021,1.66,.026)],.013,up);
+  continue
+ }
+ if(picking&&s>0){
+  // The cane is inclined in world space. Close on it from opposite sides,
+  // release above the box and unfold each pad before reaching back.
+  const shaft=unit([-.032,.076,0]),across=unit(cross(shaft,d)),toward=cross(across,shaft);
+  const at=(u,v,w)=>add(add(add(hand,toward,u),shaft,v),across,w);
+  const open=beatAt(phase%5.3,2.65,.25,1.58,.58);
+  E(wrist,.029,.028,.028,skin,12,8);
+  contour(wrist,at(-.022,-.013,.009),[[-.2,.024,.026],[.29,.031,.023],[.86,.034,.018],[1,.029,.014]],skin);
+  for(let j=0;j<4;j++){
+   const y=.01-.015*j,rest=.009*max(0,j-1);
+   finger([at(-.029,y,.012),at(-.009,y,.022),
+    at(.009-rest+.006*open,y,.018+.006*open),at(.001-rest+.039*open,y-.002,.009+.018*open+.003*j)],.009-.00037*j,shaft)
+  }
+  const thumb=at(-.036,-.007,-.01);
+  E(thumb,.015,.016,.014,skin,10,6);
+  finger([thumb,at(-.021,.006,-.023),at(-.002,.009,-.012-.02*open)],.0128,shaft);
+  continue
+ }
  if(refined&&((solo==='pour'&&s>0)||(solo==='sampler'&&s<0))){
   // Pinch the narrow stem below the bowl, keeping the lower digits
   // folded against the palm and clear of the foot of the glass.
@@ -3037,12 +3173,10 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
     [-.019,.038,.019,pad],[-.006,.035,.016,pad],[.003,.03,.011,pad]],skin,12);
   for(let j=0;j<4;j++){
    const u=s*(j-1.5)*.0176,len=[.91,1,.95,.78][j];
-   const open=picking&&s>0 ?
-     beatAt(phase%5.3,2.65,.29,1.48,.58) : 0;
-   const curl=target?.034-.025*open:.009+.004*j;
+   const curl=target?.034:.013+.004*j+.004*walk*s*sin(phase-.53);
    finger([point(u,-.007,pad),point(u,.024*len,pad+curl*.34),
      point(u*1.02,(target?.031:.045)*len,pad+curl),
-     point(u*1.05,(target?.019+.04*open:.06)*len,pad+curl+(target?.011:.008))],.0093-.00037*j,across)
+     point(u*1.05,(target?.019:.06)*len,pad+curl+(target?.011:.008))],.0093-.00037*j,across)
   }
   const thumb=point(-s*.025,-.033,pad+.013);
   E(thumb,.016,.016,.016,skin,9,5);
@@ -3069,7 +3203,7 @@ function hands(idx,time,p,pourHand,press,paddle){
  if(!include(name))return;
  if(solo){
   if(refined){
-   const step={press:.205,sampler:.291,pour:.216}[name]||0;
+   const step={press:.24,sampler:.291,pour:.246}[name]||0;
    x+=step*sin(args[0]);z+=step*cos(args[0])
   }
   anchor=[x,y,z,args[0]];
@@ -3082,7 +3216,8 @@ function hands(idx,time,p,pourHand,press,paddle){
  const v=.31*t,xx=1.48+.55*cos(v),zz=-3.5+4.81*sin(v),speed=hypot(.55*sin(v),4.81*cos(v))*.31;
  staff("walk",xx,.005,zz,atan2(-.55*sin(v),4.81*cos(v)),idx===4?3:1,6.24*t,speed/1.5);
  if(idx===4){
- staff("sampler",.747,.004,5.79,-1.96,4,t,0,.534+.042*b,refined?[0,.753,5.6]:[.071,.987,5.442],[.097*cos(pi*p),1.159,5.49-.097*sin(pi*p)])
+ const angle=pi*p;
+ staff("sampler",.747,.004,5.79,-1.96,4,t,0,.534+.042*b,refined?[0,.753+rackLift,5.6]:[.071,.987,5.442],refined?drawSample(t).handle:[.097*cos(angle),1.159,5.49-.097*sin(angle)])
  }else{
  if(include("stir"))stirPaddle(paddle);
  staff("stir",-1.575,.002,4.536,pi/2,2,paddle.angle,0,.092+.047*cos(paddle.angle),paddle.upper,paddle.lower,paddle)
@@ -3108,7 +3243,7 @@ function hands(idx,time,p,pourHand,press,paddle){
  // Carry a shallow lug by its end handles, just above belt height.
  const v=t*.168,xx=-2.91+7.07*sin(v),zz=9.76+1.026*cos(v),yaw=atan2(7.07*cos(v),-1.026*sin(v)),C=cos(yaw),S=sin(yaw);
  const speed=hypot(7.07*cos(v),1.026*sin(v))*.168,phase=5.37*t;
- const h=1.003-.017*speed*cos(phase*2),X=xx+S*.407,Z=zz+C*.407;
+ const h=refined?1.058+.015*speed*cos(phase*2-.24):1.003-.017*speed*cos(phase*2),X=xx+S*.407,Z=zz+C*.407;
  const local=(x,y,z)=>[X+C*x+S*z,h+y,Z+C*z-S*x];
  const wood=mat(4,'#ac6c3c'),rim=mat(4,'#c38850');
  box(X,h-.053,Z,.57,.098,.393,wood,yaw);
@@ -3135,7 +3270,27 @@ function hands(idx,time,p,pourHand,press,paddle){
  const fruit=mat(9,'#75384c'),grape=mat(9,'#492032');
  const close=solo||cam&&hypot(cam[0]-xx,cam[2]-zz)<5.4;
  box(X,h+.014,Z,.53,.025,.36,grape,yaw);
- if(close){
+ if(refined){
+  // Clusters settle into one another. Local coordinates keep the bloom
+  // and stems still relative to the lug, including on a backward seek.
+  const bloom=['#473046','#664358','#4d3040','#362638','#754556','#51364e'].map(c=>mat(9,c));
+  seed=607;
+  for(let j=-8;j<=8;j++)for(let i=-13;i<=13;i++){
+   const x=i*.0187+.006*(j%2)+.003*(rnd()-.5),z=j*.019+.003*(rnd()-.5);
+   const mound=.008*(1+cos(x*42+1.1*sin(z*28))*cos(z*29));
+   const r=.009+.0013*rnd(),h=.028+mound+.005*rnd();
+   ball(...local(x,h,z),r,r*1.07,r,bloom[Math.floor(rnd()*bloom.length)],6,4)
+  }
+  for(let k=0;k<7;k++){
+   const x=.179*cos(3.8*k),z=.116*sin(2.7*k),stem=mat(4,'#968044');
+   tube(local(x,.034,z),local(x+.033,.057,z+.014),.0022,.0018,stem,6);
+   tube(local(x+.033,.057,z+.014),local(x+.06,.041,z+.032),.0018,.0016,stem,6)
+  }
+  for(const s of [-1,1])for(const k of [-1,1]){
+   const stud=mat(11,'#8e693e');
+   for(const y of [-.078,-.021,.026])ball(...local(.255*s,y,k*(y<0?.197:.202)),.006,.006,.0038,stud,8,4)
+  }
+ }else if(close){
  for(let i=-14;i<=14;i++)for(let j=-9;j<=9;j++){
  const r=.008+.0006*sin(i*7+j);
  ball(...local(i*.0176,.029+.004*cos(2*i+j),j*.0182),r,r,r,(i+j)%3?grape:fruit,4,2)
@@ -4189,7 +4344,7 @@ function hairSculpt(roma,loose=false){
 
 // Sippy and Roma share a jacket pattern in metres. Panel edges, trim and
 // embroidery are sampled on the same curved surfaces as the fabric.
-function emitJacket(roma,freeArm=false){
+function emitJacket(roma,freeArm=false,unfold=0){
  const skin=mat(1,roma?'#e69b6b':'#e89a68'),nail=mat(1,roma?'#f6b79d':'#f1af8a');
  const body=mat(17,roma?'#df8b18':'#36343a'),sleeve=mat(2,roma?'#e49820':'#78192d'),
        trim=mat(2,roma?'#583431':'#241d26'),thread=mat(17,roma?'#ffd283':'#9d6941'),
@@ -4535,24 +4690,32 @@ function emitJacket(roma,freeArm=false){
     if(b<=8)return fore(pi*.5-a-angle,b/8);
     const t=(b-8)/14,[x,y,z,w,h]=on(rows,t*7);
     const ridge=.0016*max(0,cos(a))*cos(4*pi*sin(a))*sin(t*pi);
-    return hand(x+(w+ridge)*cos(a),y-h*.117*sin(a)*t,z+h*sin(a))
+    // A continuous thenar pad on the radial side of the palm.
+    const pad=freeArm?.0078*sin(pi*t)**2*max(0,-cos(a))*(.75+.45*sin(a)):0;
+    return hand(x+(w+ridge)*cos(a)-pad,y-h*.117*sin(a)*t,z+h*sin(a))
    },skin,true);
    for(let i=0;i<4;i++){
     const z=.049-i*.0205,L=[.068,.076,.071,.056][i],y=-.069+i*.0035;
-    const k=(roma?.017:.022)+.005*i,r=.0107-i*.00069;
-    const p=hand(.005,y,z),q=hand(.006,y-L*.31,z+.0015);
-    const mid=hand(.001-k*.24,y-L*.67,z+.003-i*.001);
-    const v=hand(.002-k,y-L+.0017*i,z+.005-i*.003);
+    // Maintain the finger lengths through extension. A soft residual
+    // curl and the staggered fingertips keep the open hand relaxed.
+    const k=lerp((roma?.017:.022)+.005*i,.0008+.0015*i,unfold),r=.0107-i*.00069;
+    const fan=(1.5-i)*.0085*unfold;
+    const p=hand(.005,y,z),q=hand(.006,y-L*.31,z+.0015+fan*.24);
+    const mid=hand(.001-k*.24+.004*unfold,y-L*.67,z+.003-i*.001+fan*.64);
+    const v=hand(.002-k+.002*unfold,y-L+.0017*i-unfold*(.002+.001*i),z+.005-i*.003+fan);
     cord([p,q,mid,v],[1.04*r,r,r*.86,r*.77],skin,10);
     ball(...p,r*1.06,.012,r*1.02,skin,10,6);
     ball(...v,r*.79,r*.89,r*.79,skin,10,6);
     const pad=interp(mid,v,.76);
     ball(pad[0]+r*.63,pad[1]-r*.49,pad[2]+r*.19,r*.29,r*.44,r*.47,nail,9,5)
    }
-   const thumb=hand(-.024,-.073,.063);
-   cord([hand(-.003,-.028,.015),hand(-.013,-.037,.042),hand(-.021,-.056,.061),thumb],[.015,.016,.012,.01],skin,12);
+   const thumb=hand(-.024-.004*unfold,-.073+.014*unfold,.063+.021*unfold);
+   cord([hand(-.003,-.028,.015),hand(-.013,-.037,.042),hand(-.021-.004*unfold,-.056+.01*unfold,.061+.005*unfold),thumb],[.015,.016,.012,.01],skin,12);
    ball(...thumb,.01,.011,.009,skin,10,6);
-   ball(thumb[0]-.002,thumb[1]+.004,thumb[2]+.009,.005,.007,.002,nail,8,5);
+   if(freeArm){
+    ball(thumb[0]-.002,thumb[1]+.004+.003*unfold,thumb[2]+.0065-.004*unfold,
+      .0046,.005-.0026*unfold,.0028+.002*unfold,nail,12,6)
+   }else ball(thumb[0]-.002,thumb[1]+.004,thumb[2]+.009,.005,.007,.002,nail,8,5);
    // Bracelets and watch band follow the actual forearm taper.
    const band=(a,h,d)=>{
     const t=clamp(1-h/(elbow[1]-wrist[1]));
@@ -5536,7 +5699,7 @@ function curledDigit(i){
  const bend=.392+.003*abs(i-1.5)+.0011*i*i;
  return [[x+.009,y-.004,z],[x-.005,y+.005,z+.031],[bend+.018,y+.004,z+.043],[bend,y-.003,z+.023]]
 }
-function emitHummin(part,expression=0){
+function emitHummin(part,expression=0,foldDisplay=0){
  const pearl=mat(25,'#f4e6d4'),cream=mat(25,'#ffefdf'),shade=mat(25,'#c9b59f'),rim=mat(25,'#dbcebf'),
    tire=mat(0,'#191820'),coal=mat(22,'#282732'),shiny=mat(22,'#454452'),black=mat(0,'#0a0b11'),glass=mat(26,'#060d1a'),
    copper=mat(11,'#b57235'),gold=mat(11,'#efac4c'),iron=mat(6,'#a9a6a5'),
@@ -5602,16 +5765,16 @@ function emitHummin(part,expression=0){
    if(expression===1){
     const heart=(t,k)=>{
      const a=t*tau,x=.208*sin(a)**3,y=.016*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a));
-     return crown(s*.414+x*k,.06+y*1.07*k,.0094)
+     return crown(s*.414+x*k,foldDisplay?.026+y*.12*k:.06+y*1.07*k,.0094)
     };
     const palette=['#ff879b','#ff627a','#ff4c73','#ff406d','#ce2859','#761941','#37142f'];
     for(let j=0;j<36;j++)tri(heart(0,0),heart(j/36,.31),heart((j+1)/36,.31),mat(24,palette[0]));
     surface([.31,.63,.83,.98,1.052,1.13,1.22],36,(k,t)=>heart(t,k),j=>mat(24,palette[j+1]));
-    E(crown(s*.414-.062,.172,.01),.004,mat(24,'#ffe0eb'));
+    E(crown(s*.414-.062,foldDisplay?.036:.172,.01),foldDisplay?.0006:.004,mat(24,'#ffe0eb'));
    }else{
     // Taper the ends of each arc and roll off the light into the glass.
     // All rings share edges, so they stay flush even at grazing angles.
-    const shut=expression===6||expression===4&&s===-1;
+    const shut=foldDisplay||expression===6||expression===4&&s===-1;
     const eye=t=>{
      const f=t*2-1;
      if(shut)return [s*.412+.181*f,.004+.043*f*f];
@@ -6196,11 +6359,11 @@ function emitHummin(part,expression=0){
  }
  if(part==='finger'){
   const i=Math.floor(expression/3);
-  digit(curledDigit(i),.013-i*.00051,false,expression%3);
+  digit(gloveChains[i],.0123-i*.00051,false,expression%3);
   return
  }
  if(part==='thumb'){
-  thumbPlate([.424,.934,.215],[.368,.970,.218],[.366,1.021,.232],[.383,1.065,.244],.0185);
+  thumbPlate(gloveHeel,[.382,.957,.243],[.366,.995,.25],[.370,1.031,.254],.016);
   return
  }
  if(part==='glove'){
@@ -6292,14 +6455,14 @@ function guideMesh(id,part,face=0,lid=0){
   begin(0);seed=4717;baking=true;
   try{
    const roma=id===1;
-   portraitBlend=refined&&id!==2&&(part==='face'||part==='eyes');
-   if(id===2)emitHummin(part,face);
+   portraitBlend=refined&&(part==='face'||part==='eyes'||part==='display'||part==='gesture');
+   if(id===2)emitHummin(part,face,refined&&part==='display'?lid:0);
    else if(part==='face')portrait(roma,face);
    else if(part==='eyes')portrait(roma,face,lid);
    else if(part==='hoop')earring();
    else if(part==='hair'||part==='locks')hairSculpt(roma,part==='locks');
    else if(part==='body'){emitJacket(roma);guideKit(roma)}
-   else if(part==='gesture')emitJacket(roma,true);
+   else if(part==='gesture')emitJacket(roma,true,face);
    else emitCargos(roma);
    const mesh=end();
    if(id!==2&&(part==='base'||part==='body'||part==='gesture'))tailorGuide(mesh,roma);
@@ -6349,7 +6512,47 @@ function beatAt(t,start,rise,hold,fall){
  const age=t-start;
  return ease(clamp(age/rise))*ease(clamp((rise+hold+fall-age)/fall))
 }
+// The six authored expressions are four seconds apart. In the upgraded
+// study a look starts with the eyes, then the neck and shoulder girdle.
+// Keep the gestures, breath and micro-movements periodic over the same 24s.
+function guidePerformance(id,time){
+ const t=time%24,phase=t*tau/24,lag=id*.115;
+ const breath=.78*sin(phase*(6+id)+id*2.73)+.22*sin(phase*11-.73);
+ const beat=(start,rise,hold,fall)=>beatAt(t-lag,start,rise,hold,fall);
+ // A welcome to the visitor, a glance down the path, then back to listen.
+ const look=d=>beat(2.73+d,.128+1.4*d,.32,.24+d)
+   +.88*beat(5.25+d,.135+1.5*d,.48,.24+d)
+   -.72*beat(10.36+d,.11+d,.32,.29+d)
+   -.94*beat(14.32+d,.145+d,.53,.26+d)
+   +.79*beat(18.62+d,.135+d,.52,.23+d)
+   -.56*beat(21.47+d,.15+d,.29,.22+d);
+ const eyes=look(0),turnHead=look(.113),turnBody=look(.25);
+ // A quick closure and slightly slower reopening keep the curved lid
+ // samples continuous even at sixty frames per second.
+ const blink=max(beat(3.52,.14,.024,.171),beat(7.13,.138,.026,.168),
+   beat(9.31,.136,.034,.178),beat(11.44,.142,.03,.16),beat(15.47,.137,.022,.168),
+   beat(17.95,.139,.03,.166),beat(22.62,.142,.025,.177));
+ const welcome=beat(.28,.45,1.03,.69);
+ const listen=beat(2.29,.247,.047,.354)+.82*beat(6.73,.16,.047,.28)
+   +beat(17.17,.26,.06,.32)+.52*beat(17.79,.18,.05,.29);
+ const laugh=beat(12.11,.21,.075,.31)+.58*beat(12.76,.14,.044,.34);
+ const shift=.51*sin(phase*2+id)+.26*sin(phase*5)+.49*welcome+.32*turnBody;
+ const curious=beatAt(t,8,.38,2.78,.79);
+ const wink=beatAt(t,16,.30,.23,.51);
+ const focus=beatAt(t,20,.39,2.48,.8);
+ const bend=beat(.33,.7,1.1,.76);
+ return {
+  pose:mood,eyes,blink,turnBody,shift,bend,
+  breath:breath+.65*laugh, swing:.17*(turnBody-turnHead)+.024*listen-.032*laugh,
+  yaw:.152*turnHead+.012*shift+(id===0?-.076:.076)*curious-.048*wink,
+  pitch:.016*breath+.095*listen-.067*welcome-.107*curious+.083*focus
+    -.082*beat(12,.32,.71,.69)+.049*laugh,
+  roll:[-.039,.043,.051][id]+.024*shift+.071*turnHead-.115*wink-.082*curious
+    +(id===1?.065:-.052)*welcome+.042*laugh
+ }
+}
 function guideMotion(id,time,view,x,y,z,yaw){
+ if(refined&&study>=0)return guidePerformance(id,time);
  const studio=study>=0,bot=id===2,pose=studio?mood:0;
  const t=slow?0:time,phase=t*(1.49+.112*id)+id*2.73,cycle=t%16;
  const breath=slow?0:.79*sin(phase)+.21*sin(phase*2-.73);
@@ -6358,7 +6561,6 @@ function guideMotion(id,time,view,x,y,z,yaw){
  const watch=delay=>{
   if(slow||tracking||pose!==0)return 0;
   const q=cycle-delay;
-  if(studio&&refined)return beatAt(q,1.98+.25*id,.31,.52,.49)-beatAt(q,9.21+.21*id,.35,.38,.52);
   if(studio)return beatAt(q,4+id,.35,.47,.42)-beatAt(q,11+id,.37,.29,.43);
   if(id===0)return beatAt(q,2.4,.42,.75,.56)-beatAt(q,11,.41,.67,.48);
   if(id===1)return -beatAt(q,2.98,.34,.64,.39)+beatAt(q,6,.32,.94,.51);
@@ -6380,12 +6582,7 @@ function guideMotion(id,time,view,x,y,z,yaw){
  // A quick close and a slower opening. Offset each guide's rhythm, and
  // keep the wink, laughing eyes and heart display legible.
  const clock=(cycle+id*1.39)%16;
- // Give the curved lids enough time to travel over the eye. Only
- // the continuous portrait track uses these longer closing strokes.
  const blink=slow||pose===3||pose===4||(bot&&pose!==0)?0:
-    refined&&studio&&!bot?
-    max(beatAt(clock,1.66,.118,.032,.165),beatAt(clock,5.08,.12,.031,.16),
-        beatAt(clock,9.98,.132,.034,.17),beatAt(clock,13.91,.12,.036,.16)):
     max(beatAt(clock,1.66,.069,.045,.119),beatAt(clock,5.08,.074,.039,.12),
         beatAt(clock,9.98,.065,.048,.129),beatAt(clock,13.91,.07,.046,.12));
  // Open, two intermediate closures, shut, or a brief left/right glance.
@@ -6408,24 +6605,27 @@ function guideMotion(id,time,view,x,y,z,yaw){
   lift:greet,bend:salute(.075),wave:salute(.14)
  }
 }
-// Extend the greeting fingers from the actual knuckle pivots. Angles are
-// absolute in palm space, with a small stagger from index to little finger.
-// Transport each tip into the next hinge so the plate lengths never change.
-const gloveChains=[0,1,2,3].map(curledDigit);
+// The four knuckles run across the palm, perpendicular to the forearm.
+// Start in extension, then flex toward the contact pad. The little finger
+// curls first on closing. Each plate remains rigid through the whole wave.
+const gloveHeel=[.421,.932,.234];
+const gloveChains=[0,1,2,3].map(i=>{
+ const x=.397+.0245*i, y=.978-.0026*(i-1)**2;
+ const length=[.089,.097,.091,.076][i];
+ return [0,.435,.747,1].map(k=>[x,y+length*k,.236-.001*i])
+});
 function openGlove(frame,hand,wave,rest){
- const thumb=hinge([.424,.934,.215],joint(0,0,0,.12*wave,.30*rest,-.31*wave-.44*rest));
+ const thumb=hinge(gloveHeel,joint(0,0,0,.13*wave,.48*rest-.094*wave,.30*wave+.12*rest));
  frame(2,'thumb',compose(hand,thumb));
  for(let i=0;i<4;i++){
   const pts=gloveChains[i];
-  const spread=(1.5-i)*.079*wave;
-  const lift=clamp(wave-.058*i*wave*(1-wave)*4);
+  const spread=(1.5-i)*(.017+.086*wave);
+  const lift=wave-.049*i*wave*(1-wave)*4;
   let base=pts[0];
   for(let k=0;k<3;k++){
    const p=pts[k],q=pts[k+1];
-   const extended=atan2(q[2]-p[2],q[0]-p[0])-(.085+.11*k+.025*i);
-   const angle=extended*(lift+.31*rest);
-   const axis=compose(joint(...base,0,0,spread),joint(0,0,0,angle));
-   const plate=compose(axis,joint(-p[0],-p[1],-p[2]));
+   const curl=lerp([1.23,2.58,3.63][k],[.055,.124,.191][k]+.026*i,lift)-[.72,1.31,1.91][k]*rest;
+   const plate=compose(joint(...base,0,curl,spread),joint(-p[0],-p[1],-p[2]));
    frame(2,'finger',compose(hand,plate),3*i+k);
    base=[0,1,2].map(j=>plate[j]*q[0]+plate[4+j]*q[1]+plate[8+j]*q[2]+plate[12+j])
   }
@@ -6458,46 +6658,81 @@ function getCast(time,view){
   const head=compose(chest,joint(0,headPivot[id],bot?0:.019,pan,pitch,roll,headScale[id]));
   frame(id,'base',foot);frame(id,'body',chest);
   if(bot){
-   const clock=time%8;
-   const hello=refined?beatAt(clock,.41,.51,1.12,.65):0;
-   const rest=refined?beatAt(clock,2.68,.74,3.12,.87):0;
+   // One greeting, an inquisitive half-wave, then a brief wink and
+   // salute. Move the elbow before opening the palm. Let it settle last.
+   const clock=time%24;
+   const cue=lag=>beatAt(clock,.27+lag,.58,1.19,.76)+.69*beatAt(clock,8.32+lag,.59,.57,.75)
+     +beatAt(clock,15.77+lag,.53,.45,.67);
+   const reach=refined?cue(0):0, hello=refined?cue(.13):0;
+   const rest=refined?beatAt(clock,2.87,.97,3.07,.91)+beatAt(clock,10.58,.83,2.87,.93)
+     +beatAt(clock,17.66,1.07,3.31,1.02):0;
    const arm=compose(chest,hinge(greeting[0],joint(0,0,0,.032*breath-.17*rest,
-     -.14*lift-.13*hello+.17*rest,.047*lift+.019*shift+.09*hello-.12*rest)));
-   const elbow=compose(arm,flexElbow(.116*bend+.105*hello-.24*rest));
-   const follow=refined?.093*(wave-lift)+.061*wave*sin(8.4*time):0;
-   const fan=hello*(1.21+.21*sin(8.2*time))-.23*rest;
-   const hand=compose(elbow,hinge(greeting[2],joint(0,0,0,-.093*wave+.67*hello,.163*wave+.09*hello,-.105*wave+follow+fan)));
+     (refined?-.25*reach:-.14*lift)+.20*rest,(refined?.13*reach:.047*lift)+.019*shift-.15*rest)));
+   const elbow=compose(arm,flexElbow(refined?.19*cue(.064)-.37*rest:.116*bend));
+   const fan=hello*(.084+.19*sin(8.4*(clock-.9)))-.07*rest;
+   const wrist=refined?joint(0,0,0,-.11*hello+.2*rest,.12-.07*hello+.28*rest,fan)
+     :joint(0,0,0,-.093*wave,.163*wave,-.105*wave);
+   const hand=compose(elbow,hinge(greeting[2],wrist));
    frame(id,'salute',arm);frame(id,'forearm',elbow);frame(id,'glove',hand);
    if(refined)openGlove(frame,hand,hello,rest);
    const shell=compose(head,joint(0,-headPivot[id],0));
-   frame(id,'head',shell);frame(id,'display',shell,pose);
+   frame(id,'head',shell);
+   if(refined){
+    // Close into a lit line when switching glyph topology. Release the
+    // wink instead of holding one eye closed for the whole four seconds.
+    const glyph=pose===4&&clock>16.84||clock>=23.57?0:pose;
+    const swap=at=>beatAt(clock,at-.123,.109,.029,.168);
+    const fold=max(blink,swap(4),swap(8),swap(12),swap(16),swap(16.84),swap(20),swap(23.57));
+    const mesh=guideMesh(id,'display',glyph);
+    people.push({mesh,next:fold?guideMesh(id,'display',glyph,1):mesh,
+      m:shell,part:'display',blend:fold});
+   }else frame(id,'display',shell,pose);
    // Let the hanging end trail the shoulder without moving the collar.
    const flow=joint(0,0,0,.18*swing,.024*shift-.008*bend,.023*breath+.17*swing);
    frame(id,'drape',compose(chest,hinge([.103,.934,-.12],flow)))
   }else{
    if(refined){
-    const pivot=id===1?[.168,1.377,0]:[.178,1.394,0];
-    const cue=turnBody+.72*beatAt(time%8,.49+.17*id,.49,.26,.71)+.38*laugh;
-    const reach=joint(0,0,0,.05*cue,-.067-.031*breath-.31*cue,.047+.128*cue+.026*shift);
+    // Greet, invite, listen and acknowledge. The two guides have their
+    // own phrasings. Only the initial greeting raises a fully open palm.
+    const roma=id===1,clock=time%24,lag=roma?.17:0;
+    const greet=d=>beatAt(clock,.24+lag+d,.75,roma?1.06:.92,.89);
+    const invite=beatAt(clock,5.26+lag,.64,.43,.86)+.69*beatAt(clock,8.37,.67,.44,.69);
+    const agree=beatAt(clock,15.84+lag,.49,.11,.62);
+    const swing=sin((clock-1-lag)*(roma?9.13:7.91))*greet(.17);
+    const pivot=roma?[.168,1.377,0]:[.178,1.394,0];
+    const reach=joint(0,0,0,.066*invite+.09*swing,
+      -.067-.031*breath-.69*greet(0)-.32*invite-.22*agree-.081*laugh,
+      .047+.207*greet(0)+.11*invite+.026*shift+.064*agree);
     frame(id,'gesture',compose(chest,hinge(pivot,reach)));
-    const offer=beatAt(time%8,.64+.17*id,.51,.45,.83);
-    people[people.length-1].bend=.092+.036*breath+(id===1?.93:.74)*offer+.34*laugh
+    const arm=people[people.length-1];
+    arm.bend=.092+.036*breath+(roma?1.64:1.59)*greet(.076)+.82*invite+.39*laugh+.71*agree;
+    arm.turn=-1.21*greet(.14)+.87*invite+.27*agree;
+    arm.wrist=.4*greet(.16)+.16*invite;
+    arm.sweep=.159*swing+.036*invite;
+    arm.open=greet(.185)+.32*invite;
+    arm.palm=guideMesh(id,'gesture',1)
    }
    if(refined){
     // Fade into each expression and release a wink or a laugh naturally.
     // A fixed pair of streams is reused for every keyframe.
-    const previous=(pose+5)%6;
-    const released=p=>p===3||p===4?1:p;
-    const start=age<.41,relax=pose===3?1.63:pose===4?.44:Infinity;
-    const a=start?released(previous):pose,b=start?pose:released(pose);
-    const mix=start?ease(clamp(age/.41)):age>relax?ease(clamp((age-relax)/.36)):0;
+    const clock=time%24;
+    const released=p=>p===3||p===4?1:p===5?0:p;
+    const start=pose>0&&age<.41,relax=pose===3?1.63:pose===4?.49:pose===5?3.14:Infinity;
+    let a=start?released(pose-1):pose,b=start?pose:released(pose);
+    let mix=start?ease(clamp(age/.41)):age>relax?ease(clamp((age-relax)/.36)):0;
+    if(pose===0){
+     // A greeting reaches the eyes and cheeks just after the hand lifts.
+     b=1;
+     mix=(id===1?.92:.67)*beatAt(clock,.36+id*.14,.53,.9,.69)
+    }
+    if(mix===1){a=b;mix=0}
     const present=(part,p,q,i,j,k)=>{
      const first=guideMesh(id,part,p,i);
      const next=k>0?guideMesh(id,part,q,j):first;
      people.push({mesh:first,next,m:head,part,blend:k})
     };
     present('face',a,b,0,0,mix);
-    if(start||mix>0)present('eyes',a,b,0,0,mix);
+    if(mix>0)present('eyes',a,b,0,0,mix);
     else if(blink>0){
      const i=blink>.71?2:blink>.35?1:0;
      const u=[0,.35,.71,1];
@@ -6800,7 +7035,8 @@ const keys=new Set(),joy=[0,0],tourButtons=[];
 if(studyOnly){
  quality=2;
  const lens=axes(look(0,1,5,0,1,0,23),640,840);
- window.astraPose=(name,station,t,upgraded=false,socket,observe)=>{
+ window.astraPose=(name,station,t,upgraded=false,socket,observe,legs)=>{
+  inspectLeg=legs;
   inspectArm=observe;
   portraitSocket=socket;
   refined=upgraded;

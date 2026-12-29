@@ -67,6 +67,9 @@ For detailed motion checks, run these scripts against the same server.
 ```sh
 python tools/check-upgrade-aprons.py http://localhost:9000
 python tools/check-upgrade-astra.py http://localhost:9000
+python tools/check-upgrade-estate-portraits.py http://localhost:9000
+python tools/check-upgrade-guides.py http://localhost:9000
+python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-village.py http://localhost:9000
 python tools/check-upgrade-campus.py http://localhost:9000
@@ -78,6 +81,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Heroes and the estate](review/estate-and-heroes.md) covers support through heel strike and toe-off, work grips, the clearance around the sampling crank, gaze and expressions, the three guide greetings and the Heroes’ walk, run and gesture controls.
 
 [Inspection measurements](review/sample-inspections.md) cover cup and handle clearance, supporting palms, tool contact, probe gaze and sample surfaces. The shaft test follows the finger and palm edges. The cup test checks vertices and edge midpoints against the nominal vessel profile. The liquid test covers rim clearance, stirring, immersion, surface continuity at the loop and direct seeks.
 
