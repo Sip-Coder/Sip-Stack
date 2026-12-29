@@ -1,5 +1,6 @@
 // Campus meshes are unique per cast member. Sculpt in bind space so a turned
 // head, a held leaflet, folded sleeves and gripping fingers keep their pivots.
+import {cutGarments} from './campus-walkwear.js';
 const {sin,cos,abs,exp} = Math;
 const bell = x => exp(-x*x);
 const unit = x => Math.min(1,Math.max(0,x));
@@ -35,7 +36,8 @@ function grasp(m,hand,radius) {
   };
 }
 
-export function fitCostume(m,actor) {
+export function fitCostume(m,actor,id,pedestrian) {
+  const movement=pedestrian && cutGarments(m,actor);
   const {V,groups,man} = m;
   const {color:pigment,dye} = actor.body.geometry.attributes;
   // Match the cuff facings to the original guild thread. Shade a narrow
@@ -102,6 +104,7 @@ export function fitCostume(m,actor) {
   return (t,phase,action,walk) => {
     // All changing shapes are evaluated from rest. Scrubbing, frame stepping
     // and returning to time zero never integrates the previous pose.
+    if(movement)movement(walk,phase);
     for (const grip of grips) grip(action);
     const swing = 1.6*walk*sin(phase-.93)+.62*sin(t*1.29);
     const lift = .17+.18*cos(2*t)+.92*(action?.bend || 0);

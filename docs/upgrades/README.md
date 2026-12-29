@@ -78,6 +78,10 @@ python tools/check-upgrade-leaflet.py http://localhost:9000
 python tools/check-upgrade-museum-portraits.py http://localhost:9000
 python tools/check-upgrade-village.py http://localhost:9000
 python tools/check-upgrade-campus.py http://localhost:9000
+python tools/check-upgrade-campus-steps.py http://localhost:9000
+python tools/check-upgrade-campus-page.py http://localhost:9000
+python tools/check-upgrade-campus-walkwear.py http://localhost:9000
+python tools/check-upgrade-campus-attention.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
@@ -86,6 +90,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Campus walks](review/campus-walks.md) covers starts, stops, knee motion, loose fingers, sleeve and bag clearance, the page grip and gaze changes across both editions.
 
 [Museum visitors](review/museum-visitors.md) covers foot support through four strides and a stop, free sleeve and hand clearance, page contact and readers’ sightlines. After editing the shared tour rig, regenerate the campus copy with `node tools/build-people.mjs` and verify it with `node tools/build-people.mjs --check`.
 

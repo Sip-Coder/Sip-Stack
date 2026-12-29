@@ -256,6 +256,7 @@ function follow(actor,eyes,base,m) {
   const mid=new T.Vector3(),view=new T.Vector3(),point=new T.Vector3();
   const eyeCenter=eye=>eye.from+3*(Math.floor(eye.rows/2)*eye.width+Math.floor(eye.width/2));
   const a=eyeCenter(eyes[0]), b=eyeCenter(eyes[1]);
+  const span=(m.V[b]-m.V[a])*.005;
   // Obtain the pose from a triangle on the rigid skull. The temple line
   // leans differently on each head, so undo its bind orientation before
   // evaluating gaze. This also keeps the hair highlight stable in a blink.
@@ -280,16 +281,19 @@ function follow(actor,eyes,base,m) {
     view.copy(point).lerp(drink,glance).sub(mid);
     project();
   }};
-  function project(){
+  function project(attention){
+    const fixation=attention?.ray;
     stitch.clearUpdateRanges();
     const horizontal=view.dot(right), vertical=view.dot(up), depth=max(.12,view.dot(forward));
     // A pair of short gaze shifts, including the return to fixation.
     const s=time%3.46;
     const jump=ease((s-.23)/.084)-ease((s-.88)/.102);
-    const flick=paired ? .019*jump+.008*sin(4*time) : .058*jump+.016*sin(time*6.2)+scan;
+    const flick=fixation ? .006*sin(6.12*time) : paired ? .019*jump+.008*sin(4*time) : .058*jump+.016*sin(time*6.2)+scan;
     for(const [k,eye] of eyes.entries()) {
-      const x=clamp((horizontal+(k?-.031:.031))/depth,-.305,.305)+flick;
-      const y=paired ? clamp(vertical/depth,-.374,.24)+.009*jump : clamp(vertical/depth,-.26,.23)+.026*jump;
+      const x=fixation ? clamp((fixation.x+(k?-span:span))/fixation.z,-.37,.37)+flick
+        : clamp((horizontal+(k?-.031:.031))/depth,-.305,.305)+flick;
+      const y=fixation ? clamp(fixation.y/fixation.z,-.365,.29)+.004*sin(5.09*time)
+        : paired ? clamp(vertical/depth,-.374,.24)+.009*jump : clamp(vertical/depth,-.26,.23)+.026*jump;
       const cx=.5*(actor.spec.man?3.1:2.99)*actor.spec.identity.eyeWidth;
       const first=eye.from;
       for(let i=first;i<eye.to;i+=3) {
@@ -302,7 +306,7 @@ function follow(actor,eyes,base,m) {
     }
     stitch.needsUpdate=true;
   }
-  return (clock,target,reading,cupLook)=>{
+  return (clock,target,reading,cupLook,fixation)=>{
     time=clock;scan=reading;glance=cupLook;
     left.fromArray(p,a);
     right.fromArray(p,b);
@@ -312,7 +316,14 @@ function follow(actor,eyes,base,m) {
     const offset=actor.spec.seated ? .27 : 0;
     if(target) view.set(target[0],target[1]-offset,target[2]).sub(mid);
     else view.copy(forward).multiplyScalar(2);
-    if(!paired) project();
+    if(fixation?.printedPoint) {
+      // Track the ink on the posed guide, after the arm swing, weight
+      // transfer and head turn. Resolve the near point in the eye frame.
+      point.copy(fixation.printedPoint()).sub(mid);
+      view.set(point.dot(right),point.dot(up),point.dot(forward));
+      fixation.ray.lerp(view,fixation.studyArt);
+    }
+    if(!paired) project(fixation);
   };
 }
 
@@ -371,12 +382,14 @@ export function expression(m,actor,id) {
     }
   }
   color.needsUpdate=true;
-  let clock,look,pageScan,cupLook;
+  let clock,look,pageScan,cupLook,focus;
   actor.afterPose=()=>{
-    gaze(clock,look,pageScan,cupLook);
+    gaze(clock,look,pageScan,cupLook,focus);
     lining();
+    actor.printPage?.();
   };
-  return (time,cue,target,reading)=>{
+  return (time,cue,target,reading,attention)=>{
+    focus=attention;
     clock=time+id*2.191;
     look=target;
     cupLook=cue.glance;
@@ -389,12 +402,12 @@ export function expression(m,actor,id) {
     // The upper lids ease down with a lowered gaze. A listener's smile
     // tightens the eyes briefly at the crest of a nod.
     const reaction=cue.nod||0, reply=cue.echo||0;
-    const intensity=.042*voice+.056*reading+.15*(cupLook||0)+.065*reaction;
-    const grin=.154+.44*listen+.19*voice+.116*sin(clock*.79)+.092*reaction;
-    const accent=.19*emphasis+.14*listen+.055*sin(clock*1.6)+.19*reply-.09*reaction;
+    const intensity=attention?.focus ?? .042*voice+.056*reading+.15*(cupLook||0)+.065*reaction;
+    const grin=attention?.grin ?? .154+.44*listen+.19*voice+.116*sin(clock*.79)+.092*reaction;
+    const accent=attention?.accent ?? .19*emphasis+.14*listen+.055*sin(clock*1.6)+.19*reply-.09*reaction;
     const syllable=ease(.52+.37*sin(18.2*clock)+.24*sin(25.7*clock)+.18*cos(7.2*clock));
-    const opening=voice*(.016+.745*syllable);
-    const round=voice*.19*ease(.37+.68*cos(13.8*clock-.64));
+    const opening=attention?.breath ?? voice*(.016+.745*syllable);
+    const round=attention?.purse ?? voice*.19*ease(.37+.68*cos(13.8*clock-.64));
     for(const blinkEye of lids) blinkEye(shut,.092*grin+intensity);
     for(const [i,x,y,z,corner,cheek,brow,lip,jaw] of controls) {
       V[i]=x*(1+.055*corner*grin-round*lip);

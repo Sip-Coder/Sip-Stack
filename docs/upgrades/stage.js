@@ -375,7 +375,14 @@ export function createStage(host, onState) {
           else if (/straw hat|(?:dark|peaked|work) cap/i.test(row.look))
             direction.set(-1.45,raised ? -3.35 : -1.35,8);
         }
-        if (portrait && marker?.userData.estateRole) {
+        // See under the reader's cap even as the guide comes up. Apply
+        // this fixed angle on Face only, leaving subsequent orbits alone.
+        if (portrait && (row.tab==='Uni' || row.tab==='Sip Academy')
+            && action==='Walk with a guidebook' && /\bcap\b/i.test(row.look)) {
+          direction.set(2.12,-3.19,8);
+          target.y += .038*span.y;
+        }
+        if (portrait && marker?.userData?.estateRole) {
           // Keep the eyes clear of the brim, bottle and barrel through
           // each work cycle. A stable angle leaves the pan to the viewer.
           const role=marker.userData.estateRole;

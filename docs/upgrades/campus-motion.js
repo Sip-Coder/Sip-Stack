@@ -4,6 +4,11 @@
 import {seat,conversation,respond,seatedSupport} from './campus-conversation.js';
 import {expression} from './campus-expression.js';
 import {fitCostume} from './campus-tailoring.js';
+import {campusAttention} from './campus-attention.js';
+import {walkingHands} from './campus-hands.js';
+import {fitPage} from './campus-page.js';
+import {armFit} from './campus-walkwear.js';
+import {groundedSteps} from './visitor-stride.js';
 import {workstation} from './campus-props.js';
 
 const {sin,cos,PI} = Math;
@@ -56,10 +61,30 @@ export function campusStudy(id,member,spec) {
   const bias = id%2 ? -1 : 1;
   const offset = id*2.39996; // independent timing for repeated jobs
   const strolling = member.walk && !job;
+  const gallery = spec.museum && id<31;
+  const pedestrian = strolling || gallery;
+  const attend = pedestrian && campusAttention(id,spec);
   const pace = .91+.052*(id%4);
   const strides = 4+id%3;
-  const arrival = strides/pace+.46;
-  const pause = spec.reader ? 2.54 : 1.15+.2*(id%5);
+  const arrival = strolling ? strides/pace+.46 : 0;
+  const pause = !strolling ? 6+.14*(id%4) : spec.reader ? 4.25 : 1.15+.2*(id%5);
+  let progress = 0, hands, shiftGrip;
+  if (pedestrian) {
+    const length = (spec.man ? 96 : 91)+(13*id%8)-(spec.reader ? 5 : 0)-(spec.pack ? 3 : 0);
+    const track = (spec.pack ? 8.15 : 7.04)+.17*(id*5%7);
+    const clearance = 3.65+.152*(id*7%8);
+    spec.studioStep = (m,_,walk,lateral,bank,twist,study,lean) => {
+      // The classic rig wraps the phase at every stride. Keep the full
+      // distance so a direct seek can identify the launch and final step.
+      const c = strolling ? actor.cycle : 0;
+      const stop = Math.sin(PI*progress)**2;
+      const settle = (spec.reader ? .91 : bias)*stop*(spec.pack ? 1.4 : 2.08);
+      const sway = lateral*(.88+.07*(id%5)) + settle;
+      const support = groundedSteps(m,c,walk,sway,bank,twist,stop,lean,
+        strides,length,track,clearance,spec.pack);
+      return Object.assign(support,armFit(m,id,walk,c,stop));
+    };
+  }
   const place = spec.seated && seat(id);
   let actor, tailoring, station, exchange, contact, face, target;
 
@@ -67,7 +92,11 @@ export function campusStudy(id,member,spec) {
   // The callback also runs during construction of the neutral mesh.
   spec.studioPose = (mesh,time,walk,cycle,action) => {
     if (!actor) return;
-    tailoring ??= fitCostume(mesh,actor);
+    if (!tailoring) {
+      if (gallery && spec.reader) shiftGrip=fitPage(mesh,actor,id);
+      tailoring = fitCostume(mesh,actor,id,pedestrian);
+      if (pedestrian) hands=walkingHands(mesh,actor,id);
+    }
     if (!face) {
       face=expression(mesh,actor,id);
       if(place) {
@@ -93,7 +122,7 @@ export function campusStudy(id,member,spec) {
       listen:speaking ? .41*(1-attention):0,
       emphasis:attention*(speaking?1:.43)
     };
-    face(time,reaction,target,spec.reader ? (action?.studyArt ?? 1-walk):0);
+    if (!pedestrian) face(time,reaction,target,spec.reader ? (action?.studyArt ?? 1-walk):0);
     const check = sin(.95*t+.37);
     tailoring(t,phase,action,walk);
     if(exchange) {
@@ -141,20 +170,43 @@ export function campusStudy(id,member,spec) {
       shoulder += walk*(effort*.075*cos(phase-.86)-shoulder);
       bank += walk*(effort*.023*sin(phase-.31)-bank);
     }
+    let swing=.073*walk*cos(phase-.76)+.031*sin(1.24*t);
+    let elbow=-.146-.04*sin(1.47*t)-.041*walk*cos(phase-.86);
+    if (pedestrian) {
+      // A turn of the chest follows the change of attention. A pack
+      // shortens the swing. The arms settle after the last footfall.
+      const settle=sin(PI*progress)**2, side=id%4<2?1:-1;
+      const shift=sin(PI*ease((progress-.08)/.86))**2;
+      shoulder+=side*shift*(spec.reader ? .065 : .109);
+      const tempo=(id*13%17)/16;
+      swing+=walk*((.047*tempo-.039-(spec.pack?.036:0))*cos(phase-.64)
+        +.021*sin(2*phase-.42))+.037*side*shift;
+      elbow-=.054*tempo+.066*settle+.036*walk*sin(phase-.47);
+      hands(t,walk,phase,progress);
+      shiftGrip?.(progress);
+    }
+    const attune = attend && attend({mesh,actor,t,time,walk,phase,progress,shoulder,bank});
+    if (attune?.studyArt != null && action) action.studyArt = attune.studyArt;
+    if (pedestrian) face(time,reaction,target,spec.reader ? (action?.studyArt ?? 1-walk):0,attune?.attention);
     // A carried guide and its hand share a pivot. Pendulum arms get a
     // relaxed elbow instead, lagging the shoulder turn on each step.
-    return {shoulder,bank,nod,
-      carry:spec.reader ? .169*attention+.039*sin(1.55*t) : 0,
-      swing:.073*walk*cos(phase-.76)+.031*sin(1.24*t),
-      elbow:-.146-.04*sin(1.47*t)-.041*walk*cos(phase-.86),
-      tilt:-.52*bank+.05*check,
-      turn:(spec.reader ? .055 : .082+.065*walk)*check-.39*shoulder+bias*.32*study};
+    return {shoulder,bank,nod:attune?.nod ?? nod,
+      localTurn:attune?.localTurn, localNod:attune?.localNod,
+      carry:attune?.carry ?? (spec.reader ? .169*attention+.039*sin(1.55*t) : 0),
+      swing,elbow,
+      tilt:attune?.tilt ?? (-.52*bank+.05*check),
+      turn:attune?.turn ?? ((spec.reader ? .055 : .082+.065*walk)*check-.39*shoulder+bias*.32*study)};
   };
 
   return (a,time,pose) => {
     actor = a;
     target = null;
     station ??= workstation(actor,job,spec,id);
+    if (pedestrian) {
+      a.body.userData.studioTiming ??= {arrival,pause,pace,strides,offset:offset+a.phase};
+      const elapsed = (time+offset)%(arrival+pause);
+      progress = Math.max(0,elapsed-arrival)/pause;
+    }
     if (strolling) {
       // Ease down over the final step to read or look around. Integrate a
       // trapezoidal speed curve so the foot phase stops at a whole stride.

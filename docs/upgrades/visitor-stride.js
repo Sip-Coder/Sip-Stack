@@ -9,34 +9,35 @@ const lock=.602;
 
 // Accelerate over the first step and coast to rest on the last. Both
 // endpoints match the stance in front of the painting, even after a seek.
-function travel(t) {
+function travel(t,total) {
   if (t<=0) return 0;
   if (t<.5) return t*t;
-  if (t>3.5) return 3.5-max(0,4-t)**2;
+  if (t>total-.5) return total-.5-max(0,total-t)**2;
   return t-.25;
 }
 
-function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist) {
-  const s=shoe.side,x0=s*(m.man?14:10),z0=5*s;
+function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total) {
+  const s=shoe.side, last=total-.5;
+  const x0=s*(m.staff ? 7.03 : m.man ? 14 : 10), z0=m.staff ? 0 : 5*s;
   const contact=Math.floor(c+(s<0?.5:0))-(s<0?.5:0);
   const p=c-contact;
   const air=smooth((p-lock)/(1-lock));
-  const fromRest=contact<=0, toRest=contact+1>=3.5;
+  const fromRest=contact<=0, toRest=contact+1>=last;
   const ahead=.272*stride;
   // The last two feet share the same final travel distance. The
   // penultimate foot stays there while the other catches up.
-  const anchor=t=>t<=0?z0:t>=3.5?3.5*stride+z0:travel(t)*stride+ahead;
+  const anchor=t=>t<=0?z0:t>=last?last*stride+z0:travel(t,total)*stride+ahead;
   const start=anchor(contact),end=anchor(contact+1);
   const rise=sin(PI*air);
-  const landing=contact<=0||contact>=3.5?0:1-smooth(p/.111);
-  const push=contact>=3.5?0:smooth((p-(contact<0?.50:.405))/(contact<0?.149:.244));
+  const landing=contact<=0||contact>=last?0:1-smooth(p/.111);
+  const push=contact>=last?0:smooth((p-(contact<0?.50:.405))/(contact<0?.149:.244));
   const pitch=.425*push*(1-smooth((p-.65)/.268))
     -.165*(landing+(toRest?0:smooth((p-.839)/.15)));
   const sn=sin(pitch),cs=cos(pitch);
   const pivot=sn<0?-6.37:18.31;
   const width=s*track;
-  const x=blend(fromRest||contact>=3.5?x0:width,toRest?x0:width,air)+s*1.27*rise;
-  const z=blend(start,end,air)-travel(c)*stride+pivot*(1-cs);
+  const x=blend(fromRest||contact>=last?x0:width,toRest?x0:width,air)+s*1.27*rise;
+  const z=blend(start,end,air)-travel(c,total)*stride+pivot*(1-cs);
   // Find the lowest vertex after pitch. Trainers, boots and loafers have
   // different heel thicknesses and curved toe boxes.
   let y=-Infinity;
@@ -77,17 +78,6 @@ export function visitorStride(m,c,walk,lateral,bank,twist,study,lean) {
   const clearance=3.65+.16*(id*5%8);
   const shift=(reader?1:id%2?1:-1)*study*1.58;
   const sway=lateral+shift;
-  const feet={};
-  for (const group of m.groups) if (group.shoe) {
-    feet[group.side]=plant(m,group,c,length,track,clearance,sway+lean,bank,twist);
-  }
-  const a=feet[1].ceiling,b=feet[-1].ceiling;
-  // Transfer weight without a cusp at double support or a locked knee.
-  const soften=.39+(pack?.21:0)+.15*study+.32*walk*(1-cos(4*PI*c-1.29));
-  const down=.5*(a+b-hypot(a-b,.43))-soften;
-  knee(feet[1],down);
-  knee(feet[-1],down);
-  spec.inspectStride?.(feet,travel(c)*length);
   const satchel=id===0||id===15;
   // Allow for the sleeve and cuff, not just the bare arm. The loose
   // bomber hem needs more room than the belted trench at hip height.
@@ -95,5 +85,23 @@ export function visitorStride(m,c,walk,lateral,bank,twist,study,lean) {
   const broad=[.147,.16,.132,.148,.142,.198];
   const clearanceAngle=satchel ? .278 : (man ? broad : slim)[spec.style];
   const flare=clearanceAngle+.016*walk*cos(2*PI*c+.28)**2+.008*study;
-  return {down,feet,lateral:sway,flare,returnAngle:flare+.047};
+  const support=groundedSteps(m,c,walk,sway,bank,twist,study,lean,4,length,track,clearance,pack);
+  return {...support,flare,returnAngle:flare+.047};
+}
+
+// The contact solver is shared. Each cast supplies its own step length,
+// number of strides, lateral weight transfer, and room for clothing.
+export function groundedSteps(m,c,walk,sway,bank,twist,study,lean,total,length,track,clearance,pack) {
+  const feet={};
+  for (const group of m.groups) if (group.shoe) {
+    feet[group.side]=plant(m,group,c,length,track,clearance,sway+lean,bank,twist,total);
+  }
+  const a=feet[1].ceiling,b=feet[-1].ceiling;
+  // Transfer weight without a cusp at double support or a locked knee.
+  const soften=.39+(pack?.21:0)+.15*study+.32*walk*(1-cos(4*PI*c-1.29));
+  const down=.5*(a+b-hypot(a-b,.43))-soften;
+  knee(feet[1],down);
+  knee(feet[-1],down);
+  m.spec.inspectStride?.(feet,travel(c,total)*length);
+  return {down,feet,lateral:sway};
 }
