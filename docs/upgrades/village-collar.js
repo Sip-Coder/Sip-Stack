@@ -106,7 +106,8 @@ export function fittedCollar(worker,accent) {
     const a=2*PI*(j/N-.5),x=sin(a),z=cos(a),front=max(0,z);
     const corner=abs(abs(a)-.428);
     const wing=scarf?0:max(0,1-corner/.521)**1.29;
-    const rise=.585-.22*front**3-.489*wing;
+    // A narrower rear collar clears the bound edge of the waistcoat.
+    const rise=.585-.22*front**3-.489*wing+(style==='vest' ? .155*(1-front**4) : 0);
     const neck=.067-.003*z*z;
     const slope=(.101-.021*front**4)/neck;
     // Keep only triangles crossing this meridian. All rows of the

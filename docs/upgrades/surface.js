@@ -114,27 +114,22 @@ if (labKind>9.5 && labKind<10.5) {
   labKind=warm && !ochre ? (labValue<.067?3.:0.) : (labValue<.018?3.:1.);
 }
 #ifdef LAB_VILLAGE
-  // The Village shirt and apron share the same triangles.
-  // Cut their join in the worker’s metre-scale bind coordinates. The new
-  // placket, pocket seam and fasteners stay attached through shoulder bends.
+  // The apron shares the shirt triangles. Skip this painted finish on
+  // the separately tailored waistcoat and the garments it covers.
   float labX=abs(labPoint.x), labY=labPoint.y;
   vec2 labAA=clamp(fwidth(labPoint.xy),.0003,.006);
   vec2 labButton=vec2(labX,mod(labY-1.034,.065)-.0325);
   float labStud=1.-smoothstep(.005,.005+labAA.x,length(labButton));
-  if(labKind==1. && labPoint.z>.025 && labY>1.017 && labY<1.465 && labX<.205) {
+  if(labKind==1. && labShirt.w>=0. && labPoint.z>.025 && labY>1.017 && labY<1.465 && labX<.205) {
     float join=1.-smoothstep(.14,.19,labX);
-    float edge;
     if(labShirt.w>0.) {
-      bool apron=labShirt.w>1.;
-      edge=apron?min(.12-.04*smoothstep(1.,1.35,labY)-labX,1.338-labY)
-                 :min(1.462-labY,1.292+labX*1.24-labY);
-      vec3 coat=apron?vec3(.041,.131,.126):vec3(.080,.061,.042);
-      float strap=apron && labY>1.335 ? 1.-smoothstep(.011,.014,abs(labX-.067)) : 0.;
+      float edge=min(.12-.04*smoothstep(1.,1.35,labY)-labX,1.338-labY);
+      float strap=labY>1.335 ? 1.-smoothstep(.011,.014,abs(labX-.067)) : 0.;
       float panel=max(smoothstep(-labAA.y,labAA.y,edge),strap);
-      labInk=mix(labInk,mix(labShirt.rgb,coat,panel),join);
+      labInk=mix(labInk,mix(labShirt.rgb,vec3(.041,.131,.126),panel),join);
       float piping=1.-smoothstep(.001,.003+labAA.y,abs(edge-.005));
       labInk+=join*piping*vec3(.16,.104,.049);
-      if(apron) labStud=0.;
+      labStud=0.;
     }
     float facing=1.-smoothstep(.008,.011,labX);
     labInk*=1.-.25*facing;
@@ -305,8 +300,7 @@ export async function createSurface(root, row, signal) {
   function villageShirt(image) {
     const cloth = new T.Vector4(0,0,0,0);
     if (image.includes('cast-taster.')) cloth.set(...new T.Color(0xf0e3cc), 2);
-    else if (/cast-(porter|cooper|talk|pier-hand)\./.test(image))
-      cloth.set(...new T.Color(image.includes('porter') ? 0xac644d : 0xd8ddca), 1);
+    else if (/cast-(porter|cooper|talk|pier-hand)\./.test(image)) cloth.w=-1;
     return {value:cloth};
   }
   const bindings = new Map(), variants = new Map();
