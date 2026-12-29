@@ -5,7 +5,7 @@ const decoder = new DRACOLoader().setDecoderPath('./vendor/').setWorkerLimit(2);
 
 // Hero controllers use world-space foot contacts. Let the actor travel on the
 // test floor, then follow its stride and part of its jump with the camera framing.
-async function explorer(name) {
+async function explorer(name, upgraded) {
   const [{loadAvatar}, {createActor}, {createController, FIXED_DT}, {setModelDetail}] =
     await Promise.all([
       import('../characters/avatar-builder.js'), import('../characters/rig.js'),
@@ -13,10 +13,12 @@ async function explorer(name) {
     ]);
   const rig = createActor(name, { sippy:1.78, roma:1.68, hummin:1.85 }[name]);
   const build = await loadAvatar(name, 'high');
+  rig.studio = upgraded;
   const pose = build(rig);
   setModelDetail(rig.root, 'high');
   const ctrl = createController(rig);
   await rig.loadSecondary();
+  const refine = upgraded && (await import('../upgrades/hero.js')).heroStudy(rig);
   const track = new T.Group();
   track.add(rig.root);
   const actions = ['Sequence', 'Walk', 'Run', 'Jump', 'Roll', 'Emote', 'Idle'];
@@ -30,7 +32,9 @@ async function explorer(name) {
     input.jump = cycle ? beat === 390 : mode === 'Jump' && ticks % 112 === 5;
     input.roll = cycle ? beat === 506 : mode === 'Roll' && ticks % 112 === 5;
     input.emote = cycle ? beat === 635 : mode === 'Emote' && ticks % 150 === 5;
-    pose(ctrl.step(FIXED_DT,input));
+    const frame = ctrl.step(FIXED_DT,input);
+    if (refine) refine(frame, ticks * FIXED_DT);
+    pose(frame);
     ctrl.finishPose();
     ticks++;
   }
@@ -60,16 +64,16 @@ async function explorer(name) {
   return track;
 }
 
-export async function model(row, signal) {
+export async function model(row, signal, upgraded = false) {
   const key = row.image.split('/').pop().replace('.webp','');
   switch (row.tab) {
-    case 'Heroes': return explorer(key.slice(5));
-    case 'Village': return (await import('./village-live.js')).villageModel(row);
+    case 'Heroes': return explorer(key.slice(5),upgraded);
+    case 'Village': return (await import('./village-live.js')).villageModel(row,upgraded);
     case 'Sip Equip': return (await import('./equip-live.js')).equipModel(row, signal);
     case 'Uni':
-    case 'Sip Academy': return (await import('./campus-live.js')).campusModel(row, signal);
+    case 'Sip Academy': return (await import('./campus-live.js')).campusModel(row, signal, upgraded);
     case 'Astra':
-    case 'ISG': return (await import('./tour-live.js')).tourModel(row, signal);
+    case 'ISG': return (await import('./tour-live.js')).tourModel(row, signal, upgraded);
   }
   // Cathedral ornament and the museum collection have no source motion.
   const response = await fetch('./models/' + key.replace(/^tours-/, '') + '.drc', {signal});

@@ -1,0 +1,26 @@
+import {model, dispose} from '../people/models.js';
+
+// Only the selected experiment owns a second rig. No saved pose, joint
+// transform or garment buffer is borrowed from the reference on the left.
+export async function revision(row, signal) {
+  const root = await model(row, signal, true);
+  try {
+    signal.throwIfAborted();
+    if (row.kind === 'Sculpture') {
+      (await import('./carving.js')).carving(root);
+    } else if (row.kind === 'Wildlife') {
+      (await import('./wildlife.js')).naturalMotion(root, row);
+    } else if (row.tab === 'Sip Equip') {
+      (await import('./equip-motion.js')).upgradeStaff(root, row);
+    } else if (row.tab === 'ISG') {
+      (await import('./museum.js')).museumStudy(root);
+    } else if (row.tab === 'Village') {
+      (await import('./village.js')).villageStudy(root, row);
+    }
+    signal.throwIfAborted();
+    return root;
+  } catch (error) {
+    dispose(root);
+    throw error;
+  }
+}

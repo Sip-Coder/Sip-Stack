@@ -126,7 +126,7 @@ function task(name, group, actor, scene) {
   return t => actor.pose(t,'talk');
 }
 
-export function villageModel(row) {
+export function villageModel(row, upgraded = false) {
   const name = row.image.split('/').pop().slice(5,-5);
   if (row.kind === 'Wildlife') return wildlife(name);
   const group = new T.Group();
@@ -144,11 +144,12 @@ export function villageModel(row) {
   } else {
     const [variant, job, action] = jobs[name];
     const scene = ['pier-hand','terrace-taster'].includes(name) ? 'tidelight' : 'village';
-    actor = worker(group,variant,SCENE_M[scene],job,name === 'talk');
+    actor = worker(group,variant,SCENE_M[scene],job,!upgraded && name === 'talk');
     group.userData.action = action;
     update = task(name,group,actor,scene);
   }
   actor.setLOD(0);
+  if (upgraded) group.userData.worker = actor;
   group.userData.animate = t => {
     update(t);
     actor.dynamics.finish();

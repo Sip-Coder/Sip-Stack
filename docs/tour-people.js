@@ -2818,6 +2818,7 @@ const TourPeople = (() => {
     if (m.spec.role === 'press' && side > 0) poleDirection = [0.36, -1, -0.45]
     // Raise the turning elbow to reach over the tap and keep the wrist clear.
     if (overhand) poleDirection = [1, 0.62, 0]
+    if (action.pole?.[key]) poleDirection = action.pole[key]
     const axis = grip?.axis && unit(grip.axis)
     const handLength = m.man ? 8.25 : 7.5
     const length = (v) => Q(dot(v, v))
@@ -2905,6 +2906,9 @@ const TourPeople = (() => {
   }
 
   function pose(m, D, J, time, walk, cycle, action = null) {
+    // Only the second studio actor supplies this callback. Its shoulder
+    // turns feed the elbow solver before the hand and tool are posed.
+    const variant = m.spec?.studioPose?.(m, time, walk, cycle, action)
     const { V, N, groups, head, man, staff, eyes, headEnd } = m
     // The museum passes its eased pause time. It affects the gaze only,
     // leaving the hip pivot and walking posture unchanged.
@@ -2928,11 +2932,11 @@ const TourPeople = (() => {
     const down = walk * (-0.89 - 1.42 * C(2 * phase - 1.14)) - 9.7 * stoop,
       lateral = walk * 1.69 * S(phase - 0.36)
     const twist = walk * (-0.088 * C(phase - 0.22)),
-      shoulder = walk * 0.091 * C(phase - 0.54),
-      bank = walk * 0.033 * S(phase - 0.85)
+      shoulder = walk * 0.091 * C(phase - 0.54) + (variant?.shoulder || 0),
+      bank = walk * 0.033 * S(phase - 0.85) + (variant?.bank || 0)
     const lean = rest * (0.94 * f + 0.18 * S(time * 2)),
       breath = rest * 0.27 * g
-    const carry = (man ? 0.11 : 0.105) * g + 0.048 * f,
+    const carry = (man ? 0.11 : 0.105) * g + 0.048 * f + (variant?.carry || 0),
       cf = C(carry),
       sf = S(carry)
     let turn = man ? 0.205 + 0.087 * f : staff ? 0.154 + 0.132 * S(time * 0.85 + 0.34) - 0.47 * shoulder : -0.16 + 0.29 * f
@@ -2963,7 +2967,11 @@ const TourPeople = (() => {
         nod += hi(-0.49, lo(0.49, Math.atan2(-dy, Q(dx * dx + dz * dz)) - bend))
       }
     }
-    const tilt = man ? -0.044 : staff ? 0.019 - 0.35 * bank : 0.062
+    if (variant) {
+      turn += variant.turn || 0
+      nod += variant.nod || 0
+    }
+    const tilt = (man ? -0.044 : staff ? 0.019 - 0.35 * bank : 0.062) + (variant?.tilt || 0)
     const ch = C(turn),
       sh = S(turn),
       cp = C(nod),
@@ -3056,8 +3064,8 @@ const TourPeople = (() => {
         }
         continue
       }
-      const upper = walk * (0.251 * s * C(phase - 0.31) + 0.028),
-        fore = upper + walk * (-0.098 + 0.115 * s * C(phase - 0.49))
+      const upper = walk * (0.251 * s * C(phase - 0.31) + 0.028) + (variant?.swing || 0) * s,
+        fore = upper + walk * (-0.098 + 0.115 * s * C(phase - 0.49)) + (variant?.elbow || 0)
       const uC = C(upper),
         uS = S(upper),
         fC = C(fore),

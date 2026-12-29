@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { model, dispose } from '../people/models.js';
 import { createSurface } from './surface.js';
+import { revision } from './revision.js';
 
 // Sky, ground, ambient intensity, then the key, back and fill lights.
 // Keep the People light positions and colours for the reference render.
@@ -90,7 +91,7 @@ export function createStage(host, onState) {
   const lifetime = new AbortController();
   const options = {signal:lifetime.signal};
   let settings = {mode:'split',light:'studio',palette:'original',speed:1,sheen:1,detail:1};
-  let pending, root, surface, row, playing = false, elapsed = 0, action, tool;
+  let pending, root, second, surface, row, playing = false, elapsed = 0, action, tool;
   let lastTime, frame, reportedZoom;
   let width, height, inView = true;
 
@@ -113,12 +114,11 @@ export function createStage(host, onState) {
     pivot.matrix.identity();
     pivot.updateMatrixWorld(true);
     try {
-      if (select) {
-        elapsed = 0;
-        root.userData.selectAction(select);
-      } else {
-        elapsed += dt;
-        root.userData.animate(elapsed,dt);
+      elapsed = select ? 0 : elapsed + dt;
+      // A shared action clock, with independent controllers and contact solves.
+      for (const actor of [root, second]) {
+        if (select) actor.userData.selectAction(select);
+        else actor.userData.animate(elapsed,dt);
       }
     } finally {
       pivot.matrix.copy(framing);
@@ -127,6 +127,8 @@ export function createStage(host, onState) {
   }
 
   function renderPass(x, upgraded) {
+    root.visible = !upgraded;
+    second.visible = upgraded;
     const light = upgraded && Object.hasOwn(lights,settings.light) ? settings.light : 'gallery';
     illuminate(light);
     shadow.visible = light !== 'gallery' && row.kind !== 'Wildlife';
@@ -136,7 +138,7 @@ export function createStage(host, onState) {
       if (upgraded) surface.apply(settings);
       renderer.render(scene,camera);
     } finally {
-      // The next solver tick, baseline and disposal always get the original.
+      // Return the second actor to its own working materials between draws.
       if (upgraded) surface.restore();
     }
   }
@@ -149,8 +151,8 @@ export function createStage(host, onState) {
     renderer.setScissorTest(false);
     renderer.clear();
     renderer.setScissorTest(true);
-    // One clock, camera and pose. Splitting the drawing buffer keeps both
-    // versions on the exact same frame even when a shader takes time to load.
+    // One clock and camera. Splitting the drawing buffer keeps both
+    // performances in sync even when a shader takes time to load.
     const split = settings.mode === 'split';
     if (split || settings.mode === 'original') renderPass(0,false);
     if (split || settings.mode === 'upgrade') renderPass(split ? width : 0,true);
@@ -191,6 +193,8 @@ export function createStage(host, onState) {
   }
 
   function fit() {
+    // Use the original framing as the common coordinate system. The new
+    // silhouette can breathe without recentering the two bodies separately.
     const bounds = boundsOf(root);
     bounds.getSize(span);
     const scale = 2 / Math.max(span.x,span.y,span.z);
@@ -376,10 +380,11 @@ export function createStage(host, onState) {
     frame = 0;
     pointers.clear();
     if (root) {
-      pivot.remove(root);
+      pivot.remove(root,second);
       surface.dispose();
       dispose(root);
-      root = surface = null;
+      dispose(second);
+      root = second = surface = null;
     }
     renderer.setScissorTest(false);
     renderer.clear();
@@ -390,17 +395,25 @@ export function createStage(host, onState) {
     release();
     pending = new AbortController();
     const {signal} = pending;
-    let object, finish;
+    let object, version, finish;
     try {
-      object = await model(entry,signal);
+      // Await both loads even on failure. A late result still owns resources.
+      const [first, next] = await Promise.allSettled([
+        model(entry,signal), revision(entry,signal)
+      ]);
+      object = first.value;
+      version = next.value;
+      if (first.status === 'rejected') throw first.reason;
+      if (next.status === 'rejected') throw next.reason;
       signal.throwIfAborted();
-      finish = await createSurface(object,entry,signal);
+      finish = await createSurface(version,entry,signal);
       signal.throwIfAborted();
       root = object;
+      second = version;
       surface = finish;
       row = entry;
       fit();
-      pivot.add(root);
+      pivot.add(root,second);
       elapsed = 0;
       lastTime = null;
       playing = Boolean(root.userData.animate) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -414,13 +427,14 @@ export function createStage(host, onState) {
       paint();
       report();
     } catch (error) {
-      if (signal.aborted) {
+      if (!root || signal.aborted) {
         finish?.dispose();
         if (object) dispose(object);
-        return;
+        if (version) dispose(version);
+        if (signal.aborted) return;
       }
       if (root) release();
-      else if (object) dispose(object);
+
       throw error;
     }
   }

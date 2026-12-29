@@ -77,10 +77,10 @@ patch('-0.58 * (1 - a * a)','-0.58 * (1 - features.lipBalance) * (1 - a * a)');
 patch('(time + (man ? 1.08 : staff ? 2.63 : 0.52))','(time + (m.spec?.identity?.blink ?? 0.52))');
 // Keep a little flex even in the trailing arm. Let the hand lag the
 // reversal of the swing. A held leaflet stays in its own rigid frame.
-patch(`      const upper = walk * (0.251 * s * C(phase - 0.31) + 0.028),
-        fore = upper + walk * (-0.098 + 0.115 * s * C(phase - 0.49))`,
-`      const upper = walk * (0.225 * s * C(phase - 0.31) + 0.076) + rest * 0.047,
-        fore = upper + walk * (-0.205 + 0.101 * s * C(phase - 0.57)) - rest * (0.139 + 0.021 * g)
+patch(`      const upper = walk * (0.251 * s * C(phase - 0.31) + 0.028) + (variant?.swing || 0) * s,
+        fore = upper + walk * (-0.098 + 0.115 * s * C(phase - 0.49)) + (variant?.elbow || 0)`,
+`      const upper = walk * (0.225 * s * C(phase - 0.31) + 0.076) + rest * 0.047 + (variant?.swing || 0) * s,
+        fore = upper + walk * (-0.205 + 0.101 * s * C(phase - 0.57)) - rest * (0.139 + 0.021 * g) + (variant?.elbow || 0)
       const lag = arm && !held ? walk * 0.072 * s * S(phase - 0.52) : 0`);
 patch('          const cuff = weights[i + 1]',`          if (lag && dy < -26.4) {
             const wristY = dy + 26.4
