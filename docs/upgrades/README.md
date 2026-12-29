@@ -93,6 +93,7 @@ python tools/check-upgrade-collar.py http://localhost:9000
 python tools/check-upgrade-fine-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000
 python tools/check-upgrade-equip-service.py http://localhost:9000
+python tools/check-upgrade-equip-touch.py http://localhost:9000
 python tools/check-upgrade-equip-wrists.py http://localhost:9000
 python tools/check-upgrade-village-hands.py http://localhost:9000
 python tools/check-upgrade-visitors.py http://localhost:9000
@@ -194,6 +195,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 
 [Heroes and the estate](review/estate-and-heroes.md) covers support through heel strike and toe-off, work grips, the clearance around the sampling crank, gaze and expressions, the three guide greetings and the Heroes’ walk, run and gesture controls.
+
+[Service hands under load](review/service-hands.md) follows the grip around the steam valve, bottle, pitcher and probe, including the approach and release.
 
 [Inspection measurements](review/sample-inspections.md) cover cup and handle clearance, supporting palms, tool contact, probe gaze and sample surfaces. The shaft test follows the finger and palm edges. The cup test checks vertices and edge midpoints against the nominal vessel profile. The liquid test covers rim clearance, stirring, immersion, surface continuity at the loop and direct seeks.
 

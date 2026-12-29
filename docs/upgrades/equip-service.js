@@ -12,18 +12,29 @@ export function handleService(actor,sides,id) {
   const anchor=new T.Vector3(),goal=anchor.clone(),to=anchor.clone();
   const spin=new T.Quaternion(),frame=spin.clone();
   const cups=espresso ? [bones[0],bones[1]] : [bones[2],bones[6]];
-  const pressure=(side,lag=0)=>{
-    const open=espresso ? side?6.63:6.09 : side?9.72:2.78;
-    const close=espresso ? side?21.47:9.39 : side?12.35:11.92;
-    return 1-smooth(time,open+lag,open+.14+lag)+smooth(time,close-.17-lag,close-lag);
-  };
-  let time,turn;
+  const open=espresso ? [6.09,6.63] : [2.78,9.72];
+  const close=espresso ? [9.39,21.47] : [11.92,12.35];
+  const pressure=(side,lag=0)=>1-smooth(time,open[side]+lag,open[side]+.14+lag)
+    +smooth(time,close[side]-.17-lag,close[side]-lag);
+  let time,turn,pass,back;
+  const release=[0,0];
   return {
     pose(t) {
       time=t;
       for(let side=0;side<2;side++) {
-        const gap=espresso ? side?.0018:.0026 : .0036;
-        const x=sides[side].sign*(espresso?-1:1)*pressure(side)*gap;
+        // Support the decanter with the fingers when the wrist rolls
+        // inwards over the flight. Keep the heel off the far handle.
+        const lift=!espresso && side ? smooth(t,3,4)*(1-smooth(t,8.77,9.4)) : 0;
+        const gap=espresso ? side?.0018:.0026 : .0036+.00265*lift;
+        const dir=sides[side].sign*(espresso?-1:1);
+        const x=dir*pressure(side)*gap;
+        const a=t-open[side],b=close[side]-t;
+        // Unhook the fingers before sweeping the wrist past the post.
+        const arc=smooth(a,-.04,.15)*(1-smooth(a,.25,.53))+
+          smooth(b,-.05,.16)*(1-smooth(b,.25,.5));
+        release[side]=.034*arc;
+        const reach=anchor.set(dir*release[side],0,(espresso ? side ? -.037:-.019 : .018)*arc).applyQuaternion(cups[side].quaternion);
+        for(const joint of sides[side].grip)joint.position.add(reach);
         sides[side].grip[0].position.add(anchor.set(x,0,0).applyQuaternion(cups[side].quaternion));
       }
       if(!espresso)return;
@@ -38,6 +49,13 @@ export function handleService(actor,sides,id) {
       const space=.028*(1-smooth(t,11.49,11.71)+smooth(t,18.25,18.47));
       goal.set(.069+space,-.004,-.04).applyQuaternion(wheel.quaternion).add(wheel.position);
       goal.lerp(anchor,1-turn);
+      // Approach the exposed rim from the outside. Lead the opening
+      // with the thumb, then let the fingers close around the far edge.
+      pass=smooth(t,11.15,11.424)*(1-smooth(t,11.424,11.82))+
+        smooth(t,18.15,18.565)*(1-smooth(t,18.565,18.78));
+      back=smooth(t,11.4,11.565)*(1-smooth(t,11.565,11.819))+
+        smooth(t,18.15,18.365)*(1-smooth(t,18.365,18.57));
+      goal.add(to.set(.108*pass,0,-.038*back).applyQuaternion(wheel.quaternion));
       for(const joint of grip) {
         joint.position.sub(anchor).applyQuaternion(spin).add(goal);
         joint.quaternion.premultiply(spin);
@@ -53,7 +71,7 @@ export function handleService(actor,sides,id) {
         const dir=espresso ? -sign : sign;
         const strength=pressure(side,.011*f);
         if(!strength)return;
-        const set=(k,x,y,z)=>p[k].lerp(to.set(dir*x,y,espresso?-z:z)
+        const set=(k,x,y,z)=>p[k].lerp(to.set(dir*(x+.51*release[side]),y,espresso?-z:z)
           .multiply(object.scale).applyQuaternion(object.quaternion).add(object.position),strength);
         const handle=espresso ? left?.084:.079 : left?.097:.083;
         const y=(espresso ? left?.027:.022 : .034)+.016*f;
@@ -69,11 +87,18 @@ export function handleService(actor,sides,id) {
           set(6,handle+.001,y,.01555+lift);
           set(9,handle-.012,y-.001+.00052*pulse,.0093+lift);
         }
+        if(f<4) {
+          // Follow part of the outward arc while lifting the hooked
+          // tips tangentially clear of the handle's vertical return.
+          const spread=2.5*strength*(1-strength)+1.25*release[side]/.034*strength;
+          const over=anchor.set(0,0,(espresso?-.016:.016)*spread).applyQuaternion(object.quaternion);
+          for(const j of [2,6,9])p[j].add(over);
+        }
         return;
       }
-      const grip=smooth(time,11.59,11.82)*(1-smooth(time,18.15,18.39));
+      const grip=smooth(time,11.525,11.82)*(1-smooth(time,18.15,18.475));
       if(!grip)return;
-      const set=(i,x,y,z)=>p[i].lerp(to.set(x,y,z).applyQuaternion(wheel.quaternion).add(wheel.position),grip);
+      const set=(i,x,y,z)=>p[i].lerp(to.set(x+.101*pass,y,f===4 ? z-.017*(1-grip) : z-.024*back).applyQuaternion(wheel.quaternion).add(wheel.position),grip);
       if(f===4) {
         set(2,.055,.022,-.049);
         set(6,.037,.029,-.045);
