@@ -8,6 +8,10 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 
 - [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Compare a solo guest with a seated exchange. Watch the eyes, lips and hands as each guest takes a turn.
 - [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade, switch to Original, then return to Split to see the other speaker.
+- [Coffee processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) · Choose **Hands**, then orbit above the cup to follow the stir. Check the grip and watch the paddle straighten before it lifts.
+- [Coffee quality](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-32) · In **Face**, follow the eyes from the sample to the operator lamp. The display on the other side shows immersion depth.
+- [Village Cooper](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cooper) · Follow the middle fingers over the oak and the metal bands.
+- [Oarsman](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-oarsman) · Use **Hands** to see the grips rotate as the handles approach the knees.
 - [Winery grower](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-3) · Orbit underneath the right grip. Check the post, thumb and wrapped fingers while the weight shifts.
 - [Cellar worker](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cellar-worker) · Look over the vat rim as the grape skins sink and rise. Switch to the side to see the knees and grip.
 - [Press operator](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra03) · Use **Hands** to follow the two grips through the bottom of the stroke.
@@ -70,7 +74,12 @@ python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
 python tools/check-upgrade-carry.py http://localhost:9000
+python tools/check-upgrade-cups.py http://localhost:9000
+python tools/check-upgrade-tools.py http://localhost:9000
+python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Inspection measurements](review/sample-inspections.md) cover cup and handle clearance, supporting palms, tool contact, probe gaze and sample surfaces. The shaft test follows the finger and palm edges. The cup test checks vertices and edge midpoints against the nominal vessel profile. The liquid test covers rim clearance, stirring, immersion, surface continuity at the loop and direct seeks.
 
 The palm test samples finger attachment and nail height. The delivery test checks each pad against the post and brackets, then measures vertical travel and ground contact. The Equip portrait test checks the closed facial surface, normals, skin weights, socket tracking and partner and cup fixations. The other scripts sample facial motion and reverse seeks, guide transitions, Hero actions, Village wrists and head movement, the two campus rosters and all Sip Equip staff. Conversation tests cover turn-taking and selected contacts with cups, tables and the floor.
 

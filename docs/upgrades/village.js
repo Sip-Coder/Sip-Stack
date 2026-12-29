@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { feelStaves, rowBoat } from './village-craft.js';
 import { punchDown } from './village-vat.js';
 import { villageModel } from '../people/village-live.js';
 import { tailorVillage } from './village-tailoring.js';
@@ -133,10 +134,18 @@ function performance(root,row,paired=false) {
   tailorVillage(worker,row);
   const animateFace=portrait(worker,row);
   const animateWine=worker.wine && levelWine(worker.wine);
+  // Set the sitting bones slightly aft of the thwart centre. At the end
+  // of the pull the handles should finish just in front of the hips.
+  if(name==='oarsman') {
+    worker.g.position.x-=.041;
+    rowBoat(worker);
+  }
+  const inspect=name==='cooper' && feelStaves(worker);
   const motion=worker.rake ? punchDown(worker) : root.userData.animate;
   if(worker.rake) root.userData.upgradeAction='Punch down the floating grape skins';
   root.userData.animate=t=>{
     motion(t);
+    if(inspect) inspect(t);
     if(!paired) animateFace(t);
     animateWine?.();
   };
@@ -166,9 +175,42 @@ function performance(root,row,paired=false) {
     const glance = Math.tanh(2.4*Math.sin(time*.84+phase));
     const speaking = action==='talk', sorting = action==='inspect' || action==='pick';
     const rowing = action==='row', loaded = action==='carry', tasting = action==='taste';
+    if(inspect) {
+      // Feel the grain with both hands. Shift the weight into the hand
+      // reaching farther and lower the eyes onto the next stave.
+      const slide=1.34*time+.35, pressure=Math.cos(slide);
+      const follow=Math.tanh(2.1*Math.sin(slide));
+      bones[hip].position.x=.025*Math.sin(slide-.09);
+      bones[hip].position.y-=.021+.006*pressure;
+      bones[hip].position.z=.021;
+      bones[spine].rotation.x=.229+.028*pressure;
+      bones[chest].rotation.set(.071,-.052*follow,-.024*follow);
+      bones[head].rotation.set(.327-.023*pressure,.23*follow,.024*follow);
+      for(const [i,{hand,s}] of sides.entries()) {
+        bones[hand].rotation.set(-.269+.018*Math.sin(slide+i*.7),-s*(1.20+.042*pressure),s*.207);
+      }
+      return;
+    }
+    if(rowing) {
+      // The lock sends the handle aft during the drive. Lead it with
+      // the back, keep the hips on the seat and let the eyes stay level.
+      const stroke=2*time, pull=Math.sin(stroke+.22);
+      const pitch=-.07-.245*pull;
+      bones[hip].position.set(.004*glance,.869,0);
+      bones[hip].rotation.set(.23*pitch,.013*glance,.012*sway);
+      bones[spine].rotation.x=.59*pitch;
+      bones[chest].rotation.set(.18*pitch+.022*Math.cos(stroke),-.02*glance,-.012*sway);
+      bones[head].rotation.x=.055-.75*pitch;
+      // Look across the water on alternate sides during recovery.
+      // The eyes lead the neck into the turn and return to the horizon.
+      const look=t=>Math.tanh(4*Math.sin(t/3-.23))*T.MathUtils.smoothstep(-Math.cos(2*t/3),.77,.997);
+      bones[head].rotation.y=.086*glance+.46*look(time);
+      worker.courseGlance=look(time+.094);
+      return;
+    }
     const line=speaking && conversation(time,guest,dock);
     const toward=guest?1:-1;
-    const effort = sorting ? work : rowing ? Math.sin(time*2-.42) : 0;
+    const effort = sorting ? work : 0;
     const shift = walking ? .012*sway : speaking ?
       .015*glance + toward*(.016*line.point-.012*line.nod) : .019*glance - .012*effort;
     bones[hip].position.x += shift;

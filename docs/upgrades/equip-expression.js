@@ -276,7 +276,7 @@ function serviceGaze({animate,duration},left,right,head) {
   };
 }
 
-export function expressionStudy(root,face,sides,held,id) {
+export function expressionStudy(root,face,sides,held,id,scent) {
   const {duration,action,equipPanels}=root.userData;
   const moving=action==='Walk the aisle'||action.startsWith('Carry');
   const reading=action==='Follow a line of text';
@@ -285,6 +285,8 @@ export function expressionStudy(root,face,sides,held,id) {
   const [head,cheeks,,eye]=face;
   const [left,right]=sides.map(side=>side.grip[0]);
   const driver=root.getObjectByName('Hoop driver');
+  const lamp=root.getObjectByName('Operator light');
+  const liquid=lamp && held.getObjectByName('Sample surface').geometry.attributes.position;
   const serve=!moving && !reading && !talking && !inspect && serviceGaze(root.userData,left,right,head);
   const lids=eyesOf(root,head,eye,equipPanels.y+3);
   const animateFace=expressions(root,equipPanels.y,head,cheeks,talking);
@@ -292,9 +294,19 @@ export function expressionStudy(root,face,sides,held,id) {
   const d=new T.Vector3(), inv=new T.Quaternion(), q=new T.Quaternion(), angles=new T.Euler();
   const phase=(id*.618033989)%1;
   const cup=new T.Vector3();
+  const sight=new T.Vector3(), eyePoint=new T.Vector3();
+  // Shift from the sample to the operator-facing probe lamp as it clears
+  // the rim. Cross the loop seam while returning to the liquid.
+  function sample(progress) {
+    const probe=lamp.parent;
+    const watch=wave((progress+.5)%1,.18,.345,.495,.65);
+    sight.copy(lamp.position).multiply(probe.scale).applyQuaternion(probe.quaternion).add(probe.position);
+    // The central vertex follows the actual surface as the probe displaces liquid.
+    target.fromBufferAttribute(liquid,0).multiply(held.scale).applyQuaternion(held.quaternion).add(held.position);
+    target.lerp(sight,watch);
+  }
   // A stride lasts about a second. Follow the aisle for several strides,
   // look across it, then check the load. Eyes lead the head on each turn.
-  const sight=new T.Vector3(), eyePoint=new T.Vector3();
   function aisle(t,lead) {
     const timer=(t+lead+phase*8)%(9.6+phase*2.1);
     const across=wave(timer,.6,1.19,1.78,2.42);
@@ -340,15 +352,19 @@ export function expressionStudy(root,face,sides,held,id) {
   }
   const frame=()=>local.copy(target).sub(head.position).applyQuaternion(inv.copy(head.quaternion).invert())
     .divide(head.scale).sub(d.set(0,.13,.078));
-  return t=>{
+  return (t,inhale=0)=>{
     const progress=(t/duration)%1;
     const phrase=talking ? dialogue(t%duration,id===35) : null;
     const warm=sin(t*1.71+phase*PI*2);
     const small=.5+.5*sin(2.38*t+2*phase+sin(1.37*t));
     const acknowledgement=wave(head.rotation.x,-.27,-.09,.14,.39);
     const interest=moving ? .28 : inspect||reading ? .14 : .74*acknowledgement;
-    const smile=phrase?.smile ?? interest*(.74+.26*warm);
-    const brow=phrase?.brow ?? .2*warm+.16*small-.34*(inspect||reading ? 1 : 0);
+    // The lids soften on the inhale. The mouth and brows change later,
+    // as the worker lowers the sample and considers it.
+    const reaction=scent ? wave(progress,.27,.41,.46,.69) : lamp ?
+      wave(progress,.83,.93,.965,1)*.43 : 0;
+    const smile=phrase?.smile ?? interest*(.74+.26*warm)+.42*reaction;
+    const brow=phrase?.brow ?? .2*warm+.16*small-.34*(inspect||reading ? 1 : 0)+.38*reaction+.15*inhale;
     let checking=0;
     if (moving) {
       checking=aisle(t,-.072);
@@ -370,6 +386,8 @@ export function expressionStudy(root,face,sides,held,id) {
     } else if (driver) {
       target.copy(driver.position);
       target.y+=.208*driver.scale.y;
+    } else if (lamp) {
+      sample(progress);
     } else if (inspect) {
       target.copy(held.position);
       target.y+=.065*held.scale.y;
@@ -378,10 +396,10 @@ export function expressionStudy(root,face,sides,held,id) {
     }
     frame();
     const angleX=Math.atan2(local.x,Math.max(.15,local.z));
-    const yaw=talking ? angleX*.71 : moving ? .39*Math.tanh(1.55*angleX) : .115*Math.tanh(angleX*2.82);
+    const yaw=lamp ? .55*angleX : talking ? angleX*.71 : moving ? .39*Math.tanh(1.55*angleX) : .115*Math.tanh(angleX*2.82);
     const angle=Math.atan2(-local.y,Math.max(.15,talking ? Math.hypot(local.x,local.z) : local.z));
     const limit=moving ? .12+.33*checking : angle<0 ? .112 : .205;
-    const pitch=talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
+    const pitch=lamp ? clamp(.62*angle,-.18,.49) : talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
     // Rotate all facial attachments about the neck. The movement stays
     // independent of sleeve, hand and tool transforms.
     q.setFromEuler(angles.set(pitch+(phrase?.nod||0),yaw,-.11*yaw));
@@ -391,19 +409,27 @@ export function expressionStudy(root,face,sides,held,id) {
     }
     if (serve) serve(t+.018,target);
     if (moving) aisle(t,.06);
+    if (lamp) sample(progress+.06/duration);
     frame();
     const range=Math.max(.21,local.length());
     const near=clamp(.30/range,.15,1);
     const drift=.31*warm+.18*sin(5.51*t+id);
-    const sweep=3.89*Math.tanh(local.x/range*2.35+drift*.26);
-    const elevation=2.3*Math.tanh(local.y/range*2.79+.1*small);
-    focus.set(sweep,elevation,.82*near);
+    if (lamp) {
+      // Offset on the 12 mm optical sphere. Allow the eyes to lead the
+      // neck and converge at the working distance of each target.
+      const radius=12/range;
+      focus.set(clamp(radius*local.x+.1*drift,-4.2,4.2),clamp(radius*local.y,-3.36,3.36),.82*near);
+    } else {
+      const sweep=3.89*Math.tanh(local.x/range*2.35+drift*.26);
+      const elevation=2.3*Math.tanh(local.y/range*2.79+.1*small);
+      focus.set(sweep,elevation,.82*near);
+    }
     // Blinking has its own clock even when the gait loops every second.
     // Use a short closure, a held seam and a slower recovery.
     const period=3.54+.72*phase;
     // Keep the reduced-motion opening pose clear of the blink window.
     const timer=t+.26*sin(t*1.07+id)+period*(.17+.72*phase);
-    const blink=wave(timer%period,.06,.135,.171,.306);
+    const blink=T.MathUtils.lerp(wave(timer%period,.06,.135,.171,.306),1,.77*inhale);
     if (talking) {
       lidClosure=blink;
       expression=smile;

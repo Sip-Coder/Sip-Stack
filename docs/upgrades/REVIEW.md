@@ -8,7 +8,9 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the serving and conversation review](review/service-and-conversation.md) for timed observations, measurements and remaining limitations across 49 appearances. It covers 22 Sip Equip studies, all 11 Village workers and all 16 seated café appearances in Uni and Sip Academy.
 
-[Open the carrying and walking review](review/carrying.md) for 43 more appearances, including every crate, tray and aisle walk in Sip Equip. The two reviews cover **92 distinct appearances**. The remaining 484 still need individual notes and follow-up on defects.
+[Open the carrying and walking review](review/carrying.md) for 43 more appearances, including every crate, tray and aisle walk in Sip Equip.
+
+[Open the inspection and workshop review](review/sample-inspections.md) for the other 60 Sip Equip staff. The three reviews cover **152 distinct appearances**, including all 125 Sip Equip humans. There are **424 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
 
 ## Anatomy and motion
 
@@ -33,4 +35,4 @@ The tests measure each rig in its own coordinate system. Wrist swing on a Villag
 
 The render check loads all 576 pairs, samples transforms and geometry and verifies reference isolation. A separate spot check compared geometry, normals, vertex color and transforms for 90 original studies at three times against the build at `9a6c511`. All sampled values matched. The close-up review covers selected actions and viewing angles. It cannot certify continuous collision-free motion, facial realism or the quality of every frame.
 
-The Village Cooper’s fingertips still hover over the barrel. The Oarsman needs a stronger connection between the shoulders, hand travel and seat. The aisle walks still have hard transitions at the hips and elbows. On the faces, watch for angular ears, heavy hairlines and limited cheek and lip movement.
+The Village Cooper now follows the staves and the Oarsman leans into the stroke. The hands still lack visible pad compression, and the boat moves without water resistance. The aisle walks still have hard transitions at the hips and elbows. On the faces, watch for angular ears, heavy hairlines and limited cheek and lip movement.

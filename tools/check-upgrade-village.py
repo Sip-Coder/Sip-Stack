@@ -34,6 +34,28 @@ with sync_playwright() as pw:
           if(!condition) throw Error(row.name+' · '+message);
         }
         const pair=root.userData.duetSide;
+        const rowing=row.name==='Oarsman',cooper=row.name==='Cooper';
+        const {capsules,names}=actor.dynamics;
+        const trunk=names.filter(n=>/torso|pelvis|abdomen|thorax/.test(n));
+        const body=names.filter(n=>trunk.includes(n)||/thigh|shin/.test(n)).map(n=>8*names.indexOf(n));
+        const start=new T.Vector3(),line=new T.Vector3(),delta=new T.Vector3();
+        // Use the rig's own tapered colliders, in unscaled metres.
+        function clearance(p) {
+          let min=Infinity;
+          for(const k of body) {
+            start.fromArray(capsules,k);
+            line.fromArray(capsules,k+4).sub(start);
+            const f=T.MathUtils.clamp(delta.copy(p).sub(start).dot(line)/line.lengthSq(),0,1);
+            min=Math.min(min,p.distanceTo(start.addScaledVector(line,f))-
+              T.MathUtils.lerp(capsules[k+3],capsules[k+7],f));
+          }
+          return min;
+        }
+        const caster=new T.Raycaster(),contact=[0,0],shifts=[0,0];
+        let forearmGap=1,handleGap=1,graspRadius=1,nearest=1,farthest=0,fingerTurn=0;
+        const handTurns=[new T.Quaternion(),new T.Quaternion()];
+        const {sides,bones}=actor.rig;
+        const lengths=sides.map(s=>[bones[s.elbow].position.length(),bones[s.hand].position.length()]);
         check(eyes.length===(pair?4:2) && mouths.length===eyes.length/2,'Incomplete portrait');
         const previous=actor.hands.map(()=>new T.Vector3());
         const point=new T.Vector3(), rotation=new T.Quaternion();
@@ -103,6 +125,66 @@ with sync_playwright() as pw:
               const dy=(left.y+right.y)*.5-113.8-
                 12*Math.atan2(pad.y-.113,Math.hypot(pad.x,pad.z-.083));
               if(Math.hypot(dx,dy)<.55) attention[i]++;
+            }
+          }
+          if(rowing||cooper) {
+            for(const [i,side] of sides.entries()) {
+              const hand=actor.hands[i],target=actor.targets[i],foot=actor.feet[i];
+              actor.g.worldToLocal(foot.ankle.localToWorld(point.copy(foot.heel)));
+              if(!j) heels[i].copy(point);
+              skid=Math.max(skid,point.distanceTo(heels[i]));
+              if(j)check(handTurns[i].angleTo(hand.quaternion)<.08,'Wrist discontinuity');
+              handTurns[i].copy(hand.quaternion);
+              actor.g.worldToLocal(bones[side.arm].getWorldPosition(grip));
+              actor.g.worldToLocal(bones[side.elbow].getWorldPosition(pad));
+              check(Math.abs(grip.distanceTo(pad)-lengths[i][0])<.0001 &&
+                Math.abs(pad.distanceTo(previous[i])-lengths[i][1])<.0001,'Arm stretch');
+              for(let k=0;k<=8;k++) {
+                point.lerpVectors(pad,previous[i],k/8);
+                forearmGap=Math.min(forearmGap,clearance(point)-(.043-.019*k/8));
+              }
+              if(rowing) {
+                const lock=target.parent,geo=lock.children[0].geometry;
+                const tip=side.s>0?geo.boundingBox.max.z:geo.boundingBox.min.z;
+                actor.g.worldToLocal(target.getWorldPosition(grip));
+                actor.g.worldToLocal(actor.palms[i].getWorldPosition(point));
+                graspError=Math.max(graspError,point.distanceTo(grip));
+                actor.g.worldToLocal(head.getWorldPosition(pad));
+                if(grip.z>.28 && pad.z>.03) shifts[0]++;
+                if(grip.z<.035 && pad.z<-.10) shifts[1]++;
+                for(let k=0;k<=8;k++) {
+                  const z=T.MathUtils.lerp(target.position.z,tip,k/8);
+                  actor.g.worldToLocal(lock.localToWorld(point.set(0,0,z)));
+                  handleGap=Math.min(handleGap,clearance(point)-.019);
+                }
+                for(const chain of side.fingers) {
+                  let radius=Infinity;
+                  for(const id of chain) {
+                    lock.worldToLocal(bones[id].getWorldPosition(point));
+                    radius=Math.min(radius,Math.hypot(point.x,point.y)/actor.g.scale.y);
+                  }
+                  graspRadius=Math.min(graspRadius,radius);
+                  check(radius<.037,'Open grip on oar');
+                }
+              } else {
+                // Raycast the actual stave triangles and hoops from each
+                // middle finger's pad. A ray can pass through a seam.
+                const barrel=target.parent,digit=side.fingers[1],tip=bones[digit[2]];
+                const joint=bones[digit[0]].quaternion;
+                if(j)fingerTurn=Math.max(fingerTurn,joint.angleTo(last[i]));
+                last[i].copy(joint);
+                tip.localToWorld(pad.copy(tip.position).multiplyScalar(.54));
+                barrel.worldToLocal(centre.copy(pad));
+                barrel.localToWorld(centre.set(0,centre.y,0));
+                caster.set(pad,centre.sub(pad).normalize());
+                const hit=caster.intersectObjects(barrel.children,false)[0];
+                if(hit) {
+                  const distance=hit.distance/actor.g.getWorldScale(point).x;
+                  if(distance<.016)contact[i]++;
+                  nearest=Math.min(nearest,distance);
+                  if(distance<.03)farthest=Math.max(farthest,distance);
+                }
+              }
             }
           }
           if(actor.vat) {
@@ -209,6 +291,23 @@ with sync_playwright() as pw:
           check(maxHeight>.1865 && maxHeight<.1871,'Liquid misses rim or spills');
           check(thumb<.015 && finger<.014 && closest>.006,'Stem grip');
           check(span>.18 && curlSpeed<.13,'Finger articulation');
+        }
+        if(rowing||cooper) {
+          console.log('  forearm clearance '+(forearmGap*1000).toFixed(2)+' mm, heel slip '+
+            (skid*1000).toFixed(2)+' mm');
+          check(skid<.002 && forearmGap>.012,'Unstable support or forearm collision');
+          if(rowing) {
+            console.log('  handle clearance '+(handleGap*1000).toFixed(2)+' mm, grip offset '+
+              (graspError*1000).toFixed(2)+' mm');
+            check(shifts.every(n=>n>40),'Missing weight transfer');
+            check(handleGap>.008 && graspError<.001 && graspRadius>.021,'Oar strike or loose grip');
+          } else {
+            console.log('  pads over wood or hoop '+contact.join(', ')+' samples, surface distance '+
+              (nearest*1000).toFixed(2)+'–'+(farthest*1000).toFixed(2)+' mm, peak joint step '+
+              T.MathUtils.radToDeg(fingerTurn).toFixed(2)+'°');
+            check(nearest>.003 && contact.every(n=>n>.91*duration*samples),'Stave contact');
+            check(fingerTurn<.075,'Discontinuous fingertip');
+          }
         }
         if(actor.vat) {
           console.log('  plate above and below juice '+(lift*1000).toFixed(1)+' / '+

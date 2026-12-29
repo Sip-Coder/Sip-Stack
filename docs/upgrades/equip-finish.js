@@ -182,10 +182,11 @@ function finishHand(mesh,uniforms) {
     map.setZ(i,Math.floor(n/12));
     map.setW(i,Math.cos(n*Math.PI/6));
   }
+  for (const shell of userData.palms) shell.mapPalm(map);
   geometry.setAttribute('handMap',map);
   const skin=Array.isArray(material)?material[0]:material;
   const copy=skin.clone();
-  copy.customProgramCacheKey=()=> 'equip-hand-v1';
+  copy.customProgramCacheKey=()=> 'equip-hand-v2';
   copy.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader='attribute vec4 handMap; varying vec4 pad;\n'+shader.vertexShader
@@ -194,6 +195,29 @@ function finishHand(mesh,uniforms) {
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         float bare=smoothstep(.0,.06,diffuseColor.r-diffuseColor.b);
+        // Palm lines wrap around the thumb mound. The dorsal side has
+        // shallow tendons, pressure colour and a subtler, cooler vein.
+        vec2 mm=pad.xy*1000.;
+        float x=mm.x,y=mm.y;
+        float width=max(.14,length(fwidth(mm)));
+        float detail=(1.-smoothstep(.7,3.5,width))*uDetail*step(pad.z,-1.5);
+        float back=smoothstep(.32,.91,pad.w);
+        float inside=smoothstep(.22,.82,-pad.w);
+        float web=cos(.3696*x/(.57+.43*smoothstep(8.,60.,y)));
+        float tendons=web*exp(-pow2((y-47.)/35.));
+        float knuckles=exp(-pow2((y-76.+.012*x*x)/9.))*(.6-.4*cos(.3696*x));
+        float vein=x-4.3*sin(y*.084)+.13*y-4.;
+        float cool=exp(-pow2(vein/2.15)-pow2((y-19.)/45.));
+        float heel=abs(y-4.+.06*x+.002*x*x);
+        float diagonal=abs(y-54.+.30*x-.010*x*x);
+        float arc=abs(x-3.-.016*pow2(y-29.));
+        float distal=abs(y-67.-.21*x+.003*x*x);
+        float lines=min(min(heel,abs(heel-4.5)),min(distal,min(arc,diagonal)));
+        float furrow=(1.-smoothstep(.13,.78+.5*width,lines))*inside;
+        float compression=sin(1.14*y+.36*x+1.46*sin(x*.18)) * exp(-pow2((y-7.)/14.));
+        vec3 warmth=bare*back*(knuckles*vec3(.12,-.074,-.07)+cool*vec3(-.106,.014,.066));
+        diffuseColor.rgb*=1.+detail*(warmth+vec3(.076*back*tendons-.155*furrow+
+          (1.-bare)*.14*compression));
         float isDigit=smoothstep(.0,1.,pad.z);
         float ridge=pad.z+.11*pad.w+.04*sin(830.*pad.x);
         float blur=fwidth(ridge);

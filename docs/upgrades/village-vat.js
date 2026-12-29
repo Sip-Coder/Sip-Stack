@@ -1,3 +1,4 @@
+import { closeGrip } from './village-craft.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SCENE_M } from '../life/scale.js';
@@ -192,25 +193,6 @@ function implement(shaft) {
   plate.add(new T.Mesh(mergeGeometries(parts),iron));
   for(const g of parts)g.dispose();
   return plate;
-}
-
-// Fingers have unequal lengths. Fit three bends individually around the
-// 38 mm pole. The opposed thumb crosses the shaft from the wrist side.
-const graspAngles=[[.725,.904,.748],[.725,1.013,.771],[.741,.918,.763],[.761,.637,.666]];
-function closeGrip({bones,sides},load) {
-  for(const {fingers,s} of sides){
-    const force=.017*(1-load);
-    for(let d=0;d<4;d++) {
-      const [a,b,c]=fingers[d],bend=graspAngles[d];
-      bones[a].rotation.set(0,0,-s*(bend[0]-force));
-      bones[b].rotation.z=-s*(bend[1]-force);
-      bones[c].rotation.z=-s*(bend[2]-2*force);
-    }
-    const [base,mid,tip]=fingers[4];
-    bones[base].rotation.set(.147,-s*.629,-s*(.639+force));
-    bones[mid].rotation.set(.425,-s*.39,-s*.029);
-    bones[tip].rotation.set(.377,-s*.305,-s*.082);
-  }
 }
 
 export function punchDown(worker) {
