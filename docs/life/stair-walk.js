@@ -169,6 +169,7 @@ export function stairWalk(scene, nav, walker, studio = false) {
     motion.railSide = 0;
     motion.railRadius = 0;
     hands[0] = hands[1] = null;
+    if (studio) motion.contact=0;
     if (tread) {
       const f = tread.flight,
         run = f.pitch * f.treads.length;
@@ -182,6 +183,8 @@ export function stairWalk(scene, nav, walker, studio = false) {
       const frame = frames.get(f);
       socket.position.copy(motion.railCenter);
       if (studio) {
+        const along=s+downhillOffset;
+        motion.contact=T.MathUtils.smoothstep(Math.min(along,run-along)/f.pitch,0,.85);
         socket.position.addScaledVector(frame.towardRail, -.011*unit);
         socket.position.y += .035*unit;
       } else socket.position.addScaledVector(frame.towardRail, -f.railRadius - .023*unit);
@@ -190,7 +193,12 @@ export function stairWalk(scene, nav, walker, studio = false) {
       hands[motion.railSide === -1 ? 0 : 1] = socket;
     }
     walker.pose(t, 'walk', nav.floor, motion);
-    if (motion.rail) walker.grasp(hands);
+    if (motion.rail) {
+      // The palm closes on the rail just inside each landing. Blend out at
+      // the end of the run so the wrist never jumps back into free swing.
+      if (studio && walker.reach) walker.reach(hands, motion.railSide===-1 ? 0:1, motion.contact);
+      else walker.grasp(hands);
+    }
   }
   return advance;
 }

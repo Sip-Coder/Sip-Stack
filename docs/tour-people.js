@@ -42,7 +42,7 @@ const TourPeople = (() => {
       K = [],
       I = [],
       groups = [],
-      eyes = [],
+      eyes = [], eyeRegions = [],
       seed = 37,
       rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     function group(name) {
@@ -107,7 +107,7 @@ const TourPeople = (() => {
         let radius = typeof r == 'function' ? r(t) : (p[3] ?? r)
         // A fully closed ring produces undefined normals at the tips of
         // tapered brows and strands in the museum's standard material.
-        if (spec?.museum) radius = hi(radius, 0.001)
+        if (spec?.museum || spec?.studioFace) radius = hi(radius, 0.001)
         ring.push([p.slice(0, 3), mul(U, radius), mul(B, p[4] ?? radius)])
       }
       grid(
@@ -255,9 +255,9 @@ const TourPeople = (() => {
       bump = (x, y) => {
         x = A(x)
         return (
-          0.68 * G(x - 4, y + 2.34, 1.97, 1.6) -
+          (spec?.studioFace ? 0.43 : 0.68) * G(x - 4, y + 2.34, 1.97, 1.6) -
           0.41 * G(x - 3, y - 0.18, 1.99, 1.06) +
-          0.58 * G(x - 3, y - 1.48, 2.55, 0.82) +
+          (spec?.studioFace ? 0.4 : 0.58) * G(x - 3, y - 1.48, 2.55, 0.82) +
           0.62 * G(x, y + 6, 3, 1.6) +
           0.32 * G(x, y + 9.6, 2.4, 1.1) -
           0.25 * G(x, y + 7.94, 1.95, 0.42) +
@@ -280,8 +280,8 @@ const TourPeople = (() => {
             sm((A(x) / 2.1 + A(y + 6.2) / 1.45 - 1.24) * 2)
           : 0
     grid(
-      compact ? 32 : 52,
-      compact ? 27 : 44,
+      spec?.studioFace ? 94 : compact ? 32 : 52,
+      spec?.studioFace ? 76 : compact ? 27 : 44,
       (u, v) => {
         let a = T * (u - 0.5),
           y = mix(-11, 11.2, v),
@@ -325,8 +325,8 @@ const TourPeople = (() => {
         return [x * s, y]
       }
       grid(
-        compact ? 10 : 16,
-        compact ? 5 : 7,
+        spec?.studioFace ? 40 : compact ? 10 : 16,
+        spec?.studioFace ? 16 : compact ? 5 : 7,
         (t, v) => {
           let [x, y] = ler(almond(t, false), almond(t, true), v)
           return F(x, y, 0.09 + 0.42 * S(t * P) * (0.57 + 1.65 * v * (1 - v)))
@@ -342,7 +342,10 @@ const TourPeople = (() => {
         s < 0,
         true,
       )
-      ball(F(eyeX * s - 0.04, 0.245, 0.53), [0.116, 0.113, 0.12], 0xfff8e4, 10, 6)
+      // The studio samples the iris and catchlights across the live opening.
+      // Keep the original highlights for the tours and People viewer.
+      if (spec?.studioFace) eyeRegions.push({from:eyeStart, to:V.length, x:eyeX*s, iris})
+      else ball(F(eyeX * s - 0.04, 0.245, 0.53), [0.116, 0.113, 0.12], 0xfff8e4, 10, 6)
       for (let i = 0; i < 2; i++) {
         arc(
           (t) => F(...almond(t, i), 0.14 + 0.29 * S(t * P)),
@@ -384,6 +387,11 @@ const TourPeople = (() => {
       let x = (t - 0.5) * (man ? 4.87 : 5.12) * mouth,
         a = A(t - 0.5) * 2,
         y = -6.25 + smile * sq(a) + 0.044 * S(7 * t) + 0.09 * S(a * P) + raised * (t - 0.5)
+      if (spec?.studioFace) {
+        const roll = (1 - a * a) * (1 - 0.11 * a)
+        const cupid = 0.395 + 0.156 * G(a - 0.28, 0, 0.22, 1)
+        return [x, y + lips * roll * (k === 0 ? 0 : k > 0 ? cupid : -0.525)]
+      }
       return [x, y + lips * (k === 0 ? 0 : k > 0 ? (0.42 + 0.22 * G(a - 0.28, 0, 0.23, 1)) * (1 - a * a) : -0.58 * (1 - a * a))]
     }
     for (let i of pair)
@@ -391,15 +399,15 @@ const TourPeople = (() => {
         46,
         8,
         (t, v) => F(...ler(lip(t, 0), lip(t, i), v), 0.045 + 0.31 * W(S(t * P), 0.64) * C(v * 1.4)),
-        spec ? blend(skin, 0x872e2d, i > 0 ? 0.57 : 0.33)
+        spec ? blend(skin, 0x872e2d, i > 0 ? (spec.studioFace ? 0.44 : 0.57) : 0.33)
           : i > 0 ? blend(shade, rosy, 0.5) : blend(rosy, 0xf09782, 0.34),
         false,
         i < 0,
       )
     arc(
       (t) => F(...lip(t, 0), 0.07 + 0.315 * W(S(t * P), 0.64)),
-      tint(shade, 0.72),
-      (t) => 0.065 * S(t * P) + 0.032,
+      tint(shade, spec?.studioFace ? 0.94 : 0.72),
+      (t) => spec?.studioFace ? 0.044 * S(t * P) + 0.017 : 0.065 * S(t * P) + 0.032,
     )
     if (spec) {
       for (let s of pair) {
@@ -817,6 +825,10 @@ const TourPeople = (() => {
       }
     }
 
+    if (spec?.portraitOnly) {
+      return {V:new Float32Array(V), N:new Float32Array(N), colors:new Uint8Array(K),
+        indices:new Uint16Array(I), groups, head, eyes, headEnd:V.length, eyeRegions}
+    }
     const dy = man ? 6 : 0,
       waist = man ? 104 : 102,
       ink = 0x272322,
@@ -2703,12 +2715,12 @@ const TourPeople = (() => {
       V: new Float32Array(V),
       N: new Float32Array(N),
       colors: new Uint8Array(K),
-      indices: new Uint16Array(I),
+      indices: spec?.studioFace && V.length > 65535*3 ? new Uint32Array(I) : new Uint16Array(I),
       groups,
       man,
       staff,
       head,
-      eyes,
+      eyes, eyeRegions,
       headEnd,
       spec,
     }
@@ -2988,7 +3000,7 @@ const TourPeople = (() => {
     const swayX = lateral * 0.52 + lean * 0.63 + shift,
       swayY = down + breath + 0.28 * bob,
       swayZ = 0.18 * rest * g + back
-    const blink = sm(1 - A(((time + (man ? 1.08 : staff ? 2.63 : 0.52)) % 4.39) - 2.12) / 0.107)
+    const blink = variant?.liveEyes ? 0 : sm(1 - A(((time + (man ? 1.08 : staff ? 2.63 : 0.52)) % 4.39) - 2.12) / 0.107)
     for (let v = 0; v < headEnd; v += 3) {
       const x = V[v],
         z = V[v + 2] + 0.57,
@@ -3218,5 +3230,10 @@ const TourPeople = (() => {
     actor.pose(0)
     return actor
   }
-  return { create, createCrew, createVisitor }
+  // Standalone, high-resolution portrait in bind centimetres for the
+  // estate workers. Reuse the original face sculptor without a second body.
+  function createPortrait(spec) {
+    return model(spec.man, !spec.man, false, {...spec, portraitOnly:true, studioFace:true})
+  }
+  return { create, createCrew, createVisitor, createPortrait }
 })()

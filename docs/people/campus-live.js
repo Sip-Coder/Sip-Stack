@@ -144,13 +144,15 @@ function portrait(id, member, spec, studio) {
       actor.cycle = time * (id === 82 ? -.74 : 1.04);
     }
     pose(time);
+    actor.poseLegs?.();
+    actor.afterPose?.();
     if (id === 74 || id === 76) actor.obj.rotation.y += Math.PI/2;
   };
   root.userData.animate(0);
   return root;
 }
 
-export async function campusModel(row, signal, upgraded = false) {
+export async function campusModel(row, signal, upgraded = false, companion = false) {
   const [, edition, animal, number] = row.image.match(/(pedia_uni|uni)-(w?)(\d+)\.webp$/);
   const id = Number(number);
   if (animal) {
@@ -187,5 +189,21 @@ export async function campusModel(row, signal, upgraded = false) {
     };
   }
   signal?.throwIfAborted();
-  return portrait(id,member,spec,studio);
+  const root=portrait(id,member,spec,studio);
+  if (study && spec.seated && !companion) {
+    const {seat,sitTogether}=await import('../upgrades/campus-conversation.js');
+    const place=seat(id);
+    if (place) {
+      try {
+        const image=edition+'-'+place.partner+'.webp';
+        const guest=await campusModel({image},signal,true,true);
+        const label = place.partner===12 ? 'Fern' : place.partner===13 ? 'Jo' : (await roster)[place.partner].key;
+        return sitTogether(root,guest,place.side,label);
+      } catch (error) {
+        (await import('./models.js')).dispose(root);
+        throw error;
+      }
+    }
+  }
+  return root;
 }

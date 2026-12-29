@@ -585,7 +585,7 @@ export function buildSippy(rig, attachGroom) {
 
     for (let i = 0; i < 2; i++) {
       const close = Math.max(
-        cue ? 0 : blink,
+        cue ? (cue.studioBlink ?? 0) : blink,
         concentrating * (i === 0 ? 0.31 : 0.24),
         i === 1 ? wink : 0,
         cue?.squint ?? laugh * 0.17,

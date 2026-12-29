@@ -1,0 +1,101 @@
+"""Verify the two studio campuses against a server rooted at docs/."""
+import argparse
+import os
+from playwright.sync_api import sync_playwright
+
+parser = argparse.ArgumentParser()
+parser.add_argument('url')
+args = parser.parse_args()
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader'])
+    page = browser.new_page(reduced_motion='reduce')
+    page.goto(args.url.rstrip('/') + '/people/')
+    page.wait_for_selector('article')
+    results = page.evaluate("""async () => {
+      const {revision} = await import('../upgrades/revision.js');
+      const {dispose} = await import('./models.js');
+      const {identity} = await import('../campus/identity.js');
+      const {cup,offset,angle} = await import('../upgrades/campus-conversation.js');
+      const roster = await (await fetch('./campus-data/roster.json')).json();
+      const T = await import('three');
+      const rows = cast.filter(r => ['Uni','Sip Academy'].includes(r.tab) && r.kind==='Human');
+      const a = new T.Vector3(), b = new T.Vector3();
+      let reviewed=0, paired=0, boot=Infinity, rim=Infinity, soles=Infinity;
+      for(const row of rows) {
+        const id = Number(row.image.split('-').pop().split('.')[0]);
+        const root = await revision(row,new AbortController().signal);
+        function check(ok,message) {
+          if (!ok) throw Error(row.image+' '+row.name+' '+message);
+        }
+        try {
+          const bodies = [];
+          root.traverse(n => { if (n.geometry?.attributes.locks) bodies.push(n); });
+          const pair = roster[id].spec.seated;
+          check(bodies.length===(pair ? 2 : 1),'unexpected actor count');
+          const {stitch,position} = bodies[0].geometry.attributes;
+          const eyes=[];
+          for(let i=0;i<stitch.count;i++) if(stitch.getZ(i)===-2) eyes.push(i);
+          check(eyes.length===600,'missing eye patches');
+          function snapshot(t) {
+            root.userData.animate(t);
+            return [0,300].flatMap(start=>{
+              const vertex=eyes[start+12];
+              a.fromBufferAttribute(position,vertex);
+              b.fromBufferAttribute(position,vertex+275);
+              const pupil=vertex+125;
+              return [a.distanceTo(b),stitch.getX(pupil),stitch.getY(pupil)];
+            });
+          }
+          // Check the actual upper/lower lid spacing through the downstroke,
+          // closure and reopening. Compare iris UVs again on a reverse seek.
+          const blink=identity(roster[id].identity).blink;
+          const period=10.18+.149*(id%9);
+          const t=2*period+(1.30-blink-.73*id)%period;
+          const before=snapshot(t-.13), half=snapshot(t-.053), shut=snapshot(t), after=snapshot(t+.21);
+          for (const i of [0,3]) {
+            check(before[i]>.004 && after[i]>.004,'lid failed to reopen');
+            check(shut[i]<.0003 && half[i]>shut[i] && half[i]<before[i],'blink did not close');
+            check(before[i+1]!==after[i+1] || before[i+2]!==after[i+2],'fixed pupil');
+          }
+          check(snapshot(t-.13).every((x,i)=>x===before[i]),'gaze changed after seek');
+          reviewed++;
+          if (!pair || root.userData.duetSide>0) continue;
+          // Sample the complete exchange on each campus. Project the real
+          // shoe vertices into a shared frame and look for crossed feet.
+          const mouths=bodies.map(body=>body.getObjectByName('Mouth lining').geometry.attributes.position);
+          const talks=[0,0];
+          for(let frame=0;frame<144;frame++){
+            root.userData.animate(frame/12);
+            root.updateMatrixWorld(true);
+            let speaking=0;
+            for (const [k,body] of bodies.entries()) {
+              const mouth=mouths[k], col=mouth.count/5, mid=Math.floor(col/2);
+              a.fromBufferAttribute(mouth,mid);
+              b.fromBufferAttribute(mouth,4*col+mid);
+              const opening=a.distanceTo(b);
+              check(opening<.011,'jaw opened outside speech range');
+              if (opening>.002) {talks[k]++;speaking++;}
+              const p=body.geometry.attributes.position;
+              for(let i=0;i<p.count;i++){
+                const y=p.getY(i),z=p.getZ(i);
+                if(y>.69 && y<.93 && z>.27) {
+                  rim=Math.min(rim,Math.max(Math.hypot(p.getX(i),z-cup)-.042,Math.abs(y-.787)-.043));
+                } else if (!frame && y<.119) {
+                  a.fromBufferAttribute(p,i).applyMatrix4(body.matrixWorld);
+                  soles=Math.min(soles,k ? a.x : -a.x);
+                  boot=Math.min(boot,Math.hypot(a.x,a.z-offset/Math.tan(angle))-(y<.036?.109:.024));
+                }
+              }
+            }
+            check(speaking<=1,'talking over partner');
+          }
+          check(talks.every(n=>n>12),'missing a response');
+          check(boot>.005 && soles>.005 && rim>.005,'intersected a guest, cup or table');
+          paired++;
+        } finally { dispose(root); }
+      }
+      return {reviewed,paired,soleGap:2*soles,tableBase:boot,cup:rim};
+    }""")
+    print(results)
+    assert results['reviewed'] == 210 and results['paired'] == 8
+    browser.close()

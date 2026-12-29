@@ -54,7 +54,7 @@ function table(box,round,y,z,depth,width,post=z) {
 }
 
 function cafe(root,reading) {
-  assembly(root,reading ? 'Reading corner' : 'Coffee table',(box,round) => {
+  assembly(root,reading ? 'Reading corner' : 'Coffee chair',(box,round) => {
     // Chair pad and work surface register to the seated hips and fingertips.
     box(walnut,.5,.04,.428,0,.459,.056);
     box(enamel,.496,.05,.425,0,.503,.056);
@@ -67,8 +67,8 @@ function cafe(root,reading) {
     }
     box(walnut,.46,.147,.039,0,.849,-.145);
     box(oak,.448,.01,.04,0,.91,-.145);
-    table(box,round,.785,.542,.428,.818,.7);
     if (reading) {
+      table(box,round,.785,.542,.428,.818,.7);
       box(enamel,.406,.009,.284,0,.7895,.535);
       box(walnut,.014,.013,.285,0,.797,.535);
       for (const s of [-1,1]) {
@@ -81,14 +81,29 @@ function cafe(root,reading) {
         }
       }
       box(0xb44834,.014,.001,.069,-.016,.8054,.416);
-    } else {
-      round(ivory,.082,.009,0,.79,.602);
-      round(enamel,.047,.079,0,.833,.602,.034);
-      round(brass,.048,.004,0,.87,.602);
-      round(0x573425,.042,.002,0,.873,.602);
-      box(enamel,.034,.012,.014,.053,.854,.602);
-      box(enamel,.034,.012,.014,.053,.82,.602);
-      box(enamel,.012,.038,.014,.068,.837,.602);
+    }
+  });
+}
+
+export function cafeTable(root) {
+  assembly(root,'Shared café table',(box,round)=>{
+    // Two slim trestles leave room for the seated guests' feet.
+    box(walnut,.783,.026,.662,0,.763,.233);
+    box(oak,.786,.009,.665,0,.7805,.233);
+    box(brass,.771,.004,.65,0,.75,.233);
+    for (const s of [-1,1]) {
+      const z=.213+s*.279;
+      round(iron,.022,.75,0,.375,z,.026);
+      box(iron,.46,.022,.043,0,.011,z);
+      round(brass,.027,.01,0,.064,z);
+      const x=.19*s;
+      round(ivory,.073,.009,x,.79,.464);
+      round(enamel,.047,.079,x,.833,.464,.034);
+      round(brass,.048,.004,x,.87,.464);
+      round(0x573425,.042,.002,x,.873,.464);
+      box(enamel,.034,.012,.014,x+.053*s,.854,.464);
+      box(enamel,.034,.012,.014,x+.053*s,.82,.464);
+      box(enamel,.012,.038,.014,x+.068*s,.837,.464);
     }
   });
 }

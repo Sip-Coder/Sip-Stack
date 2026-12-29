@@ -23,40 +23,15 @@ function sculpt(worker,accent) {
     const side=rig.sides[x<0 ? 0 : 1];
     const w=abs(side.x);
     let X=x, Y=y, Z=z;
-    let tint=1, warm=0;
-    if (y>1.53 && z>.035 && a<.1) {
-      const ex=a-.038, ey=y-1.654;
-      // Eye, lid and the surrounding skin share the same local expansion.
-      const orbit=gauss(ex/.026)*gauss(ey/.022);
-      const cheek=gauss((a-.053)/.025)*gauss((y-1.627)/.024);
-      const corner=gauss((a-.025)/.018)*gauss((y-1.582)/.013);
-      const lip=gauss((y-1.581)/.007)*gauss(x/.026);
-      if (type===3) {
-        if (y<1.685 && a<.065) {
-          // Give the brows weight and a gentle outer arch.
-          const brow=1.667+.0035*cos(((a-.018)/.04-.4)*Math.PI);
-          Y+=.006+.8*(y-brow)+.002*s;
-          Z+=.002;
-          tint=.48;
-        } else {
-          // Sweep the fringe away from the eyes.
-          const fringe=rig.style==='cap' ? 0 : gauss((y-1.684)/.034)*smooth(.035,.072,z);
-          Y+=fringe*(.018+.009*sin(36*x));
-          X-=fringe*.009;
-          Z+=fringe*.008;
-        }
-      } else if (type===4 || type===0) {
-        X+=s*(.34*ex*orbit+.003*corner);
-        Y+=.31*ey*orbit+.0032*corner+.0015*cheek;
-        Z+=.002*orbit+.001*lip;
-        if (type===4) Y+=.0012;
-        warm=.112*cheek+.17*lip;
-        tint=1-.09*lip;
-      }
-    } else if (y>1.411 && y<1.569 && a<.077 && type===0) {
+    let tint=1;
+    if (y>1.411 && y<1.569 && a<.077 && type===0) {
+      // The top ring must terminate inside the new jaw, including turns.
       const neck=gauss((y-1.502)/.048);
-      X*=1+.084*neck;
-      tint-=.17*neck;
+      const jaw=smooth(1.519,1.566,y);
+      X*=1+.048*neck-.29*jaw;
+      Y+=.025*jaw;
+      Z*=1-.15*jaw;
+      tint-=.13*neck+.12*jaw;
     } else if (type===1 && y>1.213 && y<1.49) {
       const sleeve=x<0
         ? i>=seams.leftForearm[0] && i<=seams.leftShoulder.at(-1)
@@ -66,6 +41,19 @@ function sculpt(worker,accent) {
         c.setXYZ(i,.08,.061,.042);
       }
       const deltoid=smooth(.062,w+.066,a);
+      // Recess the cloth under the arm. A short radial fan from the
+      // armpit gives folds enough relief to survive a raised elbow.
+      const pit=gauss((a-w+.05)/.048)*gauss((y-1.30)/.054);
+      const fan=sin(123*y-49*a+2.1*sin(17*a));
+      Z+=Math.sign(z)*pit*(.006*fan-.021);
+      tint+=pit*(.13*fan-.14);
+      const tuck=smooth(1.213,1.29,y)*(1-smooth(1.29,1.412,y));
+      X-=s*.019*deltoid*tuck;
+      if(rig.portrait.female && !sleeve) {
+        const shaping=gauss((a-.079)/.051)*gauss((y-1.286)/.062)*smooth(.04,.097,z);
+        Z+=.022*shaping;
+        tint-=.10*shaping*gauss((y-1.237)/.034);
+      }
       const top=smooth(1.26,1.445,y);
       // Lower the lateral end of the clavicle, round the deltoid cap,
       // and taper the shoulder into the upper arm.
@@ -97,31 +85,41 @@ function sculpt(worker,accent) {
       const fold=gauss((y-1.093)/.062)*sin(106*y+14*x+2*sin(19*x));
       Z+=.0038*Math.sign(z)*fold;
       tint+=.09*fold;
+    } else if(type===1 && y>.80 && y<.978) {
+      const hip=gauss((y-.913)/.061);
+      X*=1-.073*hip*smooth(.096,.19,a);
+      const friction=sin(84*y+35*a)*gauss((y-.843)/.072);
+      Z+=.004*friction;
+      tint+=.063*friction;
     }
     p.setXYZ(i,X,Y,Z);
-    c.setXYZ(i,c.getX(i)*tint,c.getY(i)*(tint-warm),c.getZ(i)*(tint-.61*warm));
+    c.setXYZ(i,c.getX(i)*tint,c.getY(i)*tint,c.getZ(i)*tint);
   }
-  roundShoulders(geo);
+  roundSeams(geo);
   p.needsUpdate=c.needsUpdate=true;
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
 }
 
-// Relax just the joined shoulder panels across their irregular triangles.
-// Keep the collar, cuff and torso boundaries pinned.
-function roundShoulders(geo) {
+// Relax the irregular triangulation across the sleeve and waist seams.
+// Keep the collar, cuff, belt and inseam boundaries pinned.
+function roundSeams(geo) {
   const {position:p,tissue} = geo.attributes;
   const region = new Map();
   for (let i=0;i<p.count;i++) {
     const a=abs(p.getX(i)), y=p.getY(i);
-    if (tissue.getX(i)===1 && a>.105 && y>1.263 && y<1.485)
-      region.set(i,{blend:.51*smooth(.105,.169,a)*smooth(1.263,1.324,y),near:[]});
+    if(tissue.getX(i)!==1) continue;
+    if (a>.086 && y>1.232 && y<1.485) {
+      region.set(i,{blend:.59*smooth(.086,.153,a)*smooth(1.232,1.303,y),near:[]});
+    } else if (a>.046 && y>.75 && y<.987) {
+      region.set(i,{blend:.47*smooth(.046,.135,a)*smooth(.75,.865,y)*smooth(.987,.928,y),near:[]});
+    }
   }
   const ids=geo.index.array;
   for (let j=0;j<ids.length;j+=3) for (let k=0;k<3;k++)
     region.get(ids[j+k])?.near.push(ids[j+(k+1)%3]);
   const source=p.array.slice();
-  for (let pass=0;pass<5;pass++) {
+  for (let pass=0;pass<10;pass++) {
     source.set(p.array);
     for (const [i,{blend,near}] of region) {
       if (!near.length) continue;
@@ -190,10 +188,10 @@ function collar(rig,accent,service) {
 function glasses(head) {
   const frame=new T.MeshStandardMaterial({color:0x553324,metalness:.37,roughness:.35});
   for (const s of [-1,1]) {
-    const rim=attach(head,new T.TorusGeometry(.030,.0022,7,32),frame,s*.038,.113,.099);
+    const rim=attach(head,new T.TorusGeometry(.030,.0022,7,32),frame,s*.034,.113,.099);
     rim.scale.y=.76;
     rim.rotation.y=.18*s;
-    const temple=attach(head,new T.BoxGeometry(.004,.004,.117),frame,s*.085,.118,.039);
+    const temple=attach(head,new T.BoxGeometry(.004,.004,.117),frame,s*.078,.114,.039);
     temple.rotation.y=-s*.276;
   }
   attach(head,new T.BoxGeometry(.018,.004,.004),frame,0,.119,.105);

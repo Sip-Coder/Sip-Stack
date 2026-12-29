@@ -403,7 +403,7 @@ export function poseRomaFace(facial, frame, lift) {
   const asymmetry = cue?.asymmetry ?? lift * 0.3;
   for (const { eye, iris, brow, closed, browBase, cy, side } of facial.eyes) {
     const closure = Math.max(
-      cue ? 0 : blink,
+      cue ? (cue.studioBlink ?? 0) : blink,
       side < 0 ? wink : 0,
       0.96 * smoothstep(squint, 0.61, 0.92),
     );

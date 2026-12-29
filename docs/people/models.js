@@ -96,6 +96,11 @@ export function dispose(root) {
   root.traverse(node => {
     if (node.geometry) items.add(node.geometry);
     if (node.skeleton) items.add(node.skeleton);
+    // Village skinning uses a joint texture in a shader uniform. It belongs
+    // to the actor and is shared by its colour, depth and distance passes.
+    if (node.userData.dualPalette?.isTexture) items.add(node.userData.dualPalette);
+    if (node.customDepthMaterial) items.add(node.customDepthMaterial);
+    if (node.customDistanceMaterial) items.add(node.customDistanceMaterial);
     if (node.material) {
       for (const material of [node.material].flat()) {
         items.add(material);

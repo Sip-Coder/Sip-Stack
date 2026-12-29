@@ -104,7 +104,7 @@ const linear = Array.from({length:256}, (_,i) => T.ColorManagement.toWorkingColo
 // The last byte identifies the actual surface, even when skin and a sleeve
 // have similar pigments. Props and glass keep their own authored colours.
 const fabrics = new Float32Array(256).fill(9);
-for (const [id, type] of [[1,0],[2,1],[17,1],[15,2],[3,3],[10,4],[11,5],[22,5],[25,5]]) fabrics[id] = type;
+for (const [id, type] of [[1,0],[2,1],[17,1],[15,2],[3,3],[10,4],[11,5],[22,5],[25,5],[4,11],[6,5],[26,4]]) fabrics[id] = type;
 
 function update(node, packet, dynamic, labeled) {
   const data = packet.v;
@@ -144,6 +144,26 @@ function update(node, packet, dynamic, labeled) {
   if (!geo.boundingBox) geo.boundingBox = new T.Box3().setFromArray(position.array.subarray(0, count * 3));
 }
 
+// Interpolate positions, normals and authored pigment in linear space.
+// The source packets and their material IDs are immutable. Each pose is
+// reconstructed from its endpoints, including after a backwards seek.
+function facialPose(node,part,labeled) {
+  const {mesh,next,blend}=part;
+  if (node.userData.pose===mesh && node.userData.mix===blend && node.userData.next===next) return;
+  Object.assign(node.userData,{pose:mesh,mix:blend,next});
+  update(node,mesh,true,labeled);
+  if (!blend || next===mesh) return;
+  if (mesh.v.length!==next.v.length) throw Error('Portrait keyframes have different vertex counts');
+  const {position,normal,color}=node.geometry.attributes;
+  const data=next.v, bytes=new Uint8Array(data.buffer,data.byteOffset,data.byteLength);
+  for (let i=0,k=0;k<data.length;k+=7,i+=3) for(let j=0;j<3;j++){
+    const a=i+j;
+    position.array[a]+=blend*(data[k+j]-position.array[a]);
+    normal.array[a]+=blend*(data[k+j+3]-normal.array[a]);
+    color.array[a]+=blend*(linear[bytes[(k+6)*4+j]]-color.array[a]);
+  }
+}
+
 // Blend across the sleeve folds and rotate the lower arm, cuff, jewelry
 // and fingers from the same bind pose on every tick. The other hand stays
 // hooked in the pocket. Cache only the moving sleeve, never the entire body.
@@ -178,6 +198,14 @@ async function astra(key, signal, upgraded) {
   const root = new T.Group();
   const guide = name === 'guide';
   const labeled = upgraded && (guide || station !== 0);
+  let portrait;
+  if (upgraded && !guide && station !== 0) {
+    const [, {estatePortrait}] = await Promise.all([
+      classic('../tour-people.js'), import('../upgrades/portrait.js')
+    ]);
+    portrait = estatePortrait(TourPeople.createPortrait, key);
+    root.add(portrait.mesh,portrait.grip);
+  }
   const material = new T.MeshStandardMaterial({vertexColors:true, roughness:.78, side:T.DoubleSide});
   const glass = material.clone();
   glass.transparent = true;
@@ -190,11 +218,12 @@ async function astra(key, signal, upgraded) {
   root.rotation.y = name === 'dog' ? -.95 : name === 'bird' ? -.61 : -.28;
   root.userData.action = action;
   root.userData.animate = seconds => {
-    const parts = pose(name, station, seconds, upgraded);
+    const parts = pose(name, station, seconds, upgraded, portrait?.socket);
+    if (portrait) portrait.pose(seconds,parts[0].m);
     if (guide) for (const child of root.children) child.visible = false;
     for (const [index, part] of parts.entries()) {
       const cache = partsByIndex[index] ??= new Map();
-      const id = guide ? part.mesh : index;
+      const id = part.next ? part.part : guide ? part.mesh : index;
       let node = cache.get(id);
       if (!node) {
         // Roma's two earrings share the same mesh data and different poses.
@@ -203,9 +232,10 @@ async function astra(key, signal, upgraded) {
         node.frustumCulled = node.matrixAutoUpdate = false;
         root.add(node);
         cache.set(id, node);
-        update(node, part.mesh, !guide, labeled);
+        if (!part.next) update(node, part.mesh, !guide, labeled);
         if (upgraded && part.part === 'gesture') node.userData.bend = guideElbow(node, station===1);
       } else if (!guide) update(node, part.mesh, true, labeled);
+      if (part.next) facialPose(node,part,labeled);
       if (node.userData.bend) node.userData.bend(part.bend);
       node.visible = true;
       node.matrix.fromArray(part.m);

@@ -1,3 +1,4 @@
+import {microSurface, grainUniform, relief, scatter} from './micro-surface.js';
 import * as T from 'three';
 
 const palettes = {
@@ -14,7 +15,9 @@ function profile(row, node, mat) {
     return 'fur';
   }
   const finish = mat.userData.surfaceDetail?.kind;
-  if (finish === 'cotton') return 'cloth';
+  if (['cotton','wool','silk'].includes(finish)) return 'cloth';
+  if (['gold','metal'].includes(finish)) return 'metal';
+  if (finish === 'skin' || finish === 'hair') return finish;
   if (finish === 'leather') return 'leather';
   if (row.kind === 'Robot' || mat.metalness > .32) return 'metal';
   const label = (node.name || node.parent?.name || '') + ' ' + mat.name;
@@ -63,6 +66,9 @@ vec2 labUV=labPoint.xy+vec2(.58,-.36)*labPoint.z;
   } else if (cloth.z<-.5) {
     labKind=cloth.z < -1.5?4.:0.;
   }
+  #ifdef LAB_CAMPUS_HAIR
+    if (campusLock.z>.5) labKind=3.;
+  #endif
 #elif defined(LAB_LABELED)
   labKind = floor(labSurface+.5);
 #elif defined(LAB_VILLAGE)
@@ -152,7 +158,7 @@ if (labKind<.5) {
 } else if (labKind<1.5) {
   float yarn=labLine(labUV.x*1160.)*labLine(labUV.y*1740.);
   float twill=labLine((labUV.x+labUV.y*.63)*462.);
-  labPattern=.09*yarn+.047*twill+.072*labGrain;
+  labPattern=.057*yarn+.017*twill+.052*labGrain;
   labTint=.78;
   labSatin=.13;
 } else if (labKind<2.5) {
@@ -161,10 +167,12 @@ if (labKind<.5) {
   labSatin=.28;
 } else if (labKind<3.5) {
   float arc=labPoint.x+.34*labPoint.z+.027*sin(14.*labPoint.y+labPoint.x*9.);
-  labPattern=.086*labLine(1550.*arc)+.078*labLine(260.*arc);
+  #ifndef LAB_CAMPUS_HAIR
+    labPattern=.115*labLine(1550.*arc)+.067*labLine(430.*arc);
+  #endif
   labSatin=.36;
 } else if (labKind<4.5) {
-  labSatin=.52;
+  labSatin=.29;
 } else if (labKind<5.5) {
   labPattern=.074*labLine(labUV.y*1620.)+.048*labGrain;
   labSatin=.53;
@@ -212,7 +220,7 @@ const reflectance = /* glsl */`
 float labRim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
 vec3 labEdge=labKind<.5?vec3(1.,.51,.29):vec3(.85,.93,1.);
 float labBand=smoothstep(.47,.89,labRim);
-float labStrength=labKind<.5?.22:labSatin;
+float labStrength=labKind<.5?.12:labSatin;
 vec3 labBounce=sqrt(max(outgoingLight,vec3(0.)))*labEdge;
 outgoingLight+=labBounce*labGloss*labStrength*(.14+.78*labBand);
 `;
@@ -245,7 +253,8 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
   const marker = geometry.attributes.astraSurface ? 'LAB_LABELED' : geometry.attributes.stitch ? 'LAB_CAMPUS' : geometry.attributes.tissue ? 'LAB_VILLAGE' : '';
   const position = fixed ? 'labRest' : 'position';
   const original = source.customProgramCacheKey();
-  base.customProgramCacheKey = () => [original, 'lab-1', marker, position, source.userData.cut != null,!!yoke].join('|');
+  const grain=relief('labUV','labDetail','float(labKind<.5)','float(labKind==1.)','float(labKind==2.)');
+  base.customProgramCacheKey = () => [original, 'lab-2', marker, position, source.userData.cut != null,!!yoke].join('|');
   base.onBeforeCompile = (shader, renderer) => {
     source.onBeforeCompile(shader, renderer);
     if (yoke) {
@@ -272,11 +281,14 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
         '#include <begin_vertex>', `#include <begin_vertex>\nlabPoint=${position}*labScale;`
       );
     shader.fragmentShader = (source.userData.cut != null ? '#define LAB_MUSEUM\n' : '') + (marker ? '#define '+marker+'\n' : '') +
-      finish + shader.fragmentShader
+      grainUniform + finish + shader.fragmentShader
         .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n'+pattern)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          roughnessFactor=clamp(roughnessFactor-labGloss*labSatin*.47,.08,1.);`)
-        .replace('#include <opaque_fragment>', reflectance+'\n#include <opaque_fragment>');
+          float baseRough=labKind<.5 ? mix(.83,.55,clamp(labGloss,0.,1.)) : roughnessFactor;
+          if(labKind==1.)baseRough=max(.78,baseRough);
+          roughnessFactor=clamp(baseRough-labGloss*labSatin*.47,.125,1.);`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+grain)
+        .replace('#include <opaque_fragment>', reflectance+scatter+'\n#include <opaque_fragment>');
   };
   return base;
 }
@@ -287,14 +299,14 @@ export async function createSurface(root, row, signal) {
     return createEquipFinish(root,row,signal);
   }
   const uniforms = {
-    labResponse:{value:new T.Vector2(1,1)}, labDye:{value:new T.Color()}
+    studioTile:{value:microSurface()}, labResponse:{value:new T.Vector2(1,1)}, labDye:{value:new T.Color()}
   };
-  if (row.tab === 'Village') {
+  function villageShirt(image) {
     const cloth = new T.Vector4(0,0,0,0);
-    if (row.image.includes('cast-taster.')) cloth.set(...new T.Color(0xf0e3cc), 2);
-    else if (/cast-(porter|cooper|talk|pier-hand)\./.test(row.image))
-      cloth.set(...new T.Color(row.image.includes('porter') ? 0xac644d : 0xd8ddca), 1);
-    uniforms.labShirt = {value:cloth};
+    if (image.includes('cast-taster.')) cloth.set(...new T.Color(0xf0e3cc), 2);
+    else if (/cast-(porter|cooper|talk|pier-hand)\./.test(image))
+      cloth.set(...new T.Color(image.includes('porter') ? 0xac644d : 0xd8ddca), 1);
+    return {value:cloth};
   }
   const bindings = new Map(), variants = new Map();
   const chest = row.tab === 'Heroes' && root.children[0].userData.yoke;
@@ -323,8 +335,12 @@ export async function createSurface(root, row, signal) {
           (m.transparent && m.opacity < .4)) return m;
       const kind = profile(row,node,m);
       const yoke = !node.userData.aboveCollar && chest;
-      const key = [m.uuid,kind,fixed,scale,!!yoke].join('|');
-      if (!variants.has(key)) variants.set(key,upgrade(m,geometry,uniforms,kind,fixed,scale,yoke));
+      const village = row.tab === 'Village' && (node.userData.villageImage || row.image);
+      const key = [m.uuid,kind,fixed,scale,!!yoke,village].join('|');
+      if (!variants.has(key)) {
+        const shared=village ? {...uniforms,labShirt:villageShirt(village)} : uniforms;
+        variants.set(key,upgrade(m,geometry,shared,kind,fixed,scale,yoke));
+      }
       return variants.get(key);
     }
     const improved = Array.isArray(original) ? original.map(variant) : variant(original);

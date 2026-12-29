@@ -1,6 +1,8 @@
 // Second performances for the campus cast. The original tool paths and
 // recordings are the constraints: move the shoulders first, then solve both
 // elbows against the same contacts. Units are metres here, cm in the rig.
+import {seat,conversation,respond,seatLegs} from './campus-conversation.js';
+import {expression} from './campus-expression.js';
 import {fitCostume} from './campus-tailoring.js';
 import {workstation} from './campus-props.js';
 
@@ -58,18 +60,38 @@ export function campusStudy(id,member,spec) {
   const strides = 4+id%3;
   const arrival = strides/pace+.46;
   const pause = spec.reader ? 2.54 : 1.15+.2*(id%5);
-  let actor, tailoring, station;
+  const place = spec.seated && seat(id);
+  let actor, tailoring, station, exchange, face, target;
 
   // Active only after the wardrobe, face and accessories have been fitted.
   // The callback also runs during construction of the neutral mesh.
   spec.studioPose = (mesh,time,walk,cycle,action) => {
     if (!actor) return;
     tailoring ??= fitCostume(mesh,actor);
+    if (!face) {
+      face=expression(mesh,actor,id);
+      if(place) actor.poseLegs=()=>seatLegs(actor.rig,place.side);
+    }
+    // Clamp downward pitch continuously across the waist-bend threshold.
+    // Keep the real target for the pupils after the clamped head turn.
+    if (action?.look && target && !spec.museum) {
+      const [x,y,z]=target, bend=action.bend||0;
+      const h=(spec.man?1.65:1.58)-.097*bend;
+      const gaze=(job==='sample'?.25:.302)+.138*ease((bend-.045)/.12)+.026*sin(.92*time);
+      const low=h-gaze*Math.hypot(x,Math.max(.12,z-.55*bend));
+      action.look[1]=Math.max(low,Math.min(h+.18*Math.max(.12,z-.55*bend),y));
+    }
     const phase = 2*PI*cycle;
     const t = time+offset;
     const beat = sin(1.18*t);
     const attention = ease(.51+.64*cos(.97*t-.3));
-    const nod = speaking ? .084*sin(4.12*t)*attention : .033*sin(1.61*t+.33);
+    const reaction = exchange || {
+      voice:speaking ? ease(2.8*(attention-.4)):0,
+      listen:speaking ? .41*(1-attention):0,
+      emphasis:attention*(speaking?1:.43)
+    };
+    face(time,reaction,target,spec.reader ? (action?.studyArt ?? 1-walk):0);
+    const nod = exchange ? .093*exchange.nod-.034*exchange.emphasis : speaking ? .084*sin(4.12*t)*attention : .033*sin(1.61*t+.33);
     const check = sin(.95*t+.37);
     const study = strolling && !spec.reader ? 1-walk : 0;
     // Lead with the eyes and release the loaded shoulder on the recovery.
@@ -95,7 +117,7 @@ export function campusStudy(id,member,spec) {
       shoulder += walk*(effort*.075*cos(phase-.86)-shoulder);
       bank += walk*(effort*.023*sin(phase-.31)-bank);
     }
-    tailoring(t,phase,attention,speaking,action,walk);
+    tailoring(t,phase,action,walk);
     // A carried guide and its hand share a pivot. Pendulum arms get a
     // relaxed elbow instead, lagging the shoulder turn on each step.
     return {shoulder,bank,nod,
@@ -108,6 +130,7 @@ export function campusStudy(id,member,spec) {
 
   return (a,time,pose) => {
     actor = a;
+    target = null;
     station ??= workstation(actor,job,spec,id);
     if (strolling) {
       // Ease down over the final step to read or look around. Integrate a
@@ -125,6 +148,13 @@ export function campusStudy(id,member,spec) {
     if (spec.museum) {
       // Scan the page in short bursts and glance back at the route.
       pose.studyArt = (spec.reader ? .26+.6*request : .065+.76*request)*(1-.56*a.walk);
+      return;
+    }
+    if (place) {
+      exchange=conversation(place,time);
+      respond(pose,exchange,time,place,place.partner>84 && place.side<0 ? 1.65 : 1.58);
+      target=pose.look;
+      elbows(pose,false,false);
       return;
     }
     if (spec.seated) {
@@ -177,6 +207,7 @@ export function campusStudy(id,member,spec) {
     pose.sway = (pose.sway || 0) + balance*sin(t*1.26-.36);
     pose.bend = (pose.bend || 0) + (a.walk ? .013 : bend);
     station(pose,time);
+    target=pose.look;
     elbows(pose,loaded,job==='pour');
   };
 }

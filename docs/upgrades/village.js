@@ -1,5 +1,8 @@
 import * as T from 'three';
+import { villageModel } from '../people/village-live.js';
 import { tailorVillage } from './village-tailoring.js';
+import { portrait, conversation } from './village-portrait.js';
+import { harvest, reach, levelWine } from './village-contact.js';
 
 // The watch and its winding crown follow the forearm, leaving the wrist
 // independent. The dial sits on the back of the arm, opposite the palm.
@@ -91,57 +94,180 @@ function rakeHead(shaft) {
   }
 }
 
-export function villageStudy(root,row) {
+// Move the grip point to the space enclosed by the fingers. The original
+// socket lies inside the palm, so handles would visibly pass through it.
+function hands(worker,name) {
+  const {rig,palms}=worker;
+  const {sides,bones}=rig;
+  const slim=/taster/.test(name), handsOn=/cooper|stair-walker/.test(name);
+  for(const [i,side] of sides.entries()) {
+    if(handsOn) continue;
+    const inset=slim ? .023 : name==='porter' ? .019 : .03;
+    palms[i].position.set(-side.s*inset,-.078,.008);
+  }
+  rig.curl=(i,amount)=>{
+    const {s,fingers}=sides[i];
+    const grip=amount>.8, change=grip ? 0 : 1;
+    const f=grip ? (handsOn ? .49 : slim ? .94 : .85) : amount;
+    // Resting fingers fold successively towards the heel of the palm.
+    // The thumb opposes the index before the distal phalanx flexes.
+    for(let digit=0;digit<4;digit++) {
+      const [mcp,pip,dip]=fingers[digit];
+      const bend=f*(.94+.072*digit);
+      const spread=change*(digit-1.5)*(.069-.13*f);
+      bones[mcp].rotation.set(spread,0,-s*.99*bend);
+      bones[pip].rotation.set(0,0,-s*1.28*bend);
+      bones[dip].rotation.set(0,0,-s*.78*bend);
+    }
+    const [base,mid,tip]=fingers[4];
+    bones[base].rotation.set(.14+.65*f,-s*.16*f,-s*(.18+.27*f));
+    bones[mid].rotation.set(.08+.13*f,-s*.26*f,-s*.11*f);
+    bones[tip].rotation.set(.05+.18*f,-s*.18*f,-s*.15*f);
+  };
+}
+
+function performance(root,row) {
   const {worker} = root.userData;
+  worker.tiers[0][0].userData.villageImage=row.image;
   delete root.userData.worker;
   const rig = worker.rig;
   const {bones,hip,chest,spine,head,sides} = rig;
   const phase = row.name.length*1.236;
+  const name=row.image.split('cast-')[1].split('.')[0];
+  const guest=rig.style==='scarf';
+  hands(worker,name);
+  reach(worker);
+  if(worker.harvest) {
+    harvest(worker);
+    root.userData.upgradeAction='Pick from the vine and drop into the basket';
+  }
   tailorVillage(worker,row);
+  const animateFace=portrait(worker,row);
+  const animateWine=worker.wine && levelWine(worker.wine);
+  const motion=root.userData.animate;
+  root.userData.animate=t=>{
+    motion(t);
+    animateFace(t);
+    animateWine?.();
+  };
   fieldWatch(rig);
   if (worker.motion?.tread) stairStudy(root,worker);
   const dock = row.image.endsWith('cast-pier-hand.webp');
   if (worker.rake) rakeHead(worker.rake);
+  const upcoming=new T.Vector3(),next=new T.Vector3();
   // Work *before* the plant and grasp solvers. Their fixed targets stay
   // authoritative while the ribcage and pelvis share the effort.
   rig.studioPose = (time,action,work,sway,walking,stairs) => {
+    if(worker.motion?.tread) {
+      // Release the tread gaze and shoulder restraint as the hand leaves
+      // the rail. Otherwise the landing resets the head in a single frame.
+      const contact=worker.motion.contact;
+      bones[spine].rotation.x*=contact;
+      const angle=bones[head].rotation;
+      const path=worker.motion,step=path.step+2.3;
+      path.point(Math.floor(step),upcoming);
+      path.point(Math.floor(step)+1,next);
+      upcoming.lerp(next,step%1).sub(worker.g.position);
+      const turn=Math.atan2(upcoming.x,upcoming.z)-path.yaw;
+      angle.x=.055+contact*(path.direction<0?.43:.29);
+      angle.y=.33*Math.sin(turn)+.032*Math.cos(time*.57);
+      for(const {arm,s} of sides) bones[arm].rotation.x=-s*(.31-.13*contact)*Math.cos(Math.PI*worker.motion.step);
+    }
     const glance = Math.tanh(2.4*Math.sin(time*.84+phase));
     const speaking = action==='talk', sorting = action==='inspect' || action==='pick';
     const rowing = action==='row', loaded = action==='carry', tasting = action==='taste';
+    const line=speaking && conversation(time,guest,dock);
+    const toward=guest?1:-1;
     const effort = worker.rake ? .5+.5*Math.cos(time*1.65-.3)
       : sorting ? work : rowing ? Math.sin(time*2-.42) : 0;
-    const shift = walking ? .012*sway : .019*glance - .012*effort;
+    const shift = walking ? .012*sway : speaking ?
+      .015*glance + toward*(.016*line.point-.012*line.nod) : .019*glance - .012*effort;
     bones[hip].position.x += shift;
     bones[hip].position.y -= .024*Math.max(0,effort);
     bones[spine].rotation.x += loaded ? .024 : .065*effort;
     if (loaded) bones[head].rotation.x += .082*(1+glance);
+    if(worker.harvest) {
+      const {reach=0,drop=0}=rig.studioWalk;
+      bones[spine].rotation.x+=reach*.108;
+      bones[chest].rotation.y+=reach*(.094-.21*drop);
+      bones[head].rotation.y+=reach*(.27-.43*drop);
+      bones[head].rotation.x+=reach*(.20+.16*drop);
+    }
     if (worker.rake) {
       bones[spine].rotation.x = .105 + .144*effort;
       bones[hip].position.z -= .035*effort;
     }
-    bones[chest].rotation.y += sorting ? -.13*work : speaking ? .13*glance : -.047*sway;
+    bones[chest].rotation.y += sorting ? -.13*work : speaking ?
+      toward*(.091+.065*line.point-.17*line.hail)+.025*glance : -.047*sway;
     bones[chest].rotation.z += -1.62*shift + (speaking ? .035*work : .011);
     bones[head].rotation.z -= bones[chest].rotation.z*.76;
-    if (!stairs) {
-      bones[head].rotation.y += speaking ? -.19 + .15*glance : .05*glance;
-      bones[head].rotation.x += speaking ? .075*Math.sin(3.6*time+phase)*work
-        : tasting ? -.13*work : sorting ? .082*work : .019*Math.cos(time*1.8);
+    if (speaking) {
+      bones[spine].rotation.x=.024*line.speak+.055*line.nod-.032*line.smile;
+      bones[head].rotation.x=.117*line.nod-.045*line.smile+.024*Math.sin(6.1*time)*line.speak;
+      bones[head].rotation.y=toward*(.19+.051*glance-.39*line.hail);
+      bones[head].rotation.z+=toward*(.056*line.smile+.025*line.point);
+      // The shorter guest lifts her chin. The taller neighbour meets her
+      // eye line while listening, then glances down to make a point.
+      if(!dock) {
+        bones[head].rotation.x+=-.13*toward+.04*line.point;
+        bones[head].rotation.y+=toward*(.055-.10*line.point);
+      }
+    } else if (!worker.motion?.tread && !stairs) {
+      bones[head].rotation.y += .05*glance;
+      bones[head].rotation.x += tasting ? .15*Math.cos(time*1.23)
+        : sorting ? .082*work : .019*Math.cos(time*1.8);
     }
     for (const [i,{arm,elbow,hand,s}] of sides.entries()) {
-      const gesture = speaking && i;
-      bones[arm].rotation.z += s*(gesture ? .11*work : .036);
-      bones[elbow].rotation.x -= gesture ? .14*work : walking && !loaded ? .12+.08*s*sway : .045;
-      bones[hand].rotation.z += s*(gesture ? .19*work : .052);
-      if (gesture) bones[hand].rotation.y += .64*work;
-      if (dock && gesture) {
-        const signal = T.MathUtils.smoothstep(Math.cos(time*1.4),-.5,.58);
-        bones[arm].rotation.z += .73*signal;
-        bones[arm].rotation.x -= .9*signal;
-        bones[hand].rotation.z += .28*signal*Math.sin(time*7);
-        bones[head].rotation.y += .53*signal;
+      if (speaking) {
+        const lead=guest?i===0:i===1;
+        const gesture=lead?line.point:.27*line.speak;
+        const signal=lead?line.hail:0;
+        const elbowBeat=lead ? conversation(time-.09,guest,dock).point : gesture;
+        const lift=lead?line.speak:0;
+        const flick=Math.sin(time*6.4)*signal;
+        bones[arm].rotation.set(-.036-.44*gesture-.89*signal+.045*s*sway,
+          -s*.15*gesture, s*(.055+.14*gesture+.64*signal));
+        bones[elbow].rotation.x=-.235-.47*lift-.51*elbowBeat-.29*signal;
+        bones[hand].rotation.set(-.04-.108*elbowBeat,s*(.17+.97*elbowBeat),
+          s*(.06+.12*elbowBeat+.23*flick));
+        rig.curl(i,.28-.17*gesture-.09*signal+.024*Math.sin(time*3+i));
+      } else {
+        bones[arm].rotation.z+=s*.036;
+        bones[elbow].rotation.x-=walking && !loaded ? .12+.08*s*sway : .045;
+        bones[hand].rotation.z+=s*.052;
+        rig.curl(i,.26+.073*s*sway);
       }
-      rig.curl(i,gesture ? .26-.19*work : .26+.073*s*sway);
     }
+  };
+  root.userData.animate(0);
+}
+
+// Build the other study directly to avoid recursively pairing studies.
+// The siblings have independent motion and garment state but share time.
+export function villageStudy(root,row) {
+  performance(root,row);
+  if(!/cast-(cantina-guest|talk)\./.test(row.image)) return;
+  const guest=row.image.includes('cantina-guest');
+  const side=guest ? -1:1;
+  const otherRow={
+    ...row, name:guest?'Cantina neighbors':'Cantina guest',
+    image:'portraits/cast-'+(guest?'talk':'cantina-guest')+'.webp'
+  };
+  const opposite=villageModel(otherRow,true);
+  performance(opposite,otherRow);
+  const primary=new T.Group();
+  primary.add(...root.children);
+  root.add(primary,opposite);
+  for(const [actor,s] of [[primary,side],[opposite,-side]]) {
+    actor.position.x=s*.37;
+    actor.rotation.y=-s*.94;
+  }
+  const own=root.userData.animate;
+  root.userData.duetSide=side;
+  root.userData.upgradeAction='Cantina conversation';
+  root.userData.animate=t=>{
+    own(t);
+    opposite.userData.animate(t);
   };
   root.userData.animate(0);
 }

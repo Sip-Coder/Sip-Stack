@@ -1,3 +1,4 @@
+import {seat,offset,angle,cup} from './campus-conversation.js';
 import {handling} from './campus-contact.js';
 import {makeKit} from '../campus/kit.js';
 
@@ -17,8 +18,8 @@ export function workstation(actor,job,spec,id) {
   const {box,ball,cyl,rod,flush} = kit;
   const disc = (y,z,r,h,color) => cyl(0,y,z,r,r,h,color,28);
   function pedestal(y,z,r) {
-    disc(.013,z,.82*r,.026,slate);
-    disc(.034,z,.24*r,.018,brass);
+    disc(.013,z,spec.seated?.109:.82*r,.026,slate);
+    disc(.034,z,spec.seated?.049:.24*r,.018,brass);
     disc(y*.5,z,.024,y-.039,slate);
     disc(y-.042,z,.057,.018,brass);
     disc(y-.02,z,r,.032,wood);
@@ -73,18 +74,21 @@ export function workstation(actor,job,spec,id) {
       }
     }
   } else if (spec.seated) {
-    bench(.515,0,.464,.356);
-    for (const x of [-.19,.19]) rod([x,.475,-.149],[x,.904,-.217],.016,wood);
+    bench(.442,0,.464,.356);
+    for (const x of [-.19,.19]) rod([x,.407,-.149],[x,.904,-.217],.016,wood);
     box(0,.847,-.212,.414,.119,.023,wood,0,-.16);
     box(0,.888,-.212,.422,.008,.028,brass,0,-.16);
     // The seated transform lowers shoulders and hands together by 27 cm.
-    pedestal(.737,.525,.219);
-    disc(.745,.525,.077,.011,porcelain);
-    cyl(0,.788,.525,.045,.031,.08,porcelain,28);
-    disc(.829,.525,.041,.003,0x6f3423);
-    rod([.033,.758,.525],[.068,.777,.525],.006,porcelain);
-    rod([.068,.777,.525],[.066,.812,.525],.006,porcelain);
-    rod([.066,.812,.525],[.035,.815,.525],.006,porcelain);
+    // Share one table at the intersection of the two sight lines.
+    const seatSide=seat(id)?.side || -1;
+    if (seatSide<0) pedestal(.737,offset/Math.sin(angle),.334);
+    const z=cup;
+    disc(.745,z,.069,.011,porcelain);
+    cyl(0,.788,z,.041,.03,.08,porcelain,28);
+    disc(.829,z,.038,.003,0x6f3423);
+    rod([.033,.758,z],[.064,.777,z],.005,porcelain);
+    rod([.064,.777,z],[.064,.812,z],.005,porcelain);
+    rod([.064,.812,z],[.035,.815,z],.005,porcelain);
   } else if (job==='pour') {
     pedestal(.896,.42,.176);
   } else if (job==='stir') {

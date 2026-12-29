@@ -64,7 +64,7 @@ export function pickingTask(picker) {
       berry.visible = phase > 0.17 && phase < 0.71;
     } else picker.grasp(carryBasket);
   }
-  return {pick, hamper};
+  return {pick, hamper, berry, pickTarget};
 }
 
 export function carryingTask(docker, reach = .50) {
