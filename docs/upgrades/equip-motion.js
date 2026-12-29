@@ -163,7 +163,7 @@ export function upgradeStaff(root, row) {
   // Fit the jacket over a flexing knee. Short aprons and the wrap skirt
   // already have enough ease, but the long lab coat follows the thigh.
   const coat = /coat/i.test(row.look);
-  const setting = serviceSetting(root, action, seated, root.userData.equipPanels.x);
+  const setting = serviceSetting(root, action, seated, root.userData.equipPanels.x, sides);
   const held = sample ? root.skeleton.bones[0] : carry ? root.skeleton.bones.at(-1) : null;
   const tray=action==='Carry a tray';
   const drape=coat && tray ? walkingCoat(root,hips,sides) : null;
@@ -173,7 +173,7 @@ export function upgradeStaff(root, row) {
   const pivot = new T.Vector3(), delta = new T.Vector3(), shift = new T.Vector3();
   const pole = new T.Vector3(), across = new T.Vector3();
   const neck = new T.Vector3(), shoulder = new T.Vector3(), wrist = new T.Vector3();
-  const q = new T.Quaternion(), angles = new T.Euler();
+  const turnHand = new T.Quaternion(), q = new T.Quaternion(), angles = new T.Euler();
   const rotation = (x,y,z) => q.setFromEuler(angles.set(x,y,z));
   const [left,right] = sides.map(side => side.grip[0]);
 
@@ -192,7 +192,8 @@ export function upgradeStaff(root, row) {
   const scent=twoHands && aroma;
   const expression = expressionStudy(root,face,sides,held,id,scent);
   const fingers=fingerMotion(root,sides,id,cup);
-  const digits=handStudy(root,sides,fingers,grower);
+  const fineService=id===18 || id===25 || id===38;
+  const digits=handStudy(root,sides,fingers,grower || fineService);
   const seat = seated && tableContact(root,sides,id,digits);
   root.userData.animate = time => {
     // Everything is rebuilt from one sample. No previous frame is needed
@@ -339,7 +340,36 @@ export function upgradeStaff(root, row) {
         pole.addScaledVector(across,.86*(sign*outside-wide)*scale);
         pole.z-=.035*scale;
       }
+      if(fineService) {
+        // Leave space between the biceps and forearm on the way back
+        // from the counter. Ease into a longer arc only for deep bends.
+        delta.subVectors(wrist,shoulder);
+        const d=delta.length()/arm[0].scale.y;
+        if(d<.312) {
+          const extra=d<.24 ? .276-d : (.312-d)**2/.144;
+          delta.normalize().multiplyScalar(extra*arm[0].scale.y);
+          wrist.add(delta);
+          for(const part of grip)part.position.add(delta);
+        }
+      }
       solve(arm,shoulder,wrist,sign,hand,moving && pole);
+      if(fineService) {
+        // Roll the palm about the knuckles rather than levering it away
+        // from the handle. Preserve the recorded digit bones and solve
+        // again for the new wrist, using the same plane for the elbow.
+        across.copy(down).applyQuaternion(hand.quaternion);
+        delta.copy(down).applyQuaternion(arm[1].quaternion);
+        const angle=across.angleTo(delta);
+        if(angle>.21) {
+          turnHand.setFromAxisAngle(axis.crossVectors(across,delta).normalize(),.44*(angle-.21));
+          hand.position.addScaledVector(across,.022*hand.scale.y);
+          hand.quaternion.premultiply(turnHand);
+          across.copy(down).applyQuaternion(hand.quaternion);
+          hand.position.addScaledVector(across,-.022*hand.scale.y);
+          wrist.copy(hand.position).addScaledVector(across,-.056*hand.scale.y);
+          solve(arm,shoulder,wrist,sign,hand,arm[1].position);
+        }
+      }
       // Ease the sleeve over the deltoid and into the inner elbow.
       // The long axis is reserved for reach, so grips stay registered.
       arm[0].scale.x *= 1.055;

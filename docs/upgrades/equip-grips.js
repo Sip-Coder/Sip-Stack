@@ -1,3 +1,4 @@
+import {handleService} from './equip-service.js';
 import {toolGrip} from './equip-tool-grip.js';
 import {wrapHandle} from './equip-carry.js';
 import * as T from 'three';
@@ -83,6 +84,17 @@ function pour(actor,sides,config) {
       // back. A straight pull home passes through the back of the bottle.
       for(let j=0;j<2;j++) {
         const a=t-release[j], b=close[j]-t;
+        if(config.square) {
+          // The corner of the square bottle stands proud of the label,
+          // especially when the arm rolls inwards for the pour.
+          const object=objects[j];
+          const hand=sides[j].grip[0];
+          v.subVectors(hand.position,object.position).applyQuaternion(inverse[j]);
+          const roll=smooth(-v.z,.008,.038);
+          const outset=j ? .004+.012*roll+.005*smooth(-v.z,.035,.044) : .0044;
+          const seat=1-smooth(a,.12,.43)+smooth(-b,-.52,-.21);
+          hand.position.add(target.set(sides[j].sign*outset*seat,0,0).applyQuaternion(object.quaternion));
+        }
         const arc=smooth(a,.03,.39)*(1-smooth(a,.47,.83))
           +smooth(b,-.29,.025)*(1-smooth(b,.18,.55));
         const width=j ? (config.tap ? .042 : .05) : config.stem ? .044 : .052;
@@ -130,7 +142,17 @@ function pour(actor,sides,config) {
       const project=(k,angle,allowance)=>{
         const pt=toLocal(v.copy(p[k]));
         const clearance=(thumb ? .019 : .006)*(1-pressure);
-        const radius=r(pt.y,angle)+pad+allowance+clearance;
+        // Leave room below the bowl where the little finger rests.
+        let extra=0;
+        if(config.square) {
+          if(j) {
+            extra=thumb ? .00195 : f===0 ? -.00064 : f===1 ? .00004 : .00025;
+            const tipped=1-smooth(time,3.1,4.1)+smooth(time,12.3,13.3);
+            extra-=tipped*(f===2 || f===3 ? .00088 : .00063);
+          }
+          else extra=!f ? .0066 : thumb ? .00135 : .00053;
+        }
+        const radius=r(pt.y,angle)+pad+allowance+clearance+extra;
         target.set(x+sign*radius*Math.cos(angle),pt.y,radius*Math.sin(angle));
         p[k].lerp(fromLocal(target),pressure);
       };
@@ -145,7 +167,7 @@ function pour(actor,sides,config) {
 export function fingerMotion(actor,sides,id,cup) {
   const {action,duration}=actor.userData;
   const config=actions[action];
-  const service=config && pour(actor,sides,config);
+  const service=config ? pour(actor,sides,config) : handleService(actor,sides,id);
   const tool=action==='Inspect a sample' && toolGrip(actor);
   const load=action.startsWith('Carry') && actor.skeleton.bones.at(-1);
   const table=action==='Talk and listen' || action==='Follow a line of text';

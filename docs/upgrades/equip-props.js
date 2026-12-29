@@ -1,3 +1,4 @@
+import {tastingLevel,decanter,latteFlow} from './equip-service-liquid.js';
 import {harvest} from './equip-harvest.js';
 import {instrument,sampleLiquid} from './equip-samples.js';
 import * as T from 'three';
@@ -110,40 +111,36 @@ export function cafeTable(root) {
   });
 }
 
-function gongfu(root) {
+function gongfu(root,sides) {
   const xs = [-.143,0,.143];
-  assembly(root,'Slatted tea tray',(box,round) => {
+  assembly(root,'Slatted tea tray',(box,round,add) => {
     table(box,round,1.018,.65,.41,.615);
     box(iron,.594,.02,.39,0,1.028,.65);
     for (let i=-5;i<=5;i++) box(walnut,.594,.016,.031,0,1.046,.65+i*.035);
     for (const x of xs) {
-      round(ivory,.034,.011,x,1.0595,.762,.021);
-      round(enamel,.036,.005,x,1.066,.762,.034);
-      round(ivory,.039,.011,x,1.074,.762,.036);
-      round(brass,.04,.003,x,1.081,.762);
+      // Hollow porcelain, with a glazed waist stripe and a gilded lip.
+      const profile=[[0,0],[.021,0],[.034,.007],[.039,.024],[.039,.0275],
+        [.037,.029],[.0316,.026],[.0316,.006],[0,.006]];
+      add(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),48),ivory,x,1.054,.762);
+      add(new T.CylinderGeometry(.03565,.0346,.0032,48,1,true),enamel,x,1.0644,.762);
+      add(new T.CylinderGeometry(.0392,.0392,.0018,48,1,true),brass,x,1.0802,.762);
     }
   });
-  const levels = xs.map(() => assembly(root,'Tea level',(_,round)=>{
-    round(0xb45e20,.035,.001,0,0,0);
-  }));
-  // Each pour starts as the stream lands in the next cup. Drain between
-  // services as the host steps back, before the loop returns to the pot.
-  return t => {
-    for (let i=0;i<3;i++) {
-      const start = 4.4 + 1.62*i;
-      const fill = T.MathUtils.smoothstep(t,start,start+.86)*(1-T.MathUtils.smoothstep(t,10,11.8));
-      levels[i].scale.set(fill,1,fill);
-      levels[i].position.set(xs[i],1.083 + fill*.003,.762);
-      levels[i].visible = fill>.001;
-    }
-  };
+  const levels=xs.map(x=>{
+    const level=assembly(root,'Tea level',(_,round)=>round(0xb45e20,.0315,.0163,0,0,0));
+    level.material.roughness=.24;
+    level.position.set(x,1.06,.762);
+    return level;
+  });
+  return decanter(root,sides,levels);
 }
 
-export function serviceSetting(root, action, seated, waist) {
+export function serviceSetting(root, action, seated, waist, sides) {
   if (seated) cafe(root,action==='Follow a line of text');
-  else if (action==='Decant and serve gongfu tea') return gongfu(root);
+  else if (action==='Decant and serve gongfu tea') return gongfu(root,sides);
   else if (action==='Steam milk and pour latte art') {
     assembly(root,'Espresso counter',(b,r)=>table(b,r,.998,.576,.43,.795));
+    return latteFlow(root);
   } else if (waist>=4) {
     // Bone zero is the fixed tray under the service stations. Some clips
     // include a projecting tap or hose behind it.
@@ -156,6 +153,7 @@ export function serviceSetting(root, action, seated, waist) {
       }
     }
     assembly(root,'Service counter',(b,r)=>table(b,r,y,.549,.292,.661));
+    if(action==='Pour a tasting flight')return tastingLevel(root);
   }
 }
 

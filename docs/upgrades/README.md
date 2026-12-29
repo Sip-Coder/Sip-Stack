@@ -89,6 +89,7 @@ python tools/check-upgrade-village-dialogue.py http://localhost:9000
 python tools/check-upgrade-collar.py http://localhost:9000
 python tools/check-upgrade-fine-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000
+python tools/check-upgrade-equip-service.py http://localhost:9000
 python tools/check-upgrade-equip-wrists.py http://localhost:9000
 python tools/check-upgrade-village-hands.py http://localhost:9000
 python tools/check-upgrade-visitors.py http://localhost:9000
@@ -155,6 +156,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Sleeves and hair in motion](review/shoulders-and-hair.md) checks Sippy’s raised arm and both explorers’ hairlines through gestures, walking and running.
 
 [Following a blink](review/eyelid-motion.md) looks at lid closure, changing reflections and recovery through a longer inhale on Sip Equip staff.
+
+[At the service counter](review/service-counter.md) follows a tasting flight, a steam valve turn and a three-cup tea service from the hands to the liquid surface.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 

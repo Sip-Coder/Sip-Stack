@@ -12,7 +12,7 @@ const local=(v,b)=>v.multiply(b.scale).applyQuaternion(b.quaternion).add(b.posit
 const points=n=>Array.from({length:n},()=>new T.Vector3());
 const origin=new T.Vector3(), tangent=new T.Vector3(), across=new T.Vector3(), axis=new T.Vector3();
 
-export function handStudy(actor,sides,fingers,grower) {
+export function handStudy(actor,sides,fingers,rolled) {
   const {index,attributes:{position,skinIndex,color}}=actor.geometry;
   const omit=new Set(), updates=[], colors=[], faces=[];
   const geometry=new T.BufferGeometry();
@@ -124,7 +124,7 @@ export function handStudy(actor,sides,fingers,grower) {
     // The tasting and measuring rigs use the same rolled sleeve as the
     // growers. Keep watches on the lower arm, and replace the visible
     // rigid hinge only where the cuff leaves a bare forearm.
-    const upper=bare && (grower || actor.userData.action==='Inspect a sample') ? arm[0] : null;
+    const upper=bare && (rolled || actor.userData.action==='Inspect a sample') ? arm[0] : null;
     if(upper) {
       // The sleeve roll covers the bare upper arm between -262 and
       // -285 mm. Leave the cuff intact and replace the skin beneath it.
