@@ -142,6 +142,12 @@ export function buildHummin(rig) {
   // The slim horizontal skirt follows both the resting curve of the shell
   // and the line of a swinging thigh. Flexible leather is isolated from metal.
   const staticGroups = new Map();
+  // In the studio keep the joint for each rigid piece through the material
+  // merge. The source hand still uses the same unmodified castings.
+  let digit = null;
+  function segment(finger, joint, pivot) {
+    if (rig.studio) digit = { finger, joint, pivot };
+  }
   const features = Object.create(null);
   function mark(mesh, id) {
     mesh.userData.measureFeature = id;
@@ -151,6 +157,7 @@ export function buildHummin(rig) {
   function part(parent, geometry, material, x = 0, y = 0, z = 0) {
     const piece = new T.Mesh(geometry, material);
     piece.position.set(x, y, z);
+    if (digit) piece.userData.digit = digit;
     parent.add(piece);
     if (!staticGroups.has(parent)) staticGroups.set(parent, []);
     staticGroups.get(parent).push(piece);
@@ -753,6 +760,7 @@ export function buildHummin(rig) {
       // a narrow transverse pivot pin catches light on either side.
       oval(hand, porcelain, x, -0.035, 0.0105, 0.0041, 0.0053, 0.0044);
       rod(hand, titanium, [x - 0.0051, -0.041, 0.005], [x + 0.0051, -0.041, 0.005], 0.0019);
+      segment(k, 0, [x, y, 0.001]);
       oval(hand, rubber, x, y, 0.001, 0.0038, 0.0046, 0.0043);
       const middle = [x, y - long, 0.0038];
       rod(hand, porcelain, [x, y - 0.001, 0.001], middle, 0.0047, 0.0044);
@@ -765,9 +773,11 @@ export function buildHummin(rig) {
           [x + 0.0033, y - 0.0038 - j * 0.0017, 0.0058],
           0.00038,
         ).userData.highDetail = true;
+      segment(k, 1, middle);
       oval(hand, graphite, ...middle, 0.0041, 0.0041, 0.0043);
       rod(hand, enamel, [x, middle[1] - 0.001, 0.0042], [x, middle[1] - 0.009, 0.009], 0.0043, 0.0035);
       oval(hand, porcelain, x, middle[1] - 0.009, 0.009, 0.0034, 0.0038, 0.0037);
+      digit = null;
     }
     if (rig.studio) {
       // Broad thenar pad, two short phalanges and a single visible flexure.
@@ -776,11 +786,14 @@ export function buildHummin(rig) {
       const hinge = [-s * .026, -.032, .015];
       const tip = [-s * .021, -.044, .019];
       oval(hand, enamel, -s * .013, -.021, .009, .010, .013, .008);
+      segment(4, 0, base);
       rod(hand, enamel, base, hinge, .0073, .0058);
+      segment(4, 1, hinge);
       oval(hand, graphite, ...hinge, .0059, .0058, .0056);
       rod(hand, porcelain, hinge, tip, .0053, .0046);
       oval(hand, porcelain, ...tip, .00465, .0048, .0046);
       oval(hand, rubber, -s * .018, -.043, .019, .0026, .0036, .0037);
+      digit = null;
     } else {
       rod(hand, graphite, [-s * 0.014, -0.018, 0.006], [-s * 0.024, -0.034, 0.011], 0.0056);
       oval(hand, enamel, -s * 0.021, -0.027, 0.009, 0.007, 0.01, 0.0065);
@@ -1083,6 +1096,7 @@ export function buildHummin(rig) {
         });
       const bucket = buckets.get(key),
         high = bake(g, mesh, parent);
+      if (mesh.userData.digit) high.userData.digit = mesh.userData.digit;
       bucket.geometries.push(high);
       if (mesh.userData.mobileGeometry) {
         bucket.mobile.push(bake(mesh.userData.mobileGeometry, mesh, parent));
@@ -1095,6 +1109,16 @@ export function buildHummin(rig) {
     for (const { material, name, fine, feature, geometries, mobile, lower } of buckets.values()) {
       const mesh = new T.Mesh(mergeGeometries(geometries), material);
       if (lower) mesh.userData.mobileGeometry = mergeGeometries(mobile);
+      if (rig.studio && (parent === rig.handL || parent === rig.handR)) {
+        let offset = 0;
+        const parts = [];
+        for (const g of geometries) {
+          const count = g.attributes.position.count;
+          if (g.userData.digit) parts.push({ ...g.userData.digit, offset, count });
+          offset += count;
+        }
+        if (parts.length) mesh.userData.digits = parts;
+      }
       if (fine) mesh.userData.highDetail = true;
       mesh.castShadow = mesh.receiveShadow = true;
       if (name) (apron.surfaces[name] ??= []).push(mesh);
@@ -1223,5 +1247,6 @@ export function buildHummin(rig) {
         ? T.MathUtils.smoothstep(idleCycle, 8.5, 9.0) * (1 - T.MathUtils.smoothstep(idleCycle, 9.4, 9.9))
         : 0;
     secondary(frame);
+    rig.gloveContact?.(frame);
   };
 }
