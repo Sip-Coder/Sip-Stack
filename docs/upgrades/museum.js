@@ -166,5 +166,7 @@ export function museumStudy(mesh) {
     return {liveEyes:true,shoulder,bank,localTurn,localNod,tilt:tilt-(man?-.044:.062),
       carry:reader?carry-(man?.11:.105)*g-.048*f:0,elbow,swing};
   };
+  const pose=mesh.userData.animate;
+  mesh.userData.animate=seconds=>{pose(seconds);emote.afterPose();};
   mesh.userData.animate(0);
 }

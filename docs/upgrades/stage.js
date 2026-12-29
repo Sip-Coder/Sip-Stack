@@ -279,6 +279,13 @@ export function createStage(host, onState) {
     camera.position.setFromSpherical(offset).add(target);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
+    if (preset==='portrait' && settings.mode!=='original' && following?.userData.eyeLine) {
+      // The toolbar margin is measured in screen pixels. Three keeps
+      // an asymmetric frustum's centre in world space through zoom, so
+      // at 6x the eyes would climb by six margins instead of one.
+      camera.projectionMatrix.elements[13]/=camera.zoom;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
     renderer.setScissorTest(false);
     renderer.clear();
     renderer.setScissorTest(true);
@@ -428,17 +435,19 @@ export function createStage(host, onState) {
         // the equipment bounds. Frame the eyes on request, in both panes.
         const guest=second.userData.duetSide && settings.mode==='upgrade' &&
           second.children.find(child=>child.userData.staffImage);
-        const marker=portrait && guest ? guest : portrait && second.userData.eyeLine ? second :
-          row.tab==='Astra' && second.getObjectByName(portrait ? 'Estate portrait' : 'Estate grip');
+        const hero=portrait && settings.mode!=='original' && row.tab==='Heroes'
+          && second.children.find(node=>node.userData.eyeLine);
+        const marker=hero || (portrait && guest ? guest : portrait && second.userData.eyeLine ? second :
+          row.tab==='Astra' && second.getObjectByName(portrait ? 'Estate portrait' : 'Estate grip'));
         if (marker) {
           following = marker;
           target.copy(anchor(anchorPosition));
           if (portrait) target.y -= span.y*.006;
-          if (row.tab==='Sip Equip') target.y -= (camera.top + camera.bottom) / 2;
+          if (row.tab==='Sip Equip' && settings.mode==='original') target.y -= (camera.top + camera.bottom) / 2;
         }
         if (!marker && second.userData.duetSide && settings.mode === 'upgrade' && (portrait || !campus?.counter))
           target.x += second.userData.duetSide * (row.tab==='Sip Equip' ? .49 : row.tab==='Village' ? .37 : .39) * pivot.scale.x;
-        if (row.tab === 'Heroes' && portrait) target.y += .026;
+        if (row.tab === 'Heroes' && portrait && !hero) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);
         // A level camera hides the eyes under a working brim. Keep one
         // stable oblique angle through the lift, clear of the instrument.
@@ -500,6 +509,14 @@ export function createStage(host, onState) {
         if (campus?.payment && settings.mode==='upgrade' && !portrait)
           camera.zoom=Math.min(5,camera.zoom*1.3);
         if (campus && portrait) camera.zoom=Math.min(5,camera.zoom*1.24);
+        // The portrait camera can close in only where it can track an
+        // actual socket or the head frame. Preserve the shared scale for
+        // comparisons, and leave room for hands and tools in the paired view.
+        if (portrait && following?.userData.eyeLine && settings.mode!=='original') {
+          const head=subject*(row.tab==='Heroes'?.122:.124);
+          const close=Math.min(camera.top/head,camera.right/(head*.95));
+          camera.zoom=T.MathUtils.clamp(close,1.3,6.8);
+        }
         if (cellar && !portrait) camera.zoom*=.94;
         if (second.userData.duetSide && settings.mode === 'split')
           camera.zoom = Math.min(camera.zoom,portrait ? (row.tab==='Village'?1.35:1.5) : 1.3);
@@ -720,7 +737,8 @@ export function createStage(host, onState) {
       if (settings.mode !== mode) {
         resize();
         const cellar=row?.tab==='Village' && row.name==='Cellar worker';
-        if ((second?.userData.carvingFocus && preset === 'hands') ||
+        if ((row?.kind==='Human' && preset==='portrait' && (following || row.tab==='Heroes')) ||
+            (second?.userData.carvingFocus && preset === 'hands') ||
             (second?.userData.duetSide && (preset === 'portrait' || preset === 'hands')) ||
             (cellar && (preset==='body' || preset==='reset'))) {
           // Frame the additional table guest or fermenter while keeping

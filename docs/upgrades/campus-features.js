@@ -117,6 +117,11 @@ export function finish(actor,parts,eyes) {
   const {material}=mesh;
   const {width,flare,drop,age}=actor.spec.identity;
   const size=new T.Vector3(flare*width,drop,fade(age,27,64));
+  return stain(material,size);
+}
+
+// Shared finish for a fitted face. Width and drop are in centimetres.
+export function stain(material,size) {
   const tension=new T.Vector4();
   const prior=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>key+'-features';

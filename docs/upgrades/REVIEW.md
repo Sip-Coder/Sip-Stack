@@ -34,6 +34,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [See the closer portrait review](review/portraits.md) for the next pass on eyelids, smiles, spectacle fit, hair, skin and the explorers’ collars.
 
+[Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
+
 The thirteen first-pass reviews cover **576 distinct appearances**. This completes the first visual survey. Further work remains on skin and hair, hand articulation, repeated movements and the breadth of reactions in conversation.
 
 ## Anatomy and motion
