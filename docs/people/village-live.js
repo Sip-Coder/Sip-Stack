@@ -25,7 +25,7 @@ const jobs = {
   'terrace-taster': [6, 'Terrace taster', 'Taste wine'],
 };
 
-function wildlife(name) {
+function wildlife(name,upgraded) {
   const group = new T.Group();
   if (['swallow','songbird','kingfisher','gull'].includes(name)) {
     // Keep the path in scene coordinates for banking, landing and takeoff.
@@ -40,7 +40,7 @@ function wildlife(name) {
   } else {
     const fish = name === 'trout';
     const update = fish ? trout(group,1,0,0,()=>0,1,'creek',.35)
-      : insects(group,name,1,[0,1,0],[.1,.1,.1],'creek');
+      : insects(group,name,1,[0,1,0],[.1,.1,.1],'creek',upgraded);
     const matrix = new T.Matrix4();
     group.userData.action = fish ? 'Swim' : 'Flight';
     group.userData.animate = t => {
@@ -139,7 +139,7 @@ function task(name, group, actor, scene, upgraded) {
 
 export function villageModel(row, upgraded = false) {
   const name = row.image.split('/').pop().slice(5,-5);
-  if (row.kind === 'Wildlife') return wildlife(name);
+  if (row.kind === 'Wildlife') return wildlife(name,upgraded);
   const group = new T.Group();
   let actor, update;
   if (name === 'cooper') {

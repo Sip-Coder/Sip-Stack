@@ -1,6 +1,9 @@
+import {heroTailoring} from './hero-tailoring.js';
+
 // The controller rebuilds the joint rotations at each fixed tick. Add the
 // performance here, before cloth, hair, optical displays and face posing.
 export function heroStudy(rig) {
+  heroTailoring(rig);
   const robot = rig.name === 'hummin', roma = rig.name === 'roma';
   // Settle the shoulders away from the jaw and ease the neckline. The
   // measured elbow and wrist offsets remain the same through each stride.
