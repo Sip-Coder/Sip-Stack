@@ -547,11 +547,15 @@ export function createController(rig, x = 0, z = 0) {
     movingLast = frame.speed >= 0.015;
     for (let i = 0; i < contacts.length; i++)
       planFoot(contacts[i], (travel + i * 0.5) % 1, stride, running, dt);
-    let hipY = restHips.y - sway * (0.029 + running * 0.042) - 0.002 * (1 - sway);
+    // Studio walks used to hold a deep crouch even over a flat support.
+    // Reserve more compression for running and let actual ankle reach
+    // set the low point of each step. Retain the jump and landing cues.
+    const drop = rig.studio ? 0.003 + running * 0.016 : 0.029 + running * 0.042;
+    let hipY = restHips.y - sway * drop - 0.002 * (1 - sway);
     // A walker rounds a tight bend on softer knees; reserve lateral reach
     // before the trailing stance leg approaches full extension.
     hipY -= (1 - running) * Math.abs(lean) * 0.27;
-    const bobRange = lerp(0.035, 0.065, running);
+    const bobRange = rig.studio ? lerp(0.023, 0.046, running) : lerp(0.035, 0.065, running);
     hipY += (((Math.cos((travel - 0.25) * TAU * 2) - 1) * bobRange * 0.5) / metresPerUnit) * sway;
     hipY -= crouch;
     rig.hips.position.x =
@@ -567,7 +571,7 @@ export function createController(rig, x = 0, z = 0) {
       const az =
         (sine * dx + cosine * dz) / modelScale.z - rig.hips.position.z - c.thigh.position.z + c.ankleOffset.z;
       const ankleY = (c.target.y - root.position.y) / metresPerUnit - c.thigh.position.y + c.ankleOffset.y;
-      const reach = c.thighLength + c.shinLength - 0.0002;
+      const reach = c.thighLength + c.shinLength - (rig.studio ? 0.002 : 0.0002);
       hipY = Math.min(hipY, ankleY + Math.sqrt(Math.max(0.0025, reach * reach - ax * ax - az * az)));
     }
     rig.hips.position.y = hipY;

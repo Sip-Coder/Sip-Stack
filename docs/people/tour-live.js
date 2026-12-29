@@ -167,25 +167,64 @@ function facialPose(node,part,labeled) {
 // Blend across the sleeve folds and rotate the lower arm, cuff, jewelry
 // and fingers from the same bind pose on every tick. The other hand stays
 // hooked in the pocket. Cache only the moving sleeve, never the entire body.
-function guideElbow(node, roma) {
+function guideElbow(node, roma, palm) {
   const {position,normal} = node.geometry.attributes;
   const rest = position.array.slice(), normals = normal.array.slice();
-  const pivot = roma ? 1.112 : 1.135;
-  const mask = Float32Array.from({length:position.count},(_,i) =>
-    1 - T.MathUtils.smoothstep(rest[i*3+1],pivot-.064,pivot+.064));
+  // Graded coordinates after tailorGuide(). Pronation runs along the
+  // forearm, through the cuff, rather than twisting a joint at the watch.
+  const pivot=new T.Vector3(roma?.208:.227,roma?1.112:1.135,-.012);
+  const wrist=new T.Vector3(roma?.229:.228,roma?.913:.911,roma?.090:.060);
+  const axis=pivot.clone().sub(wrist).normalize();
+  const smooth=T.MathUtils.smoothstep;
+  const weights=[], masks=new Map();
+  // The fingers, nails and thumb share matching endpoint topologies.
+  // Interpolate them in hand space before rotating the forearm.
+  if(palm.v.length!==7*position.count) throw Error('Mismatched gesture poses');
+  const spread=new Float32Array(rest.length),deltaNormal=new Float32Array(rest.length);
+  for(let i=0;i<position.count;i++){
+    const y=rest[i*3+1];
+    if(y>=pivot.y+.066)continue;
+    for(let j=0;j<3;j++){
+      spread[3*i+j]=palm.v[7*i+j]-rest[i*3+j];
+      deltaNormal[3*i+j]=palm.v[7*i+j+3]-normals[i*3+j];
+    }
+    // Reuse transforms for adjacent rows and duplicated mesh vertices.
+    const row=Math.round(y*1000);
+    if(!masks.has(row)){
+      const mask={
+        elbow:1-smooth(y,pivot.y-.066,pivot.y+.066),
+        roll:1-smooth(y,wrist.y+.042,pivot.y-.04),
+        hand:1-smooth(y,wrist.y-.032,wrist.y+.002),
+        matrix:new T.Matrix4(), vertices:[]
+      };
+      masks.set(row,mask);
+      weights.push(mask);
+    }
+    masks.get(row).vertices.push(i*3);
+  }
+  const fromWrist=new T.Matrix4().makeTranslation(-wrist.x,-wrist.y,-wrist.z);
+  const forearm=new T.Matrix4().makeTranslation(wrist.x-pivot.x,wrist.y-pivot.y,wrist.z-pivot.z);
+  const spin=new T.Matrix4(), pitch=new T.Matrix4(), fan=new T.Matrix4(), flex=new T.Matrix4();
   position.setUsage(T.DynamicDrawUsage);
   normal.setUsage(T.DynamicDrawUsage);
-  return angle => {
-    const c=Math.cos(angle)-1, s=Math.sin(angle);
-    for (let i=0; i<mask.length; i++) {
-      const w=mask[i];
-      if (!w) continue;
-      const k=i*3+1, y=rest[k]-pivot, z=rest[k+1]+.012;
-      position.array[k]=rest[k]+w*(c*y+s*z);
-      position.array[k+1]=rest[k+1]+w*(c*z-s*y);
-      const b=normals[k], d=normals[k+1];
-      normal.array[k]=b+w*(c*b+s*d);
-      normal.array[k+1]=d+w*(c*d-s*b);
+  return ({bend,turn,wrist:extension,sweep,open}) => {
+    for(const {elbow,roll,hand,matrix,vertices} of weights){
+      matrix.makeTranslation(pivot)
+        .multiply(flex.makeRotationX(-bend*elbow))
+        .multiply(forearm)
+        .multiply(spin.makeRotationAxis(axis,turn*roll))
+        .multiply(pitch.makeRotationX(-extension*hand))
+        .multiply(fan.makeRotationZ(sweep*hand))
+        .multiply(fromWrist);
+      const m=matrix.elements;
+      for(const k of vertices){
+        const x=rest[k]+spread[k]*open,y=rest[k+1]+spread[k+1]*open,z=rest[k+2]+spread[k+2]*open;
+        const a=normals[k]+deltaNormal[k]*open,b=normals[k+1]+deltaNormal[k+1]*open,c=normals[k+2]+deltaNormal[k+2]*open;
+        for(let j=0;j<3;j++){
+          position.array[k+j]=x*m[j]+y*m[j+4]+z*m[j+8]+m[j+12];
+          normal.array[k+j]=a*m[j]+b*m[j+4]+c*m[j+8];
+        }
+      }
     }
     position.needsUpdate=normal.needsUpdate=true;
   };
@@ -233,10 +272,10 @@ async function astra(key, signal, upgraded) {
         root.add(node);
         cache.set(id, node);
         if (!part.next) update(node, part.mesh, !guide, labeled);
-        if (upgraded && part.part === 'gesture') node.userData.bend = guideElbow(node, station===1);
+        if (upgraded && part.part === 'gesture') node.userData.bend = guideElbow(node, station===1, part.palm);
       } else if (!guide) update(node, part.mesh, true, labeled);
       if (part.next) facialPose(node,part,labeled);
-      if (node.userData.bend) node.userData.bend(part.bend);
+      if (node.userData.bend) node.userData.bend(part);
       node.visible = true;
       node.matrix.fromArray(part.m);
       node.matrixWorldNeedsUpdate = true;
