@@ -83,6 +83,27 @@ export function cuticles(actor) {
   material.onBeforeCompile=(shader,renderer)=>{
     compile(shader,renderer);
     shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`
+      // The grip binds these coordinates to the hand in cm. A few
+      // broad tendons fan towards the knuckles as the palm narrows.
+      if (cloth.z<-.5 && cloth.z>-1.5 && cloth.w>=12000. && cloth.w<12005.) {
+        vec2 cm=14.8*cloth.xy;
+        float close=1.-smoothstep(.085,.45,length(fwidth(cm)));
+        float root=smoothstep(1.2,4.78,cm.y);
+        float back=smoothstep(12000.5,12003.5,cloth.w);
+        float contour=0.,warmth=0.;
+        for(int i=0;i<4;i++){
+          float finger=1.5-float(i);
+          float along=cm.y-(6.14+.21*finger-.164*finger*finger);
+          float path=mix(.41*finger-.39,1.67*finger,smoothstep(-6.,-.23,along));
+          float x=cm.x-path;
+          float peak=exp(-1.45*(x*x+1.12*along*along));
+          float ridge=exp(-11.8*x*x)-.77*exp(-6.6*(x+.32)*(x+.32));
+          float tendons=(1.-smoothstep(-1.14,.16,along))*ridge;
+          contour+=.127*tendons+.145*peak;
+          warmth+=peak;
+        }
+        diffuseColor.rgb*=1.+root*back*close*(vec3(contour)+vec3(.064,-.141,-.163)*warmth);
+      }
       if (cloth.z<-.5 && cloth.z>-1.5 && cloth.w<-900.) {
         vec2 cm=14.8*cloth.xy;
         float nearHand=1.-smoothstep(.075,.32,length(fwidth(cm)));

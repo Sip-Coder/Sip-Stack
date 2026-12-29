@@ -6,6 +6,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 **Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. At portrait distance many faces and much of the hair still read as sculpted. Fingers on several rigs curl together. The people have yet to meet a photorealistic standard.
 
+[Sleeves under load](review/equip-folds.md) follows 170 long sleeves around the elbow and down to the cuff. [Museum scarves](review/museum-scarf.md) tracks a walking stop from the shoulder to the fringe. [Backpack fit](review/museum-pack.md) covers straps, body contact and balance for 13 visitors.
+
 [Palm and finger contact](review/campus-grasp.md) follows 94 fitted hands through the grip and release.
 
 [Skin in motion](review/campus-relief.md) follows light across the cheeks during a reply. [Village waistcoats](review/village-waistcoat.md) covers four garment cuts, including a work vest with a pencil and a guest’s linen pocket square.

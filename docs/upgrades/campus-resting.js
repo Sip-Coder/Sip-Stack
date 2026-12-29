@@ -33,15 +33,27 @@ export function grip(m,actor,id,side,object,form) {
   // Shape the thenar pad and the web around the near side of the sample.
   for(let i=hand.from;i<hand.fingers;i+=3){
     point.fromArray(V,i).sub(centre);
-    // Taper the end of the palm into the web over the first phalanges.
-    const distal=ease(-point.y/size,-1.35,.91);
-    const back=ease((side*point.x-R)/size,1.04,2.49);
-    const knuckle=distal*back;
-    const crest=cos(3.5*((point.z+(apple?1.88:0))/size+.89));
-    point.x-=side*size*(.55-.191*crest)*knuckle;
-    const root=ease(-point.y/size,-2.75,-.12)*back;
-    if(root)bridges.push(i,.85*root);
-    point.y+=size*distal*(.47-.20*crest);
+    // Keep the wrist full, narrow the metacarpals toward the little
+    // finger and roll the distal arch into each proximal phalanx.
+    const h=(y-V[i+1])/size, roll=(V[i+2]-z)/size;
+    const back=ease(side*(V[i]-x)/size,-.96,1.53);
+    const small=ease(-roll,-.38,3.61),thumb=ease(roll,.74,3.73);
+    const fan=ease(h,1.54,4.98),distal=ease(h,3.72,8.91);
+    const arch=ease(h,4.89,8.17),crest=cos(3.56*(roll+.87));
+    const knuckle=ease(h,3.8,6.1)*back;
+    const tuck=(1-ease(h,4.32,6.79))*fan;
+    const border=ease(Math.abs(roll),1.69,3.36);
+    point.z-=size*(roll*(.129*tuck+.06*distal)+.47*thumb*arch-.536*small*border*arch);
+    // Lift the thumb mound into the web. Cup the opposite side
+    // until the fleshy pads settle against the object.
+    point.z+=size*.318*thumb*tuck;
+    point.x-=side*size*.53*ease(h,4.25,6.14)*(1-back);
+    point.x-=side*size*back*(.429*fan+.89*distal+.225*small*fan-.145*crest*arch);
+    point.x-=side*size*.33*thumb*tuck;
+    point.y+=size*distal*(1.18+.723*small-.137*thumb-.21*crest);
+    const root=ease(h,3.86,6.96)*back;
+    if(root)bridges.push(i,.61*root);
+    stitch.setXYZW(i/3,Math.round(1000*roll),Math.round(1000*h),-1,12000+Math.round(4*back));
     const q=radius(point.z)**2-point.y**2;
     if(q>0)point.x=side*Math.max(side*point.x,Math.sqrt(q)-.018);
     point.add(centre).toArray(V,i);
@@ -79,14 +91,19 @@ export function grip(m,actor,id,side,object,form) {
     // The first ring is open and must start inside the palm.
     // Tuck the finger roots under the metacarpals, then guide the
     // proximal bone into the fixed pads without folding back on itself.
-    const base=vec(x-side*.277*size,y-size*(thumb?3.86:5.67),
-      z+size*(thumb?1.08:(1.5-finger)*1.481));
+    const base=vec(x-side*.315*size,y-size*(thumb?3.86:5.07),
+      z+size*(thumb?1.08:(1.5-finger)*1.21));
     const web=thumb?Math.round(n*.31):Math.round(n*.25);
     const control=centres[web].clone().lerp(centres[web+1],-.52*web);
+    if(thumb)control.z+=size*.331;
+    else {
+      control.x+=side*size*(.289-.049*finger);
+      control.z+=size*[.19,.12,-.034,-.061][finger];
+    }
     for(let j=0;j<web;j++) {
       const f=j/web;
       centres[j].lerpVectors(base,control,f).lerp(point.lerpVectors(control,centres[web],f),f);
-      widths[j]*=j===0?.37:j===1?.85:1.01;
+      widths[j]*=j===0?.34:j===1?.986:1.035;
     }
     for(let j=0;j<n;j++){
       const t=j/(n-1);
@@ -99,7 +116,7 @@ export function grip(m,actor,id,side,object,form) {
         const a=k*2*PI/columns,v=start+3*(columns*j+k);
         const swell=Math.max(0,cos(a))*joint;
         const root=(1-ease(t,.187,.39))*ease(cos(a),0,.91);
-        if(root&&!thumb)bridges.push(v,.73*root);
+        if(root&&!thumb)bridges.push(v,.68*root);
         const r=widths[j]*(1+.136*swell-.065*exp(-(((t-.459)/.073)**2)));
         point.copy(centres[j]).addScaledVector(dorsal,r*cos(a)).addScaledVector(across,.964*r*sin(a));
         // Keep the thenar web outside the vessel as it rounds the base
