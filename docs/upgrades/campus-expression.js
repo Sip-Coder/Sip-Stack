@@ -2,6 +2,8 @@
 // edits happen before skinning in the selected studio copy's own cm frame.
 import {ears} from './campus-ear.js';
 import {flexNape,trimNape} from './nape.js';
+import {articulation} from './campus-speech.js';
+import {groom} from './campus-groom.js';
 import {comb} from './campus-comb.js';
 import {sculpt,mouth,lidSkin} from './campus-countenance.js';
 import * as T from 'three';
@@ -349,11 +351,6 @@ export function expression(m,actor,id) {
   trimNape(m);
   const locks=patches(m,'Hair');
   const earpieces=ears(m,actor,parts,indices,locks);
-  const hair=looseHair(m,actor,id);
-  const rest=V.slice(0,parts.at(-1).to);
-  const lids=indices.map(i=>eyelids(parts,i,rest,V));
-  // Disable the source's whole-eye scale blink on this copy alone.
-  m.eyes=[[0,0],[0,0]];
   // Beard curls and moustaches are part of the portrait group. They use
   // the hair response and follow their own jaw rather than the static cap.
   if(m.man)for(const patch of parts.slice(indices[1]+12)) {
@@ -362,10 +359,16 @@ export function expression(m,actor,id) {
       locks.push({...patch,beard:true});
     }
   }
+  const cut=groom(m,actor,locks);
+  const hair=looseHair(m,actor,id);
+  const rest=V.slice(0,parts.at(-1).to);
+  const lids=indices.map(i=>eyelids(parts,i,rest,V));
+  // Disable the source's whole-eye scale blink on this copy alone.
+  m.eyes=[[0,0],[0,0]];
   const gaze=follow(actor,eyes,parts[0],m,locks);
   const tension=finish(actor,parts,indices);
   const fringe=filaments(actor,parts,indices);
-  const strands=comb(actor,locks,m);
+  const strands=comb(actor,locks,m,cut);
   const nape=flexNape(actor.body,m);
   const lining=mouth(actor,lower,upper);
   const cover=lidSkin(m,actor,parts[0],eyes,true);
@@ -414,7 +417,7 @@ export function expression(m,actor,id) {
   actor.afterPose=()=>{
     gaze(clock,look,pageScan,cupLook,focus);
     nape();lining();cover();earpieces();
-    fringe();strands?.();
+    cut.fall();fringe();strands?.();
     actor.printPage?.();
   };
   return (time,cue,target,reading,attention)=>{
@@ -435,9 +438,7 @@ export function expression(m,actor,id) {
     const intensity=attention?.focus ?? .042*voice+.056*reading+.15*(cupLook||0)+.065*reaction;
     const grin=attention?.grin ?? .154+.44*listen+.19*voice+.116*sin(clock*.79)+.092*reaction;
     const accent=attention?.accent ?? .19*emphasis+.14*listen+.055*sin(clock*1.6)+.19*reply-.09*reaction;
-    const syllable=ease(.52+.37*sin(18.2*clock)+.24*sin(25.7*clock)+.18*cos(7.2*clock));
-    const opening=attention?.breath ?? voice*(.016+.745*syllable);
-    const round=attention?.purse ?? voice*.19*ease(.37+.68*cos(13.8*clock-.64));
+    const {opening,round,spread}=articulation(time,id,voice,attention);
     const pleasure=grin*(.83+.17*sin(clock*1.66));
     const side=.024*sin(.8*clock)+.026*accent;
     tension.set(pleasure,accent,shut,round);
@@ -449,9 +450,9 @@ export function expression(m,actor,id) {
     hair?.(time);
     for(const [i,x,y,z,corner,cheek,brow,lip,jaw] of controls) {
       const lift=grin+side*Math.sign(x);
-      V[i]=x*(1+.067*corner*lift-round*lip-.012*cheek*pleasure);
-      V[i+1]=y+.347*corner*lift+.223*cheek*pleasure-.156*corner*voice+accent*brow*(x>0?.79:1)-opening*jaw;
-      V[i+2]=z+.172*cheek*pleasure+.83*round*lip-.087*max(0,jaw)*opening-.083*corner*lift;
+      V[i]=x*(1+.067*corner*lift+(spread-round)*lip-.012*cheek*pleasure);
+      V[i+1]=y+.347*corner*lift+.223*cheek*pleasure-corner*(.137*voice-.64*spread)+accent*brow*(x>0?.79:1)-opening*jaw;
+      V[i+2]=z+.172*cheek*pleasure+.83*round*lip-(.087+.048*opening*voice)*max(0,jaw)*opening-.083*corner*lift;
     }
     for(const [i,height,x,y,z,u,v] of lidsSkin) {
       const raise=height*fold;

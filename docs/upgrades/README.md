@@ -94,6 +94,8 @@ python tools/check-upgrade-village-stem.py http://localhost:9000
 python tools/check-upgrade-collar.py http://localhost:9000
 python tools/check-upgrade-fine-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000
+python tools/check-upgrade-equip-shoulders.py http://localhost:9000
+python tools/check-upgrade-equip-wrap.py http://localhost:9000
 python tools/check-upgrade-equip-service.py http://localhost:9000
 python tools/check-upgrade-equip-touch.py http://localhost:9000
 python tools/check-upgrade-equip-wrists.py http://localhost:9000
@@ -109,12 +111,14 @@ python tools/check-upgrade-campus-steps.py http://localhost:9000
 python tools/check-upgrade-campus-page.py http://localhost:9000
 python tools/check-upgrade-campus-walkwear.py http://localhost:9000
 python tools/check-upgrade-campus-attention.py http://localhost:9000
+python tools/check-upgrade-campus-speech.py http://localhost:9000
 python tools/check-upgrade-campus-kitchen.py http://localhost:9000
 python tools/check-upgrade-campus-resting.py http://localhost:9000
 python tools/check-upgrade-campus-welcome.py http://localhost:9000
 python tools/check-upgrade-campus-features.py http://localhost:9000
 python tools/check-upgrade-campus-portrait.py http://localhost:9000
 python tools/check-upgrade-campus-locks.py http://localhost:9000
+python tools/check-upgrade-campus-groom.py http://localhost:9000
 python tools/check-upgrade-campus-cellar.py http://localhost:9000
 python tools/check-upgrade-campus-vats.py http://localhost:9000
 python tools/check-upgrade-campus-grading.py http://localhost:9000

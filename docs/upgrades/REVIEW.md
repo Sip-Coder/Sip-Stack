@@ -6,6 +6,12 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 **Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. At portrait distance many faces and much of the hair still read as sculpted. Fingers on several rigs curl together. The people have yet to meet a photorealistic standard.
 
+[Campus replies](review/campus-speech.md) tracks the lips as a worker pauses, acknowledges a visitor and returns to the task. [Campus facial hair](review/campus-groom.md) follows the jaw and temple hair through the turn.
+
+[Shoulders and packing straps](review/equip-shoulders.md) shows where to check sleeve fit during high reaches and lifting.
+
+[Wrapped uniforms](review/equip-wrap.md) follows the sash, bow and lapel through four serving and inspection loops.
+
 [Light across the eye](review/corneal-light.md) follows five portrait rigs through a change of key light, gaze and expression. [Village clothing and profile](review/village-fit.md) covers the eleven fitted collars.
 
 [Open the serving and conversation review](review/service-and-conversation.md) for timed observations, measurements and remaining limitations across 49 appearances. It covers 22 Sip Equip studies, all 11 Village workers and all 16 seated café appearances in Uni and Sip Academy.

@@ -189,8 +189,8 @@ export function vendor(actor,id) {
     const nod=.065*hold(u,.745,.79,.805,.857);
     Object.assign(attention,{grin:.179+.321*ask+.126*inhale+.062*cos(1.38*t),
       focus:.067+.723*blink+.067*compare,accent:.194*ask+.157*explain,
-      breath:.052+.047*inhale+.025*cos(1.73*t)+explain*(1-inhale)*(.157+.134*sin(14.73*t))});
-    face(t,{voice:explain*(1-inhale),listen:ask,emphasis:ask},null,0,attention);
+      breath:.052+.047*inhale+.025*cos(1.73*t)});
+    face(t,{voice:.64*explain*(1-inhale),listen:ask,emphasis:ask},null,0,attention);
     return {shoulder:turn,bank:.021*sin(.863*t)-.48*sway,tilt:-.021+.049*compare+.025*ask,
       localTurn:yaw-turn+(male?.016:.087),localNod:pitch-.86*lean+nod};
   }

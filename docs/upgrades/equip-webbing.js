@@ -32,7 +32,7 @@ export function fitBraces(root,add,quad) {
   // Shoot a fan through the chest and shoulder, then follow the back
   // down. Transfer the local waist/chest blend so both ends flex with
   // the underlying shirt. Each hem rolls back into the cloth.
-  function stitch(x,y,angle,depth,dye) {
+  function project(x,y,angle,depth) {
     const dy=Math.sin(angle), dz=Math.cos(angle);
     ray.origin.set(x,y,0);
     ray.direction.set(0,dy,dz);
@@ -49,7 +49,22 @@ export function fitBraces(root,add,quad) {
     if(!distance)throw Error('Missing packing shoulder');
     ray.at(distance+depth,v);
     if(y===.095)v.y=.083;
+    return blend;
+  }
+  function stitch(x,y,angle,depth,dye) {
+    const blend=project(x,y,angle,depth);
     return add(v,dye,chest,blend);
+  }
+
+  // The old broad chest pocket poked through the webbing immediately
+  // above the buckle. Recut it as a narrow pen pocket clear of the strap.
+  // Both the patch and the original piping follow the actual shirt.
+  for(let i=614;i<=630;i++) {
+    const x=.536*p.getX(i)+.002;
+    const piping=i>=623;
+    const depth=piping ? .006+[-.004,0,-.004,0,.004,.004,0,0][i-623] : .004;
+    project(x,p.getY(i),0,depth);
+    p.setXYZ(i,v.x,v.y,v.z);
   }
   const upright=[.095,.11,.14,.16,.183,.203,.21,.214,.22,.224,.232,.24,.244,.25,.254,.265,.279,.301];
   const path=upright.map(y=>[y,0]);

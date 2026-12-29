@@ -1,3 +1,4 @@
+import {fitWrap} from './equip-wrap.js';
 import * as T from 'three';
 import {fitBraces,pinCard} from './equip-webbing.js';
 import {fitApron} from './equip-apron.js';
@@ -161,6 +162,7 @@ export function tailorStaff(root,row) {
   }
   const apron = /apron/.test(row.look), coat = /coat/.test(row.look), tea = /wrap/.test(row.look);
   if (apron) fitApron(root);
+  if (tea) fitWrap(root,addPoint,(a,b,c,d)=>indices.push(a,b,c,a,c,d));
   const theme=row.location.split(' · ')[0];
   const dark = new T.Color(tea ? 0x392f52 : theme==='Winery' ? 0x4d1f39 : 0x103d3e);
   const gold = new T.Color(brass);

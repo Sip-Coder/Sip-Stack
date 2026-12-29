@@ -1,3 +1,4 @@
+import {shoulderFit} from './equip-shoulder.js';
 import {walkingCoat} from './equip-lab-coat.js';
 import {sampleCup} from './equip-cup.js';
 import {cargo} from './equip-carry.js';
@@ -167,6 +168,7 @@ export function upgradeStaff(root, row) {
   const held = sample ? root.skeleton.bones[0] : carry ? root.skeleton.bones.at(-1) : null;
   const tray=action==='Carry a tray';
   const drape=coat && tray ? walkingCoat(root,hips,sides) : null;
+  const shoulders=shoulderFit(root,chest,sides);
   if(carry) cargo(root,row,held);
   const cooper = row.role === 'Cooper' ? cooperTools(root, held, sides) : null;
   const useTool = sample && !cooper && sampleTask(root,row,held,sides[1]);
@@ -391,6 +393,7 @@ export function upgradeStaff(root, row) {
     else rotation(nod + .037 * beat,glance, .038 * beat - .19 * glance);
     for (const part of face) turn(part,pivot,q,delta);
     drape?.();
+    shoulders();
     digits();
     expression(time,inhale);
   };
