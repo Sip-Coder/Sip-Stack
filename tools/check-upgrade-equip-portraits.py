@@ -34,7 +34,11 @@ with sync_playwright() as pw:
           const skin=actor.getObjectByName('Facial contours');
           check(skin?.skeleton===actor.skeleton,entry.image+' detached face');
           const g=skin.geometry, {position,skinWeight,normal}=g.attributes;
-          check(position.count===1818 && g.index.count===3632*3,'Unexpected face topology');
+          // The number of edges refined around the nose depends on the profile.
+          // Check a complete closed shell, then match both directions of every edge.
+          check(position.count>5500 && position.count<8000 && g.index.count===(2*position.count-4)*3,
+            'Unexpected face topology '+position.count);
+          check(g.morphAttributes.position.length===4,'Missing flare channel');
           const edges=new Set();
           for(let j=0;j<g.index.count;j++) {
             const a=g.index.getX(j), b=g.index.getX(j%3===2?j-2:j+1);

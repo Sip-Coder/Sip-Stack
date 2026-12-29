@@ -137,10 +137,11 @@ const fill = /* glsl */`
   outgoingLight += soft * (warmth + fuzz);
 `;
 
-function upgrade(material, uniforms, drape=false) {
+function upgrade(material, uniforms, drape=false, face=false) {
   const copy = material.clone();
   const grain=relief('cut','uDetail','skin','fabric','0.');
-  copy.customProgramCacheKey = () => drape ? 'equip-finish-drape-v1' : 'equip-finish-v5';
+  const occlusion=face?' outgoingLight *= 1. - .95*fibreU;':'';
+  copy.customProgramCacheKey = () => face ? 'equip-face-v1' : drape ? 'equip-finish-drape-v1' : 'equip-finish-v5';
   copy.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     const rest=drape ? 'attribute vec3 restPosition;\n' : '';
@@ -163,7 +164,7 @@ function upgrade(material, uniforms, drape=false) {
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + pigment)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + finish)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+grain)
-        .replace('#include <opaque_fragment>', fill + scatter + '\n#include <opaque_fragment>');
+        .replace('#include <opaque_fragment>', fill + scatter + occlusion + '\n#include <opaque_fragment>');
   };
   return copy;
 }
@@ -270,8 +271,9 @@ export async function createEquipFinish(root, row, signal) {
   const originalHands=hands.material;
   const palms=finishHand(hands,uniforms);
   const lids=root.getObjectByName('Eyelid folds');
+  const lips=root.getObjectByName('Lip contours');
   const baseSkin=face.material;
-  const complexion=upgrade(baseSkin,uniforms);
+  const complexion=upgrade(baseSkin,uniforms,false,true);
   const drape=geometry.hasAttribute('restPosition');
   const materials = material.map(base => upgrade(base, uniforms,drape));
   return {
@@ -282,7 +284,7 @@ export async function createEquipFinish(root, row, signal) {
       uniforms.uDetail.value = detail;
       uniforms.uSheen.value = sheen;
       root.material = materials;
-      lids.material = face.material = complexion;
+      lips.material = lids.material = face.material = complexion;
       hands.material = palms.material;
       if (hair) {
         hair.visible=detail>.01;
@@ -292,12 +294,12 @@ export async function createEquipFinish(root, row, signal) {
     },
     restore() {
       root.material = material;
-      lids.material = face.material = baseSkin;
+      lips.material = lids.material = face.material = baseSkin;
       hands.material = originalHands;
     },
     dispose() {
       root.material = material;
-      lids.material = face.material = baseSkin;
+      lips.material = lids.material = face.material = baseSkin;
       hands.material = originalHands;
       palms.dispose();
       complexion.dispose();

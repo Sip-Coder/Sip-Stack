@@ -1,3 +1,4 @@
+import {shapeNose} from './equip-nose.js';
 import * as T from 'three';
 
 const {abs,exp} = Math;
@@ -53,7 +54,7 @@ function refine(index,first,points) {
 export function portraitSkin(root,head,first,features) {
   const {index,attributes:{position,color,skinWeight,normal}}=root.geometry;
   const points=Array.from({length:456},(_,i)=>new T.Vector3().fromBufferAttribute(position,first+i));
-  const {weights,triangles}=refine(index,first,points);
+  let {weights,triangles}=refine(index,first,points);
   const jaw=clamp((points[57].x-.0525)/.0041,-1,1);
   const bridge=clamp((points[240].z-.1134)/.0025,-1,1);
   const channels=points.map(()=>[0,0,0]);
@@ -111,6 +112,8 @@ export function portraitSkin(root,head,first,features) {
     lift.push(0,.0042*brow,0);
     speech.push(0,-.0065*chin,-.0016*chin);
   }
+  const breath=[];
+  triangles=shapeNose(triangles,positions,colours,breath,skin,[normals,joints,blends,cloth,smile,lift,speech]);
   const g=new T.BufferGeometry();
   const xyz=values=>new T.Float32BufferAttribute(values,3);
   g.setAttribute('position',xyz(positions));
@@ -124,25 +127,37 @@ export function portraitSkin(root,head,first,features) {
   // Retain the authored soft transitions across long triangles on the
   // cheek. Area weighting alone leaves a horizontal ridge at mouth level.
   const surface=g.attributes.normal;
+  // Diffuse vertex normals along the alar rim, where the source mesh
+  // jumps from broad cheek triangles to the denser moving cartilage.
+  const sums=new Float32Array(surface.count*3),adj=new Uint8Array(surface.count);
+  for(let j=0;j<triangles.length;j++) {
+    const a=triangles[j],b=triangles[j%3===2?j-2:j+1];
+    if(positions[3*a+2]<.082||positions[3*a+1]<.08)continue;
+    adj[a]++;
+    for(let k=0;k<3;k++)sums[3*a+k]+=surface.array[3*b+k];
+  }
   for (let i=0;i<surface.count;i++) {
     v.fromBufferAttribute(surface,i);
     direction.fromArray(normals,3*i);
     const x=Math.abs(positions[i*3]), y=positions[i*3+1];
     const ridge=bell((x-.015)/.017)*bell((y-.10)/.013);
-    v.lerp(direction,.72-.42*ridge).normalize();
+    const nose=bell((x-.011)/.012)*bell((y-.094)/.009)*smoothstep(positions[3*i+2],.063,.083);
+    if(adj[i])v.lerp(c.fromArray(sums,i*3).normalize(),.73*nose);
+    v.lerp(direction,(.72-.42*ridge)*(1-.73*nose)).normalize();
     surface.setXYZ(i,v.x,v.y,v.z);
   }
   g.morphTargetsRelative=true;
-  g.morphAttributes.position=[smile,lift,speech].map(xyz);
+  g.morphAttributes.position=[smile,lift,speech,breath].map(xyz);
   const face=new T.SkinnedMesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.58}));
   face.name='Facial contours';
   face.frustumCulled=false;
   face.bind(root.skeleton,root.bindMatrix);
   root.add(face);
-  return (warmth,attention,open)=>{
+  return (warmth,attention,open,flare)=>{
     const amounts=face.morphTargetInfluences;
     amounts[0]=warmth;
     amounts[1]=attention;
     amounts[2]=open;
+    amounts[3]=flare;
   };
 }

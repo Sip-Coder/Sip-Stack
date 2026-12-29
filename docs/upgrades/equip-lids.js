@@ -4,13 +4,13 @@ const {lerp,smoothstep}=T.MathUtils;
 
 // Sample the refined cheek and brow once in head coordinates. The orbital
 // margin has to land on the individual's facial surface, even in profile.
-function faceAt(face) {
+export function faceAt(face,minY=.108,maxY=.151) {
   const {position:p,normal:n,color:c}=face.attributes,triangles=[];
   const point=i=>new T.Vector3().fromBufferAttribute(p,i);
   for(let j=0;j<face.index.count;j+=3) {
     const ids=[0,1,2].map(k=>face.index.getX(j+k));
-    if(ids.every(i=>p.getZ(i)<.05) || ids.every(i=>p.getY(i)<.108)
-        || ids.every(i=>p.getY(i)>.151)) continue;
+    if(ids.every(i=>p.getZ(i)<.05) || ids.every(i=>p.getY(i)<minY)
+        || ids.every(i=>p.getY(i)>maxY)) continue;
     triangles.push({ids,triangle:new T.Triangle(...ids.map(point))});
   }
   const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,0,-1));
@@ -27,7 +27,7 @@ function faceAt(face) {
       }
       return {z:hit.z,color,normal:normal.normalize()};
     }
-    throw Error('Missing orbital skin');
+    throw Error('Missing facial skin');
   };
 }
 
