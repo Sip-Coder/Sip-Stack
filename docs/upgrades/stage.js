@@ -383,6 +383,9 @@ export function createStage(host, onState) {
       if (row.name === 'Press operator') target.x -= .19;
       if (row.name === 'Paddle operator') target.x += .19;
     }
+    // See both blades enter and leave the river over the near gunwale.
+    if (settings.mode!=='original' && row.tab==='Village' && row.name==='Oarsman' &&
+        (key==='body' || key==='reset')) direction.set(3.5,3,8);
     // The open fermenter sits in front of the cellar worker. Keep the feet
     // and the working end of the rake visible over the near wall.
     const cellar=row.tab==='Village' && row.name==='Cellar worker';

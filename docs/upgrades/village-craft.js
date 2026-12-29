@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { scull } from './village-stroke.js';
 
 // The staves are flat, tapered facets separated by narrow grooves. Use
 // their actual profile between adjoining rings, including the raised hoops
@@ -137,17 +138,25 @@ function turnHandle(worker,grip,s) {
   for(let j=0;j<p.count;j++) if(p.getZ(j)*s>.154) {
     const x=p.getX(j),y=p.getY(j);
     const r=radius/Math.max(.0001,Math.hypot(x,y));
-    p.setXYZ(j,x*r,y*r,s*(Math.abs(p.getZ(j))>.2?.249:.16));
+    p.setXYZ(j,x*r,y*r,s*(Math.abs(p.getZ(j))>.2?.285:.196));
+  }
+  // Extend the loom outboard by 27 cm. The submerged timber is darker
+  // than the dry shaft even on the recovery.
+  const colors=geo.attributes.color;
+  for(let j=0;j<p.count;j++) if(p.getZ(j)*s<-.30) {
+    p.setZ(j,p.getZ(j)-s*.16);
+    const hue=-s*p.getZ(j)>.88?.65:.91;
+    colors.setXYZ(j,colors.getX(j)*hue,colors.getY(j)*hue,colors.getZ(j)*hue);
   }
   geo.computeVertexNormals();
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   oar.geometry=geo;
   grip.userData.orientPalm=true;
-  grip.position.z=s*.204;
+  grip.position.z=s*.24;
   const leather=new T.MeshStandardMaterial({color:0x56352b,roughness:.53});
   leather.userData.surfaceDetail={kind:'leather'};
-  for(const edge of [.164,.245]){
+  for(const edge of [.2,.281]){
     const collar=new T.Mesh(new T.CylinderGeometry(radius+.001,radius+.001,.006,24),leather);
     collar.rotation.x=Math.PI*.5;
     collar.position.z=s*edge;
@@ -161,17 +170,15 @@ export function rowBoat(worker) {
     turnHandle(worker,worker.targets[i],side.s);
     worker.palms[i].position.set(-side.s*.036,-.078,.007);
   }
+  scull(worker);
   const axis=new T.Vector3(),across=new T.Vector3(),forward=new T.Vector3(),delta=new T.Vector3();
   const fore=new T.Quaternion(),world=new T.Quaternion(),roll=new T.Quaternion();
   worker.grasp=targets=>{
     // The handles follow an arc in the oarlocks. Roll the palms on the
     // shaft as it dips, leads the pull and feathers on the return.
-    const sweep=targets[0].parent.rotation;
-    const pull=sweep.y/.55,height=(sweep.x-.12)/.26;
-    const pitch=.61-.036*pull-.266*height-.102*pull*height-.029*(2*height*height-1);
+    const {pull,dip,load}=worker.stroke;
+    const pitch=.26+.246*pull+.138*pull*pull-.306*dip-.062*pull*dip;
     for(const [i,g] of targets.entries()) {
-      const s=sides[i].s;
-      g.parent.rotation.set(-s*(.12+.24*height),-s*.46*pull,0,'YXZ');
       g.rotation.set(0,i?0:Math.PI,Math.PI*.5-pitch,'ZYX');
     }
     grasp(targets);
@@ -187,11 +194,15 @@ export function rowBoat(worker) {
       across.set(0,0,1).applyQuaternion(world);
       forward.set(0,-1,0).applyQuaternion(fore);
       const rate=delta.crossVectors(axis,forward).dot(across);
-      const turn=-forward.dot(across)*rate/(.62+rate*rate);
+      // Leave pronation headroom as the hands travel out on recovery.
+      const turn=-forward.dot(across)*rate/(.09+.082*(1-dip)*Math.max(0,-pull)+rate*rate);
       arm.quaternion.premultiply(roll.setFromAxisAngle(axis,turn));
       wrist.quaternion.copy(fore.premultiply(roll)).invert().multiply(world);
     }
-    closeGrip(rig,.5+.5*height);
+    // Keep the opposing thumb on the grip even when the four fingers
+    // release some pressure to roll the shaft on the return stroke.
+    closeGrip(rig,.17+.54*load);
+    for(const {fingers,s} of sides) bones[fingers[4][0]].rotation.z+=s*.047;
     rig.update();
   };
 }

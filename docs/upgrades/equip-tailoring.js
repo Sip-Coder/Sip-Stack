@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {fitBraces,pinCard} from './equip-webbing.js';
 import {fitApron} from './equip-apron.js';
 
 const {sin,cos,PI} = Math;
@@ -181,6 +182,10 @@ export function tailorStaff(root,row) {
       crest(patch((u,v,h,c)=>cloth(.8+u*.57,-.106+v*.033,h,c)),theme,dark);
     }
   }
+  if (root.userData.action==='Carry a crate' && row.location.endsWith(' · Packing')) {
+    fitBraces(root,addPoint,(a,b,c,d)=>indices.push(a,b,c,a,c,d));
+    pinCard(root,true);
+  } else if(root.userData.action==='Carry a tray') pinCard(root,false);
   const geo = new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
