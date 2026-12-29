@@ -12,7 +12,9 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the inspection and workshop review](review/sample-inspections.md) for the other 60 Sip Equip staff. This completes the first pass through all 125 Sip Equip staff.
 
-[Open the Heroes and estate review](review/estate-and-heroes.md) for the three Heroes, three Villa Solara guides and ten estate workers. The four reviews cover **168 distinct appearances**. There are **408 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
+[Open the Heroes and estate review](review/estate-and-heroes.md) for the three Heroes, three Villa Solara guides and ten estate workers.
+
+[Open the museum review](review/museum-visitors.md) for 12 guide readers and 24 other gallery visitors. The five reviews cover **204 distinct appearances**. There are **372 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
 
 ## Anatomy and motion
 
