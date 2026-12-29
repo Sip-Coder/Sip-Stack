@@ -63,8 +63,8 @@ void main() {
       // Light catches the shoulders that rise toward it; the rest of the heap keeps a cool shade.
       vec2 e = vec2(side * .0035, .014) * scale;
       float slope = (body - heap(q + e, seed, uSkyTop.w)) * 22. / scale, rise = body - heap(q + e * 3.4, seed, uSkyTop.w);
-      float lit = ramp(.30, .62, slope * .55 + rise * 3.4 - ramp(.05, .34, body) * .30 + (textureLod(uBrush, q * vec2(7., 2.2), 2.).r - .5) * .22);
-      vec3 shade = mix(uShade.rgb * 1.16, uSkyLow.rgb, .30 + .34 * far), sunny = mix(uSunCol.rgb * 1.02, uGlow.rgb, uGlow.w * .32);
+      float lit = ramp(.12, .74, slope * .55 + rise * 3.4 - ramp(.05, .34, body) * .30 + (textureLod(uBrush, q * vec2(7., 2.2), 2.).r - .5) * .22);
+      vec3 shade = mix(uShade.rgb * 1.18, uSkyLow.rgb, .46 + .24 * far), sunny = mix(uSunCol.rgb * 1.02, uGlow.rgb, uGlow.w * .32);
       vec3 cloud = mix(shade, sunny, lit);
       cloud = mix(cloud, uSkyLow.rgb, .30 * far + .25 * ramp(.12, .0, d.y));
       c = mix(c, cloud, cover * mix(.96, .80, far));

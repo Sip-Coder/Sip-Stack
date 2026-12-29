@@ -178,11 +178,12 @@ export function createUi({ world, studio, editor, store, actions }) {
   return {
     refresh,
     toggle: () => hide(peek.hidden),
-    /** Left and right edge (px) of the picture that no sheet covers. */
+    /** Left and right end of the picture that no sheet covers, as shares of its width. */
     gap() {
       const rail = $('#tools').getBoundingClientRect(), panel = island.getBoundingClientRect();
-      if (page.inert || rail.width > innerWidth / 2) return [0, innerWidth]; // hidden, or a phone
-      return [rail.right, island.classList.contains('open') ? panel.left : innerWidth];
+      if (page.inert || rail.width > innerWidth / 2) return [0, 1]; // hidden, or a phone
+      const left = rail.right / innerWidth, right = island.classList.contains('open') ? panel.left / innerWidth : 1;
+      return right - left > .3 ? [left, right] : [0, 1];
     },
     /** The size of a brush follows the zoom, so its slider is read again before every picture. */
     frame() { if (TOOLS[held].uses?.includes('size')) show(hand.elements.size); },

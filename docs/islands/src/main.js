@@ -89,9 +89,9 @@ async function start() {
   function viewpoint(id) {
     const { size } = studio.params, pose = viewpoints(world.ground, size)[id];
     if (id !== 'island' && id !== 'top') return pose;
-    const wide = canvas.clientWidth, [left, right] = ui ? ui.gap() : [0, wide], half = camera.tanHalf * camera.aspect; // half the width of the picture, a foot away
-    pose.dist = Math.max(pose.dist, size * .60 / half, size * .52 / (half * (right - left) / wide));
-    const aside = (1 - (left + right) / wide) * half * pose.dist;
+    const [left, right] = ui ? ui.gap() : [0, 1], half = camera.tanHalf * camera.aspect; // half the width of the picture, a foot away
+    pose.dist = Math.max(pose.dist, size * .60 / half, size * .52 / (half * (right - left)));
+    const aside = (1 - left - right) * half * pose.dist;
     pose.x += aside * Math.cos(pose.yaw);
     pose.z -= aside * Math.sin(pose.yaw);
     return pose;
