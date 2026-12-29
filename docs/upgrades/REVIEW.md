@@ -28,7 +28,9 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the Solenne and Terrace Market review](review/campus-terraces.md) for 28 host, server, seller and specialist appearances.
 
-The eleven reviews cover **398 distinct appearances**. There are **178 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
+[Open the wildlife review](review/wildlife.md) for all 66 animals, including landing, grazing, swimming and close flight studies.
+
+The twelve reviews cover **464 distinct appearances**. There are **112 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
 
 ## Anatomy and motion
 

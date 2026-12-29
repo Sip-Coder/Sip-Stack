@@ -101,6 +101,11 @@ python tools/check-upgrade-campus-terrace.py http://localhost:9000
 python tools/check-upgrade-campus-host.py http://localhost:9000
 python tools/check-upgrade-campus-sommeliers.py http://localhost:9000
 python tools/check-upgrade-campus-market.py http://localhost:9000
+python tools/check-upgrade-garden.py http://localhost:9000
+python tools/check-upgrade-campus-herd.py http://localhost:9000
+python tools/check-upgrade-campus-flight.py http://localhost:9000
+python tools/check-upgrade-campus-river.py http://localhost:9000
+python tools/check-upgrade-equip-wildlife.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
@@ -109,6 +114,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Wildlife](review/wildlife.md) follows all 66 animals through landing, feeding, flight and swimming.
 
 [Solenne and Terrace Market](review/campus-terraces.md) covers reservations, service trays, the cocktail shaker, garnish, the receiving manifest, wine service and six product comparisons.
 

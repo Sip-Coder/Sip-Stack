@@ -1,5 +1,17 @@
 import * as T from 'three';
-import {campusPortrait} from './campus-fauna.js';
+import {dispose} from '../people/models.js';
+import {herd} from './campus-herd.js';
+import {waterfowl} from './campus-waterfowl.js';
+import {pollinator} from './campus-pollinators.js';
+import {swallow} from './campus-fauna.js';
+import {campusRiver} from './campus-river.js';
+import {lagotto} from './garden-lagotto.js';
+import {gardenInsect} from './garden-insects.js';
+import {troutPortrait} from './garden-trout.js';
+import {gardenBird} from './garden-birds.js';
+
+import {coat} from './equip-coat.js';
+import {animalFooting} from './equip-animal-motion.js';
 
 const {sin,cos,PI} = Math;
 const pulse = x => Math.max(0,cos(x)) ** 12;
@@ -22,6 +34,11 @@ function hinge(bones, indices, x,y,z) {
 }
 
 function equip(root,id) {
+  const surface=coat(root,id), motion=equipGesture(root,id), step=animalFooting(root,id);
+  return t=>{motion(t);step?.(t);surface(t);};
+}
+
+function equipGesture(root,id) {
   const b = root.skeleton.bones;
   if (id < 3) {
     const butterfly = id === 2;
@@ -97,155 +114,42 @@ function equip(root,id) {
   };
 }
 
-// The pasture skeleton is hierarchical. Leave the trunk and all four
-// terrain solves intact while a sound draws one ear, then the animal's gaze.
-function pasture(animal,id) {
-  const b = animal.skeleton.bones;
-  const calf = id % 2, cow = id >= 4, fringe = id >= 6 ? 1 : 0;
-  const [,neck,head] = b;
-  const ears = cow ? [b[5+fringe], b[7+fringe]] : [b[5], b[6]];
-  const bell = b[cow ? 8+fringe : 4], tail = b[cow ? 9+fringe : 3];
-  return time => {
-    const t = time * (calf ? 1.42 : 1) + id;
-    const listen = pulse(.95*t), turn = .25 * sin(.83*t) + .18 * listen;
-    neck.rotation.y += turn * .52;
-    head.rotation.y += turn;
-    head.rotation.x -= .14 * listen;
-    head.rotation.z += .073 * cos(t*1.38);
-    ears[0].rotation.x = -.32 * pulse(2.2*t) - .13 * listen;
-    ears[1].rotation.x = -.24 * pulse(2.2*t-.51);
-    bell.rotation.y = -.24 * sin(.83*t-.39);
-    if (cow) {
-      b[3+fringe].rotation.y = .066 * sin(6.3*t);
-      tail.rotation.z += .22 * pulse(2.16*t);
-    } else {
-      tail.rotation.x = .22 * cos(4*t);
-    }
-  };
+// Release only the second actor's outgoing geometry. Some of the
+// smaller campus studies retain the bind pose or original wing paint.
+function clearStudy(root) {
+  for (const part of root.children) dispose(part);
+  root.clear();
 }
 
-// In the Village the flock steers towards neighbours by integrating velocity.
-// Isolate the bird in a reproducible bank, landing, hop and takeoff while
-// retaining the authored wing folding and the same 27-second perch schedule.
-function villageBird(group,bird,name) {
-  const head = bird.getObjectByName('bird head');
-  const wings = [-1,1].map(side => ({
-    side, wing:bird.getObjectByName('wing'+side), tip:bird.getObjectByName('wrist'+side)
-  }));
-  const rate = {Gull:5.9,Swallow:11.7,Kingfisher:16.3,Finch:14.4}[name];
-  return t => {
-    const clock = (t+10)%27;
-    const flight = T.MathUtils.smoothstep(clock,7,9) * (1-T.MathUtils.smoothstep(clock,22,27));
-    const bank = flight * .37 * sin(.89*t);
-    group.position.set(0,0,0);
-    const hop = sin(PI*T.MathUtils.clamp((clock-3.2)/.36,0,1));
-    bird.position.set(0,bird.scale.y*.13*hop,0);
-    bird.rotation.set(.08*flight*cos(1.43*t),.44*flight*sin(.89*t-.51),bank,'YXZ');
-    head.rotation.y += .21*sin(2.4*t) - bank;
-    head.rotation.z = -.65*bank + (1-flight)*.14*sin(4*t);
-    for (const {side,wing,tip} of wings) {
-      const drive = flight * side;
-      wing.rotation.x = drive * .105*cos(rate*t);
-      wing.rotation.z += drive*.175*sin(rate*t);
-      tip.rotation.z += drive*.24*sin(rate*t-.82);
-      tip.rotation.y += drive*.13*cos(rate*t-.43);
-    }
-  };
-}
-
-function campusSwimmer(mesh,id) {
-  const p = mesh.geometry.attributes.position;
-  const ray = id === 17;
-  const yaw = mesh.rotation.y;
-  return t => {
-    const turn = sin(.86*t);
-    mesh.rotation.set(.22*turn,yaw+.31*sin(.86*t-.35),.098*cos(1.78*t),'YXZ');
-    if (!ray) mesh.children[0].rotation.y += .25*sin(.86*t+.47);
-    // swim() has already regenerated this tick's local surface. Cup the ray's
-    // wing tips on the downbeat, or carry the seal's turn into its hind fins.
-    for (let i=0;i<p.count;i++) {
-      const x=p.getX(i), z=p.getZ(i);
-      if (ray) {
-        const tip = Math.min(1,Math.abs(z)/1.68);
-        p.setY(i,p.getY(i) + tip**3 * (.155*cos(2.17*t+x) + .11*turn*Math.sign(z)));
-      } else {
-        p.setZ(i,z + Math.max(0,-x)**2 * .13 * sin(3.45*t+2.1*x));
-      }
-    }
-    p.needsUpdate = true;
-    mesh.geometry.computeVertexNormals();
-  };
-}
-
-function campus(root,actor,id) {
-  if (id < 8) return pasture(actor,id);
-  if (id < 13) {
-    const head=actor.children[0];
-    const paddle = [2.26,3.4,3.15,5.5,2.8][id-8];
-    return t => {
-      const turn = sin(.92*t);
-      actor.rotation.y += .22 * turn;
-      actor.rotation.x += .058 * sin(paddle*t);
-      head.rotation.y += .25 * sin(.92*t+.55);
-      head.rotation.z -= .21 * pulse(1.59*t);
-      head.rotation.x = -.076 * cos(paddle*t);
+function performance(root,row) {
+  const {name,tab}=row;
+  if (tab==='Sip Equip') {
+    const {animate,duration}=root.userData;
+    const adjust=equip(root,Number(row.image.match(/fauna-(\d+)/)[1]));
+    return (t,dt)=>{
+      animate(t,dt);
+      adjust(t*2*PI/duration);
     };
   }
-  if (id < 17) {
-    // Retain the river shader's own tail beat.
-    const beat = id === 16 ? 6.3 : 4.7;
-    return t => {
-      root.rotation.set(.15*sin(1.23*t),.25*sin(1.23*t-.37)+.07*sin(beat*t),.076*sin(2*t));
-    };
+  if (tab==='Astra' || tab==='Village') {
+    if (tab==='Village' && root.userData.action==='Flight and perching')
+      return gardenBird(root,name);
+    clearStudy(root);
+    if (name==='Lagotto') return lagotto(root);
+    if (name==='Trout') return troutPortrait(root);
+    if (name==='Barn swallow') return gardenBird(root,name);
+    return gardenInsect(root,name);
   }
-  if (id < 19) return campusSwimmer(actor,id);
-  const bee = id === 21;
-  const wings = actor.children.find(part => part.isInstancedMesh && part.count===2);
-  const matrix = new T.Matrix4(), flex = new T.Matrix4();
-  return t => {
-    const steer = bee ? sin(4.12*t) : sin(1.87*t);
-    root.rotation.set(.16*cos(3.2*t),.31*steer,-.25*steer);
-    for (let i=0;i<2;i++) {
-      wings.getMatrixAt(i,matrix);
-      flex.makeRotationX((bee ? .09 : .19)*cos((bee ? 79.6 : 21.24)*t + i*.47));
-      wings.setMatrixAt(i,matrix.multiply(flex));
-    }
-    wings.instanceMatrix.needsUpdate = true;
-  };
+  const id=Number(row.image.match(/-w(\d+)/)[1]);
+  if(id<8)return herd(root,root.children[0],id);
+  if(id>=19)return pollinator(root,id);
+  if(id>=14)return campusRiver(root,id);
+  clearStudy(root);
+  return id===13 ? swallow(root) : waterfowl(root,id);
 }
 
 export function naturalMotion(root,row) {
-  if (row.tab === 'Astra') return root;
-  const {animate,duration} = root.userData;
-  let refine, source = animate;
-  if (row.tab === 'Sip Equip') {
-    const adjust = equip(root,Number(row.image.match(/fauna-(\d+)/)[1]));
-    refine = t => adjust(t * 2*PI / duration);
-  } else if (row.tab === 'Village') {
-    if (root.userData.action === 'Flight and perching') {
-      refine = villageBird(root,root.children[0],row.name);
-    } else if (row.name === 'Trout') {
-      refine = t => root.rotation.set(.075*sin(2*t),.18*sin(1.6*t),.19*cos(1.59*t));
-    } else {
-      // Match the stroke phase of the Village wing shader. Keep the firefly
-      // lantern in the same transform as its body as it banks.
-      const rate = {Dragonfly:39,Butterfly:16,Firefly:16}[row.name];
-      refine = t => {
-        const bank = .23*sin(t*2.14);
-        root.rotation.set(.14*cos(rate*(t+.42)),bank,.8*bank);
-      };
-    }
-  } else {
-    const id=Number(row.image.match(/-w(\d+)/)[1]);
-    if (id===13 || id===14) {
-      source=null;
-      refine=campusPortrait(root,id);
-    } else refine=campus(root,root.children[0],id);
-  }
-  root.userData.animate = (t,dt) => {
-    source?.(t,dt);
-    refine(t);
-  };
+  root.userData.animate=performance(root,row);
   root.userData.animate(0,0);
   root.updateMatrixWorld(true);
   return root;
