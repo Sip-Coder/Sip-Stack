@@ -14,7 +14,7 @@ export function workstation(actor,job,spec,id) {
   const stocker = id===74 || id===76;
   if ([71,73,78,90].includes(id)) return handling(actor,job,id);
   if (job==='stir' && id!==2) return noop;
-  if (!stocker && !trolley && !checkout && !delivery && !spec.seated && !['pour','stir','sort','chef','carrier'].includes(job)) return noop;
+  if (!stocker && !trolley && !checkout && !delivery && !spec.seated && !['pour','stir','sort','chef'].includes(job)) return noop;
   const kit = makeKit(actor.obj);
   const {box,ball,cyl,rod,flush} = kit;
   const disc = (y,z,r,h,color) => cyl(0,y,z,r,r,h,color,28);
@@ -91,7 +91,7 @@ export function workstation(actor,job,spec,id) {
     rod([.064,.777,z],[.064,.812,z],.005,porcelain);
     rod([.064,.812,z],[.035,.815,z],.005,porcelain);
   } else if (job==='pour') {
-    pedestal(.896,.42,.176);
+    bench(.9295,.422,.805,.353);
   } else if (id===2) {
     // Four shod legs carry the worktop. Seat the copper pot exactly on
     // the cast iron ring, leaving the space under the bench open.
@@ -129,8 +129,8 @@ export function workstation(actor,job,spec,id) {
     for (let i=-2;i<=2;i++) {
       ball(.039*i,1.076,.515,.021,.012,.036, i%2 ? 0xd78932 : 0x64814b,12);
     }
-  } else if (job==='carrier' || stocker) {
-    bench(.86,.471,stocker ? .391 : .612,.364);
+  } else if (stocker) {
+    bench(.86,.471,.391,.364);
   } else {
     bench(.928,.433,.653,.362);
   }

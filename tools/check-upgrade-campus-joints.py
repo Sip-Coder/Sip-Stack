@@ -23,7 +23,7 @@ with sync_playwright() as pw:
       }
       const v=new T.Vector3(), c=v.clone(), x=v.clone(), y=v.clone(), z=v.clone();
       const tri=new T.Triangle(x,y,z);
-      for(const offset of [27,168])for(const id of [34,35,37,38,39,41,44,47,49,51,52,53,54,56,57,58,61,62,64,67,68,83]){
+      for(const offset of [27,168])for(const id of [34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,83,86]){
         const actor=await revision(cast[offset+id],new AbortController().signal);
         const {indices:I,positions:p,normals:n,groups}=rig;
         const joint=name=>groups.find(g=>g.name===name);
@@ -74,7 +74,7 @@ with sync_playwright() as pw:
       return rows;
     }""")
     browser.close()
-    assert len(rows) == 44
+    assert len(rows) == 76
     for key in ("margin", "elbow", "wrist", "unit"):
         print(key, min(rows, key=lambda r:r[key]))
     for row in rows:

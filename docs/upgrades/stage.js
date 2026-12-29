@@ -99,6 +99,15 @@ const campusFocus={
   41:{face:[-3.9,-1.5,.042],  hands:[-2,.4,.191]},
   49:{face:[-3.2,-2.4,.043],  hands:[-2,.4,.146]}
 };
+for (const i of [36,42,46,66]) campusFocus[i]={
+  face:[1.5,-1.98,.047],hands:[3.3,3.7,.043],body:[4,1.1,8]
+};
+for (const i of [40,43,45,48,55,59,63,65]) campusFocus[i]={
+  face:[i===63?-4.4:3.1,-1.2,.048],hands:[-2.9,1.3,.165]
+};
+for (const i of [50,60,69,86]) campusFocus[i]={
+  face:[-2.4,-1.7,.05],hands:[2.3,3.2,.087],body:[-3,1.4,8]
+};
 for (const i of [37,47,54,64]) campusFocus[i]={
   face:[i===47?5.8:3.5,i===47?-2.14:-1.82,.038],hands:[-3.8,4.4,.103],body:[-5.7,3.2,7]
 };

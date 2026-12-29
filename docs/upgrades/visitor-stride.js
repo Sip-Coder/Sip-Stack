@@ -9,17 +9,17 @@ const lock=.602;
 
 // Accelerate over the first step and coast to rest on the last. Both
 // endpoints match the stance in front of the painting, even after a seek.
-function travel(t,total) {
+export function travel(t,total) {
   if (t<=0) return 0;
   if (t<.5) return t*t;
   if (t>total-.5) return total-.5-max(0,total-t)**2;
   return t-.25;
 }
 
-function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total) {
+function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total,first) {
   const s=shoe.side, last=total-.5;
   const x0=s*(m.staff ? 7.03 : m.man ? 14 : 10), z0=m.staff ? 0 : 5*s;
-  const contact=Math.floor(c+(s<0?.5:0))-(s<0?.5:0);
+  const contact=Math.floor(c+(s===first?.5:0))-(s===first?.5:0);
   const p=c-contact;
   const air=smooth((p-lock)/(1-lock));
   const fromRest=contact<=0, toRest=contact+1>=last;
@@ -91,14 +91,14 @@ export function visitorStride(m,c,walk,lateral,bank,twist,study,lean) {
 
 // The contact solver is shared. Each cast supplies its own step length,
 // number of strides, lateral weight transfer, and room for clothing.
-export function groundedSteps(m,c,walk,sway,bank,twist,study,lean,total,length,track,clearance,pack) {
+export function groundedSteps(m,c,walk,sway,bank,twist,study,lean,total,length,track,clearance,pack,load=0,first=-1) {
   const feet={};
   for (const group of m.groups) if (group.shoe) {
-    feet[group.side]=plant(m,group,c,length,track,clearance,sway+lean,bank,twist,total);
+    feet[group.side]=plant(m,group,c,length,track,clearance,sway+lean,bank,twist,total,first);
   }
   const a=feet[1].ceiling,b=feet[-1].ceiling;
   // Transfer weight without a cusp at double support or a locked knee.
-  const soften=.39+(pack?.21:0)+.15*study+.32*walk*(1-cos(4*PI*c-1.29));
+  const soften=.39+load+(pack?.21:0)+.15*study+.32*walk*(1-cos(4*PI*c-1.29));
   const down=.5*(a+b-hypot(a-b,.43))-soften;
   knee(feet[1],down);
   knee(feet[-1],down);

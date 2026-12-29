@@ -92,6 +92,9 @@ python tools/check-upgrade-campus-vats.py http://localhost:9000
 python tools/check-upgrade-campus-grading.py http://localhost:9000
 python tools/check-upgrade-campus-records.py http://localhost:9000
 python tools/check-upgrade-campus-joints.py http://localhost:9000
+python tools/check-upgrade-campus-crates.py http://localhost:9000
+python tools/check-upgrade-campus-cupping.py http://localhost:9000
+python tools/check-upgrade-campus-pours.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
@@ -100,6 +103,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Deliveries, samples and pours](review/campus-deliveries.md) covers loaded footsteps, finger contact, glass rotation, stream placement and the handoff to the service rail.
 
 [Campus workshops](review/campus-workshops.md) covers grips and release, elbow and neck motion, the press and topping pot, vat surfaces, grading and page contact.
 

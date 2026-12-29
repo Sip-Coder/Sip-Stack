@@ -5,37 +5,6 @@ const {sin,cos,abs,exp} = Math;
 const bell = x => exp(-x*x);
 const unit = x => Math.min(1,Math.max(0,x));
 
-// Shape the pourer's supporting hand
-// around the handled object in bind space, leaving the wrist anchored. The
-// normal arm solver still owns pronation, skinning and the surface normals.
-function grasp(m,hand,radius) {
-  const {V} = m;
-  const {wrist,side,from,to} = hand;
-  const size = m.man ? 1.1 : 1;
-  const rest = V.slice(from,to), delta = new Float32Array(to-from);
-  for (let i=from; i<to; i+=3) {
-    const d = (wrist[1]-V[i+1])/size;
-    // Preserve the palm thickness. Wrap the last two finger joints around
-    // the far side and bring the thumb over the opposite side.
-    const weight = unit((d-.7)/5.5);
-    const tip = unit((d-7)/8);
-    const angle = (d-7.5)*size/(radius+1);
-    const thumb = i>=hand.thumb;
-    const pad = radius+1.25;
-    const shift = thumb ? -.86*(d-3.7) : pad*(cos(angle)-1) + 3.05*tip;
-    delta[i-from] = side*weight*(pad+shift);
-    delta[i+1-from] = weight*((d-7.5)*size-pad*sin(angle) + (thumb ? 3*weight : .84*tip));
-  }
-  const key = side>0 ? 'left' : 'right';
-  return pose => {
-    const closed = pose?.grip?.[key]?.close ?? 0;
-    for (let i=from;i<to;i+=3) {
-      V[i] = rest[i-from]+closed*delta[i-from];
-      V[i+1] = rest[i+1-from]+closed*delta[i+1-from];
-    }
-  };
-}
-
 export function fitCostume(m,actor,id,pedestrian) {
   const movement=pedestrian && cutGarments(m,actor);
   const {V,groups,man} = m;
@@ -43,12 +12,8 @@ export function fitCostume(m,actor,id,pedestrian) {
   // Match the cuff facings to the original guild thread. Shade a narrow
   // ochre edge into it so even the ivory shirts have a readable welt.
   const welt = [.65,.31,.078];
-  const hems = [], grips = [];
+  const hems = [];
   for (const g of groups) {
-    const cup = m.spec.job==='pour' && g.side>0;
-    if (g.wrist && g.fingers && cup) {
-      grips.push(grasp(m,g,4.02));
-    }
     const sleeve = g.name.startsWith('Sleeve');
     const apron = g.name==='Work shirt apron';
     const elbow = man ? 113.3 : 107.3;
@@ -105,7 +70,6 @@ export function fitCostume(m,actor,id,pedestrian) {
     // All changing shapes are evaluated from rest. Scrubbing, frame stepping
     // and returning to time zero never integrates the previous pose.
     if(movement)movement(walk,phase);
-    for (const grip of grips) grip(action);
     const swing = 1.6*walk*sin(phase-.93)+.62*sin(t*1.29);
     const lift = .17+.18*cos(2*t)+.92*(action?.bend || 0);
     for (const [i,z,depth,u] of hems) V[i+2]=z+depth*(lift+swing*u);

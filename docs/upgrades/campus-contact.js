@@ -1,3 +1,4 @@
+import {pourService} from './campus-pour.js';
 import {grading} from './campus-grading.js';
 // Hand targets and moved props use the same actor-local frame, in metres.
 // Recompute each phase from the studio clock so seeking and pausing are safe.
@@ -5,7 +6,6 @@ import * as T from 'three';
 import {makeKit} from '../campus/kit.js';
 
 const {sin,cos,PI} = Math;
-const vertical = [0,1,0];
 const brass = 0xd5a05c, wood = 0x754936, slate = 0x405e60, paper = 0xffefd2;
 function ease(t,a,b) {
   const p = Math.min(1,Math.max(0,(t-a)/(b-a)));
@@ -30,33 +30,6 @@ function transfer(time,seconds) {
   const up = ease(t,.15,.36)-ease(t,.64,.83);
   const move = ease(t,.265,.72);
   return {hold,up,place:u<1 ? move : 1-move};
-}
-
-// The isolated actor walks in place. Compress the approach into four steps,
-// then settle the load onto a fixed receiving bench before letting go.
-function carrier(actor,id) {
-  return (pose,time)=>{
-    const t=time/(6.25+.25*(id%4))%1;
-    const hold=ease(t,.02,.11)-ease(t,.886,.98);
-    const lift=ease(t,.124,.282)-ease(t,.73,.88);
-    const close=ease(t,.205,.352)-ease(t,.65,.785);
-    const cycle=2*ease(t,.25,.755), phase=cycle*2*PI;
-    const moving=ease(t,.255,.345)-ease(t,.658,.748);
-    actor.walk=.83*moving;
-    actor.cycle=cycle;
-    const width=(pose.left[0]-pose.right[0])*.5;
-    const x=.014*moving*sin(phase-.55);
-    const y=.968+(actor.spec.man ? .194 : .153)*lift-.012*moving*cos(2*phase-1.28);
-    const z=.462-.137*close;
-    actor.tool.position.set(x,y,z);
-    for(const [i,key] of ['right','left'].entries()){
-      const s=i ? 1 : -1;
-      pose[key]=[x+s*(width+.061*(1-hold)),y+.041*(1-hold),z-.086*(1-hold)];
-    }
-    pose.look=[.11*sin(phase),1.09+.46*close, .75+.48*close];
-    pose.bend=.249-.192*lift;
-    pose.sway=.012*sin(phase-.41)*moving;
-  };
 }
 
 // The live shop hides its hero bottle when the full store's carton takes
@@ -192,35 +165,10 @@ function shopping(actor,id) {
   };
 }
 
-function serve(actor) {
-  const glass=mobile(actor,'Tasting glass',({cyl,rod})=>{
-    const disc=(y,r,h,c)=>cyl(0,y,0,r,r,h,c,28);
-    disc(-.098,.047,.006,paper);
-    disc(-.059,.0045,.077,paper);
-    cyl(0,0,0,.048,.015,.052,0x864050,28);
-    disc(.026,.048,.005,0x672536);
-    const rim=t=>[.042*cos(t),.056,.042*sin(t)];
-    for (const s of [-1,1]) rod([s*.047,.025,0],[s*.042,.056,0],.0018,paper);
-    for (let i=0;i<24;i++) rod(rim(i*PI/12),rim((i+1)*PI/12),.0016,paper);
-  });
-  return (pose,time)=>{
-    const wave=sin(time*1.14);
-    const raise=ease(wave,-.79,.54);
-    // Finish centering the glass before the first drop leaves the neck.
-    const x=.113*(1-raise),y=.997+.069*raise;
-    glass.position.set(x,y,.42);
-    pose.left=[x,y,.42];
-    pose.grip.left={axis:vertical,close:1};
-    actor.stream.scale.y=(actor.tool.position.y-y-.026)/.215;
-    pose.look=[x,y+.04,.46];
-  };
-}
-
 export function handling(actor,job,id,kit) {
   if ([71,73,78,90].includes(id)) return shopping(actor,id);
-  if (job==='pour') return serve(actor);
+  if (job==='pour') return pourService(actor,id,kit);
   if (job==='sort') return grading(actor,id,kit);
-  if (job==='carrier') return carrier(actor,id);
   if (job==='chef') return plating(actor);
   if (id===74 || id===76) return stocker(actor,id,kit);
 }

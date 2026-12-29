@@ -41,9 +41,10 @@ export function grip(m,actor,id,side,object,form) {
     for(let k=0;k<3;k++) color.array[i+k]*=1+.127*knuckle*crest;
   }
   const first=hand.fingers;
+  const columns=form?.bottle?9:8,rows=form?.bottle?16:12;
   for(let finger=0;finger<5;finger++){
-    const thumb=finger===4,n=thumb?11:12;
-    const start=first+finger*8*12*3;
+    const thumb=finger===4,n=thumb&&!form?.bottle?11:rows;
+    const start=first+finger*columns*rows*3;
     const thickness=size*[.865,.88,.816,.724,1.058][finger];
     const length=size*[7.7,8.16,7.51,5.85,6.69][finger];
     const height=apple?[.86,-.78,-2.19,-3.41,.77][finger]:thumb?2.13:(1.5-finger)*1.721*size;
@@ -74,8 +75,8 @@ export function grip(m,actor,id,side,object,form) {
       const across=tangent.clone().cross(pads[j]).normalize();
       const dorsal=across.clone().cross(tangent);
       const crease=j===4||j===7?.896:1;
-      for(let k=0;k<8;k++){
-        const a=k*PI/4,v=start+3*(8*j+k);
+      for(let k=0;k<columns;k++){
+        const a=k*2*PI/columns,v=start+3*(columns*j+k);
         const r=widths[j]*(1-.057*exp(-(((t-.406)/.061)**2)));
         point.copy(centres[j]).addScaledVector(dorsal,r*cos(a)).addScaledVector(across,.964*r*sin(a));
         // Keep the thenar web outside the vessel as it rounds the base
@@ -95,7 +96,8 @@ export function grip(m,actor,id,side,object,form) {
   color.needsUpdate=stitch.needsUpdate=true;
   // Three points in the rigid palm recover its transform after skinning.
   // Avoid reading the blended wrist, which follows the forearm twist.
-  const a=hand.from+3*11*10, b=a+3*4, c=a+3*11*4;
+  const width=form?.bottle?23:11;
+  const a=hand.from+3*width*10, b=a+3*Math.floor(.4*width), c=a+3*width*4;
   const X=vec(),Y=vec(),Z=vec(),o=vec(),matrix=new T.Matrix4();
   const frame=array=>{
     o.fromArray(array,a);
