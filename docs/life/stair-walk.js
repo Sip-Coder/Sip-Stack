@@ -6,7 +6,7 @@ const clamp = T.MathUtils.clamp;
 
 // A station is the centre of a future shoe contact; a tread always contributes
 // exactly one. The same clock controls both feet, the pelvis and the rail hand.
-export function stairWalk(scene, nav, walker) {
+export function stairWalk(scene, nav, walker, studio = false) {
   const flights = nav.flights,
     unit = SCENE_M.village,
     ascent = [];
@@ -97,7 +97,7 @@ export function stairWalk(scene, nav, walker) {
   agent.route = { points, lengths, total: lengths.reduce((a, b) => a + b, 0) };
   const socket = new T.Object3D();
   socket.name = 'Sliding rail palm';
-  socket.userData.orientPalm = true;
+  socket.userData.orientPalm = !studio;
   const frames = new Map();
   for (const f of flights) {
     const towardRail = new T.Vector3(f.dz * f.side, 0, -f.dx * f.side);
@@ -172,15 +172,19 @@ export function stairWalk(scene, nav, walker) {
     if (tread) {
       const f = tread.flight,
         run = f.pitch * f.treads.length;
-      // The hand trails the climbing shoulder and leads it on the descent.
-      // Both grips place the fingertips downhill without overextending the wrist.
-      const downhillOffset = (motion.direction > 0 ? 0.145 : 0.075) * unit;
+      // The studio grip leads the walker, freeing the elbow to bend behind
+      // the wrist. In scene, maintain the original downhill palm constraint.
+      const downhillOffset = unit * (studio ? -.18*motion.direction : motion.direction > 0 ? .145 : .075);
       const s = (p.x - f.x) * f.dx + (p.z - f.z) * f.dz - downhillOffset;
       motion.railCenter.lerpVectors(f.railStart, f.railEnd, clamp(s / run, 0, 1));
       motion.railSide = motion.direction * f.side;
       motion.railRadius = f.railRadius;
       const frame = frames.get(f);
-      socket.position.copy(motion.railCenter).addScaledVector(frame.towardRail, -f.railRadius - 0.023 * unit);
+      socket.position.copy(motion.railCenter);
+      if (studio) {
+        socket.position.addScaledVector(frame.towardRail, -.011*unit);
+        socket.position.y += .035*unit;
+      } else socket.position.addScaledVector(frame.towardRail, -f.railRadius - .023*unit);
       socket.quaternion.copy(frame.orientation);
       motion.rail = socket;
       hands[motion.railSide === -1 ? 0 : 1] = socket;

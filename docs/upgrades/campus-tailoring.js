@@ -4,14 +4,49 @@ const {sin,cos,abs,exp} = Math;
 const bell = x => exp(-x*x);
 const unit = x => Math.min(1,Math.max(0,x));
 
+// The sorters and cellar staff originally had open hands. Shape each one
+// around the handled object in bind space, leaving the wrist anchored. The
+// normal arm solver still owns pronation, skinning and the surface normals.
+function grasp(m,hand,radius) {
+  const {V} = m;
+  const {wrist,side,from,to} = hand;
+  const size = m.man ? 1.1 : 1;
+  const rest = V.slice(from,to), delta = new Float32Array(to-from);
+  for (let i=from; i<to; i+=3) {
+    const d = (wrist[1]-V[i+1])/size;
+    // Preserve the palm thickness. Wrap the last two finger joints around
+    // the far side and bring the thumb over the opposite side.
+    const weight = unit((d-.7)/5.5);
+    const tip = unit((d-7)/8);
+    const angle = (d-7.5)*size/(radius+1);
+    const thumb = i>=hand.thumb;
+    const pad = radius+1.25;
+    const shift = thumb ? -.86*(d-3.7) : pad*(cos(angle)-1) + 3.05*tip;
+    delta[i-from] = side*weight*(pad+shift);
+    delta[i+1-from] = weight*((d-7.5)*size-pad*sin(angle) + (thumb ? 3*weight : .84*tip));
+  }
+  const key = side>0 ? 'left' : 'right';
+  return pose => {
+    const closed = pose?.grip?.[key]?.close ?? 0;
+    for (let i=from;i<to;i+=3) {
+      V[i] = rest[i-from]+closed*delta[i-from];
+      V[i+1] = rest[i+1-from]+closed*delta[i+1-from];
+    }
+  };
+}
+
 export function fitCostume(m,actor) {
   const {V,groups,head,man} = m;
   const {color:pigment,dye} = actor.body.geometry.attributes;
   // Match the cuff facings to the original guild thread. Shade a narrow
   // ochre edge into it so even the ivory shirts have a readable welt.
   const welt = [.65,.31,.078];
-  const face = [], hems = [];
+  const face = [], hems = [], grips = [];
   for (const g of groups) {
+    const cup = m.spec.job==='pour' && g.side>0;
+    if (g.wrist && g.fingers && (cup || m.spec.job==='sort' || m.spec.job==='cellar')) {
+      grips.push(grasp(m,g,cup ? 4.02 : 3.55));
+    }
     const sleeve = g.name.startsWith('Sleeve');
     const portrait = g.name==='Portrait';
     const apron = g.name==='Work shirt apron';
@@ -81,6 +116,7 @@ export function fitCostume(m,actor) {
   return (t,phase,attention,speaking,action,walk) => {
     // All changing shapes are evaluated from rest. Scrubbing, frame stepping
     // and returning to time zero never integrates the previous pose.
+    for (const grip of grips) grip(action);
     const smile = speaking ? .4+.54*attention : .13+.32*attention;
     const accent = speaking ? .16*sin(5.7*t)*attention : .024*sin(1.2*t);
     for (const [i,x,y,z,corner,cheek,brow,lip] of face) {

@@ -1,3 +1,4 @@
+import {handling} from './campus-contact.js';
 import {makeKit} from '../campus/kit.js';
 
 const brass = 0xd5a05c, wood = 0x754936, slate = 0x405e60, porcelain = 0xffefd2;
@@ -9,8 +10,11 @@ export function workstation(actor,job,spec,id) {
   const noop = () => {};
   const trolley = id===75 || id===77 || id===82;
   const checkout = id===70 || id===72, delivery = id===80 || id===81;
-  if (!trolley && !checkout && !delivery && !spec.seated && !['pour','stir','sort','cellar','chef'].includes(job)) return noop;
-  const {box,ball,cyl,rod,flush} = makeKit(actor.obj);
+  const stocker = id===74 || id===76;
+  if ([71,73,78,90].includes(id)) return handling(actor,job,id);
+  if (!stocker && !trolley && !checkout && !delivery && !spec.seated && !['pour','stir','sort','cellar','chef','carrier'].includes(job)) return noop;
+  const kit = makeKit(actor.obj);
+  const {box,ball,cyl,rod,flush} = kit;
   const disc = (y,z,r,h,color) => cyl(0,y,z,r,r,h,color,28);
   function pedestal(y,z,r) {
     disc(.013,z,.82*r,.026,slate);
@@ -83,15 +87,6 @@ export function workstation(actor,job,spec,id) {
     rod([.066,.812,.525],[.035,.815,.525],.006,porcelain);
   } else if (job==='pour') {
     pedestal(.896,.42,.176);
-    disc(.902,.42,.047,.006,porcelain);
-    disc(.941,.42,.0045,.077,porcelain);
-    cyl(0,1,.42,.048,.015,.052,0x864050,28);
-    disc(1.026,.42,.048,.005,0x672536);
-    // Fine rim and bowl profile leave the stream visible all the way down.
-    for (const side of [-1,1]) rod([side*.047,1.025,.42],[side*.042,1.056,.42],.0018,porcelain);
-    const rim = t => [.042*Math.cos(t),1.056,.42+.042*Math.sin(t)];
-    const step = Math.PI/12;
-    for (let i=0;i<24;i++) rod(rim(i*step),rim((i+1)*step),.0016,porcelain);
   } else if (job==='stir') {
     const deep = spec.reach===.76, r=deep ? .282 : .223;
     const z=spec.reach ?? .58, rim=(spec.bowlBase ?? .87)+.132;
@@ -111,33 +106,12 @@ export function workstation(actor,job,spec,id) {
     }
   } else if (job==='cellar') {
     bench(.919,.457,.587,.326);
-    for (const s of [-1,1]) {
-      const x=s*.141,z=s<0 ? .395 : .465;
-      cyl(x,.929,z,.049,.05,.018,brass,18);
-      cyl(x,.98,z,.031,.041,.097,0x365042,18);
-      cyl(x,1.024,z,.016,.033,.031,0x365042,18);
-      cyl(x,1.058,z,.015,.015,.046,0xb5754c,18);
-      cyl(x,.972,z,.036,.04,.041,porcelain,18);
-    }
+  } else if (job==='carrier' || stocker) {
+    bench(.86,.471,stocker ? .391 : .612,.364);
   } else {
     bench(.928,.433,.653,.362);
-    for (const s of [-1,1]) {
-      box(.291*s,.943,.433,.011,.031,.31,brass);
-      box(0,.943,.433+.153*s,.581,.031,.011,brass);
-    }
-    const grapes = spec.guild==='Cask';
-    const colors = grapes ? [0x79495c,0x593555,0x974b60] : [0xcc7040,0x998747,0x813f27];
-    for (let i=0;i<4;i++) for (let j=0;j<9;j++) {
-      const radius = .022+.003*Math.cos(i*2+j);
-      ball((j-4)*.06+.008*Math.sin(i+j),.928+radius,.337+i*.062,
-        radius,radius,radius,colors[(i+j)%3],10);
-    }
   }
+  const update = handling(actor,job,id,kit);
   flush();
-  if (job==='cellar') return (pose,t) => {
-    pose.right = [-.141,1.033,.395];
-    pose.left = [.141,1.085+.038*Math.sin(t*1.14),.465];
-    pose.grip = {left:{axis:[0,1,0]},right:{axis:[0,1,0]}};
-  };
-  return noop;
+  return update ?? noop;
 }

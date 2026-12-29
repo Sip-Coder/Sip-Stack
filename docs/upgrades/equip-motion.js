@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { serviceSetting, cooperTools, sampleTask } from './equip-props.js';
 
 // Equip's tracks are absolute transforms, including the face, grips and props.
 // Find the panels by their first two rest rings (as in check-equip-arms).
@@ -83,8 +84,11 @@ export function upgradeStaff(root, row) {
   const bias = id % 2 ? 1 : -1;
   // Fit the jacket over a flexing knee. Short aprons and the wrap skirt
   // already have enough ease, but the long lab coat follows the thigh.
-  const coat = /technician|dairy specialist/i.test(row.role);
+  const coat = /coat/i.test(row.look);
+  const setting = serviceSetting(root, action, seated, root.userData.equipPanels.x);
   const held = sample ? root.skeleton.bones[0] : carry ? root.skeleton.bones.at(-1) : null;
+  const cooper = row.role === 'Cooper' ? cooperTools(root, held, sides) : null;
+  const useTool = sample && !cooper && sampleTask(root,row,held,sides[1]);
   const pivot = new T.Vector3(), delta = new T.Vector3(), shift = new T.Vector3();
   const neck = new T.Vector3(), shoulder = new T.Vector3(), wrist = new T.Vector3();
   const q = new T.Quaternion(), angles = new T.Euler();
@@ -95,6 +99,7 @@ export function upgradeStaff(root, row) {
     // Everything is rebuilt from one sample. No previous frame is needed
     // for a paused pose, a jump around the loop, or a split comparison.
     animate(time);
+    setting?.(time % duration);
     const cycle = time * 2 * Math.PI / duration;
     const scale = hips.scale.y;
     const footA = sides[0].leg[3].position, footB = sides[1].leg[3].position;
@@ -105,18 +110,27 @@ export function upgradeStaff(root, row) {
     const inspect = lift * lift;
     const tilt = (right.position.y - left.position.y) / scale;
     const travel = (left.position.x + right.position.x) / (2 * scale);
-    // Keep a single rigid frame around cup, palms, fingers and thumb.
-    // Look into the light, bring an aromatic sample close, or present it.
-    if (held) {
+    // Keep the cup and its supporting hand in one frame. A free hand
+    // can leave that frame to grasp a probe or mixing rod independently.
+    const strike = cooper?.(cycle);
+    if (held && !cooper) {
       pivot.copy(held.position);
       if (sample) {
         const arc = Math.cos(cycle + .14);
-        delta.set(
-          (lab ? .068 : .039) * arc + bias * .018 * inspect,
-          (lab ? .073 : aroma ? .048 : .028) * inspect + .007 * beat,
-          aroma ? -.035 * inspect : .054 * (1 - lift)
-        );
-        rotation(.035 * arc, (lab ? .32 : .19) * arc, .035 * beat);
+        if (useTool) {
+          // Leave room for the other hand and the probe above the rim.
+          delta.set(.04+.031*arc,-.082*lift-.016,.054);
+          rotation(.023*arc,.12*arc,0);
+        } else if (grower) {
+          delta.set(.103*arc,.041*inspect,.028+.057*(1-lift));
+          rotation(.15*arc,.34*arc,.11*beat);
+        } else if (aroma) {
+          delta.set(.04+.024*arc,.101*inspect,.062-.115*inspect);
+          rotation(.088*inspect,.15*arc,.028*beat);
+        } else {
+          delta.set(.068*arc+bias*.018*inspect,(lab ? .112 : .084)*inspect+.007*beat,.054*(1-lift));
+          rotation(.062*arc,.52*arc,.083*beat);
+        }
       } else {
         // Counter the gait with the shoulders, keeping the load level.
         delta.set(-.023 * step, .008 - .017 * step**2, .012);
@@ -125,13 +139,14 @@ export function upgradeStaff(root, row) {
       delta.multiplyScalar(scale);
       turn(held,pivot,q,delta);
       for (const side of sides) for (const part of side.grip) turn(part,pivot,q,delta);
+      if (useTool) useTool(cycle);
     }
 
     // Load the supporting hip, flex both knees and counter-rotate the chest.
     // Seated guests stay on their seat. Service tools stay at the counter.
     const moving = walking || carry;
-    const lean = sample ? .026 + .036 * inspect : moving ? .018 : .018 + .015 * beat;
-    const swivel = sample ? .08 * Math.cos(cycle) : moving ? -.118 * step : .27 * travel + .09 * tilt;
+    const lean = cooper ? .103-.086*strike : sample ? .026 + .036 * inspect : moving ? .018 : .018 + .015 * beat;
+    const swivel = cooper ? .108*strike : sample ? .08 * Math.cos(cycle) : moving ? -.118 * step : .27 * travel + .09 * tilt;
     const weight = moving ? .145 * support : sample ? .026 * Math.cos(cycle-.42) : .015 * beat + .044 * tilt;
     shift.set(weight, moving ? -.004 : -.013 - .005 * beat, moving ? 0 : -.008);
     shift.multiplyScalar(seated ? 0 : scale);
@@ -173,7 +188,8 @@ export function upgradeStaff(root, row) {
     // The eyes lead the chin slightly. Preserve the original lids, speech
     // and facial animation as one assembly pivoting at the base of the neck.
     const glance = walking ? .19 * beat : sample ? .155 * Math.cos(cycle+.24) : swivel + .042 * beat;
-    const nod = (grower ? -.125 : 0) + (lab ? -.12 : aroma ? .045 : -.042) * inspect;
+    const nod = cooper ? .163-.1*strike : useTool ? .058*inspect :
+      (grower ? -.125 : 0) + (lab ? -.12 : aroma ? .045 : -.042) * inspect;
     pivot.copy(head.position);
     delta.subVectors(neck,pivot);
     rotation(nod + .037 * beat,glance, .038 * beat - .19 * glance);

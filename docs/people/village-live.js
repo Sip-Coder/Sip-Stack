@@ -58,14 +58,14 @@ function wildlife(name) {
   return group;
 }
 
-function stairs(group, actor) {
+function stairs(group, actor, upgraded) {
   const nav = peopleNav(group);
   for (let i = 0; i < 4; i++) {
     nav.surface('terrace', -10, 2, -1.5-i*3, 1.5-i*3, 1.05+i*2);
   }
   // Generate the six tread and handrail profiles without displaying the hill.
   villageStairs(new T.Group(), nav);
-  const step = stairWalk(group, nav, actor);
+  const step = stairWalk(group, nav, actor, upgraded);
   return t => {
     nav.begin(t);
     step(t + 1.5);
@@ -73,19 +73,28 @@ function stairs(group, actor) {
   };
 }
 
-function task(name, group, actor, scene) {
-  if (name === 'stair-walker') return stairs(group, actor);
+function task(name, group, actor, scene, upgraded) {
+  if (name === 'stair-walker') return stairs(group, actor, upgraded);
   if (name === 'harvester' || name === 'porter') {
     const picking = name === 'harvester';
-    const {pick, carry} = picking ? pickingTask(actor) : carryingTask(actor);
-    const clock = picking ? workRoute(3.72,1.20*SCENE_M.village,3)
-      : workRoute(11.93,1.18*SCENE_M.village,.40);
-    // The gait solver needs the distance travelled. Track the worker rather
-    // than eliminating root motion before computing the foot contacts.
+    const {pick, carry} = picking ? pickingTask(actor) : carryingTask(actor, upgraded ? .44 : .50);
+    const length = picking ? 3.72 : 11.93;
+    const clock = workRoute(length, (picking ? 1.20 : 1.18)*SCENE_M.village, picking ? 3 : .40, upgraded);
+    // Settle on the same support leg at both ends, independent of frame rate.
+    const stride = length / (picking ? 6 : 19);
+    if (upgraded) actor.rig.studioWalk = {stride:stride / actor.g.scale.y};
     return t => {
       const phase = clock(t + (picking ? 6.5 : 1));
+      if (upgraded) {
+        const cycles = phase.distance / stride;
+        // Begin with the supporting ankle under the hip. Set the trailing
+        // heel down before each hold and ease it off the floor on departure.
+        actor.rig.studioWalk.cycle = cycles + .23;
+        const end = length * Math.round(phase.distance / length);
+        actor.rig.studioWalk.lift = T.MathUtils.smoothstep(Math.abs(phase.distance - end), 0, .14*stride);
+      }
       actor.g.position.z = phase.distance;
-      group.position.z = -phase.distance;
+      group.position.z = -actor.g.position.z;
       if (picking) pick(t,phase);
       else carry(t,phase.forward);
     };
@@ -99,8 +108,10 @@ function task(name, group, actor, scene) {
     };
   }
   if (name === 'cellar-worker') {
-    const rake = cellarRake(actor,new T.Mesh(new T.CylinderGeometry(.017,.021,.92,10),
-      new T.MeshStandardMaterial({color:'#785c44'})));
+    const shaft = new T.Mesh(new T.CylinderGeometry(.017,.021,.92,10),
+      new T.MeshStandardMaterial({color:'#785c44'}));
+    if (upgraded) actor.rake = shaft;
+    const rake = cellarRake(actor,shaft);
     return t => {
       actor.dynamics.load(1.1,0,1.17,.31);
       actor.pose(t,'inspect');
@@ -146,12 +157,17 @@ export function villageModel(row, upgraded = false) {
     const scene = ['pier-hand','terrace-taster'].includes(name) ? 'tidelight' : 'village';
     actor = worker(group,variant,SCENE_M[scene],job,!upgraded && name === 'talk');
     group.userData.action = action;
-    update = task(name,group,actor,scene);
+    update = task(name,group,actor,scene,upgraded);
   }
   actor.setLOD(0);
   if (upgraded) group.userData.worker = actor;
   group.userData.animate = t => {
     update(t);
+    // Solving one grasp releases the opposite hand. Let the idle fingers
+    // relax rather than holding a flat palm through a sip or a step.
+    if (upgraded && actor.targets.includes(null) && actor.targets.some(Boolean)) {
+      actor.rig.curl(actor.targets.indexOf(null),.28+.035*Math.sin(t*2));
+    }
     actor.dynamics.finish();
   };
   group.userData.animate(0);
