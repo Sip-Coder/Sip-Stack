@@ -108,10 +108,10 @@ export function campusStudy(id,member,spec) {
         actor.poseLegs=()=>fit(supports);
       }
       shop?.linkEyes(mesh,actor.afterPose);
-      if (shop || shopJobs[id] || desk || dining || id===98 || ['sort','cellar','carrier','sample','pour','vendor','sommelier'].includes(job) || (job==='stir' && id!==2))
+      if (place || shop || shopJobs[id] || desk || dining || id===98 || ['sort','cellar','carrier','sample','pour','vendor','sommelier'].includes(job) || (job==='stir' && id!==2))
         workingJoints(mesh,actor);
       if(place) {
-        contact=seatedSupport(mesh,actor.rig,place);
+        contact=seatedSupport(mesh,actor,place);
         actor.poseLegs=contact.settle;
       }
     }

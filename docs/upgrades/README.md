@@ -98,6 +98,7 @@ python tools/check-upgrade-leaflet.py http://localhost:9000
 python tools/check-upgrade-museum-portraits.py http://localhost:9000
 python tools/check-upgrade-village.py http://localhost:9000
 python tools/check-upgrade-campus.py http://localhost:9000
+python tools/check-upgrade-campus-seat.py http://localhost:9000
 python tools/check-upgrade-campus-steps.py http://localhost:9000
 python tools/check-upgrade-campus-page.py http://localhost:9000
 python tools/check-upgrade-campus-walkwear.py http://localhost:9000
@@ -158,6 +159,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Following a blink](review/eyelid-motion.md) looks at lid closure, changing reflections and recovery through a longer inhale on Sip Equip staff.
 
 [At the service counter](review/service-counter.md) follows a tasting flight, a steam valve turn and a three-cup tea service from the hands to the liquid surface.
+
+[Clothes and faces on the Astra estate](review/estate-fit.md) follows ten workers through bending and carrying. [Weight and contact at the café tables](review/cafe-seats.md) checks how 16 guests sit, gesture and listen.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 

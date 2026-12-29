@@ -2627,26 +2627,37 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  }
  const legsAt={[-1]:legPose(-1),1:legPose(1)};
  const apron=style!==0||winter;
+ // As the picker folds forward, gather the shirt above the thighs. The
+ // belt, trouser yoke and buckle follow this same curved waist section.
+ function waist(u,v,w=0){
+  const pt=T(u,v,w);
+  pt[1]+=.074*lower*max(0,w/.135)*clamp((.24-v)/.18);
+  return pt
+ }
+ const torso=refined?waist:T;
  if(!near){
  A(T(0,-.08),T(0,.15),hip,apron?bib:shirt,n,rib);
  A(T(0,.14),T(0,py-.035),rib,apron?bib:shirt,n,chest*.985);
  A(T(0,py-.04),T(0,py+.065),chest,shirt,n,.062)
  }else{
- if(refined)loft(T,[[-.097,.102,.089],[-.066,.161,.11],[-.034,hip+.005,.117],[.025,hip+.004,.122]],legs,n+2);
- loft(T,[...(refined?[[.018,hip,.117]]:[[-.092,.103,.086],[-.04,hip,.109]]),[.055,hip,.117],[.13,rib,.101],[.16,rib*.986,.099],[.252,chest*.926,.113],[py-.13,chest,.126,.009],[py-.057,chest*.98,.117,.003],[py-.016,chest,.093],[py+.03,.108,.081],[py+.054,.055,.056]],shirt,n+2,.027);
+ loft(torso,[...(refined?[[.049,hip-.007,.112]]:[[-.092,.103,.086],[-.04,hip,.109]]),[.055,hip,.117],[.13,rib,.101],[.16,rib*.986,.099],[.252,chest*.926,.113],[py-.13,chest,.126,.009],[py-.057,chest*.98,.117,.003],[py-.016,chest,.093],[py+.03,.108,.081],[py+.054,.055,.056]],shirt,n+2,.027);
  if(apron){
  // The apron is open at the back. Its bib curves around the rib cage.
  const panel=[[-.159,.173,.158],[-.016,hip+.015,.142],[.12,rib+.014,.119],[.2,rib+.014,.122],[py-.13,.143,.152],[py-.086,.125,.148]];
+ // Two fixed rows bridge the moving hem over the leather waist, even
+ // when the trailing thigh pulls one side of the apron backwards.
+ if(refined)panel.splice(2,0,[.022,hip+.016,.149],[.078,hip+.012,.144]);
  const frontAt=(i,j)=>{
   const [v,w,d]=panel[j];
   if(refined&&j<2){
    // Let the hem follow the rising knee instead of cutting through it
    // when the worker crouches or steps forward.
    const a=lerp(legsAt[-1].pitch,legsAt[1].pitch,ease(clamp(i+.5)));
-   const reach=.123-.024*pow(i,6)+.003*cos(i*8);
+   const reach=(j?.143:.129)-.024*pow(i,6)+.003*cos(i*8);
    const drop=j?.09:.198;
    return P(weight+i*w,h-drop*cos(a)+reach*sin(a),hipBack+drop*sin(a)+reach*cos(a))
   }
+  if(refined&&j>=4)j-=2;
   return T(i*w,v,d-(j<4?.059:.025)*i*i+.0025*cos(i*8+j*.55))
  };
  for(let j=1;j<panel.length;j++)for(let k=-4;k<4;k++){
@@ -2660,7 +2671,7 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
    const stitch=(f)=>L(frontAt(f,0),frontAt(f,1),.081);
    A(frontAt(i,0),frontAt(i+.25,0),.0026,binding,7);
    A(stitch(i),stitch(i+.25),.00096,flax,5);
-   A(frontAt(i,5),frontAt(i+.25,5),.0028,binding,7)
+   A(frontAt(i,7),frontAt(i+.25,7),.0028,binding,7)
   }
   for(const side of [-1,1]){
    for(let j=1;j<panel.length;j++)A(frontAt(side,j-1),frontAt(side,j),.0023,binding,6);
@@ -2687,17 +2698,41 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  E(a,.011,.011,.008,metal,6,3)
  }
  }else{
- for(let i=1;i<=4;i++)E(T(0,.1+i*.078,refined?[0,.102,.114,.129,.128][i]:.129),.007,.007,.007,seam,5,3);
+ for(let i=1;i<=4;i++){
+  const at=torso(0,.1+i*.078,refined?[0,.103,.114,.133,.128][i]:.129);
+  E(at,.007,.007,.007,seam,refined?9:5,refined?5:3)
+ }
  for(let s of side)tri(T(0,py+.01,.081),T(s*.068,py-.075,.131),T(s*.11,py,.067),fold)
  }
- loft(T,[[.012,hip+.007,.128],[.049,hip+.007,.128]],apron?belt:boot);
- if(!apron)box(...T(0,.031,.128),.064,.038,.009,metal,yaw)
+ if(refined){
+  const leather=apron?belt:boot;
+  loft(waist,[[.03,hip-.004,.114],[.033,hip+.008,.13],[.037,hip+.01,.132],
+   [.069,hip+.01,.132],[.073,hip+.008,.13],[.076,hip-.005,.112]],leather,24);
+  if(!apron){
+   const edge=(u,v)=>waist(u,v,.135-.36*u*u);
+   for(const s of side){
+    A(edge(.033*s,.034),edge(.033*s,.073),.004,metal,7);
+    A(edge(-.033,.053+.019*s),edge(.033,.053+.019*s),.004,metal,7);
+    const loop=(w,v)=>waist(s*.106+w,v,.114-3*s*.2*w);
+    quad(loop(-.009,.025),loop(.009,.025),loop(.009,.081),loop(-.009,.081),legs,true)
+   }
+   A(edge(.032,.053),edge(-.006,.053),.0034,metal,8)
+  }
+ }else{
+  loft(T,[[.012,hip+.007,.128],[.049,hip+.007,.128]],apron?belt:boot);
+  if(!apron)box(...T(0,.031,.128),.064,.038,.009,metal,yaw)
+ }
  }
  if(refined){
   // The pocket follows the same rotating chest as the straps. A curved
   // welt, two corner studs and a stitched hem hold up in close inspection.
   const pocket=shade(2,apron?front:top,'#513421',.115);
-  const at=(u,v)=>T(u+(apron?0:.068),v,(apron?.144:.127)-.46*u*u+.16*(v-.31));
+  function at(u,v){
+   if(apron)return T(u,v,.144-.46*u*u+.16*(v-.31));
+   const x=u+.068,r=clamp((v-.252)/(py-.382));
+   const rx=chest*(.926+.074*r),rz=.113+.013*r;
+   return T(x,v,.005+.009*r+rz*Math.sqrt(1-(x/rx)**2))
+  }
   const width=apron?.085:.046;
   for(let k=-5;k<5;k++){
    const u=width*k/5,v=width*(k+1)/5;
@@ -2723,15 +2758,33 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   A(at(0,.326),at(-.008,.341),.002,thread,6);
   A(at(-.003,.333),at(.014,.34),.0035,thread,6,.001);
   if(!apron){
-   const knot=T(-.031,py+.015,.088);
-   E(knot,.023,.017,.017,bib,12,7);
-   tri(knot,T(-.072,py-.051,.132),T(-.041,py-.043,.137),bib);
-   tri(knot,T(-.02,py-.084,.135),T(-.006,py-.073,.14),bib)
+   // Drape the kerchief over the two points of the folded collar.
+   const knot=T(-.027,py+.02,.089);
+   E(knot,.023,.019,.017,bib,14,8);
+   for(const s of side){
+    const tail=[[-.028,.025,.093],[-.028+.009*s,-.004,.108],
+      [-.032+.017*s,-.043,.132],[-.031+.025*s,-.068-.017*s,.141]];
+    for(let k=0;k<3;k++){
+     const at=(j,u)=>{
+      const [x,v,z]=tail[j];
+      return T(x+.012*u,py+v+.007*u*(j===3?s:0),z-.004*u*u)
+     };
+     for(let w=-1;w<1;w++)quad(at(k,w),at(k+1,w),at(k+1,w+1),at(k,w+1),bib,true);
+     A(at(k,s),at(k+1,s),.0011,belt,5)
+    }
+   }
   }
  }
  if(refined&&portraitSocket?.collar)portraitSocket.collar(T,py);
  else A(T(0,py),T(0,py+.123,.008),.057,skin,n,.054);
- A(T(0,py+.012),T(0,py+.062),.089,style===0?bib:fold,n,.068);
+ if(refined){
+  // Cut the collar around the shirt neck. A tapered cylinder left
+  // exposed wedges of trim in the shoulders whenever the wearer bent.
+  const border=style===0?bib:fold;
+  loft(T,[[py+.024,.078,.071],[py+.035,.092,.08],[py+.041,.091,.079],
+   [py+.058,.071,.071],[py+.063,.071,.071],[py+.065,.064,.064]],border,24);
+  loft(T,[[py+.058,.072,.072],[py+.060,.072,.072]],style===0?fold:seam,24)
+ }else A(T(0,py+.012),T(0,py+.062),.089,style===0?bib:fold,n,.068);
 
  const pivot=T(0,py+.104,.024);
  const gaze=stirring?.411-.043*cs:walk*.016+.33*bend+.027*sin(phase*.74)+(.055+style*.014)
@@ -2881,8 +2934,24 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  for(let s of side){
  const {stride,toe,a,ankle,knee,heelHeight,footForward,stance}=legsAt[s];
  if(refined){
-  contour(a,knee,[[-.03,.088,hipW],[.09,.101,.093],[.31,.101,.089],[.52,.092,.083],
-    [.73,.079,.073],[.82,.081,.074],[.85,.074,.07],[.91,.078,.071],[1,.07,.066]],legs,.024);
+  // Each open thigh previously surfaced through the shirt on the
+  // downstroke. Join both legs at a shared inseam under the waistband.
+  // The leg frame follows the femur while the waist stays on the pelvis.
+  const axis=unit(minus(knee,a));
+  const across=unit(cross([S,0,C],axis)),front=cross(axis,across);
+  const leg=(u,v,w)=>add(add(L(a,knee,v),across,u),front,w);
+  function tailored(u,v,w){
+   if(v>=0)return leg(u,v,w);
+   const outer=max(0,s*u),inside=max(0,-s*u);
+   const seat=waist((hip+.003)*s*outer,.046-.164*inside**1.3,.124*w);
+   if(v===-1)return seat;
+   const thigh=leg(u*.1,.35,w*.091);
+   const p=L(seat,thigh,.54);
+   const fold=.013*(1-.62*inside);
+   return add(add(p,across,fold*u),front,fold*w)
+  }
+  loft(tailored,[[1,.07,.066],[.91,.078,.071],[.85,.074,.07],[.82,.081,.074],
+    [.73,.079,.073],[.52,.092,.083],[.35,.1,.091],[-.5,1,1],[-1,1,1]],legs,24);
   contour(knee,ankle,[[0,.07,.066],[.17,.073,.068],[.32,.078,.071],[.51,.07,.065],
     [.74,.059,.056],[.82,.063,.061],[.88,.058,.054],[.9,.061,.059],[.96,.059,.056]],legs,.018);
   E(knee,.071,.07,.073,legs,n,7)

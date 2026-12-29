@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {seatedFit} from './campus-seat.js';
 
 // Pair the guests from each café table in the two campus rosters.
 // The two rigs share a conversation clock, even when opened from the other
@@ -76,10 +77,12 @@ export function respond(pose,cue,time,{side,table}) {
 // The free campus hand has a rolling forearm and a flexing wrist. Solve
 // its two segment angles in metres from the posed shoulder to a fixed
 // support on the table. Each hand can lift while the other bears weight.
-export function seatedSupport(mesh,rig,place) {
+export function seatedSupport(mesh,actor,place) {
+  const {rig}=actor;
   const {man,staff}=mesh;
   const upper=man?.30:.28, lower=.264;
   const center=offset/sin(angle);
+  const sit=seatedFit(mesh,actor,place);
   const pouch=mesh.groups.find(g=>g.name==='Harvest pouch');
   let hip;
   const hands=mesh.groups.filter(g=>g.wrist).map(g=>{
@@ -173,7 +176,7 @@ export function seatedSupport(mesh,rig,place) {
       for(const hand of hands) hand.solve(pose,shoulder,bank,time);
     },
     settle(){
-      seatLegs(rig,place.side);
+      sit();
       // A standing guest’s pouch would cut through the raised thigh.
       // Turn it around the belt to hang at the outside hip instead.
       if(pouch) {
@@ -221,20 +224,4 @@ export function sitTogether(first,other,side,label) {
   };
   pair.userData.animate(0);
   return pair;
-}
-
-// The isolated source stool uses an upright shin at z=.36. Angle each
-// lower leg back under the seat and keep both soles flat on the floor.
-function seatLegs({positions:p,groups},side) {
-  for(const g of groups) {
-    if(!g.shoe&&!g.trouser) continue;
-    const inside=side!==g.side;
-    const foot=inside ? .102 : .065;
-    for(let i=g.from;i<g.to;i+=3) {
-      const y=p[i+1],z=p[i+2];
-      const shin=g.shoe ? 1:ease((.475-y)/.32);
-      const knee=ease((z-.08)/.24)*(inside?.061:.023);
-      p[i+2]-=knee+(foot-knee)*shin;
-    }
-  }
 }

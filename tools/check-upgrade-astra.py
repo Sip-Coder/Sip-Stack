@@ -18,6 +18,48 @@ with sync_playwright() as pw:
       await new Promise(resolve=>{ frame.onload=resolve; document.body.append(frame); });
       const pose=frame.contentWindow.astraPose;
       const summary=[];
+      // Weld the triangle soup at 0.01 mm, then follow the cloth from
+      // one knee to the other. The waistband and cuffs can be open.
+      // An open thigh or two separate leg tubes must fail this test.
+      function continuousTrousers(name,room,t) {
+        const hips=[],knees=[];
+        const [{mesh:{v}}]=pose(name,room,t,true,null,null,(s,hip,knee)=>{hips.push(hip);knees.push(knee)});
+        const bytes=new Uint8Array(v.buffer,v.byteOffset,v.length*4);
+        const at=k=>[v[k],v[k+1],v[k+2]];
+        const nodes=new Map(),links=new Map(),point=new Map();
+        function vertex(k){
+          const key=at(k).map(x=>Math.round(x*1e5)).join(',');
+          if(!nodes.has(key)){point.set(key,at(k));nodes.set(key,new Set())}
+          return key;
+        }
+        for(let i=0;i<v.length;i+=21) {
+          if(bytes[4*i+27]!==2)continue; // trousers and other woven panels
+          const triangle=[vertex(i),vertex(i+7),vertex(i+14)];
+          for(let j=0;j<3;j++) {
+            const a=triangle[j],b=triangle[(j+1)%3];
+            nodes.get(a).add(b);nodes.get(b).add(a);
+            const key=a<b?a+' '+b:b+' '+a;
+            links.set(key,(links.get(key)||0)+1);
+          }
+        }
+        const d=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+        while(nodes.size) {
+          const component=new Set([nodes.keys().next().value]),edge=new Set();
+          for(let a of component) {
+            for(let b of nodes.get(a)) {
+              component.add(b);
+              if(links.get(a<b?a+' '+b:b+' '+a)===1)edge.add(a)
+            }
+            nodes.delete(a)
+          }
+          if(component.size<72)continue;
+          const ends=Array.from(edge,p=>point.get(p));
+          if(knees.every(k=>ends.some(p=>d(k,p)<.085))
+             &&hips.every(h=>ends.some(p=>d(h,p)<.176))
+             &&ends.every(p=>knees.some(k=>d(p,k)<.085)||hips.some(h=>d(p,h)<.176)))return true;
+        }
+        return false;
+      }
       const sub=(a,b)=>a.map((x,i)=>x-b[i]);
       const length=v=>Math.hypot(...v);
       function angle(a,b) {
@@ -27,6 +69,9 @@ with sync_playwright() as pw:
       const fps=24;
       for(const [name,station] of [['picker',1],['carrier',1],['press',2],['near',1],['far',1],
           ['pour',5],['walk',3],['stir',3],['walk',4],['sampler',4]]) {
+        for(const t of [.16,.57,1.18,1.56,1.84,2.12,2.48,2.64,2.72,3.19,3.84,4.75,5.25]) {
+          if(!continuousTrousers(name,station,t))throw Error(name+' open trouser seam at '+t);
+        }
         const last={};
         let peak=0,drift=0,step=0,count=0;
         const steady=['pour','press','stir'].includes(name);
