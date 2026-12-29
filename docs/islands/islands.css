@@ -98,6 +98,7 @@ h1 { flex: 1; font-size: 17px; font-style: italic; font-weight: 500; }
 header button { display: grid; place-items: center; width: 30px; height: 30px; }
 header svg { width: 21px; height: 21px; }
 header button:disabled { opacity: .28; }
+.open header [data-do="grow"] { display: none; } /* the open sheet has a larger one */
 [data-do="unfold"] svg, summary svg { transition: rotate .2s; }
 [data-do="unfold"][aria-expanded="true"] svg, details[open] summary svg { rotate: 180deg; }
 

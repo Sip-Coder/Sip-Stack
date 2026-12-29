@@ -318,6 +318,12 @@ def fingers(browser):
             page.wait_for_timeout(30)
         fingers_at(kind='touchEnd')
 
+    # A new island and the way back take one tap each, without unfolding the settings.
+    for name, grown in [('New island', True), ('Undo', False)]:
+        page.get_by_role('button', name=name, exact=True).tap()
+        rest(page)
+        assert (page.evaluate('islands.studio.params.seed') != 33) == grown, name
+
     was = pose(page)
     drag(((200, 330), (110, 360)))
     turned = pose(page)
