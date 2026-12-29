@@ -14,11 +14,34 @@ function fitting(parent,name,geometry,material,x=0,y=0,z=0) {
   return part;
 }
 
+// The cutaway boat has open edges at the stems. At the low working
+// camera the deck used to show through the gaps between painted strakes.
+// Share the edge elevation and close the ends on this study's clone.
+function fitShell(boat,oak) {
+  const hull=boat.getObjectByName('Painted planking');
+  const g=hull.geometry=hull.geometry.clone();
+  const {position:p,uv}=g.attributes;
+  for(let i=0;i<p.count;i++){
+    const z=p.getZ(i),s=Math.sign(z),k=uv.getY(i);
+    // Each upper lip overhangs the lower edge of the next plank by 4 mm.
+    const d=Math.abs(z)-.004*k;
+    const keel=p.getY(i)-.132*(Math.abs(p.getX(i))/1.1)**3;
+    p.setZ(i,(Math.abs(keel-.087)<1e-5 || keel<-.114)?0:s*d);
+  }
+  g.computeVertexNormals();
+  for(const sign of [-1,1]){
+    const stem=fitting(boat,'Oak stem',new T.CylinderGeometry(.017,.012,.492,16),oak,
+      sign*1.097,.263,0);
+    stem.scale.x=.72;
+  }
+}
+
 function hardware(boat,targets) {
   const bronze=new T.MeshStandardMaterial({color:0xb48347,metalness:.73,roughness:.39});
   const shoe=new T.MeshStandardMaterial({color:0x553522,roughness:.66});
   shoe.userData.surfaceDetail={kind:'leather'};
   const oak=new T.MeshStandardMaterial({color:0x805638,roughness:.58});
+  fitShell(boat,oak);
   fitting(boat,'Foot stretcher',new T.BoxGeometry(.19,.011,.31),oak,.27,platform-.0055);
   fitting(boat,'Toe board',new T.BoxGeometry(.017,.046,.31),oak,toeStop+.0085,platform+.017);
   for(const s of [-1,1]) {
@@ -32,6 +55,17 @@ function hardware(boat,targets) {
     const p=part.geometry.attributes.position;
     for(let i=0;i<p.count;i++) {
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      // Shape each rectangular floorboard end to the beam at that
+      // station. Keep the seat and foot platform at their original height.
+      const deck=Math.abs(x/.103-Math.round(x/.103));
+      if(part.name!=='Painted planking' && y>.177 && y<.284 && Math.abs(deck-.5)<.0001) {
+        const beam=.321*(1-(Math.abs(x)/1.1)**1.78);
+        if(Math.abs(z)>beam) {
+          if(part.geometry.attributes.position===p)part.geometry=part.geometry.clone();
+          part.geometry.attributes.position.setZ(i,Math.sign(z)*beam);
+        }
+        continue;
+      }
       if(Math.abs(Math.abs(y-.39)-.0305)>.00001 || Math.abs(x+.025)>.028 || Math.abs(Math.abs(z)-.402)>.03) continue;
       if(part.geometry.attributes.position===p) part.geometry=part.geometry.clone();
       part.geometry.attributes.position.setXYZ(i,x+.016,y>.39?.386:y,z+.017*Math.sign(z));

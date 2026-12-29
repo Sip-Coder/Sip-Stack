@@ -12,7 +12,7 @@ const local=(v,b)=>v.multiply(b.scale).applyQuaternion(b.quaternion).add(b.posit
 const points=n=>Array.from({length:n},()=>new T.Vector3());
 const origin=new T.Vector3(), tangent=new T.Vector3(), across=new T.Vector3(), axis=new T.Vector3();
 
-export function handStudy(actor,sides,fingers) {
+export function handStudy(actor,sides,fingers,grower) {
   const {index,attributes:{position,skinIndex,color}}=actor.geometry;
   const omit=new Set(), updates=[], colors=[], faces=[];
   const geometry=new T.BufferGeometry();
@@ -121,7 +121,15 @@ export function handStudy(actor,sides,fingers) {
     slots.push([start,colors.length/3]);
     const lower=arm[1];
     const armSkin=bare ? new T.Color().fromBufferAttribute(color,forearm[elbow]) : skin;
-    palms.push(palmStudy({hand,lower,sign,skin,armSkin,bare,glove,colors,faces,updates}));
+    const upper=bare && grower ? arm[0] : null;
+    if(upper) {
+      // The sleeve roll covers the bare upper arm between -262 and
+      // -285 mm. Leave the cuff intact and replace the skin beneath it.
+      for(const i of vertices(first-3).slice(108,132))omit.add(i);
+      for(const i of vertices(first-1)) omit.add(i);
+      for(const i of forearm.slice(elbow))omit.add(i);
+    }
+    palms.push(palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,faces,updates}));
     if(!glove) nails.push(()=>nailStudy({start,skin,colors,faces,updates}));
     if(forearm.length===156) {
       const trim=new T.Color().fromBufferAttribute(color,forearm[38]);

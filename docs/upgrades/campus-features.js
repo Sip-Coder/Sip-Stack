@@ -135,7 +135,16 @@ export function stain(material,size) {
         float lipFilm=0.;
         float skinFilm=0.;
         vec3 bounce=vec3(0.);
-        if(zone<-.75) {
+        if(zone>.5) {
+          // Follow the authored sweep around each curl. Unresolved
+          // streaks merge into the broader lock at full-body distance.
+          float a=atan(campusLock.y,campusLock.x+.00001);
+          float v=campusLock.z;
+          float fibre=11.*a+.95*sin(6.*a+7.*v)+1.36*sin(18.*v+a);
+          float detail=1.-smoothstep(.72,3.18,fwidth(fibre));
+          float streak=.5+.5*cos(fibre);
+          diffuseColor.rgb*=1.+detail*(.36*cos(fibre)+.23*streak*streak-.09);
+        } else if(zone<-.75) {
           float v=campusLock.y;
           float edge=abs(campusLock.x-.5)*2.;
           // Dim the whites under the moving lid, keeping a warmer medial

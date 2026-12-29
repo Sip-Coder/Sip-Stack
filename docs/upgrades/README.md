@@ -80,6 +80,11 @@ python tools/check-upgrade-shoulders.py http://localhost:9000
 python tools/check-upgrade-campus-walk-fit.py http://localhost:9000
 python tools/check-upgrade-village-oars.py http://localhost:9000
 python tools/check-upgrade-equip-stride.py http://localhost:9000
+python tools/check-upgrade-ears.py http://localhost:9000
+python tools/check-upgrade-jaw.py http://localhost:9000
+python tools/check-upgrade-fine-hair.py http://localhost:9000
+python tools/check-upgrade-equip-seams.py http://localhost:9000
+python tools/check-upgrade-village-hands.py http://localhost:9000
 python tools/check-upgrade-visitors.py http://localhost:9000
 python tools/check-upgrade-visitor-clearance.py http://localhost:9000
 python tools/check-upgrade-leaflet.py http://localhost:9000
@@ -131,6 +136,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
 
 [Carrying weight, walking and rowing](review/working-contact.md) looks at sleeve and pack fit, 40 campus walks, 43 Sip Equip carriers and walkers and the Oarsman’s stroke.
+
+[Moving seams and facial detail](review/moving-seams.md) follows the jaw and lips, hair roots, lifted coat hems, flexed elbows and the contact between hands and tools.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 

@@ -1,3 +1,5 @@
+import {jawStudy} from './explorer-jaw.js';
+import {earStudy} from './explorer-ear.js';
 import * as T from 'three';
 
 // The original eyelids, lashes and eye opening are a single moving mesh.
@@ -126,6 +128,9 @@ export function explorerFace(rig) {
   // Use the socket plane in the fitted face. Hair, lids and pupils move
   // independently of this reference, even through a wink.
   const face=rig.head.getObjectByName(roma?'face and band':'sippy-head');
+  earStudy(face,roma);
+  if(roma)roundTip(face.children.find(n=>n.name==='Roma face and band'&&n.material.metalness<.1).geometry);
+  jawStudy(face,roma);
   rig.root.userData.eyeLine=out=>{
     face.updateWorldMatrix(true,false);
     return out.set(0,roma?.081:.075,roma?.06:.049).applyMatrix4(face.matrixWorld);

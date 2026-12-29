@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { sculptHands, wrapHandle, railSlide } from './village-hands.js';
 import { feelStaves, rowBoat } from './village-craft.js';
 import { punchDown } from './village-vat.js';
 import { villageModel } from '../people/village-live.js';
@@ -75,8 +76,10 @@ function stairStudy(root, worker) {
       rail.scale.set(f.railRadius,slope.length()+.0001,f.railRadius);
       rail.quaternion.setFromUnitVectors(up,slope.normalize());
       post.visible = index % 2 === 0;
-      post.scale.set(.01,.9*motion.unit,.01);
+      // Recess the post under the inner edge so fingers can slide past.
+      post.scale.set(.006,.9*motion.unit,.006);
       post.position.copy(rail.position);
+      post.position.x-=f.dz*f.side*.0075;
       post.position.y -= post.scale.y*.5;
     }
   };
@@ -94,10 +97,13 @@ function hands(worker,name) {
     else if(name==='porter'||(worker.harvest && !i)) palms[i].position.set(-side.s*.032,-.079,.008);
     else palms[i].position.set(-side.s*.03,-.078,.008);
   }
+  const joints=worker.harvest && sides[1].fingers.flat();
+  const relaxed=joints?.map(()=>new T.Quaternion());
   rig.curl=(i,amount)=>{
     const {s,fingers}=sides[i];
     const grip=amount>.8, change=grip ? 0 : 1;
-    const f=grip ? (handsOn ? .49 : slim ? .94 : .85) : amount;
+    const harvest=worker.harvest && i===1;
+    const f=harvest ? Math.min(.37,amount) : grip ? (handsOn ? .49 : slim ? .94 : .85) : amount;
     // Resting fingers fold successively towards the heel of the palm.
     // The thumb opposes the index before the distal phalanx flexes.
     for(let digit=0;digit<4;digit++) {
@@ -109,9 +115,18 @@ function hands(worker,name) {
       bones[dip].rotation.set(0,0,-s*.78*bend);
     }
     const [base,mid,tip]=fingers[4];
-    bones[base].rotation.set(.14+.65*f,-s*.16*f,-s*(.18+.27*f));
-    bones[mid].rotation.set(.08+.13*f,-s*.26*f,-s*.11*f);
+    // Bring the base toward the index, then let the thumb tip follow
+    // without folding through the middle finger during a pinch.
+    bones[base].rotation.set(.015+.43*f,-s*(.16+.19*f),-s*(.05+.37*f));
+    bones[mid].rotation.set(.12+.074*f,-s*.26*f,-s*.075*f);
     bones[tip].rotation.set(.05+.18*f,-s*.18*f,-s*.15*f);
+    if(harvest && amount>.37) {
+      // Make room for a cluster between the thumb and the curling pads.
+      const grasp=T.MathUtils.smoothstep(amount,.37,.777);
+      for(const [j,id] of joints.entries()) relaxed[j].copy(bones[id].quaternion);
+      wrapHandle(rig,1,true,.1);
+      for(const [j,id] of joints.entries()) bones[id].quaternion.slerp(relaxed[j],1-grasp);
+    }
   };
 }
 
@@ -127,11 +142,13 @@ function performance(root,row,paired=false) {
   hands(worker,name);
   fitHandles(worker,name);
   reach(worker);
+  if(worker.motion?.tread) railSlide(worker);
   if(worker.harvest) {
     harvest(worker);
     root.userData.upgradeAction='Pick from the vine and drop into the basket';
   }
   tailorVillage(worker,row);
+  const settleHands=sculptHands(worker);
   const animateFace=portrait(worker,row);
   const animateWine=worker.wine && levelWine(worker.wine);
   // Set the sitting bones slightly aft of the thwart centre. At the end
@@ -146,6 +163,12 @@ function performance(root,row,paired=false) {
   root.userData.animate=t=>{
     motion(t);
     if(inspect) inspect(t);
+    if(name==='porter' || worker.harvest) {
+      const load=Math.sin(worker.rig.studioWalk.cycle*2*Math.PI);
+      wrapHandle(rig,0,!!worker.harvest,.5+.5*load);
+      if(!worker.harvest) wrapHandle(rig,1,false,.5-.5*load);
+    }
+    settleHands();
     if(!paired) animateFace(t);
     animateWine?.();
   };

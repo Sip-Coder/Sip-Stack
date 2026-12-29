@@ -1,65 +1,55 @@
-// Each ribbon is a short group of finer hairs lifted from one edge of a
-// swept lock. Barycentric roots remain on the posed hair under an animated
-// head turn or a moving braid. Skip ribbons, hats and jewellery.
 import * as T from 'three';
+import {sections} from './fine-hair.js';
 
-const {min,sin,cos,PI}=Math;
-export function comb(actor,patches) {
-  const {body}=actor,{position,normal,locks,color}=body.geometry.attributes;
-  const links=[],indices=[],rgb=[];
-  const dye=new T.Color(),a=new T.Vector3(),b=new T.Vector3();
-  for(const {from,width,rows} of patches) {
-    if(width!==4||rows<8||locks.getZ(from/3)<.55)continue;
-    const count=rows>13?5:2;
-    for(let k=0;k<count;k++) {
-      const seed=(from+1)*.6256+k*2.59;
-      const amp=.00034+.00087*(.5+.5*cos(seed));
-      const base=.115+.77*k/count+.047*sin(seed*6);
-      const light=.76+.52*sin(4*seed);
-      for(let r=0;r<rows;r++) {
-        const t=r/(rows-1),w=sin(PI*t);
-        const twist=4*base+.28*sin(seed+4*t)+.11*cos(7*t+seed*2);
-        const j=Math.floor(twist);
-        const i=from/3+r*width;
-        const p=i+(j+4)%4,q=i+(j+5)%4;
-        const h=amp*w*(.92+.26*cos(seed+7*t));
-        const c=links.length*2;
-        links.push({p,q,u:twist-j,h,radius:.00023*w});
-        if(r)indices.push(c-2,c-1,c,c,c-1,c+1);
-        dye.fromBufferAttribute(color,p).multiplyScalar(light*(1.13-.23*cos(t*2*PI)));
-        for(let n=0;n<2;n++)rgb.push(dye.r,dye.g,dye.b);
-      }
-    }
-  }
+// One soft strip draw for every cut, shared by the three live tour rigs.
+export function comb({body},patches,m) {
+  const {position,normal,locks,color}=body.geometry.attributes;
+  const {links,indices,rgb}=sections(m,patches,locks,color);
   if(!links.length)return;
-  const geo=new T.BufferGeometry(), dynamic=()=>new T.BufferAttribute(new Float32Array(rgb.length),3).setUsage(T.DynamicDrawUsage);
+  const geo=new T.BufferGeometry();
+  const dynamic=()=>new T.BufferAttribute(new Float32Array(links.length*6),3).setUsage(T.DynamicDrawUsage);
   const p=dynamic(),n=dynamic();
   geo.setAttribute('position',p);
   geo.setAttribute('normal',n);
-  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,4));
   geo.setIndex(indices);
-  const mat=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x251c13,shininess:28});
+  const mat=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,
+    opacity:.67,depthWrite:false,specular:0x271f17,shininess:24});
+  mat.forceSinglePass=true;
   mat.userData.surfaceDetail={kind:'hair'};
+  mat.customProgramCacheKey=()=> 'swept-locks-v1';
+  mat.onBeforeCompile=shader=>{
+    // Fade fine strands smoothly as their projected width drops below a
+    // pixel. Preserve broad lock shading in the full-body comparison.
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float footprint=min(length(dFdx(vViewPosition)),length(dFdy(vViewPosition)));
+      diffuseColor.a*=1.-smoothstep(.00051,.00213,footprint);
+      #include <opaque_fragment>
+    `);
+  };
   const strands=new T.Mesh(geo,mat);
   strands.name='Swept fibres';
   strands.frustumCulled=false;
   body.add(strands);
-  const m=new T.Vector3(),dir=new T.Vector3();
+  const a=new T.Vector3(),b=new T.Vector3(),pt=new T.Vector3(),dir=new T.Vector3();
+  const down=new T.Vector3(),normalFrame=new T.Matrix3();
   return ()=>{
     let c=0;
-    for(const link of links) {
-      const {p:i,q,u,h,radius}=link;
+    // Gravity pulls on the tips only. Convert it to the posed head frame
+    // for the separate estate heads, and keep it tangent to the lock.
+    down.set(0,-1,0).applyMatrix3(normalFrame.setFromMatrix4(body.matrix).transpose()).normalize();
+    for(const {i,q,u,h,radius,drop,behind,reach} of links) {
       a.fromBufferAttribute(position,i);
       b.fromBufferAttribute(position,q);
-      const size=min(1,400*a.distanceTo(b));
-      m.lerpVectors(a,b,u);
+      pt.lerpVectors(a,b,u);
+      b.sub(a).normalize().multiplyScalar(radius);
       dir.fromBufferAttribute(normal,i).lerp(a.fromBufferAttribute(normal,q),u).normalize();
-      m.addScaledVector(dir,h*size);
-      b.sub(a.fromBufferAttribute(position,i)).normalize().multiplyScalar(radius*size);
+      pt.addScaledVector(dir,h-drop*dir.dot(down)).addScaledVector(down,drop);
+      if(reach)pt.addScaledVector(a.fromBufferAttribute(position,behind).sub(pt).normalize(),-reach);
       n.setXYZ(c,dir.x,dir.y,dir.z);
-      p.setXYZ(c++,m.x-b.x,m.y-b.y,m.z-b.z);
+      p.setXYZ(c++,pt.x-b.x,pt.y-b.y,pt.z-b.z);
       n.setXYZ(c,dir.x,dir.y,dir.z);
-      p.setXYZ(c++,m.x+b.x,m.y+b.y,m.z+b.z);
+      p.setXYZ(c++,pt.x+b.x,pt.y+b.y,pt.z+b.z);
     }
     p.needsUpdate=n.needsUpdate=true;
   };

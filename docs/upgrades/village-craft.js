@@ -140,7 +140,7 @@ function turnHandle(worker,grip,s) {
     const r=radius/Math.max(.0001,Math.hypot(x,y));
     p.setXYZ(j,x*r,y*r,s*(Math.abs(p.getZ(j))>.2?.285:.196));
   }
-  // Extend the loom outboard by 27 cm. The submerged timber is darker
+  // Extend the loom outboard by 16 cm. The submerged timber is darker
   // than the dry shaft even on the recovery.
   const colors=geo.attributes.color;
   for(let j=0;j<p.count;j++) if(p.getZ(j)*s<-.30) {

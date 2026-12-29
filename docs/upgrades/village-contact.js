@@ -14,7 +14,7 @@ const hold=[
     0.28, 0.733, 1.056, 0.681,
     0.28, 0.794, 1.189, 0.479,
     0.188, 0.986, 0.821, 0.722,
-    -0.211, 0.546, 1.028, 0.629,
+    -0.155, 0.546, 1.028, 0.629,
     0.748, 0.017, -0.437, 0.067, -0.084, -0.164, 0.091, -0.086, -0.312
   ],
   [
@@ -216,6 +216,9 @@ export function harvest(worker) {
     station.position.z=-travel/worker.g.scale.y;
     for(const mat of all) mat.opacity=visibility;
     const release=ease(p,.65,.779);
+    // Keep the hand open as the berries finish falling and the arm
+    // withdraws. The next reach starts from a relaxed hand.
+    if(lift) worker.rig.curl(1,.15+.63*ease(p,.133,.218)*(1-ease(p,.63,.717)));
     berry.visible=station.visible && release<1;
     berry.children[0].material.opacity=visibility;
     if(!berry.visible) return;
@@ -224,7 +227,6 @@ export function harvest(worker) {
     worker.g.worldToLocal(hand);
     berry.position.copy(bunch).lerp(hand,ease(p,.181,.221));
     berry.position.y-=.156*release*release;
-    if(release) worker.rig.curl(1,.78-.63*ease(p,.63,.69));
   };
 }
 

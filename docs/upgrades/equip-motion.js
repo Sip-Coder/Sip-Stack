@@ -1,3 +1,4 @@
+import {walkingCoat} from './equip-lab-coat.js';
 import {sampleCup} from './equip-cup.js';
 import {cargo} from './equip-carry.js';
 import {fingerMotion} from './equip-grips.js';
@@ -165,6 +166,7 @@ export function upgradeStaff(root, row) {
   const setting = serviceSetting(root, action, seated, root.userData.equipPanels.x);
   const held = sample ? root.skeleton.bones[0] : carry ? root.skeleton.bones.at(-1) : null;
   const tray=action==='Carry a tray';
+  const drape=coat && tray ? walkingCoat(root,hips,sides) : null;
   if(carry) cargo(root,row,held);
   const cooper = row.role === 'Cooper' ? cooperTools(root, held, sides) : null;
   const useTool = sample && !cooper && sampleTask(root,row,held,sides[1]);
@@ -190,7 +192,7 @@ export function upgradeStaff(root, row) {
   const scent=twoHands && aroma;
   const expression = expressionStudy(root,face,sides,held,id,scent);
   const fingers=fingerMotion(root,sides,id,cup);
-  const digits=handStudy(root,sides,fingers);
+  const digits=handStudy(root,sides,fingers,grower);
   const seat = seated && tableContact(root,sides,id,digits);
   root.userData.animate = time => {
     // Everything is rebuilt from one sample. No previous frame is needed
@@ -347,6 +349,7 @@ export function upgradeStaff(root, row) {
     if (moving) rotation(.014*step,.32*swivel,.021*beat);
     else rotation(nod + .037 * beat,glance, .038 * beat - .19 * glance);
     for (const part of face) turn(part,pivot,q,delta);
+    drape?.();
     digits();
     expression(time,inhale);
   };

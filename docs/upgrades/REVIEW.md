@@ -38,6 +38,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Carrying weight, walking and rowing](review/working-contact.md) looks at sleeve and pack fit, 40 campus walks, 43 Sip Equip carriers and walkers and the Oarsman’s stroke.
 
+[Moving seams and facial detail](review/moving-seams.md) follows the jaw and lips, hair roots, lifted coat hems, flexed elbows and the contact between hands and tools.
+
 The thirteen first-pass reviews cover **576 distinct appearances**. This completes the first visual survey. Further work remains on skin and hair, hand articulation, repeated movements and the breadth of reactions in conversation.
 
 ## Anatomy and motion
