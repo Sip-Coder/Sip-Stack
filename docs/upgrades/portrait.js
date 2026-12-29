@@ -2,6 +2,7 @@ import * as T from 'three';
 import {estateNape,flexNape} from './nape.js';
 import {cornea} from './eye-detail.js';
 import {relief} from './tour-features.js';
+import {estateFinish} from './estate-finish.js';
 
 const {sin, cos, abs, exp} = Math;
 const ease = T.MathUtils.smoothstep;
@@ -173,6 +174,7 @@ export function estatePortrait(createPortrait,key) {
   mesh.name='Estate portrait';
   mesh.matrixAutoUpdate=false;
   const emote=expression(mesh,m,id+36);
+  estateFinish(mesh,m,role,skin[style]);
   // Marker only. It contributes no geometry to the framing bounds.
   const grip=new T.Object3D();
   const basis=new T.Matrix4(), body=new T.Matrix4();
