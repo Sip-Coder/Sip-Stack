@@ -82,6 +82,11 @@ python tools/check-upgrade-campus-steps.py http://localhost:9000
 python tools/check-upgrade-campus-page.py http://localhost:9000
 python tools/check-upgrade-campus-walkwear.py http://localhost:9000
 python tools/check-upgrade-campus-attention.py http://localhost:9000
+python tools/check-upgrade-campus-kitchen.py http://localhost:9000
+python tools/check-upgrade-campus-resting.py http://localhost:9000
+python tools/check-upgrade-campus-welcome.py http://localhost:9000
+python tools/check-upgrade-campus-features.py http://localhost:9000
+python tools/check-upgrade-campus-locks.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
@@ -90,6 +95,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Kitchen, breaks and visitor guides](review/campus-commons.md) covers hand contact, gaze, wake motion, eyelid closure and hair response across both editions.
 
 [Campus walks](review/campus-walks.md) covers starts, stops, knee motion, loose fingers, sleeve and bag clearance, the page grip and gaze changes across both editions.
 

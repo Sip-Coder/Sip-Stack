@@ -9,6 +9,9 @@ import {walkingHands} from './campus-hands.js';
 import {fitPage} from './campus-page.js';
 import {armFit} from './campus-walkwear.js';
 import {groundedSteps} from './visitor-stride.js';
+import {guidePerformance} from './campus-welcome.js';
+import {restingStudent} from './campus-resting.js';
+import {kitchen} from './campus-kitchen.js';
 import {workstation} from './campus-props.js';
 
 const {sin,cos,PI} = Math;
@@ -61,6 +64,7 @@ export function campusStudy(id,member,spec) {
   const bias = id%2 ? -1 : 1;
   const offset = id*2.39996; // independent timing for repeated jobs
   const strolling = member.walk && !job;
+  const guides = id>=31 && id<=33;
   const gallery = spec.museum && id<31;
   const pedestrian = strolling || gallery;
   const attend = pedestrian && campusAttention(id,spec);
@@ -86,6 +90,7 @@ export function campusStudy(id,member,spec) {
     };
   }
   const place = spec.seated && seat(id);
+  let guide, service, resting;
   let actor, tailoring, station, exchange, contact, face, target;
 
   // Active only after the wardrobe, face and accessories have been fitted.
@@ -103,6 +108,15 @@ export function campusStudy(id,member,spec) {
         contact=seatedSupport(mesh,actor.rig,place);
         actor.poseLegs=contact.settle;
       }
+    }
+    if (guides) {
+      guide ??= guidePerformance(mesh,actor,id);
+      tailoring(time,0,action,0);
+      return guide(time,action,face);
+    }
+    if (resting) {
+      tailoring(time+offset,0,action,0);
+      return resting.animate(mesh,action,time,face);
     }
     // Clamp downward pitch continuously across the waist-bend threshold.
     // Keep the real target for the pupils after the clamped head turn.
@@ -122,6 +136,10 @@ export function campusStudy(id,member,spec) {
       listen:speaking ? .41*(1-attention):0,
       emphasis:attention*(speaking?1:.43)
     };
+    if (service) {
+      tailoring(t,phase,action,walk);
+      return service.perform(mesh,action,face,time);
+    }
     if (!pedestrian) face(time,reaction,target,spec.reader ? (action?.studyArt ?? 1-walk):0);
     const check = sin(.95*t+.37);
     tailoring(t,phase,action,walk);
@@ -201,6 +219,12 @@ export function campusStudy(id,member,spec) {
   return (a,time,pose) => {
     actor = a;
     target = null;
+    if (guides) return;
+    if (id===5 || id===6 || id===8) {
+      resting ??= restingStudent(a,id);
+      resting.move(pose,time);
+      return;
+    }
     station ??= workstation(actor,job,spec,id);
     if (pedestrian) {
       a.body.userData.studioTiming ??= {arrival,pause,pace,strides,offset:offset+a.phase};
@@ -218,6 +242,12 @@ export function campusStudy(id,member,spec) {
         left<ramp ? strides-pace*left*left/(2*ramp) : pace*(a0-ramp/2);
     }
     if (!pose) return;
+    if (id<=2) {
+      service ??= kitchen(a,id);
+      service.move(pose,time);
+      elbows(pose,loaded,false);
+      return;
+    }
     const t = time+offset;
     const pulse = .5+.5*sin(t*1.26), request = ease(1.34*pulse-.31);
     if (spec.museum) {

@@ -80,6 +80,22 @@ function boundsOf(root) {
   return box;
 }
 
+// Face looks below the working brim and past a raised prop. Hands
+// centres the whole arc, including both the lift and the return. Use
+// one fixed direction per task so an orbit never fights the animation.
+// Values are camera X/Y at Z=8, then a vertical shift in body heights.
+const campusFocus={
+   0:{face:[ 1.1, -.4, 0],    hands:[ 1.7, .6,.123]},
+   1:{face:[ 1.7,-1.8,.024],  hands:[ 1.5, .6,.146]},
+   2:{face:[ 1.6,-2.8,.034],  hands:[-3.2,3.3,.122]},
+   5:{face:[-3.9, -.7,.031],  hands:[ 3.2, .3,.163]},
+   6:{face:[ 2.1,-1.7,.04],   hands:[-3.2, .7,.142]},
+   8:{face:[-2.4,-2.3,.035],  hands:[ 2.4,1.2,.117]},
+  31:{face:[ 1.4,-1.3,.031],  hands:[-1.1, .4,.142]},
+  32:{face:[ -.7, -.8,.029],  hands:[ 1.8,1.2,.052]},
+  33:{face:[-2.6,-2.2,.025],  hands:[ 2.8,2.4,.073]}
+};
+
 export function createStage(host, onState) {
   const renderer = new T.WebGLRenderer({alpha:true, antialias:true});
   renderer.autoClear = false;
@@ -323,6 +339,8 @@ export function createStage(host, onState) {
     if (key === 'portrait' || key === 'hands') {
       const portrait = key === 'portrait';
       const person = row.kind === 'Human' || row.kind === 'Robot';
+      const campus = settings.mode!=='original' && (row.tab==='Uni' || row.tab==='Sip Academy')
+        && campusFocus[row.image.match(/uni-(\d+)\.webp$/)?.[1]];
       target.copy(center);
       // Frame Hummin's actual raised glove, even partway through a wave.
       // Keep the camera shared so both thumbs stay at the same scale.
@@ -382,6 +400,11 @@ export function createStage(host, onState) {
           direction.set(2.12,-3.19,8);
           target.y += .038*span.y;
         }
+        if (campus) {
+          const [x,y,lift]=portrait ? campus.face : campus.hands;
+          direction.set(x,y,8);
+          target.y += lift*span.y;
+        }
         if (portrait && marker?.userData?.estateRole) {
           // Keep the eyes clear of the brim, bottle and barrel through
           // each work cycle. A stable angle leaves the pan to the viewer.
@@ -412,6 +435,7 @@ export function createStage(host, onState) {
         camera.zoom = T.MathUtils.clamp(Math.min(fitX,fitY),1.3,5);
         if (portrait && row.tab==='Astra' && second.getObjectByName('Estate portrait'))
           camera.zoom=Math.min(5,camera.zoom*1.26);
+        if (campus && portrait) camera.zoom=Math.min(5,camera.zoom*1.24);
         if (cellar && !portrait) camera.zoom*=.94;
         if (second.userData.duetSide && settings.mode === 'split')
           camera.zoom = Math.min(camera.zoom,portrait ? (row.tab==='Village'?1.35:1.5) : 1.3);

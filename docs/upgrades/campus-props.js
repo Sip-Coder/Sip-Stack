@@ -91,6 +91,35 @@ export function workstation(actor,job,spec,id) {
     rod([.064,.812,z],[.035,.815,z],.005,porcelain);
   } else if (job==='pour') {
     pedestal(.896,.42,.176);
+  } else if (id===2) {
+    // Four shod legs carry the worktop. Seat the copper pot exactly on
+    // the cast iron ring, leaving the space under the bench open.
+    const z=.58, iron=0x293835;
+    for(const side of [-1,1]) {
+      const x=side*.266;
+      for(const edge of [-1,1]) {
+        const d=z+edge*.194;
+        box(x,.39,d,.047,.736,.047,wood);
+        box(x,.017,d,.052,.034,.052,iron);
+        box(x,.044,d,.049,.009,.049,brass);
+        box(x,.654,d+edge*.024,.059,.112,.005,iron);
+        cyl(x,.626,d+edge*.028,.006,.006,.006,brass,10,Math.PI/2);
+        cyl(x,.68,d+edge*.028,.006,.006,.006,brass,10,Math.PI/2);
+      }
+      box(x,.183,z,.041,.054,.381,wood);
+      box(x,.707,z,.041,.079,.39,wood);
+      box(0,.707,z+side*.194,.52,.079,.041,wood);
+    }
+    box(0,.183,z,.542,.049,.038,wood);
+    box(0,.756,z,.65,.039,.494,wood);
+    box(0,.768,z,.652,.006,.496,brass);
+    box(0,.781,z,.651,.02,.495,slate);
+    box(0,.81,z,.491,.039,.457,iron);
+    disc(.833,z,.19,.011,slate);
+    disc(.84,z,.174,.004,iron);
+    cyl(0,.81,z-.236,.021,.021,.018,brass,24,Math.PI/2);
+    cyl(0,.81,z-.249,.016,.016,.012,iron,24,Math.PI/2);
+    box(0,.816,z-.255,.003,.013,.002,porcelain);
   } else if (job==='stir') {
     const deep = spec.reach===.76, r=deep ? .282 : .223;
     const z=spec.reach ?? .58, rim=(spec.bowlBase ?? .87)+.132;
