@@ -1,3 +1,4 @@
+import {explorerHair} from './explorer-hair.js';
 import {fitWatch} from './hero-watch.js';
 import {roundEyes} from './explorer-orbit.js';
 import {jawStudy} from './explorer-jaw.js';
@@ -124,6 +125,7 @@ function softenProfile(head) {
 }
 
 export function explorerFace(rig) {
+  explorerHair(rig);
   if(rig.name==='sippy') softenProfile(rig.head);
   else for(const side of [-1,1])romaEye(rig.head,side);
   const roma=rig.name==='roma';

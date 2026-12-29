@@ -73,6 +73,7 @@ python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-explorer-face.py http://localhost:9000
+python tools/check-upgrade-explorer-hair.py http://localhost:9000
 python tools/check-upgrade-guide-portrait.py http://localhost:9000
 python tools/check-upgrade-tour-features.py http://localhost:9000
 python tools/check-upgrade-equip-attention.py http://localhost:9000
@@ -149,6 +150,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Following a gesture](review/gaze-and-gesture.md) inspects a two-person conversation, Sippy checking his watch and the way collars fold below a reader’s chin.
 
 [Holding a sample](review/inspection-wrists.md) follows seven grips and compares wrist angles, sleeve continuity and liquid clearance.
+
+[Sleeves and hair in motion](review/shoulders-and-hair.md) checks Sippy’s raised arm and both explorers’ hairlines through gestures, walking and running.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 
