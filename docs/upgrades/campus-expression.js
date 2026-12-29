@@ -1,6 +1,8 @@
 // Both campus editions have the same high-resolution facial patches. These
 // edits happen before skinning in the selected studio copy's own cm frame.
 import * as T from 'three';
+import {looseHair} from './campus-locks.js';
+import {contours,finish,filaments} from './campus-features.js';
 import {cup} from './campus-conversation.js';
 
 const {abs,sin,cos,exp,min,max,PI}=Math;
@@ -334,12 +336,17 @@ export function expression(m,actor,id) {
   const eyes=indices.map(i=>parts[i]);
   const lower=parts[indices[1]+9], upper=parts[indices[1]+10];
   const seam=parts[indices[1]+11];
+  const detailed=[0,1,2,5,6,8,31,32,33].includes(id);
+  if(detailed) contours(m,actor,parts,indices);
   profile(m,parts[0],parts.at(-1).to);
+  const hair=looseHair(m,actor,id);
   const rest=V.slice(0,parts.at(-1).to);
   const lids=indices.map(i=>eyelids(parts,i,rest,V));
   // Disable the source's whole-eye scale blink on this copy alone.
   m.eyes=[[0,0],[0,0]];
   const gaze=follow(actor,eyes,parts[0],m);
+  if(detailed) finish(actor,parts,indices);
+  const fringe=detailed && filaments(actor,parts,indices);
   const lining=mouth(actor,lower,upper);
   const controls=[];
   const {color}=actor.body.geometry.attributes;
@@ -386,6 +393,7 @@ export function expression(m,actor,id) {
   actor.afterPose=()=>{
     gaze(clock,look,pageScan,cupLook,focus);
     lining();
+    if (fringe) fringe();
     actor.printPage?.();
   };
   return (time,cue,target,reading,attention)=>{
@@ -409,6 +417,7 @@ export function expression(m,actor,id) {
     const opening=attention?.breath ?? voice*(.016+.745*syllable);
     const round=attention?.purse ?? voice*.19*ease(.37+.68*cos(13.8*clock-.64));
     for(const blinkEye of lids) blinkEye(shut,.092*grin+intensity);
+    hair?.(time);
     for(const [i,x,y,z,corner,cheek,brow,lip,jaw] of controls) {
       V[i]=x*(1+.055*corner*grin-round*lip);
       V[i+1]=y+(.293*corner+.17*cheek)*grin-.177*corner*voice+accent*brow*(x>0?.74:1)-opening*jaw;

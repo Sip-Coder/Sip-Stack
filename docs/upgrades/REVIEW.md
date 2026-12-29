@@ -16,7 +16,11 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the museum review](review/museum-visitors.md) for 12 guide readers and 24 other gallery visitors.
 
-[Open the campus walks review](review/campus-walks.md) for 40 walkers and eight stationary visitors, including all 14 field guides. The six reviews cover **252 distinct appearances**. There are **324 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
+[Open the campus walks review](review/campus-walks.md) for 40 walkers and eight stationary visitors, including all 14 field guides.
+
+[Open the kitchen, breaks and guides review](review/campus-commons.md) for 18 appearances across Uni and Sip Academy.
+
+The seven reviews cover **270 distinct appearances**. There are **306 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
 
 ## Anatomy and motion
 
