@@ -1,0 +1,193 @@
+/* The page is the picture; everything else is a sheet of paper lying on it. */
+:root {
+  --paper: #fbf3e2;
+  --paper-low: #f2e5cb;
+  --ink: #45343c;
+  --pencil: #75625f;
+  --hair: rgba(69, 52, 60, .22);
+  --sea: #2a8984;
+  --shell: #f2aca0;
+  --clay: #b5564a;
+  --edge: 14px;
+  --cell: clamp(31px, 5.9vh, 41px);
+  color: var(--ink);
+  background: #1b7dac;
+  font: 13px/1.35 Fraunces, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  -webkit-text-size-adjust: 100%;
+}
+*, ::before { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+h1, h2, p, legend { margin: 0; padding: 0; }
+
+/* ---------------------------------------------------------------- the picture and the brush on it */
+#view, #ring { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+#view { outline: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#view:focus-visible { box-shadow: inset 0 0 0 3px var(--shell); }
+#view[data-drag] { cursor: grabbing; }
+#view[data-tool="brush"]:not([data-drag="turn"], [data-drag="move"]) { cursor: default; }
+
+#ring { visibility: hidden; pointer-events: none; fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+#ring .halo { stroke: #fdf4e0; stroke-width: 4.2; opacity: .8; }
+#ring .faint { opacity: .3; stroke-dasharray: 2 5; }
+#ring .dash { stroke-dasharray: 6 5; }
+#ring .mark .halo { stroke-width: 6.5; opacity: .95; }
+#ring .mark .pen { stroke: #a4512f; stroke-width: 2.3; }
+#note { position: fixed; top: 0; left: 0; padding: 3px 9px 4px; border: 1px solid var(--pencil); border-radius: 9px 7px 10px 6px; background: var(--paper); font-size: 12px; white-space: nowrap; pointer-events: none; }
+#note.no { border-color: var(--clay); background: #f9d9d0; color: #7c2f25; }
+
+/* ---------------------------------------------------------------- sheets of paper, their borders drawn by hand */
+#ui { position: fixed; inset: 0; pointer-events: none; transition: opacity .25s, visibility .25s; }
+#ui.away { opacity: 0; visibility: hidden; }
+.sheet { position: absolute; isolation: isolate; pointer-events: auto; }
+.sheet::before {
+  position: absolute; inset: 0; z-index: -1; border: 1.6px solid var(--ink); border-radius: 13px; content: '';
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .34 0 0 0 0 .22 0 0 0 .32 -.10'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23p)'/%3E%3C/svg%3E");
+  filter: url(#wobble) drop-shadow(0 2px 5px rgba(30, 36, 60, .28));
+  will-change: transform; /* keeps the drawn border from being painted again whenever a number on the sheet changes */
+}
+
+button, input { font: inherit; color: inherit; }
+button { position: relative; border: 0; padding: 0; background: none; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+button:focus-visible, summary:focus-visible, input:focus-visible { border-radius: 8px; outline: 2px solid var(--sea); outline-offset: 1px; }
+svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+.wash { stroke: none; }
+
+/* A smudge of paint lies behind the tool in hand. */
+#tools button::after, header button::after { position: absolute; inset: 1px; z-index: -1; border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%; content: ''; rotate: -3deg; }
+#tools button:hover::after, header button:enabled:hover::after { background: rgba(159, 207, 198, .42); }
+#tools button[aria-pressed="true"]::after { background: var(--shell); box-shadow: inset 0 0 0 1.2px var(--clay); opacity: .86; }
+
+/* ---------------------------------------------------------------- sliders */
+label:has([type="range"]) { display: grid; grid-template-columns: 84px 1fr 58px; gap: 8px; align-items: center; min-height: 26px; font-size: 12.5px; }
+label output { color: var(--pencil); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+[type="range"] {
+  --line: linear-gradient(to right, var(--sea) calc(var(--at, .5) * 100%), rgba(69, 52, 60, .28) 0);
+  --knob: 15px;
+  appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; height: 22px; margin: 0; background: none; cursor: pointer; touch-action: pan-y;
+}
+[type="range"]::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: var(--line); }
+[type="range"]::-moz-range-track { height: 3px; border-radius: 3px; background: var(--line); }
+[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: var(--knob); height: var(--knob); margin-top: calc(1.5px - var(--knob) / 2); border: 1.4px solid var(--ink); border-radius: 50% 48% 52% 50%; background: var(--shell); }
+[type="range"]::-moz-range-thumb { box-sizing: border-box; width: var(--knob); height: var(--knob); border: 1.4px solid var(--ink); border-radius: 50% 48% 52% 50%; background: var(--shell); }
+
+/* ---------------------------------------------------------------- the tools, on the left */
+#tools { top: 50%; left: var(--edge); display: flex; width: 102px; max-height: calc(100% - 2 * var(--edge)); translate: 0 -50%; }
+#tools > div { width: 100%; padding: 7px 5px 6px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+#tools section { display: grid; grid-template-columns: 1fr 1fr; margin-top: 2px; border-top: 1px solid var(--hair); }
+#tools h2 { grid-column: span 2; color: var(--pencil); font-size: 11.5px; font-style: italic; font-weight: 500; line-height: 16px; text-align: center; }
+#tools button { display: grid; align-content: center; justify-items: center; height: var(--cell); font-size: 10px; line-height: 1.05; letter-spacing: -.01em; }
+#tools svg { width: max(17px, var(--cell) - 17px); height: max(17px, var(--cell) - 17px); }
+#tools [value="look"] { grid-auto-flow: column; justify-content: center; align-items: center; gap: 6px; width: 100%; height: 30px; font-size: 12.5px; }
+#tools [value="look"] svg { width: 20px; height: 20px; }
+
+/* ---------------------------------------------------------------- the tool in hand, below the picture */
+#hand { bottom: var(--edge); left: 50%; display: flex; gap: 20px; align-items: center; max-width: calc(100% - 250px); padding: 7px 18px 8px; white-space: nowrap; translate: -50% 0; }
+#hand p { font-size: 11px; line-height: 1.3; }
+#hand strong { margin-right: 4px; font-size: 14.5px; font-style: italic; font-weight: 600; }
+#hand i { color: var(--pencil); }
+#hand em { display: block; }
+#hand label { grid-template-columns: auto clamp(60px, 9vw, 110px) minmax(46px, auto); }
+#hand output { text-align: left; }
+
+/* ---------------------------------------------------------------- the island, at the top right */
+#island { top: var(--edge); right: var(--edge); width: 272px; }
+header { display: flex; align-items: center; gap: 1px; padding: 5px 7px 5px 15px; }
+h1 { flex: 1; font-size: 17px; font-style: italic; font-weight: 500; }
+header button { display: grid; place-items: center; width: 30px; height: 30px; }
+header svg { width: 21px; height: 21px; }
+header button:disabled { opacity: .28; }
+[data-do="unfold"] svg, summary svg { transition: rotate .2s; }
+[data-do="unfold"][aria-expanded="true"] svg, details[open] summary svg { rotate: 180deg; }
+
+#settings { display: none; gap: 7px; max-height: calc(100dvh - 2 * var(--edge) - 46px); padding: 2px 14px 13px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(69, 52, 60, .35) transparent; }
+.open #settings { display: grid; }
+#hand:not([hidden]) ~ #island #settings { max-height: calc(100dvh - 2 * var(--edge) - 112px); }
+#settings button { display: flex; gap: 6px; align-items: center; justify-content: center; min-height: 31px; padding: 3px 9px; border: 1.2px solid rgba(69, 52, 60, .62); border-radius: 9px 11px 8px 12px / 11px 8px 12px 9px; background: var(--paper-low); font-size: 12.5px; }
+#settings button:hover { background: #f8dfb8; }
+#settings button:active { translate: 0 1px; }
+#settings button svg { width: 18px; height: 18px; }
+#settings .big { border-color: var(--clay); background: var(--shell); font-weight: 600; }
+#settings .big:hover { background: #f6bdb2; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seed { display: flex; gap: 7px; align-items: center; }
+.seed input { flex: 1; width: 0; height: 31px; padding: 0 7px; border: 0; border-bottom: 1.3px solid var(--ink); border-radius: 5px 5px 0 0; background: rgba(255, 255, 255, .55); appearance: textfield; -moz-appearance: textfield; font-variant-numeric: tabular-nums; }
+.seed ::-webkit-inner-spin-button { display: none; }
+.views { display: flex; gap: 5px; }
+#settings .views button { flex: auto; min-height: 27px; padding: 2px 5px; background: none; font-size: 12px; }
+#settings .views button:hover { background: #f8dfb8; }
+
+details { border-top: 1px solid var(--hair); }
+summary { display: flex; align-items: center; justify-content: space-between; padding: 5px 0 3px; cursor: pointer; font-size: 14px; font-style: italic; list-style: none; user-select: none; -webkit-user-select: none; }
+summary::-webkit-details-marker { display: none; }
+summary svg { width: 16px; height: 16px; }
+
+/* Every palette is a small island in its own sea. */
+#palettes { display: flex; justify-content: space-between; margin: 0; padding: 5px 0 2px; border: 0; }
+legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#palettes label { position: relative; display: grid; gap: 2px; justify-items: center; color: var(--pencil); cursor: pointer; font-size: 10.5px; }
+#palettes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+#palettes span { width: 33px; height: 26px; border: 1.3px solid rgba(69, 52, 60, .7); border-radius: 52% 48% 55% 45% / 50% 55% 45% 50%; background: radial-gradient(ellipse 44% 40% at 50% 46%, var(--land) 72%, var(--sand) 76% 98%, transparent 100%), var(--sea); }
+#palettes label:has(:checked) { color: var(--ink); font-weight: 600; }
+:checked + span { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.8px var(--clay); }
+:focus-visible + span { outline: 2px solid var(--sea); outline-offset: 5px; }
+
+.credit { color: var(--pencil); font-size: 11.5px; font-style: italic; text-align: center; }
+.credit a { color: inherit; }
+
+/* ---------------------------------------------------------------- small things */
+#bubble { position: absolute; top: 0; left: 0; padding: 4px 10px 5px; border-radius: 8px; background: rgba(48, 36, 48, .93); color: #fdf3e0; font-size: 12px; white-space: nowrap; }
+#bubble b { font-weight: 600; }
+#bubble i { opacity: .85; }
+#bubble kbd { margin: 0 2px; padding: 0 5px; border-radius: 4px; background: #f4d49c; color: var(--ink); font: 600 10.5px/1.5 Inter, system-ui, sans-serif; }
+#bubble :empty { display: none; }
+#hello { top: var(--edge); left: calc(50% - 78px); display: flex; gap: 6px; align-items: center; width: min(430px, 100% - 580px); padding: 7px 7px 8px 16px; translate: -50% 0; }
+#hello button { display: grid; place-items: center; width: 34px; height: 34px; }
+#hello svg { width: 19px; height: 19px; }
+#hello .touch { display: none; }
+#peek { top: var(--edge); right: var(--edge); display: grid; place-items: center; width: 42px; height: 38px; opacity: .82; }
+#peek svg { width: 24px; height: 24px; }
+#veil { position: fixed; inset: 0; display: grid; place-items: center; padding: 2rem; background: var(--paper); font-size: 18px; font-style: italic; text-align: center; transition: opacity .9s, visibility .9s; }
+#veil p { max-width: 30rem; }
+[data-state="ready"] #veil { opacity: 0; visibility: hidden; }
+
+@media (pointer: coarse) {
+  #hello .touch { display: block; }
+  #hello .mouse, #hand i { display: none; }
+}
+
+/* ---------------------------------------------------------------- narrow: the tools become a row along the bottom */
+@media (max-width: 960px) { #hello { left: 130px; width: min(420px, 100% - 420px); translate: none; } }
+@media (max-width: 720px) {
+  :root { --edge: 8px; --cell: 46px; }
+  [type="range"] { --knob: 20px; height: 34px; }
+  label:has([type="range"]) { min-height: 34px; }
+
+  #tools { top: auto; right: 0; bottom: 0; left: 0; width: auto; padding-bottom: env(safe-area-inset-bottom); translate: none; }
+  #tools::before { inset: 0 -8px -12px; }
+  #tools > div { display: flex; padding: 3px 6px 4px; overflow: auto hidden; }
+  #tools section { position: relative; display: flex; flex: none; margin: 0 0 0 3px; padding: 14px 0 0 3px; border: 0; border-left: 1px solid var(--hair); }
+  #tools h2 { position: absolute; top: 0; left: 9px; line-height: 14px; }
+  #tools button, #tools [value="look"] { grid-auto-flow: row; gap: 0; width: 50px; height: var(--cell); font-size: 10.5px; }
+  #tools [value="look"] { flex: none; margin-top: 14px; }
+  #tools svg, #tools [value="look"] svg { width: 26px; height: 26px; }
+
+  #hand { right: var(--edge); bottom: calc(72px + env(safe-area-inset-bottom)); left: var(--edge); gap: 4px 14px; max-width: none; padding: 5px 13px 6px; translate: none; }
+  #hand em, #hand i { display: none; }
+  #hand label { flex: 1; grid-template-columns: auto minmax(40px, 1fr) minmax(38px, auto); gap: 6px; font-size: 12px; }
+
+  #island { width: auto; }
+  #island.open { width: min(290px, 100% - 16px); }
+  header { padding: 1px 5px 1px 13px; }
+  header button { width: 38px; height: 38px; }
+  #settings, #hand:not([hidden]) ~ #island #settings { max-height: calc(100dvh - 210px); }
+  #settings button { min-height: 38px; }
+  #settings .views button { min-height: 34px; }
+  .seed input { height: 38px; font-size: 16px; } /* smaller text makes iPhones zoom in */
+  #hello { top: 58px; right: var(--edge); left: var(--edge); width: auto; }
+}
+/* Three sliders need a second line below the name of the tool. */
+@media (max-width: 480px) { #hand:has(label:last-child:not([hidden])) { flex-wrap: wrap; } #hand:has(label:last-child:not([hidden])) p { width: 100%; } }
+@media (max-height: 520px) and (min-width: 721px) { #tools h2 { line-height: 12px; } #hello { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } }

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Islands · Sip-Stack</title>
+<meta name="description" content="Grow a painted island from a seed, sculpt it, plant it and watch the tide come in. Drawn in code with fractal shaders." />
+<meta name="theme-color" content="#1b7dac" />
+<link rel="icon" type="image/svg+xml" sizes="any" href="../assets/sip-crest.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&amp;family=Inter:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'" />
+<link rel="stylesheet" href="islands.css" />
+<script type="module" src="src/main.js"></script>
+</head>
+<body data-state="loading">
+
+<canvas id="view" tabindex="0" role="img" aria-label="A painted island in the sea. Drag or use the arrow keys to look around, plus and minus to zoom."></canvas>
+
+<svg id="ring" aria-hidden="true">
+  <path class="halo"/><path class="pen"/><path class="faint"/><path class="dash"/>
+  <g class="mark"><path class="halo"/><path class="pen"/></g>
+</svg>
+<output id="note" hidden></output>
+
+<!-- Sliders say what they change (data-of), under which name, and how their value reads (data-as). ui.js does the rest. -->
+<main id="ui" inert>
+  <div id="tools" class="sheet" role="toolbar" aria-label="Tools"></div>
+
+  <form id="hand" class="sheet" aria-label="Settings of the tool" hidden>
+    <p><strong></strong> <i></i> <em></em></p>
+    <label hidden>Size <input type="range" data-of="tool" name="size" data-as="feet" min="0" max="1" step=".01" /></label>
+    <label hidden>Size <input type="range" data-of="tool" name="scale" data-as="feet" min="0" max="1" step=".01" /></label>
+    <label hidden>Strength <input type="range" data-of="tool" name="strength" data-as="percent" min=".05" max="1" step=".01" /></label>
+    <label hidden>Density <input type="range" data-of="tool" name="density" data-as="percent" min="0" max="1" step=".01" /></label>
+    <label hidden>Height <input type="range" data-of="tool" name="lift" data-as="feet" min="5" max="110" step="1" /></label>
+  </form>
+
+  <form id="island" class="sheet" aria-label="Island">
+    <header>
+      <h1>Islands</h1>
+      <button type="button" data-do="undo" data-icon="undo" data-key="Ctrl Z" aria-label="Undo"></button>
+      <button type="button" data-do="redo" data-icon="redo" data-key="Ctrl Shift Z" aria-label="Redo"></button>
+      <button type="button" data-do="full" data-icon="full" data-key="F" aria-label="Full screen"></button>
+      <button type="button" data-do="hide" data-icon="hide" data-key="H" aria-label="Hide the controls"></button>
+      <button type="button" data-do="unfold" data-icon="fold" data-why="Shape, light, water and paint" aria-label="Island settings" aria-controls="settings"></button>
+    </header>
+    <div id="settings">
+      <div class="two">
+        <button type="button" class="big" data-do="grow" data-icon="dice" data-key="N" data-why="From another seed">New island</button>
+        <label class="seed">Seed <input type="number" name="seed" min="0" max="999999" step="1" inputmode="numeric" /></label>
+      </div>
+      <div class="views" role="group" aria-label="Places to look from">
+        <button type="button" data-do="view" value="island">Island</button>
+        <button type="button" data-do="view" value="beach">Beach</button>
+        <button type="button" data-do="view" value="shore">Shore</button>
+        <button type="button" data-do="view" value="cliffs">Cliffs</button>
+        <button type="button" data-do="view" value="top">Top</button>
+      </div>
+      <details id="shape" open>
+        <summary data-icon="fold">Shape</summary>
+        <label>Size <input type="range" data-of="land" name="size" data-as="feet" min="320" max="860" step="10" /></label>
+        <label>Height <input type="range" data-of="land" name="peak" data-as="feet" min="18" max="170" step="2" /></label>
+        <label>Roughness <input type="range" data-of="land" name="rough" data-as="percent" min="0" max="1" step=".01" /></label>
+        <label>Cliffs <input type="range" data-of="land" name="cliffs" data-as="percent" min="0" max="1" step=".01" /></label>
+        <label>Water level <input type="range" data-of="land" name="sea" data-as="tide" min="-10" max="36" step=".5" /></label>
+        <label>Wild growth <input type="range" data-of="land" name="growth" data-as="percent" min="0" max="1" step=".01" /></label>
+      </details>
+      <details id="light" open>
+        <summary data-icon="fold">Light</summary>
+        <label>Time of day <input type="range" data-of="look" name="hour" data-as="clock" min="4.75" max="24" step=".25" /></label>
+        <label>Clouds <input type="range" data-of="look" name="clouds" data-as="percent" min="0" max="1" step=".01" /></label>
+        <fieldset id="palettes"><legend>Palette</legend></fieldset>
+      </details>
+      <details id="water">
+        <summary data-icon="fold">Water</summary>
+        <label>Waves <input type="range" data-of="look" name="waves" data-as="percent" min="0" max="1.6" step=".02" /></label>
+        <label>Foam <input type="range" data-of="look" name="foam" data-as="percent" min="0" max="1.6" step=".02" /></label>
+        <label>Clearness <input type="range" data-of="look" name="clarity" data-as="percent" min="0" max="1" step=".01" /></label>
+        <label>Light net <input type="range" data-of="look" name="net" data-as="percent" min="0" max="1.6" step=".02" /></label>
+        <label>Wind <input type="range" data-of="look" name="wind" data-as="percent" min="0" max="1.2" step=".02" /></label>
+      </details>
+      <details id="paint">
+        <summary data-icon="fold">Paint</summary>
+        <label>Ink lines <input type="range" data-of="look" name="ink" data-as="percent" min="0" max="1.4" step=".02" /></label>
+        <label>Brush marks <input type="range" data-of="look" name="brush" data-as="percent" min="0" max="1.6" step=".02" /></label>
+        <label>Paper <input type="range" data-of="look" name="grain" data-as="percent" min="0" max="2" step=".02" /></label>
+      </details>
+      <div class="two">
+        <button type="button" data-do="picture" data-icon="camera" data-key="P">Save picture</button>
+        <button type="button" data-do="share" data-icon="link">Copy link</button>
+      </div>
+      <button type="button" data-do="reset" data-icon="reset" data-why="Sliders and land. Undo brings the land back">Start over</button>
+      <p class="credit">After <a href="https://github.com/xikhar/shadeland" target="_blank" rel="noopener">Shadeland</a> by @xikhar</p>
+    </div>
+  </form>
+
+  <aside id="hello" class="sheet" hidden>
+    <p class="mouse">Drag to look around, scroll to zoom, Shift-drag to move along. For new land pick Raise, then press and hold on the sea.</p>
+    <p class="touch">One finger turns the view, two move and zoom it. For new land pick Raise, then press and hold on the sea.</p>
+    <button type="button" data-do="greeted" data-icon="close" aria-label="Close this note"></button>
+  </aside>
+  <div id="bubble" aria-hidden="true" hidden><b></b> <kbd></kbd> <i></i></div>
+</main>
+<button type="button" id="peek" class="sheet" data-icon="look" aria-label="Show the controls" hidden></button>
+
+<div id="veil" role="status"><p>Painting the island…</p></div>
+<noscript><style>#veil p { visibility: hidden; }</style><p style="position:fixed;inset:45% 1rem auto;text-align:center">The island is drawn by JavaScript, which is switched off.</p></noscript>
+
+<!-- The unsteady hand that draws the border of every sheet. -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <filter id="wobble" x="-4%" y="-4%" width="108%" height="108%">
+    <feTurbulence type="fractalNoise" baseFrequency=".021" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G"/>
+    <feGaussianBlur stdDeviation=".45"/>
+  </filter>
+</svg>
+</body>
+</html>
