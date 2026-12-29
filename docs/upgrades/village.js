@@ -194,9 +194,9 @@ function performance(root,row,paired=false) {
     if(rowing) {
       // The lock sends the handle aft during the drive. Lead it with
       // the back, keep the hips on the seat and let the eyes stay level.
-      const stroke=2*time, pull=Math.sin(stroke+.22);
+      const stroke=worker.stroke.phase, pull=Math.sin(stroke+.22);
       const pitch=-.07-.245*pull;
-      bones[hip].position.set(.004*glance,.869,0);
+      bones[hip].position.set(.004*glance,.873,0);
       bones[hip].rotation.set(.23*pitch,.013*glance,.012*sway);
       bones[spine].rotation.x=.59*pitch;
       bones[chest].rotation.set(.18*pitch+.022*Math.cos(stroke),-.02*glance,-.012*sway);

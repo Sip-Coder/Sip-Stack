@@ -44,7 +44,7 @@ const axis = new T.Vector3(), bend = new T.Vector3(), ray = new T.Vector3();
 // Rotate each pair around its original bend plane. Bone lengths are authored
 // per actor and per frame (e.g. the last inch of a reach over a worktop).
 // Let the clavicle travel for the last few mm instead of stretching the arm.
-function solve([upper, lower, joint], anchor, target, sign, hand) {
+function solve([upper, lower, joint], anchor, target, sign, hand, pole) {
   const upperLength = (sign ? .311 : .445) * upper.scale.y;
   const lowerLength = (sign ? .261 : .434) * lower.scale.y;
   axis.subVectors(target, anchor);
@@ -56,13 +56,13 @@ function solve([upper, lower, joint], anchor, target, sign, hand) {
 
   // Use the recorded elbow/knee as a pole. A little extra outward rotation
   // of the humerus leaves room for sleeves as the ribcage turns.
-  bend.subVectors(lower.position,anchor);
-  if (sign) {
+  bend.subVectors(pole || lower.position,anchor);
+  if (!pole && sign) {
     bend.x += sign * .046;
     // Let the elbow follow the palm around a handle. Bias the pole
     // behind the wrist to limit radial deviation on raised utensils.
     bend.addScaledVector(ray.copy(down).applyQuaternion(hand.quaternion),-.112);
-  } else bend.z += .042;
+  } else if (!sign) bend.z += .042;
   bend.addScaledVector(axis, -bend.dot(axis)).normalize();
   upper.position.copy(target).addScaledVector(axis,-length);
   lower.position.copy(upper.position).addScaledVector(axis,along).addScaledVector(bend,radius);
@@ -121,6 +121,29 @@ function tableContact(root,sides,id,digits) {
   };
 }
 
+// Some visitors have a cross-body pouch on the negative X hip. Only
+// its outer leather gusset projects beyond the buckle at x = -183 mm.
+// Slim this panel over the belt and scale its normals by the inverse.
+// The strap and buckle keep their original positions and skin weights.
+function fitSatchel(root) {
+  const {skinIndex, position, normal} = root.geometry.attributes;
+  const waist = root.userData.equipPanels.x;
+  const factor = .423;
+  const n = new T.Vector3();
+  let fitted = false;
+  for (let i=0; i<position.count; i++) {
+    const joint=skinIndex.getX(i), x=position.getX(i);
+    if ((joint!==waist && joint!==waist+1) || x>=-.19 || position.getY(i)>.16) continue;
+    position.setX(i, -.17 + factor*(x+.17));
+    n.fromBufferAttribute(normal,i);
+    n.x/=factor;
+    n.normalize();
+    normal.setXYZ(i,n.x,n.y,n.z);
+    fitted = true;
+  }
+  return fitted;
+}
+
 export function upgradeStaff(root, row) {
   const {animate, action, duration} = root.userData;
   const {torso, face, sides} = staffRig(root);
@@ -129,6 +152,7 @@ export function upgradeStaff(root, row) {
   const sample = action === 'Inspect a sample';
   const carry = action.startsWith('Carry');
   const walking = action === 'Walk the aisle';
+  const satchel = walking && fitSatchel(root);
   const seated = action === 'Talk and listen' || action === 'Follow a line of text';
   const lab = sample && /technician|dairy specialist/i.test(row.role);
   const aroma = sample && /Barista|Tea specialist|Brewer/.test(row.role);
@@ -145,6 +169,7 @@ export function upgradeStaff(root, row) {
   const cooper = row.role === 'Cooper' ? cooperTools(root, held, sides) : null;
   const useTool = sample && !cooper && sampleTask(root,row,held,sides[1]);
   const pivot = new T.Vector3(), delta = new T.Vector3(), shift = new T.Vector3();
+  const pole = new T.Vector3(), across = new T.Vector3();
   const neck = new T.Vector3(), shoulder = new T.Vector3(), wrist = new T.Vector3();
   const q = new T.Quaternion(), angles = new T.Euler();
   const rotation = (x,y,z) => q.setFromEuler(angles.set(x,y,z));
@@ -257,14 +282,26 @@ export function upgradeStaff(root, row) {
       hem.position.add(shift);
       if (coat) hem.scale.z *= 1.10;
     }
+    if (moving) across.set(1,0,0).applyQuaternion(chest.quaternion);
     neck.copy(head.position).sub(pivot).applyQuaternion(q).add(pivot).add(shift);
     for (const {sign,leg,arm,grip} of sides) {
       if (!seated) solve(leg,shoulder.copy(leg[0].position).add(shift),leg[3].position,0);
       shoulder.copy(arm[0].position).sub(pivot).applyQuaternion(q).add(pivot).add(shift);
+      if (moving) {
+        // Carry the load on a lightly braced, protracted shoulder.
+        // Ease each side independently as the opposite foot swings.
+        const rise = carry ? (tray ? .005 : .008) + .021*support*sign : .037*support*sign;
+        const reach = carry ? .009+.008*sign*step : -.018*sign*step;
+        shoulder.add(delta.set(.002*sign,rise,reach).multiply(chest.scale).applyQuaternion(chest.quaternion));
+      }
       if (walking) {
+        if (satchel && sign<0) {
+          const passage=Math.abs((arm[1].position.z-hips.position.z)/scale-.026);
+          shoulder.x-=.009*scale*(1-T.MathUtils.smoothstep(passage,.046,.208));
+        }
         // Let the hands follow the shoulder arc, trailing the stride.
         delta.copy(shoulder).sub(arm[0].position);
-        delta.x += sign * .018;
+        delta.x += sign * (satchel && sign<0 ? .024 : .001);
         delta.y += .006;
         delta.z += .024 * sign * step;
         for (const part of grip) part.position.add(delta);
@@ -272,7 +309,24 @@ export function upgradeStaff(root, row) {
       const hand = grip[0];
       wrist.set(0,.056 * hand.scale.y,0).applyQuaternion(hand.quaternion).add(hand.position);
       if(twoHands) arm[1].position.z-=(sign<0 ? .108 : .019)*(.25+.75*inspect)*scale;
-      solve(arm,shoulder,wrist,sign,hand);
+      if (carry) {
+        // The post fixes hand location, but the load is easiest to
+        // support with elbows near the ribcage. Let the upper arm
+        // follow the torso twist while the bundle stays level.
+        pole.set(sign * (tray ? .274 : .266),.109,.042)
+          .multiply(chest.scale).applyQuaternion(chest.quaternion).add(chest.position);
+        const lateral=delta.subVectors(wrist,chest.position).dot(across)/scale;
+        pole.addScaledVector(across,.44*(lateral-sign*.277)*scale);
+      } else if (walking) {
+        // A swinging elbow stays close to the side seam but the natural
+        // crease turns behind the swinging wrist at mid-stride.
+        pole.copy(arm[1].position);
+        const wide=delta.subVectors(pole,chest.position).dot(across)/scale;
+        const outside=satchel && sign<0 ? .326 : .246;
+        pole.addScaledVector(across,.86*(sign*outside-wide)*scale);
+        pole.z-=.035*scale;
+      }
+      solve(arm,shoulder,wrist,sign,hand,moving && pole);
       // Ease the sleeve over the deltoid and into the inner elbow.
       // The long axis is reserved for reach, so grips stay registered.
       arm[0].scale.x *= 1.055;

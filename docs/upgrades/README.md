@@ -76,6 +76,10 @@ python tools/check-upgrade-explorer-face.py http://localhost:9000
 python tools/check-upgrade-guide-portrait.py http://localhost:9000
 python tools/check-upgrade-tour-features.py http://localhost:9000
 python tools/check-upgrade-equip-attention.py http://localhost:9000
+python tools/check-upgrade-shoulders.py http://localhost:9000
+python tools/check-upgrade-campus-walk-fit.py http://localhost:9000
+python tools/check-upgrade-village-oars.py http://localhost:9000
+python tools/check-upgrade-equip-stride.py http://localhost:9000
 python tools/check-upgrade-visitors.py http://localhost:9000
 python tools/check-upgrade-visitor-clearance.py http://localhost:9000
 python tools/check-upgrade-leaflet.py http://localhost:9000
@@ -125,6 +129,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Close-up portraits](review/portraits.md) covers facial movement, attachments and clothing studies.
 
 [Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
+
+[Carrying weight, walking and rowing](review/working-contact.md) looks at sleeve and pack fit, 40 campus walks, 43 Sip Equip carriers and walkers and the Oarsman’s stroke.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 

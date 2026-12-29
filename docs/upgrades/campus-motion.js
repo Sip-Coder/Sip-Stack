@@ -11,6 +11,7 @@ import {fitCostume} from './campus-tailoring.js';
 import {campusAttention} from './campus-attention.js';
 import {walkingHands} from './campus-hands.js';
 import {fitPage} from './campus-page.js';
+import {walkingFit} from './campus-walk-fit.js';
 import {armFit} from './campus-walkwear.js';
 import {groundedSteps} from './visitor-stride.js';
 import {delivery} from './campus-crates.js';
@@ -69,7 +70,7 @@ export function campusStudy(id,member,spec) {
   const strides = 4+id%3;
   const arrival = strolling ? strides/pace+.46 : 0;
   const pause = !strolling ? 6+.14*(id%4) : spec.reader ? 4.25 : 1.15+.2*(id%5);
-  let progress = 0, hands, shiftGrip;
+  let progress = 0, hands, shiftGrip, supports;
   if (pedestrian) {
     const length = (spec.man ? 96 : 91)+(13*id%8)-(spec.reader ? 5 : 0)-(spec.pack ? 3 : 0);
     const track = (spec.pack ? 8.15 : 7.04)+.17*(id*5%7);
@@ -83,6 +84,7 @@ export function campusStudy(id,member,spec) {
       const sway = lateral*(.88+.07*(id%5)) + settle;
       const support = groundedSteps(m,c,walk,sway,bank,twist,stop,lean,
         strides,length,track,clearance,spec.pack);
+      supports=support.feet;
       return Object.assign(support,armFit(m,id,walk,c,stop));
     };
   }
@@ -101,6 +103,10 @@ export function campusStudy(id,member,spec) {
     }
     if (!face) {
       face=expression(mesh,actor,id);
+      if(strolling) {
+        const fit=walkingFit(mesh,actor);
+        actor.poseLegs=()=>fit(supports);
+      }
       shop?.linkEyes(mesh,actor.afterPose);
       if (shop || shopJobs[id] || desk || dining || id===98 || ['sort','cellar','carrier','sample','pour','vendor','sommelier'].includes(job) || (job==='stir' && id!==2))
         workingJoints(mesh,actor);

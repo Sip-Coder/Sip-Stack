@@ -570,7 +570,7 @@ export function portrait(worker,row) {
     const after=tasting?beat(cycle,guest?3.35:3.14,.47,.27,.71):0;
     const rowing=worker.action==='row';
     const strain=worker.vat ? ramp(worker.vat.depth,0,.104)
-      : rowing ? ramp(cos(2*t-.23),.07,.94)
+      : rowing ? worker.stroke.load
       : worker.staveFocus ? .48+.36*cos(1.34*t+.35)
       : worker.harvest ? rig.studioWalk.reach : 0;
     const focus=['inspect','pick','row'].includes(worker.action);

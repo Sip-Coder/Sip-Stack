@@ -36,6 +36,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
 
+[Carrying weight, walking and rowing](review/working-contact.md) looks at sleeve and pack fit, 40 campus walks, 43 Sip Equip carriers and walkers and the Oarsman’s stroke.
+
 The thirteen first-pass reviews cover **576 distinct appearances**. This completes the first visual survey. Further work remains on skin and hair, hand articulation, repeated movements and the breadth of reactions in conversation.
 
 ## Anatomy and motion

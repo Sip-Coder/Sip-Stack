@@ -1,3 +1,4 @@
+import {fitShoulder} from './hero-shoulder.js';
 import * as T from 'three';
 import {shell} from '../characters/sippy-tailoring.js';
 
@@ -8,6 +9,7 @@ const ridge=(x,c,w)=>Math.exp(-(((x-c)/w)**2));
 // neckline crosses the shoulder and exposes the underside of the lining.
 // Cut the new fold in the chest frame, clear of the jaw through a nod.
 export function collar(rig) {
+  fitShoulder(rig);
   const roma=rig.name==='roma';
   const shoulder=rig.anatomy.joints.upperArmL.y;
   const chest=rig.anatomy.joints.chest;
@@ -18,22 +20,6 @@ export function collar(rig) {
     hoodie.geometry=hoodie.geometry.clone();
     hoodie.geometry.setDrawRange(32*8*6,hoodie.geometry.index.count-32*8*6);
   } else {
-    // Tuck the vest into the armhole. The sleeves follow the upper arm
-    // and the vest is chest-bound, so the armhole has to clear both.
-    const ease=T.MathUtils.smoothstep;
-    for (const part of ['quilted-vest']) {
-      for (const piece of rig.garments.surfaces[part]) {
-        const p=piece.geometry.attributes.position;
-        for(let i=0;i<p.count;i++) {
-          const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
-          const yoke=ease(y,.012,.112)*(1.-ease(y,.138,.182));
-          const cut=ease(abs(x),.051,.119)*yoke;
-          p.setX(i,x*(1-.174*cut));
-          p.setZ(i,z-(z-.036)*.14*cut);
-        }
-        piece.geometry.computeVertexNormals();
-      }
-    }
     // Give the visible facing of the undershirt the same burgundy
     // binding as the outer hoodie where the two approach the throat.
     for(const shirt of rig.garments.surfaces.shirt){

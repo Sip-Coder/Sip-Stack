@@ -97,8 +97,7 @@ export function heroTailoring(rig) {
   }
   if (rig.name==='roma') {
     const clothes=rig.root.getObjectByName('Roma tailored explorer clothes');
-    // These indexed batches are cached across the two sides of the viewer.
-    clothes.geometry=clothes.geometry.clone();
+    // The shoulder fit already isolated the studio garment from the cached pattern.
     gather(clothes,true);
     fitRomaWaist(rig,clothes);
     return;
@@ -166,7 +165,7 @@ function lineShoulders(rig) {
         const front=Math.max(0,cos(angle));
         const y=lo+(hi-lo)*v-(edge ? .008*front*v : 0);
         const [a,b,w]=exteriorSkinWeights(rig,region,y);
-        const ease=edge ? .002+.0028*bell((v-.91)/.063) : .002;
+        const ease=edge ? .002+.0028*bell((v-.91)/.063) : .0032;
         vertices.push(...exteriorPoint(rig,region,y,angle,ease));
         bones.push(rig.joints.indexOf(rig[a]),rig.joints.indexOf(rig[b]),0,0);
         weights.push(w,1-w,0,0);
@@ -204,8 +203,8 @@ function lineShoulders(rig) {
   panel('Ribbed shirt collar','torso',joints.chest.y+.13,joints.upperArmL.y+.029,64,23,true);
   for(const side of ['L','R']) {
     const region='arm'+side;
-    panel('Sleeve lining '+side,region,joints['upperArm'+side].y-.057,
-      rig.exterior[region].at(-1)[0],40,16,false);
+    panel('Sleeve lining '+side,region,joints['upperArm'+side].y-.110,
+      rig.exterior[region].at(-1)[0],40,32,false);
   }
 }
 
