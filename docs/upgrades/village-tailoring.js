@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {fittedCollar} from './village-collar.js';
 import {scarf, skirt} from './village-drape.js';
 
 const {abs,exp,sin,cos} = Math;
@@ -24,15 +25,7 @@ function sculpt(worker,accent) {
     const w=abs(side.x);
     let X=x, Y=y, Z=z;
     let tint=1;
-    if (y>1.411 && y<1.569 && a<.077 && type===0) {
-      // The top ring must terminate inside the new jaw, including turns.
-      const neck=gauss((y-1.502)/.048);
-      const jaw=smooth(1.519,1.566,y);
-      X*=1+.048*neck-.29*jaw;
-      Y+=.025*jaw;
-      Z*=1-.15*jaw;
-      tint-=.13*neck+.12*jaw;
-    } else if (type===1 && y>1.213 && y<1.49) {
+    if (type===1 && y>1.213 && y<1.49) {
       const sleeve=x<0
         ? i>=seams.leftForearm[0] && i<=seams.leftShoulder.at(-1)
         : i>=seams.rightForearm[0] && i<=seams.rightShoulder.at(-1);
@@ -140,48 +133,31 @@ function attach(bone,geometry,material,x=0,y=0,z=0) {
   return part;
 }
 
-function collar(rig,accent,service) {
+function collar(worker,accent,service) {
+  const {rig}=worker;
   const chest=rig.bones[rig.chest];
   const cloth=new T.MeshStandardMaterial({color:accent,side:T.DoubleSide,roughness:.82});
   cloth.userData.surfaceDetail={kind:'cotton'};
   const facing=cloth.clone();
   facing.color.multiplyScalar(.69);
   const hardware=new T.MeshStandardMaterial({color:0xe5b777,metalness:.54,roughness:.41});
-  const ring=new T.LatheGeometry([
-    [.114,1.446],[.113,1.453],[.081,1.488],[.073,1.504],[.063,1.506],[.059,1.489]
-  ].map(([r,y])=>new T.Vector2(r,y-1.29)),40);
-  const p=ring.attributes.position;
-  for (let i=0;i<p.count;i++) {
-    const x=p.getX(i),z=p.getZ(i),front=Math.max(0,z/Math.hypot(x,z));
-    p.setXYZ(i,x,p.getY(i)-.029*front**4,z*.959+.004);
-  }
-  ring.computeVertexNormals();
-  attach(chest,ring,facing);
+  const stud=fittedCollar(worker,accent);
   if (rig.style==='scarf') {
-    const knot=attach(chest,new T.SphereGeometry(.027,20,14),cloth,0,.146,.109);
-    knot.scale.set(1.25,.81,.69);
-    attach(chest,new T.SphereGeometry(.008,14,10),hardware,0,.146,.127);
+    const knot=attach(chest,new T.SphereGeometry(.027,20,14),cloth,0,.146,.098);
+    knot.scale.set(1.25,.81,.82);
+    attach(chest,new T.SphereGeometry(.008,14,10),hardware,0,.146,.119);
     return;
   }
   for (const s of [-1,1]) {
-    const points=[.004,1.462,.089, .066,1.493,.043, .104,1.447,.077,
-      .056,1.389,.132, .045,1.44,.107];
-    for (let i=0;i<points.length;i+=3) {
-      points[i]*=s;
-      points[i+1]-=1.29;
-    }
-    const flap=new T.BufferGeometry();
-    flap.setAttribute('position',new T.Float32BufferAttribute(points,3));
-    flap.setIndex([0,1,4,1,2,4,2,3,4,3,0,4]);
-    flap.computeVertexNormals();
-    attach(chest,flap,cloth);
     if (service) {
-      const tie=attach(chest,new T.SphereGeometry(.021,20,12),facing,s*.022,.135,.119);
+      const tie=attach(chest,new T.SphereGeometry(.021,20,12),facing,s*.022,.135,.10);
       tie.scale.set(1.21,.77,.58);
       tie.rotation.z=.23*s;
-      if (s>0) attach(chest,new T.SphereGeometry(.011,12,8),hardware,0,.135,.128);
+      if (s>0) attach(chest,new T.SphereGeometry(.011,12,8),hardware,0,.135,.108);
     }
-    attach(chest,new T.SphereGeometry(.0055,12,8),hardware,s*.056,.117,.124);
+    const button=attach(chest,new T.SphereGeometry(.0055,12,8),hardware);
+    button.name='Collar stud';
+    button.position.copy(stud[s<0?0:1]);
   }
 }
 
@@ -276,7 +252,7 @@ export function tailorVillage(worker,row) {
   const shade=style==='vest' && service ? 0x426064 : accent[style];
   sculpt(worker,shade);
   if (row.image.endsWith('cast-pier-hand.webp')) deckGear(rig);
-  collar(rig,shade,service);
+  collar(worker,shade,service);
   for (const panel of worker.dynamics.panels) {
     if (panel.kind==='skirt') skirt(panel);
     if (panel.kind==='apron') waistband(panel);

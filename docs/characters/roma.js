@@ -568,6 +568,7 @@ export function buildRoma(rig, attachGroom) {
       rig.head.rotation.z -= 0.07 * lift;
     }
     poseRomaFace(facial, f, lift);
+    rig.seatBrows?.();
     secondary(f);
   };
 }

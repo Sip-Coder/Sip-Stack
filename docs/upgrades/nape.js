@@ -85,7 +85,7 @@ export function estateNape(head,pigment,man) {
 // position and normal buffers, preserving the lower two rows where the
 // neck meets the shoulder and the fitted collars. Each solve starts from
 // the current unmodified shoulder and skull, including for a seek.
-export function flexNape(mesh,m) {
+export function flexNape(mesh,m,skullFrame) {
   const {indices:I,groups,man}=m;
   const {position,normal,color}=mesh.geometry.attributes;
   const p=position.array,n=normal.array;
@@ -139,6 +139,7 @@ export function flexNape(mesh,m) {
     up.crossVectors(front,right).normalize();
     front.crossVectors(right,up);
     high.setFromRotationMatrix(frame.makeBasis(right,up,front));
+    skullFrame?.setFromMatrix4(frame);
     // Transfer pitch and torsion gradually. The upper seam sits well
     // inside the head. The throat stays behind the angle of the jaw.
     mid.lerpVectors(base,skull,.488).addScaledVector(front,-.002);

@@ -1,3 +1,5 @@
+import {margin} from './explorer-lashes.js';
+import {cornealLight} from './corneal-light.js';
 import {profile} from './explorer-profile.js';
 import * as T from 'three';
 
@@ -22,7 +24,7 @@ export function roundEyes(face,watch) {
     const fixation=new T.Vector2();
     const original=dome.material;
     const m=dome.material=original.clone();
-    m.customProgramCacheKey=()=> 'studio-hazel';
+    m.customProgramCacheKey=()=> 'studio-hazel-v2';
     m.onBeforeCompile=shader=>{
       original.onBeforeCompile(shader);
       const gaze=shader.uniforms.eyeGaze.value;
@@ -37,6 +39,9 @@ export function roundEyes(face,watch) {
       }};
       shader.uniforms.lidPose={value:lids[0].morphTargetInfluences};
       shader.uniforms.eyeSide={value:side};
+      // Drop the two fixed white spots from the authored iris.
+      shader.fragmentShader=shader.fragmentShader.replace(
+        'diffuseColor.rgb=mix(diffuseColor.rgb,glintTint,min(c,1.));','');
       shader.fragmentShader='uniform float lidPose[3],eyeSide;\n'+shader.fragmentShader
         .replace(
         '#include <alphatest_fragment>',`
@@ -47,7 +52,8 @@ export function roundEyes(face,watch) {
         float top=cap*(.61-.71*shut+tilt);
         float bottom=cap*(-.55+.45*shut+tilt);
         float h=eyePoint.y/.0168;
-        float shade=exp(-max(0.,top-h)*6.);
+        float shade=exp(-max(0.,top-h)*4.);
+        float duct=(1.-smoothstep(-.99,-.60,u*eyeSide))*(1.-smoothstep(.02,.24,abs(h)));
         float rim=exp(-abs(h-bottom)*39.);
         float corner=smoothstep(.58,.94,abs(u));
         float rayPhase=51.*a+1.7*sin(a*21.)+r*11.;
@@ -55,14 +61,21 @@ export function roundEyes(face,watch) {
         float detail=.23*sin(rayPhase)+.12*sin(rayPhase*1.72+2.7*r);
         float ring=smoothstep(.50,.59,r)*(1.-smoothstep(.80,.99,r));
         diffuseColor.rgb+=ring*irisTint*(.33-.26*p.y+detail*clarity);
-        diffuseColor.rgb*=1.-.45*shade-.14*rim;
+        diffuseColor.rgb*=1.-.56*shade-.18*rim;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.096,.069),.53*corner*corner);
-        diffuseColor.rgb+=vec3(.10,.081,.071)*rim*(1.-shut);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.41,.151,.119),duct*.69);
+        diffuseColor.rgb+=vec3(.135,.112,.092)*rim*(1.-shut);
         #include <alphatest_fragment>`);
+      cornealLight(shader,{
+        uniforms:'uniform vec2 eyeGaze;',
+        xy:'(position.xy-.42*eyeGaze-vec2(0.,.0009))/.0146',
+        mask:'(1.-smoothstep(.88,1.34,r))*(1.-shut)'
+      });
     };
     for(const [j,lid] of lids.entries()) {
       lid.geometry=cover(side,j===0);
       soften(lid.geometry,socket.matrix,shell);
+      margin(lid,side,j===0);
       lid.material=lid.material.map(mat=>{
         const copy=mat.clone();
         copy.vertexColors=true;

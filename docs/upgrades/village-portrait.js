@@ -1,3 +1,4 @@
+import {cornealLight} from './corneal-light.js';
 import {sipTime} from './village-harbor.js';
 import * as T from 'three';
 
@@ -267,10 +268,11 @@ function coiffure({hair,female,variant,skin},parent,section) {
 // so its circular outline stays round during a saccade or a partial blink.
 function irisFinish(material,pigment,centre) {
   const fixation=new T.Vector2(centre,113.8);
-  material.customProgramCacheKey=()=> 'village-iris';
+  material.customProgramCacheKey=()=> 'village-iris-v2';
   material.onBeforeCompile=shader=>{
     shader.uniforms.stroma={value:pigment};
     shader.uniforms.fixation={value:fixation};
+    shader.uniforms.socket={value:centre};
     shader.vertexShader='varying vec2 cornealPoint;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\ncornealPoint=position.xy*1000.;');
     shader.fragmentShader='varying vec2 cornealPoint; uniform vec2 fixation; uniform vec3 stroma;\n'+
@@ -292,13 +294,14 @@ function irisFinish(material,pigment,centre) {
       float corner=smoothstep(9.,15.6,abs(abs(cornealPoint.x)-33.));
       coat*=mix(vec3(1.),vec3(.88,.46,.39),corner);
       diffuseColor.rgb*=mix(fibres,coat,smoothstep(5.88-aa,6.17+aa,r));
-      // Window catch and the weaker reflection from below.
-      vec2 spot=(aperture-vec2(-2.24,1.96))*vec2(.89,1.2);
-      float glint=exp(-dot(spot,spot)/1.28);
-      float fleck=exp(-13.*pow(length(aperture-vec2(-.5,2.6)),2.));
       float bounce=(1.-smoothstep(.0,1.3,abs(r-4.8)))*smoothstep(2.,5.3,-aperture.y);
-      diffuseColor.rgb+=vec3(.92,.99,1.)*(.77*glint+.43*fleck+.041*bounce);
+      diffuseColor.rgb+=vec3(.038,.041,.043)*bounce;
       `);
+    cornealLight(shader,{
+      uniforms:'uniform vec2 fixation; uniform float socket;',
+      xy:'(position.xy*1000.-mix(vec2(socket,113.8),fixation,.42))/7.8',
+      mask:'(1.-smoothstep(5.5,8.1,r))*smoothstep(.15,.65,vColor.r)'
+    });
   };
   return fixation;
 }

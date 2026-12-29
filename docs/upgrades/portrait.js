@@ -52,7 +52,10 @@ export function expression(mesh,m,id) {
     astraSurface.array.fill(4,from/3,to/3);
     return {from,to,x,ink:new T.Color(iris)};
   });
-  const gaze=cornea(mesh,rest,head,irises);
+  // ISG poses the head inside a combined mesh. Estate workers already
+  // rotate the entire head mesh, so their local frame stays at identity.
+  const skullFrame=new T.Matrix3();
+  const gaze=cornea(mesh,rest,head,irises,skullFrame);
   const tension=finish();
   const opening=mesh.geometry.attributes.eyeOpening;
   mesh.userData.gaze=gaze;
@@ -124,7 +127,7 @@ export function expression(mesh,m,id) {
     }
     eyesAt(x+.019*glance,y+.013*sin(time*2.2+id),close,distance);
   }
-  const nape=id<36?flexNape(mesh,m):null;
+  const nape=id<36?flexNape(mesh,m,skullFrame):null;
   emote.afterPose=()=>{nape?.();afterPose();};
   return emote;
 }
