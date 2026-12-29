@@ -8,9 +8,9 @@ Turn the upgraded figure as the action plays, then pause and step through a chan
 
 On [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) the back of the ear used to show separate rounded ends. In profile the rim now curls into the lobe around a recessed centre. On [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) the near ear is largely covered by hair. Look below the curls for the gold post and hoop. From just behind the cheek the nose used to end in a sharp tip with nostril marks projecting past its outline. The revised tip rounds over into the upper lip. Both nostrils sit on that surface.
 
-With **Emote** selected, watch the chin under the mouth. The upper cheek rises as the lip corners lift. The jaw swings down and back when the mouth opens. Teeth still read as a continuous strip and the iris and eyelid proportions remain highly stylized.
+With **Emote** selected, watch the chin under the mouth. The upper cheek rises as the lip corners lift. The jaw swings down and back when the mouth opens. In this pass the teeth still read as a continuous strip. [The following study](turns-and-blinks.md) adds enamel shading and tests eyelid coverage.
 
-The jaw check samples 378 frames per figure across Emote, Run and Jump at 60 Hz. Peak chin travel is about 3.0 mm for Sippy and 3.8 mm for Roma. Maximum sampled travel in one frame is under 1 mm. The largest sampled gap at the outside of the lip is under 0.15 mm. The ear check samples 132 poses per figure. Roma’s gold posts remain within 0.47 mm of the lobes.
+The jaw check samples 378 frames per figure across Emote, Run and Jump at 60 Hz. These measurements use each head’s local coordinates before the rig scales it to the actor. Peak chin travel is about 0.0030 units for Sippy and 0.0038 for Roma. Maximum sampled travel in one frame is under 0.001 units. The largest sampled gap at the outside of the lip is under 0.00015 units. The ear check samples 132 poses per figure. Roma’s gold posts remain within 0.00047 units of the lobes, less than one sixth of the post radius.
 
 ## Hair in motion
 

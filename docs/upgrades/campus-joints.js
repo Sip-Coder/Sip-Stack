@@ -46,48 +46,8 @@ function wristFinish(mesh,actor) {
   };
 }
 
-// Follow the skull base on a nod. In the export the last ring stays
-// vertical, exposing an open cut across the nape under a lowered cap.
-function collar(mesh,actor) {
-  const neck=mesh.groups.find(g=>g.name==='Neck');
-  const {positions:p,normals:n}=actor.rig;
-  const count=Math.max(mesh.indices[neck.start+1],mesh.indices[neck.start+2])-neck.vert;
-  const row=count*3,end=neck.to-row;
-  const at=mesh.groups.find(g=>g.name==='Portrait').from+24*72*3;
-  const center=vec(),target=vec(),a=vec(),b=vec(),c=vec(),d=vec();
-  const follow=actor.afterPose;
-  actor.afterPose=()=>{
-    follow();
-    target.fromArray(p,at+54*3).lerp(a.fromArray(p,at+18*3),.5);
-    center.set(0,0,0);
-    for(let i=end;i<neck.to;i+=3) center.add(a.fromArray(p,i));
-    center.divideScalar(count);
-    // Bury the cut edge below the ears while keeping the collar anchored.
-    for(let k=0;k<row;k+=3) {
-      a.fromArray(p,end+k).sub(center);
-      d.copy(a).multiplyScalar(.68).add(target);
-      b.fromArray(p,end+k);
-      c.subVectors(d,b);
-      d.toArray(p,end+k);
-      for(let i=end+k-row;i>=neck.from+row;i-=row){
-        const amount=ease(mesh.V[i+1]-mesh.head,-17,-4);
-        a.fromArray(p,i).addScaledVector(c,amount*.65).toArray(p,i);
-      }
-    }
-    for(let i=neck.from+row;i<neck.to;i+=row)for(let k=0;k<row;k+=3){
-      const j=i+k;
-      a.fromArray(p,i+(k+3)%row).sub(b.fromArray(p,i+(k+row-3)%row));
-      c.fromArray(p,i<end?j+row:j).sub(b.fromArray(p,j-row));
-      d.crossVectors(a,c).normalize();
-      if(d.dot(b.fromArray(n,j))<0)d.negate();
-      d.toArray(n,j);
-    }
-  };
-}
-
 export function workingJoints(mesh,actor) {
   wristFinish(mesh,actor);
-  collar(mesh,actor);
   const {man,V}=mesh;
   const update=actor.afterPose;
   const arms=[' R',' L'].map(side=>elbow(mesh,actor,side));

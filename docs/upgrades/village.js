@@ -210,7 +210,9 @@ function performance(root,row,paired=false) {
       bones[chest].rotation.set(.071,-.052*follow,-.024*follow);
       bones[head].rotation.set(.327-.023*pressure,.23*follow,.024*follow);
       for(const [i,{hand,s}] of sides.entries()) {
-        bones[hand].rotation.set(-.269+.018*Math.sin(slide+i*.7),-s*(1.20+.042*pressure),s*.207);
+        // Ease the wrist back to leave room for the fingertip arch.
+        const extension=.307-.024*Math.cos(1.34*time+.7*i);
+        bones[hand].rotation.set(-.269+.018*Math.sin(slide+i*.7),-s*(1.20+.042*pressure),s*extension);
       }
       return;
     }

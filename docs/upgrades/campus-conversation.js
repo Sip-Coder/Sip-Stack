@@ -80,7 +80,6 @@ export function seatedSupport(mesh,rig,place) {
   const {man,staff}=mesh;
   const upper=man?.30:.28, lower=.264;
   const center=offset/sin(angle);
-  const neck=neckSupport(rig);
   const pouch=mesh.groups.find(g=>g.name==='Harvest pouch');
   let hip;
   const hands=mesh.groups.filter(g=>g.wrist).map(g=>{
@@ -175,7 +174,6 @@ export function seatedSupport(mesh,rig,place) {
     },
     settle(){
       seatLegs(rig,place.side);
-      neck();
       // A standing guest’s pouch would cut through the raised thigh.
       // Turn it around the belt to hang at the outside hip instead.
       if(pouch) {
@@ -239,37 +237,4 @@ function seatLegs({positions:p,groups},side) {
       p[i+2]-=knee+(foot-knee)*shin;
     }
   }
-}
-
-// The campus head slides forward when nodding. Bring the open top of
-// the nape inside the moving skull and preserve the collar attachment.
-// Use actual temple points so turns and side glances cannot expose a cut
-// edge at the hairline. Rebuild the local normals on that four-ring loft.
-function neckSupport({positions:p,normals:n,groups,indices}) {
-  const neck=groups.find(g=>g.name==='Neck');
-  const face=groups.find(g=>g.name==='Portrait');
-  const stride=g=>indices[g.start+2]-indices[g.start];
-  const width=stride(neck), w=stride(face);
-  const top=neck.to-3*width;
-  const temple=face.from+3*(Math.round(w*.36)*w+w/4);
-  const a=new T.Vector3(), b=new T.Vector3(), center=new T.Vector3(), shift=new T.Vector3();
-  return ()=>{
-    center.set(0,0,0);
-    for(let i=top;i<neck.to;i+=3) center.add(a.fromArray(p,i));
-    center.divideScalar(width);
-    shift.lerpVectors(a.fromArray(p,temple),b.fromArray(p,temple+3*w/2),.5).sub(center);
-    for(let i=top-3*width;i<neck.to;i+=3) {
-      const t=i>=top?1:.27;
-      p[i]+=t*(shift.x-.30*(p[i]-center.x));
-      p[i+1]+=t*shift.y;
-      p[i+2]+=t*(shift.z-.30*(p[i+2]-center.z));
-    }
-    for(let i=top-3*width;i<neck.to;i+=3) {
-      const prev=(i-neck.from)%(3*width)===0?i+3*(width-1):i-3;
-      const next=(i+3-neck.from)%(3*width)===0?i-3*(width-1):i+3;
-      a.fromArray(p,next).sub(b.fromArray(p,prev));
-      b.fromArray(p,i>=top?i:i+3*width).sub(center.fromArray(p,i-3*width));
-      a.cross(b).normalize().toArray(n,i);
-    }
-  };
 }

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {estateNape,flexNape} from './nape.js';
 import {cornea} from './eye-detail.js';
 import {relief} from './tour-features.js';
 
@@ -122,7 +123,8 @@ export function expression(mesh,m,id) {
     }
     eyesAt(x+.019*glance,y+.013*sin(time*2.2+id),close,distance);
   }
-  emote.afterPose=afterPose;
+  const nape=id<36?flexNape(mesh,m):null;
+  emote.afterPose=()=>{nape?.();afterPose();};
   return emote;
 }
 
@@ -199,6 +201,8 @@ export function estatePortrait(createPortrait,key) {
     effort=Math.min(1,lower+force*.74+.45*bend);
     tilt=bend*.81;
   }
+  const nape=estateNape(mesh,skin[style],style!==2);
+  socket.collar=nape.collar;
   function pose(t,world) {
     body.fromArray(world);
     if (grip.name) grip.position.applyMatrix4(body);
@@ -239,6 +243,7 @@ export function estatePortrait(createPortrait,key) {
     origin.set(0,.074,.018).applyMatrix4(basis).add(neck);
     mesh.matrix.copy(basis).setPosition(origin);
     mesh.matrixWorldNeedsUpdate=true;
+    nape.pose(body);
     optical.set(0,0,.067).applyMatrix4(mesh.matrix);
     look.subVectors(target,optical).transformDirection(basis.transpose());
 

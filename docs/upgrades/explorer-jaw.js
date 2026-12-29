@@ -1,6 +1,8 @@
+import {profile} from './explorer-profile.js';
+import {nares,lineMouth} from './explorer-mouth.js';
 import * as T from 'three';
 
-const {abs,max,min,exp,sin,PI}=Math;
+const {abs,exp,sin,PI}=Math;
 const {smoothstep:ramp}=T.MathUtils;
 const bell=(v,w)=>exp(-(v*v)/(w*w));
 
@@ -66,33 +68,6 @@ function normal(p,index) {
   return g.attributes.normal;
 }
 
-// Rasterise only the lower face into scanline bins at build time. Lips can
-// follow real triangles on both heads even after rounding the nose.
-function profile(p,index,count=index.count) {
-  const bins=Array.from({length:50},()=>[]);
-  const I=index.array;
-  for(let i=0;i<count;i+=3){
-    const a=I[i],b=I[i+1],c=I[i+2];
-    const y=p.getY(a),yb=p.getY(b),yc=p.getY(c);
-    const lo=Math.floor(min(y,yb,yc)*1000),hi=Math.floor(max(y,yb,yc)*1000);
-    if(lo>49||hi<12||p.getZ(a)<.025||abs(p.getX(a))>.035)continue;
-    const x=p.getX(a),bx=p.getX(b)-x,cx=p.getX(c)-x;
-    const by=yb-y,cy=yc-y,det=bx*cy-by*cx;
-    if(abs(det)<1e-13)continue;
-    const tri={x,y,bx,cx,by,cy,det,z:p.getZ(a),zb:p.getZ(b),zc:p.getZ(c)};
-    for(let j=max(0,lo);j<=min(49,hi);j++)bins[j].push(tri);
-  }
-  return (x,y)=>{
-    let z=0;
-    for(const t of bins[Math.floor(y*1000)]){
-      const dx=x-t.x,dy=y-t.y;
-      const a=(dx*t.cy-dy*t.cx)/t.det,b=(t.bx*dy-t.by*dx)/t.det;
-      if(a>=-1e-5&&b>=-1e-5&&a+b<=1.00001)z=max(z,t.z*(1-a-b)+t.zb*a+t.zc*b);
-    }
-    return z;
-  };
-}
-
 function register(g,shapes) {
   g.attributes.position=shapes[0];
   g.attributes.normal=normal(shapes[0],g.index);
@@ -113,6 +88,7 @@ export function jawStudy(face,roma) {
   // the rounded shell alone, excluding the trim from the depth lookup.
   const shell=roma?72*46*6*4:g.index.count;
   const heights=forms.map(p=>profile(p,g.index,shell));
+  if(!roma)nares(face,heights[0]);
   if(roma)for(let i=shell;i<g.index.count;i++){
     const id=g.index.array[i], base=forms[0];
     const x=base.getX(id),y=base.getY(id);
@@ -145,5 +121,6 @@ export function jawStudy(face,roma) {
       p.setZ(i,z+relief);
     }
     register(m,shapes);
+    lineMouth(piece,roma,k);
   }
 }

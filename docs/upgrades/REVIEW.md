@@ -40,6 +40,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Moving seams and facial detail](review/moving-seams.md) follows the jaw and lips, hair roots, lifted coat hems, flexed elbows and the contact between hands and tools.
 
+[What moves with the head](review/turns-and-blinks.md) checks Sippy’s blink, both smiles, neck movement during a nod and the Cooper’s grip on a hoop.
+
 The thirteen first-pass reviews cover **576 distinct appearances**. This completes the first visual survey. Further work remains on skin and hair, hand articulation, repeated movements and the breadth of reactions in conversation.
 
 ## Anatomy and motion

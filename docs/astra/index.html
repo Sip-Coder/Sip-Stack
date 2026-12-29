@@ -2729,7 +2729,8 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
    tri(knot,T(-.02,py-.084,.135),T(-.006,py-.073,.14),bib)
   }
  }
- A(T(0,py),T(0,py+.123,.008),.057,skin,n,.054);
+ if(refined&&portraitSocket?.collar)portraitSocket.collar(T,py);
+ else A(T(0,py),T(0,py+.123,.008),.057,skin,n,.054);
  A(T(0,py+.012),T(0,py+.062),.089,style===0?bib:fold,n,.068);
 
  const pivot=T(0,py+.104,.024);

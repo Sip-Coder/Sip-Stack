@@ -1,3 +1,4 @@
+import {roundEyes} from './explorer-orbit.js';
 import {jawStudy} from './explorer-jaw.js';
 import {earStudy} from './explorer-ear.js';
 import * as T from 'three';
@@ -129,6 +130,7 @@ export function explorerFace(rig) {
   // independently of this reference, even through a wink.
   const face=rig.head.getObjectByName(roma?'face and band':'sippy-head');
   earStudy(face,roma);
+  if(!roma)roundEyes(face);
   if(roma)roundTip(face.children.find(n=>n.name==='Roma face and band'&&n.material.metalness<.1).geometry);
   jawStudy(face,roma);
   rig.root.userData.eyeLine=out=>{

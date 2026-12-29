@@ -36,14 +36,14 @@ function staveDistance(barrel) {
 // Work in barrel coordinates so the grain follows the oak and contact
 // shading follows the pads while the camera orbits.
 function oakFinish(barrel) {
-  const pads=Array.from({length:8},()=>new T.Vector3());
+  const pads=Array.from({length:10},()=>new T.Vector3());
   const oak=barrel.children[0].material;
   oak.customProgramCacheKey=()=> 'cooper-oak';
   oak.onBeforeCompile=shader=>{
     shader.uniforms.stavePads={value:pads};
     shader.vertexShader='varying vec3 barrelPoint;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\nbarrelPoint=position;');
-    shader.fragmentShader='varying vec3 barrelPoint; uniform vec3 stavePads[8];\n'+shader.fragmentShader.replace(
+    shader.fragmentShader='varying vec3 barrelPoint; uniform vec3 stavePads[10];\n'+shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
       float a=atan(barrelPoint.x,barrelPoint.z),y=barrelPoint.y;
       float wave=a*148.+1.3*sin(y*12.+a*26.)+.52*cos(21.*y+45.*a);
@@ -51,7 +51,7 @@ function oakFinish(barrel) {
       float pores=1.-smoothstep(.45,2.65,fwidth(wave));
       float seam=abs(fract(a*4.77464829)-.5);
       float shade=0.;
-      for (int j=0;j<8;j++) {
+      for (int j=0;j<10;j++) {
         vec3 d=barrelPoint-stavePads[j];
         shade+=1.-smoothstep(.00007,.00125,dot(d,d));
       }
@@ -76,29 +76,43 @@ export function feelStaves(worker) {
     frame.copy(barrel.matrixWorld).invert();
     const look=.5+.5*Math.tanh(2.1*Math.sin(1.34*t+.57));
     for(const [i,{s,fingers}] of sides.entries()) {
+      const force=.5+.5*Math.cos(1.34*t+.7*i);
       worker.hands[i].updateWorldMatrix(true,false);
       hand.multiplyMatrices(frame,worker.hands[i].matrixWorld);
-      const force=.5+.5*Math.cos(1.34*t+.7*i);
-      bones[fingers[4][0]].rotation.set(-.16+.048*force,-s*.123,-s*.219);
-      for(let d=0;d<4;d++) {
+      const glide=-s*Math.sin(1.34*t+.7*i);
+      for(let d=0;d<5;d++) {
         const [a,b,c]=fingers[d],root=bones[a],mid=bones[b],end=bones[c];
-        // Use the fleshy pad as the contact point. Lead
-        // with the middle finger while lifting the little finger on return.
-        const clearance=.66*radii[d]+.00042+.0011*(1-force)+(d===3?.003:0);
-        let open=-.46,closed=.32;
-        mid.rotation.z=-s*(.101+.015*force);
-        end.rotation.z=-s*(.069+.017*force);
-        for(let k=0;k<10;k++) {
+        const thumb=d===4;
+        const load=.5+.5*Math.cos(1.34*t+.7*i-.16*d);
+        // Arch the palm over the barrel. Stagger the return of the lighter
+        // digits while the bending thumb braces the hand against the grain.
+        const clearance=thumb ? .00775+.001*(1-force) :
+          .557*radii[d]+.00027+.00084*(1-load)+(d===3?.0016:0);
+        let open=-.5,closed=.55;
+        let roll=0;
+        if(thumb) {
+          mid.rotation.set(.167,-s*.18,-s*.031);
+          end.rotation.set(.123+.046*force,-s*.05,-s*.112);
+        } else {
+          mid.rotation.z=-s*(.234+.041*d+.113*(1-load));
+          end.rotation.z=-s*(.115+.019*d+.058*(1-load));
+        }
+        for(let k=0;k<(thumb?2:10);k++) {
           const curl=(open+closed)*.5;
-          root.rotation.set((d-1.5)*.033,0,-s*curl);
-          pad.copy(end.position).multiplyScalar(.54).applyQuaternion(end.quaternion).add(end.position)
+          if(thumb) root.rotation.set(.262+.185*glide+.56*roll,-s*(.23+.082*glide),-s*(.31+.75*roll));
+          else root.rotation.set((d-1.5)*.011,0,-s*curl);
+          pad.copy(end.position).multiplyScalar(thumb?.60:.54).applyQuaternion(end.quaternion).add(end.position)
             .applyQuaternion(mid.quaternion).add(mid.position)
             .applyQuaternion(root.quaternion).add(root.position).applyMatrix4(hand);
           const distance=distanceToWood(pad)*barrel.scale.x/worker.g.scale.y;
-          if(distance<clearance) closed=curl;
+          // The opposed thumb moves tangentially to the staves. Roll
+          // through the pad as it meets a hoop, without snapping across
+          // the two possible angles on either side of closest approach.
+          if(thumb) roll=.132*Math.tanh((distance-clearance)*245);
+          else if(distance<clearance) closed=curl;
           else open=curl;
         }
-        pads[i*4+d].copy(pad);
+        pads[i*5+d].copy(pad);
         if(d===1) {
           barrel.localToWorld(pad);
           if(i) gaze.lerp(pad,look);
