@@ -17,7 +17,7 @@ Home: Sip Studios › Ai Edu · Through-line: Somm Support water accessibility
 
 ## GitHub Pages views
 
-`docs/index.html` is the Pages home, with ten views.
+`docs/index.html` is the Pages home, with eleven views.
 
 - **World** (default): a 3×3 isometric paper card grid, *Nine ways water becomes wine*. Each card is a dense animated SVG scene with numbered pins, a toolbar of scene toggles, and a shared Day / Golden light. Five making styles stay separate. Deep link a pin with `#world/05/red`. Click a card's Outline link (or press Enter on it) to open its chart.
 
@@ -39,7 +39,9 @@ Home: Sip Studios › Ai Edu · Through-line: Somm Support water accessibility
 
 - **[Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades)** opens the [character studio](docs/upgrades/README.md). Compare the original People cast with a second set of performances, garment details and finishes using a shared camera and clock. Save local notes and export your studies.
 
-Use the ten tabs to change views. Each Outline chart has an **Open in World** button that goes back to its card. You can link to a view directly with `#world/02`, `#cathedral`, `#outline/05`, `#village/auger`, `#heros`, `#astra`, `#isg`, `#uni`, `#people` or `#upgrades`. Files: `docs/index.html`, `docs/assets/sip-stack.css`, `docs/assets/sip-app.js`, `docs/assets/sip-world.js`.
+- **[Islands](https://sip-coder.github.io/Sip-Stack/#islands)** grows a painted island from a seed. Sculpt it, plant it, change the tide and the hour. [Controls, how it is drawn and credits](docs/islands/README.md).
+
+Use the eleven tabs to change views. Each Outline chart has an **Open in World** button that goes back to its card. You can link to a view directly with `#world/02`, `#cathedral`, `#outline/05`, `#village/auger`, `#heros`, `#astra`, `#isg`, `#uni`, `#people`, `#upgrades` or `#islands`. Files: `docs/index.html`, `docs/assets/sip-stack.css`, `docs/assets/sip-app.js`, `docs/assets/sip-world.js`.
 
 ## Lanes
 
