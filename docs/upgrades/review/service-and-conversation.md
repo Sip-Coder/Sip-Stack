@@ -6,7 +6,7 @@ These notes cover selected Upgrades performances. Each link opens the character 
 
 **Most convincing moment** — The winery host grips a slender stem, tips the bottle over the open glass and withdraws the hand around the outside of the bottle. The thin stem makes even a small gap obvious. The closest comparison is the Village cantina host, where the fingers shift as the rim meets the lip.
 
-**Weakest moment** — The Cooper’s hands remain above the staves even in the curled pose. The repeated handover pose on several service rigs is also easy to spot. All of these faces still look sculpted at close range.
+**Weakest moment** — Several service rigs use the same handover pose, even with very different vessels. All of these faces still look sculpted at close range.
 
 ## Sip Equip
 
@@ -54,12 +54,12 @@ Eleven performances were checked from multiple angles. The 30 Hz run covers 14 s
 | [Cantina host](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) | The thumb opposes the fingers as they shift around the stem. The eyelids close briefly. The maximum gap at contact is 0.66 mm. | The liquid follows the bowl, with a constant quantity and no visible swallow. |
 | [Cellar worker](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cellar-worker) | The worker loads the knees and follows the press with both eyes. The plate travels from 129 mm above the surface to 66 mm below it. The working wrist peaks at 0.27 m/s. | The liquid ripples and the grape cap rises on a scripted cycle. The estimated forearm clearance from the rim is 33.6 mm. Inspect the fingers during withdrawal. |
 | [Stair walker](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-stair-walker) | The forward foot clears the riser and the hand follows the rail. | The stiff hem hides the rising knee. |
-| [Oarsman](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-oarsman) | The hands stay by the oar grips as the knees clear the gunwale. | The seat and torso have little drive. The hull hides the feet. |
+| [Oarsman](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-oarsman) | The shoulders follow the pull, wrists roll at recovery and the feet stay planted. The closest measured handle clearance from the legs was 14.8 mm. | The hull hides the feet from many angles. Water resistance is implied by timing. |
 | [Cantina guest](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cantina-guest) | The shorter guest follows the taller guest’s eyes, then glances at the speaking hand. | Hair forms a solid cap and the gesture recurs. |
 | [Cantina neighbors](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-talk) | The index finger leads the gesture. The other fingers relax in sequence between speaking turns. | Speech has no phoneme or audio alignment. |
 | [Pier hand](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-pier-hand) | The raised open hand and gaze communicate a greeting. | The recipient is off screen. The pause repeats with the same timing. |
 | [Terrace taster](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-terrace-taster) | The head and glass meet despite a different body scale. The maximum contact gap is 0.65 mm. | At 41.4° this wrist is close to the 42° test limit. Check the bend before changing the glass path. |
-| [Cooper](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cooper) | The downward gaze makes the staves a clear target. | The wrist peaks at only 0.07 m/s. The fingers remain above the staves. |
+| [Cooper](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cooper) | The gaze alternates between the hands. Fingers ease over the raised hoop and settle against the wood. Both hands tracked the barrel at 421 sampled times. | Finger tests use pad centres with an allowance for the flesh. There is no soft tissue compression. |
 
 ## Uni and Sip Academy
 

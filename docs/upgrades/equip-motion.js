@@ -1,3 +1,4 @@
+import {sampleCup} from './equip-cup.js';
 import {cargo} from './equip-carry.js';
 import {fingerMotion} from './equip-grips.js';
 import {handStudy} from './equip-hands.js';
@@ -159,8 +160,11 @@ export function upgradeStaff(root, row) {
     }
     animate(0);
   }
-  const expression = expressionStudy(root,face,sides,held,id);
-  const fingers=fingerMotion(root,sides,id);
+  const cup=sample && !cooper ? sampleCup(root,held,sides,!useTool) : null;
+  const twoHands=cup && !useTool;
+  const scent=twoHands && aroma;
+  const expression = expressionStudy(root,face,sides,held,id,scent);
+  const fingers=fingerMotion(root,sides,id,cup);
   const digits=handStudy(root,sides,fingers);
   const seat = seated && tableContact(root,sides,id,digits);
   root.userData.animate = time => {
@@ -176,8 +180,17 @@ export function upgradeStaff(root, row) {
     const step = (footA.z - footB.z) / scale;
     const support = (footA.y - footB.y) / scale;
     const beat = Math.sin(cycle * Math.max(1,Math.round(duration/4)) + id);
-    const lift = .5 + .5 * Math.sin(cycle + .14);
-    const inspect = lift * lift;
+    // Different attendants pause at the top of the lift for different
+    // lengths of time. The phase change fades to zero at the loop seam.
+    const beatShift=twoHands ? .22*Math.sin(id*1.47)*(1-Math.cos(cycle)) : 0;
+    const samplePhase=cycle+.14+beatShift;
+    const lift=.5+.5*Math.sin(samplePhase);
+    const inspect=scent ? T.MathUtils.smoothstep(lift,.09,.98) : lift*lift;
+    const inhale=scent ? T.MathUtils.smoothstep(lift,.88,1) : 0;
+    // During a two-handed lift, roll the handle towards the working
+    // forearm. The elbow trails the rising hand instead of folding the
+    // wrist back on itself. Keep the support palm in the vessel frame.
+    const ease=.12+.88*inspect;
     const tilt = (right.position.y - left.position.y) / scale;
     const travel = (left.position.x + right.position.x) / (2 * scale);
     // Keep the cup and its supporting hand in one frame. A free hand
@@ -186,20 +199,20 @@ export function upgradeStaff(root, row) {
     if (held && !cooper) {
       pivot.copy(held.position);
       if (sample) {
-        const arc = Math.cos(cycle + .14);
+        const arc = Math.cos(samplePhase);
         if (useTool) {
           // Leave room for the other hand and the probe above the rim.
           delta.set(.04+.031*arc,-.082*lift-.016,.054);
           rotation(.023*arc,.12*arc,0);
         } else if (grower) {
           delta.set(.103*arc,.041*inspect,.028+.057*(1-lift));
-          rotation(.15*arc,.34*arc,.11*beat);
+          rotation(.15*arc-.048*ease,.34*arc+.113*ease,.11*beat);
         } else if (aroma) {
-          delta.set(.04+.024*arc,.071*inspect,.074-.076*inspect);
-          rotation(.088*inspect,.15*arc+.155*inspect,.028*beat);
+          delta.set(.04+.024*arc,.101*inspect,.074-.049*inspect);
+          rotation(-.163*inspect,.15*arc+.405*ease,.028*beat);
         } else {
-          delta.set(.068*arc+bias*.018*inspect,(lab ? .112 : .084)*inspect+.007*beat,.054*(1-lift));
-          rotation(.062*arc,.23*arc+.10*inspect,.083*beat);
+          delta.set(.068*arc+bias*.018*inspect,(lab ? .112 : .084)*inspect+.007*beat,.054*(1-lift)+.078*ease);
+          rotation(.062*arc-.111*ease,.23*arc+.37*ease,.083*beat);
         }
       } else {
         // Counter the gait with the shoulders, keeping the load level.
@@ -215,13 +228,15 @@ export function upgradeStaff(root, row) {
         shift.set(.04657*side.sign,.012,0).multiply(held.scale).applyQuaternion(held.quaternion);
         for(const joint of side.grip) joint.position.add(shift);
       }
+      cup?.pose();
       if (useTool) useTool(cycle);
+      held.userData.levelSample?.(cycle);
     }
 
     // Load the supporting hip, flex both knees and counter-rotate the chest.
     // Seated guests stay on their seat. Service tools stay at the counter.
     const moving = walking || carry;
-    const lean = cooper ? .103-.086*strike : sample ? .026 + .036 * inspect : moving ? .018 : .018 + .015 * beat;
+    const lean = cooper ? .103-.086*strike : sample ? .026 + (scent ? .09 : .036) * inspect : moving ? .018 : .018 + .015 * beat;
     const swivel = cooper ? .108*strike : sample ? .08 * Math.cos(cycle) : moving ? -.118 * step : .27 * travel + .09 * tilt;
     const weight = moving ? .145 * support : sample ? .026 * Math.cos(cycle-.42) : .015 * beat + .044 * tilt;
     shift.set(weight, moving ? -.004 : -.013 - .005 * beat, moving ? 0 : -.008);
@@ -230,6 +245,12 @@ export function upgradeStaff(root, row) {
     rotation(lean,swivel,weight * .78 + tilt * .045);
     hips.position.add(shift);
     chest.position.add(shift);
+    // A small, shared rise of the chest, shoulders and neck accompanies
+    // the breath. Leave the cup steady and solve down to each wrist.
+    if(scent) {
+      chest.position.y+=.006*inhale*scale;
+      shift.y+=.006*inhale*scale;
+    }
     chest.quaternion.premultiply(q);
     if (torso[2]) {
       const hem = torso[2];
@@ -250,6 +271,7 @@ export function upgradeStaff(root, row) {
       }
       const hand = grip[0];
       wrist.set(0,.056 * hand.scale.y,0).applyQuaternion(hand.quaternion).add(hand.position);
+      if(twoHands) arm[1].position.z-=(sign<0 ? .108 : .019)*(.25+.75*inspect)*scale;
       solve(arm,shoulder,wrist,sign,hand);
       // Ease the sleeve over the deltoid and into the inner elbow.
       // The long axis is reserved for reach, so grips stay registered.
@@ -272,7 +294,7 @@ export function upgradeStaff(root, row) {
     else rotation(nod + .037 * beat,glance, .038 * beat - .19 * glance);
     for (const part of face) turn(part,pivot,q,delta);
     digits();
-    expression(time);
+    expression(time,inhale);
   };
   root.userData.animate(0);
   root.updateMatrixWorld(true);

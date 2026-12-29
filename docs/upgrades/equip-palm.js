@@ -40,7 +40,13 @@ export function palmStudy({hand,lower,sign,skin,armSkin,bare,glove,colors,faces,
       // Flatten the back of the hand, then round over the knuckles and
       // build out the muscle running from the heel to the base of the thumb.
       const wrinkle=glove ? Math.sin(.52*y+1.2*z+x)*Math.exp(-(((y+4)/16)**2)) : 0;
-      const xx=x*(w*(1+.28*z*z*handWeight)+.92*joints+wrinkle)+x*pad*6;
+      // Let the extensor tendons fan out towards the knuckles. Restrict
+      // the added relief to the back, preserving the pads fitted to tools.
+      const back=T.MathUtils.smoothstep(dorsal,.3,.9);
+      const line=z*h/(.57+.43*handWeight);
+      const tendon=Math.cos((line-8.5)*Math.PI/8.5)*Math.exp(-(((y-51)/42)**2));
+      const ridge=back*(.9*joints+.68*tendon)*(glove?.58:1);
+      const xx=x*(w*(1+.28*z*z*handWeight)+.92*joints+wrinkle+ridge)+x*pad*6;
       const zz=z*(h+1.2*x*x*handWeight+wrinkle)+2.5*pad;
       const warmth=Math.max(0,-dorsal)*handWeight;
       const shade=1-.056*pad+.095*wrinkle+.045*joints-.11*T.MathUtils.smoothstep(y,82,94);
@@ -97,7 +103,15 @@ export function palmStudy({hand,lower,sign,skin,armSkin,bare,glove,colors,faces,
         }
       }
     });
-    return {head,tail,end:colors.length/3};
+    return {
+      head,tail,end:colors.length/3,
+      // Station and breadth are fixed to the skin as the wrist twists.
+      mapPalm(map) {
+        stations.forEach(([y,,h],i)=>directions.forEach(([x,z],j)=>{
+          map.setXYZW(index(i,j),z*h*.001,y*.001,-2,x*sign);
+        }));
+      }
+    };
   };
 }
 

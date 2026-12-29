@@ -1,4 +1,4 @@
-"""Check the fitted facial skin and eyes through both sides of the coffee-room dialogue."""
+"""Check facial skin, café eye contact and probe operators’ sightlines."""
 import argparse
 import os
 
@@ -20,6 +20,9 @@ with sync_playwright() as pw:
       const actors=cast.filter(r=>r.tab==='Sip Equip' && r.kind==='Human');
       const check=(pass,reason)=>{if(!pass) throw Error(reason)};
       let frames=0,holds=0,fixations=0,worstCup=0,worstPartner=0,largestStep=0;
+      let technicians=0,readings=0,samples=0,worstProbe=0,worstSample=0;
+      let maxEyeStep=0,maxHeadStep=0;
+      const previous=new T.Quaternion();
       const point=new T.Vector3(), target=new T.Vector3(), gaze=new T.Vector3();
       const eye=new T.Vector3(0,.13,.078);
       const reference=[];
@@ -48,9 +51,12 @@ with sync_playwright() as pw:
           const eyes=actor.getObjectByName('Tracking irises');
           // Follow a mid-cheek vertex through both speaking and listening.
           const last=new T.Vector3(),anchor=new T.Vector3(),oldAnchor=new T.Vector3();
-          const count=duetSide ? Math.ceil(duration*60)+1 : 8;
+          const lamp=actor.getObjectByName('Operator light');
+          const sample=lamp && actor.getObjectByName('Sample surface');
+          if(lamp) technicians++;
+          const count=duetSide||lamp ? Math.ceil(duration*60)+1 : 8;
           for(let i=0;i<count;i++) {
-            const t=duetSide ? i/60 : duration*i/count;
+            const t=duetSide||lamp ? i/60 : duration*i/count;
             animate(t);
             actor.userData.eyeLine(anchor);
             check(Number.isFinite(anchor.length()),'No portrait anchor');
@@ -58,6 +64,30 @@ with sync_playwright() as pw:
             skin.getVertexPosition(222,point).applyMatrix4(skin.matrixWorld);
             check(point.distanceTo(anchor)<.105,'Cheek detached '+entry.image+' '+point.distanceTo(anchor));
             frames++;
+            if(lamp) {
+              const head=eyes.parent, aim=eyes.userData.focus;
+              if(i) {
+                maxEyeStep=Math.max(maxEyeStep,aim.distanceTo(last));
+                maxHeadStep=Math.max(maxHeadStep,head.quaternion.angleTo(previous)*180/Math.PI);
+              }
+              last.copy(aim);
+              previous.copy(head.quaternion);
+              if(!eyes.visible) continue;
+              // Score both holds independently of the eye lead during transitions.
+              const phase=t/duration;
+              const raised=phase>=.855 && phase<=.975;
+              if(raised) lamp.getWorldPosition(target);
+              else if(phase>=.18 && phase<=.63)
+                sample.localToWorld(target.fromBufferAttribute(sample.geometry.attributes.position,0));
+              else continue;
+              head.worldToLocal(target).sub(eye);
+              const {x,y}=aim;
+              gaze.set(x,y,Math.sqrt(144-x*x-y*y));
+              const miss=gaze.angleTo(target)*180/Math.PI;
+              if(raised) {readings++;worstProbe=Math.max(worstProbe,miss);}
+              else {samples++;worstSample=Math.max(worstSample,miss);}
+              continue;
+            }
             if(!duetSide) continue;
             if(i) largestStep=Math.max(largestStep,point.distanceTo(last),anchor.distanceTo(oldAnchor));
             last.copy(point);
@@ -84,6 +114,10 @@ with sync_playwright() as pw:
       check(actors.length===125 && holds>20 && fixations>900,'Missing portrait sequences');
       check(worstCup<5 && worstPartner<3,'Missed target '+JSON.stringify({worstPartner,worstCup}));
       check(largestStep<.012,'Jump in the head track '+largestStep);
-      return {faces:actors.length,frames,holds,fixations,worstCup,worstPartner,largestStep};
+      const lab={technicians,readings,samples,worstProbe,worstSample,maxEyeStep,maxHeadStep};
+      check(technicians===15 && readings>400 && samples>1500,'Missing probe sequences '+JSON.stringify(lab));
+      check(maxEyeStep<.9 && maxHeadStep<3,'Probe track jumps '+JSON.stringify(lab));
+      check(worstProbe<1 && worstSample<2,'Missed lab target '+JSON.stringify(lab));
+      return {faces:actors.length,frames,holds,fixations,worstCup,worstPartner,largestStep,...lab};
     }"""))
     browser.close()

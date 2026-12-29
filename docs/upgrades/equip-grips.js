@@ -1,3 +1,4 @@
+import {toolGrip} from './equip-tool-grip.js';
 import {wrapHandle} from './equip-carry.js';
 import * as T from 'three';
 
@@ -141,10 +142,11 @@ function pour(actor,sides,config) {
   };
 }
 
-export function fingerMotion(actor,sides,id) {
+export function fingerMotion(actor,sides,id,cup) {
   const {action,duration}=actor.userData;
   const config=actions[action];
   const service=config && pour(actor,sides,config);
+  const tool=action==='Inspect a sample' && toolGrip(actor);
   const load=action.startsWith('Carry') && actor.skeleton.bones.at(-1);
   const table=action==='Talk and listen' || action==='Follow a line of text';
   const walking=action==='Walk the aisle';
@@ -161,9 +163,11 @@ export function fingerMotion(actor,sides,id) {
       const phase=Math.round(duration/2+.5)*cycle+.61*id+.9*sign-.67*f;
       const pulse=Math.sin(phase+.27*Math.sin(cycle+f));
       if(load) return wrapHandle(load,sign,f,p,pulse);
+      if(cup && sign<0) return cup.fit(f,p,pulse);
+      if(tool && (sign>0 || id===6)) return tool(hand,sign,f,p,pad,pulse);
       const free=walking ? 1 : service ? 1-smooth(hand.position.y,.92,1.17) : 0;
       const lift=table ? smooth(hand.position.y,.85,.96) : 0;
-      const amplitude=table ? .26*lift : .069+.141*free;
+      const amplitude=table ? .26*lift : cup && f===0 ? -.052 : .069+.141*free;
       const angle=-sign*amplitude*(.48+.9*pulse+.16*(2-f))*(f===4 ? .55 : 1);
       axis.set(0,0,1).applyQuaternion(hand.quaternion);
       rotation.setFromAxisAngle(axis,angle);

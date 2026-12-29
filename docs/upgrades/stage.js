@@ -367,6 +367,14 @@ export function createStage(host, onState) {
           target.x += second.userData.duetSide * (row.tab==='Sip Equip' ? .49 : row.tab==='Village' ? .37 : .39) * pivot.scale.x;
         if (row.tab === 'Heroes' && portrait) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);
+        // A level camera hides the eyes under a working brim. Keep one
+        // stable oblique angle through the lift, clear of the instrument.
+        if (portrait && row.tab === 'Sip Equip') {
+          if (raised && second.getObjectByName('Operator light')) direction.set(-2.7,-2.55,8);
+          else if (/brass tap|silver tap/i.test(row.look)) direction.set(-5.25,-1.6,8);
+          else if (/straw hat|(?:dark|peaked|work) cap/i.test(row.look))
+            direction.set(-1.45,raised ? -3.35 : -1.35,8);
+        }
         if (portrait && row.name === 'Grape picker') direction.set(2.3,-2.5,8);
         if (!portrait && cellar) {
           direction.set(-4,5,6);

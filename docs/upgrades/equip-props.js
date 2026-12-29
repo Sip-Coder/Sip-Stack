@@ -1,3 +1,5 @@
+import {harvest} from './equip-harvest.js';
+import {instrument,sampleLiquid} from './equip-samples.js';
 import * as T from 'three';
 
 const walnut = 0x643e2b, oak = 0xb97a47, brass = 0xdfaa60, enamel = 0x1a4947;
@@ -176,7 +178,13 @@ function grasp({grip,sign}, target, x, y, angle=0) {
   for (const part of [fingers,thumb]) {
     part.position.multiply(target.scale).applyQuaternion(gripFrame).add(hand.position);
   }
-  hand.position.add(gripOffset.set(.033*sign,0,-.019).multiply(target.scale).applyQuaternion(gripFrame));
+  // Seat the palm against the handle before solving the forearm. The
+  // cooper's driver is wider than the probe and the tapered mallet haft.
+  const handle=target.name==='Hoop driver' ? .021 : angle ? .01815 : .017;
+  const inset=handle+.0168;
+  hand.userData.shaftRadius=handle;
+  hand.userData.gripOffset=inset;
+  hand.position.add(gripOffset.set(inset*sign,0,-.019).multiply(target.scale).applyQuaternion(gripFrame));
   hand.quaternion.copy(gripFrame).multiply(palmAngle);
   fingers.quaternion.copy(hand.quaternion).multiply(gripTurn.setFromAxisAngle(zAxis,-sign*1.29));
   thumb.quaternion.copy(hand.quaternion).multiply(gripTurn.setFromAxisAngle(zAxis,-sign*.65));
@@ -254,30 +262,14 @@ export function cooperTools(root, held, sides) {
 export function sampleTask(root,row,held,toolHand) {
   const [line,station]=row.location.split(' · ');
   if (row.role==='Grower') {
-    // Material in the sampling cup belongs to the implement, so it follows
-    // both the inspection tilt and the hand at any playback speed.
-    const fruit=line==='Winery' || line==='Juice';
-    const leaf=line==='Tea' || line==='Health';
-    const beans=line==='Coffee';
-    const tint=line==='Winery' ? 0x744163 : fruit ? 0xeb922d : leaf ? 0x6d9b40 : beans ? 0x552717 : 0xe6b963;
-    const crop=fruit ? 'fruit' : leaf ? 'leaves' : beans ? 'beans' : 'grain';
-    root.userData.upgradeAction='Check the incoming '+crop;
-    assembly(held,'Harvest sample',(_,round,add)=>{
-      round(tint,.037,.004,0,.043,0);
-      for (let i=0;i<14;i++) {
-        const a=i*2.4, r=.008*Math.sqrt(i);
-        const g=new T.SphereGeometry(.011,8,5);
-        if (leaf) g.scale(.54,.33,1.45).rotateX(-.6);
-        else if (!fruit) g.scale(.72,.6,1.02);
-        add(g.rotateY(a),i%3 ? tint : new T.Color(tint).multiplyScalar(.6),
-          r*Math.sin(a),.057-.4*r,r*Math.cos(a));
-      }
-    });
+    root.userData.upgradeAction='Check the incoming '+harvest(held,line);
     return;
   }
   const quality=station==='Quality';
   const stir=station==='Process';
-  if (!quality && !stir) {
+  const equipment=quality||stir?instrument(root,quality,assembly):null;
+  sampleLiquid(root,held,line,equipment);
+  if (!equipment) {
     root.userData.upgradeAction=station==='Intake' ? 'Check the incoming sample'
       : /Barista|Tea specialist|Brewer/.test(row.role) ? 'Check the aroma' : 'Check the sample in the light';
     return;
@@ -285,31 +277,32 @@ export function sampleTask(root,row,held,toolHand) {
   // A narrow digital probe waits for the reading. A longer mixing rod
   // sweeps the inner wall. Both exit vertically before moving to the side.
   root.userData.upgradeAction=quality ? 'Test the sample with a probe' : 'Stir the sample';
-  const tool=assembly(root,quality ? 'Probe' : 'Mixing rod',(box,round)=>{
-    round(0xaaaeb4,.004,.09,0,.045,0);
-    round(quality ? enamel : walnut,.017,.109,0,.14,0);
-    round(brass,.018,.009,0,.089,0);
-    if (quality) {
-      box(iron,.039,.052,.031,0,.216,0);
-      box(0x5de3df,.028,.027,.002,0,.222,.016);
-      box(ivory,.009,.006,.002,0,.201,.016);
-    } else {
-      round(brass,.018,.012,0,.195,0);
-      round(iron,.01,.023,0,.01,0);
-    }
-  });
+  const {tool}=equipment;
+  // Ease into a short sweep on carbonated samples, a more deliberate
+  // stroke on thick mixes and a longer stir on coffee. Start and finish
+  // with the paddle upright so the wrist never stirs empty air.
+  const gentle=/Carbonated|Kombucha|Brewery|Tea/.test(line);
+  const thick=/Protein|dairy|Milk/.test(line);
+  const turns=gentle?1.25:thick?1.75:line==='Coffee'?2.75:2.25;
+  const reach=gentle?.008:thick?.013:.011;
+  const drag=thick?.28:.10;
   return cycle => {
     const t=.5+.5*Math.cos(cycle+.42);
     const out=T.MathUtils.smoothstep(t,.44,.87);
     const slide=T.MathUtils.smoothstep(t,.87,1);
-    const radius=stir ? .012*(1-out) : 0;
-    tool.position.set(.083*slide+radius*Math.cos(4*cycle),-.008+.103*out,radius*Math.sin(4*cycle));
+    const travel=(cycle+.42)%(2*Math.PI);
+    const engaged=stir ? 1-T.MathUtils.smoothstep(out,0,.54) : 0;
+    const phase=turns*2*Math.PI*T.MathUtils.smoothstep(travel,1.22,5.06);
+    const radius=reach*engaged*(.92+.08*Math.cos(phase));
+    tool.position.set(.083*slide+radius*Math.cos(phase),-.008+.103*out+
+      .003*engaged*Math.sin(phase),.87*radius*Math.sin(phase));
     tool.position.multiply(held.scale).applyQuaternion(held.quaternion).add(held.position);
     tool.quaternion.copy(held.quaternion);
     tool.scale.copy(held.scale);
     if (stir) {
-      tool.rotateX(.11*Math.sin(4*cycle));
-      tool.rotateZ(-.11*Math.cos(4*cycle));
+      const lean=engaged*(gentle?.061:thick?.121:.102);
+      tool.rotateX(lean*Math.sin(phase+drag));
+      tool.rotateZ(-lean*Math.cos(phase+drag));
     }
     grasp(toolHand,tool,0,.14);
   };
