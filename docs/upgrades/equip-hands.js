@@ -1,3 +1,4 @@
+import {padStudy} from './equip-touch.js';
 import {palmStudy,nailStudy} from './equip-palm.js';
 import * as T from 'three';
 
@@ -6,6 +7,10 @@ import * as T from 'three';
 // so a tight fist does not expose the cut between the two phalanges.
 const radial=12;
 const finger=[.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0];
+// Redistribute exposed skin around fixed grip contacts. The tip is
+// rounder in profile, broad across the pad and narrower at the nail.
+const taper=[0,0,0,0,0,0,0,.027,.045,.068,.04,0];
+const retreat=[0,0,0,0,0,0,0,0,.063,.10,.059,0];
 const sleeve=[35,43,45,45.5,45,45.4,44.8,42,36,28];
 const circle=Array.from({length:radial},(_,i)=>[Math.cos(i*2*Math.PI/radial),Math.sin(i*2*Math.PI/radial)]);
 const local=(v,b)=>v.multiply(b.scale).applyQuaternion(b.quaternion).add(b.position);
@@ -18,8 +23,10 @@ export function handStudy(actor,sides,fingers,rolled) {
   const geometry=new T.BufferGeometry();
   const palms=[],nails=[];
   const slots=[];
-  function tube(profile,paint,shape,fan=false,heel=null) {
+  let pressure;
+  function tube(profile,paint,shape,fan=false,heel=null,touch=null) {
     const start=colors.length/3;
+    const bridges=fan?points(4):null;
     const path=points(profile.length), normal=new T.Vector3(), seat=new T.Vector3();
     for(let i=0;i<profile.length;i++) for(let j=0;j<radial;j++) {
       const a=start+i*radial+j, b=start+i*radial+(j+1)%radial;
@@ -28,7 +35,7 @@ export function handStudy(actor,sides,fingers,rolled) {
       if(i) faces.push(a-radial,b-radial,b,b,a,a-radial);
     }
     updates.push((buffer,normals)=>{
-      const size=shape(path,normal,seat);
+      const size=shape(path,normal,seat,bridges);
       for(let i=0;i<path.length;i++) {
         const lo=Math.max(0,i-1),hi=Math.min(path.length-1,i+1);
         tangent.subVectors(path[hi],path[lo]);
@@ -45,10 +52,34 @@ export function handStudy(actor,sides,fingers,rolled) {
         for(let j=0;j<radial;j++) {
           const [cos,sin]=circle[j], offset=3*(start+i*radial+j);
           origin.copy(path[i]).addScaledVector(axis,radius*cos).addScaledVector(across,radius*sin);
+          if(fan && i<4 && cos>0) {
+            // Drape a tapered knuckle over the back of the bend. On a
+            // curled grip the joint turns before the fingertip appears
+            // to emerge from the side of the palm.
+            const q=cos*cos*[.95,.78,.42,.16][i];
+            origin.addScaledVector(bridges[i],q)
+              .addScaledVector(axis,-radius*q).addScaledVector(across,radius*.14*sin*q);
+          }
+          const load=touch ? touch.load(origin) : 0;
+          pressure.array[offset/3]=load;
+          if(i>=6 && (fan || heel)) {
+            // Slight blanching at the contact patch, with the neighbouring
+            // soft tissue spreading outwards on either side. Limit the
+            // indentation so a closed grip stays seated on its handle.
+            const relief=1-T.MathUtils.smoothstep(load,.08,.72);
+            const peak=load*load*load*load;
+            const indent=.000053*peak*peak;
+            const spread=.00048*16*load*load*(1-load)*(1-load);
+            const inset=radius*(taper[i]+(i>6?.071*sin*sin:0))*relief+indent-spread;
+            const retraction=size*retreat[i]*relief;
+            if(radius)origin.addScaledVector(axis,-inset*cos).addScaledVector(across,-inset*sin)
+              .addScaledVector(tangent,-retraction);
+          }
           origin.toArray(buffer,offset);
-          if(radius) origin.sub(path[i]).normalize().addScaledVector(tangent,slope).normalize();
+          if(radius) origin.copy(axis).multiplyScalar(cos).addScaledVector(across,sin).addScaledVector(tangent,slope).normalize();
           else origin.copy(tangent);
           // Ease the thumb base into the outward normal of the thenar pad.
+          if(fan && i<4) origin.lerp(seat,Math.max(0,cos)*[.98,.89,.49,.12][i]).normalize();
           if(heel && i<=3) origin.lerp(seat,[.91,.78,.49,.22][i]).normalize();
           origin.toArray(normals,offset);
         }
@@ -85,6 +116,8 @@ export function handStudy(actor,sides,fingers,rolled) {
     const bare=elbow>=36;
     for(const i of [...palm,...tips,...opposed,...forearm.slice(0,36)]) omit.add(i);
     if(bare) for(const i of forearm.slice(elbow-36,elbow)) omit.add(i);
+    const touch=padStudy(actor,sign);
+    if(touch)updates.push(touch.pose);
     for(let f=0;f<5;f++) {
       const big=f===4, joint=big?thumb:independent&&f===3?grip[2]:curl;
       const base=big?opposed[0]:tips[4*n*f];
@@ -93,11 +126,12 @@ export function handStudy(actor,sides,fingers,rolled) {
       const bend=center(base,false,m), middle=center(base,true,m), end=center(base+2*m,true,m);
       const size=big ? .0106 : f===0 ? .0072 : .008;
       const paint=i=>skin.clone().multiplyScalar([.96,1,1.02,.94,.99,.91,.97,.91,.95,.97,.97,.96][i]);
-      tube(big ? thumbShape : finger,paint,(p,n,seat)=>{
+      tube(big ? thumbShape : finger,paint,(p,n,seat,bridges)=>{
         local(p[0].copy(root),big?joint:hand);
         local(p[2].copy(bend),joint);
         local(p[6].copy(middle),joint);
         local(p[9].copy(end),joint);
+        if(!big)seat.set(sign,-.26,0).normalize().applyQuaternion(hand.quaternion);
         if(big) {
           seat.set(-.68*sign,0,.74).normalize().applyQuaternion(hand.quaternion);
           p[2].lerp(p[6],.32);
@@ -115,8 +149,14 @@ export function handStudy(actor,sides,fingers,rolled) {
         p[8].lerpVectors(p[6],p[9],.69);
         p[10].lerpVectors(p[6],p[9],1.13);
         p[11].lerpVectors(p[6],p[9],1.18);
+        if(!big) {
+          for(let k=0;k<4;k++) {
+            const out=[.011,.014,.009,.005][k];
+            local(bridges[k].set(sign*out,-[.016,.026,.035,.039][k],root.z),hand).sub(p[k]);
+          }
+        }
         return size*joint.scale.y;
-      },!big,big);
+      },!big,big,touch);
     }
     slots.push([start,colors.length/3]);
     const lower=arm[1];
@@ -153,6 +193,8 @@ export function handStudy(actor,sides,fingers,rolled) {
   const plates=nails.map(build=>build());
   const positions=new T.BufferAttribute(new Float32Array(colors.length),3).setUsage(T.DynamicDrawUsage);
   const normals=positions.clone();
+  pressure=new T.BufferAttribute(new Float32Array(positions.count),1).setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute('pressure',pressure);
   geometry.setAttribute('normal',normals);
   geometry.setAttribute('position',positions);
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
@@ -174,6 +216,7 @@ export function handStudy(actor,sides,fingers,rolled) {
   actor.add(mesh);
   return ()=>{
     for(const update of updates) update(positions.array,normals.array);
+    pressure.needsUpdate=true;
     positions.needsUpdate=true;
     normals.needsUpdate=true;
     return mesh;

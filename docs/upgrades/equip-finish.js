@@ -188,12 +188,12 @@ function finishHand(mesh,uniforms) {
   geometry.setAttribute('handMap',map);
   const skin=Array.isArray(material)?material[0]:material;
   const copy=skin.clone();
-  copy.customProgramCacheKey=()=> 'equip-hand-v2';
+  copy.customProgramCacheKey=()=> 'equip-hand-v3';
   copy.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
-    shader.vertexShader='attribute vec4 handMap; varying vec4 pad;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\npad=handMap;');
-    shader.fragmentShader=grainUniform+'uniform float uDetail,uSheen; varying vec4 pad;\n'+shader.fragmentShader
+    shader.vertexShader='attribute vec4 handMap; attribute float pressure; varying vec4 pad; varying float contact;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\npad=handMap;contact=pressure;');
+    shader.fragmentShader=grainUniform+'uniform float uDetail,uSheen; varying vec4 pad; varying float contact;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         float bare=smoothstep(.0,.06,diffuseColor.r-diffuseColor.b);
@@ -228,11 +228,20 @@ function finishHand(mesh,uniforms) {
           .5*(1.-smoothstep(.012,.09+blur,abs(fold-.235)));
         float knuckle=exp(-fold*fold*.97)*max(0.,pad.w);
         float band=isDigit*uDetail*(1.-smoothstep(.15,1.25,blur));
-        diffuseColor.rgb*=1.+band*(knuckle*bare*vec3(.105,-.035,-.039)-.21*crease);
+        // The pads lose colour where the surface is in firm contact.
+        // Capillary warmth returns just outside that small patch. Rubber
+        // instead reflects a thin compressed rim with a shallow fold.
+        float rim=4.*contact*(1.-contact), blanched=smoothstep(.57,1.,contact);
+        float gloveFold=sin(15.*ridge+5.*pad.w)*rim*(1.-bare);
+        vec3 press=bare*(rim*vec3(.092,-.031,-.045)+blanched*vec3(.06,.22,.26))+
+          (1.-bare)*(.12*blanched-.086*rim+.084*gloveFold);
+        float joint=exp(-pow2((ridge-2.08)/1.35));
+        diffuseColor.rgb*=1.+band*(knuckle*bare*vec3(.105,-.035,-.039)-.21*crease+
+          press-.13*joint*(1.-abs(pad.w)));
       `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=clamp(roughnessFactor+.105*(1.-uSheen)+.07*band*crease,.28,.84);
+        roughnessFactor=clamp(roughnessFactor+.105*(1.-uSheen)+band*(.07*crease-.089*contact),.28,.84);
       `)
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+
         relief('pad.xy','uDetail','bare','0.','(1.-bare)*.35'))

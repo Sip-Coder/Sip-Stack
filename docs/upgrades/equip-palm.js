@@ -8,7 +8,7 @@ const wristRings=[
   [-66,31.4,34.5],[-58,30.6,33.8],[-39,28.4,32],[-25,25.8,30],
   [-15,24.3,29.5],[-8,23.2,29],[0,22,29],[7,21.5,29],
   [14,21.5,30],[23,20,32],[32,19,34],[43,18.4,36],[54,17.9,37],
-  [65,17,37],[75,15.5,36],[82,13.9,35.5],[88,10.6,34],[92,6.5,31],[93,0,0]
+  [65,17,37],[75,15.5,36],[80,13.2,35.5],[83,10.1,34],[85,6.5,32],[86,3,30],[86.5,0,0]
 ];
 const bareRings=[
   [-217,40,40],[-214,45,45],[-206,45,45],[-180,45,46],[-142,42,44],[-104,37,39],...wristRings
@@ -46,18 +46,24 @@ export function palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,
       const back=T.MathUtils.smoothstep(dorsal,.3,.9);
       const line=z*h/(.57+.43*handWeight);
       const tendon=Math.cos((line-8.5)*Math.PI/8.5)*Math.exp(-(((y-51)/42)**2));
-      const ridge=back*(.9*joints+.68*tendon)*(glove?.58:1);
+      // Round each knuckle toward its own proximal phalanx. Sculpt
+      // the three web spaces and shorten the outside of the palm
+      // towards the little finger, leaving clearance under a tight fist.
+      const ridge=back*(1.74*joints+.83*tendon)*(glove?.79:1);
+      const web=T.MathUtils.smoothstep(y,69,85);
+      const valley=.5+.5*Math.cos(z*h*Math.PI/8.5);
+      const offset=web*(1.9-3.3*valley-1.5*T.MathUtils.smoothstep(-z,.28,.93));
       const xx=x*(w*(1+.28*z*z*handWeight)+.92*joints+wrinkle+ridge)+x*pad*6;
       const zz=z*(h+1.2*x*x*handWeight+wrinkle)+2.5*pad;
       const warmth=Math.max(0,-dorsal)*handWeight;
-      const shade=1-.056*pad+.095*wrinkle+.045*joints-.11*T.MathUtils.smoothstep(y,82,94);
+      const shade=1-.056*pad+.095*wrinkle+.045*joints-.155*valley*web;
       const k=index(i,j);
       const tint=bare ? armSkin.clone().lerp(skin,T.MathUtils.smoothstep(y,-200,-40)) : skin;
       colors[3*k]=tint.r*shade*(1+(glove ? 0 : .1*warmth));
       colors[3*k+1]=tint.g*shade;
       colors[3*k+2]=tint.b*shade;
       if(i) faces.push(index(i-1,j),index(i-1,j+1),index(i,j+1),index(i,j+1),k,index(i-1,j));
-      return [xx*.001,zz*.001,k*3];
+      return [xx*.001,zz*.001,k*3,offset*.001];
     }));
     const end=colors.length/3;
     const join=upper && elbowStudy({upper,lower,radial,armSkin,faces,colors,index,head});
@@ -82,7 +88,7 @@ export function palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,
         else if(y>=32) base.addScaledVector(distal,.001*y*scale);
         else base.addScaledVector(fore,-.032*(1-t)**2*lower.scale.y)
           .addScaledVector(distal,.032*t*t*scale);
-        for(const [x,z,k] of rings[i]) {
+        for(const [x,z,k,offset] of rings[i]) {
           if(bare && i<3) {
             // Ease onto the 12-sided elbow in its own frame. Project
             // radially to avoid a twist when the palm rolls over.
@@ -92,7 +98,7 @@ export function palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,
             const radius=(i===2 ? .045 : .0449*bevel)*(i===0 ? .95 : 1);
             point.set(radius*Math.cos(u),-.261-y*.001,radius*Math.sin(u))
               .multiply(lower.scale).applyQuaternion(lower.quaternion).add(lower.position);
-          } else point.copy(base).addScaledVector(across,x).addScaledVector(depth,z);
+          } else point.copy(base).addScaledVector(across,x).addScaledVector(depth,z).addScaledVector(distal,size*offset);
           point.toArray(buffer,k);
         }
       }
@@ -130,16 +136,16 @@ export function palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,
 export function nailStudy({start,skin,colors,faces,updates}) {
   const bed=skin.clone().lerp(new T.Color(0xe19b8b),.30);
   const edge=new T.Color(0xffe1c7);
-  const rows=[[6.7,.38],[6.96,1.07],[7.5,1.27],[8.5,1.31],[8.88,1.21],[9.02,.88]];
+  const rows=[[6.7,.25],[6.94,.89],[7.5,1.19],[8.5,1.22],[8.88,1.08],[9.11,.73]];
   const first=colors.length/3, columns=7;
   const grid=[];
   for(let f=0;f<5;f++) for(let i=0;i<rows.length;i++) for(let j=0;j<columns;j++) {
     const [height,width]=rows[i];
-    const tone=bed.clone().lerp(edge,i===5 ? .57 : i===4 ? .18 : .055);
+    const tone=bed.clone().lerp(edge,i===5 ? .43 : i===4 ? .13 : .052);
     const k=colors.length/3;
     colors.push(tone.r,tone.g,tone.b);
     if(i && j) faces.push(k-columns-1,k-columns,k,k,k-1,k-columns-1);
-    const x=j/3-1, s=x*width, u=height+(i===0 ? .21*x*x : i>=4 ? -.19*x*x : 0);
+    const x=j/3-1, s=x*width, u=height+(i===0 ? .21*x*x : i>=4 ? -.36*x*x : 0);
     const ring=Math.floor(u), sector=Math.floor(s);
     const idx=o=>3*(start+f*144+12*ring+((sector+o+12)%12));
     grid.push([k*3,idx(0),idx(1),s-sector,u-ring,

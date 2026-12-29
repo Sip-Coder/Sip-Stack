@@ -84,6 +84,13 @@ function pour(actor,sides,config) {
       // back. A straight pull home passes through the back of the bottle.
       for(let j=0;j<2;j++) {
         const a=t-release[j], b=close[j]-t;
+        if(config.stem) {
+          // The palm heel sits beside the wine stem and the bottle's
+          // label. Keep the four fingertips registered independently.
+          const offset=j?.0042:-.005;
+          const seat=1-smooth(a,.1,.42)+smooth(-b,-.5,-.16);
+          sides[j].grip[0].position.add(v.set(offset*seat,0,0).applyQuaternion(objects[j].quaternion));
+        }
         if(config.square) {
           // The corner of the square bottle stands proud of the label,
           // especially when the arm rolls inwards for the pour.
@@ -118,13 +125,14 @@ function pour(actor,sides,config) {
         // Pinch the narrow stem. Oppose the thumb, curl the outer fingers
         // underneath, and clear the foot of the glass as it goes down.
         const height=.021+.017*f;
-        const point=(i,x,y,z)=>p[i].lerp(fromLocal(target.set(x,y,z)),pressure);
+        const point=(i,x,y,z)=>p[i].lerp(fromLocal(target.set(x,y,z+
+          (thumb?-.009:.022)*(1-pressure))),pressure);
         if(thumb) {
           point(2,-.018,.071,-.035);
           point(6,-.005,.076,-.029);
           point(9,.001,.068,-.0085);
         } else {
-          const flex=f<2 ? .002*pulse : .0005*pulse;
+          const flex=(f<2 ? .002 : .0005)*pulse+(f%2?.00024:0);
           point(2,-.009,height,.026+flex);
           point(6,.004-.002*f,height-.001,.013+flex-(f===3 ? .00135 : 0));
           point(9,f===3 ? .0106 : .012,height-.002,.001+.002*f+flex);
@@ -141,16 +149,17 @@ function pour(actor,sides,config) {
       const arc=flex*Math.min(.83,(f===0 ? .016 : .020)/rim);
       const project=(k,angle,allowance)=>{
         const pt=toLocal(v.copy(p[k]));
-        const clearance=(thumb ? .019 : .006)*(1-pressure);
+        const ease=config.square ? (thumb ? .034 : .008) : config.stem ? .015 : 0;
+        const clearance=((thumb ? .019 : .006)+ease)*(1-pressure);
         // Leave room below the bowl where the little finger rests.
-        let extra=0;
+        let extra=config.stem && thumb ? .00038 : 0;
         if(config.square) {
           if(j) {
-            extra=thumb ? .00195 : f===0 ? -.00064 : f===1 ? .00004 : .00025;
+            extra=thumb ? .00195 : f===0 ? -.00064 : f===1 ? .00004 : f===3 ? .00082 : .00025;
             const tipped=1-smooth(time,3.1,4.1)+smooth(time,12.3,13.3);
             extra-=tipped*(f===2 || f===3 ? .00088 : .00063);
           }
-          else extra=!f ? .0066 : thumb ? .00135 : .00053;
+          else extra=!f ? .00765 : thumb ? .00135 : .00053;
         }
         const radius=r(pt.y,angle)+pad+allowance+clearance+extra;
         target.set(x+sign*radius*Math.cos(angle),pt.y,radius*Math.sin(angle));
