@@ -132,7 +132,7 @@ export const TourPeople = (() => {
         let radius = typeof r == 'function' ? r(t) : (p[3] ?? r)
         // A fully closed ring produces undefined normals at the tips of
         // tapered brows and strands in the museum's standard material.
-        if (spec?.museum) radius = hi(radius, 0.001)
+        if (spec?.museum || spec?.studioFace) radius = hi(radius, 0.001)
         ring.push([p.slice(0, 3), mul(U, radius), mul(B, p[4] ?? radius)])
       }
       grid(
@@ -194,6 +194,7 @@ export const TourPeople = (() => {
     // all sample the same surface, so the features follow the cheek and jaw.
     const role = spec?.role,
       gallery = !!spec?.museum,
+      museumFit = gallery && !!spec?.studioFace,
       castId = gallery ? spec.id : -1,
       originalReader = castId === 0 || castId === 15,
       museumGuest = gallery && !originalReader,
@@ -376,11 +377,10 @@ export const TourPeople = (() => {
         (t) => 0.041 * S(t * P),
       )
       eyes.push([eyeStart, V.length])
-      arc(
-        (t) => F(s * (1.06 + spacing + 4.35 * t), (man ? 1.3 : 1.58) + brow + (man ? 0.49 : 0.63) * features.arch * S(t * P) - (0.24 - slant) * t + s * raised, 0.057),
-        browHair,
-        (t) => (man ? 0.365 : 0.28) * features.weight * W(hi(0, S(t * P)), 0.32) * (1.43 - 0.92 * t),
-      )
+      const browAt=(t,h=0,z=.057)=>F(s*(1.06+spacing+4.35*t),
+        (man ? 1.3 : 1.58)+brow+(man ? .49 : .63)*features.arch*S(t*P)-(.24-slant)*t+s*raised+h,z)
+      const browRadius=t=>(man?.365:.28)*features.weight*W(hi(0,S(t*P)),.32)*(1.43-.92*t)
+      arc(t=>browAt(t),browHair,browRadius)
       arc(
         (t) => F(s * (0.47 + 0.95 * t) * flare, -3.84 - features.drop + 0.154 * S(t * P) + 0.024 * t, 0.036),
         tint(shade, 0.83),
@@ -402,11 +402,12 @@ export const TourPeople = (() => {
           : i > 0 ? blend(shade, rosy, 0.5) : blend(rosy, 0xf09782, 0.34),
         false,
         i < 0,
+        !!spec?.studioFace,
       )
     arc(
-      (t) => F(...lip(t, 0), 0.07 + 0.315 * W(S(t * P), 0.64)),
+      (t) => F(...lip(t, 0), 0.07 + .315 * W(S(t * P), 0.64)),
       tint(shade, 0.72),
-      (t) => 0.065 * S(t * P) + 0.032,
+      (t) => spec?.studioFace ? 0.044 * S(t * P) + 0.017 : 0.065 * S(t * P) + 0.032,
     )
     if (spec) {
       for (let s of pair) {
@@ -492,12 +493,14 @@ export const TourPeople = (() => {
             tint(skin, 0.83),
             (t) => 0.048 * S(t * P),
           )
-          arc(
-            (t) => F(s * (0.05 + 2.48 * t) * (museumGuest ? mouth : 1), -5.25 - 0.27 * t - 0.62 * t * t, 0.07),
-            hair,
-            (t) => (mature ? 0.62 : 0.48) * W(S(t * P), 0.3),
-          )
-          if (!compact)
+          {
+            arc(
+              (t) => F(s * (0.05 + 2.48 * t) * (museumGuest ? mouth : 1), -5.25 - 0.27 * t - 0.62 * t * t, 0.07),
+              hair,
+              (t) => (mature ? 0.62 : 0.48) * W(S(t * P), 0.3),
+            )
+          }
+          if (!compact && !spec?.studioFace)
             for (let j = 0; j < 10; j++) {
               let x = s * (0.18 + j * 0.24)
               arc(
@@ -521,7 +524,7 @@ export const TourPeople = (() => {
               F(x * 0.81, bottom + 0.42, 0.46),
               [x * 0.68, head + bottom - depth * (1 - t), 5 - 0.67 * t],
             ], tint(hair, 0.83 + rand() * 0.22),
-            (u) => (compact ? 0.74 : 0.58) * (0.22 + S(u * P)), 9, 17)
+            (u) => (spec?.studioFace ? .269+.05*S(i*2.31) : compact ? 0.74 : 0.58) * (0.22 + S(u * P)), 9, 17)
           }
         }
       }
@@ -707,7 +710,8 @@ export const TourPeople = (() => {
           for (let i = 0; i < n; i++) {
             let p = cap((i + j * 0.5) / n, 0.06 + j * 0.32 + 0.016 * rand()),
               r = (1.36 + rand() * 0.57) * (haircut === 'ringlets' ? 1.42 : haircut === 'curls' ? 1.18 : 1)
-            ball(p, [r, r * (museumGuest ? 1.11 : 0.87), r], tint(hair, 0.96 + 0.38 * rand()), 19, 12)
+            const tone = tint(hair, 0.96 + 0.38 * rand())
+            ball(p, [r, r * (museumGuest ? 1.11 : 0.87), r], tone, 19, 12)
           }
         }
       } else if (!crop) {
@@ -739,7 +743,7 @@ export const TourPeople = (() => {
         const u = (a / T + 0.5) % 1
         const root = cap(u, spec.hat ? 0.185 : 0.29)
         if (spec.hat) root[1] = lo(head + (grooming ? 1.37 : 2.34), root[1])
-        arc((t) => {
+        const waveLine = (t) => {
           const twist = i * 0.47 + t * (curl ? 11.9 : 5.21),
             wave = (curl ? 1.06 : 0.67) * S(twist) * sm(3 * t)
           return [
@@ -747,7 +751,9 @@ export const TourPeople = (() => {
             mix(root[1], y, t),
             mix(root[2], (10.35 + wave) * back - 2.62 + 0.74 * C(twist), sm(t * 2.6)),
           ]
-        }, tint(hair, 0.84 + rand() * 0.34), (t) => grooming ? r * (.09 + sm(t*4.7)*(.73 + .24*S(P*t) - .64*sm((t-.8)*5))) : r * (0.77 + 0.36 * S(t * P) - 0.39 * sm((t - 0.88) * 9)), 9, curl ? 35 : 25)
+        }
+        const taper = t => grooming ? r * (.09 + sm(t*4.7)*(.73 + .24*S(P*t) - .64*sm((t-.8)*5))) : r * (0.77 + 0.36 * S(t * P) - 0.39 * sm((t - 0.88) * 9))
+        arc(waveLine, tint(hair, 0.84 + rand() * 0.34), taper, 9, curl ? 35 : 25)
       }
     }
     if (haircut === 'plait') {
@@ -1659,14 +1665,17 @@ export const TourPeople = (() => {
         for (const s of pair) {
           const lapel = (u, t) => {
             const turn = knit ? 0.137 : 0.20 + 0.22 * S(t * P) - 0.10 * G(t - 0.68, 0, 0.041, 1)
-            return topat(s * (open(t) + u * turn), mix(start, 0.827, t) - u * (knit ? 0 : 0.054),
-              0.81 + (knit ? 0.23 : 0.61) * S(P * u) + 0.32 * S(P * t))
+            const angle = open(t) + u * turn
+            const fold = 0.81 + (knit ? 0.23 : 0.61) * S(P * u) + 0.32 * S(P * t)
+            // Compress the turned edge under the webbing or scarf.
+            const press = museumFit ? (spec.pack ? sm((angle-.46)/.18) : sm((t-.51)/.27)) : 0
+            return topat(s * angle, mix(start, 0.827, t) - u * (knit ? 0 : 0.054), mix(fold,.48,press))
           }
           grid(4, compact ? 9 : 15, lapel, facing, false, s < 0, true)
           for (const u of [0, 1]) arc((t) => lapel(u, t), u ? seam : stitch, u ? 0.14 : 0.17, 6, 33)
           if (!knit) {
             const collar = (u, t) => topat(s * mix(0.49 + 0.11 * t, 0.97 - t * 0.16, u),
-              0.791 + 0.099 * t - 0.08 * u, 1.39 + 0.43 * S(P * u))
+              0.791 + 0.099 * t - 0.08 * u, museumFit ? .59 + .19*S(P*u) : 1.39 + 0.43 * S(P * u))
             grid(7, 4, collar, tint(facing, 1.09), false, s < 0, true)
             arc((t) => collar(t, 0), seam, 0.17)
           }
@@ -1698,8 +1707,11 @@ export const TourPeople = (() => {
       }
       if (blazer || trench) {
         // A small folded square peeks above the breast welt.
-        grid(15, 8, (u, v) => topat(0.54 + 0.25 * u, 0.518 + v * (0.054 + 0.019 * S(T * u)), 0.63), scarf, false)
-        arc((t) => topat(0.48 + t * 0.37, 0.516 + t * 0.011, 0.98), facing, 0.79)
+        const underHarness = museumFit && spec.pack
+        const square = underHarness ? .51 : .54, span = underHarness ? .103 : .25
+        grid(15, 8, (u, v) => topat(square + span * u, 0.518 + v * (0.054 + 0.019 * S(T * u)), 0.63), scarf, false)
+        arc((t) => topat(0.48 + t * (underHarness ? .151 : .37), 0.516 + t * 0.011, 0.98),
+          facing, underHarness ? .37 : .79)
       }
       if (trench) {
         grid(91, 10, (u, v) => topat(u * T, 0.288 + v * 0.056, 0.86 + 0.14 * S(P * v)), facing)
@@ -1717,10 +1729,13 @@ export const TourPeople = (() => {
         const hide = blend(leather, 0x945733, 0.46), piping = tint(hide, 1.39)
         for (const s of pair) {
           const paths = pair.map((w) => {
+            // Preserve the winding on the return run. Mirroring X alone
+            // pinched the lower right strap through itself under the arm.
+            const turn = museumFit ? s*w : w
             const strap = (a, v) => topat(s * a + w * 0.093, v, 1.78)
             return [
-              [s * 13, 101 + dy + 1.61 * w, -21], [s * 19, 104 + dy + 1.51 * w, -12],
-              [s * (man ? 21.21 : 19.34), 107 + dy + 1.58 * w, -1],
+              [s * 13, 101 + dy + 1.61 * turn, -21], [s * 19, 104 + dy + 1.51 * turn, -12],
+              [s * (man ? 21.21 : 19.34), 107 + dy + 1.58 * turn, -1],
               strap(1.01, 0.342), strap(0.759, 0.422), strap(0.74, 0.525),
               strap(0.77, 0.646), strap(0.82, 0.749), strap(0.89, 0.83),
               [s * (man ? 13.57 : 12.48) + 1.55 * w, 140.6 + dy - 0.53 * w * s, 2.24],
@@ -1759,7 +1774,7 @@ export const TourPeople = (() => {
           const tuck = sm((t - 0.66) / 0.34)
           const a = (0.422 + 0.057 * S(t * P) + 0.28 * (2 * u - 1)) * (1 - 0.54 * tuck)
           const v = mix(0.342, 0.812, t)
-          return add(topat(a, v, 2.08 + 0.42 * S(2 * T * u - t * 1.4) - 1.94 * tuck), [0, 1.51 * u, 0.38])
+          return add(topat(a, v, 2.08 + 0.42 * S(2 * T * u - t * 1.4) - (1.94) * tuck), [0, 1.51 * u, 0.38])
         }
         grid(compact ? 7 : 11, compact ? 10 : 16, tail,
           (p, u, v) => tint(scarf, 0.99 + 0.065 * C(4 * T * u)), false, false, true)
@@ -1771,8 +1786,11 @@ export const TourPeople = (() => {
         }
         const fold = (a, t) => {
           const r = 9.83 + 1.71 * S(P * t) + 0.42 * S(5 * P * t + 2 * a) + 1.74 * (1 - t)
-          return [r * S(a), 136.9 + dy + 8.86 * t - 4.67 * cl(C(a)) * (1 - t) - 1.17 * S(a + t * 3),
-            -0.84 + r * C(a) + 1.71 * (1 - t) * cl(C(a))]
+          // The inclined jaw needs room inside the loop during a reading
+          // pause. Keep the scarf high at the nape and dip at the chin.
+          const drop = museumFit && spec.reader ? 3.2*sm((C(a)+.14)/1.06)*(.41+.59*t) : 0
+          return [r * S(a), 136.9 + dy + 8.86 * t - 4.67 * cl(C(a)) * (1 - t) - 1.17 * S(a + t * 3) - drop,
+            -0.84 + r * C(a) + 1.71 * (1 - t) * cl(C(a)) + drop*.23]
         }
         grid(compact ? 23 : 35, compact ? 9 : 14, (u, v) => fold(T * u, v),
           (p, u, v) => tint(scarf, 0.98 + 0.081 * S(v * 5 * P + u * 2 * T)), true, false, true)
@@ -2062,7 +2080,10 @@ export const TourPeople = (() => {
         ]
         const web = (t, r) => {
           const [x, y, z, dx, dy, dz] = spline(strap, t)
-          return add([x, y, z], mul(unit([dx, dy, dz]), r))
+          // Clear the raised embroidery as the leather passes over
+          // the sweater. Keep both edging cords on the same surface.
+          const ease = spec?.studioFace && z > 0 ? 1.24 * G(y-136.85,0,3.7,1) : 0
+          return add([x, y, z+ease], mul(unit([dx, dy, dz]), r))
         }
         grid(3, compact ? 44 : 66, (u, v) => web(v, (u - 0.5) * 2.36), bc, false, false, true)
         for (let s of pair) arc((t) => web(t, s * 1.12), leather, 0.165, 6, compact ? 183 : 153)
@@ -2303,7 +2324,11 @@ export const TourPeople = (() => {
         const gather = (bomber ? 0.58 : 0.34) * G(v - 0.88, 0, 0.13, 1) * C(57 * v - 2.23 * c)
         const padding = quilt ? 0.32 * C(12 * P * v + 0.91 * u) : 0
         const seam = 0.09 * S(5 * a + 4 * v) - 0.19 * G(c + 0.24, u + 1, 0.16, 0.27)
-        return section(row, a, (ease + elbowFold + gather + padding + seam) * sm(v / 0.17))
+        // Flatten the inside of the loose sleeve where it brushes the
+        // coat. The shoulder seam and the wrist keep their full section.
+        const pressure = museumFit && !hold
+          ? .69 * sm((v - .28) / .21) * sm((1 - v) / .079) * sm((-u - .54) / .46) : 0
+        return section(row, a, (ease + elbowFold + gather + padding + seam - pressure) * sm(v / 0.17))
       }
       grid(43, 86, (u, v) => fabric(T * u, v), shirt, true, s > 0)
       if (!compact) {
@@ -2893,7 +2918,7 @@ export const TourPeople = (() => {
       V: new Float32Array(V),
       N: new Float32Array(N),
       colors: new Uint8Array(K),
-      indices: new Uint16Array(I),
+      indices: spec?.studioFace && V.length > 65535*3 ? new Uint32Array(I) : new Uint16Array(I),
       groups,
       man,
       staff,
@@ -3134,6 +3159,8 @@ export const TourPeople = (() => {
     const museum = m.spec?.museum
     const study = museum ? cl(action?.studyArt ?? (1 - walk)) : 0
     const reading = museum && m.spec.reader ? study : 0
+    const stride = museum && variant && m.spec.studioStep
+    const distance = action?.stride ?? cycle
     if (museum) action = null
     const phase = cycle * T,
       rest = 1 - walk,
@@ -3147,14 +3174,19 @@ export const TourPeople = (() => {
       cb = C(bend),
       sb = S(bend),
       headY = head - 3 - 5.7 * reading,
-      activeLegs = walk + rest * cl(stoop * 10)
-    const down = walk * (-0.89 - 1.42 * C(2 * phase - 1.14)) - 9.7 * stoop,
+      activeLegs = stride ? 1 : walk + rest * cl(stoop * 10)
+    let down = walk * (-0.89 - 1.42 * C(2 * phase - 1.14)) - 9.7 * stoop,
       lateral = walk * 1.69 * S(phase - 0.36)
     const twist = walk * (-0.088 * C(phase - 0.22)),
       shoulder = walk * 0.091 * C(phase - 0.54) + (variant?.shoulder || 0),
       bank = walk * 0.033 * S(phase - 0.85) + (variant?.bank || 0)
     const lean = rest * (0.94 * f + 0.18 * S(time * 2)),
       breath = rest * 0.27 * g
+    const support = stride && stride(m, distance, walk, lateral, bank, twist, study, lean)
+    if (support) {
+      down = support.down
+      lateral = support.lateral
+    }
     const carry = (man ? 0.11 : 0.105) * g + 0.048 * f + (variant?.carry || 0),
       cf = C(carry),
       sf = S(carry)
@@ -3187,8 +3219,8 @@ export const TourPeople = (() => {
       }
     }
     if (variant) {
-      turn += variant.turn || 0
-      nod += variant.nod || 0
+      turn = variant.localTurn ?? (turn + (variant.turn || 0))
+      nod = variant.localNod ?? (nod + (variant.nod || 0))
     }
     const tilt = (man ? -0.044 : staff ? 0.019 - 0.35 * bank : 0.062) + (variant?.tilt || 0)
     const ch = C(turn),
@@ -3207,7 +3239,7 @@ export const TourPeople = (() => {
     const swayX = lateral * 0.52 + lean * 0.63 + shift,
       swayY = down + breath + 0.28 * bob,
       swayZ = 0.18 * rest * g + back
-    const blink = sm(1 - A(((time + (m.spec?.identity?.blink ?? 0.52)) % 4.39) - 2.12) / 0.107)
+    const blink = variant?.liveEyes ? 0 : sm(1 - A(((time + (m.spec?.identity?.blink ?? 0.52)) % 4.39) - 2.12) / 0.107)
     for (let v = 0; v < headEnd; v += 3) {
       const x = V[v],
         z = V[v + 2] + 0.57,
@@ -3268,7 +3300,7 @@ export const TourPeople = (() => {
         continue
       }
       if (shoe) {
-        L = step(m, group, cycle, walk, down, lateral + shift, bank, twist, back)
+        L = support ? support.feet[s] : step(m, group, cycle, walk, down, lateral + shift, bank, twist, back)
         for (let v = from; v < to; v += 3) {
           const y = V[v + 1],
             z = V[v + 2] - L.z0,
@@ -3293,6 +3325,17 @@ export const TourPeople = (() => {
       const cuffZ = walk * 0.19 * s * S(phase - 0.82),
         cuffY = walk * 0.16 * C(phase * 2 - 0.45)
       const outward = walk * s * (0.31 + 0.87 * sq(C(phase + 0.28)))
+      const raised = support && held
+      const flare = support && arm && !held ? support.flare * s : 0
+      const ax = s * (man ? 20 : 17.31), ay = 132.3 + (man ? 6 : 0)
+      const fade = C(flare), spread = S(flare)
+      // After the elbow clears the coat let the forearm hang closer to
+      // vertical. Roll around the swung elbow, keeping each digit rigid.
+      const drop = flare ? -support.returnAngle * s : 0
+      const inward = S(drop), hang = C(drop)
+      const ex = s * (man ? 25.48 : 22.76)
+      const ey = ay - 25.1 * uC - .21 * uS
+      const roll = raised ? -.57 * bank : 0, rc = C(roll), rs = S(roll)
       for (let v = from; v < to; v += 3) {
         let x = V[v],
           y = V[v + 1],
@@ -3337,7 +3380,22 @@ export const TourPeople = (() => {
             cuffZ * cuff +
             rest * 0.54 * g * weights[i + 2]
           y = mix(dy * fC - dz * fS - 25.1 * uC - 0.21 * uS, y0 * uC - z0 * uS, r) + 132.3 + (man ? 6 : 0) + cuffY * cuff
-          x += outward * weights[i + 2]
+          if (support) {
+            // Abduct the swinging arm at the shoulder. A coat or satchel
+            // needs room at the forearm even as the wearer pauses.
+            const qx = x - ex, qy = y - ey, lower = 1 - r
+            x += lower * ((hang - 1) * qx - inward * qy)
+            y += lower * (inward * qx + (hang - 1) * qy)
+            const nx = a
+            a += lower * ((hang - 1) * nx - inward * b)
+            b += lower * (inward * nx + (hang - 1) * b)
+            const px = x - ax, py = y - ay
+            x = ax + fade * px - spread * py
+            y = ay + spread * px + fade * py
+            const ny = b
+            b = a * spread + b * fade
+            a = a * fade - ny * spread
+          } else x += outward * weights[i + 2]
         }
         if (shirt && walk) {
           x += weights[i] * sway
@@ -3348,15 +3406,21 @@ export const TourPeople = (() => {
           body = arm ? 1 : sm((y - 23) / 65)
         const angle =
           mix(twist, shoulder, w) + rest * body * (0.032 * f - w * (0.061 * f + (staff ? 0.087 : man ? 0.016 : -0.026)))
-        const co = 1 - 0.5 * angle * angle,
-          sn = angle - (angle * angle * angle) / 6,
+        const co = raised ? C(angle) : 1 - 0.5 * angle * angle,
+          sn = raised ? S(angle) : angle - (angle * angle * angle) / 6,
           dx = x * co + z * sn
         let X = dx + lateral * (1 - 0.48 * w) + lean * body * (1 - 0.37 * w) + shift
         let Y = y + down + bank * (1 - 1.57 * w) * dx + w * (breath + 0.28 * bob)
         let Z = z * co - x * sn
+        if (raised) {
+          // A shear changes the page width and the contact between the
+          // thumb and the paper. Roll both rigidly about the shoulder.
+          X += (rc - 1) * dx - rs * (y - ay)
+          Y += (rc - 1) * (y - ay) + (rs - roll) * dx
+        }
         // Shoulder pitch is rigid across the leaflet and hand.
         if (bend && y > hip - 12) {
-          const pitchWeight = action ? sm((y - 76) / 32) : sm((y - 102) / 12)
+          const pitchWeight = support && held ? 1 : action ? sm((y - 76) / 32) : sm((y - 102) / 12)
           Y += pitchWeight * ((cb - 1) * (y - hip) - sb * Z)
           Z += pitchWeight * ((cb - 1) * Z + sb * (y - hip))
         }
@@ -3401,6 +3465,12 @@ export const TourPeople = (() => {
         J[v] = a * co + c * sn
         J[v + 1] = b
         J[v + 2] = c * co - a * sn
+        if (raised) {
+          const nx = J[v], ny = rs * nx + rc * b, nz = J[v + 2]
+          J[v] = nx * rc - b * rs
+          J[v + 1] = ny * cb - nz * sb
+          J[v + 2] = ny * sb + nz * cb
+        }
       }
       if (activeLegs && weights) clothNormals(D, J, m.indices, group)
     }

@@ -77,35 +77,33 @@ vec2 labUV=labPoint.xy+vec2(.58,-.36)*labPoint.z;
 vec3 labInk=diffuseColor.rgb;
 float labValue=dot(labInk,vec3(.24,.67,.09));
 #ifdef LAB_MUSEUM
-  // Striped braid on the sleeve cap, chain-stitched cuffs, jacquard and
-  // pinstripes. All coordinates come from the cut, before elbow flexion.
-  float labPanel=labKind;
-  vec2 cm=labPoint.xy*100.;
-  float aa=clamp(fwidth(cm.y),.04,1.);
-  vec3 thread=mix(vec3(.84,.54,.18),vec3(.94,.82,.62),mod(labCut,2.));
-  float piping=0.;
-  if (labPanel==11.) {
-    float y=abs(cm.y-123.8);
-    float braid=abs(y-1.42);
-    piping=1.-smoothstep(.21,.28+aa,braid);
-    float diamonds=abs(y-.73*abs(labLine(labPoint.z*92.)));
-    piping+=.78*(1.-smoothstep(.13,.2+aa,diamonds));
-    labInk*=1.-.32*(1.-smoothstep(1.2,1.6+aa,y));
-  } else if (labPanel==12.) {
-    labInk=mix(labInk,thread,.18+.085*labLine(19.*(cm.x+labPoint.z*100.)));
-  } else if (labPanel==13.) {
-    float hem=abs(cm.y-105.);
-    piping=.68*(1.-smoothstep(.14,.25+aa,abs(hem-.72)));
-    if (labCut==0.||labCut==2.) {
-      float chevron=abs(sin(cm.x*.92));
-      labInk*=1.+.105*labLine(cm.y*3.8+3.*chevron);
-    } else if (labCut==3. || labCut==5.) {
-      labInk*=1.+.115*labLine(4.2*cm.x+labPoint.z*308.);
+  // Weave on the cut pieces, so the thread follows the fabric through
+  // every bend. Distinct finishes for each cut, with no painted-on belt.
+  if (labKind>10.5) {
+    vec3 cm=labPoint*100.;
+    float warp=cm.x+.47*cm.z;
+    float weft=cm.y+.11*cm.z;
+    float pick=0.;
+    if (labKind==12.) {
+      pick=.17*labLine(10.8*warp)+.047*labLine(16.*weft);
+    } else if (labCut==0.) {
+      // Broken twill on the pea coat.
+      pick=.126*labLine(4.7*weft+3.3*abs(sin(warp*1.18)));
+    } else if (labCut==1.) {
+      pick=.072*labLine(8.1*warp-2.*weft);
+    } else if (labCut==2.) {
+      // Two alternating courses of knitted ribs.
+      pick=.118*labLine(3.82*warp+.62*sin(weft*2.9))+.064*labLine(6.*weft+3.*abs(cos(warp*1.91)));
+    } else if (labCut==3.) {
+      float stripe=labLine(3.4*warp);
+      pick=.15*stripe+.052*labLine(6.8*warp);
+    } else if (labCut==4.) {
+      pick=.074*labLine((warp+weft*.72)*7.6);
+    } else {
+      pick=.058*labLine(10.3*warp)*labLine(8.7*weft);
     }
-  }
-  if (labPanel>10.5) {
+    labInk*=1.+labResponse.x*pick;
     labKind=1.;
-    labInk=mix(labInk,thread,.84*clamp(piping,0.,1.));
   }
 #endif
 if (labKind>9.5 && labKind<10.5) {

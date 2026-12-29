@@ -168,6 +168,7 @@ const TourPeople = (() => {
     // all sample the same surface, so the features follow the cheek and jaw.
     const role = spec?.role,
       gallery = !!spec?.museum,
+      museumFit = gallery && !!spec?.studioFace,
       castId = gallery ? spec.id : -1,
       originalReader = castId === 0 || castId === 15,
       museumGuest = gallery && !originalReader,
@@ -558,7 +559,24 @@ const TourPeople = (() => {
           for (let i = 0; i < n; i++) {
             let p = cap((i + j * 0.5) / n, 0.06 + j * 0.32 + 0.016 * rand()),
               r = (1.36 + rand() * 0.57) * (haircut === 'ringlets' ? 1.42 : haircut === 'curls' ? 1.18 : 1)
-            ball(p, [r, r * (museumGuest ? 1.11 : 0.87), r], tint(hair, 0.96 + 0.38 * rand()), 19, 12)
+            const tone = tint(hair, 0.96 + 0.38 * rand())
+            if (museumFit) {
+              // Each coil follows its own scalp normal. The root and end
+              // sink into the neighbouring locks rather than ending in caps.
+              const phase = 7.3*i + 1.72*j + .31*castId
+              const out = unit(sub(p,[0,head,-1.88]))
+              const across = unit(cross(out,[0,1,0])), up = cross(across,out)
+              const curl = (t, offset) => {
+                const a = phase + (2.18 + .63*S(phase))*T*t + offset
+                const span = r*(.42 + .22*S(P*t) + .16*S(1.62*a))
+                const rise = r*((.97+.25*S(phase))*S(P*t) - .23 + .19*S(7*t+phase))
+                return add(add(p,mul(out,rise)),add(mul(across,C(a)*span),
+                  mul(up,S(a)*span*.78 + r*(t-.5)*.86)))
+              }
+              arc(t=>curl(t,0),tone,t=>r*(.25+.27*S(P*t)),10,45)
+              // Use a finer glint on selected locks; leave recesses dark.
+              if (S(phase) > 0) arc(t=>curl(t,1.35),tint(tone,1.12),t=>r*(.09+.135*S(P*t)),8,40)
+            } else ball(p, [r, r * (museumGuest ? 1.11 : 0.87), r], tone, 19, 12)
           }
         }
       } else if (!crop) {
@@ -576,6 +594,26 @@ const TourPeople = (() => {
           arc((t) => [s * (6.48 + 0.48 * S(t * 9)), head + 4.41 - 8.25 * t, 3.78 + 0.62 * C(8 * t)],
             tint(lock, 0.8), (t) => 0.36 * (1 - t) + 0.041)
     }
+    if (museumFit && haircut !== 'ringlets' && haircut !== 'curls') {
+      // Feather the hairline and part with finer, tapered sections. A
+      // separate phase per section preserves the seeded wardrobe palette.
+      const count = spec.hat ? 34 : 62
+      for (let i=0;i<count;i++) {
+        const phase = 2.39*i+castId
+        const start = (i+.21*S(phase))/count, part = castId%2 ? -1 : 1
+        const line = t=>{
+          const sweep = originalReader ? .029*t+.011*S(t*T) : spec.hat ? -.023*t :
+            .024*S((start-.5)*T+part*.46)*S(t*P) + .081*part*t
+          const at = spec.hat ? .32*t : t
+          const root = cap(start+sweep+.004*S(phase+7.3*t),at)
+          const normal = unit(sub(root,[0,head,-1.88]))
+          const reach = (originalReader || spec.hat ? .57 : .69) + .15*S(phase+5*t)
+          root[1] -= (.24+.21*C(phase))*(1-sm(t*7))
+          return add(root,mul(normal,.12+reach*S(P*t)))
+        }
+        arc(line,tint(hair,1.03+.31*S(phase)),t=>.034+.081*S(P*t),6,spec.hat?19:34)
+      }
+    }
     if (haircut === 'waves' || haircut === 'ringlets') {
       // Overlapping locks curve behind the ear and clear the scarf and shoulders.
       const curl = haircut === 'ringlets', length = 9.8 + 3.84 * faceTrait(17)
@@ -590,7 +628,7 @@ const TourPeople = (() => {
         const u = (a / T + 0.5) % 1
         const root = cap(u, spec.hat ? 0.185 : 0.29)
         if (spec.hat) root[1] = lo(head + 2.34, root[1])
-        arc((t) => {
+        const waveLine = (t) => {
           const twist = i * 0.47 + t * (curl ? 11.9 : 5.21),
             wave = (curl ? 1.06 : 0.67) * S(twist) * sm(3 * t)
           return [
@@ -598,7 +636,16 @@ const TourPeople = (() => {
             mix(root[1], y, t),
             mix(root[2], (10.35 + wave) * back - 2.62 + 0.74 * C(twist), sm(t * 2.6)),
           ]
-        }, tint(hair, 0.84 + rand() * 0.34), (t) => r * (0.77 + 0.36 * S(t * P) - 0.39 * sm((t - 0.88) * 9)), 9, curl ? 35 : 25)
+        }
+        const taper = t => r * (0.77 + 0.36 * S(t * P) - 0.39 * sm((t - 0.88) * 9))
+        arc(waveLine, tint(hair, 0.84 + rand() * 0.34), taper, 9, curl ? 35 : 25)
+        if (museumFit) for(const s of pair) {
+          const fibre = t => {
+            const delta = a+s*.39+.53*S(i+5*t), lift = taper(t)*.99
+            return add(waveLine(t),[lift*S(delta), -.56*t*t, lift*C(delta)])
+          }
+          arc(fibre,tint(hair,1+.22*S(i*3.82+s)),t=>.038+.092*S(P*t),6,33)
+        }
       }
     }
     if (haircut === 'plait') {
@@ -771,6 +818,16 @@ const TourPeople = (() => {
         for (let s of pair)
           grid(52, 11, (u, v) => peak(u, v, s * 0.134), s > 0 ? wool : welt, false, s > 0)
         arc((u) => peak(u, 1), welt, 0.15, 8, 54)
+        if (museumFit) {
+          // Topstitch through the outer edge of the peak, not its underside.
+          const thread = blend(wool,0xeee5ca,.32)
+          for(let i=0;i<25;i++)
+            arc(t=>peak(.07+.86*(i+.65*t)/25,.85,.15),thread,.054,5,4)
+          for(let i=0;i<8;i++)
+            arc(t=>crown(.016+i*T/8,.29+t*.66),tint(wool,1.14),.06,6,39)
+          for(const side of pair)
+            ball(crown(side*1.24,.169),[.26,.35,.32],gold,12,9)
+        }
       } else if (spec?.hat === 'cap') {
         group('Work cap')
         const navy = role === 'press' ? 0x273746 : 0x354c61, piping = tint(navy, 1.42)
@@ -1422,6 +1479,16 @@ const TourPeople = (() => {
       if (galleryWear) {
         r = 0.52 * r + 0.22 * C(6 * a + 2 * v) + 0.21 * G(y - waist, 0, 6, 1) * C(11 * a + 1.4 * v)
         if (coatStyle === 5) r += (0.24 - 0.43 * C(v * 8 * T)) * sm((0.84 - v) / 0.11)
+        if (museumFit) {
+          // Ease around the hip, compression under each arm, diagonal
+          // tension above the pocket mouth. Use this same cut for trims.
+          const loose = [0.84, 1.15, 0.69, 0.64, 0.83, 0.51][coatStyle]
+          const waistFold = G(y - waist - 3 - 1.74*u, 0, 6, 1)
+          const armhole = G(A(u)-0.88, y-125-dy-5*A(u), .23, 6)
+          r += loose * (0.63 * waistFold * S(1.21*y - 4*u + C(a*4.1))
+            + 0.78 * armhole * S(1.42*y + 6*C(a))
+            + 0.45 * sm((.42-v)/.32) * S(10*a+1.8*v))
+        }
       } else if (staff || man) {
         let F = cl(c),
           L = A(u),
@@ -1459,8 +1526,8 @@ const TourPeople = (() => {
     }
     const topat = (a, t, off = 0.15) => add(torsoAt(a, t), [off * S(a), 0, off * C(a)])
     grid(
-      compact ? 28 : 44,
-      galleryWear ? (compact ? 24 : 40) : compact ? 22 : 38,
+      museumFit ? 56 : compact ? 28 : 44,
+      museumFit ? 57 : galleryWear ? (compact ? 24 : 40) : compact ? 22 : 38,
       (u, v) => torsoAt(u * T, v),
       ([x, y, z], u, v) =>
         tint(
@@ -1474,6 +1541,16 @@ const TourPeople = (() => {
       true,
     )
     if (galleryWear) {
+      const hardware = []
+      if (museumFit) {
+        // Roll the hem back under the shell and return the facing up
+        // inside the coat. The low-angle view should show lining.
+        const binding = [[0,0],[.04,-.19],[.42,-.32],[.84,-.12],[1.11,.54],[1.44,2.6]]
+        grid(56, 6, (u,v) => {
+          const [inset,rise] = spline(binding,v)
+          return add(topat(T*u,.001,-inset),[0,rise,0])
+        }, (p,u,v) => tint(shirt,.92-.29*v), true, true, true)
+      }
       const pea = coatStyle === 0, bomber = coatStyle === 1, knit = coatStyle === 2, blazer = coatStyle === 3, trench = coatStyle === 4
       const zipped = bomber || coatStyle === 5, double = pea || trench, scarf = spec.scarf
       const facing = blend(tint(shirt, 1.13), scarf, knit ? 0.44 : 0.19)
@@ -1484,6 +1561,11 @@ const TourPeople = (() => {
       const button = (a, t, d = 0.5) => {
         const p = topat(a, t, d)
         ball(p, [0.89, 0.87, 0.5], edge, 18, 10)
+        if (museumFit) hardware.push(() => {
+          arc(u=>add(p,[.65*S(T*u),.65*C(T*u),.45]),pea ? metal : leather,.083,6,35)
+          if (pea) ball(add(p,[0,0,.6]),[.28,.26,.079],metal,12,9)
+          else tube([add(p,[-.19,0,.61]),add(p,[.19,0,.61])],stitch,.067)
+        })
         ball(add(p, [0, 0, 0.32]), [0.73, 0.72, 0.31], pea ? metal : blend(leather, ivory, 0.17))
         if (!compact) for (const s of pair) ball(add(p, [0.19 * s, 0, 0.61]), [0.12, 0.12, 0.05], ink)
       }
@@ -1504,6 +1586,13 @@ const TourPeople = (() => {
         const pull = topat(0, 0.752, 1.15)
         ball(pull, [0.71, 0.58, 0.39], gold)
         tube([pull, add(pull, [0.53, -1.88, 0.9]), add(pull, [0.8, -3.26, 1.35])], leather, 0.46)
+        if (museumFit) hardware.push(() => {
+          for (let i=0;i<38;i++) {
+            const v = .028+i*.0219, side = i%2 ? 1 : -1
+            tube([topat(side*.032,v,.73),topat(-side*.005,v,.73)],metal,.089,5,3)
+          }
+          arc(t=>add(pull,[.51*S(T*t),.64*C(T*t)-.36,.34]),metal,.11,6,34)
+        })
         if (!bomber) {
           for (let j = 1; j <= 6; j++) ring(j / 8, tint(shirt, 0.75), 0.11)
         }
@@ -1514,14 +1603,17 @@ const TourPeople = (() => {
         for (const s of pair) {
           const lapel = (u, t) => {
             const turn = knit ? 0.137 : 0.20 + 0.22 * S(t * P) - 0.10 * G(t - 0.68, 0, 0.041, 1)
-            return topat(s * (open(t) + u * turn), mix(start, 0.827, t) - u * (knit ? 0 : 0.054),
-              0.81 + (knit ? 0.23 : 0.61) * S(P * u) + 0.32 * S(P * t))
+            const angle = open(t) + u * turn
+            const fold = 0.81 + (knit ? 0.23 : 0.61) * S(P * u) + 0.32 * S(P * t)
+            // Compress the turned edge under the webbing or scarf.
+            const press = museumFit ? (spec.pack ? sm((angle-.46)/.18) : sm((t-.51)/.27)) : 0
+            return topat(s * angle, mix(start, 0.827, t) - u * (knit ? 0 : 0.054), mix(fold,.48,press))
           }
           grid(4, compact ? 9 : 15, lapel, facing, false, s < 0, true)
           for (const u of [0, 1]) arc((t) => lapel(u, t), u ? seam : stitch, u ? 0.14 : 0.17, 6, 33)
           if (!knit) {
             const collar = (u, t) => topat(s * mix(0.49 + 0.11 * t, 0.97 - t * 0.16, u),
-              0.791 + 0.099 * t - 0.08 * u, 1.39 + 0.43 * S(P * u))
+              0.791 + 0.099 * t - 0.08 * u, museumFit ? .59 + .19*S(P*u) : 1.39 + 0.43 * S(P * u))
             grid(7, 4, collar, tint(facing, 1.09), false, s < 0, true)
             arc((t) => collar(t, 0), seam, 0.17)
           }
@@ -1553,8 +1645,11 @@ const TourPeople = (() => {
       }
       if (blazer || trench) {
         // A small folded square peeks above the breast welt.
-        grid(15, 8, (u, v) => topat(0.54 + 0.25 * u, 0.518 + v * (0.054 + 0.019 * S(T * u)), 0.63), scarf, false)
-        arc((t) => topat(0.48 + t * 0.37, 0.516 + t * 0.011, 0.98), facing, 0.79)
+        const underHarness = museumFit && spec.pack
+        const square = underHarness ? .51 : .54, span = underHarness ? .103 : .25
+        grid(15, 8, (u, v) => topat(square + span * u, 0.518 + v * (0.054 + 0.019 * S(T * u)), 0.63), scarf, false)
+        arc((t) => topat(0.48 + t * (underHarness ? .151 : .37), 0.516 + t * 0.011, 0.98),
+          facing, underHarness ? .37 : .79)
       }
       if (trench) {
         grid(91, 10, (u, v) => topat(u * T, 0.288 + v * 0.056, 0.86 + 0.14 * S(P * v)), facing)
@@ -1572,10 +1667,13 @@ const TourPeople = (() => {
         const hide = blend(leather, 0x945733, 0.46), piping = tint(hide, 1.39)
         for (const s of pair) {
           const paths = pair.map((w) => {
-            const strap = (a, v) => topat(s * a + w * 0.093, v, 1.78)
+            // Preserve the winding on the return run. Mirroring X alone
+            // pinched the lower right strap through itself under the arm.
+            const turn = museumFit ? s*w : w
+            const strap = (a, v) => topat(s * a + w * 0.093, v, museumFit ? 1.37 : 1.78)
             return [
-              [s * 13, 101 + dy + 1.61 * w, -21], [s * 19, 104 + dy + 1.51 * w, -12],
-              [s * (man ? 21.21 : 19.34), 107 + dy + 1.58 * w, -1],
+              [s * 13, 101 + dy + 1.61 * turn, -21], [s * 19, 104 + dy + 1.51 * turn, -12],
+              [s * (man ? 21.21 : 19.34), 107 + dy + 1.58 * turn, -1],
               strap(1.01, 0.342), strap(0.759, 0.422), strap(0.74, 0.525),
               strap(0.77, 0.646), strap(0.82, 0.749), strap(0.89, 0.83),
               [s * (man ? 13.57 : 12.48) + 1.55 * w, 140.6 + dy - 0.53 * w * s, 2.24],
@@ -1584,9 +1682,19 @@ const TourPeople = (() => {
             ]
           })
           const web = (u, t) => ler(spline(paths[0], t), spline(paths[1], t), u)
-          grid(2, compact ? 19 : 31, web, hide, false, false, true)
-          for (const u of [0, 1]) arc((t) => web(u, t), u ? piping : edge, 0.17, 6, 75)
-          for (const t of [0.309, 0.348]) arc((u) => add(web(u, t), [0, 0, 0.22]), metal, 0.31)
+          grid(2, museumFit ? 56 : compact ? 19 : 31, web, hide, false, false, true)
+          for (const u of [0, 1]) arc((t) => web(u, t), u ? piping : edge, 0.17, 6, museumFit ? 130 : 75)
+          if (museumFit) {
+            const at = (u,t)=>add(web(u,t),[.11*s,0,.18])
+            // Stitched harness and two real sliding frames on the straps.
+            for (const u of [.12,.88]) for(let j=0;j<22;j++)
+              arc(t=>at(u,.37+.015*(j+.53*t)),stitch,.052,5,3)
+            hardware.push(()=>{
+              for (const t of [.309,.348]) arc(u=>at(u,t),metal,.205)
+              for (const u of [0,1]) arc(t=>at(u,.309+.039*t),metal,.205)
+              ball(at(.5,.397),[.34,.35,.19],metal,14,9)
+            })
+          } else for (const t of [0.309, 0.348]) arc((u) => add(web(u, t), [0, 0, 0.22]), metal, 0.31)
         }
         const panel = (rows, color, power = 0.55) => loft(rows.map(([y, w, d, z]) => [y + dy, w, d, 0, z]),
           color, compact ? 62 : 52, compact ? 37 : 31, null, power)
@@ -1606,7 +1714,28 @@ const TourPeople = (() => {
         panel([[109, 10.31, 3.38, -27], [110.6, 12.46, 4.11, -27], [115.08, 12.55, 3.96, -27],
           [117.68, 11, 2.4, -26]], leather)
         tube([[0, 115.08 + dy, -31.14], [0, 109 + dy, -31], [0, 104 + dy, -30]], hide, 1.35)
-        ball([0, 108.84 + dy, -32.26], [1.18, 1.21, 0.46], metal)
+        if (museumFit) {
+          // The leather stamp, pocket seam and catch sit on the curved
+          // outside of the bag. Distinct stitch lengths follow the flap.
+          const edgeAt = t=>{
+            const a = (t-.5)*2.38
+            return [12.44*S(a),110.76+dy,-27-4.22*W(C(a),.55)]
+          }
+          arc(edgeAt,edge,.125,7,54)
+          for (let i=0;i<28;i++)
+            arc(t=>add(edgeAt((i+.56*t)/28),[0,.47,-.04]),stitch,.069,5,3)
+          const mark = (a,r) => [r*S(a),123.31+dy+r*C(a),-26.49+.2*C(a)]
+          arc(t=>mark(T*t,2.99),edge,.21,8,60)
+          arc(t=>mark(T*t,2.58),piping,.14,8,60)
+          for(const s of pair) arc(t=>add(mark(0,0),[s*.86*S(P*t)+.44*(1-2*t),1.72*(1-2*t),-.14]),
+            tint(leather,.72),.149,7,34)
+          hardware.push(()=>{
+            for(const side of pair)
+              ball([side*10.49,113+dy,-29.86],[.47,.47,.27],metal,14,10)
+            ball([0,108.84+dy,-32.26],[1.18,1.21,.46],metal)
+            ball([0,108.84+dy,-32.69],[.55,.56,.14],hide)
+          })
+        } else ball([0, 108.84 + dy, -32.26], [1.18, 1.21, 0.46], metal)
       } else {
         group('Fringed scarf')
         const border = blend(scarf, ivory, 0.53)
@@ -1614,10 +1743,18 @@ const TourPeople = (() => {
           const tuck = sm((t - 0.66) / 0.34)
           const a = (0.422 + 0.057 * S(t * P) + 0.28 * (2 * u - 1)) * (1 - 0.54 * tuck)
           const v = mix(0.342, 0.812, t)
-          return add(topat(a, v, 2.08 + 0.42 * S(2 * T * u - t * 1.4) - 1.94 * tuck), [0, 1.51 * u, 0.38])
+          return add(topat(a, v, 2.08 + 0.42 * S(2 * T * u - t * 1.4) - (museumFit ? 1.04 : 1.94) * tuck), [0, 1.51 * u, 0.38])
         }
-        grid(compact ? 7 : 11, compact ? 10 : 16, tail,
+        grid(museumFit ? 24 : compact ? 7 : 11, compact ? 10 : 16, tail,
           (p, u, v) => tint(scarf, 0.99 + 0.065 * C(4 * T * u)), false, false, true)
+        if (museumFit) {
+          for (const u of [.024,.976])
+            arc(t => tail(u,t),tint(scarf,.81),.135,6,44)
+          for (let j=0;j<7;j++) {
+            const u=.09+j*.137
+            arc(t=>add(tail(u,t),[0,0,.09]),blend(scarf,border,j%3 ? .19 : .42),.054,6,48)
+          }
+        }
         for (const t of [0.046, 0.097]) arc((u) => tail(u, t), border, 0.23, 6, 26)
         for (let j = 0; j < (compact ? 6 : 11); j++) {
           const p = tail(j / (compact ? 5 : 10), 0)
@@ -1626,13 +1763,32 @@ const TourPeople = (() => {
         }
         const fold = (a, t) => {
           const r = 9.83 + 1.71 * S(P * t) + 0.42 * S(5 * P * t + 2 * a) + 1.74 * (1 - t)
-          return [r * S(a), 136.9 + dy + 8.86 * t - 4.67 * cl(C(a)) * (1 - t) - 1.17 * S(a + t * 3),
-            -0.84 + r * C(a) + 1.71 * (1 - t) * cl(C(a))]
+          // The inclined jaw needs room inside the loop during a reading
+          // pause. Keep the scarf high at the nape and dip at the chin.
+          const drop = museumFit && spec.reader ? 3.2*sm((C(a)+.14)/1.06)*(.41+.59*t) : 0
+          return [r * S(a), 136.9 + dy + 8.86 * t - 4.67 * cl(C(a)) * (1 - t) - 1.17 * S(a + t * 3) - drop,
+            -0.84 + r * C(a) + 1.71 * (1 - t) * cl(C(a)) + drop*.23]
         }
-        grid(compact ? 23 : 35, compact ? 9 : 14, (u, v) => fold(T * u, v),
+        grid(museumFit ? 52 : compact ? 23 : 35, museumFit ? 22 : compact ? 9 : 14, (u, v) => fold(T * u, v),
           (p, u, v) => tint(scarf, 0.98 + 0.081 * S(v * 5 * P + u * 2 * T)), true, false, true)
+        if (museumFit) {
+          // Turn the upper edge in toward the throat. Continue the lower
+          // wrap into the hanging end, where it used to cut through.
+          grid(52, 9, (u,v) => {
+            const a = T*u, [x,y,z] = fold(a,1), k = 1-.37*sm(v)
+            return [x*k, y+.51*S(P*v)-1.95*v*v, (z+.84)*k-.84]
+          }, (_,u,v)=>tint(scarf,1.03-.46*v),true,false,true)
+          for (let i=0; i<4; ++i) {
+            const route=u=>fold(T*u,.14+.17*i+.075*S(T*u+i*.61))
+            arc(route,blend(scarf,border,i===0 ? .62 : .24),.155,7,138)
+          }
+        }
         for (const v of [0.04, 0.98])
           arc((u) => fold(T * u, v), tint(scarf, 1.14), 0.43, 7, 89)
+      }
+      if (museumFit) {
+        group('Brass fastenings')
+        for (const fasten of hardware) fasten()
       }
     } else if (staff) {
       // Folded button placket, edge stitching, top button and back yoke.
@@ -1976,6 +2132,14 @@ const TourPeople = (() => {
         edge,
         0.13,
       )
+      if (museumFit) {
+        for (let j=0;j<28;j++) arc(t=>{
+          const a=((j+.57*t)/28-.5)*2.37
+          return [bx+br*.97*S(a),by-.23+2*sq(S(a)),bz+.48+3.69*W(C(a),.5)]
+        },blend(leather,ivory,.61),.067,6,3)
+        group('Brass satchel clasp')
+        arc(t=>[bx+1.16*S(T*t),by+.42+1.14*C(T*t),bz+4.18],edge,.15,7,45)
+      }
       ball([bx, by + 0.4, bz + 4.12], [1.06, 1.12, 0.39], gold)
       ball([bx, by + 0.44, bz + 4.53], [0.36, 0.29, 0.13], leather)
     }
@@ -2161,9 +2325,18 @@ const TourPeople = (() => {
         const gather = (bomber ? 0.58 : 0.34) * G(v - 0.88, 0, 0.13, 1) * C(57 * v - 2.23 * c)
         const padding = quilt ? 0.32 * C(12 * P * v + 0.91 * u) : 0
         const seam = 0.09 * S(5 * a + 4 * v) - 0.19 * G(c + 0.24, u + 1, 0.16, 0.27)
-        return section(row, a, (ease + elbowFold + gather + padding + seam) * sm(v / 0.17))
+        // Flatten the inside of the loose sleeve where it brushes the
+        // coat. The shoulder seam and the wrist keep their full section.
+        const pressure = museumFit && !hold
+          ? .69 * sm((v - .28) / .21) * sm((1 - v) / .079) * sm((-u - .54) / .46) : 0
+        return section(row, a, (ease + elbowFold + gather + padding + seam - pressure) * sm(v / 0.17))
       }
-      grid(43, 86, (u, v) => fabric(T * u, v), shirt, true, s > 0)
+      if (museumFit) {
+        // Keep the topstitching and the underlying shoulder on one curve.
+        grid(24, 46, (u, v) => fabric(T*u,v), (_,u,v) =>
+          tint(shirt,.99-.115*G(v-.48, C(T*u)-1, .12, .7) +
+            .036*S(43*v+2.31*S(T*u))*G(v-.52,0,.21,1)), true, s>0, true)
+      } else grid(43, 86, (u, v) => fabric(T * u, v), shirt, true, s > 0)
       if (!compact) {
         arc(t => fabric(T * t, 2.37 / (rows.length - 1) + 0.028 * S(T * t)), seam, 0.076, 5, 55)
         if (quilt) for (let i = 1; i < 6; i++)
@@ -2212,6 +2385,50 @@ const TourPeople = (() => {
 
     // Museum readers use the same folded guide. Only the original
     // vineyard worker closes his fingers around a grape stem instead.
+    const studioHands = gallery && spec.studioFace
+    // Guide and walking hands share tapered, articulated fingers. A local
+    // frame follows the joint path so the nail turns with the distal bone.
+    // The paper sits between opposing pads. Compress soft tissue at its
+    // faces and leave the outer contour and knuckles free to round out.
+    function visitorDigit(local, rows, dorsal, scale, mirror, held) {
+      const n = 16, steps = 32
+      const shadeNail = blend(skin, 0xffd8c4, .54)
+      // Quadratic spans keep closely spaced joint profiles monotone,
+      // including where the fingertip rounds off toward its nail.
+      const curve = t => {
+        const q = cl(t)*rows.length, i = lo(rows.length-1,Math.floor(q)), u = q-i
+        const a = rows[hi(0,i-1)], b = rows[i], c = rows[lo(i+1,rows.length-1)]
+        return b.map((x,k) => x + .5*(sq(1-u)*(a[k]-x) + sq(u)*(c[k]-x)))
+      }
+      const rings = []
+      for (let j = 0; j <= steps; j++) {
+        const t = j / steps
+        const p = curve(t)
+        const axis = unit(sub(curve(t+.018),curve(t-.018)).slice(0,3))
+        const side = unit(cross(axis,[0,0,dorsal]))
+        const back = cross(side,axis)
+        rings.push([p.slice(0,3),side,back,hi(.01,p[3])])
+      }
+      const surface = (u,v) => {
+        const [p,side,back,r] = rings[Math.round(v*steps)]
+        const top = C(T*u), tip = sm((v-.58)/.16)
+        const point = add(p,add(mul(side,r*S(T*u)),mul(back,r*top*(1-.14*tip*hi(0,top)))))
+        if (held && point[0] < .12) {
+          const limit = (dorsal>0 ? .044 : .259) / scale
+          const h = point[2]*dorsal - limit
+          point[2] = dorsal*(limit + (h<.12 ? .03*sq(hi(0,1+h/.12)) : h))
+        }
+        return local(...point)
+      }
+      grid(n,steps,surface,(_,u,v) => {
+        const top = C(T*u)
+        const cut = .084*G(v-.375,0,.023,1)+.071*G(v-.624,0,.021,1)
+        const base = tint(skin,1-cut*(.76+.24*top)-.045*G(v-.14,0,.09,1))
+        const nail = G((u>.5?u-1:u)*T,v-.82,.72,.108)
+        const color = blend(shadeNail,0xffe2cd,.32*sm((v-.882)/.046))
+        return blend(base,color,sm((nail-.24)/.22))
+      },true,mirror,true)
+    }
     const crewArm = spec && !gallery
     const carries = !staff && (!spec || (gallery && spec.reader))
     for (let s of pair) {
@@ -2426,9 +2643,9 @@ const TourPeople = (() => {
         // Left hand held in front of the chest. Face of the leaflet is local +Z.
         const grapes = man && !gallery
         const X = unit([1, -0.039, 0.123]),
-          Z = unit(cross(X, [0.061, 1, -0.204])),
+          Z = unit(cross(X, [0.061, 1, studioHands ? 1.02 : -0.204])),
           Y = cross(Z, X)
-        const wrist = [4.5, -3.84, -4.81],
+        const wrist = studioHands ? [4.5, -4.68, -4.15] : [4.5, -3.84, -4.81],
           tr = (u, v, w) => add(mul(X, u), add(mul(Y, v), mul(Z, w))),
           E = sub(W0, mul(tr(...wrist), wt)),
           H = (x, y, z) => add(E, mul(tr(x, y, z), wt))
@@ -2443,6 +2660,10 @@ const TourPeople = (() => {
           [1.16, 0.07, 1.34, 0.38, 3.15, -0.51, 0.01, 0.89],
           [0.66, 0.15, 1.43, 0.04, 2.3, -0.45, 0.01, 0.07],
         ]
+        // Match the first palm rings to the forearm before fanning into
+        // the metacarpals. A tilted page must not break the cuff seal.
+        const along = unit(sub(W0,E0))
+        const radial = unit(cross(Y,along)), across = cross(along,radial)
         grid(
           compact ? 56 : 46,
           compact ? 56 : 40,
@@ -2450,7 +2671,12 @@ const TourPeople = (() => {
             let [x, y, z, thick, w, skew, bias, deep] = spline(palm, v),
               i = S(T * u),
               j = C(T * u)
-            return H(x + thick * j + skew * i, y + w * i, z - bias * i + deep * j)
+            const surface = H(x + thick * j + skew * i, y + w * i, z - bias * i + deep * j)
+            if (!studioHands || v >= .49) return surface
+            const radius = 2.21+.3*sm(v/.38)
+            const ring = add(mul(radial,radius*j),mul(across,radius*i))
+            const cuff = add(W0,mul(add(mul(along,13.4*(v-.125)),ring),wt))
+            return ler(cuff,surface,sm((v-.115)/.375))
           },
           ([x, y, z], u, v) => tint(skin, 0.945 + 0.07 * C(T * u) + 0.027 * S(v * P)),
         )
@@ -2461,6 +2687,27 @@ const TourPeople = (() => {
             r = [0.871, 0.902, 0.822, 0.716][j],
             L = [5.32, 5.78, 4.96, 3.38][j],
             tip = y + [0.89, 0.68, 0.43, 0.37][j]
+          if (studioHands) {
+            const gap = [.35,.21,.16,.09][j]
+            tip += (.14-.068*j)*S(spec.id*.8)
+            L += .13*C(spec.id*.57+j)
+            const arc = mix(y,tip,.33)
+            visitorDigit(H,[
+              [x0+1.32,y-.42,.09,r*.47],
+              [x0+.47,y-.26,1.08,r*1.14],
+              [.29,y+.05,1.4,r*1.04],
+              [-.29*L,arc,1.29,r*.97],
+              [-.34*L,arc+.08,1.34,r],
+              [-.52*L,tip-gap,1.21,r*.914],
+              [-.64*L,tip-.14,1.03,r*.90],
+              [-.72*L,tip-.07,.929,r*.96],
+              [-.88*L,tip-.03,r*.788,r*.846],
+              [-L,tip,r*.74,r*.795],
+              [-L-.43*r,tip+.04,r*.74,r*.564],
+              [-L-.664*r,tip+.058,r*.77,.018],
+            ],1,wt,false,true)
+            continue
+          }
           let path = grapes
             ? [
                 [x0 + 0.21, y, 1.27, r * 1.11],
@@ -2522,7 +2769,15 @@ const TourPeople = (() => {
               [-4.3, 4.89, -0.993, 0.073],
             ]
         thumb.unshift([3.82, -2.51, -3.11, 0.48])
-        tube(
+        if (studioHands) visitorDigit(H,[
+          [3.87,-2.2,-2.68,.63],[3.32,-.45,-2.28,1.52],
+          [2.55,1.14,-2.03,1.42],[1.36,2.32,-1.86,1.14],
+          [.61,2.92,-1.83,1.11],[-.66,3.51,-1.61,1.01],
+          [-1.67,3.92,-1.37,.939],[-2.07,4.08,-1.28,.995],
+          [-3.13,4.41,-1.01,.914],[-3.71,4.62,-.975,.81],
+          [-4.08,4.73,-.995,.56],[-4.31,4.79,-1.025,.016],
+        ],-1,wt,false,true)
+        else tube(
           thumb.map(([x, y, z, r]) => [...H(x, y, z), r * wt]),
           skin,
           null,
@@ -2533,6 +2788,76 @@ const TourPeople = (() => {
           group('Folded guide')
           function page(u, v, d) {
             return H(((u - 1) * 11.43) / wt, (v * 16.79 - 5.7) / wt, d / wt)
+          }
+          // Bind the spine to the pinch, leaving the upper corner free to
+          // curl. Print conforms to the same bend on the cover and reverse.
+          if (studioHands) {
+            const leaf = (u, v, ink = 0) => {
+              const bend = -0.32 * sm((0.32 - u) / 0.32) * (0.52 + 0.48 * v)
+                + 0.28 * sm((v - 0.72) / 0.28) - 0.09 * sm((0.125 - v) / 0.125)
+              return page(u, v, bend + ink)
+            }
+            const forest = 0x194943, clay = 0xc5794c, sun = 0xe8b864, paper = 0xf5e7c6
+            // The two 17 x 25 vertex panels are also the gaze targets.
+            grid(16, 24, (u,v) => leaf(u,v), paper, false, false, true)
+            grid(16, 24, (u,v) => leaf(u,v,-0.24), 0xe8d7b6, false, true, true)
+            const edge = (_, u, v) => tint(paper, 0.87 + 0.115 * C(6 * T * v))
+            for (const side of [0,1]) {
+              grid(16, 12, (u,v) => leaf(u,side,-0.24*v), edge, false, !side, true)
+              grid(24, 12, (u,v) => leaf(side,u,-0.24*v), side ? edge : forest, false, !!side, true)
+            }
+            // Silkscreened courtyard arcade. The folds share the panel
+            // tessellation, including at the turned corner.
+            const block = (x,y,w,h,z,c,n = 3,k = 3) =>
+              grid(n,k,(u,v) => leaf(x+w*u,y+h*v,z),c,false,z<0,true)
+            block(.058,.29,.885,.66,.013,forest,19,16)
+            block(.06,.267,.883,.012,.014,clay,20)
+            block(.043,.048,.006,.915,.012,0xb89556,2,22)
+            for (let j = 0; j < 3; j++) {
+              const x = .225 + j*.275
+              for (let k = 0; k < 3; k++) {
+                const width = [.126,.10,.077][k]
+                grid(14,9,(u,v) => {
+                  const a = P*(u-.5)
+                  return leaf(x + width*S(a),.293 + v*(.34 - .012*k + width*.69*C(a)),.022+.007*k)
+                },[sun,clay,0x793f32][k],false,false,true)
+              }
+              block(x-.083,.302,.024,.32,.041,0x9d533e,2,9)
+              block(x-.097,.611,.052,.017,.043,paper)
+              block(x+.044,.611,.052,.017,.043,paper)
+            }
+            // Tiny typeset ISG masthead.
+            for (const [x,y,w,h] of [
+              [.129,.794,.019,.106],[.108,.794,.061,.012],[.108,.888,.061,.012],
+              [.193,.888,.092,.012],[.193,.841,.018,.047],[.193,.841,.092,.012],
+              [.267,.794,.018,.047],[.193,.794,.092,.012],
+              [.312,.794,.018,.106],[.312,.888,.097,.012],[.312,.794,.097,.012],
+              [.391,.794,.018,.046],[.363,.837,.046,.012]
+            ]) block(x,y,w,h,.027,paper)
+            // A floor plan and locator on the inside plus broken lines of
+            // print. Keep ink off the paper where the thumb presses.
+            block(.084,.84,.835,.069,-.255,forest,18,4)
+            block(.7,.856,.176,.028,-.265,sun)
+            for (const [x,y,w,h] of [
+              [.17,.073,.642,.013],[.17,.315,.642,.013],[.17,.073,.014,.255],
+              [.798,.073,.014,.255],[.38,.073,.013,.109],[.592,.175,.013,.153],
+              [.38,.182,.13,.013],[.676,.182,.126,.013]
+            ]) block(x,y,w,h,-.254,forest,w>.3?16:4,h>.12?8:3)
+            block(.432,.212,.109,.071,-.255,clay)
+            for (let j = 0; j < 2; j++) {
+              const front = !j, rows = front ? 5 : 8
+              for (let i = 0; i < rows; i++) {
+                const v = front ? .213-i*.029 : .783-i*.043
+                const end = front ? .606 : .894, stop = i===rows-1 ? .59 : 1
+                let u = front ? .103 : .115
+                for (let k=0;k<5 && u<end*stop;k++) {
+                  const w = lo(end*stop-u,.119+.057*C(i*2.3+k*8.7))
+                  block(u,v,w,i===0?.009:.005,front?.013:-.254,i?0x79604a:clay,4,1)
+                  u += w+.019
+                }
+              }
+            }
+            continue
           }
           for (let i of [0, 2]) grid(5, 4, (u, v) => page(u, v, -0.12 * i), i === 0 ? 0xeddcb5 : 0xd8c69d, false, i === 2)
           grid(4, 4, (u, v) => page(u, 1, -0.24 * v), 0xeee0bd, false)
@@ -2627,7 +2952,25 @@ const TourPeople = (() => {
             [...ler(E0, W0, 0.73), 3.15 * wt, 2.92 * wt],
             [...ler(E0, W0, 0.91), 2.6 * wt, 2.37 * wt],
           ]
-      tube(
+      if (studioHands) {
+        // The heel of the palm narrows at the wrist. A soft web between
+        // the four proximal joints and a separate thumb mound break the
+        // cylindrical silhouette without adding intersecting spheres.
+        const rows = [
+          [-1.76,1.83,1.74,0],[-.66,2.27,2.16,0],[.43,2.56,2.17,0],
+          [1.79,3.16,2.13,-.05],[3.64,3.7,1.87,-.12],[5.23,3.83,1.74,-.17],
+          [6.91,3.81,1.52,-.21],[7.78,3.72,1.32,-.21],[8.55,3.26,.95,-.25],
+          [8.84,2.83,.41,-.31],[8.92,2.52,.05,-.39],
+        ]
+        grid(32,28,(u,v)=>{
+          const [height,width,depth,offset] = spline(rows,v)
+          const y = height-.34*S(u*T)*sm(v-.168)
+          const x = width*S(u*T),knuckle = C((x-.88)*T/1.79)
+          const pad = .42*G(x-2.37,y-4.43,1.56,2.41)
+          const web = G(y-8.65,0,1.25,1)
+          return hand(x,y+web*.28*(1-knuckle),offset+(depth+knuckle*web*.11+pad)*C(T*u))
+        },(_,u,v)=>tint(skin,1-.041*G(v-.18,C(T*u)+1,.031,.6)),true,s<0,true)
+      } else tube(
         [
           ...span,
           [...hand(0, -1, 0), 2.29 * wt, 2.28 * wt],
@@ -2654,6 +2997,21 @@ const TourPeople = (() => {
           p2 = hand(d * 1.11, 8 + v * 0.47, -a * 0.57),
           p3 = hand(d * 1.18, 7.98 + v * 0.84, -a * 1.08),
           p4 = hand(d * 1.18, tip, -cu)
+        if (studioHands) {
+          // Resting fingers gather toward the palm, progressively more
+          // from index to pinky. Keep the proximal joints at the web.
+          const length = [6.88,7.52,7.02,5.61][j]
+          const curl = .91+.19*j+.064*S(spec.id*1.7)
+          const r = [.925,.94,.864,.737][j]
+          const point = (t,h,w) => [d*(1+.105*t),7.9+length*t,-.33-curl*h,r*w]
+          visitorDigit(hand,[
+            point(-.23,-.22,.66),point(-.06,-.1,1.11),point(.046,0,1.05),
+            point(.31,.21,.91),point(.375,.26,.982),point(.514,.45,.883),
+            point(.642,.67,.822),point(.7,.79,.875),point(.842,1.18,.81),
+            point(.917,1.46,.734),point(.972,1.63,.501),point(1,1.69,.022),
+          ],1,wt,s<0,false)
+          continue
+        }
         let dir = unit(sub(p4, p3))
         tube(
           [
@@ -2673,6 +3031,17 @@ const TourPeople = (() => {
           14,
           25,
         )
+      }
+      if (studioHands) {
+        visitorDigit(hand,[
+          [1.18,2.33,-.26,.61],[2.27,3.36,-.48,1.48],
+          [2.98,4.35,-.76,1.4],[3.61,5.36,-1.17,1.12],
+          [3.93,5.87,-1.27,1.17],[4.21,6.73,-1.58,1.03],
+          [4.44,7.43,-1.83,.94],[4.6,7.86,-1.99,1.01],
+          [4.73,8.74,-2.48,.924],[4.75,9.36,-2.91,.805],
+          [4.72,9.78,-3.21,.609],[4.7,10.1,-3.39,.015],
+        ],1,wt,s<0,false)
+        continue
       }
       let th = [
         hand(1.52, 2.46, -0.31),
@@ -2961,6 +3330,8 @@ const TourPeople = (() => {
     const museum = m.spec?.museum
     const study = museum ? cl(action?.studyArt ?? (1 - walk)) : 0
     const reading = museum && m.spec.reader ? study : 0
+    const stride = museum && variant && m.spec.studioStep
+    const distance = action?.stride ?? cycle
     if (museum) action = null
     const phase = cycle * T,
       rest = 1 - walk,
@@ -2974,14 +3345,19 @@ const TourPeople = (() => {
       cb = C(bend),
       sb = S(bend),
       headY = head - 3 - 5.7 * reading,
-      activeLegs = walk + rest * cl(stoop * 10)
-    const down = walk * (-0.89 - 1.42 * C(2 * phase - 1.14)) - 9.7 * stoop,
+      activeLegs = stride ? 1 : walk + rest * cl(stoop * 10)
+    let down = walk * (-0.89 - 1.42 * C(2 * phase - 1.14)) - 9.7 * stoop,
       lateral = walk * 1.69 * S(phase - 0.36)
     const twist = walk * (-0.088 * C(phase - 0.22)),
       shoulder = walk * 0.091 * C(phase - 0.54) + (variant?.shoulder || 0),
       bank = walk * 0.033 * S(phase - 0.85) + (variant?.bank || 0)
     const lean = rest * (0.94 * f + 0.18 * S(time * 2)),
       breath = rest * 0.27 * g
+    const support = stride && stride(m, distance, walk, lateral, bank, twist, study, lean)
+    if (support) {
+      down = support.down
+      lateral = support.lateral
+    }
     const carry = (man ? 0.11 : 0.105) * g + 0.048 * f + (variant?.carry || 0),
       cf = C(carry),
       sf = S(carry)
@@ -3014,8 +3390,8 @@ const TourPeople = (() => {
       }
     }
     if (variant) {
-      turn += variant.turn || 0
-      nod += variant.nod || 0
+      turn = variant.localTurn ?? (turn + (variant.turn || 0))
+      nod = variant.localNod ?? (nod + (variant.nod || 0))
     }
     const tilt = (man ? -0.044 : staff ? 0.019 - 0.35 * bank : 0.062) + (variant?.tilt || 0)
     const ch = C(turn),
@@ -3095,7 +3471,7 @@ const TourPeople = (() => {
         continue
       }
       if (shoe) {
-        L = step(m, group, cycle, walk, down, lateral + shift, bank, twist, back)
+        L = support ? support.feet[s] : step(m, group, cycle, walk, down, lateral + shift, bank, twist, back)
         for (let v = from; v < to; v += 3) {
           const y = V[v + 1],
             z = V[v + 2] - L.z0,
@@ -3119,6 +3495,17 @@ const TourPeople = (() => {
       const cuffZ = walk * 0.19 * s * S(phase - 0.82),
         cuffY = walk * 0.16 * C(phase * 2 - 0.45)
       const outward = walk * s * (0.31 + 0.87 * sq(C(phase + 0.28)))
+      const raised = support && held
+      const flare = support && arm && !held ? support.flare * s : 0
+      const ax = s * (man ? 20 : 17.31), ay = 132.3 + (man ? 6 : 0)
+      const fade = C(flare), spread = S(flare)
+      // After the elbow clears the coat let the forearm hang closer to
+      // vertical. Roll around the swung elbow, keeping each digit rigid.
+      const drop = flare ? -support.returnAngle * s : 0
+      const inward = S(drop), hang = C(drop)
+      const ex = s * (man ? 25.48 : 22.76)
+      const ey = ay - 25.1 * uC - .21 * uS
+      const roll = raised ? -.57 * bank : 0, rc = C(roll), rs = S(roll)
       for (let v = from; v < to; v += 3) {
         let x = V[v],
           y = V[v + 1],
@@ -3158,7 +3545,22 @@ const TourPeople = (() => {
             cuffZ * cuff +
             rest * 0.54 * g * weights[i + 2]
           y = mix(dy * fC - dz * fS - 25.1 * uC - 0.21 * uS, y0 * uC - z0 * uS, r) + 132.3 + (man ? 6 : 0) + cuffY * cuff
-          x += outward * weights[i + 2]
+          if (support) {
+            // Abduct the swinging arm at the shoulder. A coat or satchel
+            // needs room at the forearm even as the wearer pauses.
+            const qx = x - ex, qy = y - ey, lower = 1 - r
+            x += lower * ((hang - 1) * qx - inward * qy)
+            y += lower * (inward * qx + (hang - 1) * qy)
+            const nx = a
+            a += lower * ((hang - 1) * nx - inward * b)
+            b += lower * (inward * nx + (hang - 1) * b)
+            const px = x - ax, py = y - ay
+            x = ax + fade * px - spread * py
+            y = ay + spread * px + fade * py
+            const ny = b
+            b = a * spread + b * fade
+            a = a * fade - ny * spread
+          } else x += outward * weights[i + 2]
         }
         if (shirt && walk) {
           x += weights[i] * sway
@@ -3169,15 +3571,21 @@ const TourPeople = (() => {
           body = arm ? 1 : sm((y - 23) / 65)
         const angle =
           mix(twist, shoulder, w) + rest * body * (0.032 * f - w * (0.061 * f + (staff ? 0.087 : man ? 0.016 : -0.026)))
-        const co = 1 - 0.5 * angle * angle,
-          sn = angle - (angle * angle * angle) / 6,
+        const co = raised ? C(angle) : 1 - 0.5 * angle * angle,
+          sn = raised ? S(angle) : angle - (angle * angle * angle) / 6,
           dx = x * co + z * sn
         let X = dx + lateral * (1 - 0.48 * w) + lean * body * (1 - 0.37 * w) + shift
         let Y = y + down + bank * (1 - 1.57 * w) * dx + w * (breath + 0.28 * bob)
         let Z = z * co - x * sn
+        if (raised) {
+          // A shear changes the page width and the contact between the
+          // thumb and the paper. Roll both rigidly about the shoulder.
+          X += (rc - 1) * dx - rs * (y - ay)
+          Y += (rc - 1) * (y - ay) + (rs - roll) * dx
+        }
         // Shoulder pitch is rigid across the leaflet and hand.
         if (bend && y > hip - 12) {
-          const pitchWeight = action ? sm((y - 76) / 32) : sm((y - 102) / 12)
+          const pitchWeight = support && held ? 1 : action ? sm((y - 76) / 32) : sm((y - 102) / 12)
           Y += pitchWeight * ((cb - 1) * (y - hip) - sb * Z)
           Z += pitchWeight * ((cb - 1) * Z + sb * (y - hip))
         }
@@ -3222,6 +3630,12 @@ const TourPeople = (() => {
         J[v] = a * co + c * sn
         J[v + 1] = b
         J[v + 2] = c * co - a * sn
+        if (raised) {
+          const nx = J[v], ny = rs * nx + rc * b, nz = J[v + 2]
+          J[v] = nx * rc - b * rs
+          J[v + 1] = ny * cb - nz * sb
+          J[v + 2] = ny * sb + nz * cb
+        }
       }
       if (activeLegs && weights) clothNormals(D, J, m.indices, group)
     }

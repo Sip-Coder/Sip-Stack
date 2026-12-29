@@ -6,6 +6,7 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 
 ## Review links
 
+- [Visitor 01](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg01) · Watch the free sleeve pass the satchel. Rotate behind the other shoulder to check where the reader looks on the page.
 - [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Compare a solo guest with a seated exchange. Watch the eyes, lips and hands as each guest takes a turn.
 - [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade, switch to Original, then return to Split to see the other speaker.
 - [Coffee processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) · Choose **Hands**, then orbit above the cup to follow the stir. Check the grip and watch the paddle straighten before it lifts.
@@ -71,6 +72,10 @@ python tools/check-upgrade-estate-portraits.py http://localhost:9000
 python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
+python tools/check-upgrade-visitors.py http://localhost:9000
+python tools/check-upgrade-visitor-clearance.py http://localhost:9000
+python tools/check-upgrade-leaflet.py http://localhost:9000
+python tools/check-upgrade-museum-portraits.py http://localhost:9000
 python tools/check-upgrade-village.py http://localhost:9000
 python tools/check-upgrade-campus.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
@@ -81,6 +86,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Museum visitors](review/museum-visitors.md) covers foot support through four strides and a stop, free sleeve and hand clearance, page contact and readers’ sightlines. After editing the shared tour rig, regenerate the campus copy with `node tools/build-people.mjs` and verify it with `node tools/build-people.mjs --check`.
 
 [Heroes and the estate](review/estate-and-heroes.md) covers support through heel strike and toe-off, work grips, the clearance around the sampling crank, gaze and expressions, the three guide greetings and the Heroes’ walk, run and gesture controls.
 

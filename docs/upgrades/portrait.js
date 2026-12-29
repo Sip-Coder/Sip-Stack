@@ -11,8 +11,8 @@ export function expression(mesh,m,id) {
   const {V, head, groups, eyeRegions, eyes} = m;
   const rest = V.slice(0,groups[1].vert*3);
   const {color,astraSurface} = mesh.geometry.attributes;
-  const estate=id>=36;
   const weights = [];
+  const complexion = [];
   for (let k=0;k<rest.length;k+=3) {
     const x=rest[k], u=abs(x), y=rest[k+1]-head, z=rest[k+2];
     if (z < 3.6 || y>4.3 || u>6.7) continue;
@@ -26,9 +26,20 @@ export function expression(mesh,m,id) {
     // the corners rise, without lifting the nose or pulling the eyelids.
     const bias=Math.sign(x)*sin(3.197*id);
     const lift = (.32+.067*bias)*corner+.14*cheek;
-    const nostril=estate?field((u-1.35)/.69,(y+3.44)/.52):0;
-    const seal=estate?field(u/2.16,(y+6.17)/.61)*(y+6.17):0;
+    const nostril=field((u-1.35)/.69,(y+3.44)/.52);
+    const seal=field(u/2.16,(y+6.17)/.61)*(y+6.17);
     weights.push({k,eye,dx:Math.sign(x)*.19*corner,lift,jaw,brow,pinch,nostril,seal});
+    if(id<36 && k<eyes[0][0]) {
+      // The visitor base colours already include a deep nose shadow.
+      // Ease its overlap with the studio key and gather a cheek fold
+      // when smiling. Keep eyes, beard strands and cosmetics separate.
+      const tip=field(x/2.35,(y+3.97)/.51);
+      const fold=field((u-1.68+.33*(y+3.76))/.308,(y+5.24)/1.55);
+      if(tip+fold+cheek>.012) {
+        const j=k/3, base=1+.394*tip;
+        complexion.push({j,cheek,fold,r:color.getX(j)*base,g:color.getY(j)*base,b:color.getZ(j)*base});
+      }
+    }
   }
   const irises=eyeRegions.map(({from,to,x,iris})=>{
     astraSurface.array.fill(4,from/3,to/3);
@@ -36,22 +47,20 @@ export function expression(mesh,m,id) {
   });
   const gaze=cornea(mesh,rest,head,irises);
   const opening=mesh.geometry.attributes.eyeOpening;
-  if(estate) {
-    mesh.userData.gaze=gaze;
-    opening.setUsage(T.DynamicDrawUsage);
-  }
+  mesh.userData.gaze=gaze;
+  opening.setUsage(T.DynamicDrawUsage);
   // The lids sweep from the top, meeting along a shallow arc. The iris
   // stays round behind them, disappearing progressively as the gap closes.
   function eyesAt(x,y,closed,distance) {
     gaze.set(x,y,closed);
-    if(estate) opening.clearUpdateRanges();
+    opening.clearUpdateRanges();
     for (const {from,to,x:center,ink} of irises) {
       // Converge gently on a near stem or handle. Only send the two
       // optical patches to the GPU, never a copy of the whole portrait.
-      const near=estate?1.2*center/Math.max(30,distance*100):0;
-      if(estate) opening.addUpdateRange(from,to-from);
+      const near=1.2*center/Math.max(30,distance*100);
+      opening.addUpdateRange(from,to-from);
       for (let k=from;k<to;k+=3) {
-        if(estate) opening.setX(k/3,rest[k]-center+near);
+        opening.setX(k/3,rest[k]-center+near);
         const u=V[k]-center-x+near, v=V[k+1]-head-y;
         const r=Math.sqrt(u*u+v*v);
         const sclera=ease(r,.558,.632);
@@ -67,7 +76,7 @@ export function expression(mesh,m,id) {
         color.setXYZ(k/3,base*.96+ring*ink.r+wet,base*.86+ring*ink.g+wet,base*.79+ring*ink.b+wet);
       }
     }
-    if(estate) opening.needsUpdate=true;
+    opening.needsUpdate=true;
     color.needsUpdate=true;
   }
   // Each museum visitor starts partway through its source track.
@@ -82,18 +91,16 @@ export function expression(mesh,m,id) {
     const pulse = d=>ease(d,0,.081)*(1-ease(d,.093,.227));
     const blink=pulse(t-1.91)+pulse(t-6.39)+pulse(t-9.5);
     const glance=Math.tanh(6*sin(time*1.71+id*3.2+.36*sin(time*1.58)));
-    const squeeze=.092*effort+.074*smile+(estate?.14*ease(-y,.03,.30):0);
+    const squeeze=.092*effort+.074*smile+.14*ease(-y,.03,.30)+(id<36?.055+.086*smile:0);
     const close=1-(1-squeeze)*(1-.986*blink);
-    const breath=estate?.5+.5*sin(1.79*time+id):0;
+    const breath=.5+.5*sin(1.79*time+id);
     for(const {k,eye,dx,lift,jaw,brow,pinch,nostril,seal} of weights){
       V[k]=rest[k]+dx*smile;
       let h=rest[k+1]+lift*smile-.107*jaw*interest+.21*brow*interest-.18*pinch*effort;
-      if(estate) {
-        // Compress the lips under load, flare the nostrils on inhalation
-        // and let one brow lead a small questioning lift.
-        V[k]+=Math.sign(rest[k])*(nostril*(.041*breath+.067*effort)-.049*pinch*effort);
-        h+=.077*brow*Math.sign(rest[k])*interest-.34*effort*seal-.048*jaw*breath;
-      }
+      // Compress the lips under load, flare the nostrils on inhalation
+      // and let one brow lead a small questioning lift.
+      V[k]+=Math.sign(rest[k])*(nostril*(.041*breath+.067*effort)-.049*pinch*effort);
+      h+=.077*brow*Math.sign(rest[k])*interest-.34*effort*seal-.048*jaw*breath;
       if(eye>=0) {
         const offset=(rest[k]-irises[eye].x)/1.5;
         const seam=head-.177+.17*offset*offset+.042*offset*Math.sign(rest[k]);
@@ -102,7 +109,11 @@ export function expression(mesh,m,id) {
       V[k+1]=h;
       V[k+2]=rest[k+2]+.17*lift*smile+.035*jaw*interest;
     }
-    eyesAt(x+(estate?.019:.049)*glance,y+(estate?.013:.026)*sin(time*2.2+id),close,distance);
+    for(const {j,cheek,fold,r,g,b} of complexion) {
+      const warmth=.088*cheek*smile, shadow=1-.126*fold*smile;
+      color.setXYZ(j,r*(shadow+warmth*.4),g*(shadow-warmth),b*(shadow-.57*warmth));
+    }
+    eyesAt(x+.019*glance,y+.013*sin(time*2.2+id),close,distance);
   };
 }
 

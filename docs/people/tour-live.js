@@ -38,7 +38,7 @@ async function visitor(id, signal, upgraded) {
     const distance = t < ramp ? t*t/(2*ramp) : t < walk-ramp ? t-ramp/2 :
       walk-ramp-Math.max(0,walk-t)**2/(2*ramp);
     const phase = timing ? 4*distance/(walk-ramp) : t/1.24;
-    rig.pose(seconds + id * 3.15 + .81, swing, phase, {studyArt,progress});
+    rig.pose(seconds + id * 3.15 + .81, swing, phase, {studyArt,progress,stride:phase});
     const {position, normal} = mesh.geometry.attributes;
     position.needsUpdate = normal.needsUpdate = true;
   };
