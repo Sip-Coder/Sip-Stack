@@ -75,6 +75,7 @@ python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-explorer-face.py http://localhost:9000
+python tools/check-upgrade-reflections.py http://localhost:9000
 python tools/check-upgrade-explorer-hair.py http://localhost:9000
 python tools/check-upgrade-guide-portrait.py http://localhost:9000
 python tools/check-upgrade-tour-features.py http://localhost:9000
@@ -135,6 +136,7 @@ python tools/check-upgrade-campus-flight.py http://localhost:9000
 python tools/check-upgrade-campus-river.py http://localhost:9000
 python tools/check-upgrade-equip-wildlife.py http://localhost:9000
 python tools/check-upgrade-village-portrait.py http://localhost:9000
+python tools/check-upgrade-village-fit.py http://localhost:9000
 python tools/check-upgrade-equip-contours.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000

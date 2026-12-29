@@ -1,3 +1,6 @@
+import {profile} from './explorer-profile.js';
+import {margin,browHair,followArch} from './explorer-lashes.js';
+import {cornealLight} from './corneal-light.js';
 import {explorerHair} from './explorer-hair.js';
 import {fitWatch} from './hero-watch.js';
 import {roundEyes} from './explorer-orbit.js';
@@ -19,9 +22,11 @@ function romaEye(head,side) {
   patch.fill(1,0,27*12);
   geometry.setAttribute('cornea',new T.BufferAttribute(patch,1));
   gaze.visible=false;
+  margin(white,side,true,true);
+  margin(white,side,false,true);
   const material=white.material=white.material.clone();
   material.userData.blueprintId='sclera';
-  material.customProgramCacheKey=()=> 'explorer-cornea';
+  material.customProgramCacheKey=()=> 'explorer-cornea-v2';
   material.onBeforeCompile=shader=>{
     shader.uniforms.apertureScale={value:eye.scale};
     shader.uniforms.irisOffset={value:gaze.position};
@@ -41,13 +46,17 @@ function romaEye(head,side) {
           clamp(.46-.39*p.y+.3*band,0.,1.));
         iris=mix(iris,vec3(.024,.013,.009),smoothstep(.8,.978,r));
         iris=mix(vec3(.009,.006,.004),iris,smoothstep(.555-aa,.555+aa,r));
-        vec3 sclera=diffuseColor.rgb*vec3(.885,.876,.862);
-        diffuseColor.rgb=mix(iris,sclera,smoothstep(1.-aa,1.+aa,r))*(1.-.34*upper);
-        vec2 lamp=vec2(-.287*apertureScale.x,.367);
-        float point=1.-smoothstep(.097-aa,.115+aa,length(p-lamp));
-        float low=1.-smoothstep(.039-aa,.073+aa,length(p+.73*lamp));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.98,.934,.852),min(1.,point+.32*low));
+        float inner=1.-smoothstep(-.0198,-.011,orbital.x);
+        float lower=1.-smoothstep(.0,.0026,abs(orbital.y+.0087));
+        vec3 sclera=mix(diffuseColor.rgb*vec3(.82,.79,.75),vec3(.47,.241,.174),inner*.63);
+        diffuseColor.rgb=mix(iris,sclera,smoothstep(1.-aa,1.+aa,r))*(1.-.39*upper);
+        diffuseColor.rgb+=lower*.035*(1.-inner);
       }`);
+    cornealLight(shader,{
+      uniforms:'uniform vec3 apertureScale,irisOffset;',
+      xy:'(position.xy*vec2(1.,apertureScale.y)-.42*irisOffset.xy+vec2(.0007,-.00098))/.0145',
+      mask:'orbital.z*smoothstep(.05,.48,apertureScale.y)*(1.-smoothstep(.009,.015,length(orbital.xy*vec2(1.,apertureScale.y)-irisOffset.xy)))'
+    });
   };
 }
 
@@ -133,11 +142,18 @@ export function explorerFace(rig) {
   // independently of this reference, even through a wink.
   const face=rig.head.getObjectByName(roma?'face and band':'sippy-head');
   earStudy(face,roma);
+  for(const side of [-1,1])browHair(rig.head,roma,side);
   if(!roma) {
     const dial=fitWatch(rig);
     rig.watchFocus=roundEyes(face,dial);
   }
-  if(roma)roundTip(face.children.find(n=>n.name==='Roma face and band'&&n.material.metalness<.1).geometry);
+  if(roma) {
+    const shell=face.children.find(n=>n.name==='Roma face and band'&&n.material.metalness<.1).geometry;
+    roundTip(shell);
+    const depth=profile(shell.attributes.position,shell.index,72*46*6*4,shell.attributes.normal,128);
+    const left=followArch(rig.head,1,depth),right=followArch(rig.head,-1,depth);
+    rig.seatBrows=()=>{left();right();};
+  }
   jawStudy(face,roma);
   rig.root.userData.eyeLine=out=>{
     face.updateWorldMatrix(true,false);

@@ -1,9 +1,10 @@
+import {cornealLight} from './corneal-light.js';
 import * as T from 'three';
 
 // Use eye-space centimetres on the existing moving opening. This keeps the
 // iris circular under a half-closed lid and lets the camera resolve the
 // pupil, limbus, tear line and catchlight beyond the vertex resolution.
-export function cornea(mesh,rest,head,irises) {
+export function cornea(mesh,rest,head,irises,skullFrame) {
   const eye=new T.BufferAttribute(new Float32Array(mesh.geometry.attributes.position.count*3),3);
   for(const {from,to,x} of irises) for(let k=from;k<to;k+=3) {
     const column=from+(k-from)%(41*3);
@@ -25,7 +26,7 @@ export function cornea(mesh,rest,head,irises) {
   };
   const gaze=new T.Vector3();
   const m=mesh.material;
-  m.customProgramCacheKey=()=> 'studio-cornea-v2';
+  m.customProgramCacheKey=()=> 'studio-cornea-v3';
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{irisInk:{value:irises[0].ink},eyeLook:{value:gaze}});
     shader.vertexShader='attribute vec3 eyeOpening,locks; varying vec3 vOpening,campusLock;\n'+shader.vertexShader
@@ -69,11 +70,17 @@ export function cornea(mesh,rest,head,irises) {
           vec3 white=mix(vec3(.55,.51,.465),vec3(.31,.18,.14),corner);
           float shade=1.-.38*smoothstep(.32,.94,campusLock.y);
           diffuseColor.rgb=mix(iris,white,sclera)*shade*(1.-.97*lid);
-          vec2 glint=p-vec2(-.159,.155);
-          moisture=(.81*exp(-dot(glint,glint)/(.0035+.62*aa*aa))+
-            .031*exp(-53.*dot(glint,glint))+.012*low*pupil)*(1.-sclera)*(1.-lid);
+          float film=1.-smoothstep(.015,.085+aa,abs(campusLock.y-.083));
+          moisture=low*pupil*.017*(1.-sclera)+film*.069*(1.-corner);
+          moisture*=1.-lid;
         }`)
       .replace('#include <opaque_fragment>', 'outgoingLight+=vec3(.93,.98,1.)*moisture;\n#include <opaque_fragment>');
+    cornealLight(shader,{
+      uniforms:'uniform vec3 eyeLook;',
+      xy:'(vec2(eyeOpening.x,mix(eyeOpening.y,eyeOpening.z,eyeLook.z))-.41*eyeLook.xy)/.78',
+      mask:'float(dot(abs(vOpening),vec3(1.))>0.)*(1.-eyeLook.z)*(1.-smoothstep(.53,.86,length(vec2(vOpening.x,mix(vOpening.y,vOpening.z,eyeLook.z))-eyeLook.xy)))',
+      basis:skullFrame
+    });
   };
   return gaze;
 }

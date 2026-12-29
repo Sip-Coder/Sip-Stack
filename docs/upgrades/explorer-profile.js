@@ -3,8 +3,7 @@ import * as T from 'three';
 // Bin forward triangles by millimetre at build time. For the lower face
 // use the fitted positions in each jaw target. Around the eyelids also
 // recover a normal where the lid emerges through the stationary socket.
-export function profile(p,index,count=index.count,n=null) {
-  const limit=n?105:49;
+export function profile(p,index,count=index.count,n=null,limit=n?105:49) {
   const bins=Array.from({length:limit+1},()=>[]);
   const I=index.array, tmp=new T.Vector3();
   for(let i=0;i<count;i+=3){

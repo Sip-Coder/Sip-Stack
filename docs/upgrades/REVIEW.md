@@ -6,6 +6,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 **Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. At portrait distance many faces and much of the hair still read as sculpted. Fingers on several rigs curl together. The people have yet to meet a photorealistic standard.
 
+[Light across the eye](review/corneal-light.md) follows five portrait rigs through a change of key light, gaze and expression. [Village clothing and profile](review/village-fit.md) covers the eleven fitted collars.
+
 [Open the serving and conversation review](review/service-and-conversation.md) for timed observations, measurements and remaining limitations across 49 appearances. It covers 22 Sip Equip studies, all 11 Village workers and all 16 seated café appearances in Uni and Sip Academy.
 
 [Service hands under load](review/service-hands.md) follows the grip around the steam valve, bottle, pitcher and probe, including the approach and release.
@@ -82,7 +84,7 @@ The tests measure each rig in its own coordinate system. Wrist swing on a Villag
 
 - **Clothing.** The 27 Sip Equip apron studies passed 891 sampled poses. Nine service towels hang at the hip. The closest sampled towel and pocket clearances were 7.2 mm and 3.2 mm. Check the shoulder and waist at maximum reach, where separate garment pieces can still show seams.
 - **Faces.** At 60 Hz, the largest measured facial and eyelid movements per frame stayed below 7 mm through 25 seconds for Sippy and Roma in Astra. All 46 estate worker and museum portraits closed and reopened both eyes in a 30 Hz test. The check measured the physical opening between the lids so turning the head could not fake a blink. Examine the lower lids at a full blink, the jaw in profile and the hairline in backlight. A catchlight alone can give a static eye a misleading sense of life.
-- **Interaction.** Eight campus tables, the Sip Equip coffee room the Village cantina and Tidelight Coast have two-person performances. Speech is silent and timed by the animation. Most work actions are still solo. The gestures have no live dialogue or response to unscripted events.
+- **Interaction.** Eight campus tables, the Sip Equip coffee room, the Village cantina and Tidelight Coast have two-person performances. Speech is silent and timed by the animation. Most work actions are still solo. The gestures have no live dialogue or response to unscripted events.
 - **Materials.** Skin, cloth and leather use procedural surface detail under the selected key light. Check the same pose in People lighting and Studio lighting. Visible improvements in shadow and grain do not resolve the shape of a low-detail ear, hair mass or palm.
 
 ## Coverage and limits
