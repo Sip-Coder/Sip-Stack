@@ -1,3 +1,4 @@
+import {socketSkin} from './equip-lids.js';
 import * as T from 'three';
 import {portraitSkin} from './equip-portrait.js';
 import {workFocus,fixate,breathing,closure} from './equip-attention.js';
@@ -39,14 +40,9 @@ function eyesOf(root, head, eye, eyeBone) {
       const row=groups.get(x);
       if (row.length!==6) throw Error('Incomplete eyelid');
       const [,low,high]=row;
-      // The source white appeared through the lower film at the corners.
-      // Skin the socket margins with the adjacent skin, retaining the dark
-      // lash only on the upper rim. The cornea covers the aperture below.
-      const flesh=new T.Color().fromBufferAttribute(color,row[5]);
-      for(const k of [1,2,4]) {
-        const shade=k===2 ? .32 : k===4 ? .61 : .72;
-        color.setXYZ(row[k],flesh.r*shade,flesh.g*.77*shade,flesh.b*.77*shade);
-      }
+      // Keep the source points as lash and blink controls. The
+      // fitted lids and cornea take over their visible triangles.
+      for (const i of row) oldLens.add(i);
       const start=uv.length/2;
       lids.push({x,start,row,low:p.getY(low),high:p.getY(high),z:p.getZ(high),span:Math.sin(PI*col/10),rest:row.map(i=>p.getY(i))});
       for (let k=0;k<=4;k++) {
@@ -72,46 +68,83 @@ function eyesOf(root, head, eye, eyeBone) {
   surface.setAttribute('position',lens);
   surface.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   surface.setIndex(triangles);
+  const fold=socketSkin(root,lids,lens);
   const aim=new T.Vector3();
   const material=new T.MeshStandardMaterial({roughness:.42,side:T.DoubleSide});
-  material.customProgramCacheKey=()=> 'equip-cornea-v2';
+  material.customProgramCacheKey=()=> 'equip-cornea-v3';
   material.onBeforeCompile=shader=>{
     shader.uniforms.focus={value:aim};
     shader.uniforms.iris={value:iris};
-    shader.vertexShader='varying vec4 optical;\n'+shader.vertexShader.replace('#include <begin_vertex>', `
+    const basis='varying vec4 optical; varying vec3 eyeRight,eyeUp;\n';
+    shader.vertexShader=basis+shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
+      eyeRight=normalize(normalMatrix[0]);
+      eyeUp=normalize(normalMatrix[1]);
       optical=vec4(uv.x,(position.y-.13)*1000.,uv.y,sign(position.x));
     `);
     // Iris coordinates are millimetres in the socket. Moving the iris under
     // the upper lid leaves a stable wet edge and naturally occludes the pupil.
-    shader.fragmentShader='varying vec4 optical; uniform vec3 focus,iris;\n'+
+    shader.fragmentShader=basis+'uniform vec3 focus,iris;\n'+
       shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 look=optical.xy-focus.xy+vec2(optical.w*focus.z,0.);
         float radius=length(look);
         float aa=clamp(fwidth(radius)*.55,.07,1.75);
         float angle=atan(look.y,look.x+.0001);
-        float ring=1.-smoothstep(5.50-aa,5.50+aa,radius);
+        float ring=1.-smoothstep(5.57-aa-.13,5.57+aa+.13,radius);
         // Radial stromal fibres split into finer strands toward a dark
         // limbal rim. Fade both frequencies before subpixel flicker.
         float stroma=sin(29.*angle+1.2*sin(13.*angle)+.85*radius);
         stroma+=.78*cos(55.*angle+2.*stroma+.25*radius)*(1.-smoothstep(.08,.32,aa));
-        float fibre=.16*stroma*(1.-smoothstep(.15,.74,aa));
+        float granules=sin(119.*angle+.53*radius+2.1*stroma);
+        float collarette=1.-smoothstep(.11,.58+aa,abs(radius-3.08+.14*stroma));
+        float fibre=.21*stroma*(1.-smoothstep(.15,.74,aa))
+          +.16*granules*(1.-smoothstep(.09,.24,aa));
         vec3 tissue=iris*(1.12+fibre-.74*smoothstep(3.9,5.3,radius)-.089*look.y);
-        tissue=mix(vec3(.008,.006,.005),tissue,smoothstep(2.12-aa,2.12+aa,radius));
+        tissue+=collarette*vec3(.037,.021,.007)*(1.-smoothstep(.13,.82,aa));
+        tissue=mix(vec3(.004,.003,.003),tissue,smoothstep(2.12-aa,2.12+aa,radius));
         float corner=smoothstep(6.,14.,abs(optical.x));
         float tearDuct=smoothstep(9.1,14.,-optical.w*optical.x);
         vec3 white=mix(vec3(.60,.565,.52),vec3(.41,.275,.226),corner);
         white=mix(white,vec3(.37,.139,.111),tearDuct);
-        float shade=1.-.39*smoothstep(.48,1.,optical.z)-.13*corner;
+        float shade=1.-.57*smoothstep(.47,1.,optical.z)-.19*corner
+          -.17*(1.-smoothstep(.04,.29,optical.z));
+        float duct=1.-smoothstep(.04,.31+aa*.1,abs(optical.z-.46));
+        white*=1.-vec3(.018,.14,.16)*tearDuct*duct;
+        white*=vec3(.91,.94,.98);
         diffuseColor.rgb=mix(white,tissue,ring)*shade;
-        float glint=length((look-vec2(-1.83,1.12))*vec2(1.15,.77));
-        float shine=1.-smoothstep(.71-aa,.71+aa,glint);
-        shine+=.43*(1.-smoothstep(.29-aa,.29+aa,length(look-vec2(1.93,-1.66))));
       `).replace('#include <opaque_fragment>',`
-        float meniscus=1.-smoothstep(.01,.096+fwidth(optical.z),abs(optical.z-.056));
-        shine+=.13*meniscus*(1.-corner)*(1.-smoothstep(.26,.65,aa));
-        outgoingLight+=vec3(.83,.91,1.)*shine*min(1.,.63/aa);
+        // The cornea projects beyond the globe. Shift its centre with
+        // gaze and reflect the actual stage key and fill on the dome.
+        #if NUM_DIR_LIGHTS > 0
+          vec3 viewer=isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition);
+          vec3 forward=cross(eyeRight,eyeUp);
+          vec2 dome=optical.xy-.35*(optical.xy-look);
+          vec3 reflected=vec3(0.);
+          for(int i=0;i<NUM_DIR_LIGHTS;i++) {
+            vec3 light=directionalLights[i].direction;
+            vec3 h=viewer+light;
+            h/=max(.001,length(h));
+            vec2 spot=dome-7.8*vec2(dot(h,eyeRight),dot(h,eyeUp));
+            float width=i==0 ? .99 : .66;
+            float r=length(spot*vec2(1.12,.88));
+            float image=1.-smoothstep(.47*width-aa,width+aa,r);
+            float wrap=exp(-.4*r*r);
+            float fade=smoothstep(.65,.95,dot(h,forward))*smoothstep(-.28,.22,dot(forward,light));
+            reflected+=directionalLights[i].color*fade*(.45*image+.039*wrap);
+          }
+          // A broad white card beside the camera still reaches a
+          // downcast eye when the key is hidden behind the upper lid.
+          vec3 bounce=normalize(viewer+vec3(-.135,.099,0.));
+          vec2 card=dome-7.8*vec2(dot(bounce,eyeRight),dot(bounce,eyeUp));
+          float edge=length(card*vec2(1.16,.81));
+          float glimmer=1.-smoothstep(.29-aa,.72+aa,edge);
+          reflected+=vec3(.59,.65,.71)*(glimmer+.07*exp(-.55*edge*edge))
+            *smoothstep(.67,.93,dot(forward,viewer));
+          float film=1.-smoothstep(.012,.072+fwidth(optical.z),abs(optical.z-.051));
+          outgoingLight+=reflected*min(1.,.58/aa)*shade
+            +vec3(.108,.111,.12)*film*(1.-corner)*(1.-smoothstep(.26,.65,aa));
+        #endif
         #include <opaque_fragment>
       `);
   };
@@ -190,6 +223,7 @@ function eyesOf(root, head, eye, eyeBone) {
       lashes.setXYZ(j*3+1,x+.00021,y,z);
       lashes.setXYZ(j*3+2,x+sign*.41*length,y+(.35-.57*blink)*length,z+.81*length);
     }
+    fold(blink);
     lashes.needsUpdate=true;
     lens.needsUpdate=true;
     surface.computeVertexNormals();
@@ -401,8 +435,8 @@ export function expressionStudy(root,face,sides,held,id,scent) {
   const service=!moving && !reading && !talking && !inspect;
   const task=(service||reading) && workFocus(root,id,reading);
   const serve=service && !task && serviceGaze(root.userData,left,right,head);
-  const lids=eyesOf(root,head,eye,equipPanels.y+3);
   const animateFace=expressions(root,equipPanels.y,head,cheeks,talking);
+  const lids=eyesOf(root,head,eye,equipPanels.y+3);
   const target=new T.Vector3(), local=new T.Vector3(), focus=new T.Vector3();
   const d=new T.Vector3(), inv=new T.Quaternion(), q=new T.Quaternion(), angles=new T.Euler();
   const phase=(id*.618033989)%1;
