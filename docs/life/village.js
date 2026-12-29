@@ -11,7 +11,7 @@ import { smooth } from './forms.js';
 
 // Integrating the speed ramp keeps the travelled distance and each arrival
 // exact, with a short stationary interval to turn or work at the destination.
-export function workRoute(length, speed, hold) {
+export function workRoute(length, speed, hold, unfold = false) {
   const ramp=.28, duration=length/speed+ramp, half=duration+hold;
   const result={forward:true, moving:false, distance:0, pause:0};
   return t=>{
@@ -21,7 +21,9 @@ export function workRoute(length, speed, hold) {
     const remaining=Math.max(0,duration-time);
     const d=time<ramp?speed*time*time/(2*ramp)
       :remaining<ramp?length-speed*remaining*remaining/(2*ramp):speed*(time-ramp*.5);
-    result.distance=result.forward?d:length-d;
+    // A centered studio portrait faces forward on both legs. Give its foot
+    // solver distance travelled rather than the reversing world coordinate.
+    result.distance=unfold ? length*Math.floor(t/half)+d : result.forward?d:length-d;
     return result;
   };
 }
@@ -65,7 +67,7 @@ export function pickingTask(picker) {
   return {pick, hamper};
 }
 
-export function carryingTask(docker) {
+export function carryingTask(docker, reach = .50) {
   const cargo = crate();
   // Clothing stature varies. Cargo retains the same external dimensions as a quay case.
   cargo.scale.setScalar(SCENE_M.village / docker.g.scale.y);
@@ -82,7 +84,7 @@ export function carryingTask(docker) {
     cargo.visible = forward;
     docker.dynamics.load(forward?8.4:0,0,1,.29);
     docker.pose(t, forward ? 'carry' : 'walk', floor);
-    if(forward){const lag=docker.dynamics.lag;cargo.position.set(lag[0],-.05+lag[1],.50+lag[2]);docker.grasp(handles);}
+    if(forward){const lag=docker.dynamics.lag;cargo.position.set(lag[0],-.05+lag[1],reach+lag[2]);docker.grasp(handles);}
   }
   return {carry, cargo};
 }

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {scarf, skirt} from './village-drape.js';
 
 const {abs,exp,sin,cos} = Math;
 const gauss = t => exp(-t*t);
@@ -198,22 +199,38 @@ function glasses(head) {
   attach(head,new T.BoxGeometry(.018,.004,.004),frame,0,.119,.105);
 }
 
-// The hip and knee collider can pull an entire panel outwards on a high
-// step. Keep the sewn edge on the moving belt, leaving every lower row to
-// the existing drape solver. The skirt duplicates its last column for UVs.
+// Keep the sewn edge of the short apron on its moving belt.
 function waistband(panel) {
   const {cols,rest,target,render,renderPosition:p,geometry} = panel;
-  const skirt=panel.kind==='skirt';
   for (let i=0;i<cols;i++) {
     rest[3*i]*=.89;
     rest[3*i+2]*=.76;
   }
   panel.render = (...args) => {
     render(...args);
-    for (let i=0;i<cols+Number(skirt);i++)
-      for (let k=0;k<3;k++) p[i*3+k]=target[(i%cols)*3+k];
+    p.set(target.subarray(0,cols*3));
     geometry.computeVertexNormals();
   };
+}
+
+// A rolled watch cap and a coil of mooring line distinguish the pier worker
+// from the cantina guest who shares this base wardrobe.
+function deckGear(rig) {
+  const knit = new T.MeshStandardMaterial({color:0x254351, roughness:.87});
+  knit.userData.surfaceDetail={kind:'cotton'};
+  const cap = new T.LatheGeometry([
+    [.099,.155],[.109,.154],[.108,.194],[.097,.196],[.083,.23],[.045,.252],[0,.258]
+  ].map(([r,y])=>new T.Vector2(r,y)),36);
+  const hat = attach(rig.bones[rig.head],cap,knit,0,.004,-.01);
+  hat.scale.z = 1.13;
+  const rope = new T.MeshStandardMaterial({color:0xd8a66a, roughness:.82});
+  const hip = rig.bones[rig.hip];
+  for (let i=0;i<4;i++) {
+    const coil = attach(hip,new T.TorusGeometry(.072,.007,8,36),rope,.144,.016,.107+i*.012);
+    coil.scale.y=1.42;
+    coil.rotation.z=.1*i;
+  }
+  attach(hip,new T.BoxGeometry(.033,.052,.073),knit,.136,.116,.126);
 }
 
 export function tailorVillage(worker,row) {
@@ -223,22 +240,12 @@ export function tailorVillage(worker,row) {
   const service=/cast-(taster|talk|pier-hand)\./.test(row.image);
   const shade=style==='vest' && service ? 0x426064 : accent[style];
   sculpt(worker,shade);
+  if (row.image.endsWith('cast-pier-hand.webp')) deckGear(rig);
   collar(rig,shade,service);
-  // Start the loose scarf ends in front of the chest, retaining the
-  // garment solver's neck anchors, spring lengths and wind response.
   for (const panel of worker.dynamics.panels) {
-    if (panel.kind==='skirt' || panel.kind==='apron') {
-      waistband(panel);
-      continue;
-    }
-    if (panel.kind!=='scarf') continue;
-    for (let k=2;k<panel.rest.length;k+=3) {
-      // Tuck the top row beneath the collar and clear the bust below.
-      const standOff=k<panel.cols*3 ? -.021 : .017+.018*gauss((panel.rest[k-1]+.144)/.071);
-      panel.rest[k]+=standOff;
-      panel.target[k]+=standOff;
-    }
-    panel.reset();
+    if (panel.kind==='skirt') skirt(panel);
+    if (panel.kind==='apron') waistband(panel);
+    if (panel.kind==='scarf') scarf(panel,rig);
   }
   if (/cast-(taster|cooper|cantina-guest)\./.test(row.image)) glasses(rig.bones[rig.head]);
 }

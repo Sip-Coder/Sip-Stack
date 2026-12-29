@@ -45,7 +45,7 @@ export function footPlant(root, bones, sides, pelvis, prints) {
     oldX = 0,
     oldZ = 0;
   const solveStairs = stairFeet(root, feet, sides, pelvis);
-  function solve(t, action, cycle, stride, floor, dynamics, path) {
+  function solve(t, action, cycle, stride, floor, dynamics, path, liftScale = 1) {
     if (action === 'row' && !floor) {
       for (const foot of feet) foot.planted = false;
       for (const p of prints) p.visible = false;
@@ -165,7 +165,7 @@ export function footPlant(root, bones, sides, pelvis, prints) {
           : pos.y;
         const yToe = floor ? ground(f.target.x + f.toe.z * sn * sc, f.target.z + f.toe.z * cs * sc) : pos.y;
         const incline = Math.atan2(yToe - yHeel, (f.toe.z - f.heel.z) * sc);
-        const lift = !contact ? (walking ? 0.13 : 0.044) * Math.sin(Math.PI * swing) : 0;
+        const lift = !contact ? (walking ? 0.13 * liftScale : 0.044) * Math.sin(Math.PI * swing) : 0;
         // Rock around the heel on landing, settle flat, then pivot around the
         // planted toe. World-space pivot compensation keeps the contact still.
         let roll = 0,
@@ -179,7 +179,7 @@ export function footPlant(root, bones, sides, pelvis, prints) {
             pivot = f.toe.z;
           }
         }
-        f.pitch = -incline + (contact ? roll : 0.22 * Math.sin(2 * Math.PI * swing));
+        f.pitch = -incline + (contact ? roll : 0.22 * liftScale * Math.sin(2 * Math.PI * swing));
         const surface = yHeel + (yToe - yHeel) * (-f.heel.z / (f.toe.z - f.heel.z));
         f.height = surface;
         const dx = (f.target.x - pos.x) / sc,

@@ -174,9 +174,10 @@ export function worker(parent, variant, unit, job, bulk = false) {
     else speed = 0;
     // The root is scaled by stature. A taller walker naturally covers more
     // ground per step while a shorter walker turns the legs over more often.
-    const stride = T.MathUtils.clamp(0.72 + 0.45 * speed, 0.72, 1.34) * (action === 'carry' ? 0.92 : 1);
+    const stride = rig.studioWalk?.stride ??
+      T.MathUtils.clamp(0.72 + 0.45 * speed, 0.72, 1.34) * (action === 'carry' ? 0.92 : 1);
     if (dt > 0 && dt < 0.31 && dist < 1.8 && walking) cycles += (dist + 0.16 * Math.abs(turn)) / stride;
-    const cycle = motion ? motion.step * 0.5 : cycles;
+    const cycle = motion ? motion.step * 0.5 : rig.studioWalk?.cycle ?? cycles;
     const effort = motion ? 1 : T.MathUtils.smoothstep(speed, 0, 0.9);
     const sway = walking ? Math.sin(tau * cycle) * effort : Math.sin(t * 0.81 + phase) * 0.34;
     prevX = pos.x;
@@ -301,7 +302,7 @@ export function worker(parent, variant, unit, job, bulk = false) {
     // A low work surface requires flexion at the knees before planted-leg IK.
     if (action === 'inspect') pelvis.position.y -= skinRoot.userData.inspectLowering || 0;
     dynamics.pose(t, action);
-    gait.solve(t, action, cycle, stride, floor, dynamics, motion);
+    gait.solve(t, action, cycle, stride, floor, dynamics, motion, rig.studioWalk?.lift);
     rig.update();
   }
   pose(0);

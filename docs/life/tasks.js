@@ -86,7 +86,11 @@ export function cellarRake(actor, shaft) {
     const stroke = 0.5 - 0.5 * Math.cos(t * 1.65),
       lag = actor.dynamics.lag;
     stand.position.set(lag[0], 1.17 + 0.13 * stroke + lag[1], 0.31 + lag[2]);
-    stand.rotation.x = -0.21 + 0.2 * stroke;
+    if (actor.rake) {
+      // Angle the head away from the knees on the return stroke.
+      stand.position.z += .045*stroke;
+      stand.rotation.x = -.48 + .25*stroke;
+    } else stand.rotation.x = -0.21 + 0.2 * stroke;
     actor.grasp(grips);
   };
 }

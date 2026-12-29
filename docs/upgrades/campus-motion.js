@@ -30,13 +30,12 @@ function elbows(pose, load, pour) {
   }
 }
 
-// Preserve the two-hand constraint when pitching the ledger and lifting
-// the crate. The book tilts to reveal the page to its reader.
-function lift(actor,pose,t,book) {
+// Pitch the ledger around the two hand grips.
+function ledger(actor,pose,t) {
   const effort = .5+.5*cos(1.32*t);
-  const angle = book ? .47+.14*sin(1.32*t-.32) : 0;
-  const rise = book ? .041+.062*effort : .036*effort;
-  const reach = book ? .038 : -.018*effort;
+  const angle = .47+.14*sin(1.32*t-.32);
+  const rise = .041+.062*effort;
+  const reach = .038;
   actor.tool.rotation.x = angle;
   actor.tool.position.y += rise;
   actor.tool.position.z += reach;
@@ -45,7 +44,7 @@ function lift(actor,pose,t,book) {
     pose[key][2] += reach;
     pose.grip[key].axis = [0,cos(angle),sin(angle)];
   }
-  pose.look = book ? [.073*sin(2.1*t),1.215+.9*ease(2*effort-1),.55] : [.11*sin(t),1.31,1.13];
+  pose.look = [.073*sin(2.1*t),1.215+.9*ease(2*effort-1),.55];
 }
 
 export function campusStudy(id,member,spec) {
@@ -54,6 +53,11 @@ export function campusStudy(id,member,spec) {
   const speaking = spec.seated || spec.stall || ['welcome','host','vendor','sommelier'].includes(job);
   const bias = id%2 ? -1 : 1;
   const offset = id*2.39996; // independent timing for repeated jobs
+  const strolling = member.walk && !job;
+  const pace = .91+.052*(id%4);
+  const strides = 4+id%3;
+  const arrival = strides/pace+.46;
+  const pause = spec.reader ? 2.54 : 1.15+.2*(id%5);
   let actor, tailoring, station;
 
   // Active only after the wardrobe, face and accessories have been fitted.
@@ -67,14 +71,11 @@ export function campusStudy(id,member,spec) {
     const attention = ease(.51+.64*cos(.97*t-.3));
     const nod = speaking ? .084*sin(4.12*t)*attention : .033*sin(1.61*t+.33);
     const check = sin(.95*t+.37);
+    const study = strolling && !spec.reader ? 1-walk : 0;
     // Lead with the eyes and release the loaded shoulder on the recovery.
     let shoulder = bias*.093 + .081*beat;
     let bank = -.036*bias+.029*sin(1.18*t+.64);
-    if (walk) {
-      const effort = loaded || spec.grips ? .34 : 1;
-      shoulder = effort*.075*cos(phase-.86);
-      bank = effort*.023*sin(phase-.31);
-    } else if (job==='stir') {
+    if (job==='stir') {
       shoulder = .094+.127*cos(1.58*(time-actor.phase)-.34);
       bank = -.055*sin(1.58*(time-actor.phase));
     } else if (job==='pour') {
@@ -89,6 +90,11 @@ export function campusStudy(id,member,spec) {
     } else if (job==='welcome' || spec.stall) {
       shoulder = .07+.11*(action?.right?.lift || 0)-.11*(action?.left?.lift || 0);
     }
+    if (walk) {
+      const effort = loaded || spec.grips ? .34 : 1;
+      shoulder += walk*(effort*.075*cos(phase-.86)-shoulder);
+      bank += walk*(effort*.023*sin(phase-.31)-bank);
+    }
     tailoring(t,phase,attention,speaking,action,walk);
     // A carried guide and its hand share a pivot. Pendulum arms get a
     // relaxed elbow instead, lagging the shoulder turn on each step.
@@ -97,18 +103,28 @@ export function campusStudy(id,member,spec) {
       swing:.073*walk*cos(phase-.76)+.031*sin(1.24*t),
       elbow:-.146-.04*sin(1.47*t)-.041*walk*cos(phase-.86),
       tilt:-.52*bank+.05*check,
-      turn:(spec.reader ? .055 : walk ? .147 : .082)*check-.39*shoulder};
+      turn:(spec.reader ? .055 : .082+.065*walk)*check-.39*shoulder+bias*.32*study};
   };
 
   return (a,time,pose) => {
     actor = a;
     station ??= workstation(actor,job,spec,id);
+    if (strolling) {
+      // Ease down over the final step to read or look around. Integrate a
+      // trapezoidal speed curve so the foot phase stops at a whole stride.
+      const t = (time+offset)%(arrival+pause);
+      const a0 = Math.min(t,arrival), left = arrival-a0;
+      const ramp = .46;
+      a.walk = Math.min(1,a0/ramp,left/ramp);
+      a.cycle = a0<ramp ? pace*a0*a0/(2*ramp) :
+        left<ramp ? strides-pace*left*left/(2*ramp) : pace*(a0-ramp/2);
+    }
     if (!pose) return;
     const t = time+offset;
     const pulse = .5+.5*sin(t*1.26), request = ease(1.34*pulse-.31);
     if (spec.museum) {
       // Scan the page in short bursts and glance back at the route.
-      pose.studyArt = (spec.reader ? .19+.68*request : .065+.76*request)*(a.walk ? .44 : 1);
+      pose.studyArt = (spec.reader ? .26+.6*request : .065+.76*request)*(1-.56*a.walk);
       return;
     }
     if (spec.seated) {
@@ -127,8 +143,8 @@ export function campusStudy(id,member,spec) {
         arm.bend += .097*request;
         arm.wave += .069*sin(time*5.2)*arm.open;
       }
-    } else if (job==='carrier' || job==='book') {
-      lift(a,pose,t,job==='book');
+    } else if (job==='book') {
+      ledger(a,pose,t);
     } else if (a.glasses || a.samples) {
       const glasses = a.glasses || a.samples;
       for (const [i,hand] of [pose.right,pose.left].entries()) {
@@ -140,9 +156,6 @@ export function campusStudy(id,member,spec) {
       }
       const dx = pose.left[1]-pose.right[1];
       pose.look = [.16*Math.tanh(12*dx),1.302,.46];
-    } else if (job==='pour') {
-      pose.left = [.128+.048*(1-request),1.028+.03*request,.389];
-      a.stream.scale.y = (a.tool.position.y-1.028)/.215;
     } else if (job==='vendor' || job==='sommelier') {
       // As the right hand presents a drink, turn the other palm upwards
       // and bring it under the base. Withdraw it as the bottle lowers.
@@ -157,10 +170,8 @@ export function campusStudy(id,member,spec) {
       pose.left = freeArm(1,t,bias>0 ? .74*request : 0);
       pose.right = freeArm(-1,t,bias<0 ? .74*request : 0);
     }
-    const bend = job==='carrier' ? .108+.032*cos(t*1.32) :
-      job==='pour' ? .07+.051*sin(time*1.14+.26) :
+    const bend = job==='pour' ? .07+.051*sin(time*1.14+.26) :
       job==='stir' ? .041+.032*cos(3.16*(time-a.phase)+.46) :
-      job==='sort' ? .041+.037*cos(time*2.28) :
       spec.seated ? .045+.084*request : .037+.031*request;
     const balance = a.walk ? 0 : spec.seated ? .012 : loaded ? .015 : .023;
     pose.sway = (pose.sway || 0) + balance*sin(t*1.26-.36);
