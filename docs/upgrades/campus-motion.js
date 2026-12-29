@@ -1,6 +1,10 @@
 // Second performances for the campus cast. The original tool paths and
 // recordings are the constraints: move the shoulders first, then solve both
 // elbows against the same contacts. Units are metres here, cm in the rig.
+import {reception} from './campus-host.js';
+import {present} from './campus-sommeliers.js';
+import {terrace} from './campus-terrace.js';
+import {vendor} from './campus-market.js';
 import {seat,conversation,respond,seatedSupport} from './campus-conversation.js';
 import {expression} from './campus-expression.js';
 import {fitCostume} from './campus-tailoring.js';
@@ -50,8 +54,9 @@ function elbows(pose, load) {
 
 export function campusStudy(id,member,spec) {
   const job = member.job || spec.job;
-  const loaded = ['server','stir','bartender'].includes(job);
-  const speaking = spec.seated || spec.stall || ['welcome','host','vendor','sommelier'].includes(job);
+  const loaded = job==='stir';
+  const dining = [87,88,89,90,104].includes(id);
+  const speaking = spec.seated || spec.stall || job==='welcome';
   const bias = id%2 ? -1 : 1;
   const offset = id*2.39996; // independent timing for repeated jobs
   const strolling = member.walk && !job;
@@ -97,15 +102,15 @@ export function campusStudy(id,member,spec) {
     if (!face) {
       face=expression(mesh,actor,id);
       shop?.linkEyes(mesh,actor.afterPose);
-      if (shop || shopJobs[id] || desk || ['sort','cellar','carrier','sample','pour'].includes(job) || (job==='stir' && id!==2))
+      if (shop || shopJobs[id] || desk || dining || id===98 || ['sort','cellar','carrier','sample','pour','vendor','sommelier'].includes(job) || (job==='stir' && id!==2))
         workingJoints(mesh,actor);
       if(place) {
         contact=seatedSupport(mesh,actor.rig,place);
         actor.poseLegs=contact.settle;
       }
     }
-    if (guides || desk) {
-      guide ??= (desk ? records : guidePerformance)(mesh,actor,id);
+    if (guides || desk || id===98) {
+      guide ??= (id===98 ? reception : desk ? records : guidePerformance)(mesh,actor,id);
       tailoring(time,0,action,0);
       return guide(time,action,face);
     }
@@ -179,10 +184,7 @@ export function campusStudy(id,member,spec) {
     // Lead with the eyes and release the loaded shoulder on the recovery.
     let shoulder = bias*.093 + .081*beat;
     let bank = -.036*bias+.029*sin(1.18*t+.64);
-    if (job==='bartender') {
-      shoulder = .16*sin(1.56*time)+.045*sin(12*time-.48);
-      bank = .038*cos(2*time);
-    } else if (job==='welcome' || spec.stall) {
+    if (job==='welcome' || spec.stall) {
       shoulder = .07+.11*(action?.right?.lift || 0)-.11*(action?.left?.lift || 0);
     }
     if (walk) {
@@ -221,9 +223,19 @@ export function campusStudy(id,member,spec) {
   return (a,time,pose) => {
     actor = a;
     target = null;
-    if (guides || desk) return;
-    if (job==='carrier') {
-      transfer ??= delivery(a,id);
+    if (guides || desk || id===98) return;
+    if (job==='sommelier') {
+      station ??= present(a,id);
+      station(pose,time);
+      return;
+    }
+    if (job==='vendor') {
+      inspection ??= vendor(a,id);
+      inspection.move(pose,time);
+      return;
+    }
+    if (dining || job==='carrier') {
+      transfer ??= dining ? terrace(a,id) : delivery(a,id);
       transfer.move(pose,time);
       return;
     }
@@ -293,16 +305,6 @@ export function campusStudy(id,member,spec) {
         arm.bend += .097*request;
         arm.wave += .069*sin(time*5.2)*arm.open;
       }
-    } else if (job==='vendor' || job==='sommelier') {
-      // As the right hand presents a drink, turn the other palm upwards
-      // and bring it under the base. Withdraw it as the bottle lowers.
-      const show = ease((pose.right[1]-1.19)/.114);
-      const [x,y,z] = pose.right;
-      const gap = member.prop==='cup' ? .089 : .134;
-      pose.left = [.174+(x-.147)*show,1.055+(y-gap-1.055)*show,.304+(z-.311)*show];
-      pose.grip.left = {axis:[.66,.67*(1-show),.75]};
-    } else if (job==='host') {
-      pose.left = freeArm(1,t,request);
     } else if (!job && id<31) {
       pose.left = freeArm(1,t,bias>0 ? .74*request : 0);
       pose.right = freeArm(-1,t,bias<0 ? .74*request : 0);

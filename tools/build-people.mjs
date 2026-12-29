@@ -120,6 +120,14 @@ patch('          const cuff = weights[i + 1]',`          if (lag && dy < -26.4) 
 // A free greeting hand has no tool to constrain it. Swing the arm from its
 // shoulder and turn the forearm gradually, keeping each bone at rest length.
 // Axes are defined locally even at the apex where a target solver can flip.
+// Opt-in tangent angle for a cylindrical working grip. Place the
+// wrist on the near side of the tool so the metacarpals, not the tool
+// centreline, continue the direction of the forearm.
+patch('      wrist = add(target, mul(palm, handLength))',`      if (axis && grip.tangent) {
+        const angle = side * grip.tangent
+        palm = add(mul(palm, C(angle)), mul(cross(palm, axis), S(angle)))
+      }
+      wrist = add(target, mul(palm, handLength))`)
 patch('  function workArm(m, action, side, shoulder, rest) {',`  function freeArm(m, side, root, rest, motion) {
     const {lift, spread, bend, drift, wave, roll, open} = motion
     const frame = (pitch, angle, twist = 0) => {

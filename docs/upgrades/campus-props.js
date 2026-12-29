@@ -1,5 +1,6 @@
 import {seat,offset,angle,cup} from './campus-conversation.js';
-import {handling} from './campus-contact.js';
+import {pourService} from './campus-pour.js';
+import {grading} from './campus-grading.js';
 import {makeKit} from '../campus/kit.js';
 
 const brass = 0xd5a05c, wood = 0x754936, slate = 0x405e60, porcelain = 0xffefd2;
@@ -9,11 +10,10 @@ const brass = 0xd5a05c, wood = 0x754936, slate = 0x405e60, porcelain = 0xffefd2;
 // each station open for inspection from behind or below the hands.
 export function workstation(actor,job,spec,id) {
   const noop = () => {};
-  if (id===90) return handling(actor,job,id);
   if (job==='stir' && id!==2) return noop;
-  if (!spec.seated && !['pour','stir','sort','chef'].includes(job)) return noop;
+  if (!spec.seated && !['pour','stir','sort'].includes(job)) return noop;
   const kit = makeKit(actor.obj);
-  const {box,ball,cyl,rod,flush} = kit;
+  const {box,cyl,rod,flush} = kit;
   const disc = (y,z,r,h,color) => cyl(0,y,z,r,r,h,color,28);
   function pedestal(y,z,r) {
     disc(.013,z,spec.seated?.109:.82*r,.026,slate);
@@ -81,18 +81,10 @@ export function workstation(actor,job,spec,id) {
     cyl(0,.81,z-.236,.021,.021,.018,brass,24,Math.PI/2);
     cyl(0,.81,z-.249,.016,.016,.012,iron,24,Math.PI/2);
     box(0,.816,z-.255,.003,.013,.002,porcelain);
-  } else if (job==='chef') {
-    pedestal(1.027,.523,.221);
-    cyl(0,1.044,.523,.159,.112,.034,porcelain,32);
-    disc(1.062,.523,.15,.003,brass);
-    disc(1.065,.523,.147,.004,porcelain);
-    for (let i=-2;i<=2;i++) {
-      ball(.039*i,1.076,.515,.021,.012,.036, i%2 ? 0xd78932 : 0x64814b,12);
-    }
   } else {
     bench(.928,.433,.653,.362);
   }
-  const update = handling(actor,job,id,kit);
+  const update = job==='pour' ? pourService(actor,id,kit) : job==='sort' ? grading(actor,id,kit) : noop;
   flush();
   return update ?? noop;
 }

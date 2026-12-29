@@ -16,10 +16,17 @@ export function fitCostume(m,actor,id,pedestrian) {
   for (const g of groups) {
     const sleeve = g.name.startsWith('Sleeve');
     const apron = g.name==='Work shirt apron';
+    const serviceBelt=apron&&(id===87||id===104);
     const elbow = man ? 113.3 : 107.3;
     for (let i=g.from; i<g.to; i+=3) {
       const x=V[i], y=V[i+1], z=V[i+2];
       let shade = 1, thread = 0;
+      if(serviceBelt){
+        // Let the flared belt edge wrap past the rounded outer hip even
+        // when the wearer bows over a tray. Fade into the bib and skirt.
+        const spread=unit((abs(x)-12)/5);
+        V[i]+=.78*Math.sign(x)*spread*bell((y-(man?104:102))/4.81);
+      }
       if (sleeve) {
         // Relax the squared-off sleeve cap and give the cloth a diagonal
         // compression fold where the upper arm meets a rolled cuff.

@@ -3079,6 +3079,10 @@ export const TourPeople = (() => {
         const bias = reject(pouring ? [side * 0.38, -0.48, -0.82] : [side * 0.86, -0.56, -0.69], axis)
         palm = unit(add(projected, mul(bias, pouring ? 0.25 : 0.06 + 0.4 * sm((0.45 - length(projected)) / 0.45))))
       }
+      if (axis && grip.tangent) {
+        const angle = side * grip.tangent
+        palm = add(mul(palm, C(angle)), mul(cross(palm, axis), S(angle)))
+      }
       wrist = add(target, mul(palm, handLength))
       elbow = solve(wrist, foreLength)
     }

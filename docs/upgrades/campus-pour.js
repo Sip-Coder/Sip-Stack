@@ -22,7 +22,7 @@ const jobs={
 // Both editions have a 23-column bottle palm with 16 rings on each
 // finger. Mirror the spare hand's metacarpals into that grid, then fit
 // the new grip surface from the wrist instead of bending at the shaft.
-function prepare(m,actor,sides){
+export function bottlePalm(m,actor,arm,radius=3.85){
   const hands=m.groups.filter(g=>g.wrist);
   const right=hands.find(g=>g.side<0),left=hands.find(g=>g.side>0);
   const {V}=m;
@@ -36,7 +36,11 @@ function prepare(m,actor,sides){
   }
   right.fingers=right.from+3*23*19;
   cuticles(actor);
-  fingerFit(m,actor,{radius:3.85,bottle:true},sides[0]);
+  fingerFit(m,actor,{radius,bottle:true},arm);
+}
+
+function prepare(m,actor,sides){
+  bottlePalm(m,actor,sides[0]);
   fingerFit(m,actor,{radius:3.6},sides[1]);
   const after=actor.afterPose;
   actor.afterPose=()=>{
