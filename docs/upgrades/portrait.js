@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {cornea} from './eye-detail.js';
 
 const {sin, cos, abs, exp} = Math;
 const ease = T.MathUtils.smoothstep;
@@ -20,16 +21,21 @@ export function expression(mesh,m,id) {
     const jaw = field(x/3.86,(y+8.36)/2.64);
     const brow = field((u-3.31)/2.32,(y-1.99)/.96);
     const pinch = field((u-1.54)/1.42,(y-1.46)/1.19);
-    const lift = .35*corner+.18*cheek;
+    // One corner of the mouth leads slightly. The cheeks gather before
+    // the corners rise, without lifting the nose or pulling the eyelids.
+    const bias=Math.sign(x)*sin(3.197*id);
+    const lift = (.32+.067*bias)*corner+.14*cheek;
     weights.push({k,eye,dx:Math.sign(x)*.19*corner,lift,jaw,brow,pinch});
   }
   const irises=eyeRegions.map(({from,to,x,iris})=>{
     astraSurface.array.fill(4,from/3,to/3);
     return {from,to,x,ink:new T.Color(iris)};
   });
+  const gaze=cornea(mesh,rest,head,irises);
   // The lids sweep from the top, meeting along a shallow arc. The iris
   // stays round behind them, disappearing progressively as the gap closes.
   function eyesAt(x,y,closed) {
+    gaze.set(x,y,closed);
     for (const {from,to,x:center,ink} of irises) {
       for (let k=from;k<to;k+=3) {
         const u=V[k]-center-x, v=V[k+1]-head-y;

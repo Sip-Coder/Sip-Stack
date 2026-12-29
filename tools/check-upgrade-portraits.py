@@ -22,6 +22,7 @@ with sync_playwright() as pw:
       }
       const portraits=cast.filter(r=>r.tab==='ISG'||(r.kind==='Human'&&r.image.includes('tours-astra')));
       if (portraits.length!==46) throw Error('Incomplete portrait coverage');
+      let peakClosure=0, blinkFrames=0;
       for (const row of portraits) await check(row,actor=>{
         const head=actor.getObjectByName('Estate portrait') || actor;
         const {position,color,astraSurface}=head.geometry.attributes;
@@ -35,6 +36,32 @@ with sync_playwright() as pw:
             throw Error('Invalid portrait at '+t);
           return eyes.flatMap(i=>[color.getX(i),color.getY(i),color.getZ(i),position.getY(i)]);
         };
+        // Measure between opposing edges at the centre of each eye.
+        // Use 3D distance so that a head tilt cannot fake a blink.
+        const optical=head.geometry.attributes.eyeOpening;
+        const edges=[0,1].map(side=>{
+          const half=eyes.slice(side*eyes.length/2,(side+1)*eyes.length/2);
+          const mid=half.filter(i=>Math.abs(optical.getX(i))<.085);
+          if (mid.length<2) throw Error('No central lid samples');
+          return [mid[0],mid[mid.length-1]];
+        });
+        const gap=([a,b])=>Math.hypot(position.getX(a)-position.getX(b),position.getY(a)-position.getY(b),
+                                        position.getZ(a)-position.getZ(b));
+        actor.userData.animate(0,1/60);
+        const open=edges.map(gap);
+        if(open.some(v=>!(v>.004)))throw Error('Closed eyes at rest');
+        let closed=false,reopened=false;
+        for(let frame=1;frame<=6*30;frame++){
+          actor.userData.animate(frame/30,1/30);
+          const ratio=edges.map((e,i)=>gap(e)/open[i]);
+          if(!closed && ratio.every(v=>v<.25)){
+            closed=true;
+            peakClosure=Math.max(peakClosure,...ratio);
+          }
+          blinkFrames++;
+          if(closed && ratio.every(v=>v>.78)){ reopened=true; break; }
+        }
+        if (!reopened) throw Error('Incomplete blink');
         const reference=sample(.85);
         const moved=[0,2.62,6.1].some(t=>sample(t).some((a,i)=>i%4!==3 && Math.abs(a-reference[i])>.015));
         if (!moved) throw Error('No movement behind lids');
@@ -78,7 +105,7 @@ with sync_playwright() as pw:
         }
       });
       if (actions<21) throw Error('Missing Hero actions');
-      return [portraits.length+' moving portraits',...guides, actions+' Hero actions'];
+      return [portraits.length+' moving portraits · '+blinkFrames+' blink samples, closure below '+Math.ceil(100*peakClosure)+'% of rest',...guides, actions+' Hero actions'];
     }""")
     print(*results, sep='\n')
     browser.close()

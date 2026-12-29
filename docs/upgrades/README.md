@@ -2,6 +2,8 @@
 
 Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `upgrades/` on a local server rooted at `docs/`. The library covers all 576 appearances in [People](../people/README.md). The original thumbnails identify the entries. Opening an entry creates its working version on demand.
 
+[Read the character review and measurements](REVIEW.md)
+
 ## Review links
 
 - [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Compare a solo guest with a seated exchange. Watch the eyes, lips and hands as each guest takes a turn.
@@ -52,9 +54,10 @@ Run `python tools/check-upgrade-actors.py http://localhost:9000` to load both ve
 Run `python tools/check-upgrade-contacts.py http://localhost:9000` to measure hip height through route reversals, test coat clearance on the two counter hosts, and check the garnish, mallet and probe against their targets. These checks cover selected poses and actions. Use the review links above to inspect transitions and silhouettes from multiple angles.
 
 
-For detailed motion checks, run the five scripts against the same server.
+For detailed motion checks, run the six scripts against the same server.
 
 ```sh
+python tools/check-upgrade-aprons.py http://localhost:9000
 python tools/check-upgrade-astra.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-village.py http://localhost:9000
