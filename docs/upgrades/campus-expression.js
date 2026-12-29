@@ -1,5 +1,7 @@
 // Both campus editions have the same high-resolution facial patches. These
 // edits happen before skinning in the selected studio copy's own cm frame.
+import {comb} from './campus-comb.js';
+import {sculpt,mouth,lidSkin} from './campus-countenance.js';
 import * as T from 'three';
 import {looseHair} from './campus-locks.js';
 import {contours,finish,filaments} from './campus-features.js';
@@ -71,18 +73,23 @@ function eyelids(parts,index,rest,V) {
     const first=eye.from+col*3, last=first+3*eye.width*(eye.rows-1);
     columns.push([first,rest[last+1]-rest[first+1]]);
   }
-  // Each rim controls a lash, a roll of skin and, above, the lid crease.
+  // Retain the upper lash. Hide the four legacy wire outlines behind the
+  // skin bands, which now join the changing opening to the cheek and brow.
   const rims=[];
   for(let j=2;j<=6;j++) {
     const {from,to,width,rows}=parts[index+j];
+    if(j!==4) {
+      for(let i=from;i<to;i+=3)V[i+2]-=1.25;
+      continue;
+    }
     for(let i=from;i<to;i+=3) {
       const u=Math.floor((i-from)/(3*width))/(rows-1);
       const span=columns[Math.round(u*(eye.width-1))][1];
-      rims.push([i,j>=4?-.78:.22,span,j===6?.26:j===5?.77:1]);
+      rims.push([i,span,rest[i+2]-.139*sin(u*PI)]);
     }
   }
   return (blink,squint)=>{
-    const close=blink+(1-blink)*squint;
+    const close=blink+(1-blink)*clamp(squint,0,.81);
     for(const [first,span] of columns) {
       for(let j=0;j<eye.rows;j++) {
         const i=first+j*3*eye.width;
@@ -94,60 +101,19 @@ function eyelids(parts,index,rest,V) {
         V[i+1]=rest[first+1]+h*span;
         // Project the changing aperture onto the bulge of the eye. The
         // pupil's coordinates stay spherical as the lids cover it.
-        V[i+2]=rest[a+2]+(u-row)*(rest[b+2]-rest[a+2])-.15*blink*blink;
+        V[i+2]=rest[a+2]+(u-row)*(rest[b+2]-rest[a+2])-.026*blink*blink;
       }
     }
-    for(const [i,side,span,weight] of rims) {
-      V[i+1]=rest[i+1]+side*span*weight*close;
-      V[i+2]=rest[i+2]+.024*close*span;
+    for(const [i,span,z] of rims) {
+      V[i+1]=rest[i+1]-.78*span*close;
+      V[i+2]=z+.031*close*span;
     }
-  };
-}
-
-// The lip surfaces close along the same edge in the source. Follow both
-// posed edges with a recessed oral cavity and a narrow band of upper teeth.
-// Its vertices are sampled AFTER the head, spine and seat transforms.
-function mouth(actor,lower,upper) {
-  const width=lower.width, rows=5;
-  const geo=new T.BufferGeometry(), triangles=[];
-  const p=new T.BufferAttribute(new Float32Array(3*width*rows),3);
-  const color=new T.BufferAttribute(new Float32Array(3*width*rows),3);
-  for(let j=0;j<rows;j++) for(let i=0;i<width;i++) {
-    const v=j*width+i, u=i/(width-1);
-    const enamel=Math.pow(sin(PI*u),1.86)*(.37+.105*cos(23*PI*u));
-    const c=j===1||j===2 ? enamel : 0;
-    color.setXYZ(v,.046+c,.008+.86*c,.013+.67*c);
-    if(j&&i) triangles.push(v-width-1,v-1,v,v-width-1,v,v-width);
-  }
-  geo.setAttribute('position',p.setUsage(T.DynamicDrawUsage));
-  geo.setAttribute('color',color);
-  geo.setIndex(triangles);
-  const cavity=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
-  cavity.name='Mouth lining';
-  cavity.frustumCulled=false;
-  actor.body.add(cavity);
-  const a=new T.Vector3(),b=new T.Vector3(),v=new T.Vector3(),n=new T.Vector3();
-  return ()=>{
-    const {positions,normals}=actor.rig;
-    for(let i=0;i<width;i++) {
-      a.fromArray(positions,upper.from+i*3);
-      b.fromArray(positions,lower.from+i*3);
-      n.fromArray(normals,upper.from+i*3).normalize();
-      const reveal=min(.34,.0019/max(.0001,a.distanceTo(b)));
-      const weight=sin(PI*i/(width-1));
-      for(let j=0;j<rows;j++) {
-        const fraction=j===0?0:j===1?.079:j===2?reveal:j===3?reveal+.096:1;
-        v.lerpVectors(a,b,fraction).addScaledVector(n,j===3?-.0006*weight:-.0002*weight);
-        p.setXYZ(j*width+i,v.x,v.y,v.z);
-      }
-    }
-    p.needsUpdate=true;
   };
 }
 
 // Trace each lock along its authored tube. A periodic phase around the
 // section avoids pinching stripes where the first and last ring meet.
-function hairAndEyes(m,actor,eyes) {
+function hairAndEyes(m,actor,eyes,locksAndBeard) {
   const geometry=actor.body.geometry;
   const locks=new T.BufferAttribute(new Int16Array(m.V.length),3,true);
   const axis=new T.BufferAttribute(new Int8Array(m.V.length),3,true);
@@ -159,11 +125,11 @@ function hairAndEyes(m,actor,eyes) {
       locks.setXYZ(i/3,j%eye.width/(eye.width-1),Math.floor(j/eye.width)/(eye.rows-1),-1);
     }
   }
-  for(const [k,g] of patches(m,'Hair').entries()){
+  for(const [k,g] of locksAndBeard.entries()){
     const rgb=m.colors, a=g.from;
     const swatch=(rgb[a]<<16)|(rgb[a+1]<<8)|rgb[a+2];
     if(swatch===m.spec.scarf||swatch===m.spec.leather) continue;
-    if (g.width<=11 && g.rows>=9) {
+    if (!g.beard && g.width<=11 && g.rows>=9) {
       // Fair successive hair rings along the strand, keeping the part
       // and the ends fixed. Preserve the thickness of each section.
       const step=g.width*3;
@@ -187,7 +153,7 @@ function hairAndEyes(m,actor,eyes) {
     }
     for(let i=g.from;i<g.to;i+=3){
       const j=(i-g.from)/3;
-      const u=2*PI*(j%g.width)/g.width;
+      const u=(g.width===49?8:2)*PI*(j%g.width)/g.width;
       const v=Math.floor(j/g.width)/(g.rows-1);
       locks.setXYZ(i/3,cos(u+k*.716),sin(u+k*.716),.6+.4*v);
       const step=3*g.width;
@@ -212,7 +178,7 @@ function hairAndEyes(m,actor,eyes) {
           // Light falling under the brow and the wet edge of the lower lid.
           float u=campusLock.x, v=campusLock.y;
           float corner=smoothstep(.22,.5,abs(u-.5));
-          diffuseColor.rgb*=1.-.32*corner-.25*smoothstep(.47,1.,v);
+          diffuseColor.rgb*=1.-.22*corner-.12*smoothstep(.47,1.,v);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.087,.069),.42*corner);
         }
         if(campusLock.z>.5) {
@@ -220,9 +186,11 @@ function hairAndEyes(m,actor,eyes) {
           float x=atan(campusLock.y,campusLock.x+.00001)+.06*sin(8.*v);
           float aa=fwidth(x);
           float wisps=.21*sin(21.*x+2.*sin(7.*x)+1.3*sin(15.*v))*(1.-smoothstep(.036,.144,aa));
-          float ribbon=.116*cos(9.*x+sin(9.*v))*(1.-smoothstep(.058,.27,aa));
+          float ribbon=.15*cos(9.*x+sin(9.*v))*(1.-smoothstep(.058,.27,aa));
+          float thread=52.*x+3.*sin(13.*v+x)+1.1*cos(9.*x+12.*v);
+          float fine=(.29*sin(thread)+.13*cos(1.67*thread+v))*(1.-smoothstep(.42,2.9,fwidth(thread)));
           float shaft=smoothstep(0.,.31,v)*smoothstep(0.,.17,1.-v);
-          diffuseColor.rgb*=.75+.29*shaft+wisps+ribbon;
+          diffuseColor.rgb*=.68+.35*shaft+wisps+ribbon+fine;
         }
         #include <alphatest_fragment>
       `)
@@ -232,7 +200,9 @@ function hairAndEyes(m,actor,eyes) {
           float aa=clamp(fwidth(delta.x)+fwidth(delta.y),.04,.58);
           float glint=1.-smoothstep(.036,.087+.24*aa,length(delta));
           float rim=1.-smoothstep(.02,.12,abs(campusLock.y-.12));
-          outgoingLight+=vec3(.043,.047,.05)*rim;
+          float edge=1.-smoothstep(.28,.71,length(cloth.xy*1.48));
+          float sheen=exp(-15.*pow(abs(campusLock.y-.72),2.));
+          outgoingLight+=vec3(.041,.047,.054)*rim+vec3(.022,.031,.039)*sheen*edge;
           outgoingLight+=vec3(1.,.98,.93)*glint*(1.-smoothstep(.19,.58,aa));
         }
         if(campusLock.z>.5) {
@@ -249,10 +219,10 @@ function hairAndEyes(m,actor,eyes) {
   return basis;
 }
 
-function follow(actor,eyes,base,m) {
+function follow(actor,eyes,base,m,locks) {
   const {stitch}=actor.body.geometry.attributes;
   stitch.setUsage(T.DynamicDrawUsage);
-  const basis=hairAndEyes(m,actor,eyes);
+  const basis=hairAndEyes(m,actor,eyes,locks);
   const p=actor.rig.positions;
   const left=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(),forward=new T.Vector3();
   const mid=new T.Vector3(),view=new T.Vector3(),point=new T.Vector3();
@@ -336,18 +306,29 @@ export function expression(m,actor,id) {
   const eyes=indices.map(i=>parts[i]);
   const lower=parts[indices[1]+9], upper=parts[indices[1]+10];
   const seam=parts[indices[1]+11];
-  const detailed=(id>=31 && id<=83 && id!==79) || (id>=86 && id<=98) || [0,1,2,5,6,8,103,104].includes(id);
-  if(detailed) contours(m,actor,parts,indices);
+  contours(m,actor,parts,indices);
+  sculpt(m,actor,parts,indices);
   profile(m,parts[0],parts.at(-1).to);
   const hair=looseHair(m,actor,id);
   const rest=V.slice(0,parts.at(-1).to);
   const lids=indices.map(i=>eyelids(parts,i,rest,V));
   // Disable the source's whole-eye scale blink on this copy alone.
   m.eyes=[[0,0],[0,0]];
-  const gaze=follow(actor,eyes,parts[0],m);
-  if(detailed) finish(actor,parts,indices);
-  const fringe=detailed && filaments(actor,parts,indices);
+  // Beard curls and moustaches are part of the portrait group. They use
+  // the hair response and follow their own jaw rather than the static cap.
+  const locks=patches(m,'Hair');
+  if(m.man)for(const patch of parts.slice(indices[1]+12)) {
+    const {width,rows}=patch;
+    if((width===4&&(rows===9||rows===12))||(width===8&&rows===14)||(width===49&&rows===15)) {
+      locks.push({...patch,beard:true});
+    }
+  }
+  const gaze=follow(actor,eyes,parts[0],m,locks);
+  const tension=finish(actor,parts,indices);
+  const fringe=filaments(actor,parts,indices);
+  const strands=comb(actor,locks);
   const lining=mouth(actor,lower,upper);
+  const cover=lidSkin(m,actor,parts[0],eyes);
   const controls=[];
   const {color}=actor.body.geometry.attributes;
   const {length,width,blink,smile,mouth:breadth}=spec.identity;
@@ -359,7 +340,7 @@ export function expression(m,actor,id) {
     for(let i=parts[0].from;i<parts[0].to;i+=3) {
       const x=V[i]-cx, y=V[i+1]-head;
       if(V[i+2]<3 || abs(x)>2.5 || abs(y)>2) continue;
-      const height=.353*bell(x/1.13)*bell((y-.06)/.76);
+      const height=.115*bell(x/1.13)*bell((y-.06)/.76);
       lidsSkin.push([i,height,N[i],N[i+1],N[i+2],2*x/1.28,2*(y-.06)/.58]);
     }
   }
@@ -382,7 +363,7 @@ export function expression(m,actor,id) {
     if(corner+cheek+brow+lip+abs(jaw)>.002) {
       // Reduce permanently raised corners and the sharp centre notch of
       // the bind smile. Drive the cheek lift from the performance instead.
-      const soften=.51*smile*corner-.17*lip*bell(x/.92);
+      const soften=.44*smile*corner-.052*lip*bell(x/.97);
       controls.push([i,x,V[i+1]-soften,V[i+2],corner,cheek,brow,lip,jaw]);
       color.array[i+1]*=1-.049*cheek;
       color.array[i+2]*=1-.028*cheek;
@@ -392,8 +373,8 @@ export function expression(m,actor,id) {
   let clock,look,pageScan,cupLook,focus;
   actor.afterPose=()=>{
     gaze(clock,look,pageScan,cupLook,focus);
-    lining();
-    if (fringe) fringe();
+    lining();cover();
+    fringe();strands?.();
     actor.printPage?.();
   };
   return (time,cue,target,reading,attention)=>{
@@ -417,12 +398,20 @@ export function expression(m,actor,id) {
     const syllable=ease(.52+.37*sin(18.2*clock)+.24*sin(25.7*clock)+.18*cos(7.2*clock));
     const opening=attention?.breath ?? voice*(.016+.745*syllable);
     const round=attention?.purse ?? voice*.19*ease(.37+.68*cos(13.8*clock-.64));
-    for(const blinkEye of lids) blinkEye(shut,.092*grin+intensity);
+    const pleasure=grin*(.83+.17*sin(clock*1.66));
+    const side=.024*sin(.8*clock)+.026*accent;
+    tension.set(pleasure,accent,shut,round);
+    // Follow a downward work target without changing its gaze solution.
+    // Back off when the actor is already deliberately narrowing the eyes.
+    const down=attention?.printedPoint&&Number.isFinite(target?.[1]) ? ease((.01*head-target[1]-.096)/.42) : 0;
+    const focusLids=.126*down*(1-ease((intensity-.13)/.17));
+    for(const [k,blinkEye] of lids.entries()) blinkEye(shut,.105*pleasure+intensity+focusLids+(k?side:-side));
     hair?.(time);
     for(const [i,x,y,z,corner,cheek,brow,lip,jaw] of controls) {
-      V[i]=x*(1+.055*corner*grin-round*lip);
-      V[i+1]=y+(.293*corner+.17*cheek)*grin-.177*corner*voice+accent*brow*(x>0?.74:1)-opening*jaw;
-      V[i+2]=z+.18*cheek*grin+.97*round*lip-.087*max(0,jaw)*opening;
+      const lift=grin+side*Math.sign(x);
+      V[i]=x*(1+.067*corner*lift-round*lip-.012*cheek*pleasure);
+      V[i+1]=y+.347*corner*lift+.223*cheek*pleasure-.156*corner*voice+accent*brow*(x>0?.79:1)-opening*jaw;
+      V[i+2]=z+.172*cheek*pleasure+.83*round*lip-.087*max(0,jaw)*opening-.083*corner*lift;
     }
     for(const [i,height,x,y,z,u,v] of lidsSkin) {
       const raise=height*fold;

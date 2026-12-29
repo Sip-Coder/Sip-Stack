@@ -34,6 +34,7 @@ with sync_playwright() as pw:
       const rows = cast.filter(r => ['Uni','Sip Academy'].includes(r.tab) && r.kind==='Human');
       const a = new T.Vector3(), b = new T.Vector3();
       let saucer=Infinity,handle=Infinity;
+      let lidGap=0,lipGap=0,withFibres=0;
       let reviewed=0, paired=0, boot=Infinity, rim=Infinity, soles=Infinity;
       let bend=0, radius=Infinity, speed=0, table=Infinity;
       let support=0, drift=0, reachAcross=Infinity, neckTravel=Infinity, coverage=1;
@@ -164,11 +165,36 @@ with sync_playwright() as pw:
           check(bodies.length===(pair || checkout ? 2 : 1),'unexpected actor count');
           if(checkout)check(root.children[0].userData.atCounter.partner!==id && root.userData.duetSide===-1,'unexpected counter partner');
           const {stitch,position} = bodies[0].geometry.attributes;
-          const eyes=[];
-          for(let i=0;i<stitch.count;i++) if(stitch.getZ(i)===-2) eyes.push(i);
+          const eyes=[],lips=[[],[]],locks=bodies[0].geometry.attributes.locks;
+          for(let i=0;i<stitch.count;i++){
+            if(stitch.getZ(i)===-2) eyes.push(i);
+            if(Math.abs(locks.getZ(i)+.23)<.001)lips[0].push(i);
+            if(Math.abs(locks.getZ(i)+.4)<.001)lips[1].push(i);
+          }
+          const lids=bodies[0].getObjectByName('Upper and lower lids').geometry.attributes;
+          const mouth=bodies[0].getObjectByName('Mouth lining').geometry.attributes;
+          const strands=bodies[0].getObjectByName('Swept fibres')?.geometry.attributes;
+          const fringe=bodies[0].getObjectByName('Lashes and brow fibres');
+          check(lids.position.count===800&&lips[0].length===lips[1].length&&fringe,'missing details');
+          if(strands)withFibres++;
+          const columns=mouth.position.count/5;
+          const gap=(stream,j,k)=>a.fromBufferAttribute(stream,j).distanceTo(b.fromBufferAttribute(position,k));
           check(eyes.length===600,'missing eye patches');
           function snapshot(t) {
             root.userData.animate(t);
+            for(let k=0;k<4;k++)for(let u=0;u<25;u++){
+              const edge=eyes[300*Math.floor(k/2)+(k%2)*275+u];
+              lidGap=Math.max(lidGap,gap(lids.position,(25*k+u)*8,edge));
+            }
+            for(let k=0;k<2;k++)for(let u=0;u<columns;u+=2){
+              lipGap=Math.max(lipGap,gap(mouth.position,4*k*columns+u,lips[k][u/2]));
+            }
+            check(lidGap<.00004&&lipGap<.000001,'detached lids or lip lining');
+            for(const item of [lids,mouth,strands]){
+              if(!item)continue;
+              check(item.position.array.every(Number.isFinite),'invalid portrait surface');
+              if(item.normal)check(item.normal.array.every(Number.isFinite),'invalid portrait normal');
+            }
             return [0,300].flatMap(start=>{
               const vertex=eyes[start+12];
               a.fromBufferAttribute(position,vertex);
@@ -292,7 +318,7 @@ with sync_playwright() as pw:
           paired++;
         } finally { dispose(root); }
       }
-      return {reviewed,paired,observations,wristBendDeg:bend,wristRadius:radius,palmSpeed:speed,table,soleGap:2*soles,tableBase:boot,cup:rim,handle,saucer,support,drift,reachAcross,coverage,neckTravel};
+      return {reviewed,paired,lidGap,lipGap,withFibres,observations,wristBendDeg:bend,wristRadius:radius,palmSpeed:speed,table,soleGap:2*soles,tableBase:boot,cup:rim,handle,saucer,support,drift,reachAcross,coverage,neckTravel};
     }""")
     print(results)
     assert results['reviewed'] == 210 and results['paired'] == 8

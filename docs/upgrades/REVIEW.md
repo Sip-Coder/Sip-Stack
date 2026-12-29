@@ -32,7 +32,9 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the sculpture review](review/sculpture.md) for 112 static studies, including paired gallery and studio inspections, close framing and shared source geometry.
 
-The thirteen reviews cover **576 distinct appearances**. This completes the first visual survey. Further work remains on skin and hair, hand articulation, repeated movements and the breadth of reactions in conversation.
+[See the closer portrait review](review/portraits.md) for the next pass on eyelids, smiles, spectacle fit, hair, skin and the explorers’ collars.
+
+The thirteen first-pass reviews cover **576 distinct appearances**. This completes the first visual survey. Further work remains on skin and hair, hand articulation, repeated movements and the breadth of reactions in conversation.
 
 ## Anatomy and motion
 

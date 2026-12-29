@@ -1,3 +1,4 @@
+import {collar} from './hero-collar.js';
 import {exteriorPoint, exteriorSkinWeights} from '../characters/human-exterior.js';
 import * as T from 'three';
 
@@ -90,7 +91,10 @@ function facing(mesh, color, apron=false) {
 }
 
 export function heroTailoring(rig) {
-  if (rig.name!=='hummin') lineShoulders(rig);
+  if (rig.name!=='hummin') {
+    lineShoulders(rig);
+    collar(rig);
+  }
   if (rig.name==='roma') {
     const clothes=rig.root.getObjectByName('Roma tailored explorer clothes');
     // These indexed batches are cached across the two sides of the viewer.
@@ -167,7 +171,7 @@ function lineShoulders(rig) {
         bones.push(rig.joints.indexOf(rig[a]),rig.joints.indexOf(rig[b]),0,0);
         weights.push(w,1-w,0,0);
         if(edge) {
-          const light=roma && (front>.90||v>.75);
+          const light=roma && front>.90;
           const stripe=v>.879 && v<.94;
           ink.set(light ? 0xf1dec1 : main).multiplyScalar(stripe?.74+.24*(i%2):1);
           colors.push(ink.r,ink.g,ink.b);
@@ -197,7 +201,7 @@ function lineShoulders(rig) {
     panel.bind(source.skeleton,source.bindMatrix);
     rig.root.add(panel);
   }
-  panel('Ribbed shirt collar','torso',joints.chest.y+.13,joints.head.y-.034,64,23,true);
+  panel('Ribbed shirt collar','torso',joints.chest.y+.13,joints.upperArmL.y+.029,64,23,true);
   for(const side of ['L','R']) {
     const region='arm'+side;
     panel('Sleeve lining '+side,region,joints['upperArm'+side].y-.057,

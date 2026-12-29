@@ -152,7 +152,7 @@ float labSatin=0.;
 float labPattern=0.;
 if (labKind<.5) {
   labPattern=.058*labGrain;
-  labInk*=vec3(1.04,.979,.956);
+  labInk*=vec3(1.008,.996,.986);
 } else if (labKind<1.5) {
   float yarn=labLine(labUV.x*1160.)*labLine(labUV.y*1740.);
   float twill=labLine((labUV.x+labUV.y*.63)*462.);
@@ -168,7 +168,7 @@ if (labKind<.5) {
   #ifndef LAB_CAMPUS_HAIR
     labPattern=.115*labLine(1550.*arc)+.067*labLine(430.*arc);
   #endif
-  labSatin=.36;
+  labSatin=.25;
 } else if (labKind<4.5) {
   labSatin=.29;
 } else if (labKind<5.5) {
@@ -218,7 +218,7 @@ const reflectance = /* glsl */`
 float labRim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
 vec3 labEdge=labKind<.5?vec3(1.,.51,.29):vec3(.85,.93,1.);
 float labBand=smoothstep(.47,.89,labRim);
-float labStrength=labKind<.5?.12:labSatin;
+float labStrength=labKind<.5?.092:labSatin;
 vec3 labBounce=sqrt(max(outgoingLight,vec3(0.)))*labEdge;
 outgoingLight+=labBounce*labGloss*labStrength*(.14+.78*labBand);
 `;
@@ -227,16 +227,23 @@ outgoingLight+=labBounce*labGloss*labStrength*(.14+.78*labBand);
 // Work after skinning in the moving chest frame so the shirt, jacket,
 // shoulder tabs and straps all follow the same curve. Keep the head free.
 const drape = /* glsl */`
-  mat4 seam = viewMatrix * labYoke;
-  vec3 offsetAtSeam = mvPosition.xyz - seam[3].xyz;
-  vec3 local = (offsetAtSeam * mat3(seam)) / dot(seam[1].xyz,seam[1].xyz);
+  // Move the vertex itself so projection, shadow coordinates and depth
+  // describe the same shoulder. The cuff and the forearm stay independent.
+  vec3 atSeam = (modelMatrix * vec4(transformed,1.)).xyz - labYoke[3].xyz;
+  vec3 local = (atSeam * mat3(labYoke)) / dot(labYoke[1].xyz,labYoke[1].xyz);
   float rise = smoothstep(.065,.191,local.y)*(1.-smoothstep(.218,.267,local.y));
   float curve = smoothstep(.025,.138,abs(local.x));
   float width = 1.-smoothstep(.134,.18,abs(local.x));
   float drop = (.003+.024*curve)*rise*width;
-  mvPosition.xyz -= seam[1].xyz*drop;
-  gl_Position = projectionMatrix * mvPosition;
+  transformed -= inverse(mat3(modelMatrix))*labYoke[1].xyz*drop;
 `;
+
+function shoulderFit(shader,yoke) {
+  shader.uniforms.labYoke={value:yoke};
+  shader.vertexShader='uniform mat4 labYoke;\n'+shader.vertexShader.replace(
+    '#include <project_vertex>',drape+'\n#include <project_vertex>'
+  );
+}
 
 function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
   // The campus swallows and pond fish have painted faces without normals.
@@ -252,14 +259,10 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
   const position = fixed ? 'labRest' : 'position';
   const original = source.customProgramCacheKey();
   const grain=relief('labUV','labDetail','float(labKind<.5)','float(labKind==1.)','float(labKind==2.)');
-  base.customProgramCacheKey = () => [original, 'lab-2', marker, position, source.userData.cut != null,!!yoke].join('|');
+  base.customProgramCacheKey = () => [original, 'lab-3', marker, position, source.userData.cut != null,!!yoke].join('|');
   base.onBeforeCompile = (shader, renderer) => {
     source.onBeforeCompile(shader, renderer);
-    if (yoke) {
-      shader.uniforms.labYoke = {value:yoke};
-      shader.vertexShader = 'uniform mat4 labYoke;\n' +
-        shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n'+drape);
-    }
+    if (yoke) shoulderFit(shader,yoke);
     // The background crowd carries the same tissue IDs as a full worker.
     // Its simpler material does not forward them to the fragment shader.
     if (marker === 'LAB_VILLAGE' && !source.isMeshPhysicalMaterial) {
@@ -282,7 +285,7 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
       grainUniform + finish + shader.fragmentShader
         .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n'+pattern)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          float baseRough=labKind<.5 ? mix(.83,.55,clamp(labGloss,0.,1.)) : roughnessFactor;
+          float baseRough=labKind<.5 ? mix(.83,.536,clamp(labGloss,0.,1.)) : roughnessFactor;
           if(labKind==1.)baseRough=max(.78,baseRough);
           roughnessFactor=clamp(baseRough-labGloss*labSatin*.47,.125,1.);`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+grain)
@@ -308,6 +311,12 @@ export async function createSurface(root, row, signal) {
   }
   const bindings = new Map(), variants = new Map();
   const chest = row.tab === 'Heroes' && root.children[0].userData.yoke;
+  let shoulderDepth;
+  if(chest) {
+    shoulderDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+    shoulderDepth.customProgramCacheKey=()=> 'draped-yoke-depth';
+    shoulderDepth.onBeforeCompile=shader=>shoulderFit(shader,chest);
+  }
   const bounds = new T.Box3(), size = new T.Vector3();
   function prepare(node) {
     if (!node.isMesh) return;
@@ -342,6 +351,8 @@ export async function createSurface(root, row, signal) {
       return variants.get(key);
     }
     const improved = Array.isArray(original) ? original.map(variant) : variant(original);
+    if (chest && !node.userData.aboveCollar && !node.customDepthMaterial)
+      node.customDepthMaterial=shoulderDepth;
     bindings.set(node,{geometry,original,improved});
   }
   root.traverse(prepare);
@@ -361,6 +372,11 @@ export async function createSurface(root, row, signal) {
     dispose() {
       restore();
       for (const material of variants.values()) material.dispose();
+      if (shoulderDepth) {
+        for (const node of bindings.keys())
+          if(node.customDepthMaterial===shoulderDepth) node.customDepthMaterial=undefined;
+        shoulderDepth.dispose();
+      }
       variants.clear();
       bindings.clear();
     }

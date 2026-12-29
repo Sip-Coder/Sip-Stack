@@ -12,16 +12,6 @@ export function heroStudy(rig) {
     rig.head.position.y += roma ? .007 : .005;
     if (!roma) {
       rig.garments.surfaces.watch[0].parent.rotation.y=-.91;
-      // Fold the hood away from the jaw as the head turns. Keep the
-      // raised back and the thickness between the two fabric layers.
-      for (const piece of rig.garments.surfaces.hood) {
-        const p = piece.geometry.attributes.position;
-        for (let i=0; i<p.count; ++i) {
-          const front = Math.min(1,Math.max(0,(p.getZ(i)-.014)/.075));
-          p.setY(i,p.getY(i)-.042*front);
-        }
-        piece.geometry.computeVertexNormals();
-      }
     }
     rig.root.userData.yoke = rig.chest.matrixWorld;
     rig.head.traverse(node => { node.userData.aboveCollar = true; });
@@ -97,7 +87,10 @@ function attention(frame,t,roma) {
   const respond=beat(clock,1.56,2.26,3.38,4.7)+beat(clock,7.59,8.28,9.47,10.41);
   const glance=tanh(3.1*sin(.8*(t+.16)+(roma?3.7:.4)));
   const exert=frame.speed>0?Math.min(1,frame.speed/3.6):0;
-  const squint=.064*exert+.13*respond+.35*braced;
+  // Let the upper lid cover the top of the iris at rest. Open briefly
+  // on recognition, then gather the lower lid into the returning smile.
+  const settle=(roma?.276:.183)+.016*sin(phase*1.3);
+  const squint=settle*(1-.78*see)+.064*exert+.136*respond+.35*braced;
   const blinkCue=max(blink(clock-1.02),blink(clock-4.71),blink(clock-7.13),blink(clock-10.1));
   frame.faceCue={
     studioBlink:blinkCue,

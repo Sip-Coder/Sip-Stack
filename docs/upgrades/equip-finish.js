@@ -121,7 +121,7 @@ const finish = /* glsl */`
   float polished = mix(roughnessFactor, .78, fabric);
   float tZone = warmthMask * (1.-smoothstep(.009,.026,side)) * smoothstep(.081,.101,y);
   polished = mix(polished, .565 - .101*tZone + .044*cheek*warmthMask, skin);
-  polished = mix(polished, .425 - .065 * uDetail * comb, hair);
+  polished = mix(polished, .532 - .071 * uDetail * comb, hair);
   polished = mix(polished, .155, gloss);
   float coverage = clamp(skin + hair + fabric + gloss, 0., 1.);
   float satin = mix(.97, polished, min(1., uSheen));
@@ -132,15 +132,15 @@ const finish = /* glsl */`
 const fill = /* glsl */`
   float grazing = 1. - clamp(dot(geometryViewDir, normal),0.,1.);
   vec3 soft = reflectedLight.indirectDiffuse + .22 * reflectedLight.directDiffuse;
-  vec3 warmth = skin * vec3(.125,.068,.051) * (1. + 3. * grazing * grazing);
-  float fuzz = (.22 * fabric + .76 * hair) * grazing * grazing * uSheen;
+  vec3 warmth = skin * vec3(.093,.074,.068) * (1. + 3. * grazing * grazing);
+  float fuzz = (.22 * fabric + .53 * hair) * grazing * grazing * uSheen;
   outgoingLight += soft * (warmth + fuzz);
 `;
 
 function upgrade(material, uniforms) {
   const copy = material.clone();
   const grain=relief('cut','uDetail','skin','fabric','0.');
-  copy.customProgramCacheKey = () => 'equip-finish-v4';
+  copy.customProgramCacheKey = () => 'equip-finish-v5';
   copy.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = varyings + 'uniform vec4 uPanels; attribute vec4 finishMask; attribute vec2 fabricMask;\n' +
