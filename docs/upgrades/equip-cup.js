@@ -60,24 +60,36 @@ function vessel(actor,cup) {
 export function sampleCup(actor,cup,sides,supported) {
   const lab=vessel(actor,cup);
   const offset=new T.Vector3(), origin=new T.Vector3(), spin=new T.Quaternion();
-  const upright=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-PI/2);
+  // A cup lifted to the face needs a steeper grip than one held beneath
+  // a probe. Turn about the grip centre, leaving the contact pads and
+  // the bottom of the cup in their own frame.
+  const pitch=supported ? .27 : .14;
+  const upright=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-PI/2-pitch);
   const point=(out,x,y,z)=>out.set(x,y,z).multiply(cup.scale)
     .applyQuaternion(cup.quaternion).add(cup.position);
   return {
-    pose() {
+    beaker:lab,
+    pose(inspect) {
       // Seat the wrist before the arm solve. Keep each thumb pivot and
       // its knuckle frame attached when countering the exported wrist roll.
       const {grip}=sides[0], hand=grip[0];
       origin.copy(hand.position);
       spin.copy(hand.quaternion).invert().premultiply(upright).premultiply(cup.quaternion);
-      point(offset,lab?-.0472:-.10265,0,-.019);
+      point(offset,lab?-.0472:-.10265,-.019*sin(pitch),-.019*cos(pitch));
       for(const part of grip) {
         part.position.sub(origin).applyQuaternion(spin).add(offset);
         part.quaternion.premultiply(spin);
       }
       if(supported) {
         offset.set(0,-.0014*cup.scale.y,0).applyQuaternion(cup.quaternion);
-        for(const part of sides[1].grip) part.position.add(offset);
+        // Under the round base the supporting hand can swivel inwards
+        // on the lift without ever opening a gap underneath.
+        origin.set(0,1,0).applyQuaternion(cup.quaternion);
+        spin.setFromAxisAngle(origin,-.194*inspect);
+        for(const part of sides[1].grip) {
+          part.position.sub(cup.position).applyQuaternion(spin).add(cup.position).add(offset);
+          part.quaternion.premultiply(spin);
+        }
       }
     },
     fit(f,p,pulse) {
@@ -98,7 +110,7 @@ export function sampleCup(actor,cup,sides,supported) {
       const arc=(i,angle,r,dy)=>place(i,(lab?0:-.079)-r*cos(angle),y+dy,r*sin(angle));
       const start=lab?.57:.81;
       const bend=[.84,.995,1,.93][f]*(lab?.475:1.10);
-      const r=lab?[.0376,.0388,.0392,.0398][f]:[.01573,.0175,.0175,.0172][f];
+      const r=lab?[.0376,.0388,.0392,.0398][f]:[.01543,.0173,.0175,.0172][f];
       arc(2,start,r,0);
       arc(6,start+bend,r,pulse*.00024);
       arc(9,start+1.74*bend+.024*pulse,r-.001,pulse*.0007);

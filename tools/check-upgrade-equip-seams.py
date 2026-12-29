@@ -1,4 +1,4 @@
-"""Check the cloth around walking knees and the growers’ elbow skin at 60 Hz."""
+"""Check the cloth around walking knees and rolled-sleeve elbow skin at 60 Hz."""
 import argparse
 import os
 
@@ -17,11 +17,15 @@ with sync_playwright() as pw:
       const T=await import('three');
       const {revision}=await import('../upgrades/revision.js');
       const {dispose}=await import('./models.js');
+      // Test every exposed elbow that uses the continuous arm skin.
+      // Bar service and espresso use separate arm rigs.
+      const sampling=r=>r.role==='Cooper' || (/· (Process|Preparation)$/.test(r.location)
+        && /^(Cellar worker|Brewer|Distiller|Barista)$/.test(r.role));
       const rows=cast.filter(r=>r.tab==='Sip Equip' && r.kind==='Human' &&
-        (r.role==='Grower'||r.look.includes('tray with three') && r.look.includes('coat')));
+        (r.role==='Grower' || sampling(r) || r.look.includes('tray with three') && r.look.includes('coat')));
       const v=new T.Vector3(),q=v.clone(),w=v.clone(),hit=v.clone();
       const ray=new T.Ray(),matrix=new T.Matrix4();
-      const stats={coats:0,growers:0,frames:0,sideLift:1,maxRise:0,legGap:1,pocketGap:1,
+      const stats={coats:0,growers:0,samplers:0,frames:0,sideLift:1,maxRise:0,legGap:1,pocketGap:1,
         peak:0,minSpan:1,minNormal:1,maxDist:0,cuffDepth:1,fold:1};
       function check(ok,why){if(!ok)throw Error(why)}
       function coat(actor) {
@@ -91,8 +95,9 @@ with sync_playwright() as pw:
           if(last)stats.sideLift=Math.min(stats.sideLift,swing);
         };
       }
-      function elbows(actor) {
-        stats.growers++;
+      function elbows(actor,row) {
+        if(row.role==='Grower') stats.growers++;
+        else stats.samplers++;
         const {z:left,w:right}=actor.userData.equipPanels;
         const hands=actor.getObjectByName('Fingertips');
         const {position,normal}=hands.geometry.attributes;
@@ -133,7 +138,7 @@ with sync_playwright() as pw:
         const actor=await revision(row,new AbortController().signal);
         try {
           const {duration,animate}=actor.userData;
-          const run=row.role==='Grower'?elbows(actor):coat(actor);
+          const run=(row.role==='Grower' || sampling(row)) ? elbows(actor,row) : coat(actor);
           const count=Math.ceil(duration*60)+2;
           for(let i=0;i<=count;i++) {
             animate(i/60);
@@ -143,7 +148,7 @@ with sync_playwright() as pw:
         }finally{dispose(actor)}
       }
       const report=JSON.stringify(stats);
-      check(stats.coats===4 && stats.growers===18 && stats.frames>3500,report);
+      check(stats.coats===4 && stats.growers===18 && stats.samplers===9 && stats.frames>6200,report);
       check(stats.legGap>.005 && stats.pocketGap>.0005,report);
       check(stats.maxRise<.05 && stats.sideLift>.03,report);
       check(stats.cuffDepth>.05 && stats.peak<.009 && stats.maxDist<.026,report);

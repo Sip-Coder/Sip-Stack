@@ -88,6 +88,7 @@ python tools/check-upgrade-village-dialogue.py http://localhost:9000
 python tools/check-upgrade-collar.py http://localhost:9000
 python tools/check-upgrade-fine-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000
+python tools/check-upgrade-equip-wrists.py http://localhost:9000
 python tools/check-upgrade-village-hands.py http://localhost:9000
 python tools/check-upgrade-visitors.py http://localhost:9000
 python tools/check-upgrade-visitor-clearance.py http://localhost:9000
@@ -146,6 +147,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [What moves with the head](review/turns-and-blinks.md) checks Sippy’s blink, both smiles, neck movement during a nod and the Cooper’s grip on a hoop.
 
 [Following a gesture](review/gaze-and-gesture.md) inspects a two-person conversation, Sippy checking his watch and the way collars fold below a reader’s chin.
+
+[Holding a sample](review/inspection-wrists.md) follows seven grips and compares wrist angles, sleeve continuity and liquid clearance.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 

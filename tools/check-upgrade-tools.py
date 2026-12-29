@@ -44,6 +44,9 @@ with sync_playwright() as pw:
               if(a>=start && a<start+720) edges[Math.floor((a-start)/144)].push(a,b);
               if((a>=head && a<head+84) || (a>=tail && a<end)) edges[5].push(a,b);
             }
+            // Include the connecting ring on bare elbows. An edge can
+            // leave the first palm ring and end beyond the palm range.
+            const vertices=new Set(edges.flat());
             const xyz=new Float32Array(position.count*3);
             const length=cooper ? .05 : .0545;
             for(let frame=0;frame<=Math.ceil(60*root.userData.duration);frame++) {
@@ -53,8 +56,7 @@ with sync_playwright() as pw:
               check(wrist<60,'wrist overflexion '+wrist);
               stats.maxWrist=Math.max(wrist,stats.maxWrist);
               inv.copy(tool.quaternion).invert();
-              for(let k=start;k<end;k++) {
-                if(k===head+84) k=tail;
+              for(const k of vertices) {
                 v.fromBufferAttribute(position,k).sub(tool.position).applyQuaternion(inv).divide(tool.scale);
                 if(mallet) v.set(-v.y,v.x+.204,v.z);
                 else v.y-=cooper ? .098 : .14;
