@@ -222,7 +222,11 @@ export function createStage(host, onState) {
       const person = row.kind === 'Human' || row.kind === 'Robot';
       target.copy(center);
       if (person) {
-        target.y += span.y * (portrait ? .343 : .085);
+        // Frame the whole reach, from the supporting palm up to the valve.
+        // In these clips both hands work well above the default waist target.
+        const raised = row.tab === 'Sip Equip' &&
+          (action === 'Inspect a sample' || action === 'Steam milk and pour latte art');
+        target.y += span.y * (portrait ? .343 : raised ? .235 : .085);
         if (row.tab === 'Heroes' && portrait) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);
       }

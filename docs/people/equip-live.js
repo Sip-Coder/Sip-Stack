@@ -5,7 +5,10 @@ import * as T from 'three';
 export async function equipModel(row, signal) {
   const key = row.image.split('/').pop().split('.')[0];
   if (!/^(shots|fauna)-\d+$/.test(key)) throw new Error('Unknown Equip model');
-  const result = await fetch(new URL('./equip/' + key + '.bin', import.meta.url), {signal});
+  const clip = new URL('./equip/' + key + '.bin', import.meta.url);
+  // Keep cached staff clips in step with the matching Upgrades finish masks.
+  if (key.startsWith('shots-')) clip.search = '?v=2';
+  const result = await fetch(clip, {signal});
   if (!result.ok) throw new Error('Equip model unavailable (' + result.status + ')');
   const stream = result.body.pipeThrough(new DecompressionStream('gzip'));
   const bytes = await new Response(stream).arrayBuffer();
