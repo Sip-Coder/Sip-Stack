@@ -27,11 +27,18 @@ async function visitor(id, signal, upgraded) {
   mesh.userData.animate = (seconds) => {
     // Walk four strides on the spot, using the pause and ease durations
     // of the room paths. No world translation or turn at the end of the path.
-    const ramp = .28, pause = 3.33, walk = 4.96;
+    const timing = spec.studioTiming;
+    const {ramp, pause, walk} = timing || {ramp:.28, pause:3.33, walk:4.96};
     const t = seconds % (walk + pause);
     const swing = T.MathUtils.clamp(Math.min(t, walk - t) / ramp, 0, 1);
-    const studyArt = Math.sin(Math.PI * Math.max(0, t - walk) / pause);
-    rig.pose(seconds + id * 3.15 + .81, swing, t / 1.24, {studyArt});
+    const progress = Math.max(0, t - walk) / pause;
+    const studyArt = timing ? timing.focus(progress) : Math.sin(Math.PI * Math.max(0, t - walk) / pause);
+    // Integrate the two speed ramps. Four complete strides land on the
+    // planted foot, so the traveler cannot skip ahead during a longer pause.
+    const distance = t < ramp ? t*t/(2*ramp) : t < walk-ramp ? t-ramp/2 :
+      walk-ramp-Math.max(0,walk-t)**2/(2*ramp);
+    const phase = timing ? 4*distance/(walk-ramp) : t/1.24;
+    rig.pose(seconds + id * 3.15 + .81, swing, phase, {studyArt,progress});
     const {position, normal} = mesh.geometry.attributes;
     position.needsUpdate = normal.needsUpdate = true;
   };
@@ -137,6 +144,33 @@ function update(node, packet, dynamic, labeled) {
   if (!geo.boundingBox) geo.boundingBox = new T.Box3().setFromArray(position.array.subarray(0, count * 3));
 }
 
+// Blend across the sleeve folds and rotate the lower arm, cuff, jewelry
+// and fingers from the same bind pose on every tick. The other hand stays
+// hooked in the pocket. Cache only the moving sleeve, never the entire body.
+function guideElbow(node, roma) {
+  const {position,normal} = node.geometry.attributes;
+  const rest = position.array.slice(), normals = normal.array.slice();
+  const pivot = roma ? 1.112 : 1.135;
+  const mask = Float32Array.from({length:position.count},(_,i) =>
+    1 - T.MathUtils.smoothstep(rest[i*3+1],pivot-.064,pivot+.064));
+  position.setUsage(T.DynamicDrawUsage);
+  normal.setUsage(T.DynamicDrawUsage);
+  return angle => {
+    const c=Math.cos(angle)-1, s=Math.sin(angle);
+    for (let i=0; i<mask.length; i++) {
+      const w=mask[i];
+      if (!w) continue;
+      const k=i*3+1, y=rest[k]-pivot, z=rest[k+1]+.012;
+      position.array[k]=rest[k]+w*(c*y+s*z);
+      position.array[k+1]=rest[k+1]+w*(c*z-s*y);
+      const b=normals[k], d=normals[k+1];
+      normal.array[k]=b+w*(c*b+s*d);
+      normal.array[k+1]=d+w*(c*d-s*b);
+    }
+    position.needsUpdate=normal.needsUpdate=true;
+  };
+}
+
 async function astra(key, signal, upgraded) {
   const [name, station, action] = cast[key];
   const pose = await estate(signal);
@@ -165,12 +199,14 @@ async function astra(key, signal, upgraded) {
       if (!node) {
         // Roma's two earrings share the same mesh data and different poses.
         node = new T.Mesh(new T.BufferGeometry(), materials);
-        if (upgraded && part.part === 'glove') node.name = 'Raised glove';
+        if (['glove','thumb','finger'].includes(part.part)) node.name = 'Raised glove';
         node.frustumCulled = node.matrixAutoUpdate = false;
         root.add(node);
         cache.set(id, node);
         update(node, part.mesh, !guide, labeled);
+        if (upgraded && part.part === 'gesture') node.userData.bend = guideElbow(node, station===1);
       } else if (!guide) update(node, part.mesh, true, labeled);
+      if (node.userData.bend) node.userData.bend(part.bend);
       node.visible = true;
       node.matrix.fromArray(part.m);
       node.matrixWorldNeedsUpdate = true;

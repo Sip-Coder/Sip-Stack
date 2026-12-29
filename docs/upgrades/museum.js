@@ -35,6 +35,19 @@ export function museumStudy(mesh) {
   const spec = mesh.userData.wardrobe;
   delete mesh.userData.wardrobe;
   const {reader,id,style} = spec;
+  // A reader checks the page, looks up at the work, then returns to the
+  // guide. Other visitors either follow a detail or take in a large work.
+  const ease = T.MathUtils.smoothstep;
+  const wide = !reader && (id%4 < 2);
+  const hold = (u,a,b,c,d) => ease(u,a,b)*(1-ease(u,c,d));
+  const focus = u => reader ? hold(u,0,.21,.4,.59)+.77*hold(u,.66,.79,.84,1)
+    : hold(u,0,wide?.28:.19,.74,1);
+  spec.studioTiming = {
+    ramp:.27+.06*(id%3), walk:4.43+((id*7)%13)*.108,
+    pause:(reader?4.4:wide?3.7:2.85)+((id*11)%9)*.11, focus
+  };
+  mesh.userData.upgradeAction = reader ? 'Compare the guide with the artwork' :
+    wide ? 'Follow the artwork across the wall' : 'Pause for a closer look';
   let prepared = false;
   spec.studioPose = (m,t,walk,cycle,action) => {
     if (!prepared) {
@@ -44,17 +57,22 @@ export function museumStudy(mesh) {
     const look = action.studyArt, side = reader || !(style%2) ? 1 : -1;
     const stride = Math.PI*2*cycle;
     const scan = Math.tanh(2.65*Math.sin(1.67*t+id*.7));
-    const focus = side*look*(reader ? .10 : .21);
+    const u = action.progress;
+    const across = hold(u,.23,.65,.76,.98);
+    const glanceUp = reader ? hold(u,.38,.56,.63,.82) : 0;
+    const lookAround = wide ? across : 0;
+    const settle = side*(look*(reader?.10:.21)-.31*lookAround+.14*glanceUp);
+    const consider = !reader && !wide ? hold(u,.16,.38,.56,.86) : 0;
     // A glance leads the torso, which takes part of the neck turn. Readers
     // lift the guide as a single unit with the digits, wrist and elbow.
     return {
-      shoulder:focus + .047*walk*Math.cos(stride-.8),
+      shoulder:settle + .047*walk*Math.cos(stride-.8),
       bank:.038*side*look + .022*walk*Math.sin(stride-.3),
-      turn:(reader ? .037 : .105)*scan - .81*focus,
-      nod:look*(reader ? -.096+.024*scan : .09*Math.sin(t*1.55))-.021*walk*Math.sin(2*stride),
+      turn:(reader ? .037 : .105)*scan - .81*settle + side*(.32*glanceUp-.91*lookAround),
+      nod:-.24*glanceUp+.19*consider+look*(reader ? -.096+.024*scan : .09*Math.sin(t*1.55))-.021*walk*Math.sin(2*stride),
       tilt:side*.041*scan-.02*walk*Math.sin(stride),
-      carry:reader ? .16*look-.073*walk : 0,
-      elbow:-.146-.017*(id%5)-.069*walk*Math.cos(stride-.77),
+      carry:reader ? .16*look-.073*walk-.107*glanceUp : 0,
+      elbow:-.146-.49*consider-.15*glanceUp-.017*(id%5)-.069*walk*Math.cos(stride-.77),
       swing:.064*walk*Math.cos(stride-.6)
     };
   };

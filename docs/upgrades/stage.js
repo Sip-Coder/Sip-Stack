@@ -99,7 +99,8 @@ export function createStage(host, onState) {
     if (!root) return;
     reportedZoom = camera.zoom;
     onState({
-      playing, moving:Boolean(root.userData.animate), action,
+      playing, moving:Boolean(root.userData.animate),
+      action:settings.mode === 'original' ? action : second.userData.upgradeAction || action,
       actions:root.userData.actions || null, zoom:camera.zoom, tool
     });
   }
@@ -229,10 +230,19 @@ export function createStage(host, onState) {
       // Keep the camera shared so both thumbs stay at the same scale.
       const glove = !portrait && row.tab === 'Astra' && second.getObjectByName('Raised glove');
       if (glove) {
-        const box = glove.geometry.boundingBox;
+        // Include the newly articulated fingertips, even when looking
+        // at the palm edge-on. Use one framing across the two poses.
+        const box = new T.Box3();
+        for (const actor of [root,second]) {
+          actor.updateWorldMatrix(true,true);
+          for (const node of actor.children) {
+            if (node.visible && node.name === 'Raised glove')
+              box.union(node.geometry.boundingBox.clone().applyMatrix4(node.matrixWorld));
+          }
+        }
+        box.getCenter(target);
         const size = box.getSize(new T.Vector3());
-        glove.localToWorld(box.getCenter(target));
-        const radius = Math.max(size.x,size.y,size.z) * glove.getWorldScale(new T.Vector3()).x;
+        const radius = Math.max(size.x,size.y,size.z);
         camera.zoom = T.MathUtils.clamp(Math.min(camera.top,camera.right)/(radius*.91),1,12);
         offset.setFromVector3(direction.set(-.88,.14,8));
         return;
@@ -456,7 +466,7 @@ export function createStage(host, onState) {
     configure(next) {
       const mode = settings.mode;
       settings = {...settings,...next};
-      if (settings.mode !== mode) resize();
+      if (settings.mode !== mode) { resize(); report(); }
       requestDraw();
     },
     destroy() {
