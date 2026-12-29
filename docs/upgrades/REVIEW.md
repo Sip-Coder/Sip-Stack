@@ -50,6 +50,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Following a blink](review/eyelid-motion.md) looks at lid closure, changing reflections and recovery through a longer inhale on Sip Equip staff.
 
+[At the service counter](review/service-counter.md) follows a tasting flight, a steam valve turn and a three-cup tea service from the hands to the liquid surface.
+
 The thirteen first-pass reviews cover **576 distinct appearances**. This completes the first visual survey. Further work remains on skin and hair, hand articulation, repeated movements and the breadth of reactions in conversation.
 
 ## Anatomy and motion
