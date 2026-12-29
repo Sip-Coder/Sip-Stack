@@ -71,7 +71,10 @@ with sync_playwright() as pw:
           let closed=0,open=0, peak=0;
           // Include at least one full blink even for a short walking clip,
           // and continue past the last frame to catch a snap at the seam.
-          const frames=Math.ceil(Math.max(5.5,duration+.3)*60);
+          // Include the full eye / head shift to a near load and back to
+          // the aisle, even for the staff with the slowest glance cadence.
+          const moving=actor.userData.action.startsWith('Carry') || actor.userData.action==='Walk the aisle';
+          const frames=Math.ceil(Math.max(moving?12:5.5,duration+.3)*60);
           for (let i=0;i<=frames;i++) {
             animate(i/60);
             samples++;

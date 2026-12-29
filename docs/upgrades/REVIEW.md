@@ -8,6 +8,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the serving and conversation review](review/service-and-conversation.md) for timed observations, measurements and remaining limitations across 49 appearances. It covers 22 Sip Equip studies, all 11 Village workers and all 16 seated café appearances in Uni and Sip Academy.
 
+[Open the carrying and walking review](review/carrying.md) for 43 more appearances, including every crate, tray and aisle walk in Sip Equip. The two reviews cover **92 distinct appearances**. The remaining 484 still need individual notes and follow-up on defects.
+
 ## Anatomy and motion
 
 The tests measure each rig in its own coordinate system. Wrist swing on a Village rig and the angle to a bottle centre in Astra are different measurements. Compare a row with its earlier version, or replay the linked action to judge the result.
@@ -16,8 +18,8 @@ The tests measure each rig in its own coordinate system. Wrist swing on a Villag
 | --- | --- | --- |
 | [Harvester](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-harvester) and [Porter](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-porter) | At 30 Hz the largest sampled wrist speeds dropped from 17.24 to 1.64 m/s and 8.31 to 0.88 m/s with the new grips. Both loads now have grips. | View from below the handle as the worker turns. Watch the knees and the hand farthest from the camera. |
 | [Press operator](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra03) and [Terrace pourer](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra06) | Across 2,640 arm observations on ten workers, length error stayed under 0.1 mm. Maximum forearm angle to the handle centre was 40.4° at the press and 36.8° at the bottle. | Step through the direction reversal. Watch for changes in finger pressure, where some contacts still look rigid. |
-| [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) and seven other tables | In 9,216 wrist samples on the 16 seated guests, peak forearm-to-palm bend measured 5.17°. Minimum clearance was 13 mm above the tabletop and 6.5 mm from the cup handle. | Check both the speaker and listener. A low bend alone does not guarantee a relaxed hand. |
-| [Barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) and Sip Equip staff | Among 50,455 pose samples for 125 staff the maximum wrist angle fell from over 93° to 62.4°. Both café guests stayed below 35°. | Inspect the tightest grips in profile. The fingers release in sequence. Watch for a hard transition at the palm. |
+| [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) and seven other tables | At least one hand rested on the table in each of 4,608 seated poses. Peak wrist bend measured 12.2° and the minimum gap from the cup handle was 9.0 mm. | Check both the speaker and listener. A low bend alone does not guarantee a relaxed hand. |
+| [Barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) and Sip Equip staff | Among 67,225 pose samples for 125 staff the maximum wrist angle fell from over 93° to 62.4°. Both café guests stayed below 35°. | Inspect the tightest grips in profile. The fingers release in sequence. Watch for a hard transition at the palm. |
 | [Village taster](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) | Peak swing at the two tasting grips measured 39.5° and 41.4° with the new stem holds. The greatest sampled lip-to-rim gap at deep tilt was 0.66 mm. | Follow the rim to the mouth and check the thumb against the stem from the other side. |
 
 ## Materials and performance
@@ -31,4 +33,4 @@ The tests measure each rig in its own coordinate system. Wrist swing on a Villag
 
 The render check loads all 576 pairs, samples transforms and geometry and verifies reference isolation. A separate spot check compared geometry, normals, vertex color and transforms for 90 original studies at three times against the build at `9a6c511`. All sampled values matched. The close-up review covers selected actions and viewing angles. It cannot certify continuous collision-free motion, facial realism or the quality of every frame.
 
-The next comparisons should focus on the unsupported rake in the cellar, the resting hands over the campus tables and the transitions between wrist and palm on Sip Equip staff. Keep the character's recognizable proportions and wardrobe while judging the anatomy underneath.
+The Village Cooper’s fingertips still hover over the barrel. The Oarsman needs a stronger connection between the shoulders, hand travel and seat. The aisle walks still have hard transitions at the hips and elbows. On the faces, watch for angular ears, heavy hairlines and limited cheek and lip movement.

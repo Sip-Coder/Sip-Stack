@@ -1,3 +1,4 @@
+import {cargo} from './equip-carry.js';
 import {fingerMotion} from './equip-grips.js';
 import {handStudy} from './equip-hands.js';
 import * as T from 'three';
@@ -138,6 +139,8 @@ export function upgradeStaff(root, row) {
   const coat = /coat/i.test(row.look);
   const setting = serviceSetting(root, action, seated, root.userData.equipPanels.x);
   const held = sample ? root.skeleton.bones[0] : carry ? root.skeleton.bones.at(-1) : null;
+  const tray=action==='Carry a tray';
+  if(carry) cargo(root,row,held);
   const cooper = row.role === 'Cooper' ? cooperTools(root, held, sides) : null;
   const useTool = sample && !cooper && sampleTask(root,row,held,sides[1]);
   const pivot = new T.Vector3(), delta = new T.Vector3(), shift = new T.Vector3();
@@ -146,6 +149,16 @@ export function upgradeStaff(root, row) {
   const rotation = (x,y,z) => q.setFromEuler(angles.set(x,y,z));
   const [left,right] = sides.map(side => side.grip[0]);
 
+  // Filter vertical movement around this actor's own average carrying
+  // height. The sloshing-sensitive tray gets more damping than a crate.
+  let carryHeight=0;
+  if(carry) {
+    for(let k=0;k<24;k++) {
+      animate(k*duration/24);
+      carryHeight+=held.position.y/24;
+    }
+    animate(0);
+  }
   const expression = expressionStudy(root,face,sides,held,id);
   const fingers=fingerMotion(root,sides,id);
   const digits=handStudy(root,sides,fingers);
@@ -190,12 +203,18 @@ export function upgradeStaff(root, row) {
         }
       } else {
         // Counter the gait with the shoulders, keeping the load level.
-        delta.set(-.023 * step, .008 - .017 * step**2, .012);
-        rotation(0,-.069 * step,0);
+        const recoil=(carryHeight-held.position.y)/scale;
+        delta.set(-.013*step+.021*support,(tray?.68:.49)*recoil,.006-.005*step**2);
+        rotation(0,-.036*step,0);
       }
       delta.multiplyScalar(scale);
       turn(held,pivot,q,delta);
       for (const side of sides) for (const part of side.grip) turn(part,pivot,q,delta);
+      if (carry) for (const side of sides) {
+        // Wrap around the outer grips, leaving both side boards solid.
+        shift.set(.04657*side.sign,.012,0).multiply(held.scale).applyQuaternion(held.quaternion);
+        for(const joint of side.grip) joint.position.add(shift);
+      }
       if (useTool) useTool(cycle);
     }
 
@@ -244,12 +263,13 @@ export function upgradeStaff(root, row) {
 
     // Keep the head and facial attachments on the neck pivot. The gaze
     // and expression pass can then track each work target independently.
-    const glance = walking ? .19 * beat : sample ? .155 * Math.cos(cycle+.24) : swivel + .042 * beat;
+    const glance = sample ? .155 * Math.cos(cycle+.24) : swivel + .042 * beat;
     const nod = cooper ? .163-.1*strike : useTool ? .058*inspect :
       (grower ? -.125 : 0) + (lab ? -.12 : aroma ? .045 : -.042) * inspect;
     pivot.copy(head.position);
     delta.subVectors(neck,pivot);
-    rotation(nod + .037 * beat,glance, .038 * beat - .19 * glance);
+    if (moving) rotation(.014*step,.32*swivel,.021*beat);
+    else rotation(nod + .037 * beat,glance, .038 * beat - .19 * glance);
     for (const part of face) turn(part,pivot,q,delta);
     digits();
     expression(time);

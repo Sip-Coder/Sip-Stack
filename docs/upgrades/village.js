@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { punchDown } from './village-vat.js';
 import { villageModel } from '../people/village-live.js';
 import { tailorVillage } from './village-tailoring.js';
 import { portrait, conversation } from './village-portrait.js';
@@ -80,20 +81,6 @@ function stairStudy(root, worker) {
   };
 }
 
-function rakeHead(shaft) {
-  const iron = new T.MeshStandardMaterial({color:0xa99d85,metalness:.6,roughness:.4});
-  const bar = new T.Mesh(new T.BoxGeometry(.34,.034,.033),iron);
-  bar.position.y = -.46;
-  shaft.add(bar);
-  const tooth = new T.BoxGeometry(.013,.076,.014);
-  for (let i=-4; i<=4; i++) {
-    const tine = new T.Mesh(tooth,iron);
-    tine.position.set(i*.039,-.043,.012);
-    tine.rotation.x = -.27;
-    bar.add(tine);
-  }
-}
-
 // Move the grip point to the space enclosed by the fingers. The original
 // socket lies inside the palm, so handles would visibly pass through it.
 function hands(worker,name) {
@@ -146,7 +133,8 @@ function performance(root,row,paired=false) {
   tailorVillage(worker,row);
   const animateFace=portrait(worker,row);
   const animateWine=worker.wine && levelWine(worker.wine);
-  const motion=root.userData.animate;
+  const motion=worker.rake ? punchDown(worker) : root.userData.animate;
+  if(worker.rake) root.userData.upgradeAction='Punch down the floating grape skins';
   root.userData.animate=t=>{
     motion(t);
     if(!paired) animateFace(t);
@@ -155,11 +143,11 @@ function performance(root,row,paired=false) {
   fieldWatch(rig);
   if (worker.motion?.tread) stairStudy(root,worker);
   const dock = row.image.endsWith('cast-pier-hand.webp');
-  if (worker.rake) rakeHead(worker.rake);
+
   const upcoming=new T.Vector3(),next=new T.Vector3();
   // Work *before* the plant and grasp solvers. Their fixed targets stay
   // authoritative while the ribcage and pelvis share the effort.
-  rig.studioPose = (time,action,work,sway,walking,stairs) => {
+  if (!worker.rake) rig.studioPose = (time,action,work,sway,walking,stairs) => {
     if(worker.motion?.tread) {
       // Release the tread gaze and shoulder restraint as the hand leaves
       // the rail. Otherwise the landing resets the head in a single frame.
@@ -180,8 +168,7 @@ function performance(root,row,paired=false) {
     const rowing = action==='row', loaded = action==='carry', tasting = action==='taste';
     const line=speaking && conversation(time,guest,dock);
     const toward=guest?1:-1;
-    const effort = worker.rake ? .5+.5*Math.cos(time*1.65-.3)
-      : sorting ? work : rowing ? Math.sin(time*2-.42) : 0;
+    const effort = sorting ? work : rowing ? Math.sin(time*2-.42) : 0;
     const shift = walking ? .012*sway : speaking ?
       .015*glance + toward*(.016*line.point-.012*line.nod) : .019*glance - .012*effort;
     bones[hip].position.x += shift;
@@ -194,10 +181,6 @@ function performance(root,row,paired=false) {
       bones[chest].rotation.y+=reach*(.094-.21*drop);
       bones[head].rotation.y+=reach*(.27-.43*drop);
       bones[head].rotation.x+=reach*(.20+.16*drop);
-    }
-    if (worker.rake) {
-      bones[spine].rotation.x = .105 + .144*effort;
-      bones[hip].position.z -= .035*effort;
     }
     bones[chest].rotation.y += sorting ? -.13*work : speaking ?
       toward*(.091+.065*line.point-.17*line.hail)+.025*glance : -.047*sway;

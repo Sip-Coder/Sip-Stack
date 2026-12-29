@@ -1,0 +1,133 @@
+import * as T from 'three';
+
+// Station distance from the wrist (towards the fingers), thickness and
+// breadth radii, all in mm. Carry one surface around the bend instead of
+// nesting a spherical wrist between the two open ends of the source mesh.
+const wristRings=[
+  [-66,31.4,34.5],[-58,30.6,33.8],[-39,28.4,32],[-25,25.8,30],
+  [-15,24.3,29.5],[-8,23.2,29],[0,22,29],[7,21.5,29],
+  [14,21.5,30],[23,20,32],[32,19,34],[43,18.4,36],[54,17.9,37],
+  [65,17,37],[75,15.5,36],[82,13.9,35.5],[88,10.6,34],[92,6.5,31],[93,0,0]
+];
+const bareRings=[
+  [-217,40,40],[-214,45,45],[-206,45,45],[-180,45,46],[-142,42,44],[-104,37,39],...wristRings
+];
+const radial=28;
+const directions=Array.from({length:radial},(_,i)=>{
+  const theta=2*Math.PI*i/radial;
+  return [Math.cos(theta),Math.sin(theta)];
+});
+const wrist=new T.Vector3(), base=new T.Vector3();
+const across=new T.Vector3(), depth=new T.Vector3(), point=new T.Vector3();
+const a=new T.Vector3(), b=new T.Vector3(), c=new T.Vector3(), d=new T.Vector3();
+const fore=new T.Vector3(), distal=new T.Vector3();
+const twist=new T.Quaternion(), orientation=new T.Quaternion();
+
+export function palmStudy({hand,lower,sign,skin,armSkin,bare,glove,colors,faces,updates}) {
+  const stations=bare ? bareRings : wristRings;
+  // Keep the two existing digit ranges stable. The first three rings
+  // reuse the old wrist's 84 vertices, and the rest follow both hands.
+  const head=colors.length/3;
+  for(let i=0;i<3*radial;i++) colors.push(0,0,0);
+  return ()=>{
+    const tail=colors.length/3;
+    const index=(i,j)=>(i<3 ? head+i*radial : tail+(i-3)*radial)+(j+radial)%radial;
+    const rings=stations.map(([y,w,h],i)=>directions.map(([x,z],j)=>{
+      const dorsal=sign*x;
+      const pad=Math.exp(-(((z-.54)/.42)**2+((y-40)/21)**2))*Math.max(0,-dorsal);
+      const handWeight=T.MathUtils.smoothstep(y,8,60);
+      const joints=Math.cos((z*h-8.5)*Math.PI/8.5)*Math.exp(-(((y-79)/19)**2));
+      // Flatten the back of the hand, then round over the knuckles and
+      // build out the muscle running from the heel to the base of the thumb.
+      const wrinkle=glove ? Math.sin(.52*y+1.2*z+x)*Math.exp(-(((y+4)/16)**2)) : 0;
+      const xx=x*(w*(1+.28*z*z*handWeight)+.92*joints+wrinkle)+x*pad*6;
+      const zz=z*(h+1.2*x*x*handWeight+wrinkle)+2.5*pad;
+      const warmth=Math.max(0,-dorsal)*handWeight;
+      const shade=1-.056*pad+.095*wrinkle+.045*joints-.11*T.MathUtils.smoothstep(y,82,94);
+      const k=index(i,j);
+      const tint=bare ? armSkin.clone().lerp(skin,T.MathUtils.smoothstep(y,-200,-40)) : skin;
+      colors[3*k]=tint.r*shade*(1+(glove ? 0 : .1*warmth));
+      colors[3*k+1]=tint.g*shade;
+      colors[3*k+2]=tint.b*shade;
+      if(i) faces.push(index(i-1,j),index(i-1,j+1),index(i,j+1),index(i,j+1),k,index(i-1,j));
+      return [xx*.001,zz*.001,k*3];
+    }));
+    updates.push((buffer,normals)=>{
+      distal.set(0,-1,0).applyQuaternion(hand.quaternion);
+      fore.set(0,-1,0).applyQuaternion(lower.quaternion);
+      const scale=hand.scale.y;
+      wrist.copy(hand.position).addScaledVector(distal,-.056*scale);
+      // Use the minimum turn between the two axes. Directly interpolating
+      // bone quaternions can twist a whole turn when an arm crosses the body.
+      twist.setFromUnitVectors(distal,fore).multiply(hand.quaternion);
+      const elbow=bare && orientation.copy(lower.quaternion).invert().multiply(twist);
+      const angle=bare ? Math.atan2(elbow.y,elbow.w)*2 : 0;
+      for(let i=0;i<rings.length;i++) {
+        const y=stations[i][0], t=T.MathUtils.clamp((y+32)/64,0,1);
+        orientation.slerpQuaternions(twist,hand.quaternion,t);
+        const size=T.MathUtils.lerp(lower.scale.x,scale,t);
+        across.set(size,0,0).applyQuaternion(orientation);
+        depth.set(0,0,size).applyQuaternion(orientation);
+        base.copy(wrist);
+        if(y<=-32) base.addScaledVector(fore,.001*y*lower.scale.y);
+        else if(y>=32) base.addScaledVector(distal,.001*y*scale);
+        else base.addScaledVector(fore,-.032*(1-t)**2*lower.scale.y)
+          .addScaledVector(distal,.032*t*t*scale);
+        for(const [x,z,k] of rings[i]) {
+          if(bare && i<3) {
+            // Ease onto the 12-sided elbow in its own frame. Project
+            // radially to avoid a twist when the palm rolls over.
+            const u=Math.atan2(z,x)-angle;
+            const sector=Math.PI/6;
+            const bevel=Math.cos(sector/2)/Math.cos(u-Math.round(u/sector-.5)*sector-sector/2);
+            const radius=(i===2 ? .045 : .0449*bevel)*(i===0 ? .95 : 1);
+            point.set(radius*Math.cos(u),-.261-y*.001,radius*Math.sin(u))
+              .multiply(lower.scale).applyQuaternion(lower.quaternion).add(lower.position);
+          } else point.copy(base).addScaledVector(across,x).addScaledVector(depth,z);
+          point.toArray(buffer,k);
+        }
+      }
+      for(let i=0;i<rings.length;i++) for(let j=0;j<radial;j++) {
+        const k=index(i,j)*3;
+        if(i===rings.length-1) distal.toArray(normals,k);
+        else {
+          a.fromArray(buffer,index(i,j+1)*3).sub(b.fromArray(buffer,index(i,j-1)*3));
+          c.fromArray(buffer,index(i+1,j)*3).sub(d.fromArray(buffer,index(Math.max(0,i-1),j)*3));
+          a.cross(c).normalize().toArray(normals,k);
+        }
+      }
+    });
+    return {head,tail,end:colors.length/3};
+  };
+}
+
+// A lightly arched nail with a rounded cuticle and a narrow pale free
+// edge. Sample the actual pad rings so the plate follows each distal joint.
+export function nailStudy({start,skin,colors,faces,updates}) {
+  const bed=skin.clone().lerp(new T.Color(0xe19b8b),.30);
+  const edge=new T.Color(0xffe1c7);
+  const rows=[[6.7,.38],[6.96,1.07],[7.5,1.27],[8.5,1.31],[8.88,1.21],[9.02,.88]];
+  const first=colors.length/3, columns=7;
+  const grid=[];
+  for(let f=0;f<5;f++) for(let i=0;i<rows.length;i++) for(let j=0;j<columns;j++) {
+    const [height,width]=rows[i];
+    const tone=bed.clone().lerp(edge,i===5 ? .57 : i===4 ? .18 : .055);
+    const k=colors.length/3;
+    colors.push(tone.r,tone.g,tone.b);
+    if(i && j) faces.push(k-columns-1,k-columns,k,k,k-1,k-columns-1);
+    const x=j/3-1, s=x*width, u=height+(i===0 ? .21*x*x : i>=4 ? -.19*x*x : 0);
+    const ring=Math.floor(u), sector=Math.floor(s);
+    const idx=o=>3*(start+f*144+12*ring+((sector+o+12)%12));
+    grid.push([k*3,idx(0),idx(1),s-sector,u-ring,
+      .00039+.00035*(1-x*x)*(i===0 || i===5 ? 0 : 1)]);
+  }
+  const sample=(buffer,k,l,t,u)=>a.fromArray(buffer,k).lerp(b.fromArray(buffer,l),t)
+    .lerp(c.fromArray(buffer,k+36).lerp(d.fromArray(buffer,l+36),t),u);
+  updates.push((buffer,normals)=>{
+    for(const [out,k,l,t,u,rise] of grid) {
+      point.copy(sample(normals,k,l,t,u)).normalize().toArray(normals,out);
+      sample(buffer,k,l,t,u).addScaledVector(point,rise).toArray(buffer,out);
+    }
+  });
+  return [first,colors.length/3];
+}

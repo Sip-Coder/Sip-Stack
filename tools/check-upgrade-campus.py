@@ -36,7 +36,9 @@ with sync_playwright() as pw:
       let saucer=Infinity,handle=Infinity;
       let reviewed=0, paired=0, boot=Infinity, rim=Infinity, soles=Infinity;
       let bend=0, radius=Infinity, speed=0, table=Infinity;
-      function wristProbe(body) {
+      let support=0, drift=0, reachAcross=Infinity, neckTravel=Infinity, coverage=1;
+      const tableZ=offset/Math.sin(angle);
+      function wristProbe(body,guest) {
         const pos=body.geometry.attributes.position;
         const {indices,groups}=rigs.get(pos.array);
         // The bare arm on the right ends before any wristwatch rings.
@@ -58,6 +60,8 @@ with sync_playwright() as pw:
             return center;
           };
         }
+        const neck=groups.find(g=>g.name==='Neck');
+        let back=Infinity,front=-Infinity;
         const hands=groups.filter(g=>g.wrist);
         if(hands.length!==2) throw Error('missing hand landmarks');
         const arms=hands.map(g=>{
@@ -65,6 +69,8 @@ with sync_playwright() as pw:
           const handRows=(g.fingers/3-g.vert)/circumference(g);
           const forearm=ring(fore,.49,rows), wrist=ring(fore,.82,rows);
           const knuckles=ring(g,.65,handRows), previous=new T.Vector3();
+          const planted=new T.Vector3();
+          let fixed=false, touched=0, raised=0;
           return frame=>{
             const joint=wrist(true), palm=knuckles();
             const low=forearm();
@@ -73,13 +79,48 @@ with sync_playwright() as pw:
             bend=Math.max(bend,a.angleTo(b)*180/Math.PI);
             if(frame) speed=Math.max(speed,12*palm.distanceTo(previous));
             previous.copy(palm);
-            for(let i=g.vert;i<g.to/3;i++){
+            // The planted hand supports the listening pose. Include the
+            // rolling forearm when checking clearance from the table rim.
+            let lowPoint=Infinity;
+            for (const limb of [fore,g]) for(let i=limb.vert;i<limb.to/3;i++){
               const x=pos.getX(i),z=pos.getZ(i);
-              if(Math.hypot(x,z-offset/Math.sin(angle))<.334) table=Math.min(table,pos.getY(i)-.737);
+              if(x*x+(z-tableZ)**2<.336**2) {
+                const gap=pos.getY(i)-.737;
+                table=Math.min(table,gap);
+                if(limb===g) lowPoint=Math.min(lowPoint,gap);
+              }
+              if(limb===g) {
+                a.fromBufferAttribute(pos,i).applyMatrix4(body.matrixWorld);
+                reachAcross=Math.min(reachAcross,guest?a.x:-a.x);
+              }
             }
+            // Check lateral travel of the same knuckle through each hold,
+            // allowing the fingertip in contact to change as the hand turns.
+            const contact=Math.abs(lowPoint)<.0003;
+            if(contact) {
+              touched++;
+              if(!fixed) planted.copy(palm);
+              drift=Math.max(drift,Math.hypot(palm.x-planted.x,palm.z-planted.z));
+            }
+            fixed=contact;
+            if(lowPoint>.035) raised++;
+            if(frame===287) {
+              coverage=Math.min(coverage,touched/288);
+              if(raised<5) throw Error('hand stayed locked to table');
+            }
+            return contact;
           };
         });
-        return frame=>arms.forEach(check=>check(frame));
+        return frame=>{
+          let depth=0;
+          for(let i=neck.vert;i<neck.to/3;i++) depth+=pos.getZ(i);
+          depth/=neck.to/3-neck.vert;
+          back=Math.min(back,depth);
+          front=Math.max(front,depth);
+          if(frame===287) neckTravel=Math.min(neckTravel,front-back);
+          const [left,right]=arms.map(probe=>probe(frame));
+          if (left||right) support++;
+        };
       }
       // Reconstruct rays from the two pupil offsets sent to the shader.
       // Use rigid diameters of the posed forehead to measure skull attitude
@@ -217,7 +258,11 @@ with sync_playwright() as pw:
           check(saucer>.001 && handle>.001,'hit saucer or cup handle');
           check(bend<15 && radius>.015,'folded or pinched wrist');
           check(speed>0 && speed<1,'implausible hand motion');
-          check(table>.005,'fingertips below the table');
+          check(table>-.0001,'hand or forearm below the table');
+          check(reachAcross>.005,'hands crossed the table centre');
+          check(support===(paired+1)*576,'both hands hovering');
+          check(coverage>.52 && drift<.003,'resting hand slid off its support');
+          check(neckTravel>.025,'rigid seated posture');
           for (const key of ['face','cup']) {
             const data=study[key].sort((a,b)=>a-b);
             check(data.length>(key==='face'?700:30),'missing '+key+' fixation');
@@ -231,7 +276,7 @@ with sync_playwright() as pw:
           paired++;
         } finally { dispose(root); }
       }
-      return {reviewed,paired,observations,wristBendDeg:bend,wristRadius:radius,palmSpeed:speed,table,soleGap:2*soles,tableBase:boot,cup:rim,handle,saucer};
+      return {reviewed,paired,observations,wristBendDeg:bend,wristRadius:radius,palmSpeed:speed,table,soleGap:2*soles,tableBase:boot,cup:rim,handle,saucer,support,drift,reachAcross,coverage,neckTravel};
     }""")
     print(results)
     assert results['reviewed'] == 210 and results['paired'] == 8

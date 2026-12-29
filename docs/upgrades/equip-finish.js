@@ -167,6 +167,54 @@ function upgrade(material, uniforms) {
   return copy;
 }
 
+// The hand vertices are rebuilt in world coordinates at each pose. Freeze
+// their texture coordinates once, before playback, to avoid sliding grain.
+// The two extra coordinates mark distance and direction around a finger.
+function finishHand(mesh,uniforms) {
+  const {geometry,userData,material}=mesh;
+  const {position:p}=geometry.attributes;
+  const map=new T.BufferAttribute(new Float32Array(p.count*4),4);
+  for (let i=0;i<p.count;i++) {
+    map.setXYZW(i,p.getX(i)+.61*p.getZ(i),p.getY(i)-.79*p.getZ(i),-1,0);
+  }
+  for (const [start,end] of userData.digits) for (let i=start;i<end;i++) {
+    const n=(i-start)%144;
+    map.setZ(i,Math.floor(n/12));
+    map.setW(i,Math.cos(n*Math.PI/6));
+  }
+  geometry.setAttribute('handMap',map);
+  const skin=Array.isArray(material)?material[0]:material;
+  const copy=skin.clone();
+  copy.customProgramCacheKey=()=> 'equip-hand-v1';
+  copy.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,uniforms);
+    shader.vertexShader='attribute vec4 handMap; varying vec4 pad;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\npad=handMap;');
+    shader.fragmentShader=grainUniform+'uniform float uDetail,uSheen; varying vec4 pad;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        float bare=smoothstep(.0,.06,diffuseColor.r-diffuseColor.b);
+        float isDigit=smoothstep(.0,1.,pad.z);
+        float ridge=pad.z+.11*pad.w+.04*sin(830.*pad.x);
+        float blur=fwidth(ridge);
+        float fold=min(abs(ridge-2.24),abs(ridge-6.12));
+        float crease=(1.-smoothstep(.023,.14+blur,fold))+
+          .5*(1.-smoothstep(.012,.09+blur,abs(fold-.235)));
+        float knuckle=exp(-fold*fold*.97)*max(0.,pad.w);
+        float band=isDigit*uDetail*(1.-smoothstep(.15,1.25,blur));
+        diffuseColor.rgb*=1.+band*(knuckle*bare*vec3(.105,-.035,-.039)-.21*crease);
+      `)
+      .replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        roughnessFactor=clamp(roughnessFactor+.105*(1.-uSheen)+.07*band*crease,.28,.84);
+      `)
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+
+        relief('pad.xy','uDetail','bare','0.','(1.-bare)*.35'))
+      .replace('#include <opaque_fragment>',scatter+'\n#include <opaque_fragment>');
+  };
+  return {material:Array.isArray(material)?[copy,material[1]]:copy, dispose:()=>copy.dispose()};
+}
+
 export async function createEquipFinish(root, row, signal) {
   if (root.userData.duetSide) {
     const {guestFinishes}=await import('./equip-cafe.js');
@@ -193,6 +241,9 @@ export async function createEquipFinish(root, row, signal) {
   };
   const hair=groomHair(root);
   const face=root.getObjectByName('Facial contours');
+  const hands=root.getObjectByName('Fingertips');
+  const originalHands=hands.material;
+  const palms=finishHand(hands,uniforms);
   const baseSkin=face.material;
   const complexion=upgrade(baseSkin,uniforms);
   const materials = material.map(base => upgrade(base, uniforms));
@@ -205,6 +256,7 @@ export async function createEquipFinish(root, row, signal) {
       uniforms.uSheen.value = sheen;
       root.material = materials;
       face.material = complexion;
+      hands.material = palms.material;
       if (hair) {
         hair.visible=detail>.01;
         hair.material.opacity=Math.min(1,detail);
@@ -214,10 +266,13 @@ export async function createEquipFinish(root, row, signal) {
     restore() {
       root.material = material;
       face.material = baseSkin;
+      hands.material = originalHands;
     },
     dispose() {
       root.material = material;
       face.material = baseSkin;
+      hands.material = originalHands;
+      palms.dispose();
       complexion.dispose();
       if (hair) {
         hair.removeFromParent();

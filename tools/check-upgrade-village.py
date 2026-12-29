@@ -55,6 +55,10 @@ with sync_playwright() as pw:
           return shader.uniforms.fixation.value;
         }):[];
         const attention=[0,0];
+        const heels=[new T.Vector3(),new T.Vector3()];
+        let skid=0,arm=1,submerge=0,lift=0,air=0,pressed=0,graspError=0;
+        const centre=new T.Vector3();
+        if(row.name==='Cellar worker') check(actor.vat,'Missing fermenter');
         for(let j=0;j<=duration*samples;j++) {
           root.userData.animate(j/samples);
           for(const [i,hand] of actor.hands.entries()) {
@@ -99,6 +103,42 @@ with sync_playwright() as pw:
               const dy=(left.y+right.y)*.5-113.8-
                 12*Math.atan2(pad.y-.113,Math.hypot(pad.x,pad.z-.083));
               if(Math.hypot(dx,dy)<.55) attention[i]++;
+            }
+          }
+          if(actor.vat) {
+            const {vat,radius,height,level,fruit}=actor.vat;
+            for(const [i,f] of actor.feet.entries()) {
+              actor.g.worldToLocal(f.ankle.localToWorld(point.copy(f.heel)));
+              if(!j) heels[i].copy(point);
+              skid=Math.max(skid,heels[i].distanceTo(point),Math.abs(point.y));
+              actor.rake.worldToLocal(actor.palms[i].getWorldPosition(point));
+              graspError=Math.max(graspError,Math.hypot(point.x,point.z));
+              // Check a tapering forearm capsule against the actual rim.
+              const bone=actor.rig.bones[actor.rig.sides[i].elbow];
+              actor.g.worldToLocal(bone.getWorldPosition(grip));
+              for(let k=0;k<=16;k++) {
+                point.lerpVectors(grip,previous[i],k/16);
+                const r=Math.hypot(point.x-vat.position.x,point.z-vat.position.z);
+                const dr=Math.max(0,Math.abs(r-radius+.0225)-.0225);
+                arm=Math.min(arm,Math.hypot(dr,Math.max(0,point.y-height))-(.05-.021*k/16));
+              }
+            }
+            // Read the deformed fruit mesh under the actual pressure plate,
+            // independently of the animation phase or computed load.
+            const plate=actor.rake.getObjectByName('Punch-down rake');
+            vat.worldToLocal(plate.getWorldPosition(centre));
+            check(Math.hypot(centre.x,centre.z)<radius-.19,'Plate outside fermenter');
+            if(j%5===0) {
+              const cap=fruit.geometry.attributes.position;
+              let near=Infinity,y=0;
+              for(let k=0;k<cap.count;k++) {
+                const d=(cap.getX(k)-centre.x)**2+(cap.getZ(k)-centre.z)**2;
+                if(d<near){near=d;y=cap.getY(k);}
+              }
+              if(centre.y>level+.1 && y>level) air++;
+              if(centre.y<level-.05 && y<level-.05) pressed++;
+              lift=Math.max(lift,centre.y-level);
+              submerge=Math.max(submerge,level-centre.y);
             }
           }
           if(actor.wine) {
@@ -169,6 +209,13 @@ with sync_playwright() as pw:
           check(maxHeight>.1865 && maxHeight<.1871,'Liquid misses rim or spills');
           check(thumb<.015 && finger<.014 && closest>.006,'Stem grip');
           check(span>.18 && curlSpeed<.13,'Finger articulation');
+        }
+        if(actor.vat) {
+          console.log('  plate above and below juice '+(lift*1000).toFixed(1)+' / '+
+            (submerge*1000).toFixed(1)+' mm, forearm clearance '+(arm*1000).toFixed(2)+
+            ' mm, heel slip '+(skid*1000).toFixed(2)+' mm, grip offset '+(graspError*1000).toFixed(2)+' mm');
+          check(air>=10 && pressed>=10,'Cap fails to sink and refloat');
+          check(arm>.008 && skid<.003 && graspError<.001,'Rim collision, foot slide or loose grip');
         }
         check(blinks.every(Boolean),'One or more eyelids never closed');
         if(pair) {

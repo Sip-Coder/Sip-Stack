@@ -252,7 +252,10 @@ export function createStage(host, onState) {
     const margin = Math.min(.4,96/host.clientHeight);
     const lift = Math.min(.08,24/host.clientHeight);
     const fit = root?.userData.animate ? .64 : .57;
-    const radius = Math.max(span.y*Math.max(fit,.5/(1-margin)),
+    // A narrow split can be smaller than the projected vat diameter.
+    // Reserve horizontal space for both the vessel and the far shoulder.
+    const vat=row?.tab==='Village' && row.name==='Cellar worker' && settings.mode!=='original';
+    const radius = Math.max(span.y*Math.max(fit,.5/(1-margin)),vat ? .43*pivot.scale.x/aspect : 0,
       fit*span.x/aspect,fit*span.z/aspect);
     camera.top = radius*(1-lift);
     camera.bottom = -radius*(1+lift);
@@ -307,6 +310,16 @@ export function createStage(host, onState) {
       if (row.name === 'Press operator') target.x -= .19;
       if (row.name === 'Paddle operator') target.x += .19;
     }
+    // The open fermenter sits in front of the cellar worker. Keep the feet
+    // and the working end of the rake visible over the near wall.
+    const cellar=row.tab==='Village' && row.name==='Cellar worker';
+    if (cellar && (key==='body' || key==='reset')) {
+      direction.set(-5,4.5,6);
+      if (settings.mode!=='original') {
+        target.z+=.45*pivot.scale.x;
+        camera.zoom=.77;
+      }
+    }
     if (key === 'portrait' || key === 'hands') {
       const portrait = key === 'portrait';
       const person = row.kind === 'Human' || row.kind === 'Robot';
@@ -355,6 +368,10 @@ export function createStage(host, onState) {
         if (row.tab === 'Heroes' && portrait) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);
         if (portrait && row.name === 'Grape picker') direction.set(2.3,-2.5,8);
+        if (!portrait && cellar) {
+          direction.set(-4,5,6);
+          target.y+=span.y*.09;
+        }
         if (!portrait && row.tab === 'Astra') {
           if (row.name === 'Barrel sampler') direction.set(7.2,2.8,4);
           if (row.name === 'Press operator') direction.set(4.6,3.7,6);
@@ -368,6 +385,7 @@ export function createStage(host, onState) {
         const fitY = camera.top / (subject * (portrait ? .216 : .272));
         const fitX = camera.right / (subject * (portrait ? .153 : .208));
         camera.zoom = T.MathUtils.clamp(Math.min(fitX,fitY),1.3,5);
+        if (cellar && !portrait) camera.zoom*=.94;
         if (second.userData.duetSide && settings.mode === 'split')
           camera.zoom = Math.min(camera.zoom,portrait ? (row.tab==='Village'?1.35:1.5) : 1.3);
       } else {
@@ -578,9 +596,11 @@ export function createStage(host, onState) {
       settings = {...settings,...next};
       if (settings.mode !== mode) {
         resize();
-        if (second?.userData.duetSide && (preset === 'portrait' || preset === 'hands')) {
-          // Original is at the centre, the two guests sit either side of
-          // the table. Preserve orbit, pan and zoom relative to the preset.
+        const cellar=row?.tab==='Village' && row.name==='Cellar worker';
+        if ((second?.userData.duetSide && (preset === 'portrait' || preset === 'hands')) ||
+            (cellar && (preset==='body' || preset==='reset'))) {
+          // Frame the additional table guest or fermenter while keeping
+          // the user's orbit, pan and zoom relative to the preset.
           const manualOffset = offset.clone(), manualZoom = camera.zoom / presetZoom;
           const displacement = target.clone().sub(presetTarget);
           focus(preset);
