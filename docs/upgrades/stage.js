@@ -99,6 +99,17 @@ const campusFocus={
   41:{face:[-3.9,-1.5,.042],  hands:[-2,.4,.191]},
   49:{face:[-3.2,-2.4,.043],  hands:[-2,.4,.146]}
 };
+for (const i of [70,71,72,73,80,81]) campusFocus[i]={
+  face:[4.4,-1,.031],hands:i===73?[0,3.5,.068]:i===72?[-2.7,3.5,.068]:[-.5,4.2,.054],
+  body:[0,1.72,8],counter:true,payment:i===72||i===73
+};
+campusFocus[78]={face:[0,-1.74,.035],hands:[-3,2.25,.107]};
+for (const i of [74,76]) campusFocus[i]={
+  face:[.34,-2.65,.04],hands:[-3,2.8,.065],body:[4.1,1.5,8]
+};
+for (const i of [75,77,82]) campusFocus[i]={
+  face:[4.8,-1,.043],hands:[6.6,3.7,.002],body:i===82?[7,2,3]:[6.4,2.1,5],cart:i===82?.8:.48
+};
 for (const i of [36,42,46,66]) campusFocus[i]={
   face:[1.5,-1.98,.047],hands:[3.3,3.7,.043],body:[4,1.1,8]
 };
@@ -293,7 +304,11 @@ export function createStage(host, onState) {
     // A narrow split can be smaller than the projected vat diameter.
     // Reserve horizontal space for both the vessel and the far shoulder.
     const vat=row?.tab==='Village' && row.name==='Cellar worker' && settings.mode!=='original';
-    const radius = Math.max(span.y*Math.max(fit,.5/(1-margin)),vat ? .43*pivot.scale.x/aspect : 0,
+    const cart=settings.mode!=='original' && (row?.tab==='Uni' || row?.tab==='Sip Academy')
+      && campusFocus[row.image.match(/uni-(\d+)\.webp$/)?.[1]]?.cart;
+    // Half-width also includes loaded cases at the ends of the route.
+    const load=cart ? (cart>.5?1.31:.98)*pivot.scale.x/aspect : 0;
+    const radius = Math.max(load,span.y*Math.max(fit,.5/(1-margin)),vat ? .43*pivot.scale.x/aspect : 0,
       fit*span.x/aspect,fit*span.z/aspect);
     camera.top = radius*(1-lift);
     camera.bottom = -radius*(1+lift);
@@ -362,7 +377,7 @@ export function createStage(host, onState) {
       && campusFocus[row.image.match(/uni-(\d+)\.webp$/)?.[1]];
     if (campus?.body && (key==='body' || key==='reset')) {
       direction.set(...campus.body);
-      target.z+=.17*pivot.scale.x;
+      target.z+=(campus.counter?0:campus.cart??.17)*pivot.scale.x;
       camera.zoom=.925;
     }
     if (key === 'portrait' || key === 'hands') {
@@ -408,7 +423,7 @@ export function createStage(host, onState) {
           if (portrait) target.y -= span.y*.006;
           if (row.tab==='Sip Equip') target.y -= (camera.top + camera.bottom) / 2;
         }
-        if (!marker && second.userData.duetSide && settings.mode === 'upgrade')
+        if (!marker && second.userData.duetSide && settings.mode === 'upgrade' && (portrait || !campus?.counter))
           target.x += second.userData.duetSide * (row.tab==='Sip Equip' ? .49 : row.tab==='Village' ? .37 : .39) * pivot.scale.x;
         if (row.tab === 'Heroes' && portrait) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);
@@ -431,6 +446,13 @@ export function createStage(host, onState) {
           const [x,y,lift]=portrait ? campus.face : campus.hands;
           direction.set(x,y,8);
           target.y += lift*span.y;
+          if (campus.counter && settings.mode==='upgrade') {
+            // Hands meet at the register. Face follows the selected
+            // participant on the left, even when the roles are reversed.
+            const lead=second.children[0].position;
+            target.x=portrait?lead.x*pivot.scale.x:0;
+            target.z=portrait?lead.z*pivot.scale.x:0;
+          }
         }
         if (portrait && marker?.userData?.estateRole) {
           // Keep the eyes clear of the brim, bottle and barrel through
@@ -462,6 +484,8 @@ export function createStage(host, onState) {
         camera.zoom = T.MathUtils.clamp(Math.min(fitX,fitY),1.3,5);
         if (portrait && row.tab==='Astra' && second.getObjectByName('Estate portrait'))
           camera.zoom=Math.min(5,camera.zoom*1.26);
+        if (campus?.payment && settings.mode==='upgrade' && !portrait)
+          camera.zoom=Math.min(5,camera.zoom*1.3);
         if (campus && portrait) camera.zoom=Math.min(5,camera.zoom*1.24);
         if (cellar && !portrait) camera.zoom*=.94;
         if (second.userData.duetSide && settings.mode === 'split')

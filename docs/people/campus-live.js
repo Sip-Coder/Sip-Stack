@@ -190,6 +190,21 @@ export async function campusModel(row, signal, upgraded = false, companion = fal
   }
   signal?.throwIfAborted();
   const root=portrait(id,member,spec,studio);
+  if (study && root.userData.atCounter && !companion) {
+    let partner;
+    try {
+      const {counterPair}=await import('../upgrades/campus-checkout.js');
+      const other=root.userData.atCounter.partner;
+      partner=await campusModel({image:edition+'-'+other+'.webp'},signal,true,true);
+      signal?.throwIfAborted();
+      return counterPair(root,partner, (await roster)[other].key);
+    } catch (error) {
+      const {dispose}=await import('./models.js');
+      dispose(root);
+      if (partner) dispose(partner);
+      throw error;
+    }
+  }
   if (study && spec.seated && !companion) {
     const {seat,sitTogether}=await import('../upgrades/campus-conversation.js');
     const place=seat(id);

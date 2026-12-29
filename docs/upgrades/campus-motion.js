@@ -11,6 +11,8 @@ import {armFit} from './campus-walkwear.js';
 import {groundedSteps} from './visitor-stride.js';
 import {delivery} from './campus-crates.js';
 import {cupping} from './campus-cupping.js';
+import {transaction,isShop} from './campus-checkout.js';
+import {stockroom,shopJobs} from './campus-stockroom.js';
 import {workingJoints} from './campus-joints.js';
 import {records} from './campus-records.js';
 import {guidePerformance} from './campus-welcome.js';
@@ -80,7 +82,7 @@ export function campusStudy(id,member,spec) {
     };
   }
   const place = spec.seated && seat(id);
-  let guide, service, inspection, transfer;
+  let guide, service, inspection, transfer, shop;
   let actor, tailoring, station, exchange, contact, face, target;
 
   // Active only after the wardrobe, face and accessories have been fitted.
@@ -94,7 +96,8 @@ export function campusStudy(id,member,spec) {
     }
     if (!face) {
       face=expression(mesh,actor,id);
-      if (desk || ['sort','cellar','carrier','sample','pour'].includes(job) || (job==='stir' && id!==2))
+      shop?.linkEyes(mesh,actor.afterPose);
+      if (shop || shopJobs[id] || desk || ['sort','cellar','carrier','sample','pour'].includes(job) || (job==='stir' && id!==2))
         workingJoints(mesh,actor);
       if(place) {
         contact=seatedSupport(mesh,actor.rig,place);
@@ -117,6 +120,10 @@ export function campusStudy(id,member,spec) {
     if (transfer) {
       tailoring(time+offset,2*PI*transfer.cycle,action,transfer.walk);
       return transfer.animate(mesh,action,time,face);
+    }
+    if (shop) {
+      tailoring(time+offset,0,action,0);
+      return shop.animate(mesh,action,time,face);
     }
     if (inspection) {
       tailoring(time+offset,0,action,0);
@@ -218,6 +225,16 @@ export function campusStudy(id,member,spec) {
     if (job==='carrier') {
       transfer ??= delivery(a,id);
       transfer.move(pose,time);
+      return;
+    }
+    if (isShop(id)) {
+      shop ??= transaction(a,id);
+      shop.move(pose,time);
+      return;
+    }
+    if (shopJobs[id]) {
+      inspection ??= stockroom(a,id);
+      inspection.move(pose,time);
       return;
     }
     if (job==='cellar' || id===5 || id===6 || id===8) {

@@ -24,7 +24,9 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the carrying, comparing and pouring review](review/campus-deliveries.md) for another 32 Uni and Sip Academy appearances.
 
-The nine reviews cover **346 distinct appearances**. There are **230 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
+[Open the bottle shop and receiving dock review](review/campus-retail.md) for 24 checkout, stocking and freight appearances.
+
+The ten reviews cover **370 distinct appearances**. There are **206 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
 
 ## Anatomy and motion
 

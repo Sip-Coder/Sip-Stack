@@ -336,7 +336,7 @@ export function expression(m,actor,id) {
   const eyes=indices.map(i=>parts[i]);
   const lower=parts[indices[1]+9], upper=parts[indices[1]+10];
   const seam=parts[indices[1]+11];
-  const detailed=(id>=31 && id<=69) || [0,1,2,5,6,8,83,86].includes(id);
+  const detailed=(id>=31 && id<=82 && id!==79) || [0,1,2,5,6,8,83,86].includes(id);
   if(detailed) contours(m,actor,parts,indices);
   profile(m,parts[0],parts.at(-1).to);
   const hair=looseHair(m,actor,id);

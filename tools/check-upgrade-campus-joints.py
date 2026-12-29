@@ -19,11 +19,12 @@ with sync_playwright() as pw:
       let rig;
       for(const key of ['createCrew','fromMesh']){
         const build=TourPeople[key];
-        TourPeople[key]=(...args)=>rig=build(...args);
+        TourPeople[key]=(...args)=>{const created=build(...args);rig??=created;return created;};
       }
       const v=new T.Vector3(), c=v.clone(), x=v.clone(), y=v.clone(), z=v.clone();
       const tri=new T.Triangle(x,y,z);
-      for(const offset of [27,168])for(const id of [34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,83,86]){
+      for(const offset of [27,168])for(const id of [34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,80,81,82,83,86]){
+        rig=null;
         const actor=await revision(cast[offset+id],new AbortController().signal);
         const {indices:I,positions:p,normals:n,groups}=rig;
         const joint=name=>groups.find(g=>g.name===name);
@@ -74,7 +75,7 @@ with sync_playwright() as pw:
       return rows;
     }""")
     browser.close()
-    assert len(rows) == 76
+    assert len(rows) == 100
     for key in ("margin", "elbow", "wrist", "unit"):
         print(key, min(rows, key=lambda r:r[key]))
     for row in rows:
