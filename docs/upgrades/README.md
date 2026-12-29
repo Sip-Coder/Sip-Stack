@@ -133,6 +133,7 @@ python tools/check-upgrade-equip-contours.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-equip-lids.py http://localhost:9000
+python tools/check-upgrade-equip-mouth.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
 python tools/check-upgrade-carry.py http://localhost:9000
 python tools/check-upgrade-cups.py http://localhost:9000
@@ -161,6 +162,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [At the service counter](review/service-counter.md) follows a tasting flight, a steam valve turn and a three-cup tea service from the hands to the liquid surface.
 
 [Clothes and faces on the Astra estate](review/estate-fit.md) follows ten workers through bending and carrying. [Weight and contact at the café tables](review/cafe-seats.md) checks how 16 guests sit, gesture and listen.
+
+[Speaking in profile](review/speaking-in-profile.md) tracks lip closure and the chin during a café exchange, with a closer look at the nose, beard and work cap.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 

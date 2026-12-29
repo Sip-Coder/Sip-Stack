@@ -54,6 +54,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Clothes and faces on the Astra estate](review/estate-fit.md) follows ten workers through bending and carrying. [Weight and contact at the café tables](review/cafe-seats.md) checks how 16 guests sit, gesture and listen.
 
+[Speaking in profile](review/speaking-in-profile.md) tracks lip closure and the chin during a café exchange, with a closer look at the nose, beard and work cap.
+
 The thirteen first-pass reviews cover **576 distinct appearances**. This completes the first visual survey. Further work remains on skin and hair, hand articulation, repeated movements and the breadth of reactions in conversation.
 
 ## Anatomy and motion

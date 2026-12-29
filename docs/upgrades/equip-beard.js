@@ -47,29 +47,47 @@ export function groomJaw(root, headIndex, first) {
   geo.setIndex(meshIndices);
 
   const mat=new T.MeshStandardMaterial({color:hair,side:T.DoubleSide,roughness:.81});
-  mat.customProgramCacheKey=()=> 'equip-groom-v2';
+  mat.customProgramCacheKey=()=> 'equip-groom-v3';
   mat.onBeforeCompile=shader=>{
     shader.vertexShader='attribute vec3 follicle; varying vec3 growth;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\ngrowth=follicle*1000.;');
     shader.fragmentShader='varying vec3 growth;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       float x=abs(growth.x), y=growth.y, z=growth.z;
-      float trim=50.+4.*exp(-.007*x*x)+36.*smoothstep(15.,73.,x)+16.*smoothstep(57.,74.,x);
+      float trim=50.+6.13*exp(-.008*x*x)+37.*smoothstep(13.,72.,x)+15.*smoothstep(57.,74.,x);
       float jaw=min(trim-y,z+min(13.,(65.-y)*.54+11.));
-      // Taper the moustache into a softer, asymmetric sweep on each
-      // cheek. Leave a little more skin visible above the upper lip.
-      float contour=y-79.7+.096*x+.0078*x*x-.43*sin(growth.x*.46);
-      float lip=-abs(contour)+3.84+1.41*smoothstep(1.,11.,x)-4.74*smoothstep(12.,30.,x);
-      float sweep=min(min(lip,30.-x),min(z-75.,x+.22-.56*abs(y-80.)));
-      float distanceToEdge=max(sweep,jaw);
-      float tangent=mix(x-.49*z-y*.18,x+.82*y,step(jaw,sweep))+.34*sin(y*.31+.41*z);
+      // Along the upper lip the hair parts below the nose and turns
+      // down into the cheek. Follow the two corners of the smile, leaving
+      // the vermilion and the skin immediately beneath the lip clear.
+      float rise=.41*sin(growth.x*.27+.17);
+      float contour=y-80.5+.049*x+.0101*x*x-rise;
+      float lip=5.47-abs(contour)-1.78*exp(-.081*x*x)-1.65*smoothstep(18.,30.,x);
+      float sweep=min(min(lip,29.-x),z-72.);
+      float corner=clamp((78.-y)/25.,0.,1.);
+      float wing=4.42+2.33*corner-abs(x-(21.4+10.5*corner-.45*sin(y*.21)+rise));
+      wing=min(min(wing,77.-y),min(y-48.,z-63.));
+      float joinLip=max(0.,1.-abs(wing-sweep)/4.);
+      float arch=max(wing,sweep)+joinLip*joinLip;
+      float joinCheek=max(0.,1.-abs(jaw-arch)/6.);
+      float distanceToEdge=max(jaw,arch)+1.5*joinCheek*joinCheek;
+      // Short guard hairs share a sweep at the lip, then turn down
+      // towards the jaw. Desaturate a few longer strands over the chin.
+      float lipFlow=1.-smoothstep(20.,35.,x);
+      float turn=lipFlow*smoothstep(60.,77.,y)*smoothstep(60.,80.,z);
+      float side=x-.31*z+2.5*sin(y*.078+x*.024)+.21*sin(.19*y+.27*x);
+      float tangent=mix(side,.71*x+.76*y+.8*sin(x*.23),turn);
       float aa=fwidth(tangent);
-      float tuft=sin(tangent*3.56+2.1*sin(1.94*tangent))+.52*cos(tangent*5.6);
-      float fine=fract(sin(dot(floor(vec2(tangent,y*.32)*1.77),vec2(12.9898,78.233)))*43758.54)-.5;
-      float fur=(.66*tuft+fine)*(1.-smoothstep(.53,1.6,aa));
-      if (distanceToEdge+1.14*fur+.38*sin(1.4*tangent)<0.) discard;
-      float shortHair=1.-smoothstep(0.,4.3,distanceToEdge);
-      diffuseColor.rgb*=1.17+fur*.52+2.38*shortHair+.27*sin(tangent*.47+sin(y*.073));
+      float tuft=sin(tangent*2.7+1.77*sin(1.94*tangent+.057*y))+.45*cos(tangent*5.12);
+      float fine=fract(sin(dot(floor(vec2(tangent,y*.30)*2.4),vec2(12.9898,78.233)))*43758.54)-.5;
+      float hairline=sin(.86*tangent+sin(y*.42))*.5+.53*sin(tangent*2.16+.37*y);
+      float fur=(.65*tuft+fine)*(1.-smoothstep(.56,1.55,aa));
+      float edge=distanceToEdge+1.42*fur+hairline;
+      if(edge<0.) discard;
+      float shortHair=1.-smoothstep(.0,4.8,edge);
+      float grey=max(0.,fur-.64)*smoothstep(13.,31.,abs(growth.x));
+      float grain=.22*sin(.98*tangent)+.16*cos(.52*tangent+.186*y);
+      diffuseColor.rgb*=1.09+fur*.54+grey*.34+2.02*shortHair+grain;
+      diffuseColor.rgb+=vec3(.038,.015,.007)*shortHair*shortHair+vec3(.008,.004,.002)*grey;
     `);
   };
   const beard=new T.SkinnedMesh(geo,mat);

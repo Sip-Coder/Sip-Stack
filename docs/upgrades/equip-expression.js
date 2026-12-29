@@ -1,3 +1,5 @@
+import {fitHeadwear} from './equip-visor.js';
+import {fitLips} from './equip-lips.js';
 import {socketSkin} from './equip-lids.js';
 import * as T from 'three';
 import {portraitSkin} from './equip-portrait.js';
@@ -239,14 +241,18 @@ function expressions(root,headIndex,head,cheeks,speaking) {
   while(first<p.count && j.getX(first)!==headIndex) first++;
   // In the assembled head a 456 point facial shell precedes 13 lip sections,
   // then the two ears, nostrils and brows. Joint IDs vary with the tools.
+  fitHeadwear(root,headIndex,first);
   const fitBeard=groomJaw(root,headIndex,first);
   earContours(root,head,first);
-  // Keep the nasal rim moving with the breath. The two 21-point
-  // patches precede the brows and retain each head's own pigmentation.
-  const nostrils=[];
-  for(const start of [first+602,first+714])for(let i=start;i<start+21;i++) {
-    const x=p.getX(i),y=p.getY(i);
-    nostrils.push({i,x,y,strength:smoothstep(abs(x),.004,.012)});
+  // Retire the source's two triangular decals. The socket is now part
+  // of the continuous skin, including the breathing deformation.
+  const triangles=root.geometry.index;
+  for(let i=0;i<triangles.count;i+=3) {
+    const k=triangles.getX(i)-first;
+    if(k>=602&&k<623 || k>=714&&k<735) {
+      triangles.setX(i+1,k+first);
+      triangles.setX(i+2,k+first);
+    }
   }
   const firstLip=first+456;
   const vertices=[];
@@ -283,6 +289,7 @@ function expressions(root,headIndex,head,cheeks,speaking) {
     }
   }
   const contour=portraitSkin(root,headIndex,first,vertices);
+  const shapeLips=fitLips(root,head,cheeks,lips,speaking);
   const speak=speaking && oralCavity(head,cheeks,lips,p,w);
   return (smile,brow,open,round,breath,effort)=>{
     for (const {i,x,y,z,lip,u,browLift,cheek,jaw} of vertices) {
@@ -302,7 +309,12 @@ function expressions(root,headIndex,head,cheeks,speaking) {
         dx=u*(.0021*smile-.0032*round);
         dz=.0026*round-.0011*smile*u*u-.00082*corner-.00051*fold;
         if(section===2) dz-=.00041;
-        if(section===1) dy-=.00056;
+        if(section===1) dy-=.0002;
+        // Support the rounded projection with both lip edges. Let the
+        // lower lip recede with the jaw instead of hinging out at its tip.
+        dz-=(lower?.00135:.00055)*aperture;
+        dz-=.00071*round;
+        if(section===1 || section===5)dz-=.00061*(1-u*u);
         // Compress the lips under load without opening a gap between
         // them. Keep the speech edges registered to their lining.
         const press=(.0011*effort-.00038*breath)*(1-u*u);
@@ -313,10 +325,9 @@ function expressions(root,headIndex,head,cheeks,speaking) {
       p.setXYZ(i,x+dx,y+dy,z+dz);
     }
     const flare=breath+.69*effort;
-    for(const {i,x,y,strength} of nostrils)
-      p.setXY(i,x+Math.sign(x)*.00047*strength*flare,y+.00019*strength*flare);
-    contour(smile,brow,open);
-    if (speak) speak(open);
+    contour(smile,brow,open,flare);
+    shapeLips(open);
+    if (speak) speak(open,round);
     fitBeard?.();
     p.needsUpdate=true;
   };
@@ -325,11 +336,12 @@ function expressions(root,headIndex,head,cheeks,speaking) {
 // Only the alternating café speakers open their mouths. Skin the lining to
 // the lip edges as the broad smile joint lifts the corners of the mouth.
 function oralCavity(head,cheeks,lips,p,w) {
-  const g=new T.BufferGeometry(),index=[],colors=[];
+  const g=new T.BufferGeometry(),index=[],colors=[],dental=[];
   const lining=new T.BufferAttribute(new Float32Array(lips.length*5*3),3);
   for (let c=0;c<lips.length;c++) {
     for (const [k,ink] of [0x773735,0x411520,0x290f15,0xd1b9a5,0x92594d].entries()) {
       colors.push(...new T.Color(ink).toArray());
+      dental.push(c-6,k);
       if (c && k) {
         const v=c*5+k;
         index.push(v-6,v-1,v,v-6,v,v-5);
@@ -337,21 +349,45 @@ function oralCavity(head,cheeks,lips,p,w) {
     }
   }
   g.setAttribute('position',lining);
+  g.setAttribute('uv',new T.Float32BufferAttribute(dental,2));
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   g.setIndex(index);
   const mouth=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.77}));
+  // The teeth stay aligned with the skull as the corners of the lips
+  // draw in for a vowel. Only the centre catches the overhead light.
+  const width={value:1};
+  mouth.material.customProgramCacheKey=()=> 'equip-speech-v1';
+  mouth.material.onBeforeCompile=shader=>{
+    shader.uniforms.dentalWidth=width;
+    shader.vertexShader='varying vec2 dental;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\ndental=uv;');
+    shader.fragmentShader='varying vec2 dental;uniform float dentalWidth;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>',`
+        #include <color_fragment>
+        float x=abs(dental.x)*dentalWidth;
+        float edge=smoothstep(2.2,5.6,x);
+        float divider=min(x,min(abs(x-2.09),abs(x-3.83)));
+        float soft=fwidth(x);
+        float line=(1.-smoothstep(.015,.13+soft,divider))*(1.-smoothstep(.11,.5,soft));
+        float incisor=smoothstep(2.1,3.,dental.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.038,.006,.009),edge*incisor);
+        diffuseColor.rgb*=1.-incisor*(.38*line+.34*smoothstep(3.5,4.,dental.y));
+      `);
+  };
   mouth.name='Speech aperture';
   mouth.frustumCulled=false;
   head.add(mouth);
   const delta=new T.Vector3(), inverse=new T.Quaternion();
   const lower=new T.Vector3(), upper=new T.Vector3(), point=new T.Vector3();
-  return open=>{
+  return (open,round)=>{
+    width.value=1-.137*round;
     mouth.visible=open>.018;
     delta.subVectors(cheeks.position,head.position).applyQuaternion(inverse.copy(head.quaternion).invert()).divide(head.scale);
-    const show=.24*smoothstep(open,.17,.8);
-    const rows=[0,.21,.99-show,1-show,1];
+    const reveal=(.34-.16*round)*smoothstep(open,.12,.61);
     for (let c=0;c<lips.length;c++) {
       const [,,,lo,hi]=lips[c];
+      const show=reveal*(1-smoothstep(abs(c-6),2.1,5.5));
+      const rows=[0,.21,.99-show,1-show,1];
       lower.fromBufferAttribute(p,lo).addScaledVector(delta,1-w.getX(lo));
       upper.fromBufferAttribute(p,hi).addScaledVector(delta,1-w.getX(hi));
       for (let k=0;k<5;k++) {
@@ -373,7 +409,8 @@ function dialogue(t,second) {
     // in three shorter phrases, smiling before the last one.
     const phrase=wave(beat,4.16,4.34,5.52,5.77)+wave(beat,6.12,6.27,8.35,8.61);
     const syllable=sin(beat*10.4+.53*sin(beat*6.7)-.42*sin(beat*3.91));
-    const opening=phrase*(.09+.79*syllable**2)*(.8+.19*sin(beat*5.87));
+    const seal=wave(beat,4.65,4.73,4.79,4.89)+wave(beat,7.45,7.56,7.62,7.7);
+    const opening=phrase*(.09+.79*syllable**2)*(.8+.19*sin(beat*5.87))*(1-seal);
     const smile=.67*wave(beat,.82,1.29,2.31,2.98)+.43*wave(beat,6.76,7.48,8.16,9.24);
     const brow=.46*wave(beat,.29,.63,.91,1.36)+.64*wave(beat,5.38,5.82,6.02,6.46);
     const nod=.093*wave(beat,.54,.84,.97,1.36)-.029*wave(beat,3.68,3.94,4.18,4.43);
@@ -382,7 +419,8 @@ function dialogue(t,second) {
   const phrase=wave(beat,4.04,4.26,5.14,5.32)+wave(beat,5.48,5.65,7.07,7.23)
     +wave(beat,7.47,7.61,8.24,8.49);
   const syllable=sin(beat*12.36+.86*sin(beat*4.81)+.41*sin(beat*7.25));
-  const opening=phrase*(.12+.78*syllable**2)*(.85+.14*cos(beat*8.8));
+  const seal=wave(beat,4.42,4.51,4.57,4.65)+wave(beat,6.13,6.22,6.28,6.39);
+  const opening=phrase*(.12+.78*syllable**2)*(.85+.14*cos(beat*8.8))*(1-seal);
   const smile=wave(beat,1.07,1.68,2.35,3.35)+.72*wave(beat,7.28,8.09,8.78,10.02);
   const brow=.79*wave(beat,3.49,4.07,4.48,5.05)+.4*wave(beat,10.9,11.13,11.34,11.75);
   const nod=.067*wave(beat,.43,.63,.71,.96)+.052*wave(beat,.92,1.09,1.14,1.42);
