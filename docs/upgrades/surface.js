@@ -208,7 +208,22 @@ vec3 labBounce=sqrt(max(outgoingLight,vec3(0.)))*labEdge;
 outgoingLight+=labBounce*labGloss*labStrength*(.14+.78*labBand);
 `;
 
-function upgrade(source, geometry, uniforms, kind, fixed, scale) {
+// Fold the human explorers’ high, square yokes down over the deltoids.
+// Work after skinning in the moving chest frame so the shirt, jacket,
+// shoulder tabs and straps all follow the same curve. Keep the head free.
+const drape = /* glsl */`
+  mat4 seam = viewMatrix * labYoke;
+  vec3 offsetAtSeam = mvPosition.xyz - seam[3].xyz;
+  vec3 local = (offsetAtSeam * mat3(seam)) / dot(seam[1].xyz,seam[1].xyz);
+  float rise = smoothstep(.065,.191,local.y)*(1.-smoothstep(.218,.267,local.y));
+  float curve = smoothstep(.025,.138,abs(local.x));
+  float width = 1.-smoothstep(.134,.18,abs(local.x));
+  float drop = (.003+.024*curve)*rise*width;
+  mvPosition.xyz -= seam[1].xyz*drop;
+  gl_Position = projectionMatrix * mvPosition;
+`;
+
+function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
   // The campus swallows and pond fish have painted faces without normals.
   // Derive the face normals in the fragment shader for animated geometry.
   const base = source.isMeshBasicMaterial
@@ -221,9 +236,14 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale) {
   const marker = geometry.attributes.astraSurface ? 'LAB_LABELED' : geometry.attributes.stitch ? 'LAB_CAMPUS' : geometry.attributes.tissue ? 'LAB_VILLAGE' : '';
   const position = fixed ? 'labRest' : 'position';
   const original = source.customProgramCacheKey();
-  base.customProgramCacheKey = () => [original, 'lab-1', marker, position, source.userData.cut != null].join('|');
+  base.customProgramCacheKey = () => [original, 'lab-1', marker, position, source.userData.cut != null,!!yoke].join('|');
   base.onBeforeCompile = (shader, renderer) => {
     source.onBeforeCompile(shader, renderer);
+    if (yoke) {
+      shader.uniforms.labYoke = {value:yoke};
+      shader.vertexShader = 'uniform mat4 labYoke;\n' +
+        shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n'+drape);
+    }
     // The background crowd carries the same tissue IDs as a full worker.
     // Its simpler material does not forward them to the fragment shader.
     if (marker === 'LAB_VILLAGE' && !source.isMeshPhysicalMaterial) {
@@ -268,6 +288,7 @@ export async function createSurface(root, row, signal) {
     uniforms.labShirt = {value:cloth};
   }
   const bindings = new Map(), variants = new Map();
+  const chest = row.tab === 'Heroes' && root.children[0].userData.yoke;
   const bounds = new T.Box3(), size = new T.Vector3();
   function prepare(node) {
     if (!node.isMesh) return;
@@ -292,8 +313,9 @@ export async function createSurface(root, row, signal) {
       if (m.isShaderMaterial || (m.isMeshBasicMaterial && row.kind !== 'Wildlife') ||
           (m.transparent && m.opacity < .4)) return m;
       const kind = profile(row,node,m);
-      const key = [m.uuid,kind,fixed,scale].join('|');
-      if (!variants.has(key)) variants.set(key,upgrade(m,geometry,uniforms,kind,fixed,scale));
+      const yoke = !node.userData.aboveCollar && chest;
+      const key = [m.uuid,kind,fixed,scale,!!yoke].join('|');
+      if (!variants.has(key)) variants.set(key,upgrade(m,geometry,uniforms,kind,fixed,scale,yoke));
       return variants.get(key);
     }
     const improved = Array.isArray(original) ? original.map(variant) : variant(original);

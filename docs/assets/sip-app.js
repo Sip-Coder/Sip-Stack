@@ -117,16 +117,18 @@ async function showChart(mode, id, pin, visit) {
 function route() {
   const visit = ++navigation;
   const hash = location.hash.slice(1);
-  const scene = scenes.find(view => view.id === hash);
+  const study = hash.match(/^upgrades\/([a-z0-9-]+\/[a-z0-9_-]+)$/);
+  const scene = scenes.find(view => view.id === (study ? 'upgrades' : hash));
   if (scene) {
-    setMode(hash);
+    setMode(scene.id);
     document.title = scene.dataset.title + ' · Sip-Stack';
-    if (!scene.firstElementChild) {
+    const src = scene.dataset.src + (study ? '?study=' + encodeURIComponent(study[1]) : '');
+    if (scene.firstElementChild?.getAttribute('src') !== src) {
       const frame = document.createElement('iframe');
       frame.title = scene.dataset.title;
       frame.allowFullscreen = true;
-      frame.src = scene.dataset.src;
-      scene.append(frame);
+      frame.src = src;
+      scene.replaceChildren(frame);
     }
     scrollTo({ top: 0, behavior: 'instant' });
     return;

@@ -286,6 +286,10 @@ let previous;
 try { previous = localStorage.getItem(prefix + 'last'); }
 catch { local = false; }
 const barista = collection.find(row => row.image.endsWith('/shots-25.webp'));
-const initial = collection.find(row => row.key === previous) || barista || collection[0];
+// A review link selects an existing cast entry only. Do not derive a
+// model URL or a storage key from untrusted query parameters.
+const requested = new URLSearchParams(location.search).get('study');
+const linked = collection.find(row => row.key.toLowerCase().replace(/[^a-z0-9/_-]+/g,'-') === requested);
+const initial = linked || collection.find(row => row.key === previous) || barista || collection[0];
 // Start with a close-up so the fabric, hair and hand contacts are visible.
 openStudy(initial, initial === barista);

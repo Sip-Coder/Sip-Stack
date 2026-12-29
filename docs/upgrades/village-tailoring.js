@@ -1,0 +1,244 @@
+import * as T from 'three';
+
+const {abs,exp,sin,cos} = Math;
+const gauss = t => exp(-t*t);
+function smooth(a,b,x) {
+  const f = Math.min(1, Math.max(0,(x-a)/(b-a)));
+  return f*f*(3-2*f);
+}
+
+// Shape the shared armhole rim with the sleeve. The limb pivots and the
+// palm-to-tool constraints stay in their original skeleton coordinates.
+function sculpt(worker,accent) {
+  const rig = worker.rig;
+  const geo = worker.tiers[0][0].geometry;
+  const {position:p,color:c,tissue} = geo.attributes;
+  const vest=rig.style==='vest';
+  const seams=geo.userData.loops;
+  const trim=new T.Color(accent);
+  for (let i=0; i<p.count; i++) {
+    const x=p.getX(i), y=p.getY(i), z=p.getZ(i), type=tissue.getX(i);
+    const a=abs(x), s=Math.sign(x);
+    const side=rig.sides[x<0 ? 0 : 1];
+    const w=abs(side.x);
+    let X=x, Y=y, Z=z;
+    let tint=1, warm=0;
+    if (y>1.53 && z>.035 && a<.1) {
+      const ex=a-.038, ey=y-1.654;
+      // Eye, lid and the surrounding skin share the same local expansion.
+      const orbit=gauss(ex/.026)*gauss(ey/.022);
+      const cheek=gauss((a-.053)/.025)*gauss((y-1.627)/.024);
+      const corner=gauss((a-.025)/.018)*gauss((y-1.582)/.013);
+      const lip=gauss((y-1.581)/.007)*gauss(x/.026);
+      if (type===3) {
+        if (y<1.685 && a<.065) {
+          // Give the brows weight and a gentle outer arch.
+          const brow=1.667+.0035*cos(((a-.018)/.04-.4)*Math.PI);
+          Y+=.006+.8*(y-brow)+.002*s;
+          Z+=.002;
+          tint=.48;
+        } else {
+          // Sweep the fringe away from the eyes.
+          const fringe=rig.style==='cap' ? 0 : gauss((y-1.684)/.034)*smooth(.035,.072,z);
+          Y+=fringe*(.018+.009*sin(36*x));
+          X-=fringe*.009;
+          Z+=fringe*.008;
+        }
+      } else if (type===4 || type===0) {
+        X+=s*(.34*ex*orbit+.003*corner);
+        Y+=.31*ey*orbit+.0032*corner+.0015*cheek;
+        Z+=.002*orbit+.001*lip;
+        if (type===4) Y+=.0012;
+        warm=.112*cheek+.17*lip;
+        tint=1-.09*lip;
+      }
+    } else if (y>1.411 && y<1.569 && a<.077 && type===0) {
+      const neck=gauss((y-1.502)/.048);
+      X*=1+.084*neck;
+      tint-=.17*neck;
+    } else if (type===1 && y>1.213 && y<1.49) {
+      const sleeve=x<0
+        ? i>=seams.leftForearm[0] && i<=seams.leftShoulder.at(-1)
+        : i>=seams.rightForearm[0] && i<=seams.rightShoulder.at(-1);
+      if (vest && !sleeve && a<.21 && z>.029 && y>1.286) {
+        // Underlay the tailored shoulder line with the matching vest cloth.
+        c.setXYZ(i,.08,.061,.042);
+      }
+      const deltoid=smooth(.062,w+.066,a);
+      const top=smooth(1.26,1.445,y);
+      // Lower the lateral end of the clavicle, round the deltoid cap,
+      // and taper the shoulder into the upper arm.
+      Y-=top*(.043*deltoid+.005*gauss((a-w)/.05));
+      X-=s*deltoid*(.024*top-.004*gauss((y-1.319)/.076));
+      const bicep=smooth(w-.05,w+.016,a)*gauss((y-1.28)/.055);
+      Z*=1+.05*bicep;
+      tint-=.16*gauss((a-w+.053)/.021)*gauss((y-1.302)/.065);
+      if (sleeve && y<1.245) {
+        if (y>=1.22) c.setXYZ(i,trim.r,trim.g,trim.b);
+        X+=.075*(x-s*(w+.023));
+        Y-=.009;
+        const seam=gauss((y-1.229)/.012);
+        tint-=.28*seam;
+        Z*=1+.048*seam;
+      }
+    } else if (type===0 && y>.92 && y<1.232 && a>w-.034) {
+      // Build mass above the wrist band, then taper into the elbow.
+      const center=w+.042-.012*smooth(.97,1.2,y);
+      const bulge=.115*gauss((y-1.071)/.081)+.066*gauss((y-1.156)/.043);
+      X+=s*(a-center)*bulge;
+      Z+=(z+.01)*bulge*.74;
+      tint-=.082*gauss((y-1.202)/.018);
+    } else if (type===2 && x<0 && y>1.06 && y<1.315 && z>.04) {
+      // Tuck the loose leather strap inside the side seam.
+      X*=.76;
+      Z*=.59;
+    } else if (type===1 && y>1.035 && y<1.219) {
+      const fold=gauss((y-1.093)/.062)*sin(106*y+14*x+2*sin(19*x));
+      Z+=.0038*Math.sign(z)*fold;
+      tint+=.09*fold;
+    }
+    p.setXYZ(i,X,Y,Z);
+    c.setXYZ(i,c.getX(i)*tint,c.getY(i)*(tint-warm),c.getZ(i)*(tint-.61*warm));
+  }
+  roundShoulders(geo);
+  p.needsUpdate=c.needsUpdate=true;
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+}
+
+// Relax just the joined shoulder panels across their irregular triangles.
+// Keep the collar, cuff and torso boundaries pinned.
+function roundShoulders(geo) {
+  const {position:p,tissue} = geo.attributes;
+  const region = new Map();
+  for (let i=0;i<p.count;i++) {
+    const a=abs(p.getX(i)), y=p.getY(i);
+    if (tissue.getX(i)===1 && a>.105 && y>1.263 && y<1.485)
+      region.set(i,{blend:.51*smooth(.105,.169,a)*smooth(1.263,1.324,y),near:[]});
+  }
+  const ids=geo.index.array;
+  for (let j=0;j<ids.length;j+=3) for (let k=0;k<3;k++)
+    region.get(ids[j+k])?.near.push(ids[j+(k+1)%3]);
+  const source=p.array.slice();
+  for (let pass=0;pass<5;pass++) {
+    source.set(p.array);
+    for (const [i,{blend,near}] of region) {
+      if (!near.length) continue;
+      for (let k=0;k<3;k++) {
+        let mean=0;
+        for (const j of near) mean+=source[j*3+k];
+        const u=i*3+k;
+        p.array[u]+=blend*(mean/near.length-source[u]);
+      }
+    }
+  }
+}
+
+function attach(bone,geometry,material,x=0,y=0,z=0) {
+  const part=new T.Mesh(geometry,material);
+  part.position.set(x,y,z);
+  bone.add(part);
+  return part;
+}
+
+function collar(rig,accent,service) {
+  const chest=rig.bones[rig.chest];
+  const cloth=new T.MeshStandardMaterial({color:accent,side:T.DoubleSide,roughness:.82});
+  cloth.userData.surfaceDetail={kind:'cotton'};
+  const facing=cloth.clone();
+  facing.color.multiplyScalar(.69);
+  const hardware=new T.MeshStandardMaterial({color:0xe5b777,metalness:.54,roughness:.41});
+  const ring=new T.LatheGeometry([
+    [.114,1.446],[.113,1.453],[.081,1.488],[.073,1.504],[.063,1.506],[.059,1.489]
+  ].map(([r,y])=>new T.Vector2(r,y-1.29)),40);
+  const p=ring.attributes.position;
+  for (let i=0;i<p.count;i++) {
+    const x=p.getX(i),z=p.getZ(i),front=Math.max(0,z/Math.hypot(x,z));
+    p.setXYZ(i,x,p.getY(i)-.029*front**4,z*.959+.004);
+  }
+  ring.computeVertexNormals();
+  attach(chest,ring,facing);
+  if (rig.style==='scarf') {
+    const knot=attach(chest,new T.SphereGeometry(.027,20,14),cloth,0,.146,.109);
+    knot.scale.set(1.25,.81,.69);
+    attach(chest,new T.SphereGeometry(.008,14,10),hardware,0,.146,.127);
+    return;
+  }
+  for (const s of [-1,1]) {
+    const points=[.004,1.462,.089, .066,1.493,.043, .104,1.447,.077,
+      .056,1.389,.132, .045,1.44,.107];
+    for (let i=0;i<points.length;i+=3) {
+      points[i]*=s;
+      points[i+1]-=1.29;
+    }
+    const flap=new T.BufferGeometry();
+    flap.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    flap.setIndex([0,1,4,1,2,4,2,3,4,3,0,4]);
+    flap.computeVertexNormals();
+    attach(chest,flap,cloth);
+    if (service) {
+      const tie=attach(chest,new T.SphereGeometry(.021,20,12),facing,s*.022,.135,.119);
+      tie.scale.set(1.21,.77,.58);
+      tie.rotation.z=.23*s;
+      if (s>0) attach(chest,new T.SphereGeometry(.011,12,8),hardware,0,.135,.128);
+    }
+    attach(chest,new T.SphereGeometry(.0055,12,8),hardware,s*.056,.117,.124);
+  }
+}
+
+function glasses(head) {
+  const frame=new T.MeshStandardMaterial({color:0x553324,metalness:.37,roughness:.35});
+  for (const s of [-1,1]) {
+    const rim=attach(head,new T.TorusGeometry(.030,.0022,7,32),frame,s*.038,.113,.099);
+    rim.scale.y=.76;
+    rim.rotation.y=.18*s;
+    const temple=attach(head,new T.BoxGeometry(.004,.004,.117),frame,s*.085,.118,.039);
+    temple.rotation.y=-s*.276;
+  }
+  attach(head,new T.BoxGeometry(.018,.004,.004),frame,0,.119,.105);
+}
+
+// The hip and knee collider can pull an entire panel outwards on a high
+// step. Keep the sewn edge on the moving belt, leaving every lower row to
+// the existing drape solver. The skirt duplicates its last column for UVs.
+function waistband(panel) {
+  const {cols,rest,target,render,renderPosition:p,geometry} = panel;
+  const skirt=panel.kind==='skirt';
+  for (let i=0;i<cols;i++) {
+    rest[3*i]*=.89;
+    rest[3*i+2]*=.76;
+  }
+  panel.render = (...args) => {
+    render(...args);
+    for (let i=0;i<cols+Number(skirt);i++)
+      for (let k=0;k<3;k++) p[i*3+k]=target[(i%cols)*3+k];
+    geometry.computeVertexNormals();
+  };
+}
+
+export function tailorVillage(worker,row) {
+  const {rig}=worker;
+  const style=rig.style;
+  const accent={straw:0xd6b982,vest:0xe8d3af,apron:0x145751,cap:0x334659,skirt:0x773e32,scarf:0x8f3d33};
+  const service=/cast-(taster|talk|pier-hand)\./.test(row.image);
+  const shade=style==='vest' && service ? 0x426064 : accent[style];
+  sculpt(worker,shade);
+  collar(rig,shade,service);
+  // Start the loose scarf ends in front of the chest, retaining the
+  // garment solver's neck anchors, spring lengths and wind response.
+  for (const panel of worker.dynamics.panels) {
+    if (panel.kind==='skirt' || panel.kind==='apron') {
+      waistband(panel);
+      continue;
+    }
+    if (panel.kind!=='scarf') continue;
+    for (let k=2;k<panel.rest.length;k+=3) {
+      // Tuck the top row beneath the collar and clear the bust below.
+      const standOff=k<panel.cols*3 ? -.021 : .017+.018*gauss((panel.rest[k-1]+.144)/.071);
+      panel.rest[k]+=standOff;
+      panel.target[k]+=standOff;
+    }
+    panel.reset();
+  }
+  if (/cast-(taster|cooper|cantina-guest)\./.test(row.image)) glasses(rig.bones[rig.head]);
+}

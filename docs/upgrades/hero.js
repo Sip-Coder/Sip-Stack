@@ -2,6 +2,25 @@
 // performance here, before cloth, hair, optical displays and face posing.
 export function heroStudy(rig) {
   const robot = rig.name === 'hummin', roma = rig.name === 'roma';
+  // Settle the shoulders away from the jaw and ease the neckline. The
+  // measured elbow and wrist offsets remain the same through each stride.
+  if (!robot) {
+    rig.head.position.y += roma ? .007 : .005;
+    if (!roma) {
+      // Fold the hood away from the jaw as the head turns. Keep the
+      // raised back and the thickness between the two fabric layers.
+      for (const piece of rig.garments.surfaces.hood) {
+        const p = piece.geometry.attributes.position;
+        for (let i=0; i<p.count; ++i) {
+          const front = Math.min(1,Math.max(0,(p.getZ(i)-.014)/.075));
+          p.setY(i,p.getY(i)-.042*front);
+        }
+        piece.geometry.computeVertexNormals();
+      }
+    }
+    rig.root.userData.yoke = rig.chest.matrixWorld;
+    rig.head.traverse(node => { node.userData.aboveCollar = true; });
+  }
   const handedness = roma ? -1 : 1;
   const {sin,cos} = Math;
   return (frame,t) => {

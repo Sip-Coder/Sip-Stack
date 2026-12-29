@@ -2,6 +2,15 @@
 
 Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `upgrades/` on a local server rooted at `docs/`. The library covers all 576 appearances in [People](../people/README.md). The original portraits identify the entries. Opening an entry creates its working version on demand.
 
+## Review links
+
+- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-hummin) · Pause, then choose **Hands** to frame the raised thumb on both sides. Rotate to check the hinge and palm pad in profile.
+- [Grape picker](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra01) · Slow the action to ¼× and compare the knees and elbows at the lowest reach.
+- [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Check the glass stem during the pour, then zoom in on the embroidered apron and sleeve braid.
+- [Cantina host](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) · Compare the shoulders, neckline and wrist as the glass rises.
+
+The link selects the actor only. Your lighting, colors and notes stay local.
+
 ## Comparing performances
 
 1. Open the espresso barista. In Split view, the left side uses People materials and lighting. The right side shows your experiment. Pick **People** under Lighting to compare both performances under the same light.
