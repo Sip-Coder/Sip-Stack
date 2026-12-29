@@ -13,7 +13,8 @@ export function workstation(actor,job,spec,id) {
   const checkout = id===70 || id===72, delivery = id===80 || id===81;
   const stocker = id===74 || id===76;
   if ([71,73,78,90].includes(id)) return handling(actor,job,id);
-  if (!stocker && !trolley && !checkout && !delivery && !spec.seated && !['pour','stir','sort','cellar','chef','carrier'].includes(job)) return noop;
+  if (job==='stir' && id!==2) return noop;
+  if (!stocker && !trolley && !checkout && !delivery && !spec.seated && !['pour','stir','sort','chef','carrier'].includes(job)) return noop;
   const kit = makeKit(actor.obj);
   const {box,ball,cyl,rod,flush} = kit;
   const disc = (y,z,r,h,color) => cyl(0,y,z,r,r,h,color,28);
@@ -120,15 +121,6 @@ export function workstation(actor,job,spec,id) {
     cyl(0,.81,z-.236,.021,.021,.018,brass,24,Math.PI/2);
     cyl(0,.81,z-.249,.016,.016,.012,iron,24,Math.PI/2);
     box(0,.816,z-.255,.003,.013,.002,porcelain);
-  } else if (job==='stir') {
-    const deep = spec.reach===.76, r=deep ? .282 : .223;
-    const z=spec.reach ?? .58, rim=(spec.bowlBase ?? .87)+.132;
-    pedestal(rim-.28,z,r*.94);
-    cyl(0,rim-.14,z,r,r*.74,.278,wood,32);
-    disc(rim-.234,z,r*.8,.026,slate);
-    disc(rim-.036,z,r*.98,.023,slate);
-    disc(rim,z,r+.002,.012,brass);
-    disc(rim+.007,z,r-.016,.004,deep ? 0x672536 : 0xa76331);
   } else if (job==='chef') {
     pedestal(1.027,.523,.221);
     cyl(0,1.044,.523,.159,.112,.034,porcelain,32);
@@ -137,8 +129,6 @@ export function workstation(actor,job,spec,id) {
     for (let i=-2;i<=2;i++) {
       ball(.039*i,1.076,.515,.021,.012,.036, i%2 ? 0xd78932 : 0x64814b,12);
     }
-  } else if (job==='cellar') {
-    bench(.919,.457,.587,.326);
   } else if (job==='carrier' || stocker) {
     bench(.86,.471,stocker ? .391 : .612,.364);
   } else {

@@ -5,7 +5,7 @@ const {sin,cos,abs,exp} = Math;
 const bell = x => exp(-x*x);
 const unit = x => Math.min(1,Math.max(0,x));
 
-// The sorters and cellar staff originally had open hands. Shape each one
+// Shape the pourer's supporting hand
 // around the handled object in bind space, leaving the wrist anchored. The
 // normal arm solver still owns pronation, skinning and the surface normals.
 function grasp(m,hand,radius) {
@@ -46,8 +46,8 @@ export function fitCostume(m,actor,id,pedestrian) {
   const hems = [], grips = [];
   for (const g of groups) {
     const cup = m.spec.job==='pour' && g.side>0;
-    if (g.wrist && g.fingers && (cup || m.spec.job==='sort' || m.spec.job==='cellar')) {
-      grips.push(grasp(m,g,cup ? 4.02 : 3.55));
+    if (g.wrist && g.fingers && cup) {
+      grips.push(grasp(m,g,4.02));
     }
     const sleeve = g.name.startsWith('Sleeve');
     const apron = g.name==='Work shirt apron';

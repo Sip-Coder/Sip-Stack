@@ -87,6 +87,11 @@ python tools/check-upgrade-campus-resting.py http://localhost:9000
 python tools/check-upgrade-campus-welcome.py http://localhost:9000
 python tools/check-upgrade-campus-features.py http://localhost:9000
 python tools/check-upgrade-campus-locks.py http://localhost:9000
+python tools/check-upgrade-campus-cellar.py http://localhost:9000
+python tools/check-upgrade-campus-vats.py http://localhost:9000
+python tools/check-upgrade-campus-grading.py http://localhost:9000
+python tools/check-upgrade-campus-records.py http://localhost:9000
+python tools/check-upgrade-campus-joints.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
@@ -95,6 +100,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Campus workshops](review/campus-workshops.md) covers grips and release, elbow and neck motion, the press and topping pot, vat surfaces, grading and page contact.
 
 [Kitchen, breaks and visitor guides](review/campus-commons.md) covers hand contact, gaze, wake motion, eyelid closure and hair response across both editions.
 

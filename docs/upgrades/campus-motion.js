@@ -9,8 +9,12 @@ import {walkingHands} from './campus-hands.js';
 import {fitPage} from './campus-page.js';
 import {armFit} from './campus-walkwear.js';
 import {groundedSteps} from './visitor-stride.js';
+import {workingJoints} from './campus-joints.js';
+import {records} from './campus-records.js';
 import {guidePerformance} from './campus-welcome.js';
 import {restingStudent} from './campus-resting.js';
+import {cellarStudy} from './campus-cellar.js';
+import {vat} from './campus-vats.js';
 import {kitchen} from './campus-kitchen.js';
 import {workstation} from './campus-props.js';
 
@@ -40,23 +44,6 @@ function elbows(pose, load, pour) {
   }
 }
 
-// Pitch the ledger around the two hand grips.
-function ledger(actor,pose,t) {
-  const effort = .5+.5*cos(1.32*t);
-  const angle = .47+.14*sin(1.32*t-.32);
-  const rise = .041+.062*effort;
-  const reach = .038;
-  actor.tool.rotation.x = angle;
-  actor.tool.position.y += rise;
-  actor.tool.position.z += reach;
-  for (const key of ['left','right']) {
-    pose[key][1] += rise;
-    pose[key][2] += reach;
-    pose.grip[key].axis = [0,cos(angle),sin(angle)];
-  }
-  pose.look = [.073*sin(2.1*t),1.215+.9*ease(2*effort-1),.55];
-}
-
 export function campusStudy(id,member,spec) {
   const job = member.job || spec.job;
   const loaded = ['carrier','server','stir','bartender'].includes(job);
@@ -65,6 +52,7 @@ export function campusStudy(id,member,spec) {
   const offset = id*2.39996; // independent timing for repeated jobs
   const strolling = member.walk && !job;
   const guides = id>=31 && id<=33;
+  const desk = [61,67,68,83].includes(id);
   const gallery = spec.museum && id<31;
   const pedestrian = strolling || gallery;
   const attend = pedestrian && campusAttention(id,spec);
@@ -90,7 +78,7 @@ export function campusStudy(id,member,spec) {
     };
   }
   const place = spec.seated && seat(id);
-  let guide, service, resting;
+  let guide, service, inspection;
   let actor, tailoring, station, exchange, contact, face, target;
 
   // Active only after the wardrobe, face and accessories have been fitted.
@@ -104,19 +92,25 @@ export function campusStudy(id,member,spec) {
     }
     if (!face) {
       face=expression(mesh,actor,id);
+      if (desk || job==='sort' || job==='cellar' || (job==='stir' && id!==2))
+        workingJoints(mesh,actor);
       if(place) {
         contact=seatedSupport(mesh,actor.rig,place);
         actor.poseLegs=contact.settle;
       }
     }
-    if (guides) {
-      guide ??= guidePerformance(mesh,actor,id);
+    if (guides || desk) {
+      guide ??= (desk ? records : guidePerformance)(mesh,actor,id);
       tailoring(time,0,action,0);
       return guide(time,action,face);
     }
-    if (resting) {
+    if (station?.grade) {
+      tailoring(time,0,action,0);
+      return station.grade(mesh,time,action,face);
+    }
+    if (inspection) {
       tailoring(time+offset,0,action,0);
-      return resting.animate(mesh,action,time,face);
+      return inspection.animate(mesh,action,time,face);
     }
     // Clamp downward pitch continuously across the waist-bend threshold.
     // Keep the real target for the pupils after the clamped head turn.
@@ -168,16 +162,13 @@ export function campusStudy(id,member,spec) {
     // Lead with the eyes and release the loaded shoulder on the recovery.
     let shoulder = bias*.093 + .081*beat;
     let bank = -.036*bias+.029*sin(1.18*t+.64);
-    if (job==='stir') {
-      shoulder = .094+.127*cos(1.58*(time-actor.phase)-.34);
-      bank = -.055*sin(1.58*(time-actor.phase));
-    } else if (job==='pour') {
+    if (job==='pour') {
       shoulder = .055+.102*sin(time*1.14-.34);
       bank = .036+.023*sin(time*1.14);
     } else if (job==='bartender') {
       shoulder = .16*sin(1.56*time)+.045*sin(12*time-.48);
       bank = .038*cos(2*time);
-    } else if (job==='carrier' || job==='book') {
+    } else if (job==='carrier') {
       shoulder *= .55;
       bank *= .56;
     } else if (job==='welcome' || spec.stall) {
@@ -219,10 +210,10 @@ export function campusStudy(id,member,spec) {
   return (a,time,pose) => {
     actor = a;
     target = null;
-    if (guides) return;
-    if (id===5 || id===6 || id===8) {
-      resting ??= restingStudent(a,id);
-      resting.move(pose,time);
+    if (guides || desk) return;
+    if (job==='cellar' || id===5 || id===6 || id===8) {
+      inspection ??= job==='cellar' ? cellarStudy(a,id) : restingStudent(a,id);
+      inspection.move(pose,time);
       return;
     }
     station ??= workstation(actor,job,spec,id);
@@ -242,8 +233,8 @@ export function campusStudy(id,member,spec) {
         left<ramp ? strides-pace*left*left/(2*ramp) : pace*(a0-ramp/2);
     }
     if (!pose) return;
-    if (id<=2) {
-      service ??= kitchen(a,id);
+    if (id<=2 || job==='stir') {
+      service ??= id<=2 ? kitchen(a,id) : vat(a,id);
       service.move(pose,time);
       elbows(pose,loaded,false);
       return;
@@ -276,8 +267,6 @@ export function campusStudy(id,member,spec) {
         arm.bend += .097*request;
         arm.wave += .069*sin(time*5.2)*arm.open;
       }
-    } else if (job==='book') {
-      ledger(a,pose,t);
     } else if (a.glasses || a.samples) {
       const glasses = a.glasses || a.samples;
       for (const [i,hand] of [pose.right,pose.left].entries()) {
@@ -304,7 +293,6 @@ export function campusStudy(id,member,spec) {
       pose.right = freeArm(-1,t,bias<0 ? .74*request : 0);
     }
     const bend = job==='pour' ? .07+.051*sin(time*1.14+.26) :
-      job==='stir' ? .041+.032*cos(3.16*(time-a.phase)+.46) :
       spec.seated ? .045+.084*request : .037+.031*request;
     const balance = a.walk ? 0 : spec.seated ? .012 : loaded ? .015 : .023;
     pose.sway = (pose.sway || 0) + balance*sin(t*1.26-.36);

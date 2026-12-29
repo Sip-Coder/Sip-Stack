@@ -16,11 +16,12 @@ const parts={
 
 // Refit the existing hand rings in the rig's bind cm. X points across
 // the palm, -Y out along the fingers, Z toward the index and thumb.
-function grip(m,actor,id,side,object) {
+export function grip(m,actor,id,side,object,form) {
   const {V,man}=m;
   const {color,stitch}=actor.body.geometry.attributes;
   const hand=m.groups.find(g=>g.name.startsWith('Hand')&&g.side===side);
-  const apple=id===6, R=id===5?2.5:apple?4.08:3.62, size=man?1.1:1;
+  const apple=form ? form.round : id===6;
+  const R=form?.radius ?? (id===5?2.5:apple?4.08:3.62), size=man?1.1:1;
   const [x,y,z]=hand.wrist;
   const centre=vec(x-side*(R+1.54*size),y-7.5*size,z+(apple?1.88:0));
   const radius=h=>apple?R*Math.sqrt(Math.max(.02,1-(h/4.19)**2))*(1+.069*h/4.19)
