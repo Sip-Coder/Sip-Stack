@@ -52,9 +52,10 @@ Run `python tools/check-upgrade-actors.py http://localhost:9000` to load both ve
 Run `python tools/check-upgrade-contacts.py http://localhost:9000` to measure hip height through route reversals, test coat clearance on the two counter hosts, and check the garnish, mallet and probe against their targets. These checks cover selected poses and actions. Use the review links above to inspect transitions and silhouettes from multiple angles.
 
 
-For detailed motion checks, run the four scripts against the same server.
+For detailed motion checks, run the five scripts against the same server.
 
 ```sh
+python tools/check-upgrade-astra.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-village.py http://localhost:9000
 python tools/check-upgrade-campus.py http://localhost:9000
@@ -62,3 +63,16 @@ python tools/check-upgrade-equip.py http://localhost:9000
 ```
 
 They sample facial motion and reverse seeks, guide transitions, Hero actions, Village wrists and head movement, the two campus rosters and all Sip Equip staff. Conversation tests cover turn-taking and selected contacts with cups, tables and the floor.
+
+### Interpreting hand measurements
+
+Use the results to compare a pose with its earlier version on the same rig. Each family has different landmarks. A single angle across unrelated rigs would be misleading.
+
+| Study | What the check follows | Visual review |
+| --- | --- | --- |
+| [Terrace pourer](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra06) | Shoulder to elbow, elbow to wrist, and wrist to bottle centre at 24 Hz | Watch the transition from upright to pouring, then the return. The finger pads should stay wrapped around the bottle. |
+| [Campus café](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) | Forearm to palm, fingertip heights and the distance to each cup | Look for relaxed fingers and a wrist that follows the forearm through each listener reaction. |
+| [Sip Equip](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) | Wrist orientation across recorded grips and selected contact surfaces | Rotate around the cup and see whether the thumb supports the working fingers. |
+| [Village](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-porter) | Swing and deviation of the wrist, hand sockets, and travel speed | Check both crate handles at direction changes. Inspect the Harvester's palm from below. |
+
+Socket positions do not reveal every fingertip intersection. A smooth motion curve can also hide an implausible pose. Review the actual geometry from more than one angle before accepting a grip.

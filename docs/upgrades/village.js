@@ -2,7 +2,7 @@ import * as T from 'three';
 import { villageModel } from '../people/village-live.js';
 import { tailorVillage } from './village-tailoring.js';
 import { portrait, conversation } from './village-portrait.js';
-import { harvest, reach, levelWine } from './village-contact.js';
+import { harvest, reach, levelWine, fitHandles } from './village-contact.js';
 
 // The watch and its winding crown follow the forearm, leaving the wrist
 // independent. The dial sits on the back of the arm, opposite the palm.
@@ -102,8 +102,9 @@ function hands(worker,name) {
   const slim=/taster/.test(name), handsOn=/cooper|stair-walker/.test(name);
   for(const [i,side] of sides.entries()) {
     if(handsOn) continue;
-    const inset=slim ? .023 : name==='porter' ? .019 : .03;
-    palms[i].position.set(-side.s*inset,-.078,.008);
+    if(slim) palms[i].position.set(-side.s*.033,-.084,-.006);
+    else if(name==='porter'||(worker.harvest && !i)) palms[i].position.set(-side.s*.032,-.079,.008);
+    else palms[i].position.set(-side.s*.03,-.078,.008);
   }
   rig.curl=(i,amount)=>{
     const {s,fingers}=sides[i];
@@ -136,6 +137,7 @@ function performance(root,row) {
   const name=row.image.split('cast-')[1].split('.')[0];
   const guest=rig.style==='scarf';
   hands(worker,name);
+  fitHandles(worker,name);
   reach(worker);
   if(worker.harvest) {
     harvest(worker);

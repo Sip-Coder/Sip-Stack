@@ -162,10 +162,13 @@ export function serviceSetting(root, action, seated, waist) {
 // distal fingers around it and oppose the thumb on the near side.
 const gripOffset = new T.Vector3();
 const gripFrame = new T.Quaternion(), gripTurn = new T.Quaternion();
+const shaft = new T.Vector3(0,1,0);
 const zAxis = new T.Vector3(0,0,1);
 const palmAngle = new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);
 function grasp({grip,sign}, target, x, y, angle=0) {
   gripFrame.copy(target.quaternion).multiply(gripTurn.setFromAxisAngle(zAxis,angle));
+  // Turn the grip around the cylindrical shaft, leaving the tool axis fixed.
+  gripFrame.multiply(gripTurn.setFromAxisAngle(shaft,-sign*(angle ? -.35 : .84)));
   const [hand,fingers,thumb]=grip;
   hand.position.set(x,y,0).multiply(target.scale).applyQuaternion(target.quaternion).add(target.position);
   fingers.position.set(.033*sign,0,.027);

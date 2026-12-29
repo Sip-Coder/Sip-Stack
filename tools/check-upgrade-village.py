@@ -39,7 +39,8 @@ with sync_playwright() as pw:
         const point=new T.Vector3(), rotation=new T.Quaternion();
         const blinks=eyes.map(()=>false),speaks=mouths.map(()=>false);
         const duration=row.name==='Porter'?36:14;
-        let wrist=0,turn=0,residual=0,level=0;
+        let wrist=0,turn=0,residual=0,level=0,bend=0,deviation=0;
+        const inverse=new T.Quaternion(),axis=new T.Vector3();
         const samples=30;
         for(let j=0;j<=duration*samples;j++) {
           root.userData.animate(j/samples);
@@ -47,6 +48,12 @@ with sync_playwright() as pw:
             actor.g.worldToLocal(hand.getWorldPosition(point));
             if(j>1) wrist=Math.max(wrist,previous[i].distanceTo(point)*samples);
             previous[i].copy(point);
+            // Project the forearm into hand space. Axial roll is free,
+            // but bending toward the thumb or little finger is limited.
+            const q=hand.quaternion;
+            axis.set(0,-1,0).applyQuaternion(inverse.copy(q).invert());
+            bend=Math.max(bend,Math.acos(T.MathUtils.clamp(-axis.y,-1,1)));
+            deviation=Math.max(deviation,Math.asin(Math.abs(axis.z)));
           }
           residual=Math.max(residual,...actor.gripErrors);
           if(j>1)turn=Math.max(turn,rotation.angleTo(head.quaternion));
@@ -85,11 +92,14 @@ with sync_playwright() as pw:
         }
         console.log(row.name+' · peak wrist '+wrist.toFixed(2)+' m/s, head turn '+
           T.MathUtils.radToDeg(turn).toFixed(2)+'°/frame, socket error '+
-          (1000*residual).toFixed(2)+' mm, wine level '+(1000*level).toFixed(3)+' mm');
+          (1000*residual).toFixed(2)+' mm, wrist bend '+T.MathUtils.radToDeg(bend).toFixed(1)+
+          '°, deviation '+T.MathUtils.radToDeg(deviation).toFixed(1)+'°, wine level '+(1000*level).toFixed(3)+' mm');
         check(blinks.every(Boolean),'One or more eyelids never closed');
         if(pair)check(speaks.every(Boolean),'One guest never took a turn');
         check(residual<.001,'Unreachable grip');
         check(level<.0001,'Liquid surface tilts with bowl');
+        check(bend<42*Math.PI/180,'Excessive wrist bend');
+        check(deviation<30*Math.PI/180,'Excessive sideways wrist bend');
         check(wrist<3.1,'Wrist discontinuity');
         check(turn<.17,'Neck discontinuity');
         dispose(root);

@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       const staff = cast.filter(row=>row.tab==='Sip Equip' && row.kind==='Human');
       function check(value, message) { if (!value) throw Error(message); }
       check(staff.length===125, 'Incomplete staff list');
-      let samples=0, maxHeadStep=0, maxEyeStep=0, beards=0, pairs=0, minGap=Infinity;
+      let wristMax=0, maxCafe=0, samples=0, maxHeadStep=0, maxEyeStep=0, beards=0, pairs=0, minGap=Infinity;
       const v=new T.Vector3(), previous=new T.Quaternion();
       for (const row of staff) {
         const root=await revision(row,new AbortController().signal);
@@ -41,6 +41,11 @@ with sync_playwright() as pw:
             check(guests.length===2 && guests[0].userData.staffImage===row.image,'Wrong café partner');
             check(root.getObjectByName('Shared café table'),'Missing café furniture');
           }
+          const digitMesh=actor.getObjectByName('Fingertips');
+          check(digitMesh?.userData.digits.length===2,'Missing finger pads');
+          const forearm=new T.Vector3(),palm=new T.Vector3();
+          const arms=actor.userData.equipPanels.toArray().slice(2);
+          const bones=actor.skeleton.bones;
           let closed=0,open=0, peak=0;
           // Include at least one full blink even for a short walking clip,
           // and continue past the last frame to catch a snap at the seam.
@@ -48,6 +53,13 @@ with sync_playwright() as pw:
           for (let i=0;i<=frames;i++) {
             animate(i/60);
             samples++;
+            for (const side of arms) {
+              forearm.set(0,-1,0).applyQuaternion(bones[side+1].quaternion);
+              palm.set(0,-1,0).applyQuaternion(bones[side+3].quaternion);
+              const angle=forearm.angleTo(palm)*180/Math.PI;
+              wristMax=Math.max(wristMax,angle);
+              if(duetSide) maxCafe=Math.max(maxCafe,angle);
+            }
             if (i) maxHeadStep=Math.max(maxHeadStep,head.quaternion.angleTo(previous)*180/Math.PI);
             previous.copy(head.quaternion);
             if (i) maxEyeStep=Math.max(maxEyeStep,focus.distanceTo(prior));
@@ -56,11 +68,13 @@ with sync_playwright() as pw:
               root.updateMatrixWorld(true);
               const {skinIndex}=root.geometry.attributes;
               const {z:left,w:right}=actor.userData.equipPanels;
-              for (const start of [left+3,right+3]) {
+              for (const [side,start] of [left+3,right+3].entries()) {
                 let edge=Infinity;
+                const [lo,hi]=digitMesh.userData.digits[side];
+                for(let k=lo;k<hi;k++) edge=Math.min(edge,digitMesh.geometry.attributes.position.getY(k));
                 for (let k=0;k<skinIndex.count;k++) {
                   const slot=skinIndex.getX(k)-start;
-                  if (slot>=0 && slot<3) edge=Math.min(edge,actor.getVertexPosition(k,v).y);
+                  if (slot===0 && root.geometry.attributes.position.getY(k)>-.04) edge=Math.min(edge,actor.getVertexPosition(k,v).y);
                 }
                 check(edge>=.805 && edge<.806,'Fingers missed the page');
               }
@@ -87,10 +101,15 @@ with sync_playwright() as pw:
               const {skinIndex}=person.geometry.attributes;
               const {z:left,w:right}=person.userData.equipPanels;
               let contact=Infinity;
-              for (let k=0;k<skinIndex.count;k++) {
-                const j=skinIndex.getX(k);
-                if (j<left+3 || (j>left+5 && j<right+3)) continue;
-                person.getVertexPosition(k,v).applyMatrix4(person.matrixWorld);
+              const pads=person.getObjectByName('Fingertips');
+              const vertices=pads.geometry.attributes.position;
+              for (let k=0;k<vertices.count+skinIndex.count;k++) {
+                if(k<vertices.count) v.fromBufferAttribute(vertices,k).applyMatrix4(pads.matrixWorld);
+                else {
+                  const i=k-vertices.count, bone=skinIndex.getX(i);
+                  if((bone!==left+3 && bone!==right+3) || person.geometry.attributes.position.getY(i)<-.04) continue;
+                  person.getVertexPosition(i,v).applyMatrix4(person.matrixWorld);
+                }
                 if (Math.abs(v.x)>.393 || Math.abs(v.z-.233)>.333) continue;
                 contact=Math.min(contact,v.y-.785);
                 const radius=Math.hypot(Math.abs(v.x)-.19,v.z-.464);
@@ -104,18 +123,21 @@ with sync_playwright() as pw:
           check(closed && open,row.name+' failed to blink');
           animate(.82);
           const snapshot=p.array.slice(), point=focus.clone();
+          const pads=digitMesh.geometry.attributes.position.array, handPose=pads.slice();
           animate(3.1);
           animate(.82);
+          check(handPose.every((x,i)=>x===pads[i]),row.name+' fingertips shifted after seeking');
           check(point.equals(focus) && snapshot.every((x,i)=>x===p.array[i]),row.name+' skipped after seeking');
         } finally {
           dispose(root);
         }
       }
       check(maxEyeStep>.1 && maxEyeStep<.9,'Frozen gaze or a discontinuous target');
+      check(wristMax<68 && maxCafe<36,'Wrist bends too far');
       check(maxHeadStep<3,'Fast head snap at 60 Hz');
       check(beards===19 && pairs===2,'Missing jaw or café study');
       check(minGap>0 && minGap<.08,'Check hand clearance from saucers and cups');
-      return {staff:staff.length,samples,maxHeadStep,maxEyeStep,beards,pairs,minGap};
+      return {staff:staff.length,wristMax,maxCafe,samples,maxHeadStep,maxEyeStep,beards,pairs,minGap};
     }""")
     print(stats)
     browser.close()

@@ -2310,7 +2310,7 @@ function fermentSurface(time,paddle){
 // The study viewer requests one cast member at a time. In the tour these
 // filters pass through and the whole crew shares the usual scene buffer.
 // The studio creates a separate builder for each comparison side.
-let solo=null,anchor,refined=false,portraitSocket;
+let solo=null,anchor,refined=false,portraitSocket,inspectArm;
 const include=name=>!solo||solo===name;
 // Studio workstations use the same world-space sockets as the crew. Only
 // include the equipment the selected hands touch, leaving the silhouette
@@ -2765,6 +2765,36 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   const x=unit(cross(up,abs(dot(up,side))<.93?side:[S,0,C])),z=cross(x,up);
   loft((u,t,w)=>add(add(L(a,b,t),x,u),z,w),rows,c,14,folds)
  }
+ // Sweep connected sections around the phalanges. Parallel transport
+ // keeps the pads round as the digits curl, with no loose joint spheres.
+ function finger(path,r,guide){
+  let basis=guide;
+  const rows=[],frames=[];
+  function section(p,tangent,width){
+   const t=unit(tangent);
+   basis=unit(add(basis,t,-dot(t,basis)));
+   rows.push([frames.length,width,.93*width]);
+   frames.push([p,basis,cross(basis,t)])
+  }
+  const last=path.length-1;
+  for(let j=0;j<last;j++){
+   const a=path[j],b=path[j+1],v=minus(b,a);
+   const previous=minus(a,path[max(j-1,0)]),next=minus(path[min(j+2,last)],b);
+   const tangent=unit(add(unit(v),unit(previous)));
+   section(a,tangent,r*(1.03-.066*j));
+   const center=L(a,b);
+   section(add(center,minus(previous,next),.036),v,r*(.963-.066*j))
+  }
+  const tip=path[last],axis=unit(minus(tip,path[last-1]));
+  section(tip,axis,r*.8);
+  section(add(tip,axis,r*.52),axis,r*.58);
+  section(add(tip,axis,r*.76),axis,r*.24);
+  section(add(tip,axis,r*.8),axis,r*.012);
+  loft((u,k,w)=>{
+   const [p,x,z]=frames[k];
+   return add(add(p,x,u),z,w)
+  },rows,skin,10)
+ }
  for(let s of side){
  const {stride,toe,a,ankle,knee,heelHeight,footForward,stance}=legsAt[s];
  if(refined){
@@ -2804,27 +2834,34 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  let cylinder=null;
  if(refined&&(solo==='press'||(s<0&&grip===5))){
   const bottle=grip===5;
-  const angle=lerp(-pi/2,.27,clamp((hand[1]-1.4)/.095));
-  const axis=bottle?[-.53*cos(angle),-sin(angle),.848*cos(angle)]:unit(minus(right,left));
-  const away=bottle?minus(shoulder,hand):[1,0,0];
+  const lift=bottle?clamp((hand[1]-1.4)/.095):0;
+  const angle=lerp(-pi/2,.27,lift);
+  const axis=bottle?unit([-.53*cos(angle),-sin(angle),.848*cos(angle)]):unit(minus(right,left));
+  // The bottle pitches through the line from wrist to shoulder. Transport
+  // the grip with its fixed transverse axis to avoid a half-turn there.
+  const away=bottle?[.848,0,.53]:[1,0,0];
   const radial=unit(add(away,axis,-dot(away,axis)));
   const around=unit(cross(axis,radial)),r=bottle?.043:.024;
   // Opposing palms counter-rotate as the shaft pitches. Place the
   // outer hand farther along the shaft to keep the carpus in line with
   // its forearm instead of forcing the wrist through the handle.
-  const turn=bottle?0:s<0?-.14-.89*axis[1]:-3.23+1.78*axis[1];
+  const turn=bottle?2.15+1.77*lift:s<0?-.14-.89*axis[1]:-3.23+1.78*axis[1];
   const wrap=(u,a,radius)=>add(add(add(hand,axis,u),radial,radius*cos(a+turn)),around,radius*sin(a+turn));
-  const carpus=bottle?wrap(.011,.44,r+.049):s<0?wrap(.018,0,.077):wrap(.049,.12,.079);
-  cylinder={wrap,r,side:bottle?-1:s,carpus,bottle};
+  const carpus=bottle?wrap(-.049-.009*lift,0,.091):s<0?wrap(.018,0,.077):wrap(.049,.12,.079);
+  cylinder={wrap,r,side:bottle?-1:s,carpus,bottle,lift};
  }
  const gripWrist=cylinder?cylinder.carpus:stirring?add(add(add(hand,grip.side,-s*.064),grip.axis,-.031),grip.up,-.038):null;
  const pressing=cylinder&&!cylinder.bottle;
  const flare=pressing?(s<0?.96:1.9):s<0?.86:.35;
- const elbow=(stirring||cylinder)?joint(shoulder,gripWrist,[s*C*flare,-1.18,-s*S*flare+(pressing?.1*s:0)],.305,.279)
+ const pole=cylinder?.bottle?[s*C*1.18,-.965-.215*cylinder.lift,-s*S*1.18-1.5*cylinder.lift]:
+    [s*C*flare,-1.18,-s*S*flare+(pressing?.1*s:0)];
+ const elbow=(stirring||cylinder)?joint(shoulder,gripWrist,pole,.305,.279)
   :refined?joint(shoulder,hand,target?[.69*s*C-.56*S,-.88,-.69*s*S-.56*C]:[.28*s*C-S,-.35,-.28*s*S-C],.316,.343)
   :joint(shoulder,hand,[twist*s*C-S,-.68,-twist*s*S-C],.316,.343);
  const d=unit(minus(hand,elbow)),wrist=gripWrist||add(hand,d,-.061);
  if(refined){
+  // Optional read-only measurements in metres for the studio checks.
+  if(inspectArm)inspectArm(s,shoulder,elbow,wrist,hand);
   // A fitted sleeve cap, deltoid, soft roll and contrasting turned cuff.
   E(L(shoulder,T(s*.129,py-.05),.45),.079,.074,.08,shirt,n,9);
   contour(shoulder,elbow,[[-.19,.014,.014],[-.16,.041,.044],[-.105,.061,.064],
@@ -2833,10 +2870,37 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   contour(shoulder,elbow,[[.62,.064,.063],[.634,.07,.07],[.696,.071,.069],[.705,.065,.064],
    [.717,.071,.071],[.819,.069,.068],[.836,.064,.061],[.84,.049,.047]],seam,.019);
   contour(shoulder,elbow,[[.696,.071,.069],[.71,.07,.069]],fold);
-  contour(shoulder,elbow,[[.823,.05,.049],[.89,.051,.05],[.97,.048,.047],[1,.046,.046]],skin);
-  E(elbow,.047,.049,.048,skin,n,8);
-  contour(elbow,wrist,[[0,.046,.046],[.183,.052,.048],[.326,.051,.047],[.487,.046,.041],
-    [.72,.035,.034],[.89,.03,.029],[1,.029,.027]],skin)
+  // Continuous elbow sleeve. Turn each section around the hinge axis.
+  // The inner crease compresses as the arm bends, the outside stays round.
+  const incoming=unit(minus(elbow,shoulder)),outgoing=unit(minus(wrist,elbow));
+  const axis=unit(cross(incoming,outgoing)),turn=Math.acos(clamp(dot(incoming,outgoing),-1,1));
+  const frames=[],rows=[];
+  function section(p,a,width,depth,crease=0){
+   const tangent=add(add([0,0,0],incoming,cos(turn*a)),cross(axis,incoming),sin(turn*a));
+   rows.push([frames.length,width,depth]);
+   frames.push([p,cross(axis,tangent),crease])
+  }
+  const crease=clamp((turn-.54)/1.89);
+  section(L(shoulder,elbow,.804),0,.049,.049,.12*crease);
+  section(L(shoulder,elbow,.89),.055,.048,.048,.48*crease);
+  section(L(shoulder,elbow,.948),.135,.047,.047,.68*crease);
+  section(L(shoulder,elbow,.977),.24,.046,.046,.77*crease);
+  section(L(shoulder,elbow,.992),.36,.045,.046,.83*crease);
+  section(elbow,.50,.045,.046,.85*crease);
+  section(L(elbow,wrist,.013),.64,.045,.046,.83*crease);
+  section(L(elbow,wrist,.033),.76,.046,.046,.77*crease);
+  section(L(elbow,wrist,.066),.865,.047,.047,.68*crease);
+  section(L(elbow,wrist,.139),.945,.05,.048,.49*crease);
+  section(L(elbow,wrist,.22),1,.052,.048,.24*crease);
+  section(L(elbow,wrist,.33),1,.051,.047);
+  section(L(elbow,wrist,.49),1,.046,.041);
+  section(L(elbow,wrist,.72),1,.035,.034);
+  section(L(elbow,wrist,.89),1,.03,.029);
+  section(wrist,1,.028,.027);
+  loft((u,k,w)=>{
+   const [p,inside,pinch]=frames[k];
+   return add(add(p,axis,u),inside,w*(w>0?1-pinch:1))
+  },rows,skin,18)
  }else{
   E(shoulder,.075,.079,.083,shirt,n,4);
   A(shoulder,elbow,.072,shirt,n,.053);
@@ -2855,21 +2919,13 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  }
  if(cylinder){
   const {wrap,r,side:q}=cylinder;
-  const flesh=shade(1,complexion,'#e5a890',.15);
   const nail=shade(1,complexion,'#f3cab3',.46);
-  const heel=pressing?wrap(.008,-.064*q,r+.023):wrap(-.008*q,-.19*q,r+.023);
+  const heel=pressing?wrap(.008,-.064*q,r+.023):wrap(-.012,.08,r+.022);
   contour(wrist,heel,[[-.07,.028,.027],[.27,.029,.026],[.78,.028,.024],[1,.021,.02]],skin);
   E(wrist,.028,.028,.028,skin,14,8);
   // The padded palm spans the metacarpals. The four digits taper at
   // different lengths with a terminal pad on the return around the grip.
-  function digit(path,width){
-   for(let k=1;k<path.length;k++){
-    const joint=path[k],tip=k===path.length-1;
-    const w=width*(1-.067*k);
-    A(path[k-1],joint,w+.0006,skin,9,w);
-    E(joint,w,w,w,tip?flesh:skin,9,5)
-   }
-  }
+  const digit=(path,width)=>finger(path,width,unit(minus(wrap(.01,0,r),wrap(0,0,r))));
   for(let k=0;k<4;k++){
    const u=(k-1.5)*.0178*q,span=[.88,1,.93,.78][k],w=.00935-.00041*k;
    const a=q*.51,b=a+q*.026*span/(r+.01),c=b+q*.022*span/(r+.01),d=c+q*.017*span/(r+.01);
@@ -2883,6 +2939,48 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
     wrap(-q*.034,-q*1.51,r+.011)],.0135);
   continue
  }
+ if(refined&&solo==='carrier'){
+  // The weight bears on the curled fingers under each transverse grip.
+  const lateral=[s*C,0,-s*S],forward=[S,0,C],up=[0,1,0];
+  const at=(u,v,w)=>add(add(add(hand,lateral,u),up,v),forward,w);
+  const heel=at(0,.004,-.033);
+  contour(wrist,heel,[[-.06,.027,.026],[.34,.034,.025],[1,.035,.019]],skin);
+  E(wrist,.028,.028,.028,skin,12,8);
+  for(let k=0;k<4;k++){
+   const u=(k-1.5)*.018,r=.0094-.0004*k;
+   const base=at(u,-.007,-.026);
+   A(at(u,.004,-.036),base,.015,skin,10,.012);
+   finger([base,at(u,-.022,-.012),at(u,-.021,.011),at(u,-.005-.003*k,.022)],r,lateral)
+  }
+  const thumb=at(-.023,.009,-.032);
+  E(thumb,.015,.015,.015,skin,10,7);
+  finger([thumb,at(-.026,.026,-.012),at(-.012,.024,.012)],.0135,lateral);
+  continue
+ }
+ if(refined&&((solo==='pour'&&s>0)||(solo==='sampler'&&s<0))){
+  // Pinch the narrow stem below the bowl, keeping the lower digits
+  // folded against the palm and clear of the foot of the glass.
+  const f=unit([d[0],0,d[2]]),out=[-s*f[2],0,s*f[0]],up=[0,1,0];
+  const at=(u,v,w)=>add(add(add(hand,f,u),up,v),out,w);
+  const heel=at(-.038,.001,.004);
+  contour(wrist,heel,[[-.23,.025,.025],[.14,.028,.026],[.68,.032,.024],[1,.029,.022]],skin);
+  E(wrist,.028,.028,.027,skin,14,8);
+  loft((u,v,w)=>at(v,u,w),[[-.053,.023,.019],[-.04,.032,.021],[-.031,.031,.021],
+   [-.021,.029,.016],[-.015,.023,.012]],skin,14);
+  for(let k=0;k<4;k++){
+   const y=.023-k*.015,reach=[.009,.007,-.003,-.013][k];
+   const width=.0083-.00046*k;
+   const tip=at(reach+.001,y-.004,.0115+.0012*k);
+   finger([at(-.028,y,.007),at(-.012,y+.002,.017),
+    at(reach,y+.002,.016),tip],width,up)
+  }
+  const base=at(-.032,.001,-.013);
+  E(base,.016,.016,.015,skin,10,6);
+  finger([base,at(-.018,.008,-.023),at(-.003,.014,-.014)],.0128,up);
+  const nail=shade(1,complexion,'#f3cab3',.5);
+  A(at(-.012,.010,-.028),at(-.003,.015,-.023),.004,nail,9,.0044);
+  continue
+ }
  if(stirring){
   // Each palm lies beside the wood. Fingers curl under the handle,
   // opposed by the thumb wrapping over it towards the index finger.
@@ -2892,10 +2990,15 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   A(wrist,heel,.029,skin,8,.025);A(heel,knuckle,.024,skin,8,.021);
   for(let k=0;k<4;k++){
    const u=(k-1.5)*.018,r=.0092-.0004*(3-k);
-   let prev=wrap(u,.28,.034);
-   for(const a of [.91,1.56,2.21,2.71+.07*k]){
-    const next=wrap(u,a,.018+r);
-    A(prev,next,r,skin,6);E(next,r,r,r,skin,6,3);prev=next
+   if(refined){
+    finger([wrap(u,.28,.034),wrap(u,1.31,.019+r),wrap(u,2.08,.019+r),
+       wrap(u,2.67+.08*k,.018+r)],r,grip.axis)
+   }else{
+    let prev=wrap(u,.28,.034);
+    for(const a of [.91,1.56,2.21,2.71+.07*k]){
+     const next=wrap(u,a,.018+r);
+     A(prev,next,r,skin,6);E(next,r,r,r,skin,6,3);prev=next
+    }
    }
   }
   const base=wrap(-.012,-.21,.034),mid=wrap(.008,-.96,.031),tip=wrap(.03,-1.78,.029);
@@ -2932,13 +3035,6 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   E(wrist,.029,.029,.028,skin,10,6);
   loft((u,v,w)=>point(u,v,w),[[-.064,.025,.023],[-.04,.033,.022,pad*.62],
     [-.019,.038,.019,pad],[-.006,.035,.016,pad],[.003,.03,.011,pad]],skin,12);
-  function finger(path,r){
-   for(let i=1;i<path.length;i++){
-    const r1=r*(1-.075*i);
-    A(path[i-1],path[i],r1+.0007,skin,8,r1);
-    E(path[i],r1,r1,r1,skin,8,5)
-   }
-  }
   for(let j=0;j<4;j++){
    const u=s*(j-1.5)*.0176,len=[.91,1,.95,.78][j];
    const open=picking&&s>0 ?
@@ -2946,11 +3042,11 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
    const curl=target?.034-.025*open:.009+.004*j;
    finger([point(u,-.007,pad),point(u,.024*len,pad+curl*.34),
      point(u*1.02,(target?.031:.045)*len,pad+curl),
-     point(u*1.05,(target?.019+.04*open:.06)*len,pad+curl+(target?.011:.008))],.0093-.00037*j)
+     point(u*1.05,(target?.019+.04*open:.06)*len,pad+curl+(target?.011:.008))],.0093-.00037*j,across)
   }
   const thumb=point(-s*.025,-.033,pad+.013);
   E(thumb,.016,.016,.016,skin,9,5);
-  finger([thumb,point(-s*.034,-.017,pad+.033),point(-s*.023,.002,pad+.041)],.013)
+  finger([thumb,point(-s*.034,-.017,pad+.033),point(-s*.023,.002,pad+.041)],.013,across)
  }else{
  const across=unit(cross(d,abs(d[1])>.89?[S,0,C]:[0,1,0]));
  const axis=unit(cross(across,d)),base=add(hand,axis,-.014);
@@ -3018,7 +3114,23 @@ function hands(idx,time,p,pourHand,press,paddle){
  box(X,h-.053,Z,.57,.098,.393,wood,yaw);
  for(let k of [-1,1]){
  box(...local(0,.026,k*.193),.57,.051,.018,rim,yaw);
- box(...local(k*.277,.026,0),.017,.051,.389,rim,yaw)
+ box(...local(k*.277,.026,0),.017,.051,.389,rim,yaw);
+ if(refined){
+  // Two brass brackets support the wooden rail, leaving a finger gap
+  // underneath. Lift the entire lug and fruit with the same transform.
+  const accent=mat(11,'#be904b'),grip=mat(4,'#633619');
+  const mount=u=>local(k*u,.022,-.051);
+  tube(mount(.289),mount(.43),.011,.011,grip,16);
+  for(const edge of [-1,1]){
+   const u=.36+edge*.064,z=-.051+edge*.081;
+   const corner=local(k*u,-.007,z);
+   tube(local(k*.281,-.007,z),corner,.007,.007,accent,12);
+   tube(corner,mount(u),.007,.007,accent,12);
+   ball(...corner,.007,.007,.007,accent,12,6);
+   tube(mount(u-.005),mount(u+.005),.014,.014,accent,14)
+  }
+  for(let i=-4;i<=4;i++)tube(mount(.36+.01*i),mount(.362+.01*i),.0114,.0114,wood,16)
+ }
  }
  const fruit=mat(9,'#75384c'),grape=mat(9,'#492032');
  const close=solo||cam&&hypot(cam[0]-xx,cam[2]-zz)<5.4;
@@ -3031,7 +3143,8 @@ function hands(idx,time,p,pourHand,press,paddle){
  }else{
  for(let j=-2;j<=2;j++)for(let n=0;n<3;n++)ball(...local(j*.098,.028,n*.102-.102),.052,.024,.052,j%2?fruit:grape,5,2)
  }
- staff("carrier",xx,.012,zz,yaw,1,phase,clamp(speed/1.21),.126,local(-.285,.014,0),local(.285,.014,0));
+ const rail=s=>refined?local(s*.36,.022,-.051):local(s*.285,.014,0);
+ staff("carrier",xx,.012,zz,yaw,1,phase,clamp(speed/1.21),.126,rail(-1),rail(1));
  }
  if(include("press")){
  // Rotate both grips about the fulcrum on one rigid lever.
@@ -6687,7 +6800,8 @@ const keys=new Set(),joy=[0,0],tourButtons=[];
 if(studyOnly){
  quality=2;
  const lens=axes(look(0,1,5,0,1,0,23),640,840);
- window.astraPose=(name,station,t,upgraded=false,socket)=>{
+ window.astraPose=(name,station,t,upgraded=false,socket,observe)=>{
+  inspectArm=observe;
   portraitSocket=socket;
   refined=upgraded;
   if(name==="guide"){

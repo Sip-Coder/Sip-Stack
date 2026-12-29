@@ -1,6 +1,71 @@
 import * as T from 'three';
+import { tube } from '../life/forms.js';
 
 const ease=T.MathUtils.smoothstep;
+
+// Orient the fingers across the handle rather than solving only for an
+// endpoint. Leave clearance for the curled fingertips behind each grip.
+export function fitHandles(worker,name) {
+  if (worker.harvest) {
+    const {socket,body}=worker.harvest.hamper;
+    // Replace the arch cutting through the palm with a bound upright grip
+    // and a fork to either side of the basket. Leave the near rim open.
+    const arch=body.children.find(m=>m.geometry?.type==='TubeGeometry');
+    arch.visible=false;
+    for(const s of [-1,1])
+      tube(body,[[s*.161,.188,0],[s*.104,.25,.015],[s*.04,.285,.023],[0,.302,.02]],
+        .009,arch.material);
+    const handle=new T.Object3D();
+    handle.rotation.set(-1.86,0,.32);
+    handle.userData.orientPalm=true;
+    socket.add(handle);
+    const grip=new T.Mesh(new T.CylinderGeometry(.015,.014,.156,16),arch.material);
+    grip.rotation.x=Math.PI*.5;
+    handle.add(grip);
+    const stop=new T.Mesh(new T.SphereGeometry(.019,16,8),arch.material);
+    stop.position.z=.074;
+    handle.add(stop);
+    worker.harvest.handle=handle;
+  } else if (name==='porter') {
+    const metal=new T.MeshStandardMaterial({color:0x604331,metalness:.62,roughness:.47});
+    for (const [i,handle] of worker.targets.entries()) {
+      const s=worker.rig.sides[i].s;
+      handle.position.set(s*.31,.207,-.095);
+      handle.rotation.set(-1,0,s*.12);
+      handle.userData.orientPalm=true;
+      const grip=new T.Mesh(new T.CylinderGeometry(.013,.013,.14,16),metal);
+      grip.rotation.x=Math.PI*.5;
+      handle.add(grip);
+      const plate=new T.Mesh(new T.BoxGeometry(.008,.168,.031),metal);
+      plate.position.copy(handle.position);
+      plate.position.x=s*.252;
+      plate.rotation.x=Math.PI*.5-1;
+      handle.parent.add(plate);
+      for(const sign of [-1,1]) {
+        const bolt=new T.Mesh(new T.CylinderGeometry(.009,.009,.077,12),metal);
+        bolt.rotation.z=Math.PI*.5;
+        bolt.position.set(0,0,sign*.064).applyQuaternion(handle.quaternion).add(handle.position);
+        bolt.position.x-=s*.029;
+        handle.parent.add(bolt);
+      }
+    }
+  } else if(worker.wine) {
+    // The glass sits diagonally across the fingers as the wrist turns.
+    // Keeping the entire fist parallel to the stem through a deep sip
+    // would force a near 65-degree bend toward the little finger.
+    const {goal}=worker.wine;
+    const pinch=new T.Object3D();
+    pinch.userData.orientPalm=true;
+    goal.add(pinch);
+    const grasp=worker.grasp;
+    const targets=[null,pinch];
+    worker.grasp=()=>{
+      const tilt=-goal.rotation.x-Math.PI*.5;
+      pinch.rotation.x=-.075-.675*tilt-.24*ease(goal.position.y,1.1,1.45);
+      grasp(targets);
+    };
+  }
+}
 
 // The arm solver owns a planted hand. Leading in and releasing out through
 // bone rotations preserves the lengths of the upper arm and forearm.
@@ -23,7 +88,7 @@ export function reach(worker) {
 export function harvest(worker) {
   const {hamper,berry,pickTarget}=worker.harvest;
   const {studioWalk}=worker.rig;
-  const grips=[hamper.socket,pickTarget],carry=[hamper.socket,null];
+  const grips=[worker.harvest.handle,pickTarget],carry=[worker.harvest.handle,null];
   const basket=new T.Vector3(),cluster=new T.Vector3(.331,1.34,.396);
   const hand=new T.Vector3(),bunch=new T.Vector3();
   const station=new T.Group();
