@@ -14,7 +14,9 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the Heroes and estate review](review/estate-and-heroes.md) for the three Heroes, three Villa Solara guides and ten estate workers.
 
-[Open the museum review](review/museum-visitors.md) for 12 guide readers and 24 other gallery visitors. The five reviews cover **204 distinct appearances**. There are **372 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
+[Open the museum review](review/museum-visitors.md) for 12 guide readers and 24 other gallery visitors.
+
+[Open the campus walks review](review/campus-walks.md) for 40 walkers and eight stationary visitors, including all 14 field guides. The six reviews cover **252 distinct appearances**. There are **324 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
 
 ## Anatomy and motion
 

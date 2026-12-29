@@ -3330,7 +3330,7 @@ const TourPeople = (() => {
     const museum = m.spec?.museum
     const study = museum ? cl(action?.studyArt ?? (1 - walk)) : 0
     const reading = museum && m.spec.reader ? study : 0
-    const stride = museum && variant && m.spec.studioStep
+    const stride = variant && m.spec.studioStep
     const distance = action?.stride ?? cycle
     if (museum) action = null
     const phase = cycle * T,
@@ -3496,12 +3496,14 @@ const TourPeople = (() => {
         cuffY = walk * 0.16 * C(phase * 2 - 0.45)
       const outward = walk * s * (0.31 + 0.87 * sq(C(phase + 0.28)))
       const raised = support && held
-      const flare = support && arm && !held ? support.flare * s : 0
+      // One shoulder can carry a bag while the other clears a thin shirt.
+      const side = s > 0 ? 'left' : 'right'
+      const flare = support && arm && !held ? (support.flare[side] ?? support.flare) * s : 0
       const ax = s * (man ? 20 : 17.31), ay = 132.3 + (man ? 6 : 0)
       const fade = C(flare), spread = S(flare)
       // After the elbow clears the coat let the forearm hang closer to
       // vertical. Roll around the swung elbow, keeping each digit rigid.
-      const drop = flare ? -support.returnAngle * s : 0
+      const drop = flare ? -(support.returnAngle[side] ?? support.returnAngle) * s : 0
       const inward = S(drop), hang = C(drop)
       const ex = s * (man ? 25.48 : 22.76)
       const ey = ay - 25.1 * uC - .21 * uS
