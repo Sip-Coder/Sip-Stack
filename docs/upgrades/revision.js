@@ -20,6 +20,8 @@ export async function revision(row, signal) {
         const {seatGuests} = await import('./equip-cafe.js');
         return await seatGuests(root,row,signal);
       }
+    } else if (row.tab === 'Astra' && /\/tours-(sippy|roma)\.webp$/.test(row.image)) {
+      (await import('./guide-portrait.js')).guidePortrait(root,row);
     } else if (row.tab === 'ISG') {
       (await import('./museum.js')).museumStudy(root);
     } else if (row.tab === 'Village') {

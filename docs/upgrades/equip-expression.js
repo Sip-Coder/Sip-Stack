@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {portraitSkin} from './equip-portrait.js';
+import {workFocus,fixate,breathing,closure} from './equip-attention.js';
 import {earContours} from './equip-ears.js';
 import {groomJaw} from './equip-beard.js';
 
@@ -14,7 +15,7 @@ const bell = x => exp(-x*x);
 function eyesOf(root, head, eye, eyeBone) {
   const {index,attributes:{position:p, color, skinIndex}} = root.geometry;
   const points=[], oldLens=new Set(), uv=[], triangles=[], lids=[];
-  let iris;
+  let iris,spacing=0;
   for (let i=0;i<p.count;i++) if (skinIndex.getX(i)===eyeBone) points.push(i);
   if (points.length!==214) throw Error('Unknown Equip eye topology');
   for (let side=0;side<2;side++) {
@@ -31,6 +32,7 @@ function eyesOf(root, head, eye, eyeBone) {
     for (const i of lens) oldLens.add(i);
     iris=new T.Color().fromBufferAttribute(color,lens[3]);
     const center=p.getX(lens[0]);
+    spacing+=abs(center);
     const columns=[...groups.keys()].sort((a,b)=>a-b);
     if (columns.length!==11) throw Error('Missing lid sections');
     for (const [col,x] of columns.entries()) {
@@ -146,13 +148,16 @@ function eyesOf(root, head, eye, eyeBone) {
     head.updateWorldMatrix(true,false);
     return out.set(0,.13,.078).applyMatrix4(head.matrixWorld);
   };
-  return (blink,smile,focus)=>{
+  return (blink,smile,focus,range)=>{
     // Hold the eye sockets fixed. The upper lid travels farther and faster
     // than the lower lid, leaving a curved lash line at full closure.
     eye.position.set(0,.13*head.scale.y,0).applyQuaternion(head.quaternion).add(head.position);
     eye.quaternion.copy(head.quaternion);
     eye.scale.copy(head.scale);
     aim.copy(focus);
+    // Each iris turns inward from its own socket. Project half the
+    // measured separation onto the 12 mm optical sphere.
+    if(range)aim.z=6*spacing/range;
     for (const {x,start,row,low,high,z,span,rest} of lids) {
       const height=high-low;
       // A down-glance is led by the upper lid. The lower rim follows
@@ -161,7 +166,10 @@ function eyesOf(root, head, eye, eyeBone) {
       const outlet=height*(.116*smile+.15*blink)+.00019*follow*span;
       const cover=height*(.056*smile-.069*follow);
       const slit=low+outlet;
-      const top=slit+(height-outlet-cover)*(1-blink);
+      // A few milliseconds of asymmetry through the middle of a
+      // blink. Both eyes still meet and reopen all the way.
+      const closed=blink+.064*Math.sign(x)*blink*(1-blink);
+      const top=slit+(height-outlet-cover)*(1-closed);
       const drop=top-high;
       for (let j=0;j<6;j++) {
         const dy=j<2 ? outlet : j===5 ? drop*.39 : j===4 ? drop*.89 : drop;
@@ -199,6 +207,13 @@ function expressions(root,headIndex,head,cheeks,speaking) {
   // then the two ears, nostrils and brows. Joint IDs vary with the tools.
   const fitBeard=groomJaw(root,headIndex,first);
   earContours(root,head,first);
+  // Keep the nasal rim moving with the breath. The two 21-point
+  // patches precede the brows and retain each head's own pigmentation.
+  const nostrils=[];
+  for(const start of [first+602,first+714])for(let i=start;i<start+21;i++) {
+    const x=p.getX(i),y=p.getY(i);
+    nostrils.push({i,x,y,strength:smoothstep(abs(x),.004,.012)});
+  }
   const firstLip=first+456;
   const vertices=[];
   for (let i=first;i<first+771;i++) {
@@ -235,7 +250,7 @@ function expressions(root,headIndex,head,cheeks,speaking) {
   }
   const contour=portraitSkin(root,headIndex,first,vertices);
   const speak=speaking && oralCavity(head,cheeks,lips,p,w);
-  return (smile,brow,open,round)=>{
+  return (smile,brow,open,round,breath,effort)=>{
     for (const {i,x,y,z,lip,u,browLift,cheek,jaw} of vertices) {
       let dy=.0042*browLift*brow+.0025*cheek*smile-.0065*open*jaw;
       let dz=.0018*cheek*smile-.0016*open*jaw;
@@ -254,9 +269,18 @@ function expressions(root,headIndex,head,cheeks,speaking) {
         dz=.0026*round-.0011*smile*u*u-.00082*corner-.00051*fold;
         if(section===2) dz-=.00041;
         if(section===1) dy-=.00056;
+        // Compress the lips under load without opening a gap between
+        // them. Keep the speech edges registered to their lining.
+        const press=(.0011*effort-.00038*breath)*(1-u*u);
+        dy+=press*(3-section)/3;
+        dz+=press*.48;
+        dy-=.00044*effort*corner;
       }
       p.setXYZ(i,x+dx,y+dy,z+dz);
     }
+    const flare=breath+.69*effort;
+    for(const {i,x,y,strength} of nostrils)
+      p.setXY(i,x+Math.sign(x)*.00047*strength*flare,y+.00019*strength*flare);
     contour(smile,brow,open);
     if (speak) speak(open);
     fitBeard?.();
@@ -310,6 +334,17 @@ function oralCavity(head,cheeks,lips,p,w) {
 // as that hand rests. Gaps between short phrases leave room for a reaction.
 function dialogue(t,second) {
   const beat=(t+(second ? 0 : 5.9))%11.8;
+  if(!second) {
+    // A listens, draws a breath and gives a measured answer. B answers
+    // in three shorter phrases, smiling before the last one.
+    const phrase=wave(beat,4.16,4.34,5.52,5.77)+wave(beat,6.12,6.27,8.35,8.61);
+    const syllable=sin(beat*10.4+.53*sin(beat*6.7)-.42*sin(beat*3.91));
+    const opening=phrase*(.09+.79*syllable**2)*(.8+.19*sin(beat*5.87));
+    const smile=.67*wave(beat,.82,1.29,2.31,2.98)+.43*wave(beat,6.76,7.48,8.16,9.24);
+    const brow=.46*wave(beat,.29,.63,.91,1.36)+.64*wave(beat,5.38,5.82,6.02,6.46);
+    const nod=.093*wave(beat,.54,.84,.97,1.36)-.029*wave(beat,3.68,3.94,4.18,4.43);
+    return {smile,brow,nod,opening,round:phrase*(.48+.48*sin(beat*13.22))};
+  }
   const phrase=wave(beat,4.04,4.26,5.14,5.32)+wave(beat,5.48,5.65,7.07,7.23)
     +wave(beat,7.47,7.61,8.24,8.49);
   const syllable=sin(beat*12.36+.86*sin(beat*4.81)+.41*sin(beat*7.25));
@@ -363,7 +398,9 @@ export function expressionStudy(root,face,sides,held,id,scent) {
   const harvest=inspecting && held.getObjectByName('Harvest sample');
   const liquid=inspecting && !harvest && held.getObjectByName('Sample surface').geometry.attributes.position;
   if (harvest) harvest.geometry.computeBoundingBox();
-  const serve=!moving && !reading && !talking && !inspect && serviceGaze(root.userData,left,right,head);
+  const service=!moving && !reading && !talking && !inspect;
+  const task=(service||reading) && workFocus(root,id,reading);
+  const serve=service && !task && serviceGaze(root.userData,left,right,head);
   const lids=eyesOf(root,head,eye,equipPanels.y+3);
   const animateFace=expressions(root,equipPanels.y,head,cheeks,talking);
   const target=new T.Vector3(), local=new T.Vector3(), focus=new T.Vector3();
@@ -424,7 +461,7 @@ export function expressionStudy(root,face,sides,held,id,scent) {
       const distance=incoming.length();
       incoming.multiplyScalar(12/distance);
       // A slight shift between a partner's eyes avoids a fixed stare.
-      const drift=.185*sin(3.3*t+phase*6)+.074*sin(7.3*t);
+      const drift=.23*fixate(t,phase);
       focus.set(clamp(incoming.x+drift,-4.2,4.2),clamp(incoming.y,-3.36,3.36),
         clamp(.39/distance,.17,1));
       lids(lidClosure,expression,focus);
@@ -437,6 +474,8 @@ export function expressionStudy(root,face,sides,held,id,scent) {
     const phrase=talking ? dialogue(t%duration,id===35) : null;
     const warm=sin(t*1.71+phase*PI*2);
     const small=.5+.5*sin(2.38*t+2*phase+sin(1.37*t));
+    const breath=talking ? wave((t+(id===35 ? 0 : duration/2))%duration,3.49,3.92,4.19,5.1)
+      : breathing(t,phase,moving&&held);
     const acknowledgement=wave(head.rotation.x,-.27,-.09,.14,.39);
     // Give each expression a purpose and a settling interval. Concentrate
     // during the task, ease the brow as it resolves, then let the cheeks
@@ -466,12 +505,12 @@ export function expressionStudy(root,face,sides,held,id,scent) {
       // The two cups are at ±.19, .873, .464 in table coordinates.
       cup.set(-.217*side,.873,.587);
       target.lerp(cup,lookDown);
-    } else if (reading) {
-      // The four passes read from left to right with swift return sweeps.
-      const line=(progress*4)%1;
-      const step=.25*(smoothstep(line,.13,.20)+smoothstep(line,.35,.42)
-        +smoothstep(line,.56,.63)+smoothstep(line,.76,.83));
-      target.set(.11*(2*step*(1-smoothstep(line,.9,1))-1),.805,.54+.03*sin(progress*PI*2));
+    } else if (task) {
+      const welcome=task.target(t-.074,false,target);
+      if(service) {
+        smile+=.073+.51*welcome;
+        brow+=.26*welcome-.16*(1-welcome);
+      }
     } else if (driver) {
       target.copy(driver.position);
       target.y+=.208*driver.scale.y;
@@ -485,30 +524,34 @@ export function expressionStudy(root,face,sides,held,id,scent) {
       brow+=.23*welcome-.24*(1-acknowledgement);
     }
     frame();
-    const angleX=Math.atan2(local.x,Math.max(.15,local.z));
-    const yaw=inspecting ? .55*angleX : talking ? angleX*.71 : moving ? .39*Math.tanh(1.55*angleX) : .115*Math.tanh(angleX*2.82);
-    const angle=Math.atan2(-local.y,Math.max(.15,talking ? Math.hypot(local.x,local.z) : local.z));
-    const limit=moving ? .12+.33*checking : angle<0 ? .112 : .205;
-    const pitch=inspecting ? clamp((lamp ? .62 : .695)*angle,-.18,.49) : talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
     // Rotate all facial attachments about the neck. The movement stays
     // independent of sleeve, hand and tool transforms.
-    q.setFromEuler(angles.set(pitch+(phrase?.nod||0),yaw,-.11*yaw));
+    if(task)task.align(head,local,q);
+    else {
+      const angleX=Math.atan2(local.x,Math.max(.15,local.z));
+      const yaw=inspecting ? .55*angleX : talking ? angleX*.71 : moving ? .39*Math.tanh(1.55*angleX) : .115*Math.tanh(angleX*2.82);
+      const angle=Math.atan2(-local.y,Math.max(.15,talking ? Math.hypot(local.x,local.z) : local.z));
+      const limit=moving ? .12+.33*checking : angle<0 ? .112 : .205;
+      const pitch=inspecting ? clamp((lamp ? .62 : .695)*angle,-.18,.49) : talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
+      q.setFromEuler(angles.set(pitch+(phrase?.nod||0),yaw,-.11*yaw));
+    }
     for (const part of face) {
       if (part!==head) part.position.sub(head.position).applyQuaternion(q).add(head.position);
       part.quaternion.premultiply(q);
     }
+    if(task)task.target(t,true,target);
     if (serve) serve(t+.018,target);
     if (moving) aisle(t,.06);
     if (lamp) sample(progress+.06/duration);
     frame();
     const range=Math.max(.21,local.length());
     const near=clamp(.30/range,.15,1);
-    const drift=.31*warm+.18*sin(5.51*t+id);
-    if (inspecting) {
+    const drift=.43*fixate(t,phase);
+    if (task || inspecting) {
       // Offset on the 12 mm optical sphere. Allow the eyes to lead the
       // neck and converge at the working distance of each target.
       const radius=12/range;
-      focus.set(clamp(radius*local.x+.1*drift,-4.2,4.2),clamp(radius*local.y,-3.36,3.36),.82*near);
+      focus.set(clamp(radius*local.x+(reading?0:.1)*drift,-4.2,4.2),clamp(radius*local.y,-3.36,3.36),.82*near);
     } else {
       const sweep=3.89*Math.tanh(local.x/range*2.35+drift*.26);
       const elevation=2.3*Math.tanh(local.y/range*2.79+.1*small);
@@ -516,18 +559,15 @@ export function expressionStudy(root,face,sides,held,id,scent) {
     }
     // Blinking has its own clock even when the gait loops every second.
     // Use a short closure, a held seam and a slower recovery.
-    const period=3.54+.72*phase;
-    // Keep the reduced-motion opening pose clear of the blink window.
-    const timer=t+.26*sin(t*1.07+id)+period*(.17+.72*phase);
-    const closing=wave(timer%period,.06,.135,.171,.306);
-    const blink=T.MathUtils.lerp(closing,1,.77*inhale);
+    const blink=T.MathUtils.lerp(closure(t,phase,id),1,.77*inhale);
     // During a blink the brow remains expressive, but avoid compounding
     // a raised cheek with a lid that has already closed.
     const ease=smile*(1-.32*blink);
     if (talking) {
       lidClosure=blink;
       expression=ease;
-    } else lids(blink,ease,focus);
-    animateFace(smile,brow,phrase?.opening||0,phrase?.round||0);
+    } else lids(blink,ease,focus,task && range);
+    const tension=effort+(moving && held ? .24+.48*checking : 0);
+    animateFace(smile,brow+.06*breath,phrase?.opening||0,phrase?.round||0,breath,tension);
   };
 }

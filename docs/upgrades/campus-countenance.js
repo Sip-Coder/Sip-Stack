@@ -141,7 +141,7 @@ export function mouth(actor,lower,upper) {
 // Join the moving aperture to the actual skin grid. Every column attaches
 // to its own edge and an interpolated point on the face. At full closure
 // both strips share one edge. No detached crease tubes or floating lids.
-export function lidSkin(m,actor,base,eyes) {
+export function lidSkin(m,actor,base,eyes,blend=false) {
   const {V,head,spec}=m,skin=new T.Color(spec.skin);
   const geo=new T.BufferGeometry(),cols=[],triangles=[],rgb=[];
   const source=actor.body.geometry.attributes.color;
@@ -159,7 +159,7 @@ export function lidSkin(m,actor,base,eyes) {
       const ry=(y-head)/(y<head?spec.identity.length:1);
       const row=(ry+11)/22.2*(base.rows-1);
       const lateral=r=>{
-        let i=base.from+3*base.width*(r+.25);
+        let i=base.from+3*(base.width*r+Math.floor(base.width/4));
         while(V[i+3]<V[k])i+=3;
         return [i,(V[k]-V[i])/(V[i+3]-V[i])];
       };
@@ -186,7 +186,8 @@ export function lidSkin(m,actor,base,eyes) {
   geo.setAttribute('position',p.setUsage(T.DynamicDrawUsage));
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   geo.setIndex(triangles);
-  const material=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x151112,shininess:18});
+  const material=blend?new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.71}):
+    new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x151112,shininess:18});
   material.userData.surfaceDetail={kind:'skin'};
   const lids=new T.Mesh(geo,material);
   lids.name='Upper and lower lids';
@@ -203,12 +204,25 @@ export function lidSkin(m,actor,base,eyes) {
         .lerp(dir.fromArray(positions,next).lerp(v.fromArray(positions,next+3),r),f);
       dir.fromArray(normals,i).lerp(v.fromArray(normals,i+3),a).normalize();
       for(let b=0;b<bands;b++){
-        const d=(high?highZ:lowZ)[b];
+        const d=blend&&b===0?0:(high?highZ:lowZ)[b];
         v.lerpVectors(start,end,b/(bands-1)).addScaledVector(dir,d*.01*(.15+.85*w));
         p.setXYZ(tip+b,v.x,v.y,v.z);
       }
     }
     p.needsUpdate=true;
     geo.computeVertexNormals();
+    if(blend) {
+      // On a pronounced socket the lid meets the cheek at a steeper
+      // angle. Ease the outer band normals into the posed cheek surface.
+      const n=geo.attributes.normal;
+      for(const {tip,i,a,high} of cols) {
+        dir.fromArray(normals,i).lerp(v.fromArray(normals,i+3),a).normalize();
+        for(let b=0;b<bands;b++) {
+          const amount=(high?.18:.43)+.56*gate(b,.15,4.57);
+          v.fromBufferAttribute(n,tip+b).lerp(dir,amount).normalize();
+          n.setXYZ(tip+b,v.x,v.y,v.z);
+        }
+      }
+    }
   };
 }

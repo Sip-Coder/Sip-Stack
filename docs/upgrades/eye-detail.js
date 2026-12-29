@@ -6,8 +6,8 @@ import * as T from 'three';
 export function cornea(mesh,rest,head,irises) {
   const eye=new T.BufferAttribute(new Float32Array(mesh.geometry.attributes.position.count*3),3);
   for(const {from,to,x} of irises) for(let k=from;k<to;k+=3) {
-    const offset=(rest[k]-x)/1.5;
-    const seam=-.177+.17*offset*offset+.042*offset*Math.sign(rest[k]);
+    const column=from+(k-from)%(41*3);
+    const seam=T.MathUtils.lerp(rest[column+1],rest[column+1+41*3*16],.245)-head;
     eye.setXYZ(k/3,rest[k]-x,rest[k+1]-head,seam);
   }
   mesh.geometry.setAttribute('eyeOpening',eye);
@@ -25,22 +25,40 @@ export function cornea(mesh,rest,head,irises) {
   };
   const gaze=new T.Vector3();
   const m=mesh.material;
-  m.customProgramCacheKey=()=> 'studio-cornea-v1';
+  m.customProgramCacheKey=()=> 'studio-cornea-v2';
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{irisInk:{value:irises[0].ink},eyeLook:{value:gaze}});
-    shader.vertexShader='attribute vec3 eyeOpening; varying vec3 vOpening;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvOpening=eyeOpening;');
-    shader.fragmentShader='varying vec3 vOpening; uniform vec3 irisInk, eyeLook;\n'+shader.fragmentShader
+    shader.vertexShader='attribute vec3 eyeOpening,locks; varying vec3 vOpening,campusLock;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvOpening=eyeOpening;campusLock=locks;');
+    shader.fragmentShader='#define LAB_CAMPUS_HAIR\nvarying vec3 vOpening,campusLock; uniform vec3 irisInk, eyeLook;\n'+shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
+        if(campusLock.z>.5) {
+          float v=(campusLock.z-.6)*2.5;
+          float a=atan(campusLock.y,campusLock.x+.00001);
+          float t=26.*a+2.41*sin(7.*a+4.*v)+1.73*sin(16.*v);
+          float detail=1.-smoothstep(.58,3.1,fwidth(t));
+          float fibres=.26*sin(t)+.151*cos(1.68*t+6.*v);
+          float sheen=sin(9.*a+sin(10.*v))*(1.-smoothstep(.083,.294,fwidth(a)));
+          diffuseColor.rgb*=.82+.25*sin(3.14*v)+.19*sheen+detail*fibres;
+        }
+        if(campusLock.z>.2001&&campusLock.z<.21) {
+          vec2 cheek=12.*campusLock.xy;
+          float u=cheek.x*(1.-.037*cheek.y)+.052*sin(7.31*cheek.y+5.*cheek.x);
+          float hair=33.*u+1.9*sin(11.*u+3.*cheek.y);
+          float density=clamp((campusLock.z-.2)*125.,0.,1.);
+          float knots=.5-.5*cos(23.*u+11.*cheek.y);
+          float fuzz=(1.-smoothstep(1.04,3.55,fwidth(hair)))*density;
+          diffuseColor.rgb*=1.+fuzz*(.28*sin(hair)+.31*cos(1.46*hair))*knots;
+        }
         float moisture=0.;
         if (dot(abs(vOpening),vec3(1.))>0.) {
           float lid=eyeLook.z;
           vec2 p=vec2(vOpening.x,mix(vOpening.y,vOpening.z,lid))-eyeLook.xy;
           float d=length(p), a=atan(p.y,p.x+.00001);
           float aa=clamp(.62*fwidth(d),.009,.12);
-          float pupil=smoothstep(.241-aa,.241+aa,d);
-          float sclera=smoothstep(.561-aa,.57+aa,d);
-          float edge=smoothstep(.453,.558,d);
+          float pupil=smoothstep(.262-aa,.262+aa,d);
+          float sclera=smoothstep(.594-aa,.603+aa,d);
+          float edge=smoothstep(.493,.589,d);
           float fibre=sin(41.*a+2.3*sin(d*21.))+sin(73.*a+sin(a*31.)+4.*d);
           float rays=mix(.095,0.,smoothstep(.01,.045,aa))*fibre;
           float low=1.-smoothstep(-.4,.45,p.y);
@@ -49,10 +67,10 @@ export function cornea(mesh,rest,head,irises) {
           vec3 iris=mix(vec3(.004,.002,.003),colour,pupil);
           float corner=smoothstep(.76,1.54,abs(vOpening.x));
           vec3 white=mix(vec3(.55,.51,.465),vec3(.31,.18,.14),corner);
-          float shade=1.-.55*smoothstep(.07,.54,vOpening.y);
+          float shade=1.-.38*smoothstep(.32,.94,campusLock.y);
           diffuseColor.rgb=mix(iris,white,sclera)*shade*(1.-.97*lid);
           vec2 glint=p-vec2(-.159,.155);
-          moisture=(.46*exp(-dot(glint,glint)/(.002+.69*aa*aa))+
+          moisture=(.81*exp(-dot(glint,glint)/(.0035+.62*aa*aa))+
             .031*exp(-53.*dot(glint,glint))+.012*low*pupil)*(1.-sclera)*(1.-lid);
         }`)
       .replace('#include <opaque_fragment>', 'outgoingLight+=vec3(.93,.98,1.)*moisture;\n#include <opaque_fragment>');

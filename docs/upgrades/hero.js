@@ -1,3 +1,4 @@
+import {explorerFace} from './explorer-face.js';
 import {gesture,openPalm} from './hero-performance.js';
 import {heroTailoring} from './hero-tailoring.js';
 
@@ -9,6 +10,7 @@ export function heroStudy(rig) {
   // Settle the shoulders away from the jaw and ease the neckline. The
   // measured elbow and wrist offsets remain the same through each stride.
   if (!robot) {
+    explorerFace(rig);
     rig.head.position.y += roma ? .007 : .005;
     if (!roma) {
       rig.garments.surfaces.watch[0].parent.rotation.y=-.91;

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {cornea} from './eye-detail.js';
+import {relief} from './tour-features.js';
 
 const {sin, cos, abs, exp} = Math;
 const ease = T.MathUtils.smoothstep;
@@ -9,6 +10,7 @@ const field = (x,y) => exp(-x*x-y*y);
 // Precompute expression weights once so we never integrate offsets over time.
 export function expression(mesh,m,id) {
   const {V, head, groups, eyeRegions, eyes} = m;
+  const {lower,upper,half,sweep,finish,afterPose}=relief(mesh,m,id);
   const rest = V.slice(0,groups[1].vert*3);
   const {color,astraSurface} = mesh.geometry.attributes;
   const weights = [];
@@ -16,8 +18,8 @@ export function expression(mesh,m,id) {
   for (let k=0;k<rest.length;k+=3) {
     const x=rest[k], u=abs(x), y=rest[k+1]-head, z=rest[k+2];
     if (z < 3.6 || y>4.3 || u>6.7) continue;
-    const eye=eyes.findIndex(([start,end])=>k>=start && k<end);
-    const corner = field((u-2.43)/1.57,(y+5.91)/1.31);
+    if(eyes.some(([start,end])=>k>=start && k<end))continue;
+    const corner = field((u-half)/1.43,(y+5.91)/1.31);
     const cheek = field((u-3.98)/1.92,(y+3.48)/1.62);
     const jaw = field(x/3.86,(y+8.36)/2.64);
     const brow = field((u-3.31)/2.32,(y-1.99)/.96);
@@ -25,10 +27,13 @@ export function expression(mesh,m,id) {
     // One corner of the mouth leads slightly. The cheeks gather before
     // the corners rise, without lifting the nose or pulling the eyelids.
     const bias=Math.sign(x)*sin(3.197*id);
-    const lift = (.32+.067*bias)*corner+.14*cheek;
+    const lift = (.409+.067*bias)*corner+.229*cheek;
     const nostril=field((u-1.35)/.69,(y+3.44)/.52);
     const seal=field(u/2.16,(y+6.17)/.61)*(y+6.17);
-    weights.push({k,eye,dx:Math.sign(x)*.19*corner,lift,jaw,brow,pinch,nostril,seal});
+    const span=Math.max(0,1-(u/half)**2);
+    const gape=k>=lower.from&&k<lower.to ? span : k>=upper.from&&k<upper.to ? -.173*span :
+      ease(-y,5.91,7.32)*(1-ease(u,3.65,6.14));
+    weights.push({k,dx:Math.sign(x)*.21*corner,lift,jaw,brow,pinch,nostril,seal,gape});
     if(id<36 && k<eyes[0][0]) {
       // The visitor base colours already include a deep nose shadow.
       // Ease its overlap with the studio key and gather a cheek fold
@@ -36,7 +41,7 @@ export function expression(mesh,m,id) {
       const tip=field(x/2.35,(y+3.97)/.51);
       const fold=field((u-1.68+.33*(y+3.76))/.308,(y+5.24)/1.55);
       if(tip+fold+cheek>.012) {
-        const j=k/3, base=1+.394*tip;
+        const j=k/3, base=1+.247*tip;
         complexion.push({j,cheek,fold,r:color.getX(j)*base,g:color.getY(j)*base,b:color.getZ(j)*base});
       }
     }
@@ -46,6 +51,7 @@ export function expression(mesh,m,id) {
     return {from,to,x,ink:new T.Color(iris)};
   });
   const gaze=cornea(mesh,rest,head,irises);
+  const tension=finish();
   const opening=mesh.geometry.attributes.eyeOpening;
   mesh.userData.gaze=gaze;
   opening.setUsage(T.DynamicDrawUsage);
@@ -85,36 +91,39 @@ export function expression(mesh,m,id) {
   const start=id<36?id*3.15+.81:0;
   const phase=(start+id*1.761)%period;
   const shift=[1.91,6.39,9.5].some(b=>phase>b-.18&&phase<b+.29)?.5:0;
-  return (time,x,y,smile,effort,interest,distance)=>{
+  function emote(time,x,y,smile,effort,interest,distance){
     // A fast downstroke and a slower reopening. Pauses vary by identity.
     const t=(time+id*1.761+shift)%period;
     const pulse = d=>ease(d,0,.081)*(1-ease(d,.093,.227));
     const blink=pulse(t-1.91)+pulse(t-6.39)+pulse(t-9.5);
     const glance=Math.tanh(6*sin(time*1.71+id*3.2+.36*sin(time*1.58)));
     const squeeze=.092*effort+.074*smile+.14*ease(-y,.03,.30)+(id<36?.055+.086*smile:0);
-    const close=1-(1-squeeze)*(1-.986*blink);
+    const close=1-(1-squeeze)*(1-blink);
     const breath=.5+.5*sin(1.79*time+id);
-    for(const {k,eye,dx,lift,jaw,brow,pinch,nostril,seal} of weights){
+    // Discovery parts the lips briefly. Under load they narrow first,
+    // then admit a breath. Neither gesture turns into idle speech.
+    const part=.021+.379*ease(smile,.19,.861)+.17*ease(interest,.22,.84)+
+      .17*ease(effort,.32,.92)*ease(breath,.51,.96);
+    tension.set(smile,interest,close,effort);
+    for(const {k,dx,lift,jaw,brow,pinch,nostril,seal,gape} of weights){
       V[k]=rest[k]+dx*smile;
       let h=rest[k+1]+lift*smile-.107*jaw*interest+.21*brow*interest-.18*pinch*effort;
       // Compress the lips under load, flare the nostrils on inhalation
       // and let one brow lead a small questioning lift.
       V[k]+=Math.sign(rest[k])*(nostril*(.041*breath+.067*effort)-.049*pinch*effort);
       h+=.077*brow*Math.sign(rest[k])*interest-.34*effort*seal-.048*jaw*breath;
-      if(eye>=0) {
-        const offset=(rest[k]-irises[eye].x)/1.5;
-        const seam=head-.177+.17*offset*offset+.042*offset*Math.sign(rest[k]);
-        h+=(seam-h)*close;
-      }
-      V[k+1]=h;
-      V[k+2]=rest[k+2]+.17*lift*smile+.035*jaw*interest;
+      V[k+1]=h-part*gape;
+      V[k+2]=rest[k+2]+.17*lift*smile+.035*jaw*interest-.078*part*Math.max(0,gape);
     }
+    for(const lid of sweep) lid(close);
     for(const {j,cheek,fold,r,g,b} of complexion) {
       const warmth=.088*cheek*smile, shadow=1-.126*fold*smile;
       color.setXYZ(j,r*(shadow+warmth*.4),g*(shadow-warmth),b*(shadow-.57*warmth));
     }
     eyesAt(x+.019*glance,y+.013*sin(time*2.2+id),close,distance);
-  };
+  }
+  emote.afterPose=afterPose;
+  return emote;
 }
 
 const crew = [
@@ -245,6 +254,7 @@ export function estatePortrait(createPortrait,key) {
       position.setXYZ(i/3,m.V[i]*.01035,(m.V[i+1]-m.head)*.01,m.V[i+2]*.01);
     }
     position.needsUpdate=true;
+    emote.afterPose();
   }
   return {mesh,grip,socket,pose};
 }

@@ -72,6 +72,10 @@ python tools/check-upgrade-estate-portraits.py http://localhost:9000
 python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
+python tools/check-upgrade-explorer-face.py http://localhost:9000
+python tools/check-upgrade-guide-portrait.py http://localhost:9000
+python tools/check-upgrade-tour-features.py http://localhost:9000
+python tools/check-upgrade-equip-attention.py http://localhost:9000
 python tools/check-upgrade-visitors.py http://localhost:9000
 python tools/check-upgrade-visitor-clearance.py http://localhost:9000
 python tools/check-upgrade-leaflet.py http://localhost:9000
@@ -119,6 +123,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 ```
 
 [Close-up portraits](review/portraits.md) covers facial movement, attachments and clothing studies.
+
+[Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 
