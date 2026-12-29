@@ -89,6 +89,7 @@ python tools/check-upgrade-nape.py http://localhost:9000
 python tools/check-upgrade-watch.py http://localhost:9000
 python tools/check-upgrade-village-dialogue.py http://localhost:9000
 python tools/check-upgrade-village-harbor.py http://localhost:9000
+python tools/check-upgrade-village-stem.py http://localhost:9000
 python tools/check-upgrade-collar.py http://localhost:9000
 python tools/check-upgrade-fine-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000

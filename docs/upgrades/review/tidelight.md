@@ -14,8 +14,8 @@ At 0.83 and 1.43 s, she cradles the glass near her elbow and listens. She examin
 
 ## Movement and contact
 
-The first version of the exchange bent the taster’s wrist 41.7 degrees. Holding the glass higher and closer to her elbow brought that down to 21.4 degrees. Slowing the reply and lowering her free hand reduced the peak wrist speed from 1.93 to 0.65 m/s. The largest sampled gap between the rim and lip during contact was 0.29 mm.
+The first version of the exchange bent the taster’s wrist 41.7 degrees. Holding the glass higher and closer to her elbow brought that down to 21.1 degrees. Slowing the reply and lowering her free hand reduced the peak wrist speed from 1.93 to 0.65 m/s. The largest sampled gap between the rim and lip during contact was 0.29 mm.
 
 The [browser check](../../../tools/check-upgrade-village-harbor.py) compared both selections at 24 Hz. Across 576 frames, pose, mouth, gaze and glass samples agreed. Each selection included one sip, with both eyes closed for 11 of the 22 high-tilt samples. Neither speaker talked over the other using a 2 mm lip-opening threshold. The gaze measurements in the selected tracking and return windows differed from their targets by less than 0.61 degrees.
 
-These two characters follow a silent script. Seen from the side her forearm and glass can overlap in projection. The finger test estimates up to 1.14 mm of compression between the pads in the stem grip using tapered capsules. The approximation cannot establish exact skin contact. The faces and wool remain stylized.
+These two characters follow a silent script. Seen from the side her forearm and glass can overlap in projection. After refitting the [stem grips](stem-grips.md), the sampled poses showed no intersections between the digits or with the glass. The faces and wool remain stylized.

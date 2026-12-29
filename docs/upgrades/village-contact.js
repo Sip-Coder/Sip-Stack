@@ -4,42 +4,59 @@ import { tube, Sections } from '../life/forms.js';
 const ease=T.MathUtils.smoothstep;
 
 // A wine stem crosses a different part of each pad as the hand tilts.
-// Four fitted poses, from cradling to drinking, constrained by the
+// Fitted poses, from cradling to drinking, constrained by the
 // stem, bowl and foot in wrist space. Each row contains the socket (mm),
-// then spread + three bends for I/M/R/L and three XYZ thumb rotations
-// (radians). Interpolate the rotations, never the bone lengths.
+// spread + three bends for I/M/R/L, three XYZ rotations for the
+// opposing thumb, then the wrist yaw (radians) that lets the glass
+// foot pass outside the palm. Bone lengths stay constant.
 const hold=[
   [
-    -40.267, -85.34, 5.236,
-    0.28, 0.733, 1.056, 0.681,
-    0.28, 0.794, 1.189, 0.479,
-    0.188, 0.986, 0.821, 0.722,
-    -0.155, 0.546, 1.028, 0.629,
-    0.748, 0.017, -0.437, 0.067, -0.084, -0.164, 0.091, -0.086, -0.312
+    -42.1361, -86.5846, 4.9926,
+    0.2779, 0.6909, 0.9974, 0.6689,
+    0.259, 0.7527, 1.1366, 0.4703,
+    0.1675, 0.9624, 0.7534, 0.7265,
+    -0.1078, 0.5183, 1.0047, 0.6287,
+    0.7377, 0.038, -0.4445, 0.0755, -0.1168, -0.1785, 0.0903, -0.0236, -0.3074, -0.074
   ],
   [
-    -44.724, -81.747, 8.696,
-    0.278, 0.786, 0.833, 0.57,
-    0.25, 0.889, 1.034, 0.566,
-    0.198, 1.19, 0.745, 0.715,
-    -0.066, 0.64, 1.09, 0.629,
-    0.672, -0.048, -0.473, 0.024, -0.073, -0.079, 0.116, -0.034, -0.138
+    -43.782, -82.8241, 7.3677,
+    0.2726, 0.7278, 0.8991, 0.5982,
+    0.2602, 0.837, 1.0773, 0.52,
+    0.1945, 1.075, 0.7264, 0.7128,
+    -0.1005, 0.5978, 1.0595, 0.6242,
+    0.6943, 0.0119, -0.4729, 0.0432, -0.0905, -0.1386, 0.1084, -0.0866, -0.2279, -0.0903
   ],
   [
-    -46.507, -82.133, 11.015,
-    0.28, 0.698, 0.7, 0.457,
-    0.279, 0.871, 0.978, 0.558,
-    0.194, 1.257, 0.716, 0.702,
-    -0.051, 0.735, 1.19, 0.695,
-    0.668, -0.066, -0.445, -0.014, -0.073, -0.061, 0.129, -0.058, -0.138
+    -45.1124, -81.483, 9.3161,
+    0.2801, 0.7355, 0.7906, 0.5354,
+    0.2637, 0.8685, 1.0223, 0.5531,
+    0.1957, 1.1503, 0.6756, 0.7017,
+    -0.068, 0.6582, 1.1118, 0.6469,
+    0.6692, -0.0123, -0.4684, 0.0124, -0.0691, -0.0917, 0.1133, -0.0553, -0.1615, -0.1226
   ],
   [
-    -47.004, -86.03, 12.058,
-    0.264, 0.458, 0.756, 0.433,
-    0.26, 0.755, 0.943, 0.51,
-    0.179, 1.205, 0.813, 0.677,
+    -46.511, -81.1039, 10.987,
+    0.2945, 0.7048, 0.6947, 0.4741,
+    0.2808, 0.8726, 0.9755, 0.5616,
+    0.1935, 1.2061, 0.6423, 0.6921,
+    -0.0489, 0.7163, 1.1693, 0.6814,
+    0.6576, -0.0391, -0.4585, -0.015, -0.0677, -0.0664, 0.1173, -0.0443, -0.1303, -0.1241
+  ],
+  [
+    -47.2185, -84.3331, 14.2494,
+    0.2886, 0.5703, 0.6726, 0.4303,
+    0.2741, 0.8235, 0.9623, 0.5356,
+    0.1884, 1.1905, 0.6764, 0.675,
+    -0.0383, 0.7588, 1.2235, 0.7129,
+    0.6506, -0.01, -0.4249, 0.007, -0.0652, -0.074, 0.1767, -0.0732, -0.14, -0.1506
+  ],
+  [
+    -49.0965, -88.0905, 15.8808,
+    0.3037, 0.3852, 0.7464, 0.3967,
+    0.2851, 0.7565, 0.9194, 0.4864,
+    0.1818, 1.1418, 0.7183, 0.6501,
     -0.02, 0.78, 1.26, 0.73,
-    0.667, -0.06, -0.375, 0.07, -0.13, -0.076, 0.27, -0.12, -0.13
+    0.6568, -0.0374, -0.3866, 0.0694, -0.1391, -0.0941, 0.2714, -0.1377, -0.1412, -0.173
   ]
 ];
 
@@ -48,9 +65,19 @@ function stemGrip(worker,pinch) {
   const fingers=sides[1].fingers;
   const grasp=worker.grasp,targets=[null,pinch];
   const {goal}=worker.wine;
+  const apron=worker.rig.style==='apron',roll=goal.rotation.z;
   const head=bones[worker.rig.head],offset=new T.Vector3(),anchor=new T.Vector3();
   worker.grasp=()=>{
     const tilt=-goal.rotation.x-Math.PI*.5;
+    if(apron) {
+      // Carry the bowl above the apron rather than letting the wrist
+      // fall into a deep bend between sips. Blend out before lip contact.
+      const rest=1-ease(goal.position.y,1.125,1.38);
+      goal.position.x-=.022*rest;
+      goal.position.y+=.043*rest;
+      goal.position.z-=.025*rest;
+      goal.rotation.z=roll+.224*rest;
+    }
     const angle=.075+.675*tilt+.24*ease(goal.position.y,1.1,1.45);
     // Meet the lower lip on the new portrait instead of the old head's
     // nominal contact, which was a couple of millimetres in front of it.
@@ -60,13 +87,15 @@ function stemGrip(worker,pinch) {
     worker.g.worldToLocal(anchor);
     goal.position.addScaledVector(offset.sub(anchor),ease(tilt,.24,.62));
     pinch.rotation.x=-angle;
-    const f=T.MathUtils.clamp((angle-.075)*3/.742,0,3);
-    const i=Math.min(2,Math.floor(f)),t=f-i;
-    const a=hold[Math.max(0,i-1)],b=hold[i],c=hold[i+1],d=hold[Math.min(3,i+2)];
+    const last=hold.length-1;
+    const f=T.MathUtils.clamp((angle-.075)*last/.742,0,last);
+    const i=Math.min(last-1,Math.floor(f)),t=f-i;
+    const a=hold[Math.max(0,i-1)],b=hold[i],c=hold[i+1],d=hold[Math.min(last,i+2)];
     function sample(k) {
       return T.MathUtils.lerp(b[k],c[k],t*t*(3-2*t))+
         .5*t*(1-t)*((1-t)*(c[k]-a[k])-t*(d[k]-b[k]));
     }
+    pinch.rotation.y=sample(28);
     worker.palms[1].position.set(sample(0),sample(1),sample(2)).multiplyScalar(.001);
     grasp(targets);
     for(let finger=0;finger<4;finger++) {
@@ -235,8 +264,10 @@ export function harvest(worker) {
 function crystal(liquid,profile) {
   const shell=liquid.parent.children.find(m=>m.geometry?.type==='LatheGeometry');
   shell.geometry.dispose();
-  const section=[[.0001,.0004],[.031,.0004],[.032,.0015],[.032,.0035],[.031,.0045],
-    [.012,.007],[.006,.009],...profile.slice(2),[.0284,.1874],[.0279,.1868]];
+  // A 58 mm foot and a fine taper, fitted to the two hand sizes.
+  const section=[[.0001,.0004],[.028,.0004],[.029,.0015],[.029,.0035],[.028,.0045],
+    [.012,.007],[.006,.009],[.00415,.013],[.00365,.079],...profile.slice(4),
+    [.0284,.1874],[.0279,.1868]];
   shell.geometry=new T.LatheGeometry(section.map(([r,y])=>new T.Vector2(r,y)),64);
   const material=shell.material;
   material.opacity=.19;
