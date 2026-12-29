@@ -27,7 +27,7 @@ function paper(draw){
   return map;
 }
 
-function bottle(actor,job){
+export function bottle(actor,job){
   const {name,base,lip,coat,cap,word}=job;
   const parent=new T.Group();
   parent.name='Decanter';actor.obj.add(parent);
@@ -52,7 +52,7 @@ function bottle(actor,job){
       g.font='bold 32px sans-serif';g.fillText(word,x,291);
     }
   });
-  vase(parent,'Cellar label',[[r+.00016,-base+.013],[r+.00016,.036]],0xffffff,{map:label,roughness:.72});
+  vase(parent,'Cellar label',[[r+.00016,-base+.013],[r+.00016,job.labelTop??.036]],0xffffff,{map:label,roughness:.72});
   vase(parent,'Foil',[[neck+.0004,lip-.051],[neck+.0004,lip-.019]],cap,{roughness:.35,metalness:.43});
   trim(parent,'Bottle rim',lip-.002,.0124,.0014,cap);
   trim(parent,'Ring',lip-.044,neck+.0006,.0013);

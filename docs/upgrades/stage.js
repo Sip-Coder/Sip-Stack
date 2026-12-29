@@ -99,6 +99,19 @@ const campusFocus={
   41:{face:[-3.9,-1.5,.042],  hands:[-2,.4,.191]},
   49:{face:[-3.2,-2.4,.043],  hands:[-2,.4,.146]}
 };
+for (const i of [87,104]) campusFocus[i]={
+  face:[1.8,-1.6,.035],hands:[3.8,3.1,.024],body:[4,1.57,8]
+};
+campusFocus[88]={face:[2.3,-1.5,.03],hands:[-2.1,.9,.123]};
+campusFocus[89]={face:[-2.6,-2.15,.043],hands:[-3.7,4.2,.05],body:[4.3,2.1,8]};
+campusFocus[90]={face:[2,-3.1,.037],hands:[-2,2.4,.112],body:[-3.7,1.8,8]};
+for (const i of [91,103]) campusFocus[i]={
+  face:[1.7,-1.4,.012],hands:[3.2,1.2,.135],body:[3,1,8]
+};
+for (let i=92;i<=97;i++) campusFocus[i]={
+  face:[i===94?5:1.7,-1.42,.029],hands:[1.4,2.7,.115]
+};
+campusFocus[98]={face:[1,-1.1,.025],hands:[-4.3,5.1,.052],body:[-3.74,2.39,8]};
 for (const i of [70,71,72,73,80,81]) campusFocus[i]={
   face:[4.4,-1,.031],hands:i===73?[0,3.5,.068]:i===72?[-2.7,3.5,.068]:[-.5,4.2,.054],
   body:[0,1.72,8],counter:true,payment:i===72||i===73

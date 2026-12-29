@@ -17,7 +17,7 @@ with sync_playwright() as pw:
       const {dispose}=await import('./models.js')
       const T=await import('three')
       const point=(p,index)=>new T.Vector3().fromBufferAttribute(p,index)
-      for(const offset of [27,168]) for(const id of [0,1,2,5,6,8,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,80,81,82,83,86]){
+      for(const offset of [27,168]) for(const id of [0,1,2,5,6,8,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,80,81,82,83,86,87,88,89,90,91,92,93,94,95,96,97,98,103,104]){
         const row=cast[offset+id]
         const actor=await revision(row,new AbortController().signal)
         const detail=actor.getObjectByName('Lashes and brow fibres')

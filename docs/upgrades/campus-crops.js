@@ -31,7 +31,7 @@ function blade(parent,x,y,z,angle,length,w,bow,color) {
   const leaf=shape(parent,'Leaf',g,0xffffff,.59,{side:T.DoubleSide,vertexColors:true});
   leaf.position.set(x,y,z);leaf.rotation.set(.15,angle,.77,'YXZ');
 }
-function peel(obj,id,index){
+export function peel(obj,id,index){
   const apple=id===62,pigment=new T.Color(fruit[id][index]);
   const profile=[];
   for(let i=0;i<=36;i++){
@@ -62,7 +62,7 @@ function peel(obj,id,index){
   if(apple||!index)blade(obj,.001,apple?.048:.041,0,-.67,.036,.011,.004,0x64862c);
 }
 
-function dish(obj,id,index) {
+export function dish(obj,id,index) {
   const tone=index?0x236060:0xf8ead4;
   const profile=[[0,-.044],[.031,-.044],[.035,-.041],[.036,-.037],[.036,.034],
     [.035,.036],[.032,.036],[.031,.034],[.03,.009],[0,.009]];

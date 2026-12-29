@@ -97,6 +97,10 @@ python tools/check-upgrade-campus-cupping.py http://localhost:9000
 python tools/check-upgrade-campus-pours.py http://localhost:9000
 python tools/check-upgrade-campus-checkout.py http://localhost:9000
 python tools/check-upgrade-campus-stockroom.py http://localhost:9000
+python tools/check-upgrade-campus-terrace.py http://localhost:9000
+python tools/check-upgrade-campus-host.py http://localhost:9000
+python tools/check-upgrade-campus-sommeliers.py http://localhost:9000
+python tools/check-upgrade-campus-market.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
@@ -105,6 +109,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Solenne and Terrace Market](review/campus-terraces.md) covers reservations, service trays, the cocktail shaker, garnish, the receiving manifest, wine service and six product comparisons.
 
 [Bottle shop and receiving dock](review/campus-retail.md) covers conversations at the till, phone and paper contact, shelf placement and the motion of loaded carts.
 

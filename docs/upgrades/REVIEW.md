@@ -26,7 +26,9 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the bottle shop and receiving dock review](review/campus-retail.md) for 24 checkout, stocking and freight appearances.
 
-The ten reviews cover **370 distinct appearances**. There are **206 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
+[Open the Solenne and Terrace Market review](review/campus-terraces.md) for 28 host, server, seller and specialist appearances.
+
+The eleven reviews cover **398 distinct appearances**. There are **178 appearances** still to document. Review coverage tracks which performances have been examined. It does not mean they meet the realism target.
 
 ## Anatomy and motion
 

@@ -36,10 +36,10 @@ function grip(mesh) {
   };
 }
 
-export function delivery(actor,id) {
-  const task=goods[id], {period,lead,distance,height,width,marks,rake}=task;
+export function delivery(actor,id,task=goods[id]) {
+  const {period,lead,distance,height,width,marks,rake}=task;
   const tool=actor.tool;
-  const examine=loadCase(actor,id);
+  const examine=task.present ? null : loadCase(actor,id);
   const pick=new T.Vector3(), look=new T.Vector3(), p=new T.Vector3(), eye=new T.Vector3();
   const attention={ray:new T.Vector3(),printedPoint:()=>look,studyArt:1};
   let u,c,walk,z,bend,shift,load,drop,fit,pressure,sideStep;
@@ -59,7 +59,7 @@ export function delivery(actor,id) {
     const brace=hold(u,.306,.373,.397,.441)+hold(u,.549,.607,.629,.69);
     // Steady the sealed churns with almost no roll. Dante and Tomas
     // draw the wooden box inward and turn the near corner to the bench.
-    const steady=id===42?.28:1;
+    const steady=task.steady ?? (id===42?.28:1);
     const turn=id===36?.083:id===46?-.044:.019*lead;
     const weight=shift*.042+.007*sin(1.33*t+id)+.005*lead*settle;
     drop=.67+.25*walk+2.87*settle+1.62*brace;
@@ -77,10 +77,10 @@ export function delivery(actor,id) {
     for(const side of [-1,1]){
       const key=side>0?'left':'right';
       pose[key]=p.set(side*width,0,0).applyMatrix4(tool.matrix).toArray();
-      pose.grip[key]={axis};
-      pose.pole[key]=[side*(.465+.044*settle),-1,-.456];
+      pose.grip[key]={axis,tangent:task.present?.317:0};
+      pose.pole[key]=[side*(.465+.044*settle+(task.present?.154:0)),-1,-.456];
     }
-    examine(u);
+    examine?.(u);
   }
   function animate(mesh,pose,time,face) {
     if(!fit) {
@@ -97,11 +97,11 @@ export function delivery(actor,id) {
     }
     fit(walk,2*PI*c);
     pressure(load,shift);
-    const view=hold(u,.225,.335,.637,.738);
+    const view=task.present ? hold(u,.177,.318,.504,.657) : hold(u,.225,.335,.637,.738);
     const across=ease(u,task.track,task.track+(id===66?.091:.065));
-    const reply=id===42 ? hold(u,.755,.797,.826,.865)+.79*hold(u,.882,.908,.938,.966)
+    const reply=task.present ? hold(u,.576,.615,.695,.772) : id===42 ? hold(u,.755,.797,.826,.865)+.79*hold(u,.882,.908,.938,.966)
       : hold(u,.745,.796,.879,.931);
-    const nod=id===66 ? hold(u,.549,.572,.585,.625)
+    const nod=task.present ? hold(u,.584,.617,.629,.677) : id===66 ? hold(u,.549,.572,.585,.625)
       : id===46 ? hold(u,.407,.462,.551,.615) : hold(u,.487,.51,.518,.547);
     const shoulder=.056*shift+lead*(.093*across-.044)*view+.024*sin(time*.91);
     const bank=-.038*shift+.012*sin(time*1.3);
@@ -129,7 +129,7 @@ export function delivery(actor,id) {
     const pitch=.83*atan2(-look.y,hypot(look.x,look.z));
     look.add(eye);
     const effort=load+.3*walk;
-    Object.assign(attention,{grin:.147+.264*reply-.073*effort,focus:.094+.116*view,
+    Object.assign(attention,{grin:.147+(task.present?.448:.264)*reply-.073*effort,focus:.094+.116*view,
       accent:.038+.064*reply-.086*view,purse:.057*effort,breath:.074*effort});
     face(time,{voice:reply*task.voice,listen:0,emphasis:.34*reply,nod},null,0,attention);
     return {shoulder,bank,liveEyes:true,localTurn:yaw-shoulder+.029*sin(.79*time)+.087,
