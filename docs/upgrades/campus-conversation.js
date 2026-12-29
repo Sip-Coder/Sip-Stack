@@ -17,30 +17,52 @@ function ease(x) {
   x=Math.min(1,Math.max(0,x));
   return x*x*(3-2*x);
 }
-function phrase(t,at,length) {
-  return ease((t-at)/.24)*ease((at+length-t)/.35);
+function phrase(t,at,length,rise=.24,fall=.35) {
+  return ease((t-at)/rise)*ease((at+length-t)/fall);
 }
 
-// Allow a breath after each phrase. The listener gives a nod and smiles
-// after a short delay. A smaller follow-up gives the floor back.
+// Each pair has a different response delay, gesture size and tempo.
+// Move the handovers between exchanges, always preserving a small gap
+// for the listener. The clock is absolute so scrubbing cannot add drift.
+const readings=[
+  [.89,.47,.96], [.94,.68,1.07], [1.01,.39,.71], [.96,.82,.84]
+];
 export function conversation({side,table},time) {
-  const t=(time*(.89+.054*table)+.62)%10;
+  const [rate,delay,size]=readings[table];
+  const clock=time*rate+.62+.26*table;
+  const round=Math.floor(clock/10), t=clock-10*round;
+  const variation=sin(1.9*table+round*2.17);
   const opens=side<0;
-  const voice=opens ? phrase(t,.15,2.38)+phrase(t,6.26,1.28) :
-    phrase(t,2.91,2.94)+phrase(t,7.94,1.86);
-  const listen=opens ? phrase(t,4,1.83)+phrase(t,8.17,1.17) :
-    phrase(t,1.37,1.54)+phrase(t,6.49,1.37);
-  const glance=opens ? phrase(t,3.16,1.17) : phrase(t,5.61,1.26);
-  const emphasis=voice*(.67+.33*cos(2*PI*t*.8));
-  const nod=listen*(.5-.5*cos(4*PI*t/1.28));
-  return {voice,listen,glance,emphasis,nod};
+  const handoff=2.81+.21*variation;
+  const reply=6.26+.23*cos(table+round*2.17);
+  const first=opens ? .15:handoff;
+  const second=opens ? reply:8.02;
+  const voice=phrase(t,first,(opens?handoff-.31:reply-.35)-first)+
+    phrase(t,second,(opens?7.73:9.78)-second);
+  const response=(opens?handoff:.15)+delay+.27;
+  const follow=(opens?8.02:reply)+delay*.57;
+  const listen=phrase(t,response,1.43,.33,.48)+phrase(t,follow,1.09,.28,.44);
+  const nod=phrase(t,response+.09,.72,.28,.44)+
+    (.29+.16*variation)*phrase(t,response+.71,.49,.20,.29)+
+    .56*phrase(t,follow+.06,.63,.29,.34);
+  // A small nod after a remark and a glance away during the handover.
+  // Shift fixation first, then follow the eyes with a slower head turn.
+  const glanceAt=(opens?handoff:reply-1.03)+.14*variation;
+  const glance=phrase(t,glanceAt,1.64,.49,.56);
+  const chin=phrase(t,glanceAt+.048,1.66,.492,.59);
+  const broad=opens?size:1.67-size;
+  const beat=t-first-.13*variation;
+  const emphasis=broad*(.84*phrase(beat,.09,.98,.42,.56)+
+    (.46+.18*variation)*phrase(beat,1.21,.88,.34,.54));
+  const echo=(1-.18*variation)*phrase(t,second+.04,1.06,.4,.66);
+  return {voice,listen,glance,chin,emphasis,echo,nod};
 }
 
-export function respond(pose,cue,time,{side,table},oppositeHeight,man) {
-  const {glance,emphasis,nod}=cue;
-  // Eye height is measured before the shared 27 cm seated transform.
-  // Both sight lines meet at the other guest, with a glance down at the cup.
-  pose.look=[-side*(.589-.57*glance),oppositeHeight-.54*glance,.72-.28*glance];
+export function respond(pose,cue,time,{side,table},man) {
+  const {chin,emphasis,nod,echo}=cue;
+  // Give the head and pupils to the paired pose controllers instead of
+  // aiming at the tour's default camera target.
+  pose.look=null;
   // Keep forearms on opposite sides of the table. Open the outside palm
   // toward the listener, then return it to the edge of the saucer.
   const out=side<0 ? 'right':'left';
@@ -55,23 +77,26 @@ export function respond(pose,cue,time,{side,table},oppositeHeight,man) {
   // the lips form a syllable. Average four nearby beats so seeking to
   // any point on the shared clock reproduces the same gesture.
   const beat=t=>conversation({side,table},t).emphasis;
-  const offer=.4*emphasis+.2*(beat(time-.21)+beat(time-.105)+beat(time+.105))+.13*cue.listen;
-  const raised=.082*nod+.12*cue.listen;
-  const lift=.046+.033*pace;
+  const offer=.4*emphasis+.2*(beat(time-.21)+beat(time-.105)+beat(time+.105))+.09*cue.listen;
+  // Give the shorter follow-up to the other hand. The cup-side hand
+  // turns up over the tabletop without passing through the cup.
+  const reply=echo*(.73+.069*table);
+  const raised=.048*nod+(.065+.019*table)*cue.listen+.35*reply;
+  const lift=.033+.033*pace+.046*offer;
   pose[out]={
-    free:true, lift, spread:.18+.12*offer,
+    free:true, lift, spread:.207+(.14-.026*table)*offer,
     bend:restPitch-lift+.44*offer+.022*pace,
-    drift:-.18+.038*pace, wave:.043*sin(2.1*time+side),
-    roll:side*(.74-1.68*offer), open:.23+.47*offer
+    drift:-.142+.038*pace-.062*cue.listen, wave:.043*sin(2.1*time+side),
+    roll:side*(.81-(1.74-.15*table)*offer), open:.14+.54*offer
   };
   pose[rest]={
-    free:true, lift:-.038, spread:.16,
+    free:true, lift:-.038+.065*reply, spread:.207+.08*reply,
     bend:restPitch+.07+raised-.022*pace,
-    drift:-.14-.024*pace, wave:-.033*pace,
-    roll:-side*(.96-.44*cue.listen), open:.19+.27*cue.listen
+    drift:-.102-.024*pace, wave:-.033*pace,
+    roll:-side*(.96-.44*cue.listen-1.51*reply), open:.19+.27*cue.listen+.44*reply
   };
-  pose.sway=.012*pace;
-  pose.bend=.069+.042*emphasis+.035*nod;
+  pose.sway=.008*pace-side*(.008*cue.listen+.009*emphasis);
+  pose.bend=.052+.05*emphasis+.042*cue.listen+.019*nod+.057*chin+.028*echo;
 }
 
 export function sitTogether(first,other,side,label) {
@@ -86,10 +111,22 @@ export function sitTogether(first,other,side,label) {
   pair.userData.action=first.userData.action;
   pair.userData.duetSide=side;
   pair.userData.upgradeAction='Conversation with '+label;
+  // Resolve the two targets in the same frame, without relying on the
+  // previous tick. Selecting the other participant must give the same shot.
+  const bodies=[first,other].map(guest=>guest.getObjectByName('Mouth lining').parent);
+  const target=new T.Vector3();
+  function focus(body,other) {
+    target.copy(other.userData.sight.mid);
+    body.worldToLocal(other.localToWorld(target));
+    body.userData.sight.aim(target);
+  }
   pair.userData.animate=t=>{
     first.userData.animate(t);
     other.userData.animate(t);
+    focus(bodies[0],bodies[1]);
+    focus(bodies[1],bodies[0]);
   };
+  pair.userData.animate(0);
   return pair;
 }
 

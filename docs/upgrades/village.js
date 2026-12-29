@@ -127,7 +127,7 @@ function hands(worker,name) {
   };
 }
 
-function performance(root,row) {
+function performance(root,row,paired=false) {
   const {worker} = root.userData;
   worker.tiers[0][0].userData.villageImage=row.image;
   delete root.userData.worker;
@@ -149,7 +149,7 @@ function performance(root,row) {
   const motion=root.userData.animate;
   root.userData.animate=t=>{
     motion(t);
-    animateFace(t);
+    if(!paired) animateFace(t);
     animateWine?.();
   };
   fieldWatch(rig);
@@ -233,6 +233,22 @@ function performance(root,row) {
         bones[hand].rotation.set(-.04-.108*elbowBeat,s*(.17+.97*elbowBeat),
           s*(.06+.12*elbowBeat+.23*flick));
         rig.curl(i,.28-.17*gesture-.09*signal+.024*Math.sin(time*3+i));
+        if(lead&&!dock) {
+          // One guest opens a palm, the other emphasizes the first
+          // phrase with the index. The little finger settles last.
+          const turn=guest?line.point:line.emphasize;
+          for(let k=0;k<4;k++){
+            const [base,mid,tip]=sides[i].fingers[k];
+            const follow=k?conversation(time-.026*k,guest,dock):line;
+            const curl=guest?follow.point:follow.emphasize;
+            const bend=(k===0?-.073:.072+.053*k)*curl;
+            bones[base].rotation.z-=s*bend;
+            bones[mid].rotation.z-=s*bend*1.18;
+            bones[tip].rotation.z-=s*bend*.59;
+            bones[base].rotation.x+=(k-1.5)*.033*curl;
+          }
+          bones[hand].rotation.y+=s*(guest?.13:-.22)*turn;
+        }
       } else {
         bones[arm].rotation.z+=s*.036;
         bones[elbow].rotation.x-=walking && !loaded ? .12+.08*s*sway : .045;
@@ -242,13 +258,15 @@ function performance(root,row) {
     }
   };
   root.userData.animate(0);
+  return {animateFace,head:bones[head]};
 }
 
 // Build the other study directly to avoid recursively pairing studies.
 // The siblings have independent motion and garment state but share time.
 export function villageStudy(root,row) {
-  performance(root,row);
-  if(!/cast-(cantina-guest|talk)\./.test(row.image)) return;
+  const paired=/cast-(cantina-guest|talk)\./.test(row.image);
+  const subject=performance(root,row,paired);
+  if(!paired) return;
   const guest=row.image.includes('cantina-guest');
   const side=guest ? -1:1;
   const otherRow={
@@ -256,7 +274,7 @@ export function villageStudy(root,row) {
     image:'portraits/cast-'+(guest?'talk':'cantina-guest')+'.webp'
   };
   const opposite=villageModel(otherRow,true);
-  performance(opposite,otherRow);
+  const partner=performance(opposite,otherRow,true);
   const primary=new T.Group();
   primary.add(...root.children);
   root.add(primary,opposite);
@@ -270,6 +288,9 @@ export function villageStudy(root,row) {
   root.userData.animate=t=>{
     own(t);
     opposite.userData.animate(t);
+    // Solve gaze after both body poses, including the listener’s nod.
+    subject.animateFace(t,partner.head);
+    partner.animateFace(t,subject.head);
   };
   root.userData.animate(0);
 }

@@ -11,7 +11,7 @@ const local=(v,b)=>v.multiply(b.scale).applyQuaternion(b.quaternion).add(b.posit
 const points=n=>Array.from({length:n},()=>new T.Vector3());
 const origin=new T.Vector3(), tangent=new T.Vector3(), across=new T.Vector3(), axis=new T.Vector3();
 
-export function handStudy(actor,sides) {
+export function handStudy(actor,sides,fingers) {
   const {index,attributes:{position,skinIndex,color}}=actor.geometry;
   const omit=new Set(), updates=[], colors=[], faces=[];
   const geometry=new T.BufferGeometry();
@@ -92,6 +92,7 @@ export function handStudy(actor,sides) {
           p[2].lerp(p[6],.32);
           p[0].lerp(hand.position,.52);
         }
+        fingers.flex(hand,sign,f,p,size*joint.scale.y);
         p[1].lerpVectors(p[0],p[2],.58);
         p[3].lerpVectors(p[2],p[6],.14);
         p[4].lerpVectors(p[2],p[6],.45);

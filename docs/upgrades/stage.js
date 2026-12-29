@@ -153,6 +153,7 @@ export function createStage(host, onState) {
       // picker stoops or the operator straightens between strokes.
       anchor(anchorDelta).sub(anchorPosition);
       target.add(anchorDelta);
+      presetTarget.add(anchorDelta);
       anchorPosition.add(anchorDelta);
     }
   }
@@ -165,7 +166,7 @@ export function createStage(host, onState) {
   function cast(node) {
     if (!node.isMesh || shadowReady.has(node)) return;
     shadowReady.add(node);
-    if (node.name === 'Fitted beard') return;
+    if (node.name === 'Fitted beard' || node.name === 'Combed strands') return;
     if (Array.isArray(node.material)) {
       const before = node.onBeforeShadow, after = node.onAfterShadow;
       let count;
@@ -339,14 +340,17 @@ export function createStage(host, onState) {
         target.y += span.y * (portrait ? .343 : raised ? .235 : .085);
         // The press, vat and trellis shift the actor off the centre of
         // the equipment bounds. Frame the eyes on request, in both panes.
-        const marker=portrait && second.userData.eyeLine ? second :
+        const guest=second.userData.duetSide && settings.mode==='upgrade' &&
+          second.children.find(child=>child.userData.staffImage);
+        const marker=portrait && guest ? guest : portrait && second.userData.eyeLine ? second :
           row.tab==='Astra' && second.getObjectByName(portrait ? 'Estate portrait' : 'Estate grip');
         if (marker) {
           following = marker;
           target.copy(anchor(anchorPosition));
           if (portrait) target.y -= span.y*.006;
+          if (row.tab==='Sip Equip') target.y -= (camera.top + camera.bottom) / 2;
         }
-        if (second.userData.duetSide && settings.mode === 'upgrade')
+        if (!marker && second.userData.duetSide && settings.mode === 'upgrade')
           target.x += second.userData.duetSide * (row.tab==='Sip Equip' ? .49 : row.tab==='Village' ? .37 : .39) * pivot.scale.x;
         if (row.tab === 'Heroes' && portrait) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);

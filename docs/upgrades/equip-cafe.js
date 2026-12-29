@@ -27,14 +27,21 @@ export async function seatGuests(first,row,signal) {
     }
     cafeTable(pair);
     const {action,duration}=first.userData;
+    const left=new T.Vector3(), right=new T.Vector3();
+    const cupA=new T.Vector3(), cupB=new T.Vector3();
     Object.assign(pair.userData,{
       action,duration,duetSide:side,
       upgradeAction:'Talk and listen across the café table',
       animate(t) {
         first.userData.animate(t);
         second.userData.animate(t);
+        first.userData.eyeLine(left);
+        second.userData.eyeLine(right);
+        first.userData.attend(t,right,pair.localToWorld(cupA.set(.19*side,.873,.464)));
+        second.userData.attend(t,left,pair.localToWorld(cupB.set(-.19*side,.873,.464)));
       }
     });
+    pair.userData.animate(0);
     pair.updateMatrixWorld(true);
     return pair;
   } catch (error) {

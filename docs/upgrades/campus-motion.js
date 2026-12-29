@@ -91,8 +91,28 @@ export function campusStudy(id,member,spec) {
       emphasis:attention*(speaking?1:.43)
     };
     face(time,reaction,target,spec.reader ? (action?.studyArt ?? 1-walk):0);
-    const nod = exchange ? .093*exchange.nod-.034*exchange.emphasis : speaking ? .084*sin(4.12*t)*attention : .033*sin(1.61*t+.33);
     const check = sin(.95*t+.37);
+    tailoring(t,phase,action,walk);
+    if(exchange) {
+      // A listening lean, then open the working shoulder for a response.
+      // Aim the neck smoothly through the handover even at the steepest
+      // gaze, which would otherwise hit the tour's neck limit abruptly.
+      const {listen,nod,chin,emphasis,echo}=exchange;
+      const side=place.side;
+      const settle=.021*sin(.97*t+.13);
+      const angle=side*(-.665+.665*chin)+settle;
+      const pitch=(spec.man?.068:place.partner>84?-.079:0)*(1-chin)+
+        (spec.man?.779:.724)*chin+.091*nod-.045*emphasis+.019*beat;
+      const shoulder=-side*(.069+.061*listen-.094*emphasis+.076*echo)+.051*check;
+      const bank=.019*side*(listen-emphasis)+.012*beat;
+      // The source rig normally follows a fixed point on the horizon.
+      // Remove its idle scan while the partner is the object of attention.
+      return {shoulder,bank,
+        turn:angle-.083*sin(.82*time)-.53*shoulder+.029*sin(.79*time)+(spec.man?.016:.087),
+        nod:pitch-.046-.031*sin(1.39*time+.64)-.86*action.bend,
+        tilt:side*(.046*listen-.029*emphasis)+.025*check};
+    }
+    const nod = speaking ? .084*sin(4.12*t)*attention : .033*sin(1.61*t+.33);
     const study = strolling && !spec.reader ? 1-walk : 0;
     // Lead with the eyes and release the loaded shoulder on the recovery.
     let shoulder = bias*.093 + .081*beat;
@@ -117,7 +137,6 @@ export function campusStudy(id,member,spec) {
       shoulder += walk*(effort*.075*cos(phase-.86)-shoulder);
       bank += walk*(effort*.023*sin(phase-.31)-bank);
     }
-    tailoring(t,phase,action,walk);
     // A carried guide and its hand share a pivot. Pendulum arms get a
     // relaxed elbow instead, lagging the shoulder turn on each step.
     return {shoulder,bank,nod,
@@ -152,8 +171,7 @@ export function campusStudy(id,member,spec) {
     }
     if (place) {
       exchange=conversation(place,time);
-      respond(pose,exchange,time,place,place.partner>84 && place.side<0 ? 1.65 : 1.58,spec.man);
-      target=pose.look;
+      respond(pose,exchange,time,place,spec.man);
       return;
     }
     if (spec.seated) {

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {portraitSkin} from './equip-portrait.js';
 import {groomJaw} from './equip-beard.js';
 
 const {sin,cos,PI,abs,exp} = Math;
@@ -100,6 +101,12 @@ function eyesOf(root, head, eye, eyeBone) {
   mesh.userData.focus=aim;
   mesh.frustumCulled=false;
   head.add(mesh);
+  // Follow a fixed socket point. Iris travel and blinks should never tug
+  // the portrait camera. Update the ancestors too when the stage has moved.
+  root.userData.eyeLine=out=>{
+    head.updateWorldMatrix(true,false);
+    return out.set(0,.13,.078).applyMatrix4(head.matrixWorld);
+  };
   return (blink,smile,focus)=>{
     // Hold the eye sockets fixed. The upper lid travels farther and faster
     // than the lower lid, leaving a curved lash line at full closure.
@@ -161,6 +168,7 @@ function expressions(root,headIndex,head,cheeks,speaking) {
   if (lips.length!==13 || lips.some(row=>row.length!==7)) throw Error('Unknown lip sections');
   const order=new Map();
   for (const column of lips) column.forEach((idx,k)=>order.set(idx,k));
+  const contour=portraitSkin(root,headIndex,first,vertices);
   const speak=speaking && oralCavity(head,cheeks,lips,p,w);
   return (smile,brow,open,round)=>{
     for (const {i,x,y,z,lip,u,browLift,cheek,jaw} of vertices) {
@@ -176,6 +184,7 @@ function expressions(root,headIndex,head,cheeks,speaking) {
       }
       p.setXYZ(i,x+dx,y+dy,z+dz);
     }
+    contour(smile,brow,open);
     if (speak) speak(open);
     fitBeard?.();
     p.needsUpdate=true;
@@ -282,6 +291,26 @@ export function expressionStudy(root,face,sides,held,id) {
   const target=new T.Vector3(), local=new T.Vector3(), focus=new T.Vector3();
   const d=new T.Vector3(), inv=new T.Quaternion(), q=new T.Quaternion(), angles=new T.Euler();
   const phase=(id*.618033989)%1;
+  const cup=new T.Vector3();
+  // The coffee-room rig solves both guests before projecting a partner's
+  // live eye line into the socket. Never depend on the last rendered frame.
+  let lidClosure=0, expression=0;
+  if (talking) {
+    const incoming=new T.Vector3(), origin=new T.Vector3(0,.13,.078);
+    root.userData.attend=(t,partner,drink)=>{
+      const sec=(t+(id===35 ? 0 : duration/2))%duration;
+      const glance=wave(sec,2.56,3.20,3.63,4.28);
+      incoming.copy(partner).lerp(drink,glance);
+      head.worldToLocal(incoming).sub(origin);
+      const distance=incoming.length();
+      incoming.multiplyScalar(12/distance);
+      // A slight shift between a partner's eyes avoids a fixed stare.
+      const drift=.185*sin(3.3*t+phase*6)+.074*sin(7.3*t);
+      focus.set(clamp(incoming.x+drift,-4.2,4.2),clamp(incoming.y,-3.36,3.36),
+        clamp(.39/distance,.17,1));
+      lids(lidClosure,expression,focus);
+    };
+  }
   const frame=()=>local.copy(target).sub(head.position).applyQuaternion(inv.copy(head.quaternion).invert())
     .divide(head.scale).sub(d.set(0,.13,.078));
   return t=>{
@@ -299,10 +328,12 @@ export function expressionStudy(root,face,sides,held,id) {
     } else if (talking) {
       // Look across the café table. Speakers glance down at the cup between
       // phrases. Listeners nod twice before picking up their own gesture.
-      const lookDown=wave((progress+(id===35 ? 0 : .5))%1,.235,.29,.307,.365);
+      const lookDown=wave((progress+(id===35 ? 0 : .5))%1*duration,2.63,3.27,3.67,4.36);
       const side=id===35 ? -1 : 1;
       target.set(.541*side,id===35 ? 1.19 : 1.24,1.028);
-      target.lerp(d.set(-.181*side,.874,.573),.72*lookDown);
+      // The two cups are at ±.19, .873, .464 in table coordinates.
+      cup.set(-.217*side,.873,.587);
+      target.lerp(cup,lookDown);
     } else if (reading) {
       // The four passes read from left to right with swift return sweeps.
       const line=(progress*4)%1;
@@ -320,10 +351,10 @@ export function expressionStudy(root,face,sides,held,id) {
     }
     frame();
     const angleX=Math.atan2(local.x,Math.max(.15,local.z));
-    const yaw=talking ? .42*Math.tanh(angleX*1.71) : .115*Math.tanh(angleX*2.82);
-    const angle=Math.atan2(-local.y,Math.max(.15,local.z));
+    const yaw=talking ? angleX*.71 : .115*Math.tanh(angleX*2.82);
+    const angle=Math.atan2(-local.y,Math.max(.15,talking ? Math.hypot(local.x,local.z) : local.z));
     const limit=moving ? .072 : angle<0 ? .112 : .205;
-    const pitch=limit*Math.tanh(.42*angle/limit);
+    const pitch=talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
     // Rotate all facial attachments about the neck. The movement stays
     // independent of sleeve, hand and tool transforms.
     q.setFromEuler(angles.set(pitch+(phrase?.nod||0),yaw,-.11*yaw));
@@ -345,7 +376,10 @@ export function expressionStudy(root,face,sides,held,id) {
     // Keep the reduced-motion opening pose clear of the blink window.
     const timer=t+.26*sin(t*1.07+id)+period*(.17+.72*phase);
     const blink=wave(timer%period,.06,.135,.171,.306);
-    lids(blink,smile,focus);
+    if (talking) {
+      lidClosure=blink;
+      expression=smile;
+    } else lids(blink,smile,focus);
     animateFace(smile,brow,phrase?.opening||0,phrase?.round||0);
   };
 }

@@ -407,11 +407,17 @@ function beat(t,start,attack,hold,release) {
 export function conversation(time,guest,dock) {
   const t=(time+(guest?5.9:0))%12;
   const speak=beat(t,.27,.27,3.75,.42);
-  const point=beat(t,.62,.65,.56,.62)+.81*beat(t,2.6,.31,.65,.89);
+  const emphasize=beat(t,.62,.65,.56,.62);
+  const point=guest? .61*emphasize+beat(t,2.23,.48,.65,.83):
+    emphasize+.81*beat(t,2.6,.36,.65,.89);
+  const breakPhrase=guest?beat(t,1.61,.22,.32,.16):beat(t,2.09,.16,.28,.18);
+  const glance=beat(t,guest?2.09:2.43,.11,.41,.17);
+  const listen=beat(t,guest?7.3:8.53,.13,.45,.15);
+  const reflect=beat(t,guest?4.61:4.93,.16,.58,.21);
   const nod=beat(t,6.83,.23,.04,.29)+.64*beat(t,7.45,.18,.02,.24);
   const smile=.83*beat(t,3.24,.6,1.25,1.17)+.63*beat(t,7.09,.67,2.37,1.14);
   const hail=dock?beat(t,1.2,.66,1.64,.91):0;
-  return {speak,point,nod,smile,hail};
+  return {speak,point,nod,smile,hail,emphasize,breakPhrase,glance,listen,reflect};
 }
 
 export function portrait(worker,row) {
@@ -423,29 +429,54 @@ export function portrait(worker,row) {
   const lips=mouth(profile,head,depth);
   const guest=rig.style==='scarf',dock=row.image.includes('pier-hand');
   const phase=.87*profile.variant+(dock?1.72:0);
-  return t=>{
+  const sight=new T.Vector3();
+  return (t,partner)=>{
     const talk=worker.action==='talk';
-    const sip=worker.action==='taste'?ramp(-cos(1.23*t),.45,.96):0;
+    const tasting=worker.action==='taste';
+    const sip=tasting?ramp(-cos(1.23*t),.45,.96):0;
+    const cycle=t%(2*PI/1.23);
+    const savor=tasting?beat(cycle,2.19,.2,.32,.26):0;
+    const after=tasting?beat(cycle,3.14,.47,.27,.71):0;
     const focus=['inspect','pick','row'].includes(worker.action);
-    const {speak,smile,hail}=conversation(t,guest,dock);
+    const {speak,smile,hail,breakPhrase,glance,listen,reflect}=conversation(t,guest,dock);
+    if(partner) {
+      // Aim at the bridge between the partner's eyes in the moving
+      // head frame. Shift to the hands briefly when a gesture lands.
+      partner.localToWorld(sight.set(0,.113,.083));
+      head.worldToLocal(sight);
+      sight.y-=.113;
+      sight.z-=.083;
+      const distance=Math.hypot(sight.x,sight.z);
+      sight.x=12*Math.atan2(sight.x,sight.z)+.13*sin(5.3*t+phase)+(guest?-2.3:2.1)*reflect;
+      sight.y=12*Math.atan2(sight.y,distance)-2.7*glance-2.15*listen-.85*reflect;
+    } else if(tasting) {
+      // Pick up the glass with the eyes first. Relax focus at contact,
+      // then look past the bowl while considering the taste.
+      worker.wine.liquid.parent.localToWorld(sight.set(0,.15,0));
+      head.worldToLocal(sight);
+      const look=1-.8*after;
+      sight.x=look*3.55*Math.tanh(4.6*sight.x);
+      sight.y=look*3.16*Math.tanh(5.6*(sight.y-.113))+.48*after;
+    }
     const syllable=.44+.26*sin(18.75*t+phase)+.19*sin(29.3*t)+.11*cos(9.4*t);
-    const open=talk?speak*sat(syllable):.038+.07*sip;
-    const happy=talk?.16+.84*smile:focus?.075:.24+.12*sin(1.18*t+phase);
+    const open=talk?speak*sat(syllable)*(1-breakPhrase):.038+.07*sip;
+    const happy=talk?.16+.84*smile:tasting?.14+.41*after:focus?.075:.24+.12*sin(1.18*t+phase);
     lips(open,happy,sip);
     face.morphTargetInfluences[0]=open;
     face.morphTargetInfluences[1]=happy;
     for(const [i,side] of rig.sides.entries()) {
       const eye=rig.bones[side.eye];
-      const blink=ramp(-eye.position.z+.077,0,.0024);
+      const blink=Math.max(ramp(-eye.position.z+.077,0,.0024),.21*sip,savor);
       const track=eye.rotation;
-      const lift=talk?3.1*speak*(.45+.55*cos(4.4*t+phase))+.8*smile:focus?-1.27:.56*cos(1.8*t+phase);
-      const dx=talk ? (guest?1.8:-1.8)+2.3*hail+sin(t*2.9+phase)*.69
+      const lift=talk?3.1*speak*(.45+.55*cos(4.4*t+phase))+.8*smile:
+        tasting?1.68*after-.61*sip:focus?-1.27:.56*cos(1.8*t+phase);
+      const dx=partner||tasting ? sight.x : talk ? (guest?1.8:-1.8)+2.3*hail+sin(t*2.9+phase)*.69
         : worker.motion?.tread ? 1.1*sin(t*1.5)
         : worker.harvest ? (2.1-4.2*rig.studioWalk.drop)*rig.studioWalk.reach : track.y*12;
-      const dy=talk ? -.25+.44*cos(t*2+phase)
+      const dy=partner||tasting ? sight.y : talk ? -.25+.44*cos(t*2+phase)
         : worker.motion?.tread ? -3.2*worker.motion.contact
         : worker.harvest ? -1.3-1.8*rig.studioWalk.reach : -track.x*9;
-      eyes[i](blink,dx-side.s*.18,dy,lift*(1+.15*side.s),happy);
+      eyes[i](blink,dx-side.s*(partner?.39:.18),dy,lift*(1+.15*side.s),happy);
     }
   };
 }

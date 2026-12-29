@@ -15,7 +15,7 @@ with sync_playwright() as pw:
       const {revision} = await import('../upgrades/revision.js');
       const {dispose} = await import('./models.js');
       const {identity} = await import('../campus/identity.js');
-      const {cup,offset,angle} = await import('../upgrades/campus-conversation.js');
+      const {cup,offset,angle,seat,conversation} = await import('../upgrades/campus-conversation.js');
       // Retain the groups for the two live buffers without adding any
       // debug state to the gallery. Uni builds the bind mesh here and
       // Academy decompresses its own archived version.
@@ -33,6 +33,7 @@ with sync_playwright() as pw:
       const T = await import('three');
       const rows = cast.filter(r => ['Uni','Sip Academy'].includes(r.tab) && r.kind==='Human');
       const a = new T.Vector3(), b = new T.Vector3();
+      let saucer=Infinity,handle=Infinity;
       let reviewed=0, paired=0, boot=Infinity, rim=Infinity, soles=Infinity;
       let bend=0, radius=Infinity, speed=0, table=Infinity;
       function wristProbe(body) {
@@ -80,6 +81,34 @@ with sync_playwright() as pw:
         });
         return frame=>arms.forEach(check=>check(frame));
       }
+      // Reconstruct rays from the two pupil offsets sent to the shader.
+      // Use rigid diameters of the posed forehead to measure skull attitude
+      // independently of the eye-aim controller. Exclude covered pupils.
+      function eyeProbe(body,member) {
+        const {position,stitch}=body.geometry.attributes;
+        const {slant,length}=identity(member.identity);
+        const inner=-.12-.5*slant, zero=inner*(inner<0?length:1)-.046;
+        const starts=[];
+        for(let i=0;i<stitch.count;i++) if(stitch.getZ(i)===-2 && stitch.getZ(i-1)!==-2) starts.push(i);
+        if(starts.length!==2) throw Error("Missing eye patch");
+        const forehead=42*72;
+        const point=i=>new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(body.matrixWorld);
+        return ()=>{
+          const forward=point(forehead+36).sub(point(forehead)).normalize();
+          const right=point(forehead+54).sub(point(forehead+18)).normalize();
+          const up=forward.clone().cross(right).normalize();
+          const cupTop=new T.Vector3(0,.829,cup).applyMatrix4(body.matrixWorld);
+          const pupils=starts.map(i=>{
+            const top=point(i+12+275),bottom=point(i+12);
+            const x=-stitch.getX(i+12)/10000, y=zero-stitch.getY(i)/10000;
+            return {open:top.distanceTo(bottom)>.004,
+              center:top.lerp(bottom,.5),
+              ray:forward.clone().addScaledVector(right,x).addScaledVector(up,y).normalize()};
+          });
+          return {pupils,cupTop,forward,mid:pupils[0].center.clone().lerp(pupils[1].center,.5)};
+        };
+      }
+      const observations=[];
       for(const row of rows) {
         const id = Number(row.image.split('-').pop().split('.')[0]);
         const root = await revision(row,new AbortController().signal);
@@ -122,10 +151,40 @@ with sync_playwright() as pw:
           // Sample the complete exchange on each campus. Project the real
           // shoe vertices into a shared frame and look for crossed feet.
           const mouths=bodies.map(body=>body.getObjectByName('Mouth lining').geometry.attributes.position);
+          const place=seat(id);
+          const watchers=bodies.map((body,k)=>eyeProbe(body,roster[k?place.partner:id]));
+          const study={id,partner:place.partner,tab:row.tab,face:[],cup:[],angularSpeed:0,nods:[0,0]};
+          const lastWords=[-100,-100], pitching=[false,false];
+          let last;
           const talks=[0,0], wrists=bodies.map(wristProbe);
-          for(let frame=0;frame<144;frame++){
+          // Two complete exchanges, including the wrap and a different
+          // second handover. Check both participants on every frame.
+          for(let frame=0;frame<288;frame++){
             root.userData.animate(frame/12);
             root.updateMatrixWorld(true);
+            const heads=watchers.map(w=>w());
+            for (const [k,head] of heads.entries()) {
+              const side=k?1:-1;
+              const cue=conversation({side,table:place.table},frame/12);
+              const other=heads[1-k];
+              const deg=180/Math.PI;
+              for(const {center,ray,open} of head.pupils) {
+                if(!open) continue;
+                if(cue.glance<.01) study.face.push(ray.angleTo(other.mid.clone().sub(center))*deg);
+                if(cue.glance>.99) study.cup.push(ray.angleTo(head.cupTop.clone().sub(center))*deg);
+              }
+              // A listener must actually dip the head while the other
+              // person speaks or in the short pause that follows.
+              const lowering=last && last[k].forward.y-head.forward.y>.009;
+              const reacting=cue.nod>.28 && cue.glance<.01 && cue.voice===0;
+              if(reacting && lowering && !pitching[k] && frame-lastWords[1-k]<=9) {
+                study.nods[k]++;
+                pitching[k]=true;
+              }
+              if(!reacting) pitching[k]=false;
+              if(last) study.angularSpeed=Math.max(study.angularSpeed,head.forward.angleTo(last[k].forward)*deg*12);
+            }
+            last=heads;
             let speaking=0;
             for (const [k,body] of bodies.entries()) {
               wrists[k](frame);
@@ -134,12 +193,16 @@ with sync_playwright() as pw:
               b.fromBufferAttribute(mouth,4*col+mid);
               const opening=a.distanceTo(b);
               check(opening<.011,'jaw opened outside speech range');
-              if (opening>.002) {talks[k]++;speaking++;}
+              if (opening>.002) {talks[k]++;speaking++;lastWords[k]=frame;}
               const p=body.geometry.attributes.position;
               for(let i=0;i<p.count;i++){
                 const y=p.getY(i),z=p.getZ(i);
                 if(y>.69 && y<.93 && z>.27) {
-                  rim=Math.min(rim,Math.max(Math.hypot(p.getX(i),z-cup)-.042,Math.abs(y-.787)-.043));
+                  const x=p.getX(i), radial=Math.hypot(x,z-cup);
+                  rim=Math.min(rim,Math.max(radial-.042,Math.abs(y-.787)-.044));
+                  // Conservative bounds around the two extra contact surfaces.
+                  saucer=Math.min(saucer,Math.max(radial-.069,Math.abs(y-.745)-.0055));
+                  handle=Math.min(handle,Math.max(Math.abs(x-.0485)-.0205,Math.abs(z-cup)-.005,Math.abs(y-.7865)-.0335));
                 } else if (!frame && y<.119) {
                   a.fromBufferAttribute(p,i).applyMatrix4(body.matrixWorld);
                   soles=Math.min(soles,k ? a.x : -a.x);
@@ -151,13 +214,24 @@ with sync_playwright() as pw:
           }
           check(talks.every(n=>n>12),'missing a response');
           check(boot>.005 && soles>.005 && rim>.005,'intersected a guest, cup or table');
+          check(saucer>.001 && handle>.001,'hit saucer or cup handle');
           check(bend<15 && radius>.015,'folded or pinched wrist');
           check(speed>0 && speed<1,'implausible hand motion');
           check(table>.005,'fingertips below the table');
+          for (const key of ['face','cup']) {
+            const data=study[key].sort((a,b)=>a-b);
+            check(data.length>(key==='face'?700:30),'missing '+key+' fixation');
+            const percentile=f=>data[Math.round(f*(data.length-1))];
+            check(percentile(.95)<2.5 && percentile(1)<5,'missed '+key+' fixation');
+            study[key]={count:data.length,median:percentile(.5),p95:percentile(.95),peak:percentile(1)};
+          }
+          check(study.angularSpeed<200,'head turn snapped');
+          check(study.nods.every(count=>count>=2),'missing measured listener response');
+          observations.push(study);
           paired++;
         } finally { dispose(root); }
       }
-      return {reviewed,paired,wristBendDeg:bend,wristRadius:radius,palmSpeed:speed,table,soleGap:2*soles,tableBase:boot,cup:rim};
+      return {reviewed,paired,observations,wristBendDeg:bend,wristRadius:radius,palmSpeed:speed,table,soleGap:2*soles,tableBase:boot,cup:rim,handle,saucer};
     }""")
     print(results)
     assert results['reviewed'] == 210 and results['paired'] == 8

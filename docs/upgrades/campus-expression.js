@@ -1,6 +1,7 @@
 // Both campus editions have the same high-resolution facial patches. These
 // edits happen before skinning in the selected studio copy's own cm frame.
 import * as T from 'three';
+import {cup} from './campus-conversation.js';
 
 const {abs,sin,cos,exp,min,max,PI}=Math;
 const bell=x=>exp(-x*x);
@@ -269,24 +270,26 @@ function follow(actor,eyes,base,m) {
     return matrix.set(right.x,up.x,forward.x,right.y,up.y,forward.y,right.z,up.z,forward.z);
   }
   const bind=headFrame(m.V,new T.Matrix3()).transpose();
-  return (time,target,scan)=>{
-    left.fromArray(p,a);
-    right.fromArray(p,b);
-    mid.lerpVectors(left,right,.5);
-    headFrame(p,basis).multiply(bind);
-    basis.extractBasis(right,up,forward);
-    const offset=actor.spec.seated ? .27 : 0;
-    if(target) view.set(target[0],target[1]-offset,target[2]).sub(mid);
-    else view.copy(forward).multiplyScalar(2);
+  // Resolve only the pupils again when the other head has settled.
+  // The target is the actual centre of the partner's eye aperture and
+  // shifts to the drink surface during the conversational pause.
+  let time,scan,glance;
+  const paired=actor.spec.seated;
+  const drink=new T.Vector3(0,.829,cup);
+  if(paired) actor.body.userData.sight={mid,aim(point){
+    view.copy(point).lerp(drink,glance).sub(mid);
+    project();
+  }};
+  function project(){
     stitch.clearUpdateRanges();
     const horizontal=view.dot(right), vertical=view.dot(up), depth=max(.12,view.dot(forward));
     // A pair of short gaze shifts, including the return to fixation.
     const s=time%3.46;
     const jump=ease((s-.23)/.084)-ease((s-.88)/.102);
-    const flick=.058*jump+.016*sin(time*6.2)+scan;
+    const flick=paired ? .019*jump+.008*sin(4*time) : .058*jump+.016*sin(time*6.2)+scan;
     for(const [k,eye] of eyes.entries()) {
       const x=clamp((horizontal+(k?-.031:.031))/depth,-.305,.305)+flick;
-      const y=clamp(vertical/depth,-.26,.23)+.026*jump;
+      const y=paired ? clamp(vertical/depth,-.374,.24)+.009*jump : clamp(vertical/depth,-.26,.23)+.026*jump;
       const cx=.5*(actor.spec.man?3.1:2.99)*actor.spec.identity.eyeWidth;
       const first=eye.from;
       for(let i=first;i<eye.to;i+=3) {
@@ -298,6 +301,18 @@ function follow(actor,eyes,base,m) {
       stitch.addUpdateRange(4*first/3,4*(eye.to-first)/3);
     }
     stitch.needsUpdate=true;
+  }
+  return (clock,target,reading,cupLook)=>{
+    time=clock;scan=reading;glance=cupLook;
+    left.fromArray(p,a);
+    right.fromArray(p,b);
+    mid.lerpVectors(left,right,.5);
+    headFrame(p,basis).multiply(bind);
+    basis.extractBasis(right,up,forward);
+    const offset=actor.spec.seated ? .27 : 0;
+    if(target) view.set(target[0],target[1]-offset,target[2]).sub(mid);
+    else view.copy(forward).multiplyScalar(2);
+    if(!paired) project();
   };
 }
 
@@ -356,23 +371,27 @@ export function expression(m,actor,id) {
     }
   }
   color.needsUpdate=true;
-  let clock,look,pageScan;
+  let clock,look,pageScan,cupLook;
   actor.afterPose=()=>{
-    gaze(clock,look,pageScan);
+    gaze(clock,look,pageScan,cupLook);
     lining();
   };
   return (time,cue,target,reading)=>{
     clock=time+id*2.191;
     look=target;
+    cupLook=cue.glance;
     pageScan=reading*(.17*sin(4.05*clock)-.08);
     const {voice,listen,emphasis}=cue;
     const cycle=(time+blink+.73*id)%(10.18+.149*(id%9));
     const at=t=>ease((t+.087)/.087)*ease((.172-t)/.151);
     const shut=at(cycle-1.29)+at(cycle-4.18-.104*(id%12))+at(cycle-8.57);
     const fold=shut*shut;
-    const intensity=.042*voice+.056*reading;
-    const grin=.154+.44*listen+.19*voice+.116*sin(clock*.79);
-    const accent=.19*emphasis+.14*listen+.055*sin(clock*1.6);
+    // The upper lids ease down with a lowered gaze. A listener's smile
+    // tightens the eyes briefly at the crest of a nod.
+    const reaction=cue.nod||0, reply=cue.echo||0;
+    const intensity=.042*voice+.056*reading+.15*(cupLook||0)+.065*reaction;
+    const grin=.154+.44*listen+.19*voice+.116*sin(clock*.79)+.092*reaction;
+    const accent=.19*emphasis+.14*listen+.055*sin(clock*1.6)+.19*reply-.09*reaction;
     const syllable=ease(.52+.37*sin(18.2*clock)+.24*sin(25.7*clock)+.18*cos(7.2*clock));
     const opening=voice*(.016+.745*syllable);
     const round=voice*.19*ease(.37+.68*cos(13.8*clock-.64));
