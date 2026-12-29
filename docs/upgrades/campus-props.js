@@ -9,12 +9,9 @@ const brass = 0xd5a05c, wood = 0x754936, slate = 0x405e60, porcelain = 0xffefd2;
 // each station open for inspection from behind or below the hands.
 export function workstation(actor,job,spec,id) {
   const noop = () => {};
-  const trolley = id===75 || id===77 || id===82;
-  const checkout = id===70 || id===72, delivery = id===80 || id===81;
-  const stocker = id===74 || id===76;
-  if ([71,73,78,90].includes(id)) return handling(actor,job,id);
+  if (id===90) return handling(actor,job,id);
   if (job==='stir' && id!==2) return noop;
-  if (!stocker && !trolley && !checkout && !delivery && !spec.seated && !['pour','stir','sort','chef'].includes(job)) return noop;
+  if (!spec.seated && !['pour','stir','sort','chef'].includes(job)) return noop;
   const kit = makeKit(actor.obj);
   const {box,ball,cyl,rod,flush} = kit;
   const disc = (y,z,r,h,color) => cyl(0,y,z,r,r,h,color,28);
@@ -37,44 +34,7 @@ export function workstation(actor,job,spec,id) {
     box(0,y-.012,z,w+.001,.006,d+.001,brass);
     box(0,y-.002,z,w-.022,.005,d-.022,slate);
   }
-  if (trolley) {
-    // Isolated shop workers lose the cart and pallet jack from the shared
-    // scene. Restore the crossbar at the authored grip height and depth.
-    const jack = id===82, y=jack ? 1.05 : 1.032, z=jack ? .48 : .433;
-    rod([-.225,y,z],[.225,y,z],.021,slate,16);
-    for (const s of [-1,1]) {
-      for (const x of [.1,.202]) cyl(s*x,y,z,.022,.022,.009,brass,16,0,0,Math.PI/2);
-      const x=jack ? .089 : .201;
-      rod([s*x,y,z],[s*x,.143,.59],.017,brass);
-      box(s*.185,.135,.743,.085,.058,.486,slate);
-      for (const p of [.57,.913]) {
-        cyl(s*.185,.058,p,.058,.058,.049,wood,16,0,0,Math.PI/2);
-        cyl(s*.185,.058,p,.026,.026,.057,brass,16,0,0,Math.PI/2);
-      }
-    }
-    box(0,.143,.58,.476,.041,.088,slate);
-    if (!jack) {
-      box(0,.163,.747,.496,.026,.465,slate);
-      box(0,.305,.747,.404,.258,.378,0xc69561);
-      box(0,.306,.747,.043,.263,.381,brass);
-      box(.101,.33,.937,.142,.078,.002,porcelain);
-      for (let i=0;i<10;i++) box(.051+.011*i,.33,.94,i%2 ? .003 : .007,.044,.003,slate);
-    }
-  } else if (checkout || delivery) {
-    const y=checkout ? .931 : .986;
-    bench(y,.516,.778,.387);
-    if (checkout) {
-      box(-.112,y+.005,.585,.248,.009,.126,0x182424);
-      box(-.112,y+.011,.585,.004,.002,.118,0xec5651);
-    } else {
-      box(-.092,y+.008,.495,.328,.016,.231,wood);
-      box(-.092,y+.018,.495,.311,.003,.215,porcelain);
-      for (let j=0;j<7;j++) {
-        box(-.105,y+.02,.428+.021*j,.214,.001,.003,slate);
-        box(.023,y+.02,.428+.021*j,.012,.001,.012,brass);
-      }
-    }
-  } else if (spec.seated) {
+  if (spec.seated) {
     bench(.442,0,.464,.356);
     for (const x of [-.19,.19]) rod([x,.407,-.149],[x,.904,-.217],.016,wood);
     box(0,.847,-.212,.414,.119,.023,wood,0,-.16);
@@ -129,8 +89,6 @@ export function workstation(actor,job,spec,id) {
     for (let i=-2;i<=2;i++) {
       ball(.039*i,1.076,.515,.021,.012,.036, i%2 ? 0xd78932 : 0x64814b,12);
     }
-  } else if (stocker) {
-    bench(.86,.471,.391,.364);
   } else {
     bench(.928,.433,.653,.362);
   }

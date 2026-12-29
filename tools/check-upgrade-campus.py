@@ -160,7 +160,9 @@ with sync_playwright() as pw:
           const bodies = [];
           root.traverse(n => { if (n.geometry?.attributes.locks) bodies.push(n); });
           const pair = roster[id].spec.seated;
-          check(bodies.length===(pair ? 2 : 1),'unexpected actor count');
+          const checkout=[70,71,72,73,80,81].includes(id);
+          check(bodies.length===(pair || checkout ? 2 : 1),'unexpected actor count');
+          if(checkout)check(root.children[0].userData.atCounter.partner!==id && root.userData.duetSide===-1,'unexpected counter partner');
           const {stitch,position} = bodies[0].geometry.attributes;
           const eyes=[];
           for(let i=0;i<stitch.count;i++) if(stitch.getZ(i)===-2) eyes.push(i);

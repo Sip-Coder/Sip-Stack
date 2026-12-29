@@ -95,6 +95,8 @@ python tools/check-upgrade-campus-joints.py http://localhost:9000
 python tools/check-upgrade-campus-crates.py http://localhost:9000
 python tools/check-upgrade-campus-cupping.py http://localhost:9000
 python tools/check-upgrade-campus-pours.py http://localhost:9000
+python tools/check-upgrade-campus-checkout.py http://localhost:9000
+python tools/check-upgrade-campus-stockroom.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
@@ -103,6 +105,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Bottle shop and receiving dock](review/campus-retail.md) covers conversations at the till, phone and paper contact, shelf placement and the motion of loaded carts.
 
 [Deliveries, samples and pours](review/campus-deliveries.md) covers loaded footsteps, finger contact, glass rotation, stream placement and the handoff to the service rail.
 
