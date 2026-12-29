@@ -269,6 +269,7 @@ export async function createEquipFinish(root, row, signal) {
   const hands=root.getObjectByName('Fingertips');
   const originalHands=hands.material;
   const palms=finishHand(hands,uniforms);
+  const lids=root.getObjectByName('Eyelid folds');
   const baseSkin=face.material;
   const complexion=upgrade(baseSkin,uniforms);
   const drape=geometry.hasAttribute('restPosition');
@@ -281,7 +282,7 @@ export async function createEquipFinish(root, row, signal) {
       uniforms.uDetail.value = detail;
       uniforms.uSheen.value = sheen;
       root.material = materials;
-      face.material = complexion;
+      lids.material = face.material = complexion;
       hands.material = palms.material;
       if (hair) {
         hair.visible=detail>.01;
@@ -291,12 +292,12 @@ export async function createEquipFinish(root, row, signal) {
     },
     restore() {
       root.material = material;
-      face.material = baseSkin;
+      lids.material = face.material = baseSkin;
       hands.material = originalHands;
     },
     dispose() {
       root.material = material;
-      face.material = baseSkin;
+      lids.material = face.material = baseSkin;
       hands.material = originalHands;
       palms.dispose();
       complexion.dispose();

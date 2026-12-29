@@ -130,6 +130,7 @@ python tools/check-upgrade-village-portrait.py http://localhost:9000
 python tools/check-upgrade-equip-contours.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
+python tools/check-upgrade-equip-lids.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
 python tools/check-upgrade-carry.py http://localhost:9000
 python tools/check-upgrade-cups.py http://localhost:9000
@@ -152,6 +153,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Holding a sample](review/inspection-wrists.md) follows seven grips and compares wrist angles, sleeve continuity and liquid clearance.
 
 [Sleeves and hair in motion](review/shoulders-and-hair.md) checks Sippy’s raised arm and both explorers’ hairlines through gestures, walking and running.
+
+[Following a blink](review/eyelid-motion.md) looks at lid closure, changing reflections and recovery through a longer inhale on Sip Equip staff.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 

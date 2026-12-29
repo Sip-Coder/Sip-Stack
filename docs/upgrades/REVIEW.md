@@ -48,6 +48,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Sleeves and hair in motion](review/shoulders-and-hair.md) checks Sippy’s raised arm and both explorers’ hairlines through gestures, walking and running.
 
+[Following a blink](review/eyelid-motion.md) looks at lid closure, changing reflections and recovery through a longer inhale on Sip Equip staff.
+
 The thirteen first-pass reviews cover **576 distinct appearances**. This completes the first visual survey. Further work remains on skin and hair, hand articulation, repeated movements and the breadth of reactions in conversation.
 
 ## Anatomy and motion
