@@ -1,3 +1,4 @@
+import {fingerMotion} from './equip-grips.js';
 import {handStudy} from './equip-hands.js';
 import * as T from 'three';
 import {expressionStudy} from './equip-expression.js';
@@ -146,7 +147,8 @@ export function upgradeStaff(root, row) {
   const [left,right] = sides.map(side => side.grip[0]);
 
   const expression = expressionStudy(root,face,sides,held,id);
-  const digits=handStudy(root,sides);
+  const fingers=fingerMotion(root,sides,id);
+  const digits=handStudy(root,sides,fingers);
   const seat = seated && tableContact(root,sides,id,digits);
   root.userData.animate = time => {
     // Everything is rebuilt from one sample. No previous frame is needed
@@ -155,6 +157,7 @@ export function upgradeStaff(root, row) {
     setting?.(time % duration);
     const cycle = time * 2 * Math.PI / duration;
     if (seat) seat(cycle);
+    fingers.pose(time);
     const scale = hips.scale.y;
     const footA = sides[0].leg[3].position, footB = sides[1].leg[3].position;
     const step = (footA.z - footB.z) / scale;

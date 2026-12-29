@@ -1,3 +1,4 @@
+import {groomHair} from './equip-hair.js';
 import {microSurface, grainUniform, relief, scatter} from './micro-surface.js';
 import * as T from 'three';
 
@@ -85,18 +86,41 @@ const pigment = /* glsl */`
   float warmthMask = skin * vPanel.w * smoothstep(.021,.064,vRest.z);
   diffuseColor.rgb *= vec3(1.) + uDetail * warmthMask * cheek * vec3(.09,-.065,-.041);
 
+  // Under-eye tissue, the fold under the lower lip and the recess at
+  // either side of the nose retain a little occlusion under broad light.
+  // Bind coordinates stay fixed through smiling and speaking.
+  vec2 cheekUV=vec2(side,y)*1000.;
+  float dx=cheekUV.x-32.;
+  float lowerLid=cheekUV.y-120.5-.014*dx*dx;
+  float socket=exp(-.0027*dx*dx-.0049*pow(abs(cheekUV.y-132.),2.));
+  float tear=exp(-.0029*dx*dx-.18*lowerLid*lowerLid);
+  float subLip=exp(-.0023*cheekUV.x*cheekUV.x-.045*pow(abs(cheekUV.y-54.),2.));
+  float creaseX=cheekUV.x-16.-.48*(93.-cheekUV.y);
+  float labial=exp(-.047*creaseX*creaseX-.004*pow(abs(cheekUV.y-82.),2.));
+  float philtrum=exp(-.062*cheekUV.x*cheekUV.x-.03*pow(abs(cheekUV.y-80.),2.));
+  vec3 contour=vec3(.14,.2,.18)*socket+vec3(.079,.101,.095)*tear
+    +vec3(.16,.21,.2)*subLip+vec3(.079,.133,.11)*labial+vec3(.09,.14,.14)*philtrum;
+  diffuseColor.rgb *= 1.-uDetail*warmthMask*contour;
+
   // Strand direction follows the sculpted hair sections and changes with
   // each actor's grooming. Broad bands survive when fine fibres fade out.
   float strand = fibreU * 142. + 6. * sin(vRest.y*28. + vRest.x*18.);
   float comb = cos(strand) * (1.0 - smoothstep(1.,3.,fwidth(strand)));
-  comb += fine * .48 * sin(2.9 * strand);
+  // Fine strands split off the larger locks. Filter independently so the
+  // hairline keeps its colour at a distance and during camera rotation.
+  float fibres = 4.8*strand+1.9*sin(strand*1.19)+1.22*sin(strand*.47+vRest.y*54.);
+  float hairs = (sin(fibres)+.61*cos(fibres*1.43)) * (1.-smoothstep(.9,3.1,fwidth(fibres)));
+  comb=.69*comb+.85*hairs;
+  float root = smoothstep(.13,.198,y) * smoothstep(.018,.07,vRest.z);
+  diffuseColor.rgb*=1.-hair*root*uDetail*.11;
   float relief = fabric * clothRelief + hair * .28 * comb + skin * .078 * medium * lint;
   diffuseColor.rgb *= 1.0 + uDetail * relief;
 `;
 
 const finish = /* glsl */`
   float polished = mix(roughnessFactor, .78, fabric);
-  polished = mix(polished, .56, skin);
+  float tZone = warmthMask * (1.-smoothstep(.009,.026,side)) * smoothstep(.081,.101,y);
+  polished = mix(polished, .565 - .101*tZone + .044*cheek*warmthMask, skin);
   polished = mix(polished, .425 - .065 * uDetail * comb, hair);
   polished = mix(polished, .155, gloss);
   float coverage = clamp(skin + hair + fabric + gloss, 0., 1.);
@@ -116,7 +140,7 @@ const fill = /* glsl */`
 function upgrade(material, uniforms) {
   const copy = material.clone();
   const grain=relief('cut','uDetail','skin','fabric','0.');
-  copy.customProgramCacheKey = () => 'equip-finish-v3';
+  copy.customProgramCacheKey = () => 'equip-finish-v4';
   copy.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = varyings + 'uniform vec4 uPanels; attribute vec4 finishMask; attribute vec2 fabricMask;\n' +
@@ -167,6 +191,10 @@ export async function createEquipFinish(root, row, signal) {
     uDetail:{value:1},
     uSheen:{value:1}
   };
+  const hair=groomHair(root);
+  const face=root.getObjectByName('Facial contours');
+  const baseSkin=face.material;
+  const complexion=upgrade(baseSkin,uniforms);
   const materials = material.map(base => upgrade(base, uniforms));
   return {
     apply({detail=1, palette='original', sheen=1}) {
@@ -176,10 +204,26 @@ export async function createEquipFinish(root, row, signal) {
       uniforms.uDetail.value = detail;
       uniforms.uSheen.value = sheen;
       root.material = materials;
+      face.material = complexion;
+      if (hair) {
+        hair.visible=detail>.01;
+        hair.material.opacity=Math.min(1,detail);
+        hair.material.roughness=.76-.21*sheen;
+      }
     },
-    restore() { root.material = material; },
+    restore() {
+      root.material = material;
+      face.material = baseSkin;
+    },
     dispose() {
       root.material = material;
+      face.material = baseSkin;
+      complexion.dispose();
+      if (hair) {
+        hair.removeFromParent();
+        hair.geometry.dispose();
+        hair.material.dispose();
+      }
       for (const upgraded of materials) upgraded.dispose();
       // Keep both attributes attached for the actor's geometry.dispose()
       // so Three can release their shared GPU buffer with the other streams.

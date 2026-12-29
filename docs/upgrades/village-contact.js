@@ -1,7 +1,86 @@
 import * as T from 'three';
-import { tube } from '../life/forms.js';
+import { tube, Sections } from '../life/forms.js';
 
 const ease=T.MathUtils.smoothstep;
+
+// A wine stem crosses a different part of each pad as the hand tilts.
+// Four fitted poses, from cradling to drinking, constrained by the
+// stem, bowl and foot in wrist space. Each row contains the socket (mm),
+// then spread + three bends for I/M/R/L and three XYZ thumb rotations
+// (radians). Interpolate the rotations, never the bone lengths.
+const hold=[
+  [
+    -40.267, -85.34, 5.236,
+    0.28, 0.733, 1.056, 0.681,
+    0.28, 0.794, 1.189, 0.479,
+    0.188, 0.986, 0.821, 0.722,
+    -0.211, 0.546, 1.028, 0.629,
+    0.748, 0.017, -0.437, 0.067, -0.084, -0.164, 0.091, -0.086, -0.312
+  ],
+  [
+    -44.724, -81.747, 8.696,
+    0.278, 0.786, 0.833, 0.57,
+    0.25, 0.889, 1.034, 0.566,
+    0.198, 1.19, 0.745, 0.715,
+    -0.066, 0.64, 1.09, 0.629,
+    0.672, -0.048, -0.473, 0.024, -0.073, -0.079, 0.116, -0.034, -0.138
+  ],
+  [
+    -46.507, -82.133, 11.015,
+    0.28, 0.698, 0.7, 0.457,
+    0.279, 0.871, 0.978, 0.558,
+    0.194, 1.257, 0.716, 0.702,
+    -0.051, 0.735, 1.19, 0.695,
+    0.668, -0.066, -0.445, -0.014, -0.073, -0.061, 0.129, -0.058, -0.138
+  ],
+  [
+    -47.004, -86.03, 12.058,
+    0.264, 0.458, 0.756, 0.433,
+    0.26, 0.755, 0.943, 0.51,
+    0.179, 1.205, 0.813, 0.677,
+    -0.02, 0.78, 1.26, 0.73,
+    0.667, -0.06, -0.375, 0.07, -0.13, -0.076, 0.27, -0.12, -0.13
+  ]
+];
+
+function stemGrip(worker,pinch) {
+  const {bones,sides}=worker.rig;
+  const fingers=sides[1].fingers;
+  const grasp=worker.grasp,targets=[null,pinch];
+  const {goal}=worker.wine;
+  const head=bones[worker.rig.head],offset=new T.Vector3(),anchor=new T.Vector3();
+  worker.grasp=()=>{
+    const tilt=-goal.rotation.x-Math.PI*.5;
+    const angle=.075+.675*tilt+.24*ease(goal.position.y,1.1,1.45);
+    // Meet the lower lip on the new portrait instead of the old head's
+    // nominal contact, which was a couple of millimetres in front of it.
+    head.localToWorld(offset.set(0,.039,.0936));
+    head.localToWorld(anchor.set(0,.04,.095));
+    worker.g.worldToLocal(offset);
+    worker.g.worldToLocal(anchor);
+    goal.position.addScaledVector(offset.sub(anchor),ease(tilt,.24,.62));
+    pinch.rotation.x=-angle;
+    const f=T.MathUtils.clamp((angle-.075)*3/.742,0,3);
+    const i=Math.min(2,Math.floor(f)),t=f-i;
+    const a=hold[Math.max(0,i-1)],b=hold[i],c=hold[i+1],d=hold[Math.min(3,i+2)];
+    function sample(k) {
+      return T.MathUtils.lerp(b[k],c[k],t*t*(3-2*t))+
+        .5*t*(1-t)*((1-t)*(c[k]-a[k])-t*(d[k]-b[k]));
+    }
+    worker.palms[1].position.set(sample(0),sample(1),sample(2)).multiplyScalar(.001);
+    grasp(targets);
+    for(let finger=0;finger<4;finger++) {
+      const [base,middle,tip]=fingers[finger],k=3+4*finger;
+      bones[base].rotation.set(sample(k),0,-sample(k+1));
+      bones[middle].rotation.z=-sample(k+2);
+      bones[tip].rotation.z=-sample(k+3);
+    }
+    for(const [j,id] of fingers[4].entries()){
+      const k=19+j*3;
+      bones[id].rotation.set(sample(k),sample(k+1),sample(k+2));
+    }
+  };
+}
 
 // Orient the fingers across the handle rather than solving only for an
 // endpoint. Leave clearance for the curled fingertips behind each grip.
@@ -57,13 +136,7 @@ export function fitHandles(worker,name) {
     const pinch=new T.Object3D();
     pinch.userData.orientPalm=true;
     goal.add(pinch);
-    const grasp=worker.grasp;
-    const targets=[null,pinch];
-    worker.grasp=()=>{
-      const tilt=-goal.rotation.x-Math.PI*.5;
-      pinch.rotation.x=-.075-.675*tilt-.24*ease(goal.position.y,1.1,1.45);
-      grasp(targets);
-    };
+    stemGrip(worker,pinch);
   }
 }
 
@@ -155,9 +228,50 @@ export function harvest(worker) {
   };
 }
 
+// A transparent shell, polished foot and rolled lip. Fresnel makes the
+// edge bright in profile without hiding the wine in the centre of the bowl.
+function crystal(liquid,profile) {
+  const shell=liquid.parent.children.find(m=>m.geometry?.type==='LatheGeometry');
+  shell.geometry.dispose();
+  const section=[[.0001,.0004],[.031,.0004],[.032,.0015],[.032,.0035],[.031,.0045],
+    [.012,.007],[.006,.009],...profile.slice(2),[.0284,.1874],[.0279,.1868]];
+  shell.geometry=new T.LatheGeometry(section.map(([r,y])=>new T.Vector2(r,y)),64);
+  const material=shell.material;
+  material.opacity=.19;
+  material.roughness=.095;
+  material.customProgramCacheKey=()=> 'stemware';
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float glancing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+      diffuseColor.a+=.58*glancing;
+      outgoingLight+=vec3(.41,.48,.47)*glancing;
+      #include <opaque_fragment>
+    `);
+  };
+  const rim=new T.Mesh(new T.TorusGeometry(.0286,.00063,8,64),material);
+  rim.position.y=.187;
+  rim.rotation.x=Math.PI*.5;
+  liquid.parent.add(rim);
+
+  // Give the liquid side its own unrounded meniscus normal. The last ring
+  // repeats the edge for a flat cap, independent of the bowl-wall normals.
+  const fill=new Sections(),rows=[];
+  for(let i=0;i<=10;i++)rows.push([.086+.006*i,.022,.022]);
+  fill.loft(rows,'#76243b',48);
+  liquid.geometry.dispose();
+  liquid.geometry=fill.geometry();
+  liquid.material=new T.MeshStandardMaterial({roughness:.22,vertexColors:true});
+  const {color}=liquid.geometry.attributes;
+  for(let i=0;i<color.count;i++){
+    const f=Math.floor(i/48)/10;
+    color.setXYZ(i,.091+.184*f**3,.002+.012*f,.009+.031*f*f);
+  }
+}
+
 // Intersect horizontal planes with the bowl. For a given inclination,
 // integrate the filled circular segments to conserve the serving volume.
 export function levelWine({liquid,profile,goal}) {
+  crystal(liquid,profile);
   const radius=y=>{
     let j=4;
     while(j<profile.length-1 && profile[j][1]<y) j++;
@@ -175,7 +289,9 @@ export function levelWine({liquid,profile,goal}) {
     }
     return total;
   }
-  const serving=volume(.157,.0001);
+  // At peak tilt the free surface just reaches the inner lip.
+  const maxSlope=Math.tan(.75);
+  const serving=volume(.187-.028*maxSlope,maxSlope);
   const levels=Array.from({length:33},(_,j)=>{
     const tilt=Math.max(.0001,Math.tan(.75*j/32));
     let lo=.14,hi=.187-.028*tilt;
@@ -189,21 +305,25 @@ export function levelWine({liquid,profile,goal}) {
   const {geometry}=liquid;
   const p=geometry.attributes.position;
   p.setUsage(T.DynamicDrawUsage);
-  // Keep the two lower rings. The top ring follows the liquid plane.
-  const normal=new T.Vector3();
+  // Fit the curved walls beneath the moving liquid plane, including the
+  // maximum girth of the bowl and the taper back toward its rim.
+  const normal=new T.Vector3(),q=new T.Quaternion();
   return ()=>{
     const angle=-goal.rotation.x-Math.PI*.5;
     const fraction=T.MathUtils.clamp(angle*32/.75,0,32);
     const n=Math.min(31,Math.floor(fraction));
     const height=T.MathUtils.lerp(levels[n],levels[n+1],fraction-n);
-    normal.set(0,1,0).applyQuaternion(goal.quaternion.clone().multiply(liquid.parent.quaternion).invert());
-    for(let i=0;i<24;i++) {
-      const a=i*Math.PI/12,s=Math.sin(a),c=Math.cos(a);
+    normal.set(0,1,0).applyQuaternion(q.copy(goal.quaternion).multiply(liquid.parent.quaternion).invert());
+    for(let i=0;i<48;i++) {
+      const a=i*Math.PI/24,s=Math.sin(a),c=Math.cos(a);
       const slope=(normal.x*s+normal.z*c)/normal.y;
       let y=height;
       for(let k=0;k<6;k++) y=height-radius(y)*slope;
-      const r=radius(y);
-      p.setXYZ(i+48,r*s,y,r*c);
+      for(let j=0;j<=10;j++){
+        const h=T.MathUtils.lerp(floor,y,Math.min(j/9,1));
+        const r=radius(h);
+        p.setXYZ(i+48*j,r*s,h,r*c);
+      }
     }
     p.needsUpdate=true;
     geometry.computeVertexNormals();

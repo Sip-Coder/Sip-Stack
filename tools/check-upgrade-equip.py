@@ -20,6 +20,7 @@ with sync_playwright() as pw:
       function check(value, message) { if (!value) throw Error(message); }
       check(staff.length===125, 'Incomplete staff list');
       let wristMax=0, maxCafe=0, samples=0, maxHeadStep=0, maxEyeStep=0, beards=0, pairs=0, minGap=Infinity;
+      let servers=0, pours=0, maxTipStep=0, maxStemGap=0, minFlex=Infinity;
       const v=new T.Vector3(), previous=new T.Quaternion();
       for (const row of staff) {
         const root=await revision(row,new AbortController().signal);
@@ -46,6 +47,27 @@ with sync_playwright() as pw:
           const forearm=new T.Vector3(),palm=new T.Vector3();
           const arms=actor.userData.equipPanels.toArray().slice(2);
           const bones=actor.skeleton.bones;
+          const id=Number(row.image.match(/shots-([0-9]+)/)[1]);
+          const serving=[1,10,18,54,62,70,78,86,94,102,110,118].includes(id);
+          if(serving) servers++;
+          const waist=actor.userData.equipPanels.x;
+          const bottle=bones[1], stream=bones[waist-2], glass=bones[waist-4];
+          const inverse=new T.Quaternion(), tip=new T.Vector3(), lip=new T.Vector3();
+          const positions=digitMesh.geometry.attributes.position;
+          const previousTips=Array.from({length:10},()=>new T.Vector3());
+          const initial=Array.from({length:10},()=>new T.Vector3());
+          let flex=0;
+          // Measure the full pad, not the centreline, against the glass and label.
+          function radialDistance(side,digit,item) {
+            const start=digitMesh.userData.digits[side][0]+144*digit;
+            inverse.copy(item.quaternion).invert();
+            let min=Infinity;
+            for(let j=start;j<start+144;j++) {
+              v.fromBufferAttribute(positions,j).sub(item.position).applyQuaternion(inverse);
+              min=Math.min(min,Math.hypot(v.x,v.z));
+            }
+            return min;
+          }
           let closed=0,open=0, peak=0;
           // Include at least one full blink even for a short walking clip,
           // and continue past the last frame to catch a snap at the seam.
@@ -53,6 +75,40 @@ with sync_playwright() as pw:
           for (let i=0;i<=frames;i++) {
             animate(i/60);
             samples++;
+            // Independent motion must remain after removing the palm transform.
+            for(let s=0;s<2;s++) {
+              const hand=bones[arms[s]+3];
+              inverse.copy(hand.quaternion).invert();
+              for(let f=0;f<5;f++) {
+                const j=5*s+f;
+                tip.fromBufferAttribute(positions,digitMesh.userData.digits[s][0]+144*f+132)
+                  .sub(hand.position).applyQuaternion(inverse);
+                if(!i) initial[j].copy(tip);
+                if(i && serving) maxTipStep=Math.max(maxTipStep,tip.distanceTo(previousTips[j]));
+                previousTips[j].copy(tip);
+              }
+              // A single rigid hinge cannot vary the pinky-to-index span.
+              const d=5*s;
+              flex=Math.max(flex, Math.abs(initial[d].distanceTo(initial[d+3])-
+                previousTips[d].distanceTo(previousTips[d+3])));
+            }
+            if(serving && ![10,102].includes(id)) {
+              inverse.copy(bottle.quaternion).invert();
+              v.copy(stream.position).sub(bottle.position).applyQuaternion(inverse);
+              if(!i) lip.copy(v);
+              if(stream.scale.y>.01) {
+                pours++;
+                check(v.distanceTo(lip)<.001, row.name+' stream missed the lip');
+                if(![78,118].includes(id))
+                  check(v.set(0,1,0).applyQuaternion(bottle.quaternion).y<0,
+                    id+' pours uphill at '+i/60);
+              }
+              if(id===1 && i<190) for(const f of [3,4]) {
+                const stem=radialDistance(0,f,glass), label=radialDistance(1,f,bottle);
+                maxStemGap=Math.max(maxStemGap,stem-.004);
+                check(stem>.003 && stem<.0055 && label>.036 && label<.040, 'Lost grip on wine service');
+              }
+            }
             for (const side of arms) {
               forearm.set(0,-1,0).applyQuaternion(bones[side+1].quaternion);
               palm.set(0,-1,0).applyQuaternion(bones[side+3].quaternion);
@@ -119,6 +175,7 @@ with sync_playwright() as pw:
               check(contact>=0 && contact<.001,'Resting hand lost table contact');
             }
           }
+          minFlex=Math.min(minFlex,flex);
           if (duetSide) check(active.every(n=>n>48) && peak<.012,'Conversation has no alternating phrases');
           check(closed && open,row.name+' failed to blink');
           animate(.82);
@@ -137,7 +194,10 @@ with sync_playwright() as pw:
       check(maxHeadStep<3,'Fast head snap at 60 Hz');
       check(beards===19 && pairs===2,'Missing jaw or café study');
       check(minGap>0 && minGap<.08,'Check hand clearance from saucers and cups');
-      return {staff:staff.length,wristMax,maxCafe,samples,maxHeadStep,maxEyeStep,beards,pairs,minGap};
+      check(servers===12 && pours>1000,'Missing service phases');
+      check(maxTipStep<.012,'Finger jumped during a handover');
+      check(minFlex>.0001,'Rigid fingers');
+      return {servers,pours,maxTipStep,maxStemGap,minFlex,staff:staff.length,wristMax,maxCafe,samples,maxHeadStep,maxEyeStep,beards,pairs,minGap};
     }""")
     print(stats)
     browser.close()

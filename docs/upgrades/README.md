@@ -37,6 +37,7 @@ Appearance, review marks, notes and the last selection are stored locally under 
 - Wildlife use species-specific secondary movement. The studio swallow has articulated wings and a forked tail. The pond koi uses the river fish profile. The 112 sculptures stay still, with curvature-based shading and separate finishes for identified wood, ceramic and metal works. The 576 entries represent appearances, including recurring people and animals. The second versions build on the original assets procedurally. They do not simulate every possible collision.
 - `surface.js` uses garment and material labels where available, including Astra and ISG. Bind coordinates keep embroidery and fabric patterns fixed to moving surfaces. Combined meshes without labels use approximate color classification.
 - `equip-finish.js` uses the original Equip surface masks and separate garment weights. `finish-data/equip.bin` contains 126 little-endian byte offsets followed by six bytes per vertex in People export order, gzip compressed. The six channels describe skin, hair, gloss, strand or binding position, fabric and tint weight. Regenerate matching masks if a mesh changes. This studio shader independently interprets that data. Its lighting and reflections can differ from the Sipopedia scenes.
+- `equip-portrait.js` refines the head surface while keeping the eyelids, lips, nostrils, ears and hair aligned to their source attachments. GPU morph targets move the jaw, cheeks and brow. `equip-hair.js` traces curved strands along the comb direction on exposed hairstyles. `equip-grips.js` fits hand motion to 12 serving rigs and staggers each finger during release.
 - For ten conversations, either guest opens the shared study. Four tables per campus, one coffee room and the Village cantina pair keep their own speech and listening cues. The conversations are silent, with authored gestures and gaze. Most work studies remain solo.
 - `portrait.js` fits the face to the neck axes of each estate worker. The camera follows the eyes or the midpoint between working hands while preserving manual pan. The museum shares the eyelid, gaze and cheek controls. The estate guides interpolate facial and eye geometry on separate tracks.
 - `micro-surface.js` provides procedural skin relief, twill, leather grain and highlights. The studio presets cast key-light shadows. The People lighting preset disables this pass. The second actor owns any deforming joint textures and releases them when the selection changes.
@@ -54,7 +55,7 @@ Run `python tools/check-upgrade-actors.py http://localhost:9000` to load both ve
 Run `python tools/check-upgrade-contacts.py http://localhost:9000` to measure hip height through route reversals, test coat clearance on the two counter hosts, and check the garnish, mallet and probe against their targets. These checks cover selected poses and actions. Use the review links above to inspect transitions and silhouettes from multiple angles.
 
 
-For detailed motion checks, run the six scripts against the same server.
+For detailed motion checks, run the seven scripts against the same server.
 
 ```sh
 python tools/check-upgrade-aprons.py http://localhost:9000
@@ -63,9 +64,10 @@ python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-village.py http://localhost:9000
 python tools/check-upgrade-campus.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
+python tools/check-upgrade-equip-portraits.py http://localhost:9000
 ```
 
-They sample facial motion and reverse seeks, guide transitions, Hero actions, Village wrists and head movement, the two campus rosters and all Sip Equip staff. Conversation tests cover turn-taking and selected contacts with cups, tables and the floor.
+The Equip portrait test checks the closed facial surface, normals, skin weights, socket tracking and partner and cup fixations. The other scripts sample facial motion and reverse seeks, guide transitions, Hero actions, Village wrists and head movement, the two campus rosters and all Sip Equip staff. Conversation tests cover turn-taking and selected contacts with cups, tables and the floor.
 
 ### Interpreting hand measurements
 
