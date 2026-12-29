@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upgrades · Sip-Stack</title>
+  <!-- Keep relative portrait and decoder URLs identical to People. -->
+  <base href="../people/">
+  <link rel="icon" href="../assets/sip-crest.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../upgrades/studio.css">
+  <script type="importmap">
+    {"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}
+  </script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="heading"><h1>Upgrades</h1><span>Character studio</span></div>
+    <div class="quick">
+      <button id="notes" data-icon="note">Notes<span id="note-mark" hidden></span></button>
+      <button id="browse" data-icon="grid" class="primary">Browse <span id="total"></span></button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <section id="viewer" aria-labelledby="name">
+      <div class="subject">
+        <div class="identity">
+          <div class="breadcrumb" id="source"></div>
+          <h2 id="name" aria-live="polite"></h2>
+        </div>
+        <div class="arrows">
+          <button id="prev" data-icon="prev" aria-label="Previous character" title="Previous character"></button>
+          <button id="next" data-icon="next" aria-label="Next character" title="Next character"></button>
+        </div>
+      </div>
+      <div class="viewport" data-mode="split">
+        <div class="backdrop before"><span>Original</span></div>
+        <div class="backdrop after"><span>Upgrade</span></div>
+        <div id="stage"></div>
+        <div class="load" role="status"><span>Preparing model…</span><button hidden id="retry">Try again</button></div>
+        <button id="expand" data-icon="expand" aria-label="Expand view" title="Expand view"></button>
+        <div class="camera" role="group" aria-label="Camera controls">
+          <button data-do="rotate" data-icon="orbit" aria-pressed="true" aria-label="Rotate" title="Rotate"></button>
+          <button data-do="pan" data-icon="hand" aria-pressed="false" aria-label="Pan" title="Pan"></button>
+          <i></i>
+          <button data-do="out" data-icon="minus" aria-label="Zoom out" title="Zoom out"></button>
+          <span id="zoom">1×</span>
+          <button data-do="in" data-icon="plus" aria-label="Zoom in" title="Zoom in"></button>
+          <i></i>
+          <button data-do="reset" data-icon="fit" aria-label="Reset camera" title="Reset camera"></button>
+        </div>
+      </div>
+      <div class="bar">
+        <div id="motion">
+          <button data-do="toggle" aria-label="Pause" title="Play or pause" class="primary" data-icon="pause"></button>
+          <button data-do="step" data-icon="step" aria-label="Step forward one frame" title="Step forward one frame"></button>
+          <select aria-label="Playback speed" id="speed">
+            <option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option>
+          </select>
+          <span id="activity"></span>
+          <select aria-label="Character action" id="action" hidden></select>
+        </div>
+        <span id="static" hidden>Static sculpture</span>
+        <div class="switch" data-setting="mode" role="group" aria-label="Compare versions">
+          <button value="original">Original</button>
+          <button value="split" data-icon="split">Split</button>
+          <button value="upgrade">Upgrade</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="panel-title">
+      <div class="panel-head">
+        <h2 id="panel-title">Adjustments</h2>
+        <button id="reset" data-icon="reset" title="Reset this upgrade">Reset</button>
+      </div>
+      <div class="adjust" id="design">
+        <fieldset><legend>Lighting</legend>
+          <div class="options lights" data-setting="light">
+            <button value="studio"><i></i>Studio</button>
+            <button value="daylight"><i></i>Daylight</button>
+            <button value="dusk"><i></i>Dusk</button>
+            <button value="gallery" title="Use the same light as People"><i></i>People</button>
+          </div>
+        </fieldset>
+        <fieldset><legend id="palette-title">Wardrobe</legend>
+          <div class="options swatches" data-setting="palette">
+            <button value="original"><i></i>Original</button>
+            <button value="lagoon"><i></i>Lagoon</button>
+            <button value="terracotta"><i></i>Clay</button>
+            <button value="indigo"><i></i>Indigo</button>
+          </div>
+        </fieldset>
+        <div class="sliders">
+          <label>Texture detail <output for="detail"></output><input type="range" min="0" max="2" step=".05" id="detail" aria-label="Texture detail"></label>
+          <label>Surface sheen <output for="sheen"></output><input type="range" min="0" max="2" step=".05" id="sheen" aria-label="Surface sheen"></label>
+        </div>
+      </div>
+      <fieldset id="focus"><legend>Camera focus</legend>
+        <div class="switch">
+          <button data-do="body" data-icon="body">Full</button>
+          <button data-do="portrait" data-icon="face">Face</button>
+          <button data-do="hands" data-icon="hand">Hands</button>
+        </div>
+      </fieldset>
+      <div class="status-line">
+        <span id="saved" role="status"></span>
+        <button id="help" data-icon="info">Controls</button>
+      </div>
+    </section>
+  </div>
+
+  <section id="cast" aria-labelledby="library">
+    <div class="collection"><h2 id="library" tabindex="-1">Character library</h2><span id="count" role="status"></span>
+      <button id="export" data-icon="export" title="Download your local notes and appearance settings as JSON">Export studies</button>
+    </div>
+    <form role="search">
+      <label class="search" data-icon="search"><input id="search" type="search" placeholder="Search name, job or place" aria-label="Search name, job or place"></label>
+      <select aria-label="Source tab" id="tab"><option value="">All tabs</option></select>
+      <select aria-label="Character type" id="kind"><option value="">All types</option></select>
+      <select aria-label="Study status" id="filter">
+        <option value="">All studies</option><option value="edited">Adjusted</option>
+        <option value="notes">With notes</option><option value="keep">Keep</option><option value="revise">Revisit</option>
+      </select>
+      <button type="reset">Clear</button>
+    </form>
+    <div id="cards"></div>
+    <p id="empty" hidden>No matches. Try another search or clear the filters.</p>
+    <button id="more">Show more</button>
+  </section>
+  <footer>Each upgrade starts from the People model. Experiments and notes stay in this browser. <button id="top">Back to studio ↑</button></footer>
+</main>
+<dialog id="notebook" aria-labelledby="note-title">
+  <form method="dialog">
+    <div class="panel-head"><h2 id="note-title">Study notes</h2><button data-icon="close" aria-label="Close notes"></button></div>
+    <p id="entry"></p>
+    <div id="context"></div>
+    <label for="memo">Your notes</label>
+    <textarea id="memo" rows="5" maxlength="5000" placeholder="What works? What needs another pass?"></textarea>
+    <div class="switch" data-setting="review" role="group" aria-label="Review decision">
+      <button type="button" value="">Unmarked</button><button type="button" value="keep">Keep</button><button type="button" value="revise">Revisit</button>
+    </div>
+    <div class="end"><span id="storage"></span><button class="primary">Done</button></div>
+  </form>
+</dialog>
+<dialog id="guide" aria-labelledby="guide-title">
+  <form method="dialog">
+    <div class="panel-head"><h2 id="guide-title">Studio controls</h2><button data-icon="close" aria-label="Close controls"></button></div>
+    <p><b>Split</b> shows the original People view on the left. Both sides follow the same action and camera. Choose People lighting to compare surfaces under the same lights.</p>
+    <p><b>Camera</b> · Drag to orbit. Use Pan, right-drag or two fingers to move. Scroll or pinch to zoom. Focus the canvas for arrows, Shift + arrows, +, − and Home.</p>
+    <p><b>Motion</b> · Space plays or pauses. Press the period key to advance one frame. Heroes have a menu of actions. Sculptures stay still.</p>
+    <p><b>Studies</b> · The library uses original People thumbnails. Pick one to render its experiment. The color, light, texture, sheen and notes are saved for each entry on this device when local storage is available. Export studies downloads a JSON copy.</p>
+    <button class="primary">Got it</button>
+  </form>
+</dialog>
+<script src="./cast.js"></script>
+<script type="module" src="../upgrades/studio.js"></script>
+</body>
+</html>

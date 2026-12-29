@@ -1,0 +1,144 @@
+import * as T from 'three';
+
+const dyes = {
+  lagoon: new T.Color(0x227b77),
+  terracotta: new T.Color(0xb55c39),
+  indigo: new T.Color(0x575185)
+};
+
+// One gzip archive for all 125 desktop actors. The Uint32 byte offsets are
+// indexed by the "shots-N" IDs shared with People. Each range follows the
+// exported vertex order, including separate tools with zero garment weights.
+let masks;
+async function loadMasks() {
+  const res = await fetch(new URL('./finish-data/equip.bin', import.meta.url));
+  if (!res.ok) throw new Error('Equip finish data unavailable (' + res.status + ')');
+  const bytes = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const offsets = new Uint32Array(bytes, 0, 126);
+  return {offsets, data:new Uint8Array(bytes, offsets.byteLength)};
+}
+
+const varyings = /* glsl */`
+  varying vec4 vFinish; // Skin, hair, gloss, strand or binding coordinate
+  varying vec2 vFabric; // Textile coverage and dye absorption
+  varying vec3 vRest;
+`;
+
+// Thread spacing is in the actor's bind space. Project before skinning so the
+// weave moves with each cuff. Fade each frequency below its screen resolution.
+const pigment = /* glsl */`
+  float skin = vFinish.x;
+  float hair = vFinish.y;
+  float fabric = vFabric.x;
+  float gloss = vFinish.z;
+  float fibreU = vFinish.w;
+  vec2 cut = vRest.xy + vRest.z * vec2(0.71, -0.63);
+  vec2 footprint = fwidth(cut);
+  float pixel = max(footprint.x, footprint.y);
+  float fine = 1.0 - smoothstep(.0007, .003, pixel);
+  float medium = 1.0 - smoothstep(.0015, .006, pixel);
+
+  // Dye the garment panels, retaining their folds, trim and relative values.
+  float value = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
+  vec3 dyed = uDye.rgb * (.61 + 1.91 * value) + .55 * value * value;
+  diffuseColor.rgb = mix(diffuseColor.rgb, dyed, uDye.a * vFabric.y);
+
+  // Sparse pale stitching at the two edges of bound collars and aprons.
+  float edgeDistance = abs(min(fibreU,1.0-fibreU) - .135);
+  float needle = 1.0 - smoothstep(.015, .044 + .4*fwidth(fibreU), edgeDistance);
+  float dashed = smoothstep(-.25,.1,sin(dot(cut,vec2(587.,1050.))));
+  float seam = needle * (dashed - .27) * fine;
+
+  // Alternate warp and weft highlights across each twill rib.
+  vec2 threads = cut * vec2(1610., 2030.);
+  float weave = sin(threads.x) * cos(threads.y) + .35 * sin(threads.x + .6 * threads.y);
+  float lint = fract(52.982 * fract(dot(floor(cut * 565.), vec2(.06711,.00584)))) - .5;
+  float clothRelief = fine * .126 * weave + medium * .16 * lint + .62 * seam;
+
+  // Strand direction follows the sculpted hair sections and changes with
+  // each actor's grooming. Broad bands survive when fine fibres fade out.
+  float strand = fibreU * 142. + 6. * sin(vRest.y*28. + vRest.x*18.);
+  float comb = cos(strand) * (1.0 - smoothstep(1.,3.,fwidth(strand)));
+  comb += fine * .48 * sin(2.9 * strand);
+  float relief = fabric * clothRelief + hair * .28 * comb + skin * .078 * medium * lint;
+  diffuseColor.rgb *= 1.0 + uDetail * relief;
+`;
+
+const finish = /* glsl */`
+  float polished = mix(roughnessFactor, .78, fabric);
+  polished = mix(polished, .56, skin);
+  polished = mix(polished, .425 - .065 * uDetail * comb, hair);
+  polished = mix(polished, .155, gloss);
+  float coverage = clamp(skin + hair + fabric + gloss, 0., 1.);
+  float satin = mix(.97, polished, min(1., uSheen));
+  satin *= 1. - .37 * max(0.,uSheen-1.);
+  roughnessFactor = mix(roughnessFactor, max(.125,satin), coverage);
+`;
+
+const fill = /* glsl */`
+  float grazing = 1. - clamp(dot(geometryViewDir, normal),0.,1.);
+  vec3 soft = reflectedLight.indirectDiffuse + .22 * reflectedLight.directDiffuse;
+  vec3 warmth = skin * vec3(.125,.068,.051) * (1. + 3. * grazing * grazing);
+  float fuzz = (.22 * fabric + .76 * hair) * grazing * grazing * uSheen;
+  outgoingLight += soft * (warmth + fuzz);
+`;
+
+function upgrade(material, uniforms) {
+  const copy = material.clone();
+  copy.customProgramCacheKey = () => 'equip-finish-v1';
+  copy.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = varyings + 'attribute vec4 finishMask; attribute vec2 fabricMask;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        vFinish = finishMask;
+        vFabric = fabricMask;
+        vRest = position;
+      `);
+    shader.fragmentShader = varyings + 'uniform vec4 uDye; uniform float uDetail, uSheen;\n' +
+      shader.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\n' + pigment)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + finish)
+        .replace('#include <opaque_fragment>', fill + '\n#include <opaque_fragment>');
+  };
+  return copy;
+}
+
+export async function createEquipFinish(root, row, signal) {
+  const id = Number(row.image.match(/shots-(\d+)\.webp$/)?.[1]);
+  // A quick switch between actors can share the same small download.
+  masks ??= loadMasks().catch(error => { masks = null; throw error; });
+  const {offsets, data} = await masks;
+  signal?.throwIfAborted();
+  const {geometry, material} = root;
+  const bytes = data.subarray(offsets[id], offsets[id+1]);
+  if (bytes.length !== 6 * geometry.attributes.position.count) {
+    throw new Error('Mismatched Equip finish for ' + row.name);
+  }
+  const mask = new T.InterleavedBuffer(bytes, 6);
+  geometry.setAttribute('finishMask', new T.InterleavedBufferAttribute(mask, 4, 0, true));
+  geometry.setAttribute('fabricMask', new T.InterleavedBufferAttribute(mask, 2, 4, true));
+  const uniforms = {
+    uDye:{value:new T.Vector4()},
+    uDetail:{value:1},
+    uSheen:{value:1}
+  };
+  const materials = material.map(base => upgrade(base, uniforms));
+  return {
+    apply({detail=1, palette='original', sheen=1}) {
+      const dye = dyes[palette];
+      if (dye) uniforms.uDye.value.set(dye.r, dye.g, dye.b, .9);
+      else uniforms.uDye.value.set(0,0,0,0);
+      uniforms.uDetail.value = detail;
+      uniforms.uSheen.value = sheen;
+      root.material = materials;
+    },
+    restore() { root.material = material; },
+    dispose() {
+      root.material = material;
+      for (const upgraded of materials) upgraded.dispose();
+      // Keep both attributes attached for the actor's geometry.dispose()
+      // so Three can release their shared GPU buffer with the other streams.
+    }
+  };
+}
