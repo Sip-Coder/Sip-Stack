@@ -1,5 +1,6 @@
 // Both campus editions have the same high-resolution facial patches. These
 // edits happen before skinning in the selected studio copy's own cm frame.
+import {flexNape,trimNape} from './nape.js';
 import {comb} from './campus-comb.js';
 import {sculpt,mouth,lidSkin} from './campus-countenance.js';
 import * as T from 'three';
@@ -309,6 +310,7 @@ export function expression(m,actor,id) {
   contours(m,actor,parts,indices);
   sculpt(m,actor,parts,indices);
   profile(m,parts[0],parts.at(-1).to);
+  trimNape(m);
   const hair=looseHair(m,actor,id);
   const rest=V.slice(0,parts.at(-1).to);
   const lids=indices.map(i=>eyelids(parts,i,rest,V));
@@ -327,6 +329,7 @@ export function expression(m,actor,id) {
   const tension=finish(actor,parts,indices);
   const fringe=filaments(actor,parts,indices);
   const strands=comb(actor,locks,m);
+  const nape=flexNape(actor.body,m);
   const lining=mouth(actor,lower,upper);
   const cover=lidSkin(m,actor,parts[0],eyes);
   const controls=[];
@@ -373,7 +376,7 @@ export function expression(m,actor,id) {
   let clock,look,pageScan,cupLook,focus;
   actor.afterPose=()=>{
     gaze(clock,look,pageScan,cupLook,focus);
-    lining();cover();
+    nape();lining();cover();
     fringe();strands?.();
     actor.printPage?.();
   };

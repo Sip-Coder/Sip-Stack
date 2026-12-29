@@ -193,15 +193,15 @@ async function openStudy(row, intro = false) {
   loader.firstElementChild.textContent = 'Preparing model…';
   $('viewer').setAttribute('aria-busy','true');
   try {
-    const {createStage} = await import('./stage.js');
-    if (load !== revision) return;
     if (!stage) {
+      const {createStage} = await import('./stage.js');
+      if (load !== revision) return;
       stage = createStage($('stage'),report);
       configure();
     }
-    await stage.load(row);
+    // Frame the initial close-up before submitting either split view.
+    await stage.load(row, intro ? 'portrait' : 'body');
     if (load !== revision) return;
-    if (intro) stage.command('portrait');
     loader.hidden = true;
     if (local) {
       try { localStorage.setItem(prefix + 'last',row.key); }

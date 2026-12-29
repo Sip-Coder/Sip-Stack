@@ -42,6 +42,47 @@ with sync_playwright() as pw:
         const [hit]=raycaster.intersectObject(skin,false);
         assert(hit&&hit.point.distanceTo(pos)<.0001,'nostril contact');
       }
+      // Measure the visible part of both corneas at four lid poses.
+      // Use the actual dome and skin grids, with contrast masks solely
+      // for the area measurement. The occupied area should vanish on close.
+      const sockets=skin.parent.children.filter(g=>g.children.some(m=>
+        m.material?.userData.blueprintId==='sclera'));
+      assert(sockets.length===2,'missing eyes');
+      const heroSurface=await createSurface(sippy,cast[0],signal);
+      heroSurface.apply({});
+      result.visible=[];
+      const holes=new T.WebGLRenderer({alpha:true});
+      holes.setSize(256,256);
+      const off=holes.getContext(), buf=new Uint8Array(256*256*4);
+      const look=new T.OrthographicCamera(-.024,.024,.024,-.024,.001,.16);
+      look.position.z=.06;
+      const lit=new T.MeshBasicMaterial({color:0xffffff});
+      const mask=new T.MeshBasicMaterial({color:0,side:T.DoubleSide});
+      for(const socket of sockets) {
+        const scene=new T.Scene();
+        const eye=socket.children.find(m=>m.material?.userData.blueprintId==='sclera');
+        const eyelids=socket.children.filter(m=>m.morphTargetInfluences?.length===3);
+        assert(eye.geometry.attributes.position.count>1400&&eyelids.length===2,'dome or lid topology');
+        const ball=new T.Mesh(eye.geometry,eye.material);
+        scene.add(ball);
+        holes.render(scene,look);
+        ball.material=lit;
+        const lids=eyelids.map(m=>new T.Mesh(m.geometry,mask));
+        scene.add(...lids);
+        const sizes=[];
+        for(let j=0;j<4;j++){
+          for(const m of lids)m.morphTargetInfluences.forEach((_,i,weights)=>weights[i]=+(i+1===j));
+          holes.render(scene,look);
+          off.readPixels(0,0,256,256,off.RGBA,off.UNSIGNED_BYTE,buf);
+          let area=0;
+          for(let i=0;i<buf.length;i+=4)if(buf[i]>128)area++;
+          sizes.push(area);
+        }
+        assert(sizes[0]>12000&&sizes.slice(1).every((n,i)=>n<sizes[i]),'lid movement '+sizes);
+        assert(sizes[3]===0,'uncovered at full blink '+sizes);
+        result.visible.push(sizes);
+      }
+      lit.dispose();mask.dispose();holes.dispose();heroSurface.dispose();
       dispose(sippy);
       const roma=await revision(cast[1],signal), original=await model(cast[1],signal);
       const surface=await createSurface(roma,cast[1],signal);

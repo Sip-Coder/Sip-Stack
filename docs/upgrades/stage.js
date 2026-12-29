@@ -171,7 +171,7 @@ export function createStage(host, onState) {
   const options = {signal:lifetime.signal};
   let settings = {mode:'split',light:'studio',palette:'original',speed:1,sheen:1,detail:1};
   let pending, root, second, surface, row, playing = false, elapsed = 0, action, tool;
-  let lastTime, frame, reportedZoom;
+  let lastTime, frame, reportedZoom, dirty = false;
   let width, height, inView = true;
 
   function report() {
@@ -184,8 +184,16 @@ export function createStage(host, onState) {
     });
   }
 
+  // A paused canvas keeps its last frame. Searching the library can
+  // scroll that canvas in and out of view several times without changing
+  // the image. Preserve a pending edit made while the scene is offscreen.
+  function schedule() {
+    if (root && width && height && !frame && (dirty || playing) && !document.hidden && inView)
+      frame = requestAnimationFrame(draw);
+  }
   function requestDraw() {
-    if (root && !frame && !document.hidden && inView) frame = requestAnimationFrame(draw);
+    dirty = true;
+    schedule();
   }
 
   // Feet and hands solve contacts in the source world. Frame the result
@@ -276,6 +284,7 @@ export function createStage(host, onState) {
 
   function paint() {
     if (!width || !height) return;
+    dirty = false;
     camera.position.setFromSpherical(offset).add(target);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
@@ -301,11 +310,12 @@ export function createStage(host, onState) {
     if (!root || document.hidden || !inView) return;
     if (playing && lastTime != null) {
       pose(Math.min(.1,(now-lastTime)/1000) * settings.speed);
+      dirty = true;
     }
     lastTime = now;
-    paint();
+    if (dirty) paint();
     if (camera.zoom !== reportedZoom) report();
-    if (playing) requestDraw();
+    schedule();
   }
 
   function resize() {
@@ -567,7 +577,8 @@ export function createStage(host, onState) {
       focus(key);
     } else return;
     report();
-    requestDraw();
+    if (key === 'toggle' || key === 'pan' || key === 'rotate') schedule();
+    else requestDraw();
   }
 
   // A split canvas has two independent pointer origins but a single camera.
@@ -654,7 +665,7 @@ export function createStage(host, onState) {
   const visibility = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
     lastTime = null;
-    if (inView) requestDraw();
+    if (inView) schedule();
   });
   visibility.observe(host);
   document.addEventListener('visibilitychange',() => {
@@ -671,6 +682,7 @@ export function createStage(host, onState) {
     pending?.abort();
     cancelAnimationFrame(frame);
     frame = 0;
+    dirty = false;
     pointers.clear();
     if (root) {
       pivot.remove(root,second);
@@ -683,7 +695,7 @@ export function createStage(host, onState) {
     renderer.clear();
   }
 
-  async function load(entry) {
+  async function load(entry, initialFocus = 'body') {
     if (lifetime.signal.aborted) return;
     release();
     pending = new AbortController();
@@ -716,7 +728,7 @@ export function createStage(host, onState) {
       canvas.setAttribute('aria-label',row.name+' in 3D. Arrows rotate, Shift and arrows pan, plus and minus zoom, Home resets.' +
         (root.userData.animate ? ' Space toggles playback and period advances one frame.' : ''));
       resize();
-      focus('body');
+      focus(initialFocus);
       paint();
       report();
     } catch (error) {
@@ -735,6 +747,7 @@ export function createStage(host, onState) {
   return {
     load,command,
     configure(next) {
+      if (Object.keys(next).every(key => settings[key] === next[key])) return;
       const mode = settings.mode;
       settings = {...settings,...next};
       if (settings.mode !== mode) {

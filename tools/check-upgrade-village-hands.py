@@ -38,6 +38,9 @@ with sync_playwright() as pw:
           return vertices;
         }));
         const stair=actor.motion?.tread;
+        const cooper=row.name==='Cooper';
+        const probe=new T.Raycaster(),last=[new T.Quaternion(),new T.Quaternion()];
+        let roll=0,hits=0;
         const carrier=row.name==='Porter'||actor.harvest;
         const frame=new T.Matrix4(),local=new T.Matrix4();
         const v=new T.Vector3(),w=new T.Vector3(),axis=new T.Vector3(),p=new T.Vector3();
@@ -47,7 +50,8 @@ with sync_playwright() as pw:
         // Sample two landings and both directions. Include the actual
         // releases, when the hand is no longer locked to the rail socket.
         const times=stair?[.34,1.45,63.7,64.35,...[4.5,7.1,62.2,67.4].flatMap(t=>
-          Array.from({length:22},(_,k)=>t+k/30))]:Array.from({length:63},(_,k)=>k/6);
+          Array.from({length:22},(_,k)=>t+k/30))]:
+          cooper?Array.from({length:151},(_,k)=>k/30):Array.from({length:63},(_,k)=>k/6);
         for(const time of times) {
           root.userData.animate(time);
           root.updateMatrixWorld(true);
@@ -77,6 +81,32 @@ with sync_playwright() as pw:
                   clearance=Math.min(clearance,w.distanceTo(v)-r);
                 }
               }
+            }
+            if(cooper) {
+              // Check the thumb as it crosses the boundary between a
+              // raised hoop and bare oak, independently of the other pads.
+              const barrel=actor.targets[i].parent;
+              const [base,,tip]=side.fingers[4].map(id=>bones[id]);
+              if(time>0)roll=Math.max(roll,last[i].angleTo(base.quaternion));
+              last[i].copy(base.quaternion);
+              // The pad spans the narrow grooves between planks. A
+              // single centre ray can pass through to the inside wall.
+              barrel.worldToLocal(tip.localToWorld(v.copy(tip.position).multiplyScalar(.60)));
+              const scale=actor.g.getWorldScale(p).x;
+              const width=.003*scale/barrel.scale.x;
+              axis.set(-v.z,0,v.x).setLength(width);
+              let radius=Infinity;
+              for(const offset of [0,-1,1]) {
+                barrel.localToWorld(w.copy(v).addScaledVector(axis,offset));
+                barrel.localToWorld(p.set(0,v.y,0));
+                probe.set(w,p.sub(w).normalize());
+                const hit=probe.intersectObjects(barrel.children,false)[0];
+                if(hit)radius=Math.min(radius,hit.distance/scale);
+              }
+              check(radius>.003,'Thumb buried in stave');
+              if(radius<.016)hits++;
+              const joint=bones[side.fingers[1][1]];
+              check(Math.abs(joint.rotation.z)>.23,'Rigid inspection hand');
             }
             if(stair && actor.motion.rail && actor.motion.railSide===side.s) {
               const mm=1000/actor.g.scale.y;
@@ -117,9 +147,11 @@ with sync_playwright() as pw:
           }
         }
         check(clearance>-2.2,'Finger crossing '+clearance);
+        if(cooper)check(roll<.075 && hits>.91*2*times.length,'Thumb loses contact or jumps');
         if(carrier)check(min>-2.2&&max<.8&&held[0]&&(actor.harvest||held[1]),'Loose grip');
         if(stair)check(held.every(Boolean)&&guard>-2.1&&support>0,'Rail or post intersection');
         console.log(row.name+' · finger clearance '+clearance.toFixed(2)+' mm'+
+          (cooper?' · thumb on oak/hoop '+hits+'/'+(2*times.length)+', peak roll '+T.MathUtils.radToDeg(roll).toFixed(2)+'°':'')+
           (carrier?' · carrying pad gap '+min.toFixed(2)+' to '+max.toFixed(2)+' mm':'')+
           (stair?' · rail '+guard.toFixed(2)+' mm, post '+support.toFixed(2)+' mm':''));
         dispose(root);
