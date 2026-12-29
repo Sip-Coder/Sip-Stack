@@ -6109,7 +6109,7 @@ function guideMotion(id,time,view,x,y,z,yaw){
 function getCast(time,view){
  const people=[];
  if(study<0&&(currentRoom||aerial&&!stop&&!roam))return people;
- const frame=(id,part,m,face=0,lid=0)=>people.push({mesh:guideMesh(id,part,face,lid),m});
+ const frame=(id,part,m,face=0,lid=0)=>people.push({mesh:guideMesh(id,part,face,lid),m,part});
  for(let id=0;id<3;id++){
   const studio=study>=0,bot=id===2;
   if(studio&&study!==id)continue;

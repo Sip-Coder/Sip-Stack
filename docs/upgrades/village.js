@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { tailorVillage } from './village-tailoring.js';
 
 // The watch and its winding crown follow the forearm, leaving the wrist
 // independent. The dial sits on the back of the arm, opposite the palm.
@@ -35,6 +36,7 @@ export function villageStudy(root,row) {
   const rig = worker.rig;
   const {bones,hip,chest,spine,head,sides} = rig;
   const phase = row.name.length*1.236;
+  tailorVillage(worker,row);
   fieldWatch(rig);
   // Work *before* the plant and grasp solvers. Their fixed targets stay
   // authoritative while the ribcage and pelvis share the effort.

@@ -11,7 +11,11 @@ export async function revision(row, signal) {
     } else if (row.kind === 'Wildlife') {
       (await import('./wildlife.js')).naturalMotion(root, row);
     } else if (row.tab === 'Sip Equip') {
-      (await import('./equip-motion.js')).upgradeStaff(root, row);
+      const [{upgradeStaff}, {tailorStaff}] = await Promise.all([
+        import('./equip-motion.js'), import('./equip-tailoring.js')
+      ]);
+      upgradeStaff(root, row);
+      tailorStaff(root, row);
     } else if (row.tab === 'ISG') {
       (await import('./museum.js')).museumStudy(root);
     } else if (row.tab === 'Village') {

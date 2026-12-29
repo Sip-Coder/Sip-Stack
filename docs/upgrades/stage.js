@@ -225,6 +225,18 @@ export function createStage(host, onState) {
       const portrait = key === 'portrait';
       const person = row.kind === 'Human' || row.kind === 'Robot';
       target.copy(center);
+      // Frame Hummin's actual raised glove, even partway through a wave.
+      // Keep the camera shared so both thumbs stay at the same scale.
+      const glove = !portrait && row.tab === 'Astra' && second.getObjectByName('Raised glove');
+      if (glove) {
+        const box = glove.geometry.boundingBox;
+        const size = box.getSize(new T.Vector3());
+        glove.localToWorld(box.getCenter(target));
+        const radius = Math.max(size.x,size.y,size.z) * glove.getWorldScale(new T.Vector3()).x;
+        camera.zoom = T.MathUtils.clamp(Math.min(camera.top,camera.right)/(radius*.91),1,12);
+        offset.setFromVector3(direction.set(-.88,.14,8));
+        return;
+      }
       if (person) {
         // Frame the whole reach, from the supporting palm up to the valve.
         // In these clips both hands work well above the default waist target.

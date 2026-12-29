@@ -117,6 +117,19 @@ with sync_playwright() as pw:
     page.click('#people-tab')
     page.frame_locator('#people iframe').locator('article').first.wait_for()
     assert not page.locator('#upgrades iframe').count()
+    # A review link overrides the last selection, including when the
+    # previous comparison lives in a different scene on the same page.
+    for width in (390, 1440):
+        page.set_viewport_size({'width': width, 'height': 900})
+        page.goto(args.url.rstrip('/') + '/#upgrades/astra/tours-hummin')
+        page.frame_locator('#upgrades iframe').locator('[data-ready="Astra/tours-hummin"]').wait_for()
+        view = studio()
+        view.click('[data-do=hands]')
+        assert float(view.inner_text('#zoom')[:-1]) > 2
+        assert view.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.goto(args.url.rstrip('/') + '/#upgrades/sip-equip/shots-1')
+        page.frame_locator('#upgrades iframe').locator('[data-ready="Sip Equip/shots-1"]').wait_for()
+        assert studio().inner_text('#name') == 'Tasting host'
     assert not errors, errors
     browser.close()
     print('Upgrades checks passed.')

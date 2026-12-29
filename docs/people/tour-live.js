@@ -165,6 +165,7 @@ async function astra(key, signal, upgraded) {
       if (!node) {
         // Roma's two earrings share the same mesh data and different poses.
         node = new T.Mesh(new T.BufferGeometry(), materials);
+        if (upgraded && part.part === 'glove') node.name = 'Raised glove';
         node.frustumCulled = node.matrixAutoUpdate = false;
         root.add(node);
         cache.set(id, node);
