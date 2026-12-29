@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     view = studio()
     ready(view, 'Sip Equip/shots-25')
     tabs = page.locator('.seg [role=tab]')
-    assert [t.strip() for t in tabs.all_text_contents()][-2:] == ['People', 'Upgrades']
+    assert [t.strip() for t in tabs.all_text_contents()][-3:] == ['People', 'Upgrades', 'Islands']
     assert view.inner_text('#count') == '576 of 576'
     assert view.evaluate('new Set(cast.map(row => row.tab + row.image)).size') == 576
     assert view.locator('[data-do=toggle]').get_attribute('aria-label') == 'Play'
