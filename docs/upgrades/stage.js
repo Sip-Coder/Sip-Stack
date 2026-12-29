@@ -506,6 +506,14 @@ export function createStage(host, onState) {
       } else {
         // The studio labels these as Center and Detail for art and fauna.
         camera.zoom = portrait ? 1.6 : 3.2;
+        if (!portrait && settings.mode!=='original' && second.userData.carvingFocus) {
+          // Both panes share one camera. Centre a real feature of the work
+          // instead of a gap between two figures or a blank pedestal.
+          const [x,y,radius=.399]=second.userData.carvingFocus;
+          target.x+=x;
+          target.y+=y-(camera.top+camera.bottom)*.5;
+          camera.zoom=T.MathUtils.clamp(Math.min(camera.top,camera.right)/radius,1.2,5);
+        }
       }
     }
     presetTarget.copy(target);
@@ -712,7 +720,8 @@ export function createStage(host, onState) {
       if (settings.mode !== mode) {
         resize();
         const cellar=row?.tab==='Village' && row.name==='Cellar worker';
-        if ((second?.userData.duetSide && (preset === 'portrait' || preset === 'hands')) ||
+        if ((second?.userData.carvingFocus && preset === 'hands') ||
+            (second?.userData.duetSide && (preset === 'portrait' || preset === 'hands')) ||
             (cellar && (preset==='body' || preset==='reset'))) {
           // Frame the additional table guest or fermenter while keeping
           // the user's orbit, pan and zoom relative to the preset.

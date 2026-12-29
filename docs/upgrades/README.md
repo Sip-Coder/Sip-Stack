@@ -40,7 +40,7 @@ Appearance, review marks, notes and the last selection are stored locally under 
 - `stage.js` loads the reference and a second actor from `revision.js` only for the selected entry. Each has its own pose state, with one action clock and camera. Closing the studio or selecting another entry frees the pair. The People viewer keeps the default factories.
 - Astra guides and crew use a separate estate builder. The picker bends the legs and follows through the shoulders. Hummin has a shorter two-part thumb in Astra and Heroes. Hero stride and gesture adjustments run before secondary movement.
 - Uni and Sip Academy share arm and face controls, with job-specific hand targets and work surfaces. ISG visitors carry their guides as a unit with their hands. Village workers shift weight before solving foot and hand contacts. Equip staff solve the elbows around the grip points in the recorded motion.
-- Wildlife use species-specific secondary movement. The studio swallow has articulated wings and a forked tail. The pond koi uses the river fish profile. The 112 sculptures stay still, with curvature-based shading and separate finishes for identified wood, ceramic and metal works. The 576 entries represent appearances, including recurring people and animals. The second versions build on the original assets procedurally. They do not simulate every possible collision.
+- Wildlife use species-specific secondary movement. The studio swallow has articulated wings and a forked tail. The two koi have different feeding and cruising motions. The 112 sculptures stay still, with individual Detail targets, curvature shading and finishes matched to the catalogue. The 576 entries represent appearances, including recurring people and animals. The second versions build on the original assets procedurally. They do not simulate every possible collision.
 - `surface.js` uses garment and material labels where available, including Astra and ISG. Bind coordinates keep embroidery and fabric patterns fixed to moving surfaces. Combined meshes without labels use approximate color classification.
 - `equip-finish.js` uses the original Equip surface masks and separate garment weights. `finish-data/equip.bin` contains 126 little-endian byte offsets followed by six bytes per vertex in People export order, gzip compressed. The six channels describe skin, hair, gloss, strand or binding position, fabric and tint weight. Regenerate matching masks if a mesh changes. This studio shader independently interprets that data. Its lighting and reflections can differ from the Sipopedia scenes.
 - `equip-portrait.js` refines the head surface while keeping the eyelids, lips, nostrils, ears and hair aligned to their source attachments. GPU morph targets move the jaw, cheeks and brow. `equip-hair.js` traces curved strands along the comb direction on exposed hairstyles. `equip-grips.js` fits hand motion to 12 serving rigs and staggers each finger during release.
@@ -101,6 +101,7 @@ python tools/check-upgrade-campus-terrace.py http://localhost:9000
 python tools/check-upgrade-campus-host.py http://localhost:9000
 python tools/check-upgrade-campus-sommeliers.py http://localhost:9000
 python tools/check-upgrade-campus-market.py http://localhost:9000
+python tools/check-upgrade-carvings.py http://localhost:9000
 python tools/check-upgrade-garden.py http://localhost:9000
 python tools/check-upgrade-campus-herd.py http://localhost:9000
 python tools/check-upgrade-campus-flight.py http://localhost:9000
@@ -114,6 +115,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 
 [Wildlife](review/wildlife.md) follows all 66 animals through landing, feeding, flight and swimming.
 
