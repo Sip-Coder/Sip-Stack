@@ -8,8 +8,8 @@ import { revision } from './revision.js';
 const lights = {
   gallery: [0xfffbf4, 0xe3e0d5, 1.68,
     [-4,6,4,2.1,0xfff5e6], [3,3,-3,2.1,0xfff0db], [4,0,4,.6,0xd7eeff]],
-  studio: [0xfff9ed, 0xc8c6bf, 1.14,
-    [-3,4,5,2.55,0xffe4c9], [3,3,-4,3.4,0xffe7ba], [4,1,3,1.15,0xc3e3ff]],
+  studio: [0xeef4ff, 0xcbad91, 1.02,
+    [-4,4,5,3.16,0xffeddb], [3,2,-4,3.14,0xffe3c6], [4,1,3,.82,0xc4e0ff]],
   daylight: [0xe2f2ff, 0xfff3de, 1.93,
     [3,6,4,2.2,0xfff9ed], [-3,4,-2,1.75,0xf7fcff], [-4,0,3,.72,0xd2e6ff]],
   dusk: [0xdfddff, 0x9686b3, .89,
@@ -20,7 +20,18 @@ function lighting(scene) {
   const sky = new T.HemisphereLight();
   const lamps = Array.from({length:3}, () => new T.DirectionalLight());
   scene.add(sky,...lamps);
-  return name => {
+  // One key follows the light preset. The pivot normalises every pose to a
+  // two-unit stage, so shadow coverage and offsets stay camera independent.
+  const key = lamps[0], depth = key.shadow;
+  Object.assign(depth.camera,{left:-1.36,right:1.36,top:1.36,bottom:-1.36,near:2,far:11});
+  depth.camera.updateProjectionMatrix();
+  const resolution = matchMedia('(pointer: coarse)').matches ? 1024 : 1536;
+  depth.mapSize.set(resolution,resolution);
+  depth.normalBias = .0034;
+  depth.bias = -.00019;
+  depth.radius = 1.66;
+  function setLight(name) {
+    key.castShadow = name !== 'gallery';
     const [top,bottom,intensity,...specs] = lights[name];
     sky.color.set(top);
     sky.groundColor.set(bottom);
@@ -30,7 +41,9 @@ function lighting(scene) {
       lamps[i].intensity = power;
       lamps[i].color.set(color);
     });
-  };
+  }
+  setLight.dispose = () => depth.dispose();
+  return setLight;
 }
 
 // A feathered contact patch grounds figures without adding a hard horizon
@@ -70,6 +83,7 @@ function boundsOf(root) {
 export function createStage(host, onState) {
   const renderer = new T.WebGLRenderer({alpha:true, antialias:true});
   renderer.autoClear = false;
+  renderer.shadowMap.type = T.PCFShadowMap;
   const canvas = renderer.domElement;
   Object.assign(canvas.style, {display:'block', width:'100%', height:'100%', touchAction:'none'});
   canvas.tabIndex = 0;
@@ -85,6 +99,9 @@ export function createStage(host, onState) {
 
   const camera = new T.OrthographicCamera(-1,1,1,-1,.01,50);
   const target = new T.Vector3();
+  const anchorPosition = new T.Vector3(), anchorDelta = new T.Vector3();
+  const presetTarget = new T.Vector3();
+  let following, preset, presetZoom;
   const offset = new T.Spherical();
   const span = new T.Vector3();
   const center = new T.Vector3();
@@ -125,18 +142,63 @@ export function createStage(host, onState) {
       pivot.matrix.copy(framing);
       pivot.matrixWorldNeedsUpdate = true;
     }
+    if (following) {
+      // Follow the displacement only. Keep manual pan offsets as the
+      // picker stoops or the operator straightens between strokes.
+      following.updateWorldMatrix(true,false);
+      anchorDelta.setFromMatrixPosition(following.matrixWorld).sub(anchorPosition);
+      target.add(anchorDelta);
+      anchorPosition.setFromMatrixPosition(following.matrixWorld);
+    }
+  }
+
+  // Three runs the shadow pass per material group. Keep the skinned
+  // body's original hooks and omit just the transparent groups, so a
+  // wine glass cannot project an opaque disc onto a palm.
+  const shadowReady = new WeakSet();
+  const skipShadow = m => m.isShaderMaterial || (m.transparent && m.opacity < .5);
+  function cast(node) {
+    if (!node.isMesh || shadowReady.has(node)) return;
+    shadowReady.add(node);
+    if (node.name === 'Fitted beard') return;
+    if (Array.isArray(node.material)) {
+      const before = node.onBeforeShadow, after = node.onAfterShadow;
+      let count;
+      node.onBeforeShadow = function(...args) {
+        before.apply(this,args);
+        const group = args[6];
+        if (group && skipShadow(this.material[group.materialIndex])) {
+          count = group.count;
+          group.count = 0;
+        }
+      };
+      node.onAfterShadow = function(...args) {
+        if (count !== undefined) {
+          args[6].count = count;
+          count = undefined;
+        }
+        after.apply(this,args);
+      };
+    } else if (skipShadow(node.material)) return;
+    node.castShadow = node.receiveShadow = true;
   }
 
   function renderPass(x, upgraded) {
     root.visible = !upgraded;
     second.visible = upgraded;
     const light = upgraded && Object.hasOwn(lights,settings.light) ? settings.light : 'gallery';
+    renderer.shadowMap.enabled = light !== 'gallery';
     illuminate(light);
     shadow.visible = light !== 'gallery' && row.kind !== 'Wildlife';
     renderer.setViewport(x,0,width,height);
     renderer.setScissor(x,0,width,height);
     try {
-      if (upgraded) surface.apply(settings);
+      if (upgraded) {
+        surface.apply(settings);
+        // Astra and the Heroes can add facial meshes between poses. Avoid
+        // shadows from translucent glass, highlights and helper sprites.
+        if (renderer.shadowMap.enabled) second.traverseVisible(cast);
+      }
       renderer.render(scene,camera);
     } finally {
       // Return the second actor to its own working materials between draws.
@@ -203,6 +265,9 @@ export function createStage(host, onState) {
     pivot.scale.setScalar(scale);
     pivot.position.copy(bounds.getCenter(center)).multiplyScalar(-scale);
     span.multiplyScalar(scale);
+    if (second.userData.duetSide) {
+      span.x=Math.max(span.x,(row.tab==='Sip Equip' ? 2.02 : row.tab==='Village' ? 1.21 : 1.8)*scale);
+    }
     center.set(0,0,0);
     if (row.tab === 'Heroes') center.y = -.045 * span.y;
     pivot.position.add(center);
@@ -217,6 +282,8 @@ export function createStage(host, onState) {
   }
 
   function focus(key) {
+    following = null;
+    preset = key;
     const direction = new T.Vector3(.85,.55,8);
     if (row.tab === 'Heroes') direction.set(3,.55,7);
     // Look along the grip line past the trellis and the barrel. Both
@@ -265,10 +332,24 @@ export function createStage(host, onState) {
         const raised = row.tab === 'Sip Equip' &&
           (action === 'Inspect a sample' || action === 'Steam milk and pour latte art');
         target.y += span.y * (portrait ? .343 : raised ? .235 : .085);
+        // The press, vat and trellis shift the actor off the centre of
+        // the equipment bounds. Frame the eyes on request, in both panes.
+        const marker=row.tab==='Astra' && second.getObjectByName(portrait ? 'Estate portrait' : 'Estate grip');
+        if (marker) {
+          marker.updateWorldMatrix(true,false);
+          following = marker;
+          anchorPosition.setFromMatrixPosition(following.matrixWorld);
+          target.copy(anchorPosition);
+          if (portrait) target.y -= span.y*.032;
+        }
+        if (second.userData.duetSide && settings.mode === 'upgrade')
+          target.x += second.userData.duetSide * (row.tab==='Sip Equip' ? .49 : row.tab==='Village' ? .37 : .39) * pivot.scale.x;
         if (row.tab === 'Heroes' && portrait) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);
+        if (portrait && row.name === 'Grape picker') direction.set(1,-3.2,8);
         if (!portrait && row.tab === 'Astra') {
           if (row.name === 'Barrel sampler') direction.set(7.2,2.8,4);
+          if (row.name === 'Press operator') direction.set(4.6,3.7,6);
           if (row.name === 'Paddle operator') direction.set(-4,5,6);
         }
       }
@@ -279,11 +360,15 @@ export function createStage(host, onState) {
         const fitY = camera.top / (subject * (portrait ? .216 : .272));
         const fitX = camera.right / (subject * (portrait ? .153 : .208));
         camera.zoom = T.MathUtils.clamp(Math.min(fitX,fitY),1.3,5);
+        if (second.userData.duetSide && settings.mode === 'split')
+          camera.zoom = Math.min(camera.zoom,portrait ? (row.tab==='Village'?1.35:1.5) : 1.3);
       } else {
         // The studio labels these as Center and Detail for art and fauna.
         camera.zoom = portrait ? 1.6 : 3.2;
       }
     }
+    presetTarget.copy(target);
+    presetZoom = camera.zoom;
     offset.setFromVector3(direction);
   }
 
@@ -413,6 +498,7 @@ export function createStage(host, onState) {
   canvas.addEventListener('webglcontextrestored',requestDraw,options);
 
   function release() {
+    following = null;
     pending?.abort();
     cancelAnimationFrame(frame);
     frame = 0;
@@ -482,7 +568,20 @@ export function createStage(host, onState) {
     configure(next) {
       const mode = settings.mode;
       settings = {...settings,...next};
-      if (settings.mode !== mode) { resize(); report(); }
+      if (settings.mode !== mode) {
+        resize();
+        if (second?.userData.duetSide && (preset === 'portrait' || preset === 'hands')) {
+          // Original is at the centre, the two guests sit either side of
+          // the table. Preserve orbit, pan and zoom relative to the preset.
+          const manualOffset = offset.clone(), manualZoom = camera.zoom / presetZoom;
+          const displacement = target.clone().sub(presetTarget);
+          focus(preset);
+          target.add(displacement);
+          offset.copy(manualOffset);
+          camera.zoom = T.MathUtils.clamp(camera.zoom*manualZoom,.2,45);
+        }
+        report();
+      }
       requestDraw();
     },
     destroy() {
@@ -492,6 +591,7 @@ export function createStage(host, onState) {
       visibility.disconnect();
       release();
       dispose(shadow);
+      illuminate.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

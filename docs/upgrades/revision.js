@@ -16,6 +16,10 @@ export async function revision(row, signal) {
       ]);
       upgradeStaff(root, row);
       tailorStaff(root, row);
+      if (/\/shots-3[45]\.webp$/.test(row.image)) {
+        const {seatGuests} = await import('./equip-cafe.js');
+        return await seatGuests(root,row,signal);
+      }
     } else if (row.tab === 'ISG') {
       (await import('./museum.js')).museumStudy(root);
     } else if (row.tab === 'Village') {

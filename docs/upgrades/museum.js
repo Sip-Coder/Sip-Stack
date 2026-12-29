@@ -1,3 +1,4 @@
+import {expression} from './portrait.js';
 import * as T from 'three';
 
 // Label the original pattern pieces once, in their unposed coordinates.
@@ -48,11 +49,11 @@ export function museumStudy(mesh) {
   };
   mesh.userData.upgradeAction = reader ? 'Compare the guide with the artwork' :
     wide ? 'Follow the artwork across the wall' : 'Pause for a closer look';
-  let prepared = false;
+  let emote;
   spec.studioPose = (m,t,walk,cycle,action) => {
-    if (!prepared) {
+    if (!emote) {
       tailor(mesh,m);
-      prepared = true;
+      emote = expression(mesh,m,id);
     }
     const look = action.studyArt, side = reader || !(style%2) ? 1 : -1;
     const stride = Math.PI*2*cycle;
@@ -65,7 +66,12 @@ export function museumStudy(mesh) {
     const consider = !reader && !wide ? hold(u,.16,.38,.56,.86) : 0;
     // A glance leads the torso, which takes part of the neck turn. Readers
     // lift the guide as a single unit with the digits, wrist and elbow.
+    const attend=reader ? glanceUp : lookAround || consider;
+    const smile=.18+.39*attend+.12*Math.sin(t*1.89+id);
+    emote(t,side*(.14*look-.21*lookAround)+.062*scan,
+      .074+look*(reader?-.246:.105)+.24*glanceUp,smile,look*.39,attend);
     return {
+      liveEyes:true,
       shoulder:settle + .047*walk*Math.cos(stride-.8),
       bank:.038*side*look + .022*walk*Math.sin(stride-.3),
       turn:(reader ? .037 : .105)*scan - .81*settle + side*(.32*glanceUp-.91*lookAround),

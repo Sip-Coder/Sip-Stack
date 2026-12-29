@@ -27,6 +27,7 @@ export function heroStudy(rig) {
   const handedness = roma ? -1 : 1;
   const {sin,cos} = Math;
   return (frame,t) => {
+    if (!robot) attention(frame,t,roma);
     if (frame.state === 'roll') return; // preserve the tuck and ground hull
     const run = Math.min(1,frame.speed / 3.6);
     const moving = Math.min(1,frame.speed / 1.25);
@@ -59,5 +60,42 @@ export function heroStudy(rig) {
       hand.rotation.y += s * (.15 + .085 * sin(p-.54)*moving) * free;
       hand.rotation.z -= s * (.056 + .04*cos(look*2.3)) * free;
     }
+  };
+}
+
+// Eyes acquire the target a fraction of a second before the neck. A rise
+// in the brows precedes recognition, a smile lingers after the glance.
+// Absolute time keeps all controls, pauses and single steps reproducible.
+function attention(frame,t,roma) {
+  const {sin,cos,PI,exp,tanh,max}=Math;
+  const phase=t*(roma?1.062:.961)+(roma?1.86:0);
+  const clock=phase%12.1;
+  const smooth=(u,a,b)=>Math.max(0,Math.min(1,(u-a)/(b-a)));
+  function ease(x,a,b) {
+    const u=smooth(x,a,b);
+    return u*u*(3-2*u);
+  }
+  const beat=(u,a,b,c,d)=>ease(u,a,b)*(1-ease(u,c,d));
+  const blink=u=>beat(u,0,.075,.089,.214);
+  const emote=frame.emote, wave=emote<0?0:sin(PI*emote);
+  const sprint=frame.state==='run'?1:0;
+  const flight=frame.state==='jump'?1:0;
+  const braced=frame.state==='roll'?1:0;
+  const see=beat(clock,1.15,1.5,2.6,3.6)+beat(clock,7.22,7.67,8.38,9.4);
+  const respond=beat(clock,1.56,2.26,3.38,4.7)+beat(clock,7.59,8.28,9.47,10.41);
+  const glance=tanh(3.1*sin(.8*(t+.16)+(roma?3.7:.4)));
+  const exert=frame.speed>0?Math.min(1,frame.speed/3.6):0;
+  const squint=.064*exert+.13*respond+.35*braced;
+  const blinkCue=max(blink(clock-1.02),blink(clock-4.71),blink(clock-7.13),blink(clock-10.1));
+  frame.faceCue={
+    studioBlink:blinkCue,
+    wink:emote<0?0:exp(-(((emote-(roma?.57:.86))/(roma?.068:.049))**2)),
+    smile:max(.145+.05*sin(phase*1.67)+.38*respond,.81*wave,.17+.15*sprint+.043*cos(frame.phase*2)),
+    focus:max(.23*exert+.29*braced,roma?0:.6*wave**4),
+    surprise:.15*see+.22*flight,
+    squint, browLift:.42*see+.3*wave+.13*sin(phase*1.2),
+    asymmetry:.17*glance*see+.11*wave,
+    gazeX:glance*(.62-.31*exert)*(1-wave)+.49*wave,
+    gazeY:.112*sin(phase*1.89)-.14*exert-.72*wave+.23*see
   };
 }

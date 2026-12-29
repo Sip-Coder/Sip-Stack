@@ -77,12 +77,15 @@ function task(name, group, actor, scene, upgraded) {
   if (name === 'stair-walker') return stairs(group, actor, upgraded);
   if (name === 'harvester' || name === 'porter') {
     const picking = name === 'harvester';
-    const {pick, carry} = picking ? pickingTask(actor) : carryingTask(actor, upgraded ? .44 : .50);
+    const task = picking ? pickingTask(actor) : carryingTask(actor, upgraded ? .44 : .50);
     const length = picking ? 3.72 : 11.93;
     const clock = workRoute(length, (picking ? 1.20 : 1.18)*SCENE_M.village, picking ? 3 : .40, upgraded);
     // Settle on the same support leg at both ends, independent of frame rate.
     const stride = length / (picking ? 6 : 19);
-    if (upgraded) actor.rig.studioWalk = {stride:stride / actor.g.scale.y};
+    if (upgraded) {
+      actor.rig.studioWalk = {stride:stride / actor.g.scale.y};
+      if (picking) actor.harvest = task;
+    }
     return t => {
       const phase = clock(t + (picking ? 6.5 : 1));
       if (upgraded) {
@@ -95,12 +98,15 @@ function task(name, group, actor, scene, upgraded) {
       }
       actor.g.position.z = phase.distance;
       group.position.z = -actor.g.position.z;
-      if (picking) pick(t,phase);
-      else carry(t,phase.forward);
+      if (actor.harvest?.perform) actor.harvest.perform(t,phase);
+      else if (picking) task.pick(t,phase);
+      // The isolated porter has no landing or receiving worker. Keep both
+      // hands supporting a real case through the rest and departure.
+      else task.carry(t,upgraded || phase.forward);
     };
   }
   if (name === 'taster' || name === 'terrace-taster') {
-    const sip = tastingGlass(actor,scene);
+    const sip = tastingGlass(actor,scene,upgraded);
     return t => {
       actor.dynamics.load(.31,.16,1.28,.23);
       actor.pose(t,'taste');
@@ -159,6 +165,7 @@ export function villageModel(row, upgraded = false) {
     group.userData.action = action;
     update = task(name,group,actor,scene,upgraded);
   }
+  if (upgraded) actor.rig.portrait = {};
   actor.setLOD(0);
   if (upgraded) group.userData.worker = actor;
   group.userData.animate = t => {

@@ -1,8 +1,12 @@
 # Upgrades
 
-Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `upgrades/` on a local server rooted at `docs/`. The library covers all 576 appearances in [People](../people/README.md). The original portraits identify the entries. Opening an entry creates its working version on demand.
+Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `upgrades/` on a local server rooted at `docs/`. The library covers all 576 appearances in [People](../people/README.md). The original thumbnails identify the entries. Opening an entry creates its working version on demand.
 
 ## Review links
+
+- [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Compare a solo guest with a seated exchange. Watch the eyes, lips and hands as each guest takes a turn.
+- [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade, switch to Original, then return to Split to see the other speaker.
+- [Press operator](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra03) · Use **Hands** to follow the two grips through the bottom of the stroke.
 
 - [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-hummin) · Choose **Hands** and watch the fingers unfold into a wave. Pause and rotate to check the thumb hinge and palm pad in profile.
 - [Grape picker](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra01) · Slow the action to ¼× and follow the fruit from the trellis to the crate. Compare the knees and elbows at the lowest reach.
@@ -31,7 +35,13 @@ Appearance, review marks, notes and the last selection are stored locally under 
 - Wildlife use species-specific secondary movement. The studio swallow has articulated wings and a forked tail. The pond koi uses the river fish profile. The 112 sculptures stay still, with curvature-based shading and separate finishes for identified wood, ceramic and metal works. The 576 entries represent appearances, including recurring people and animals. The second versions build on the original assets procedurally. They do not simulate every possible collision.
 - `surface.js` uses garment and material labels where available, including Astra and ISG. Bind coordinates keep embroidery and fabric patterns fixed to moving surfaces. Combined meshes without labels use approximate color classification.
 - `equip-finish.js` uses the original Equip surface masks and separate garment weights. `finish-data/equip.bin` contains 126 little-endian byte offsets followed by six bytes per vertex in People export order, gzip compressed. The six channels describe skin, hair, gloss, strand or binding position, fabric and tint weight. Regenerate matching masks if a mesh changes. This studio shader independently interprets that data. Its lighting and reflections can differ from the Sipopedia scenes.
-- The library reuses the source rigs, actions, clips and camera-independent assets. Environment and multi-actor interactions remain isolated. For future paired studies, check turn-taking in the coffee reading room and the shared conversation timing of Academy café guests Fern and Jo.
+- For ten conversations, either guest opens the shared study. Four tables per campus, one coffee room and the Village cantina pair keep their own speech and listening cues. The conversations are silent, with authored gestures and gaze. Most work studies remain solo.
+- `portrait.js` fits the face to the neck axes of each estate worker. The camera follows the eyes or the midpoint between working hands while preserving manual pan. The museum shares the eyelid, gaze and cheek controls. The estate guides interpolate facial and eye geometry on separate tracks.
+- `micro-surface.js` provides procedural skin relief, twill, leather grain and highlights. The studio presets cast key-light shadows. The People lighting preset disables this pass. The second actor owns any deforming joint textures and releases them when the selection changes.
+
+## Visual review
+
+The source figures are stylized. The checks below can catch jumps or a failed grip at sampled times. They cannot establish that a face looks human or exclude collisions at every angle. Step through the end of a reach, the instant of contact and the return in profile and from the front. Use the same lighting on both sides first, then try a raking studio light to check skin, seams and the contact shadows. Check the listening guest as well as the speaker.
 
 ## Checks
 
@@ -40,3 +50,15 @@ Serve the site with `python -m http.server 9000 --directory docs`. With Python P
 Run `python tools/check-upgrade-actors.py http://localhost:9000` to load both versions of every entry. It samples transforms and vertices, renders both actors under matching lights, and checks that the baseline stays intact. Pass zero-based cast indices after the URL to narrow the run.
 
 Run `python tools/check-upgrade-contacts.py http://localhost:9000` to measure hip height through route reversals, test coat clearance on the two counter hosts, and check the garnish, mallet and probe against their targets. These checks cover selected poses and actions. Use the review links above to inspect transitions and silhouettes from multiple angles.
+
+
+For detailed motion checks, run the four scripts against the same server.
+
+```sh
+python tools/check-upgrade-portraits.py http://localhost:9000
+python tools/check-upgrade-village.py http://localhost:9000
+python tools/check-upgrade-campus.py http://localhost:9000
+python tools/check-upgrade-equip.py http://localhost:9000
+```
+
+They sample facial motion and reverse seeks, guide transitions, Hero actions, Village wrists and head movement, the two campus rosters and all Sip Equip staff. Conversation tests cover turn-taking and selected contacts with cups, tables and the floor.

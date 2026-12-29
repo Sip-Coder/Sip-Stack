@@ -90,6 +90,7 @@ function visitorPortrait(T,id,upgraded=false){
  let spec;
  for(let i=0;i<=id;i++)spec=wardrobe(i,visitorRoutes[i][3]);
  const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});
+ if(upgraded)spec.studioFace=true;
  const figure=visitorFigure(T,spec,2,cloth);
  if(upgraded)figure.mesh.userData.wardrobe=spec;
  return {spec,...figure}

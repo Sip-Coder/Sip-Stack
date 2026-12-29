@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {expressionStudy} from './equip-expression.js';
 import { serviceSetting, cooperTools, sampleTask } from './equip-props.js';
 
 // Equip's tracks are absolute transforms, including the face, grips and props.
@@ -68,11 +69,52 @@ function turn(bone, pivot, rotation, shift) {
   bone.quaternion.premultiply(rotation);
 }
 
+// Anchor the supporting hands at the actual page or table surface. The
+// guests have different heights and hand scales. Measure the lower edge
+// of each resting grip before adding gestures, then solve the arms to it.
+function tableContact(root,sides,id) {
+  const reading=root.userData.action==='Follow a line of text';
+  const sample=root.userData.animate;
+  sample(id===34 ? 4 : 0);
+  root.updateMatrixWorld(true);
+  const point=new T.Vector3(), pivot=new T.Vector3(), move=new T.Vector3();
+  const q=new T.Quaternion(),euler=new T.Euler();
+  const {skinIndex}=root.geometry.attributes;
+  const hands=sides.map(({grip})=>{
+    const start=root.skeleton.bones.indexOf(grip[0]);
+    let lowest=Infinity;
+    for (let i=0;i<skinIndex.count;i++) {
+      const j=skinIndex.getX(i)-start;
+      if (j>=0 && j<grip.length)
+        lowest=Math.min(lowest,root.getVertexPosition(i,point).y);
+    }
+    return {grip,neutral:grip[0].position.y,correction:(reading ? .8058 : .78515)-lowest};
+  });
+  sample(0);
+  return cycle=>{
+    for (const {grip,neutral,correction} of hands) {
+      const hand=grip[0];
+      const lift=T.MathUtils.smoothstep(hand.position.y-neutral,.018,.125);
+      if (reading) {
+        for (const part of grip) part.position.y+=correction;
+        continue;
+      }
+      // As a hand leaves the table, turn the palm inward and sweep the
+      // wrist slightly on the stressed beats. Release back into the rest.
+      const accent=Math.sin(cycle*4+.44*Math.sin(cycle*3));
+      q.setFromEuler(euler.set(.066*lift*accent,-.176*lift,.38*lift));
+      pivot.set(0,.056*hand.scale.y,0).applyQuaternion(hand.quaternion).add(hand.position);
+      move.set(.026*lift*accent,correction*(1-lift),-.014*lift);
+      for (const part of grip) turn(part,pivot,q,move);
+    }
+  };
+}
+
 export function upgradeStaff(root, row) {
   const {animate, action, duration} = root.userData;
   const {torso, face, sides} = staffRig(root);
   const [hips, chest] = torso;
-  const [head, , , eyes] = face;
+  const [head] = face;
   const sample = action === 'Inspect a sample';
   const carry = action.startsWith('Carry');
   const walking = action === 'Walk the aisle';
@@ -95,12 +137,15 @@ export function upgradeStaff(root, row) {
   const rotation = (x,y,z) => q.setFromEuler(angles.set(x,y,z));
   const [left,right] = sides.map(side => side.grip[0]);
 
+  const expression = expressionStudy(root,face,sides,held,id);
+  const seat = seated && tableContact(root,sides,id);
   root.userData.animate = time => {
     // Everything is rebuilt from one sample. No previous frame is needed
     // for a paused pose, a jump around the loop, or a split comparison.
     animate(time);
     setting?.(time % duration);
     const cycle = time * 2 * Math.PI / duration;
+    if (seat) seat(cycle);
     const scale = hips.scale.y;
     const footA = sides[0].leg[3].position, footB = sides[1].leg[3].position;
     const step = (footA.z - footB.z) / scale;
@@ -185,8 +230,8 @@ export function upgradeStaff(root, row) {
       arm[2].scale.z *= .958;
     }
 
-    // The eyes lead the chin slightly. Preserve the original lids, speech
-    // and facial animation as one assembly pivoting at the base of the neck.
+    // Keep the head and facial attachments on the neck pivot. The gaze
+    // and expression pass can then track each work target independently.
     const glance = walking ? .19 * beat : sample ? .155 * Math.cos(cycle+.24) : swivel + .042 * beat;
     const nod = cooper ? .163-.1*strike : useTool ? .058*inspect :
       (grower ? -.125 : 0) + (lab ? -.12 : aroma ? .045 : -.042) * inspect;
@@ -194,7 +239,7 @@ export function upgradeStaff(root, row) {
     delta.subVectors(neck,pivot);
     rotation(nod + .037 * beat,glance, .038 * beat - .19 * glance);
     for (const part of face) turn(part,pivot,q,delta);
-    eyes.position.add(delta.set(.007 * glance, -.004 * nod,0).applyQuaternion(head.quaternion));
+    expression(time);
   };
   root.userData.animate(0);
   root.updateMatrixWorld(true);

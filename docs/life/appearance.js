@@ -594,6 +594,12 @@ function buildGeometry(spec, level) {
     ];
   };
   body.patch(count(88, 48, 22), count(12, 7, 4), cap, { caps: true });
+  // The studio mounts a close-up portrait on this joint. Keep the local
+  // palette, nape, headwear and all garment attachment indices intact.
+  if (level === 0 && rig.portrait) {
+    body.indices.length = skullPatch.start;
+    Object.assign(rig.portrait, {skin, hair, iris, variant, old, female});
+  }
   if (bob) {
     const chain = rig.hair;
     profile(

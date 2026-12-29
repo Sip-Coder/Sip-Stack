@@ -1,3 +1,4 @@
+import {exteriorPoint, exteriorSkinWeights} from '../characters/human-exterior.js';
 import * as T from 'three';
 
 const {sin,cos,PI,exp} = Math;
@@ -89,6 +90,7 @@ function facing(mesh, color, apron=false) {
 }
 
 export function heroTailoring(rig) {
+  if (rig.name!=='hummin') lineShoulders(rig);
   if (rig.name==='roma') {
     gather(rig.root.getObjectByName('Roma tailored explorer clothes'),true);
     return;
@@ -124,4 +126,67 @@ export function heroTailoring(rig) {
   }
   scarf.geometry.computeVertexNormals();
   scarf.material.color.set(0xd79845);
+}
+
+// The exterior shell extends above the open jacket and through the top
+// of the armholes on reach. Fit a continuous inner yoke around the measured
+// sections of the torso, then bind the sleeve linings to the upper arms.
+function lineShoulders(rig) {
+  const roma=rig.name==='roma';
+  const main=roma ? 0xd1973c : 0x812237;
+  const liner=new T.MeshStandardMaterial({color:main,roughness:.84});
+  liner.userData.surfaceDetail={kind:'cotton'};
+  const source=rig.root.getObjectByName('Subcutaneous torso and neck');
+  const {joints}=rig.anatomy;
+  const ink=new T.Color();
+  function panel(name,region,lo,hi,count,rows,edge) {
+    const vertices=[],indices=[],colors=[],bones=[],weights=[];
+    for(let j=0;j<=rows;j++) {
+      const v=j/rows;
+      for(let i=0;i<count;i++) {
+        const angle=i*2*PI/count;
+        const front=Math.max(0,cos(angle));
+        const y=lo+(hi-lo)*v-(edge ? .008*front*v : 0);
+        const [a,b,w]=exteriorSkinWeights(rig,region,y);
+        const ease=edge ? .002+.0028*bell((v-.91)/.063) : .002;
+        vertices.push(...exteriorPoint(rig,region,y,angle,ease));
+        bones.push(rig.joints.indexOf(rig[a]),rig.joints.indexOf(rig[b]),0,0);
+        weights.push(w,1-w,0,0);
+        if(edge) {
+          const light=roma && (front>.90||v>.75);
+          const stripe=v>.879 && v<.94;
+          ink.set(light ? 0xf1dec1 : main).multiplyScalar(stripe?.74+.24*(i%2):1);
+          colors.push(ink.r,ink.g,ink.b);
+        }
+        if(j>0) {
+          const l=(j-1)*count+i,r=(j-1)*count+(i+1)%count;
+          indices.push(l,r,l+count,r,r+count,l+count);
+        }
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bones,4));
+    g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    const mat=edge?liner.clone():liner;
+    if(edge) {
+      mat.vertexColors=true;
+      mat.color.set(0xffffff);
+      g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    }
+    mat.side=T.DoubleSide;
+    const panel=new T.SkinnedMesh(g,mat);
+    panel.name=name;
+    panel.frustumCulled=false;
+    panel.bind(source.skeleton,source.bindMatrix);
+    rig.root.add(panel);
+  }
+  panel('Ribbed shirt collar','torso',joints.chest.y+.13,joints.head.y-.034,64,23,true);
+  for(const side of ['L','R']) {
+    const region='arm'+side;
+    panel('Sleeve lining '+side,region,joints['upperArm'+side].y-.057,
+      rig.exterior[region].at(-1)[0],40,16,false);
+  }
 }

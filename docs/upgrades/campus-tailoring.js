@@ -36,38 +36,24 @@ function grasp(m,hand,radius) {
 }
 
 export function fitCostume(m,actor) {
-  const {V,groups,head,man} = m;
+  const {V,groups,man} = m;
   const {color:pigment,dye} = actor.body.geometry.attributes;
   // Match the cuff facings to the original guild thread. Shade a narrow
   // ochre edge into it so even the ivory shirts have a readable welt.
   const welt = [.65,.31,.078];
-  const face = [], hems = [], grips = [];
+  const hems = [], grips = [];
   for (const g of groups) {
     const cup = m.spec.job==='pour' && g.side>0;
     if (g.wrist && g.fingers && (cup || m.spec.job==='sort' || m.spec.job==='cellar')) {
       grips.push(grasp(m,g,cup ? 4.02 : 3.55));
     }
     const sleeve = g.name.startsWith('Sleeve');
-    const portrait = g.name==='Portrait';
     const apron = g.name==='Work shirt apron';
     const elbow = man ? 113.3 : 107.3;
     for (let i=g.from; i<g.to; i+=3) {
       const x=V[i], y=V[i+1], z=V[i+2];
       let shade = 1, thread = 0;
-      if (portrait && z>4.3) {
-        const h = y-head;
-        // Continuous weights across skin, facial hair and lips. Leave the
-        // eyelids to the existing blink solver.
-        const corner = bell((abs(x)-2.48)/1.52)*bell((h+5.92)/1.46);
-        const cheek = bell((abs(x)-4)/1.94)*bell((h+3.54)/1.85);
-        const brow = h>.73 ? bell((h-1.87)/.82)*bell((abs(x)-2.73)/2.4) : 0;
-        const lip = bell((h+6.4)/.98)*bell(x/2.16);
-        if (corner+cheek+brow+lip>.003) {
-          face.push([i,x,y,z,corner,cheek,brow,lip]);
-          pigment.array[i+1] *= 1-.082*cheek;
-          pigment.array[i+2] *= 1-.053*cheek;
-        }
-      } else if (sleeve) {
+      if (sleeve) {
         // Relax the squared-off sleeve cap and give the cloth a diagonal
         // compression fold where the upper arm meets a rolled cuff.
         const k = y-elbow;
@@ -113,18 +99,10 @@ export function fitCostume(m,actor) {
   }
   pigment.needsUpdate = true;
 
-  return (t,phase,attention,speaking,action,walk) => {
+  return (t,phase,action,walk) => {
     // All changing shapes are evaluated from rest. Scrubbing, frame stepping
     // and returning to time zero never integrates the previous pose.
     for (const grip of grips) grip(action);
-    const smile = speaking ? .4+.54*attention : .13+.32*attention;
-    const accent = speaking ? .16*sin(5.7*t)*attention : .024*sin(1.2*t);
-    for (const [i,x,y,z,corner,cheek,brow,lip] of face) {
-      V[i] = x*(1+.063*corner*smile);
-      V[i+1] = y+(.43*corner+.19*cheek)*smile
-        + .26*brow*attention*(x>0 ? .77 : 1)+accent*lip;
-      V[i+2] = z+.17*cheek*smile+.054*lip*attention;
-    }
     const swing = 1.6*walk*sin(phase-.93)+.62*sin(t*1.29);
     const lift = .17+.18*cos(2*t)+.92*(action?.bend || 0);
     for (const [i,z,depth,u] of hems) V[i+2]=z+depth*(lift+swing*u);

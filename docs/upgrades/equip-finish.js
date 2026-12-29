@@ -1,3 +1,4 @@
+import {microSurface, grainUniform, relief, scatter} from './micro-surface.js';
 import * as T from 'three';
 
 const dyes = {
@@ -114,7 +115,8 @@ const fill = /* glsl */`
 
 function upgrade(material, uniforms) {
   const copy = material.clone();
-  copy.customProgramCacheKey = () => 'equip-finish-v2';
+  const grain=relief('cut','uDetail','skin','fabric','0.');
+  copy.customProgramCacheKey = () => 'equip-finish-v3';
   copy.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = varyings + 'uniform vec4 uPanels; attribute vec4 finishMask; attribute vec2 fabricMask;\n' +
@@ -131,16 +133,21 @@ function upgrade(material, uniforms) {
           float(part == uPanels.y)
         );
       `);
-    shader.fragmentShader = varyings + 'uniform vec4 uDye; uniform float uDetail, uSheen;\n' +
+    shader.fragmentShader = grainUniform + varyings + 'uniform vec4 uDye; uniform float uDetail, uSheen;\n' +
       shader.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + pigment)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + finish)
-        .replace('#include <opaque_fragment>', fill + '\n#include <opaque_fragment>');
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+grain)
+        .replace('#include <opaque_fragment>', fill + scatter + '\n#include <opaque_fragment>');
   };
   return copy;
 }
 
 export async function createEquipFinish(root, row, signal) {
+  if (root.userData.duetSide) {
+    const {guestFinishes}=await import('./equip-cafe.js');
+    return guestFinishes(root,signal,createEquipFinish);
+  }
   const id = Number(row.image.match(/shots-(\d+)\.webp$/)?.[1]);
   // A quick switch between actors can share the same small download.
   masks ??= loadMasks().catch(error => { masks = null; throw error; });
@@ -156,7 +163,7 @@ export async function createEquipFinish(root, row, signal) {
   geometry.setAttribute('fabricMask', new T.InterleavedBufferAttribute(mask, 2, 4, true));
   const uniforms = {
     uPanels:{value:root.userData.equipPanels ?? new T.Vector4(-4,-4,-4,-4)},
-    uDye:{value:new T.Vector4()},
+    studioTile:{value:microSurface()}, uDye:{value:new T.Vector4()},
     uDetail:{value:1},
     uSheen:{value:1}
   };

@@ -112,7 +112,7 @@ export function basket(actor) {
   scaleSpec(g, 'village', 'basket', [.365, .335, .272], 'Picking basket');
   return grip;
 }
-export function tastingGlass(actor, scene = 'village') {
+export function tastingGlass(actor, scene = 'village', studio = false) {
   const goal=new T.Object3D(),g=new T.Group();
   actor.g.add(goal);goal.add(g);
   const toPerson = SCENE_M[scene] / actor.g.scale.y;
@@ -149,9 +149,35 @@ export function tastingGlass(actor, scene = 'village') {
     '#78263e',
     24,
   );
-  mesh(g, wine.geometry(), finish('detail'));
+  const liquid=mesh(g, wine.geometry(), finish('detail'));
   const wrists=[null,goal],lip=new T.Vector3(),head=actor.skeleton.bones.find(b=>b.name==='head');
+  const rim = new T.Vector3(),axis=new T.Vector3(1,0,0);
+  if (studio) {
+    actor.wine={liquid,profile,goal};
+    goal.name='Stem socket';
+    // Roll around the stem before lifting so the wrist can stay within
+    // its natural swing cone without a discrete elbow swivel.
+    goal.rotation.z=-.65;
+    goal.userData.orientPalm=true;
+    g.rotation.x=Math.PI*.5;
+    g.position.set(0,0,-.043*toPerson);
+  }
   const taste=t=>{
+    if (studio) {
+      // Bring the near edge rather than the bowl centre to the lower lip.
+      // In wrist space the index-to-little-finger axis follows the stem.
+      const phase=.5-.5*Math.cos(t*1.23);
+      const sip=T.MathUtils.smoothstep(phase,0,.9);
+      const tilt=.12*sip+.63*T.MathUtils.smoothstep(phase,.57,1);
+      head.localToWorld(lip.set(0,.04,.095));
+      actor.g.worldToLocal(lip);
+      goal.rotation.x=-Math.PI*.5-tilt;
+      rim.set(0,.144,-.029).multiplyScalar(toPerson).applyAxisAngle(axis,-tilt);
+      lip.sub(rim);
+      goal.position.set(.20,1.125,.31).lerp(lip,sip);
+      actor.grasp(wrists);
+      return;
+    }
     const sip=.5-.5*Math.cos(t*1.23),lag=actor.dynamics.lag;
     head.localToWorld(lip.set(.012,.047,.103));actor.g.worldToLocal(lip);
     goal.position.set(.205,1.11,.28);

@@ -273,7 +273,7 @@ function setSun(){
 }
 setSun();
 function mat(id,color){const v=rgb(color).slice();v.mat=id;return v}
-let baking=false;
+let baking=false,portraitBlend=false;
 let ptr=0,data=new Float32Array(1<<16),packed=new Uint8Array(data.buffer),umbras=[],clearFaces=[];
 function begin(room){lit=room;ptr=0;umbras=[];clearFaces=[]}
 function end(){
@@ -310,7 +310,12 @@ function tri(a,b,c,color,faceted=false,na,nb,nc){
  const u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2],i=c[0]-a[0],j=c[1]-a[1],k=c[2]-a[2];
  let x=v*k-w*j,y=w*i-u*k,z=u*j-v*i;
  const norm=sqrt(x*x+y*y+z*z);
- if(norm<1e-9)return;
+ if(norm<1e-9){
+  // Retain collapsed lids and lips only in the studio morph targets so
+  // corresponding vertices keep their indices when the face opens.
+  if(portraitBlend){const col=rgb(color);raw(a,b,c,...col,1,0,0,1,na,nb,nc,col.mat||0)}
+  return
+ }
  const d=1/norm;x*=d;y*=d;z*=d;
  const col=rgb(color),id=col.mat||0;
  if(id===21){
@@ -2305,7 +2310,7 @@ function fermentSurface(time,paddle){
 // The study viewer requests one cast member at a time. In the tour these
 // filters pass through and the whole crew shares the usual scene buffer.
 // The studio creates a separate builder for each comparison side.
-let solo=null,anchor,refined=false;
+let solo=null,anchor,refined=false,portraitSocket;
 const include=name=>!solo||solo===name;
 // Studio workstations use the same world-space sockets as the crew. Only
 // include the equipment the selected hands touch, leaving the silhouette
@@ -2668,6 +2673,11 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const d=(v-.043)*sg+w*cg;
  return [pivot[0]+u*ch+d*sh,pivot[1]+(v-.043)*cg-w*sg,pivot[2]+d*ch-u*sh]
  }
+ if(refined&&portraitSocket){
+  // Socket for an independently animated portrait. Keep the pivot and
+  // axes from the work pose, including shoulder lean and downward gaze.
+  portraitSocket(H,lower,effort,bend,left&&right?L(left,right):null)
+ }else{
  if(!near){
  E(H(0,.112),.084,.118,.099,skin,n,4);
  E(H(0,.187,-.013),.091,.061,.107,hair,n,4);
@@ -2747,6 +2757,7 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  loft(H,[[.163,.001,.001,.108],[.162,.088,.064,.106],[.166,.088,.064,.106],[.167,.001,.001,.108]],bib,n)
  }
 
+ }
  // Contoured limbs follow the bones. Use the body's own axes, so
  // turning with the path never spins the fabric in world space.
  function contour(a,b,rows,c,folds=0){
@@ -2788,9 +2799,28 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const twist=target?.4:.12;
  // Offset the wrist to its own side of the shaft. A downward/outward
  // elbow pole keeps the forearms under the chin throughout the oval.
- const gripWrist=stirring?add(add(add(hand,grip.side,-s*.064),grip.axis,-.031),grip.up,-.038):null;
- const flare=s<0?.86:.35;
- const elbow=stirring?joint(shoulder,gripWrist,[s*C*flare,-1.18,-s*S*flare],.305,.279)
+ // The lever end is a stop, not a ball to push the palm through. Both
+ // wrists follow the shaft, with the heel of the palm outside its radius.
+ let cylinder=null;
+ if(refined&&(solo==='press'||(s<0&&grip===5))){
+  const bottle=grip===5;
+  const angle=lerp(-pi/2,.27,clamp((hand[1]-1.4)/.095));
+  const axis=bottle?[-.53*cos(angle),-sin(angle),.848*cos(angle)]:unit(minus(right,left));
+  const away=bottle?minus(shoulder,hand):[1,0,0];
+  const radial=unit(add(away,axis,-dot(away,axis)));
+  const around=unit(cross(axis,radial)),r=bottle?.043:.024;
+  // Opposing palms counter-rotate as the shaft pitches. Place the
+  // outer hand farther along the shaft to keep the carpus in line with
+  // its forearm instead of forcing the wrist through the handle.
+  const turn=bottle?0:s<0?-.14-.89*axis[1]:-3.23+1.78*axis[1];
+  const wrap=(u,a,radius)=>add(add(add(hand,axis,u),radial,radius*cos(a+turn)),around,radius*sin(a+turn));
+  const carpus=bottle?wrap(.011,.44,r+.049):s<0?wrap(.018,0,.077):wrap(.049,.12,.079);
+  cylinder={wrap,r,side:bottle?-1:s,carpus,bottle};
+ }
+ const gripWrist=cylinder?cylinder.carpus:stirring?add(add(add(hand,grip.side,-s*.064),grip.axis,-.031),grip.up,-.038):null;
+ const pressing=cylinder&&!cylinder.bottle;
+ const flare=pressing?(s<0?.96:1.9):s<0?.86:.35;
+ const elbow=(stirring||cylinder)?joint(shoulder,gripWrist,[s*C*flare,-1.18,-s*S*flare+(pressing?.1*s:0)],.305,.279)
   :refined?joint(shoulder,hand,target?[.69*s*C-.56*S,-.88,-.69*s*S-.56*C]:[.28*s*C-S,-.35,-.28*s*S-C],.316,.343)
   :joint(shoulder,hand,[twist*s*C-S,-.68,-twist*s*S-C],.316,.343);
  const d=unit(minus(hand,elbow)),wrist=gripWrist||add(hand,d,-.061);
@@ -2822,6 +2852,36 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  if(near&&s>0&&style>1){
  A(L(elbow,wrist,.84),L(elbow,wrist,.935),.037,belt,n);
  E(add(L(elbow,wrist,.88),[C,0,-S],.033),.016,.018,.017,metal,6,3)
+ }
+ if(cylinder){
+  const {wrap,r,side:q}=cylinder;
+  const flesh=shade(1,complexion,'#e5a890',.15);
+  const nail=shade(1,complexion,'#f3cab3',.46);
+  const heel=pressing?wrap(.008,-.064*q,r+.023):wrap(-.008*q,-.19*q,r+.023);
+  contour(wrist,heel,[[-.07,.028,.027],[.27,.029,.026],[.78,.028,.024],[1,.021,.02]],skin);
+  E(wrist,.028,.028,.028,skin,14,8);
+  // The padded palm spans the metacarpals. The four digits taper at
+  // different lengths with a terminal pad on the return around the grip.
+  function digit(path,width){
+   for(let k=1;k<path.length;k++){
+    const joint=path[k],tip=k===path.length-1;
+    const w=width*(1-.067*k);
+    A(path[k-1],joint,w+.0006,skin,9,w);
+    E(joint,w,w,w,tip?flesh:skin,9,5)
+   }
+  }
+  for(let k=0;k<4;k++){
+   const u=(k-1.5)*.0178*q,span=[.88,1,.93,.78][k],w=.00935-.00041*k;
+   const a=q*.51,b=a+q*.026*span/(r+.01),c=b+q*.022*span/(r+.01),d=c+q*.017*span/(r+.01);
+   const base=wrap(u,a,r+.013),pad=wrap(u,-.18*q,r+.019);
+   A(pad,base,.014,skin,9,.011);A(heel,pad,.016,skin,9,.014);
+   digit([base,wrap(u,b,r+w+.003),wrap(u,c,r+w+.002),wrap(u,d,r+w+.001)],w);
+   const nailRoot=wrap(u,lerp(c,d,.52),r+1.64*w);
+   A(nailRoot,wrap(u,lerp(c,d,.89),r+1.63*w),.0038,nail,7,.0031)
+  }
+  digit([heel,wrap(-q*.027,-q*.44,r+.017),wrap(-q*.039,-q*.95,r+.014),
+    wrap(-q*.034,-q*1.51,r+.011)],.0135);
+  continue
  }
  if(stirring){
   // Each palm lies beside the wood. Fingers curl under the handle,
@@ -2913,7 +2973,7 @@ function hands(idx,time,p,pourHand,press,paddle){
  if(!include(name))return;
  if(solo){
   if(refined){
-   const step={press:.151,sampler:.291,pour:.216}[name]||0;
+   const step={press:.205,sampler:.291,pour:.216}[name]||0;
    x+=step*sin(args[0]);z+=step*cos(args[0])
   }
   anchor=[x,y,z,args[0]];
@@ -2980,8 +3040,9 @@ function hands(idx,time,p,pourHand,press,paddle){
  const tipZ=refined?7.51+.55*cos(stroke):8.06;
  tube([-13.05,1.17,7.51],[-12.97,lever,tipZ],.022,.024,mat(22,'#383633'),8);
  ball(-12.97,lever,tipZ,.046,.046,.046,mat(11,'#b58d4d'));
- const steady=refined?[-13.05+.08*.59,lerp(1.17,lever,.59),lerp(7.51,tipZ,.59)]:[-13.05,1.158,7.879];
- staff("press",-12.567,.012,8.474,-2.29,3,t,0,.227+.087*b,steady,[-12.97,lever,tipZ]);
+ const shaft=u=>[-13.05+.08*u,lerp(1.17,lever,u),lerp(7.51,tipZ,u)];
+ const steady=refined?shaft(.54):[-13.05,1.158,7.879];
+ staff("press",-12.567,.012,8.474,-2.29,3,t,0,.227+.087*b,steady,refined?shaft(.81):[-12.97,lever,tipZ]);
  }
  for(let k=0;k<2;k++){
  // The guides welcome visitors near z=16.35. Leave this aisle clear.
@@ -3517,7 +3578,7 @@ function portrait(roma=false,expression=0,lids=null){
    j=>shades[start+3-j],false,v=>.31+.69*(start?1-v:v)**2)
  }
  // Keep the teeth and tongue behind the lip margin in profile.
- for(let k=4;k<=6;k++)if(k!==4||open)
+ for(let k=4;k<=6;k++)if(k!==4||open||portraitBlend)
   ribbon(segments,t=>contour[Math.round(t*segments)].slice(k,k+2),shades[k]);
  function drawEye(s){
   const closed=joy||wink&&s===-1;
@@ -3544,7 +3605,7 @@ function portrait(roma=false,expression=0,lids=null){
    return at(x,y,1.17+(roma?8.8:9.6)*bulge*eyeOpen+raise)
   }
   const across=t=>cx+s*wide*sin((t-.5)*pi);
-  if(eyeOpen>.03){
+  if(eyeOpen>.03||portraitBlend){
    const whites=['#f7dcc7','#fff1e6','#fff6e9','#fff3e5','#fdebd9','#f3dac7','#dbb2a1'];
    relief(26,7,(t,v)=>{
     const x=across(t),[lo,hi]=limits(x);
@@ -3587,6 +3648,7 @@ function portrait(roma=false,expression=0,lids=null){
     const x=irisX+dx,[lo,hi]=limits(x),y=irisY+dy;
     const rad=min(size,y-lo-1.6,hi-y-2.1);
     if(rad>.25)dot(eye(x,y,2.9),rad,rad,.96,gleam,10,5)
+    else if(portraitBlend)dot(eye(x,clamp(y,lo,hi),0),0,0,0,gleam,10,5)
    }
   }
   // A rolled lid wraps over the globe, flattening as it reaches the
@@ -6117,6 +6179,7 @@ function guideMesh(id,part,face=0,lid=0){
   begin(0);seed=4717;baking=true;
   try{
    const roma=id===1;
+   portraitBlend=refined&&id!==2&&(part==='face'||part==='eyes');
    if(id===2)emitHummin(part,face);
    else if(part==='face')portrait(roma,face);
    else if(part==='eyes')portrait(roma,face,lid);
@@ -6128,7 +6191,7 @@ function guideMesh(id,part,face=0,lid=0){
    const mesh=end();
    if(id!==2&&(part==='base'||part==='body'||part==='gesture'))tailorGuide(mesh,roma);
    gallery.set(key,mesh)
-  }finally{baking=false;seed=saved}
+  }finally{baking=false;portraitBlend=false;seed=saved}
  }
  return gallery.get(key)
 }
@@ -6204,7 +6267,12 @@ function guideMotion(id,time,view,x,y,z,yaw){
  // A quick close and a slower opening. Offset each guide's rhythm, and
  // keep the wink, laughing eyes and heart display legible.
  const clock=(cycle+id*1.39)%16;
+ // Give the curved lids enough time to travel over the eye. Only
+ // the continuous portrait track uses these longer closing strokes.
  const blink=slow||pose===3||pose===4||(bot&&pose!==0)?0:
+    refined&&studio&&!bot?
+    max(beatAt(clock,1.66,.118,.032,.165),beatAt(clock,5.08,.12,.031,.16),
+        beatAt(clock,9.98,.132,.034,.17),beatAt(clock,13.91,.12,.036,.16)):
     max(beatAt(clock,1.66,.069,.045,.119),beatAt(clock,5.08,.074,.039,.12),
         beatAt(clock,9.98,.065,.048,.129),beatAt(clock,13.91,.07,.046,.12));
  // Open, two intermediate closures, shut, or a brief left/right glance.
@@ -6220,7 +6288,7 @@ function guideMotion(id,time,view,x,y,z,yaw){
  const swing=.22*(turnBody-turnHead)+.081*(beatAt(age,.19,.177,0,.24)-.6*beatAt(age,.59,.17,0,.22));
  return {
   pose:bot?(blink>.39?6:!studio&&greet>.8?3:pose):pose,
-  lid,breath:breath+.81*chuckle,shift,turnBody,swing,
+  lid,blink,eyes,breath:breath+.81*chuckle,shift,turnBody,swing,
   yaw:aim+(id===0?-yawOffset:yawOffset)+(studio?.059:bot?.24:.188)*turnHead+.012*shift,
   pitch:nod+pitch+.018*breath+.077*reply+.057*chuckle-.042*greet+accent*(pose===5?.044:-.061),
   roll:[-.046,.057,.071][id]+roll*(id===0?.71:1)+.021*shift+.045*turnHead+accent*roll*.24,
@@ -6264,7 +6332,7 @@ function getCast(time,view){
    if(screen[2]<-.6||screen[2]>30||screen[0]<-reach||screen[0]>view.w+reach||
       screen[1]<-reach||screen[1]>view.h+reach)continue
   }
-  const {pose,lid,breath,shift,turnBody,yaw:pan,pitch,roll,lift,bend,wave,swing}=guideMotion(id,time,view,x,y,z,yaw);
+  const {pose,lid,blink,eyes,breath,shift,turnBody,yaw:pan,pitch,roll,lift,bend,wave,swing}=guideMotion(id,time,view,x,y,z,yaw);
   const foot=joint(x,y,z,yaw,0,0,guideScales[id]);
   const waist=beltHeight[id];
   const sway=refined?shift*(bot?.019:.026):0;
@@ -6302,7 +6370,30 @@ function getCast(time,view){
     const offer=beatAt(time%8,.64+.17*id,.51,.45,.83);
     people[people.length-1].bend=.092+.036*breath+(id===1?.93:.74)*offer+.34*laugh
    }
-   frame(id,'face',head,pose);frame(id,'eyes',head,pose,lid);frame(id,'hair',head);
+   if(refined){
+    // Fade into each expression and release a wink or a laugh naturally.
+    // A fixed pair of streams is reused for every keyframe.
+    const previous=(pose+5)%6;
+    const released=p=>p===3||p===4?1:p;
+    const start=age<.41,relax=pose===3?1.63:pose===4?.44:Infinity;
+    const a=start?released(previous):pose,b=start?pose:released(pose);
+    const mix=start?ease(clamp(age/.41)):age>relax?ease(clamp((age-relax)/.36)):0;
+    const present=(part,p,q,i,j,k)=>{
+     const first=guideMesh(id,part,p,i);
+     const next=k>0?guideMesh(id,part,q,j):first;
+     people.push({mesh:first,next,m:head,part,blend:k})
+    };
+    present('face',a,b,0,0,mix);
+    if(start||mix>0)present('eyes',a,b,0,0,mix);
+    else if(blink>0){
+     const i=blink>.71?2:blink>.35?1:0;
+     const u=[0,.35,.71,1];
+     present('eyes',a,a,i,i+1,(blink-u[i])/(u[i+1]-u[i]))
+    }else present('eyes',a,a,0,eyes>0?5:4,abs(eyes))
+   }else{
+    frame(id,'face',head,pose);frame(id,'eyes',head,pose,lid)
+   }
+   frame(id,'hair',head);
    if(id===1){
     // Rotate the world up vector into head space so both hoops hang down
     // through a head tilt. A small trailing swing dies away after a turn.
@@ -6596,7 +6687,8 @@ const keys=new Set(),joy=[0,0],tourButtons=[];
 if(studyOnly){
  quality=2;
  const lens=axes(look(0,1,5,0,1,0,23),640,840);
- window.astraPose=(name,station,t,upgraded=false)=>{
+ window.astraPose=(name,station,t,upgraded=false,socket)=>{
+  portraitSocket=socket;
   refined=upgraded;
   if(name==="guide"){
    study=station;

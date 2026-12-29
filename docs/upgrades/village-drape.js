@@ -45,7 +45,7 @@ export function scarf(panel, rig) {
       const width = .013 + .009 * sin(PI * u);
       const x = sign * (.008 + .063*u) + flutter*u*u*.58;
       const y = .15 - (.249 + sign*.011)*u;
-      const z = .109 + .062 * sin(PI*u) + .004*u;
+      const z = .109 + .074 * sin(PI*u) + .008*u;
       for (let c=0; c<=cols; c++) {
         const v = 2*c/cols - 1;
         p.setXYZ(r*(cols+1)+c, x + width*v, y + sign*v*.012*u*u,
