@@ -165,6 +165,7 @@ export function serviceSetting(root, action, seated, waist) {
 const gripOffset = new T.Vector3();
 const gripFrame = new T.Quaternion(), gripTurn = new T.Quaternion();
 const shaft = new T.Vector3(0,1,0);
+const tiltAxis = new T.Vector3(1,0,0);
 const zAxis = new T.Vector3(0,0,1);
 const palmAngle = new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);
 function grasp({grip,sign}, target, x, y, angle=0) {
@@ -184,8 +185,15 @@ function grasp({grip,sign}, target, x, y, angle=0) {
   const inset=handle+.0168;
   hand.userData.shaftRadius=handle;
   hand.userData.gripOffset=inset;
-  hand.position.add(gripOffset.set(inset*sign,0,-.019).multiply(target.scale).applyQuaternion(gripFrame));
+  // The offset to the grip centre is 19 mm along the palm. Pitch the
+  // wrist about that point and keep the finger targets on the shaft.
+  // The hoop driver is held low, with the other arm raised for the tap.
+  const pitch=target.name==='Hoop driver' ? -.076 : .286;
+  hand.position.add(gripOffset.set(inset*sign,-.019*Math.sin(pitch),-.019*Math.cos(pitch))
+    .multiply(target.scale).applyQuaternion(gripFrame));
   hand.quaternion.copy(gripFrame).multiply(palmAngle);
+  (hand.userData.shaftFrame ||= new T.Quaternion()).copy(hand.quaternion);
+  hand.quaternion.multiply(gripTurn.setFromAxisAngle(tiltAxis,-pitch));
   fingers.quaternion.copy(hand.quaternion).multiply(gripTurn.setFromAxisAngle(zAxis,-sign*1.29));
   thumb.quaternion.copy(hand.quaternion).multiply(gripTurn.setFromAxisAngle(zAxis,-sign*.65));
 }

@@ -229,17 +229,20 @@ export function upgradeStaff(root, row) {
         const arc = Math.cos(samplePhase);
         if (useTool) {
           // Leave room for the other hand and the probe above the rim.
-          delta.set(.04+.031*arc,-.082*lift-.016,.054);
-          rotation(.023*arc,.12*arc,0);
+          delta.set(.04+.031*arc,-.082*lift-.039,.069);
+          rotation(.023*arc-.048,.12*arc+.124,0);
         } else if (grower) {
-          delta.set(.103*arc,.041*inspect,.028+.057*(1-lift));
-          rotation(.15*arc-.048*ease,.34*arc+.113*ease,.11*beat);
+          delta.set(.103*arc,.014*inspect-.017,.058+.032*(1-lift));
+          rotation(.15*arc-.048*ease-.097,.34*arc+.113*ease+.06,.11*beat);
         } else if (aroma) {
-          delta.set(.04+.024*arc,.101*inspect,.074-.049*inspect);
-          rotation(-.163*inspect,.15*arc+.405*ease,.028*beat);
+          delta.set(.04+.024*arc,.101*inspect-.044,.104-.049*inspect);
+          rotation(-.142*inspect-.034,.15*arc+.405*ease+.06,.028*beat);
         } else {
-          delta.set(.068*arc+bias*.018*inspect,(lab ? .112 : .084)*inspect+.007*beat,.054*(1-lift)+.078*ease);
-          rotation(.062*arc-.111*ease,.23*arc+.37*ease,.083*beat);
+          delta.set(.068*arc+bias*.018*inspect,(lab ? .112 : .084)*inspect+.007*beat-.044,.054*(1-lift)+.078*ease+.03);
+          // A wider ceramic cup needs less tilt at the top of the lift
+          // to retain clearance between the liquid and the near lip.
+          const angle=.062*arc-(cup.beaker ? .111 : .037)*ease-.097;
+          rotation(angle,.23*arc+.37*ease+.06,.083*beat);
         }
       } else {
         // Counter the gait with the shoulders, keeping the load level.
@@ -255,7 +258,7 @@ export function upgradeStaff(root, row) {
         shift.set(.04657*side.sign,.012,0).multiply(held.scale).applyQuaternion(held.quaternion);
         for(const joint of side.grip) joint.position.add(shift);
       }
-      cup?.pose();
+      cup?.pose(inspect);
       if (useTool) useTool(cycle);
       held.userData.levelSample?.(cycle);
     }
@@ -310,7 +313,15 @@ export function upgradeStaff(root, row) {
       }
       const hand = grip[0];
       wrist.set(0,.056 * hand.scale.y,0).applyQuaternion(hand.quaternion).add(hand.position);
-      if(twoHands) arm[1].position.z-=(sign<0 ? .108 : .019)*(.25+.75*inspect)*scale;
+      // Guide the elbow before solving the two arm segments. Let the
+      // supporting elbow turn in with the palm, and keep the mallet
+      // well outside the line of the shaft during the striking arc.
+      if(twoHands) {
+        arm[1].position.z-=(sign<0 ? .108 : .019)*(.25+.75*inspect)*scale;
+        if(sign>0) arm[1].position.x-=(scent ? .052 : .028)*scale*inspect;
+      }
+      if(sign>0 && useTool) arm[1].position.x+=.018*scale;
+      if(cooper) arm[1].position.x+=(sign<0 ? -.093 : -.032)*scale;
       if (carry) {
         // The post fixes hand location, but the load is easiest to
         // support with elbows near the ribcage. Let the upper arm

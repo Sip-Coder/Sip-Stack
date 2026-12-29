@@ -121,7 +121,10 @@ export function handStudy(actor,sides,fingers,grower) {
     slots.push([start,colors.length/3]);
     const lower=arm[1];
     const armSkin=bare ? new T.Color().fromBufferAttribute(color,forearm[elbow]) : skin;
-    const upper=bare && grower ? arm[0] : null;
+    // The tasting and measuring rigs use the same rolled sleeve as the
+    // growers. Keep watches on the lower arm, and replace the visible
+    // rigid hinge only where the cuff leaves a bare forearm.
+    const upper=bare && (grower || actor.userData.action==='Inspect a sample') ? arm[0] : null;
     if(upper) {
       // The sleeve roll covers the bare upper arm between -262 and
       // -285 mm. Leave the cuff intact and replace the skin beneath it.
