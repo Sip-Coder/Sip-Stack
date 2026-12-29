@@ -1,3 +1,4 @@
+import {embroider} from './hero-shoulder.js';
 import {collar} from './hero-collar.js';
 import {exteriorPoint, exteriorSkinWeights} from '../characters/human-exterior.js';
 import * as T from 'three';
@@ -118,6 +119,7 @@ export function heroTailoring(rig) {
     for (const side of ['L','R']) {
       const sleeve = pieces['sleeve-'+side][0];
       gather(sleeve,false);
+      embroider(sleeve);
       gather(pieces['trousers-'+side][0],false);
       // Hold the top edge at the waistband as the runner pitches forward.
       // The lower ring stays bound to the thigh through the stride.

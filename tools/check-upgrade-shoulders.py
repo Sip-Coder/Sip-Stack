@@ -66,6 +66,41 @@ with sync_playwright() as pw:
             expect(totals.turn<18&&totals.control>40,'rolled leather '+JSON.stringify(totals))
             expect(totals.width>.016&&totals.gap<.008,'saddle fit '+JSON.stringify(totals))
           }
+          // The two cloth edges must coincide through the arm swing, and
+          // the center of each embroidered crest must stay close to the cloth.
+          const seams=index?[]:[-1,1].map(sign=>{
+            const side=sign===1?'L':'R'
+            const arm=find(rig,'upperArm'+side)
+            const stitch=find(rig,'Set-in shoulder '+sign)
+            const sleeve=find(rig,'sippy-sleeve-'+side)
+            const crest=find(arm,'Embroidered sleeve vine')
+            const {columns,along}=sleeve.geometry.userData.pattern
+            const saddle=stitch.geometry.userData.pattern
+            expect(saddle.columns===columns&&crest,'missing armhole or crest')
+            const grid=new T.Triangle(),a=new T.Vector3(),b=new T.Vector3(),q=new T.Vector3()
+            const crestPoint=new T.Vector3(),c=new T.Vector3()
+            const idx=sleeve.geometry.index
+            const vertex=(out,n)=>sleeve.getVertexPosition(idx.getX(n),out).applyMatrix4(sleeve.matrixWorld)
+            return ()=>{
+              for(let i=0;i<columns;i++){
+                sleeve.getVertexPosition(along*columns+i,a).applyMatrix4(sleeve.matrixWorld)
+                const join=(columns+sign*columns/4-i)%columns
+                stitch.getVertexPosition(saddle.along*columns+join,b).applyMatrix4(stitch.matrixWorld)
+                totals.separation=Math.max(totals.separation,a.distanceTo(b))
+              }
+              crest.getWorldPosition(crestPoint)
+              let closest=Infinity
+              for(let j=15*columns*12;j<22*columns*12;j+=12){
+                for(const k of [j,j+3]){
+                  grid.set(vertex(a,k),vertex(b,k+1),vertex(c,k+2))
+                  grid.closestPointToPoint(crestPoint,q)
+                  closest=Math.min(closest,crestPoint.distanceTo(q))
+                }
+              }
+              totals.crest=Math.max(totals.crest,closest)
+            }
+          })
+          totals.crest=totals.separation=0
           const p=new T.Vector3()
           const torso=find(rig,'Subcutaneous torso and neck')
           for(const mode of ['Run','Emote','Roll','Jump','Walk']){
@@ -77,11 +112,13 @@ with sync_playwright() as pw:
                 torso.getVertexPosition(j,p)
                 expect(Number.isFinite(p.length()),mode+' skin')
               }
+              for(const measure of seams)measure()
               totals.samples++
             }
           }
+          expect(totals.separation<.00001&&totals.crest<.002,'armhole fit '+JSON.stringify(totals))
           expect(neutral.every((v,i)=>v===skin(source).array[i]),'changed original shoulder')
-          // Render the hidden upper-arm layer in red and keep every other
+          // Render the hidden upper-arm layers in red and keep every other
           // visible mesh as a depth occluder. An exposed triangle used to
           // show through the jacket only from low or three-quarter angles.
           const view=new T.WebGLRenderer({antialias:false})
@@ -94,7 +131,7 @@ with sync_playwright() as pw:
           let arms=0
           rig.traverseVisible(mesh=>{
             if(!mesh.isMesh)return
-            const mark=/^(Left|Right) arm (skin|liner)$/.test(mesh.name)
+            const mark=/^(Left|Right) arm (skin|liner)$/.test(mesh.name)||(!index&&mesh.name.startsWith('Sleeve lining '))
             const mat=new T.MeshBasicMaterial({color:mark?0xffffff:0,side:mesh.material.side,vertexColors:mark})
             materials.push([mesh,mesh.material])
             mesh.material=mat
@@ -105,22 +142,25 @@ with sync_playwright() as pw:
             mesh.geometry.setAttribute('color',new T.BufferAttribute(mask,3))
             arms++
           })
-          expect(arms===2,'missing arm liners')
-          rig.userData.selectAction('Run')
-          const target=new T.Vector3()
+          expect(arms===(index?2:4),'missing arm liners')
           let exposed=0
-          for(let f=0;f<=78;f++){
-            if(f)rig.userData.animate(f/60,1/60)
-            if(![8,29,46,78].includes(f))continue
-            rig.updateMatrixWorld(true)
-            target.set(0,.135,.03).applyMatrix4(chest.matrixWorld)
-            for(const a of [-2.18,-1.07,0,.72,2.16]){
-              camera.position.set(.58*Math.sin(a),.135+.29*Math.sin(a),.03+.58*Math.cos(a))
-                .applyMatrix4(chest.matrixWorld)
-              camera.lookAt(target)
-              view.render(rig,camera)
-              gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
-              for(let j=0;j<pixels.length;j+=4) exposed+=+(pixels[j]>127)
+          const modes=index?['Run']:['Run','Emote','Walk']
+          for(const action of modes){
+            rig.userData.selectAction(action)
+            const target=new T.Vector3()
+            for(let f=0;f<=78;f++){
+              if(f)rig.userData.animate(f/60,1/60)
+              if(![8,29,46,78].includes(f))continue
+              rig.updateMatrixWorld(true)
+              target.set(0,.135,.03).applyMatrix4(chest.matrixWorld)
+              for(const a of [-2.18,-1.07,0,.72,2.16]){
+                camera.position.set(.58*Math.sin(a),.135+.29*Math.sin(a),.03+.58*Math.cos(a))
+                  .applyMatrix4(chest.matrixWorld)
+                camera.lookAt(target)
+                view.render(rig,camera)
+                gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+                for(let j=0;j<pixels.length;j+=4) exposed+=+(pixels[j]>127)
+              }
             }
           }
           expect(gl.getError()===gl.NO_ERROR,'arm mask render')
