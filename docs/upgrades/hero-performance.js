@@ -15,6 +15,9 @@ function place(node,amount,x,y,z,dx=0,dy=0,dz=0) {
 
 export function gesture(rig,frame) {
   const u=frame.emote;
+  // Acquire the dial during the lift. Release the gaze before the wrist.
+  rig.watchFocus?.(pulse(u,.162,.318,.65,.785));
+  if(u<0)rig.settleCollar?.(rig.head.rotation.x);
   if(u<0) return;
   const wave=sin(PI*u);
   const reach=pulse(u,.018,.29,.68,.98);
@@ -24,10 +27,11 @@ export function gesture(rig,frame) {
     // Check the watch. The upper arm swings clear before the forearm
     // turns the dial toward the eyes. Release the elbow last.
     const lift=wave**.8,turn=pulse(u,.115,.32,.66,.89);
-    place(arm,reach,-.265,-.67,.602,-.47*lift,0,.092*lift);
-    place(fore,pulse(u,.06,.32,.67,.935),-1.97,-1.17*turn,0,-1.30*lift);
-    place(wrist,turn,.056,-.104,.041);
-    place(rig.head,focus,.49,.176,-.048,.18*lift,.32*lift);
+    place(arm,reach,-.625,-.67,.562,-.47*lift,0,.092*lift);
+    place(fore,pulse(u,.06,.32,.67,.935),-1.725,-1.13*turn,0,-1.30*lift);
+    place(wrist,turn,.18,-.115,.10);
+    place(rig.head,focus,.364,.268,-.035,.18*lift,.32*lift);
+    rig.settleCollar(rig.head.rotation.x+.18*lift);
     frame.faceCue.gazeX=.14*focus+.35*(1-focus)*wave;
     frame.faceCue.gazeY=-.94*pulse(u,0,.24,.63,.82);
     frame.faceCue.smile*=1-.57*focus;

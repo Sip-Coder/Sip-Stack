@@ -3,7 +3,10 @@ import * as T from 'three';
 
 // Sippy's authored eye is a ten-sided ellipsoid. Preserve the eye frame,
 // gaze control and lash anchors, and resolve the dome under a moving lid.
-export function roundEyes(face) {
+export function roundEyes(face,watch) {
+  let focus=0;
+  const direction=new T.Vector3(), origin=new T.Vector3();
+  const frame=new T.Quaternion(), orientation=new T.Matrix4();
   const skin=face.getObjectByName('sippy-face-sculpt').geometry;
   const shell=profile(skin.attributes.position,skin.index,skin.index.count,skin.attributes.normal);
   for(const socket of face.children) {
@@ -13,14 +16,29 @@ export function roundEyes(face) {
     const side=Math.sign(socket.position.x);
     socket.updateMatrix();
     dome.geometry=new T.SphereGeometry(1,56,36).scale(.0196,.0162,.0084);
+    // The controller poses the watch after it has set the face cue.
+    // Read the final transforms before drawing. Both pupils look at the
+    // same dial from separate origins, independent of camera angle.
+    const fixation=new T.Vector2();
     const original=dome.material;
     const m=dome.material=original.clone();
     m.customProgramCacheKey=()=> 'studio-hazel';
     m.onBeforeCompile=shader=>{
       original.onBeforeCompile(shader);
+      const gaze=shader.uniforms.eyeGaze.value;
+      shader.uniforms.eyeGaze={get value(){
+        if(!focus)return gaze;
+        frame.setFromRotationMatrix(orientation.extractRotation(face.matrixWorld)).invert();
+        direction.setFromMatrixPosition(watch.matrixWorld)
+          .sub(origin.setFromMatrixPosition(socket.matrixWorld))
+          .normalize().applyQuaternion(frame);
+        return fixation.set(T.MathUtils.clamp(direction.x,-.38,.38)*.0196,
+          T.MathUtils.clamp(direction.y,-.38,.38)*.0162).lerp(gaze,1-focus);
+      }};
       shader.uniforms.lidPose={value:lids[0].morphTargetInfluences};
       shader.uniforms.eyeSide={value:side};
-      shader.fragmentShader='uniform float lidPose[3],eyeSide;\n'+shader.fragmentShader.replace(
+      shader.fragmentShader='uniform float lidPose[3],eyeSide;\n'+shader.fragmentShader
+        .replace(
         '#include <alphatest_fragment>',`
         float shut=(lidPose[0]+2.*lidPose[1]+3.*lidPose[2])/3.;
         float u=clamp(eyePoint.x/.02,-1.,1.);
@@ -52,6 +70,7 @@ export function roundEyes(face) {
       });
     }
   }
+  return amount=>{focus=amount;};
 }
 
 // Interpolate in angle around the eyeball. Linear height steps sink

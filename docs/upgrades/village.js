@@ -149,7 +149,7 @@ function performance(root,row,paired=false) {
   }
   tailorVillage(worker,row);
   const settleHands=sculptHands(worker);
-  const animateFace=portrait(worker,row);
+  const animateFace=portrait(worker,row,paired);
   const animateWine=worker.wine && levelWine(worker.wine);
   // Set the sitting bones slightly aft of the thwart centre. At the end
   // of the pull the handles should finish just in front of the hips.
@@ -261,8 +261,14 @@ function performance(root,row,paired=false) {
       // The shorter guest lifts her chin. The taller neighbour meets her
       // eye line while listening, then glances down to make a point.
       if(!dock) {
-        bones[head].rotation.x+=-.13*toward+.04*line.point;
-        bones[head].rotation.y+=toward*(.055-.10*line.point);
+        // The eyes arrive first. Only then turn toward the other guest’s
+        // leading hand. Let the chest rise before taking the next turn.
+        bones[head].rotation.x+=-.13*toward+.04*line.point+.125*line.follow-.032*line.inhale;
+        bones[head].rotation.y+=toward*(.055-.10*line.point-.137*line.follow);
+        bones[head].rotation.z+=toward*(.041*line.acknowledge-.023*line.follow);
+        bones[hip].position.y+=.0031*line.inhale;
+        bones[chest].rotation.x-=.021*line.inhale;
+        bones[spine].rotation.x+=.033*line.follow;
       }
     } else if (!worker.motion?.tread && !stairs) {
       bones[head].rotation.y += .05*glance;
@@ -284,6 +290,11 @@ function performance(root,row,paired=false) {
           s*(.06+.12*elbowBeat+.23*flick));
         rig.curl(i,.28-.17*gesture-.09*signal+.024*Math.sin(time*3+i));
         if(lead&&!dock) {
+          // Lift into view just before speaking. The wrist stays soft
+          // until the index or open palm completes the gesture.
+          bones[arm].rotation.x-=.071*line.inhale;
+          bones[elbow].rotation.x-=.26*line.inhale;
+          bones[hand].rotation.y+=s*.16*line.inhale;
           // One guest opens a palm, the other emphasizes the first
           // phrase with the index. The little finger settles last.
           const turn=guest?line.point:line.emphasize;
@@ -308,7 +319,7 @@ function performance(root,row,paired=false) {
     }
   };
   root.userData.animate(0);
-  return {animateFace,head:bones[head]};
+  return {animateFace,head:bones[head],gesture:bones[sides[guest?0:1].fingers[0][0]]};
 }
 
 // Build the other study directly to avoid recursively pairing studies.
@@ -339,8 +350,8 @@ export function villageStudy(root,row) {
     own(t);
     opposite.userData.animate(t);
     // Solve gaze after both body poses, including the listener’s nod.
-    subject.animateFace(t,partner.head);
-    partner.animateFace(t,subject.head);
+    subject.animateFace(t,partner.head,partner.gesture);
+    partner.animateFace(t,subject.head,subject.gesture);
   };
   root.userData.animate(0);
 }

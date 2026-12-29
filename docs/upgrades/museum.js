@@ -37,6 +37,45 @@ const {sin,cos,PI}=Math;
 const {clamp,lerp,smoothstep:ease}=T.MathUtils;
 const hold=(u,a,b,c,d)=>ease(u,a,b)*(1-ease(u,c,d));
 
+// The guide readers bow well past the walking pose. Ease the front
+// of each collar as the chin drops, keeping all trim and rolled edges
+// on their fabric and leaving the nape at full height. Units are cm.
+function collar({V,N,groups,man}) {
+  const knit=groups.some(g=>g.name==='Jacquard sweater');
+  const points=[];
+  const slope=t=>6*t*(1-t);
+  for(const g of groups) {
+    if(!/sweater|coat|scarf/i.test(g.name))continue;
+    for(let i=g.from;i<g.to;i+=3) {
+      const y=V[i+1],z=V[i+2];
+      const u=clamp((y-(man?141:135))/8.8,0,1),v=clamp((z+5)/10,0,1);
+      if(!u||!v)continue;
+      const h=ease(u,0,1),front=ease(v,0,1);
+      points.push({i,x:V[i],y,z,a:N[i],b:N[i+1],c:N[i+2],weight:h*front,
+        dy:slope(u)*front/8.8,dz:slope(v)*h/10});
+    }
+  }
+  return nod=>{
+    // High Jacquard ribs can fold further than a lined coat facing.
+    const pressure=ease(nod,.01,.72);
+    const drop=knit?.81+1.65*pressure:.86*pressure;
+    // A lowered knit meets a broader section of neck. Flare it a
+    // little to the sides and let the folded edge roll forward.
+    const roll=knit?.30*drop:0,spread=knit?.031*drop:0;
+    for(const {i,x,y,z,a,b,c,weight,dy,dz} of points) {
+      V[i]=x*(1+spread*weight);
+      V[i+1]=y-drop*weight;
+      V[i+2]=z+roll*weight;
+      // Inverse transpose of the local compression, from the rest pose.
+      const nx=a/(1+spread*weight);
+      const dot=(x*spread*nx-drop*b+roll*c)/(1-drop*dy+roll*dz);
+      const ny=b-dy*dot,nz=c-dz*dot;
+      const scale=1/(Math.hypot(nx,ny,nz)||1);
+      N[i]=nx*scale;N[i+1]=ny*scale;N[i+2]=nz*scale;
+    }
+  };
+}
+
 // The reverse of the folded paper is a 17 x 25 grid in bind centimetres.
 // Read across the printed lines on the bent sheet, from the reader's left.
 // Carry is the elbow rotation also applied to the thumb, fingers and paper.
@@ -76,10 +115,11 @@ export function museumStudy(mesh) {
     wide ? 'Follow the artwork across the wall' : 'Pause for a closer look';
   const ray=new T.Vector3(), page=new T.Vector3(), direction=new T.Vector3();
   const xAxis=new T.Vector3(1,0,0), yAxis=new T.Vector3(0,1,0), zAxis=new T.Vector3(0,0,1);
-  let emote, guide;
+  let emote, guide, fit;
   spec.studioPose=(m,t,walk,cycle,action)=>{
     if(!emote) {
       tailor(mesh,m);
+      if(reader)fit=collar(m);
       emote=expression(mesh,m,id);
       if(reader) guide=leaflet(m);
     }
@@ -144,6 +184,7 @@ export function museumStudy(mesh) {
       -.55*textOffset-.357*lead*side;
     const localNod=clamp(nod-.199*Math.tanh(nod*2.51)+nodDepth*resolve
       -.021*walk*sin(2*stride)-(reader?.423*dip:.092*lead),-.35,.877);
+    fit?.(localNod);
     direction.copy(ray).applyAxisAngle(yAxis,-localTurn).applyAxisAngle(xAxis,-localNod);
     direction.y-=height;
     direction.z-=7.27;

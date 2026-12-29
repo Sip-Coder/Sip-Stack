@@ -458,29 +458,45 @@ function orbit(profile,parent,depth,side) {
   };
 }
 
-function mouth({skin,female,variant},parent,depth) {
-  let jaw=0,smile=0,purse=0,round=0;
+function mouth({skin,female,variant},parent,depth,paired) {
+  let jaw=0,smile=0,purse=0,round=0,corner=0;
   const lip=skin.clone().lerp(new T.Color(0x993e42),female?.48:.31);
   const ink=lip.clone(),teeth=new T.Color(0xe6d8c8),interior=new T.Color(0x40161b);
   const width=()=>24.2+smile*3.4-3.2*purse-5.6*round;
   const bias=.51*sin(variant*3.87);
   // Rounded vowels close from the corners inward. The central opening
   // is shorter and the upper edge lifts without pulling the jaw along.
-  const line=t=>42.2+(.74+smile*6.5)*t*t-.49*cos(2*PI*t)+bias*t*(.7+smile)
+  const line=t=>42.2+(.74+smile*6.5)*t*t-.49*cos(2*PI*t)+bias*t*(.7+smile)+corner*t**3
     +1.25*jaw*(1-t*t)+max(0,round)*jaw*2.6*(1-t*t)**2;
-  const gap=t=>(.49+jaw*10.4)*max(0,1-t*t*(1+1.56*max(0,round)))**.84+.07;
-  const cavity=patch(parent,'Smile',64,10,(u,v)=>{
+  // A listener seals the lips at rest. On taking a breath they part
+  // softly, before the jaw begins to carry a voiced syllable.
+  const rest=()=>paired?.052+.31*ramp(jaw,.03,.22):.49;
+  const gap=t=>(rest()+jaw*10.4)*max(0,1-t*t*(1+1.56*max(0,round)))**(paired?.67:.84)+.07;
+  const columns=paired?96:64;
+  const cavity=patch(parent,'Smile',columns,10,(u,v)=>{
     const t=2*u-1,x=width()*t,y=line(t)-gap(t)*(1-v);
     // The lower edge of the incisors stays with the upper jaw. Recess
     // the canines and mute the enamel in the shadow of the lip.
     const f=abs(t),a=abs(x),tooth=sin(a*.41);
-    const edge=39.64+1.48*f*f+.34*tooth*tooth+1.46*round;
-    const expose=(1-ramp(f,.58,.84))*ramp(jaw,.21,.57)*ramp(y,edge-.3,edge+.44);
-    ink.copy(interior).multiplyScalar((1-.56*f*f)*(1+.32*bell((v-.17)/.18)));
-    ink.lerp(teeth,expose*(.82-.46*f-.14*tooth**8)*(1-.64*v**6));
+    if(paired) {
+      // Incisors stay fixed to the maxilla as the lips widen. The lower
+      // edge of each tooth is rounded where it meets its neighbour.
+      const slot=a<8.5?a/8.5:1+(a-8.5)/6.64;
+      const seam=bell((slot-Math.round(slot))/.081);
+      const edge=40+.0029*x*x+.49*seam+.45*ramp(slot,.91,1.19);
+      const light=(1-ramp(a,13.1,20.9))*ramp(jaw,.17,.49)*ramp(y,edge-.22,edge+.41);
+      ink.copy(interior).multiplyScalar(1-.64*f*f);
+      ink.r+=.048*bell((v-.18)/.14)*bell(t/.55)*ramp(jaw,.32,.78);
+      ink.lerp(teeth,light*(.83-.28*seam-.22*f)*(1-.6*v**4));
+    } else {
+      const edge=39.64+1.48*f*f+.34*tooth*tooth+1.46*round;
+      const expose=(1-ramp(f,.58,.84))*ramp(jaw,.21,.57)*ramp(y,edge-.3,edge+.44);
+      ink.copy(interior).multiplyScalar((1-.56*f*f)*(1+.32*bell((v-.17)/.18)));
+      ink.lerp(teeth,expose*(.82-.46*f-.14*tooth**8)*(1-.64*v**6));
+    }
     return [x,y,depth(x,y)+.45+(2.4*purse+2.7*max(0,round))*(1-t*t),ink];
   },.56,true);
-  const vermilion=[false,true].map(upper=>skinEdge(patch(parent,'Lip skin',64,10,(u,v)=>{
+  const vermilion=[false,true].map(upper=>skinEdge(patch(parent,'Lip skin',columns,10,(u,v)=>{
     const t=2*u-1,x=width()*t,taper=max(0,1-t*t)**.62;
     const thickness=upper?4.9+1.98*bell((abs(t)-.29)/.24):7.68;
     const y=line(t)-(upper?0:gap(t))+(upper?1:-1)*v*thickness*taper;
@@ -492,7 +508,8 @@ function mouth({skin,female,variant},parent,depth) {
     if(!female && variant!==0)ink.multiplyScalar(1-.14*ramp(v,.33,1));
     return [x,y,z,ink];
   },.44,true),depth,upper,true));
-  return (open,happy,taste,shape)=>{
+  return (open,happy,taste,shape,lift=0)=>{
+    corner=lift;
     jaw=open; smile=happy; purse=taste; round=shape;
     cavity.draw();
     for(const draw of vermilion) draw();
@@ -545,23 +562,28 @@ export function conversation(time,guest,dock) {
   const glance=beat(t,guest?2.09:2.43,.11,.41,.17);
   const listen=beat(t,guest?7.3:8.53,.13,.45,.15);
   const reflect=beat(t,guest?4.61:4.93,.16,.58,.21);
-  const nod=beat(t,6.83,.23,.04,.29)+.64*beat(t,7.45,.18,.02,.24);
+  const follow=beat(t,guest?7.39:8.62,.223,.21,.34);
+  const acknowledge=beat(t,guest?8.01:9.24,.32,.21,.49);
+  const inhale=beat((t+.5)%12,guest?.065:.11,.38,.18,.29);
+  const nod=dock ? beat(t,6.83,.23,.04,.29)+.64*beat(t,7.45,.18,.02,.24)
+    : (guest?.81:.56)*beat(t,guest?6.78:7.15,.21,.04,.25)
+      + (guest?.59:.9)*beat(t,guest?8.04:9.31,.19,.047,.28);
   const smile=.83*beat(t,3.24,.6,1.25,1.17)+.63*beat(t,7.09,.67,2.37,1.14);
   const hail=dock?beat(t,1.2,.66,1.64,.91):0;
-  return {speak,point,nod,smile,hail,emphasize,breakPhrase,glance,listen,reflect};
+  return {speak,point,nod,smile,hail,emphasize,breakPhrase,glance,listen,reflect,follow,acknowledge,inhale};
 }
 
-export function portrait(worker,row) {
+export function portrait(worker,row,paired=false) {
   const {rig}=worker, profile=rig.portrait;
   const head=rig.bones[rig.head];
   const {depth,section,face}=facialSurface(profile,head);
   coiffure(profile,head,section);
   const eyes=rig.sides.map(s=>orbit(profile,head,depth,s.s));
-  const lips=mouth(profile,head,depth);
+  const lips=mouth(profile,head,depth,paired);
   const guest=rig.style==='scarf',dock=row.image.includes('pier-hand');
   const phase=.87*profile.variant+(dock?1.72:0);
-  const sight=new T.Vector3();
-  return (t,partner)=>{
+  const sight=new T.Vector3(),finger=new T.Vector3();
+  return (t,partner,gesture)=>{
     const talk=worker.action==='talk';
     const tasting=worker.action==='taste';
     const sip=tasting?ramp(-cos(1.23*t),.45,.96):0;
@@ -574,7 +596,7 @@ export function portrait(worker,row) {
       : worker.staveFocus ? .48+.36*cos(1.34*t+.35)
       : worker.harvest ? rig.studioWalk.reach : 0;
     const focus=['inspect','pick','row'].includes(worker.action);
-    const {speak,smile,hail,breakPhrase,glance,listen,reflect}=conversation(t,guest,dock);
+    const {speak,smile,hail,breakPhrase,glance,listen,reflect,inhale,acknowledge}=conversation(t,guest,dock);
     if(partner) {
       // Fixate successive features in the moving face. Cross the bridge
       // of the nose on a pause, then follow a nod before glancing down.
@@ -586,9 +608,13 @@ export function portrait(worker,row) {
       head.worldToLocal(sight);
       sight.y-=.113;
       sight.z-=.083;
-      const distance=Math.hypot(sight.x,sight.z);
-      sight.x=12*Math.atan2(sight.x,sight.z)+(guest?-2.3:2.1)*reflect;
-      sight.y=12*Math.atan2(sight.y,distance)-2.7*glance-2.15*listen-.85*reflect;
+      if(listen) {
+        // Fixate the other person's moving index knuckle, then reacquire
+        // the eyes while the head is still on its way back.
+        head.worldToLocal(gesture.getWorldPosition(finger));
+        finger.y-=.113;
+        finger.z-=.083;
+      }
     } else if(tasting) {
       // Pick up the glass with the eyes first. Relax focus at contact,
       // then look past the bowl while considering the taste.
@@ -611,11 +637,16 @@ export function portrait(worker,row) {
     // Press the lips briefly after the glass drops. One taster considers
     // the sip for longer while the host signals approval sooner.
     const swallow=tasting?beat(cycle,2.91,.14,.11,.23):0;
-    const open=talk?voice*opening:tasting?.045+.069*sip-.037*swallow:.017+(.04+.092*exertion)*breath;
+    const intake=partner?(1-voice)*(.097*inhale+.044*listen+.059*breakPhrase):0;
+    const open=talk?voice*opening+intake:tasting?.045+.069*sip-.037*swallow:.017+(.04+.092*exertion)*breath;
     const happy=talk?.11+.97*smile-.06*reflect:tasting?.11+(guest?.46:.63)*after:
       focus?.082+.062*breath:.25+.12*sin(1.18*t+phase)-.18*exertion;
-    lips(open,happy,sip+.28*swallow,voice*round);
-    face.morphTargetInfluences[0]=open;
+    const corner=partner?(guest?-1:1)*(.97*acknowledge-.33*voice*accent):0;
+    lips(open,happy,sip+.28*swallow,voice*round,corner);
+    // The jaw has more inertia than the lips. Keep the chin moving
+    // through quick closures instead of tracing every vowel exactly.
+    const carry=partner && voice ? articulation(t-.048,guest,false).opening : 0;
+    face.morphTargetInfluences[0]=partner?.57*open+.43*voice*carry:open;
     face.morphTargetInfluences[1]=happy;
     for(const [i,side] of rig.sides.entries()) {
       const eye=rig.bones[side.eye];
@@ -623,14 +654,30 @@ export function portrait(worker,row) {
       const track=eye.rotation;
       const lift=talk?voice*(.88+2.64*accent)+.95*smile+1.86*listen-.72*reflect:
         tasting?1.68*after-.61*sip:focus?-1.27-.86*strain:.56*cos(1.8*t+phase)-.88*exertion;
-      const directed=partner||tasting||worker.vat||worker.staveFocus;
+      if(partner) {
+        // Each eye turns from its own centre. The hands often pass
+        // substantially closer to the listener than the speaker's face.
+        const x=sight.x-side.s*.033;
+        let dx=12*Math.atan2(x,sight.z)+(guest?-2.3:2.1)*reflect;
+        let dy=12*Math.atan2(sight.y,Math.hypot(x,sight.z))-2.7*glance-.85*reflect;
+        if(listen) {
+          const u=finger.x-side.s*.033;
+          const pitch=Math.atan2(finger.y,Math.hypot(u,finger.z));
+          dx=mix(dx,12*Math.atan2(u,finger.z),listen);
+          dy=mix(dy,12*T.MathUtils.clamp(pitch,-.54,.31),listen);
+        }
+        const respond=.85*inhale+.73*acknowledge*side.s*(guest?-1:1);
+        eyes[i](blink,dx,dy,lift*(1+.15*side.s)+respond,happy+.27*reflect);
+        continue;
+      }
+      const directed=tasting||worker.vat||worker.staveFocus;
       const dx=directed ? sight.x : rowing ? 2.65*worker.courseGlance+.31*sin(1.8*t) : talk ? (guest?1.8:-1.8)+2.3*hail+sin(t*2.9+phase)*.69
         : worker.motion?.tread ? 1.1*sin(t*1.5)
         : worker.harvest ? (2.1-4.2*rig.studioWalk.drop)*rig.studioWalk.reach : track.y*12;
       const dy=directed ? sight.y : rowing ? .23-.55*sin(t*2) : talk ? -.25+.44*cos(t*2+phase)
         : worker.motion?.tread ? -3.2*worker.motion.contact
         : worker.harvest ? -1.3-1.8*rig.studioWalk.reach : -track.x*9;
-      eyes[i](blink,dx-side.s*(partner?.39:.18),dy,lift*(1+.15*side.s),happy+.51*exertion+.27*reflect);
+      eyes[i](blink,dx-side.s*.18,dy,lift*(1+.15*side.s),happy+.51*exertion+.27*reflect);
     }
   };
 }

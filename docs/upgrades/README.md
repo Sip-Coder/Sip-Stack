@@ -83,6 +83,9 @@ python tools/check-upgrade-equip-stride.py http://localhost:9000
 python tools/check-upgrade-ears.py http://localhost:9000
 python tools/check-upgrade-jaw.py http://localhost:9000
 python tools/check-upgrade-nape.py http://localhost:9000
+python tools/check-upgrade-watch.py http://localhost:9000
+python tools/check-upgrade-village-dialogue.py http://localhost:9000
+python tools/check-upgrade-collar.py http://localhost:9000
 python tools/check-upgrade-fine-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000
 python tools/check-upgrade-village-hands.py http://localhost:9000
@@ -141,6 +144,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Moving seams and facial detail](review/moving-seams.md) follows the jaw and lips, hair roots, lifted coat hems, flexed elbows and the contact between hands and tools.
 
 [What moves with the head](review/turns-and-blinks.md) checks Sippy’s blink, both smiles, neck movement during a nod and the Cooper’s grip on a hoop.
+
+[Following a gesture](review/gaze-and-gesture.md) inspects a two-person conversation, Sippy checking his watch and the way collars fold below a reader’s chin.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 

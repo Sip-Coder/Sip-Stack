@@ -1,3 +1,4 @@
+import {easeHand} from './hero-watch.js';
 import {explorerFace} from './explorer-face.js';
 import {gesture,openPalm} from './hero-performance.js';
 import {heroTailoring} from './hero-tailoring.js';
@@ -12,18 +13,19 @@ export function heroStudy(rig) {
   if (!robot) {
     explorerFace(rig);
     rig.head.position.y += roma ? .007 : .005;
-    if (!roma) {
-      rig.garments.surfaces.watch[0].parent.rotation.y=-.91;
-    }
     rig.root.userData.yoke = rig.chest.matrixWorld;
     rig.head.traverse(node => { node.userData.aboveCollar = true; });
   }
-  const fingers=roma && openPalm(rig.handL.getObjectByName('Left hand'));
+  const fingers=roma ? openPalm(rig.handL.getObjectByName('Left hand')) : !robot && easeHand(rig.handL);
   const handedness = roma ? -1 : 1;
   const {sin,cos} = Math;
   return (frame,t) => {
     if (fingers) fingers(frame);
     if (!robot) attention(frame,t,roma);
+    if (frame.state==='jump'||frame.state==='roll'){
+      rig.watchFocus?.(0);
+      rig.settleCollar?.(rig.head.rotation.x);
+    }
     if (frame.state === 'roll') return; // preserve the tuck and ground hull
     const run = Math.min(1,frame.speed / 3.6);
     const moving = Math.min(1,frame.speed / 1.25);
