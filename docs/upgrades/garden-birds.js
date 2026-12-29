@@ -1,0 +1,183 @@
+// Keep the articulated Village shoulder, wrist and feather fans. The Astra
+// barn swallow shares their structure, scaled to its own 34 cm wingspan.
+import * as T from 'three';
+import {flock} from '../life/birds.js';
+import {Shapes,ease} from './garden-shapes.js';
+
+const {sin,cos,PI}=Math;
+const species={
+  Swallow:[0x18354c,0xe5c8a4,0x9f4932,0x292622,.17,24],
+  Gull:[0x98a4ad,0xeee9d9,0xfaf8e9,0xe9aa3d,.257,9.7],
+  Kingfisher:[0x137590,0xdd8644,0xf3e4c5,0x373333,.39,30],
+  Finch:[0x81543b,0xe2bd8d,0xb2754c,0xb49168,.187,26],
+  'Barn swallow':[0x182e49,0xf2e3c5,0xaa4a34,0x222732,.171,29.5]
+};
+
+function plumage(bird,name) {
+  const [back,belly,throat,bill,tip]=species[name];
+  const king=name==='Kingfisher', gull=name==='Gull', finch=name==='Finch';
+  const body=new Shapes(),face=new Shapes(),eyes=new Shapes();
+  const head=bird.getObjectByName('bird head');
+  head.clear();
+  head.position.set(0,.083,.192);
+  body.oval(0,.005,.014,.145,.142,.264,belly,68,62);
+  const dark=new T.Color(back),buffTone=new T.Color(belly),tone=new T.Color(),buff=new T.Color(throat);
+  for(let k=0;k<body.p.length;k+=3) {
+    const [x,y,z]=body.p.slice(k,k+3);
+    body.p[k]*=1+.82*z;
+    body.p[k+1]+=.031*Math.max(0,-z/.25)**2;
+    tone.set(belly).lerp(dark,ease(y-.076*z+.003*sin(z*153),-.013,.058));
+    if(!gull)tone.lerp(buff,ease(z,.184,.24));
+    const shafts=.043*cos(115*x+137*z)+.054*cos(222*y+118*z);
+    tone.multiplyScalar(1+shafts).toArray(body.c,k);
+  }
+  // Flank coverts overlap the leading cuff of the wing when swept aft.
+  for(const s of [-1,1]) {
+    body.oval(s*.119,.036,.006,.041,.055,.106,back,30,16);
+    for(let j=0;j<6;j++){
+      const a=j*.24,z=.048-.026*j;
+      body.oval(s*(.144+.009*sin(a)),.066-.014*j,z,.007,.015,.063,
+        new T.Color(back).lerp(buffTone,.077+.086*(j%2)),16,8);
+    }
+  }
+  body.draw(bird,'Mantle');
+  face.oval(0,0,0,.111,.113,.128,gull?throat:back,66,54);
+  const light=new T.Color(king?0x57c3cd:0xf2d4a0);
+  for(let k=0;k<face.p.length;k+=3){
+    const x=Math.abs(face.p[k]),y=face.p[k+1],z=face.p[k+2];
+    if(king) {
+      face.p[k+1]*=1.117;
+      face.p[k+2]-=.047*ease(y,.028,.1);
+    }
+    const brow=y-.038+.044*z;
+    tone.set(gull?throat:back);
+    if(!gull){
+      tone.lerp(buff,(1-ease(y,-.057,-.022))*ease(z,-.051,.035));
+      if(king||finch) {
+        tone.lerp(light,.77*(1-ease(Math.abs(brow-.009),.003,.016))*ease(x,.023,.073));
+        tone.multiplyScalar(.45+.55*ease(Math.abs(brow+.018),.004,.023));
+        if(king)tone.lerp(light,.52*ease(y,.041,.107)*(.5+.5*sin(284*z+175*y)));
+      } else tone.lerp(buff,ease(z,.079,.105)*(1-ease(y,.05,.083)));
+      if(finch)tone.lerp(light,.64*ease(-y,.014,.073));
+    }
+    tone.multiplyScalar(1+.077*sin(184*y+96*z)*cos(48*x)).toArray(face.c,k);
+  }
+  // Separate mandibles with a dark gape line and a hooked gull tip.
+  const width=finch?.058:.042,depth=finch?.047:.027;
+  face.loft([[-.079,width,depth,0,.006],[-.122,width*.91,depth*.92,0,.003],
+    [-tip*.88,.017,.011,0,-.006],[-tip,.002,.002,0,gull?-.029:-.013]],
+    bill,24,0,([x,y,z])=>[x,z,-y]);
+  for(const s of [-1,1]){
+    face.rod([s*width*.924,-.003,.11],[s*.012,-.009,tip*.917],.0027,.0015,0x452e26);
+    face.oval(s*width*.844,.009,.125,.004,.004,.011,gull?0x9a632e:0x17191a);
+    if(gull)face.oval(s*.017,-.014,.214,.006,.008,.013,0xbc4731);
+    const iris=gull?0xc1934c:king?0x453326:0x563323;
+    eyes.oval(s*.102,.017,.039,.014,.025,.024,0x25211c,22);
+    eyes.oval(s*.111,.017,.04,.009,.021,.019,iris,22);
+    eyes.oval(s*.116,.019,.041,.006,.016,.015,0x0a0d11,24);
+    eyes.oval(s*.121,.026,.048,.003,.004,.004,0xfffdea,12,8);
+  }
+  face.draw(head,'Crown and bill');
+  // Compress eyes about the lid line instead of their local origin.
+  const eye=eyes.draw(head,'Eyes',{roughness:.23});
+  eye.geometry.translate(0,-.017,0);eye.position.y=.017;
+  return {head,eye};
+}
+
+function foothold(bird,name) {
+  const gull=name==='Gull', tone=gull?0xe3973e:name==='Kingfisher'?0xb65339:0x58433a;
+  const toes=new Shapes(),support=new Shapes();
+  const leg=-.102;
+  for(const s of [-1,1]){
+    const x=s*.058;
+    toes.rod([x,0,0],[x,-.043,-.017],.017,.012,tone);
+    toes.rod([x,-.043,-.017],[x,-.123,0],.012,.009,tone);
+    for(const k of [-1,0,1,2]){
+      const rear=k===2,dir=rear?-1:1;
+      const spread=rear?0:k*(gull?.043:.031);
+      let prev=[x,-.123,0];
+      const length=gull?(rear?.034:k?.091:.112):rear?.051:.066;
+      for(let i=1;i<=5;i++){
+        const f=i/5,t=1.611*f;
+        const next=[x+spread*f,gull?-.124-.001*f:-.176+.052*cos(t),
+          dir*(gull?length*f:.052*sin(t))];
+        toes.rod(prev,next,.009-.00079*i,i===5?.001:.008-.00072*i,i===5?0x483423:tone,8);
+        prev=next;
+      }
+      if(gull && !rear && k) {
+        // A thin triangular web between adjacent digits.
+        toes.loft([[0,.002,.002],[.076,.021,.003,k*.02],[.09,.004,.001,k*.036]],
+          tone,8,0,([a,b,c])=>[x+a,-.127+c,b]);
+      }
+    }
+  }
+  const feet=toes.draw(bird,'Toes');feet.position.y=leg;
+  if(gull){
+    support.loft([[-.29,.12,.038],[-.271,.128,.04],[.29,.128,.04]],0x916a4d,28,0,
+      ([x,y,z])=>[y,z-.273,x]);
+  }else {
+    support.rod([-.33,-.278,0],[.335,-.278,0],.046,.046,0x805634,32);
+    for(let k=-5;k<=5;k++){
+      const x=.061*k;
+      if(Math.abs(k)===1) continue;
+      support.rod([x,-.278,0],[x+.009,-.278,0],.047,.0465,0x654429,20);
+    }
+    support.rod([.245,-.28,0],[.31,-.222,-.112],.023,.009,0x775033);
+  }
+  const perch=support.draw(bird.parent,'Perch');perch.scale.copy(bird.scale);perch.material.transparent=true;
+  return {feet,perch};
+}
+
+export function gardenBird(root,name) {
+  const astra=name==='Barn swallow';
+  if(astra)flock(root,{sceneKey:'village',kind:'swallow',count:1,center:[0,0,0],radii:[1,1],perch:[0,0,0]});
+  const bird=root.children[0];
+  if(astra)bird.scale.setScalar(.165);
+  root.position.set(0,0,0);
+  const parts=bird.children.filter(n=>n.isMesh);
+  // The tail fan is the middle rigid part. Keep the flight surfaces
+  // intact, replacing the low-detail face, feet and body in this copy.
+  const tail=parts[1];
+  bird.remove(parts[0],parts[2]);
+  const {head,eye}=plumage(bird,name);
+  const {feet,perch}=foothold(bird,name);
+  const wings=[-1,1].map(side=>{
+    const wing=bird.getObjectByName('wing'+side),tip=bird.getObjectByName('wrist'+side);
+    return {side,wing,tip};
+  });
+  const rate=species[name][5];
+  const gull=name==='Gull';
+  return t=>{
+    const clock=(t+10)%27;
+    const air=astra?1:ease(clock,7,8.2)*(1-ease(clock,24.7,26.8));
+    const extend=astra?1:ease(clock,7,7.81)*(1-ease(clock,25.36,26.89));
+    const hop=ease(clock,3.2,3.59)*(1-ease(clock,10,11));
+    const launch=astra?0:ease(clock,7.46,8.2);
+    const landing=astra?0:ease(clock,25.71,26.8);
+    const rise=astra?1:launch*(1-landing);
+    const force=air*(.085+.915*ease(sin(t*(astra?3.8:gull?.84:1.76)),-.38,.47));
+    const phase=t*rate;
+    const bank=air*(astra?-.248+.142*cos(1.53*t):.314*sin(.89*t));
+    const scan=(1-air)*(sin(2.14*t)*.52+.34*sin(3.2*t));
+    const glance=(1-air)*ease(clock,4,4.69)*(1-ease(clock,5.6,6.33));
+    bird.position.set(bird.scale.x*(1-rise)*(hop-.5)*.113,
+      bird.scale.y*(.104*sin(PI*hop)*(1-rise)+.031*force*sin(phase-.8)),0);
+    bird.rotation.set(.078*air*cos(1.43*t),.376*air*sin(.89*t-.51),bank,'YXZ');
+    perch.position.y=-rise*bird.scale.y*.84;perch.visible=rise<.83;
+    perch.material.opacity=1-ease(rise,.31,.83);
+    feet.rotation.x=(gull?1.58:1.893)*rise+(gull?.26:.68)*sin(PI*hop)*(1-rise);
+    head.rotation.set(.21*(1-air)+.56*glance+.055*cos(4*t),scan+.151*sin(2.41*t)-.53*bank,-.72*bank+.069*sin(4*t));
+    eye.scale.y=1-.945*ease(sin(t*2.12+.49),.984,1);
+    tail.rotation.set(-.099+.071*force*sin(phase-.91),.31*bank,.17*bank);
+    tail.scale.x=.88+.29*force+.23*(1-air);
+    for(const {side,wing,tip} of wings){
+      const fold=1-extend;
+      const lift=.101+.693*force*sin(phase);
+      const tuck=.207*force*(.5+.5*cos(phase-.4));
+      wing.position.x=side*(.084+.037*fold);
+      wing.scale.set(1-.42*fold,1,1-.53*fold);
+      wing.rotation.set(-1.09*fold+.099*force*cos(phase),side*(1.52*fold+.08*tuck),side*lift,'YXZ');
+      tip.rotation.set(.057*force*cos(phase-.7),side*(.25*fold+tuck),side*(.27*force*sin(phase-.94)-.093));
+    }
+  };
+}
