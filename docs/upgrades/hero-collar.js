@@ -61,7 +61,26 @@ export function collar(rig) {
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,map:edging(roma)});
   mat.userData.surfaceDetail={kind:'cotton'};
+  if(!roma){
+    // Let the front fold sink into the chest as the chin approaches.
+    // Hold the bottom seam and the rolled fabric behind the neck.
+    const pressed=g.clone();
+    const p=pressed.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const a=uv.getX(i)*2*PI,v=uv.getY(i);
+      const fall=T.MathUtils.smoothstep(cos(a),-.02,.798)*v;
+      p.setY(i,p.getY(i)-.0168*fall);
+      p.setZ(i,p.getZ(i)+fall*(.005*(1-v)+.005*ridge(abs(sin(a)),.62,.32)));
+    }
+    pressed.computeVertexNormals();
+    g.morphAttributes.position=[p];
+    g.morphAttributes.normal=[pressed.attributes.normal];
+    g.computeBoundingSphere();
+  }
   const cowl=new T.Mesh(g,mat);
+  if(!roma)rig.settleCollar=angle=>{
+    cowl.morphTargetInfluences[0]=T.MathUtils.smoothstep(angle,-.097,.288);
+  };
   cowl.name='Folded knit collar';
   rig.chest.add(cowl);
 }
