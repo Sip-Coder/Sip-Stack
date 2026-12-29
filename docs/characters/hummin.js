@@ -769,9 +769,23 @@ export function buildHummin(rig) {
       rod(hand, enamel, [x, middle[1] - 0.001, 0.0042], [x, middle[1] - 0.009, 0.009], 0.0043, 0.0035);
       oval(hand, porcelain, x, middle[1] - 0.009, 0.009, 0.0034, 0.0038, 0.0037);
     }
-    rod(hand, graphite, [-s * 0.014, -0.018, 0.006], [-s * 0.024, -0.034, 0.011], 0.0056);
-    oval(hand, enamel, -s * 0.021, -0.027, 0.009, 0.007, 0.01, 0.0065);
-    oval(hand, porcelain, -s * 0.025, -0.038, 0.013, 0.005, 0.008, 0.005);
+    if (rig.studio) {
+      // Broad thenar pad, two short phalanges and a single visible flexure.
+      // The last segment opposes the index instead of pointing away from it.
+      const base = [-s * .017, -.021, .010];
+      const hinge = [-s * .026, -.032, .015];
+      const tip = [-s * .021, -.044, .019];
+      oval(hand, enamel, -s * .013, -.021, .009, .010, .013, .008);
+      rod(hand, enamel, base, hinge, .0073, .0058);
+      oval(hand, graphite, ...hinge, .0059, .0058, .0056);
+      rod(hand, porcelain, hinge, tip, .0053, .0046);
+      oval(hand, porcelain, ...tip, .00465, .0048, .0046);
+      oval(hand, rubber, -s * .018, -.043, .019, .0026, .0036, .0037);
+    } else {
+      rod(hand, graphite, [-s * 0.014, -0.018, 0.006], [-s * 0.024, -0.034, 0.011], 0.0056);
+      oval(hand, enamel, -s * 0.021, -0.027, 0.009, 0.007, 0.01, 0.0065);
+      oval(hand, porcelain, -s * 0.025, -0.038, 0.013, 0.005, 0.008, 0.005);
+    }
     oval(thigh, graphite, 0, 0, 0, 0.044, 0.042, 0.045);
     // Broad floating patella and side fasteners sit over the actuator joint.
     oval(shin, graphite, s * 0.038, -0.06, 0.015, 0.006, 0.01, 0.009);

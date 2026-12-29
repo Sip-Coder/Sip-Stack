@@ -35,6 +35,10 @@ const finish = /* glsl */`
 uniform vec2 labResponse;
 uniform vec3 labDye;
 uniform float labType;
+uniform float labCut;
+#ifdef LAB_LABELED
+varying float labSurface;
+#endif
 #ifdef LAB_VILLAGE
 uniform vec4 labShirt;
 #endif
@@ -59,11 +63,45 @@ vec2 labUV=labPoint.xy+vec2(.58,-.36)*labPoint.z;
   } else if (cloth.z<-.5) {
     labKind=cloth.z < -1.5?4.:0.;
   }
+#elif defined(LAB_LABELED)
+  labKind = floor(labSurface+.5);
 #elif defined(LAB_VILLAGE)
   labKind=floor(substance+.5);
 #endif
 vec3 labInk=diffuseColor.rgb;
 float labValue=dot(labInk,vec3(.24,.67,.09));
+#ifdef LAB_MUSEUM
+  // Striped braid on the sleeve cap, chain-stitched cuffs, jacquard and
+  // pinstripes. All coordinates come from the cut, before elbow flexion.
+  float labPanel=labKind;
+  vec2 cm=labPoint.xy*100.;
+  float aa=clamp(fwidth(cm.y),.04,1.);
+  vec3 thread=mix(vec3(.84,.54,.18),vec3(.94,.82,.62),mod(labCut,2.));
+  float piping=0.;
+  if (labPanel==11.) {
+    float y=abs(cm.y-123.8);
+    float braid=abs(y-1.42);
+    piping=1.-smoothstep(.21,.28+aa,braid);
+    float diamonds=abs(y-.73*abs(labLine(labPoint.z*92.)));
+    piping+=.78*(1.-smoothstep(.13,.2+aa,diamonds));
+    labInk*=1.-.32*(1.-smoothstep(1.2,1.6+aa,y));
+  } else if (labPanel==12.) {
+    labInk=mix(labInk,thread,.18+.085*labLine(19.*(cm.x+labPoint.z*100.)));
+  } else if (labPanel==13.) {
+    float hem=abs(cm.y-105.);
+    piping=.68*(1.-smoothstep(.14,.25+aa,abs(hem-.72)));
+    if (labCut==0.||labCut==2.) {
+      float chevron=abs(sin(cm.x*.92));
+      labInk*=1.+.105*labLine(cm.y*3.8+3.*chevron);
+    } else if (labCut==3. || labCut==5.) {
+      labInk*=1.+.115*labLine(4.2*cm.x+labPoint.z*308.);
+    }
+  }
+  if (labPanel>10.5) {
+    labKind=1.;
+    labInk=mix(labInk,thread,.84*clamp(piping,0.,1.));
+  }
+#endif
 if (labKind>9.5) {
   // Baked visitor / tour buffers lack clothing IDs. Keep warm skin and
   // dark hair pigments out of the dye pass, even on a combined mesh.
@@ -180,10 +218,10 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale) {
       flatShading:!geometry.attributes.normal, roughness:.6
     })
     : source.clone();
-  const marker = geometry.attributes.stitch ? 'LAB_CAMPUS' : geometry.attributes.tissue ? 'LAB_VILLAGE' : '';
+  const marker = geometry.attributes.astraSurface ? 'LAB_LABELED' : geometry.attributes.stitch ? 'LAB_CAMPUS' : geometry.attributes.tissue ? 'LAB_VILLAGE' : '';
   const position = fixed ? 'labRest' : 'position';
   const original = source.customProgramCacheKey();
-  base.customProgramCacheKey = () => [original, 'lab-1', marker, position].join('|');
+  base.customProgramCacheKey = () => [original, 'lab-1', marker, position, source.userData.cut != null].join('|');
   base.onBeforeCompile = (shader, renderer) => {
     source.onBeforeCompile(shader, renderer);
     // The background crowd carries the same tissue IDs as a full worker.
@@ -193,14 +231,18 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale) {
         shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsubstance=tissue;');
       shader.fragmentShader = 'varying float substance;\n' + shader.fragmentShader;
     }
+    if (marker === 'LAB_LABELED') {
+      shader.vertexShader = 'attribute float astraSurface; varying float labSurface;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlabSurface=astraSurface;');
+    }
     Object.assign(shader.uniforms, uniforms, {
-      labType:{value:surfaces.indexOf(kind)}, labScale:{value:scale}
+      labType:{value:surfaces.indexOf(kind)}, labCut:{value:source.userData.cut ?? 0}, labScale:{value:scale}
     });
     shader.vertexShader = (fixed ? 'attribute vec3 labRest;\n' : '') +
       'varying vec3 labPoint; uniform float labScale;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', `#include <begin_vertex>\nlabPoint=${position}*labScale;`
       );
-    shader.fragmentShader = (marker ? '#define '+marker+'\n' : '') +
+    shader.fragmentShader = (source.userData.cut != null ? '#define LAB_MUSEUM\n' : '') + (marker ? '#define '+marker+'\n' : '') +
       finish + shader.fragmentShader
         .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n'+pattern)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -210,45 +252,11 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale) {
   return base;
 }
 
-// People preserves the cantina crowd's distant model, even close up.
-// Feed the same seed, action and clock to its high-detail counterpart.
-async function cantinaStudy(root) {
-  const [{worker},{SCENE_M},{dispose}] = await Promise.all([
-    import('../life/people.js'), import('../life/scale.js'), import('../people/models.js')
-  ]);
-  const original = root.getObjectByName('talk');
-  const animate = root.userData.animate;
-  const actor = worker(root,7,SCENE_M.village,'talk');
-  actor.setLOD(0);
-  actor.g.visible = false;
-  function step(time) {
-    actor.pose(time,'talk');
-    actor.dynamics.finish();
-  }
-  step(0);
-  root.userData.animate = (time,dt) => {
-    animate(time,dt);
-    step(time);
-  };
-  return {
-    show(upgrade) {
-      original.visible = !upgrade;
-      actor.g.visible = upgrade;
-    },
-    dispose() {
-      root.userData.animate = animate;
-      root.remove(actor.g);
-      dispose(actor.g);
-    }
-  };
-}
-
 export async function createSurface(root, row, signal) {
   if (row.tab === 'Sip Equip' && row.kind === 'Human') {
     const {createEquipFinish} = await import('./equip-finish.js');
     return createEquipFinish(root,row,signal);
   }
-  const cantina = row.image.endsWith('/cast-talk.webp') ? await cantinaStudy(root) : null;
   const uniforms = {
     labResponse:{value:new T.Vector2(1,1)}, labDye:{value:new T.Color()}
   };
@@ -293,12 +301,10 @@ export async function createSurface(root, row, signal) {
   }
   root.traverse(prepare);
   function restore() {
-    cantina?.show(false);
     for (const [node, pair] of bindings) node.material=pair.original;
   }
   return {
     apply({detail=1, sheen=1, palette='original'}) {
-      cantina?.show(true);
       uniforms.labResponse.value.set(detail,sheen);
       if (palettes[palette]) uniforms.labDye.value.copy(palettes[palette]);
       else uniforms.labDye.value.setRGB(-1,-1,-1);
@@ -309,7 +315,6 @@ export async function createSurface(root, row, signal) {
     restore,
     dispose() {
       restore();
-      cantina?.dispose();
       for (const material of variants.values()) material.dispose();
       variants.clear();
       bindings.clear();

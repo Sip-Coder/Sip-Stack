@@ -296,6 +296,7 @@ export function worker(parent, variant, unit, job, bulk = false) {
                   : 0.1 + 0.06 * sway;
       bones[hand].rotation.set(-0.08 * breath, s * pronation, 0);
     }
+    rig.studioPose?.(t, action, work, sway, walking, onFlight);
     appearance.animate(t, action, phase, eyePitch, eyeYaw);
     // A low work surface requires flexion at the knees before planted-leg IK.
     if (action === 'inspect') pelvis.position.y -= skinRoot.userData.inspectLowering || 0;

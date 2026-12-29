@@ -37,7 +37,7 @@ Home: Sip Studios › Ai Edu · Through-line: Somm Support water accessibility
 
 - **[People](https://sip-coder.github.io/Sip-Stack/#people)** opens a [3D character matrix](docs/people/README.md) spanning Sip-Stack, Sip Equip and Sip Academy. Open a portrait to watch its scene action. Pause the motion to rotate, pan and zoom in on a pose, or pick two entries for independent side-by-side playback.
 
-- **[Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades)** opens the [character studio](docs/upgrades/README.md). Test a different finish on each People model with a shared camera and clock. Save local notes and export your studies.
+- **[Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades)** opens the [character studio](docs/upgrades/README.md). Compare the original People cast with a second set of performances, garment details and finishes using a shared camera and clock. Save local notes and export your studies.
 
 Use the ten tabs to change views. Each Outline chart has an **Open in World** button that goes back to its card. You can link to a view directly with `#world/02`, `#cathedral`, `#outline/05`, `#village/auger`, `#heros`, `#astra`, `#isg`, `#uni`, `#people` or `#upgrades`. Files: `docs/index.html`, `docs/assets/sip-stack.css`, `docs/assets/sip-app.js`, `docs/assets/sip-world.js`.
 

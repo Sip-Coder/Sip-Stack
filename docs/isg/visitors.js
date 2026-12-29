@@ -85,12 +85,14 @@ function visitorFloor(r,x,z){
 
 // The People viewer uses the gallery's full resolution and the exact
 // wardrobe draw order without building a museum or the other 35 rigs.
-function visitorPortrait(T,id){
+function visitorPortrait(T,id,upgraded=false){
  const wardrobe=museumWardrobe();
  let spec;
  for(let i=0;i<=id;i++)spec=wardrobe(i,visitorRoutes[i][3]);
  const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});
- return {spec,...visitorFigure(T,spec,2,cloth)}
+ const figure=visitorFigure(T,spec,2,cloth);
+ if(upgraded)figure.mesh.userData.wardrobe=spec;
+ return {spec,...figure}
 }
 
 // One indexed draw per person, with just position and normal streams

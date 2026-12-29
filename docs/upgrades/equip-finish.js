@@ -22,6 +22,7 @@ const varyings = /* glsl */`
   varying vec4 vFinish; // Skin, hair, gloss, strand or binding coordinate
   varying vec2 vFabric; // Textile coverage and dye absorption
   varying vec3 vRest;
+  varying vec4 vPanel; // Bodice, lower garment, sleeve, face
 `;
 
 // Thread spacing is in the actor's bind space. Project before skinning so the
@@ -55,6 +56,34 @@ const pigment = /* glsl */`
   float lint = fract(52.982 * fract(dot(floor(cut * 565.), vec2(.06711,.00584)))) - .5;
   float clothRelief = fine * .126 * weave + medium * .16 * lint + .62 * seam;
 
+  // Broad folds follow the cut of the garment. Work from joint-local
+  // metres so the drape stays attached as a shoulder rotates or a hand lifts.
+  float side = abs(vRest.x);
+  float y = vRest.y;
+  float waist = (1. - smoothstep(.05,.24,abs(y))) * vPanel.x;
+  float tuck = 90. * (y + side * side * 1.8) + 5. * vRest.z;
+  float roll = vPanel.z * (1. - smoothstep(.02,.093,abs(y + .193)));
+  float crease = y * 175. + vRest.x * 32. + vRest.z * 48.;
+  float fitted = 1. - smoothstep(.004,.018,pixel);
+  clothRelief += fitted * (
+    waist * (.058 * sin(tuck) - .033 * cos(tuck * 1.74) - .064) +
+    roll * (.073 * sin(crease) + .036 * cos(crease * 1.64)) +
+    vPanel.y * (.046 * sin(72. * side + y*4.) - .054 * cos(35. * side + y*5.))
+  );
+
+  // Raised topstitching in the apron and coat, with a darker seam beside it.
+  float hemDist = side - (.132 - .115*y);
+  float blur = max(.001,fwidth(hemDist));
+  float piping = 1. - smoothstep(.001,.002+blur,abs(hemDist));
+  float shadow = 1. - smoothstep(.002,.005+blur,abs(hemDist+.005));
+  float stitch = .68 + medium * .31 * sin(y*780.);
+  clothRelief += fitted * vPanel.y * (.42 * piping * stitch - .24 * shadow);
+
+  // The face mask excludes tools, glasses and flesh-coloured garment trim.
+  float cheek = 1. - smoothstep(.009,.044,length(vec2(side-.048, y-.097)));
+  float warmthMask = skin * vPanel.w * smoothstep(.021,.064,vRest.z);
+  diffuseColor.rgb *= vec3(1.) + uDetail * warmthMask * cheek * vec3(.09,-.065,-.041);
+
   // Strand direction follows the sculpted hair sections and changes with
   // each actor's grooming. Broad bands survive when fine fibres fade out.
   float strand = fibreU * 142. + 6. * sin(vRest.y*28. + vRest.x*18.);
@@ -85,15 +114,22 @@ const fill = /* glsl */`
 
 function upgrade(material, uniforms) {
   const copy = material.clone();
-  copy.customProgramCacheKey = () => 'equip-finish-v1';
+  copy.customProgramCacheKey = () => 'equip-finish-v2';
   copy.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = varyings + 'attribute vec4 finishMask; attribute vec2 fabricMask;\n' +
+    shader.vertexShader = varyings + 'uniform vec4 uPanels; attribute vec4 finishMask; attribute vec2 fabricMask;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', `
         #include <begin_vertex>
         vFinish = finishMask;
         vFabric = fabricMask;
         vRest = position;
+        float part = skinIndex.x;
+        vPanel = vec4(
+          float(part == uPanels.x || part == uPanels.x + 1.),
+          float(part == uPanels.x + 2. && part < uPanels.y),
+          float(part == uPanels.z || part == uPanels.z+1. || part == uPanels.w || part == uPanels.w+1.),
+          float(part == uPanels.y)
+        );
       `);
     shader.fragmentShader = varyings + 'uniform vec4 uDye; uniform float uDetail, uSheen;\n' +
       shader.fragmentShader
@@ -119,6 +155,7 @@ export async function createEquipFinish(root, row, signal) {
   geometry.setAttribute('finishMask', new T.InterleavedBufferAttribute(mask, 4, 0, true));
   geometry.setAttribute('fabricMask', new T.InterleavedBufferAttribute(mask, 2, 4, true));
   const uniforms = {
+    uPanels:{value:root.userData.equipPanels ?? new T.Vector4(-4,-4,-4,-4)},
     uDye:{value:new T.Vector4()},
     uDetail:{value:1},
     uSheen:{value:1}

@@ -1,0 +1,186 @@
+import * as T from 'three';
+
+// Equip's tracks are absolute transforms, including the face, grips and props.
+// Find the panels by their first two rest rings (as in check-equip-arms).
+// Counts before the waist and after each hand depend on the tools in the clip.
+function staffRig(root) {
+  const {position, skinIndex} = root.geometry.attributes;
+  const bones = root.skeleton.bones;
+  let waist;
+  const arms = [];
+  for (let i = 0; i < position.count - 2; i++) {
+    if (position.getX(i) || position.getX(i+2)) continue;
+    const a = position.getY(i), b = position.getY(i+2);
+    if (a === Math.fround(.041) && b === Math.fround(.080)) waist = skinIndex.getX(i);
+    if (a === Math.fround(-.262) && b === Math.fround(-.240)) arms.push(skinIndex.getX(i));
+  }
+  const stride = arms[1] - arms[0], neck = arms[0] - 8;
+  if (arms.length !== 2 || ![10,11].includes(stride) || ![2,3].includes(neck-waist)) {
+    throw new Error('Unknown staff rig');
+  }
+  root.userData.equipPanels = new T.Vector4(waist,neck,...arms);
+  const sides = arms.map((i,index) => ({
+    sign: index ? 1 : -1,
+    leg: bones.slice(i-4,i),
+    arm: bones.slice(i,i+3),
+    grip: bones.slice(i+3,i+stride-4)
+  }));
+  return {
+    torso: bones.slice(waist,neck),
+    face: bones.slice(neck,neck+4),
+    sides
+  };
+}
+
+const down = new T.Vector3(0,-1,0);
+const axis = new T.Vector3(), bend = new T.Vector3(), ray = new T.Vector3();
+
+// Rotate each pair around its original bend plane. Bone lengths are authored
+// per actor and per frame (e.g. the last inch of a reach over a worktop).
+// Let the clavicle travel for the last few mm instead of stretching the arm.
+function solve([upper, lower, joint], anchor, target, sign) {
+  const upperLength = (sign ? .311 : .445) * upper.scale.y;
+  const lowerLength = (sign ? .261 : .434) * lower.scale.y;
+  axis.subVectors(target, anchor);
+  const distance = axis.length();
+  axis.normalize();
+  const length = Math.min(distance, upperLength + lowerLength - .00035);
+  const along = (upperLength**2 - lowerLength**2 + length**2) / (2 * length);
+  const radius = Math.sqrt(Math.max(0, upperLength**2 - along**2));
+
+  // Use the recorded elbow/knee as a pole. A little extra outward rotation
+  // of the humerus leaves room for sleeves as the ribcage turns.
+  bend.subVectors(lower.position,anchor);
+  if (sign) bend.x += sign * .046;
+  else bend.z += .042;
+  bend.addScaledVector(axis, -bend.dot(axis)).normalize();
+  upper.position.copy(target).addScaledVector(axis,-length);
+  lower.position.copy(upper.position).addScaledVector(axis,along).addScaledVector(bend,radius);
+  joint.position.copy(lower.position);
+  upper.quaternion.setFromUnitVectors(down,ray.subVectors(lower.position,upper.position).normalize());
+  lower.quaternion.setFromUnitVectors(down,ray.subVectors(target,lower.position).normalize());
+  joint.quaternion.slerpQuaternions(upper.quaternion,lower.quaternion,.5);
+}
+
+function turn(bone, pivot, rotation, shift) {
+  bone.position.sub(pivot).applyQuaternion(rotation).add(pivot).add(shift);
+  bone.quaternion.premultiply(rotation);
+}
+
+export function upgradeStaff(root, row) {
+  const {animate, action, duration} = root.userData;
+  const {torso, face, sides} = staffRig(root);
+  const [hips, chest] = torso;
+  const [head, , , eyes] = face;
+  const sample = action === 'Inspect a sample';
+  const carry = action.startsWith('Carry');
+  const walking = action === 'Walk the aisle';
+  const seated = action === 'Talk and listen' || action === 'Follow a line of text';
+  const lab = sample && /technician|dairy specialist/i.test(row.role);
+  const aroma = sample && /Barista|Tea specialist|Brewer/.test(row.role);
+  const grower = row.role === 'Grower';
+  const id = Number(row.image.match(/shots-(\d+)/)[1]);
+  const bias = id % 2 ? 1 : -1;
+  // Fit the jacket over a flexing knee. Short aprons and the wrap skirt
+  // already have enough ease, but the long lab coat follows the thigh.
+  const coat = /technician|dairy specialist/i.test(row.role);
+  const held = sample ? root.skeleton.bones[0] : carry ? root.skeleton.bones.at(-1) : null;
+  const pivot = new T.Vector3(), delta = new T.Vector3(), shift = new T.Vector3();
+  const neck = new T.Vector3(), shoulder = new T.Vector3(), wrist = new T.Vector3();
+  const q = new T.Quaternion(), angles = new T.Euler();
+  const rotation = (x,y,z) => q.setFromEuler(angles.set(x,y,z));
+  const [left,right] = sides.map(side => side.grip[0]);
+
+  root.userData.animate = time => {
+    // Everything is rebuilt from one sample. No previous frame is needed
+    // for a paused pose, a jump around the loop, or a split comparison.
+    animate(time);
+    const cycle = time * 2 * Math.PI / duration;
+    const scale = hips.scale.y;
+    const footA = sides[0].leg[3].position, footB = sides[1].leg[3].position;
+    const step = (footA.z - footB.z) / scale;
+    const support = (footA.y - footB.y) / scale;
+    const beat = Math.sin(cycle * Math.max(1,Math.round(duration/4)) + id);
+    const lift = .5 + .5 * Math.sin(cycle + .14);
+    const inspect = lift * lift;
+    const tilt = (right.position.y - left.position.y) / scale;
+    const travel = (left.position.x + right.position.x) / (2 * scale);
+    // Keep a single rigid frame around cup, palms, fingers and thumb.
+    // Look into the light, bring an aromatic sample close, or present it.
+    if (held) {
+      pivot.copy(held.position);
+      if (sample) {
+        const arc = Math.cos(cycle + .14);
+        delta.set(
+          (lab ? .068 : .039) * arc + bias * .018 * inspect,
+          (lab ? .073 : aroma ? .048 : .028) * inspect + .007 * beat,
+          aroma ? -.035 * inspect : .054 * (1 - lift)
+        );
+        rotation(.035 * arc, (lab ? .32 : .19) * arc, .035 * beat);
+      } else {
+        // Counter the gait with the shoulders, keeping the load level.
+        delta.set(-.023 * step, .008 - .017 * step**2, .012);
+        rotation(0,-.069 * step,0);
+      }
+      delta.multiplyScalar(scale);
+      turn(held,pivot,q,delta);
+      for (const side of sides) for (const part of side.grip) turn(part,pivot,q,delta);
+    }
+
+    // Load the supporting hip, flex both knees and counter-rotate the chest.
+    // Seated guests stay on their seat. Service tools stay at the counter.
+    const moving = walking || carry;
+    const lean = sample ? .026 + .036 * inspect : moving ? .018 : .018 + .015 * beat;
+    const swivel = sample ? .08 * Math.cos(cycle) : moving ? -.118 * step : .27 * travel + .09 * tilt;
+    const weight = moving ? .145 * support : sample ? .026 * Math.cos(cycle-.42) : .015 * beat + .044 * tilt;
+    shift.set(weight, moving ? -.004 : -.013 - .005 * beat, moving ? 0 : -.008);
+    shift.multiplyScalar(seated ? 0 : scale);
+    pivot.copy(chest.position);
+    rotation(lean,swivel,weight * .78 + tilt * .045);
+    hips.position.add(shift);
+    chest.position.add(shift);
+    chest.quaternion.premultiply(q);
+    if (torso[2]) {
+      const hem = torso[2];
+      hem.position.add(shift);
+      if (coat) hem.scale.z *= 1.10;
+    }
+    neck.copy(head.position).sub(pivot).applyQuaternion(q).add(pivot).add(shift);
+    for (const {sign,leg,arm,grip} of sides) {
+      if (!seated) solve(leg,shoulder.copy(leg[0].position).add(shift),leg[3].position,0);
+      shoulder.copy(arm[0].position).sub(pivot).applyQuaternion(q).add(pivot).add(shift);
+      if (walking) {
+        // Let the hands follow the shoulder arc, trailing the stride.
+        delta.copy(shoulder).sub(arm[0].position);
+        delta.x += sign * .018;
+        delta.y += .006;
+        delta.z += .024 * sign * step;
+        for (const part of grip) part.position.add(delta);
+      }
+      const hand = grip[0];
+      wrist.set(0,.056 * hand.scale.y,0).applyQuaternion(hand.quaternion).add(hand.position);
+      solve(arm,shoulder,wrist,sign);
+      // Ease the sleeve over the deltoid and into the inner elbow.
+      // The long axis is reserved for reach, so grips stay registered.
+      arm[0].scale.x *= 1.055;
+      arm[0].scale.z *= 1.05;
+      arm[1].scale.x *= .976;
+      arm[1].scale.z *= .976;
+      arm[2].scale.x *= .958;
+      arm[2].scale.z *= .958;
+    }
+
+    // The eyes lead the chin slightly. Preserve the original lids, speech
+    // and facial animation as one assembly pivoting at the base of the neck.
+    const glance = walking ? .19 * beat : sample ? .155 * Math.cos(cycle+.24) : swivel + .042 * beat;
+    const nod = (grower ? -.125 : 0) + (lab ? -.12 : aroma ? .045 : -.042) * inspect;
+    pivot.copy(head.position);
+    delta.subVectors(neck,pivot);
+    rotation(nod + .037 * beat,glance, .038 * beat - .19 * glance);
+    for (const part of face) turn(part,pivot,q,delta);
+    eyes.position.add(delta.set(.007 * glance, -.004 * nod,0).applyQuaternion(head.quaternion));
+  };
+  root.userData.animate(0);
+  root.updateMatrixWorld(true);
+  return root;
+}

@@ -150,7 +150,7 @@ function portrait(id, member, spec, studio) {
   return root;
 }
 
-export async function campusModel(row, signal) {
+export async function campusModel(row, signal, upgraded = false) {
   const [, edition, animal, number] = row.image.match(/(pedia_uni|uni)-(w?)(\d+)\.webp$/);
   const id = Number(number);
   if (animal) {
@@ -165,6 +165,7 @@ export async function campusModel(row, signal) {
   const academy = edition === 'pedia_uni';
   const spec = {...member.spec, ...(academy && member.changes), identity: identity(member.identity)};
   const studio = {};
+  const study = upgraded && (await import('../upgrades/campus-motion.js')).campusStudy(id,member,spec);
   if (academy) {
     const key = gestureFor(id,spec);
     if (key) {
@@ -177,6 +178,13 @@ export async function campusModel(row, signal) {
       if (key === 'wave') studio.label = 'Wave and offer directions';
     }
     studio.rig = await academyRig(id,spec,signal);
+  }
+  if (study) {
+    const recorded = studio.adjust;
+    studio.adjust = (actor, time, pose) => {
+      recorded?.(actor, time, pose);
+      study(actor, time, pose);
+    };
   }
   signal?.throwIfAborted();
   return portrait(id,member,spec,studio);

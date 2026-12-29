@@ -18,10 +18,10 @@ function classic(path) {
   return scripts.get(path);
 }
 
-async function visitor(id, signal) {
+async function visitor(id, signal, upgraded) {
   await Promise.all([classic('../tour-people.js'), classic('../isg/visitors.js')]);
   if (signal?.aborted) return new T.Group();
-  const {rig, mesh, spec} = window.visitorPortrait(T, id);
+  const {rig, mesh, spec} = window.visitorPortrait(T, id, upgraded);
   mesh.rotation.y = -.24;
   mesh.userData.action = spec.reader ? 'Walk and read the guide' : 'Walk and study the art';
   mesh.userData.animate = (seconds) => {
@@ -94,7 +94,12 @@ const linear = Array.from({length:256}, (_,i) => T.ColorManagement.toWorkingColo
 
 // Astra packs colour as four bytes in the last float of each 7-float vertex.
 // Reuse the dynamic GPU buffers; counts vary with blinks and flowing liquid.
-function update(node, packet, dynamic) {
+// The last byte identifies the actual surface, even when skin and a sleeve
+// have similar pigments. Props and glass keep their own authored colours.
+const fabrics = new Float32Array(256).fill(9);
+for (const [id, type] of [[1,0],[2,1],[17,1],[15,2],[3,3],[10,4],[11,5],[22,5],[25,5]]) fabrics[id] = type;
+
+function update(node, packet, dynamic, labeled) {
   const data = packet.v;
   const count = data.length / 7;
   const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
@@ -109,13 +114,20 @@ function update(node, packet, dynamic) {
       geo.setAttribute(key, attribute);
     }
   }
-  const {position, normal, color} = geo.attributes;
+  if (labeled && !geo.attributes.astraSurface) {
+    const label = new T.BufferAttribute(new Float32Array(geo.attributes.position.count), 1);
+    if (dynamic) label.setUsage(T.DynamicDrawUsage);
+    geo.setAttribute('astraSurface', label);
+  }
+  const {position, normal, color, astraSurface} = geo.attributes;
   for (let i = 0, k = 0; i < count; i++, k += 7) {
     position.setXYZ(i, data[k], data[k+1], data[k+2]);
     normal.setXYZ(i, data[k+3], data[k+4], data[k+5]);
     const b = 4 * (k+6);
+    if (astraSurface) astraSurface.setX(i, fabrics[bytes[b+3]]);
     color.setXYZ(i, linear[bytes[b]], linear[bytes[b+1]], linear[bytes[b+2]]);
   }
+  if (astraSurface) astraSurface.needsUpdate = true;
   position.needsUpdate = normal.needsUpdate = color.needsUpdate = true;
   geo.setDrawRange(0, count);
   geo.clearGroups();
@@ -125,12 +137,13 @@ function update(node, packet, dynamic) {
   if (!geo.boundingBox) geo.boundingBox = new T.Box3().setFromArray(position.array.subarray(0, count * 3));
 }
 
-async function astra(key, signal) {
+async function astra(key, signal, upgraded) {
   const [name, station, action] = cast[key];
   const pose = await estate(signal);
   if (!pose || signal?.aborted) return new T.Group();
   const root = new T.Group();
   const guide = name === 'guide';
+  const labeled = upgraded && (guide || station !== 0);
   const material = new T.MeshStandardMaterial({vertexColors:true, roughness:.78, side:T.DoubleSide});
   const glass = material.clone();
   glass.transparent = true;
@@ -143,7 +156,7 @@ async function astra(key, signal) {
   root.rotation.y = name === 'dog' ? -.95 : name === 'bird' ? -.61 : -.28;
   root.userData.action = action;
   root.userData.animate = seconds => {
-    const parts = pose(name, station, seconds);
+    const parts = pose(name, station, seconds, upgraded);
     if (guide) for (const child of root.children) child.visible = false;
     for (const [index, part] of parts.entries()) {
       const cache = partsByIndex[index] ??= new Map();
@@ -155,8 +168,8 @@ async function astra(key, signal) {
         node.frustumCulled = node.matrixAutoUpdate = false;
         root.add(node);
         cache.set(id, node);
-        update(node, part.mesh, !guide);
-      } else if (!guide) update(node, part.mesh, true);
+        update(node, part.mesh, !guide, labeled);
+      } else if (!guide) update(node, part.mesh, true, labeled);
       node.visible = true;
       node.matrix.fromArray(part.m);
       node.matrixWorldNeedsUpdate = true;
@@ -176,7 +189,7 @@ async function astra(key, signal) {
   return root;
 }
 
-export async function tourModel(row, signal) {
+export async function tourModel(row, signal, upgraded = false) {
   const key = row.image.split('/').pop().replace(/^tours-|\.webp$/g,'');
-  return row.tab === 'ISG' ? visitor(Number(key.slice(3)) - 1, signal) : astra(key, signal);
+  return row.tab === 'ISG' ? visitor(Number(key.slice(3)) - 1, signal, upgraded) : astra(key, signal, upgraded);
 }

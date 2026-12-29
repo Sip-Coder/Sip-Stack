@@ -67,7 +67,7 @@ with sync_playwright() as pw:
     page.keyboard.press('Escape')
     assert view.locator('#viewer.expanded').count() == 0
 
-    # The same pose and light in both panes isolates the material changes.
+    # Match the lighting and verify the second actor cannot affect the reference.
     view.click('[value=gallery]')
     view.click('[value=indigo]')
     view.locator('#detail').press('ArrowRight')
