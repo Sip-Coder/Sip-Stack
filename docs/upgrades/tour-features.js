@@ -216,7 +216,7 @@ export function relief(mesh,m,id) {
   const actor={body:mesh,rig:{positions:position.array,normals:normal.array}};
   const lining=mouth(actor,lower,upper);
   const cover=lidSkin({V,head,spec:{skin,identity:{length:1}}},actor,parts[0],eyes.map(i=>parts[i]),true);
-  const strands=comb(actor,hair);
+  const strands=comb(actor,hair,m);
   return {lower,upper,half,sweep,
     finish:()=>stain(mesh.material,new T.Vector3(flare,0,aged)),
     afterPose(){lining();cover();strands?.();}};

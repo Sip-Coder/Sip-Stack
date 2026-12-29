@@ -1,3 +1,4 @@
+import {elbowStudy,sections} from './equip-elbow.js';
 import * as T from 'three';
 
 // Station distance from the wrist (towards the fingers), thickness and
@@ -23,7 +24,7 @@ const a=new T.Vector3(), b=new T.Vector3(), c=new T.Vector3(), d=new T.Vector3()
 const fore=new T.Vector3(), distal=new T.Vector3();
 const twist=new T.Quaternion(), orientation=new T.Quaternion();
 
-export function palmStudy({hand,lower,sign,skin,armSkin,bare,glove,colors,faces,updates}) {
+export function palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,faces,updates}) {
   const stations=bare ? bareRings : wristRings;
   // Keep the two existing digit ranges stable. The first three rings
   // reuse the old wrist's 84 vertices, and the rest follow both hands.
@@ -58,6 +59,8 @@ export function palmStudy({hand,lower,sign,skin,armSkin,bare,glove,colors,faces,
       if(i) faces.push(index(i-1,j),index(i-1,j+1),index(i,j+1),index(i,j+1),k,index(i-1,j));
       return [xx*.001,zz*.001,k*3];
     }));
+    const end=colors.length/3;
+    const join=upper && elbowStudy({upper,lower,radial,armSkin,faces,colors,index,head});
     updates.push((buffer,normals)=>{
       distal.set(0,-1,0).applyQuaternion(hand.quaternion);
       fore.set(0,-1,0).applyQuaternion(lower.quaternion);
@@ -68,7 +71,7 @@ export function palmStudy({hand,lower,sign,skin,armSkin,bare,glove,colors,faces,
       twist.setFromUnitVectors(distal,fore).multiply(hand.quaternion);
       const elbow=bare && orientation.copy(lower.quaternion).invert().multiply(twist);
       const angle=bare ? Math.atan2(elbow.y,elbow.w)*2 : 0;
-      for(let i=0;i<rings.length;i++) {
+      for(let i=join?3:0;i<rings.length;i++) {
         const y=stations[i][0], t=T.MathUtils.clamp((y+32)/64,0,1);
         orientation.slerpQuaternions(twist,hand.quaternion,t);
         const size=T.MathUtils.lerp(lower.scale.x,scale,t);
@@ -93,20 +96,27 @@ export function palmStudy({hand,lower,sign,skin,armSkin,bare,glove,colors,faces,
           point.toArray(buffer,k);
         }
       }
+      if(join)join(buffer,normals);
       for(let i=0;i<rings.length;i++) for(let j=0;j<radial;j++) {
         const k=index(i,j)*3;
         if(i===rings.length-1) distal.toArray(normals,k);
         else {
           a.fromArray(buffer,index(i,j+1)*3).sub(b.fromArray(buffer,index(i,j-1)*3));
-          c.fromArray(buffer,index(i+1,j)*3).sub(d.fromArray(buffer,index(Math.max(0,i-1),j)*3));
+          const prev=join && !i ? end+(sections-1)*radial+j : index(Math.max(0,i-1),j);
+          c.fromArray(buffer,index(i+1,j)*3).sub(d.fromArray(buffer,prev*3));
           a.cross(c).normalize().toArray(normals,k);
         }
       }
     });
     return {
-      head,tail,end:colors.length/3,
+      head,tail,end,
       // Station and breadth are fixed to the skin as the wrist twists.
       mapPalm(map) {
+        // Continue the forearm grain under rolled sleeves without
+        // assigning the knuckle or fingernail bands to the elbow.
+        if(join)for(let i=0;i<sections;i++)directions.forEach(([x,z],j)=>{
+          map.setXYZW(end+i*radial+j,z*.045,-.355+.138*i/sections,-2,x*sign);
+        });
         stations.forEach(([y,,h],i)=>directions.forEach(([x,z],j)=>{
           map.setXYZW(index(i,j),z*h*.001,y*.001,-2,x*sign);
         }));

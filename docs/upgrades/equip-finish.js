@@ -137,18 +137,19 @@ const fill = /* glsl */`
   outgoingLight += soft * (warmth + fuzz);
 `;
 
-function upgrade(material, uniforms) {
+function upgrade(material, uniforms, drape=false) {
   const copy = material.clone();
   const grain=relief('cut','uDetail','skin','fabric','0.');
-  copy.customProgramCacheKey = () => 'equip-finish-v5';
+  copy.customProgramCacheKey = () => drape ? 'equip-finish-drape-v1' : 'equip-finish-v5';
   copy.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = varyings + 'uniform vec4 uPanels; attribute vec4 finishMask; attribute vec2 fabricMask;\n' +
+    const rest=drape ? 'attribute vec3 restPosition;\n' : '';
+    shader.vertexShader = rest + varyings + 'uniform vec4 uPanels; attribute vec4 finishMask; attribute vec2 fabricMask;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', `
         #include <begin_vertex>
         vFinish = finishMask;
         vFabric = fabricMask;
-        vRest = position;
+        vRest = ${drape ? 'restPosition' : 'position'};
         float part = skinIndex.x;
         vPanel = vec4(
           float(part == uPanels.x || part == uPanels.x + 1.),
@@ -270,7 +271,8 @@ export async function createEquipFinish(root, row, signal) {
   const palms=finishHand(hands,uniforms);
   const baseSkin=face.material;
   const complexion=upgrade(baseSkin,uniforms);
-  const materials = material.map(base => upgrade(base, uniforms));
+  const drape=geometry.hasAttribute('restPosition');
+  const materials = material.map(base => upgrade(base, uniforms,drape));
   return {
     apply({detail=1, palette='original', sheen=1}) {
       const dye = dyes[palette];

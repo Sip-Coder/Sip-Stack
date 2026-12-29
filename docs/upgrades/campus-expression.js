@@ -326,7 +326,7 @@ export function expression(m,actor,id) {
   const gaze=follow(actor,eyes,parts[0],m,locks);
   const tension=finish(actor,parts,indices);
   const fringe=filaments(actor,parts,indices);
-  const strands=comb(actor,locks);
+  const strands=comb(actor,locks,m);
   const lining=mouth(actor,lower,upper);
   const cover=lidSkin(m,actor,parts[0],eyes);
   const controls=[];
