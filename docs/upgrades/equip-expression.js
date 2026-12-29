@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {portraitSkin} from './equip-portrait.js';
+import {earContours} from './equip-ears.js';
 import {groomJaw} from './equip-beard.js';
 
 const {sin,cos,PI,abs,exp} = Math;
@@ -36,8 +37,16 @@ function eyesOf(root, head, eye, eyeBone) {
       const row=groups.get(x);
       if (row.length!==6) throw Error('Incomplete eyelid');
       const [,low,high]=row;
+      // The source white appeared through the lower film at the corners.
+      // Skin the socket margins with the adjacent skin, retaining the dark
+      // lash only on the upper rim. The cornea covers the aperture below.
+      const flesh=new T.Color().fromBufferAttribute(color,row[5]);
+      for(const k of [1,2,4]) {
+        const shade=k===2 ? .32 : k===4 ? .61 : .72;
+        color.setXYZ(row[k],flesh.r*shade,flesh.g*.77*shade,flesh.b*.77*shade);
+      }
       const start=uv.length/2;
-      lids.push({x,start,row,low:p.getY(low),high:p.getY(high),z:p.getZ(high),rest:row.map(i=>p.getY(i))});
+      lids.push({x,start,row,low:p.getY(low),high:p.getY(high),z:p.getZ(high),span:Math.sin(PI*col/10),rest:row.map(i=>p.getY(i))});
       for (let k=0;k<=4;k++) {
         uv.push((x-center)*1000,k/4);
         if (col && k) {
@@ -63,7 +72,7 @@ function eyesOf(root, head, eye, eyeBone) {
   surface.setIndex(triangles);
   const aim=new T.Vector3();
   const material=new T.MeshStandardMaterial({roughness:.42,side:T.DoubleSide});
-  material.customProgramCacheKey=()=> 'equip-cornea-v1';
+  material.customProgramCacheKey=()=> 'equip-cornea-v2';
   material.onBeforeCompile=shader=>{
     shader.uniforms.focus={value:aim};
     shader.uniforms.iris={value:iris};
@@ -81,22 +90,52 @@ function eyesOf(root, head, eye, eyeBone) {
         float aa=clamp(fwidth(radius)*.55,.07,1.75);
         float angle=atan(look.y,look.x+.0001);
         float ring=1.-smoothstep(5.50-aa,5.50+aa,radius);
+        // Radial stromal fibres split into finer strands toward a dark
+        // limbal rim. Fade both frequencies before subpixel flicker.
         float stroma=sin(29.*angle+1.2*sin(13.*angle)+.85*radius);
+        stroma+=.78*cos(55.*angle+2.*stroma+.25*radius)*(1.-smoothstep(.08,.32,aa));
         float fibre=.16*stroma*(1.-smoothstep(.15,.74,aa));
-        vec3 tissue=iris*(.85+fibre-.40*smoothstep(3.75,5.3,radius)-.073*look.y);
+        vec3 tissue=iris*(1.12+fibre-.74*smoothstep(3.9,5.3,radius)-.089*look.y);
         tissue=mix(vec3(.008,.006,.005),tissue,smoothstep(2.12-aa,2.12+aa,radius));
-        vec3 white=mix(vec3(.70,.65,.58),vec3(.43,.245,.208),smoothstep(7.,15.,abs(optical.x)));
-        float lidShadow=1.-.39*smoothstep(.28,1.,optical.z);
-        diffuseColor.rgb=mix(white,tissue,ring)*lidShadow;
-        float glint=length(look-vec2(-1.81,1.29));
-        float shine=1.-smoothstep(.62-aa,.62+aa,glint);
+        float corner=smoothstep(6.,14.,abs(optical.x));
+        float tearDuct=smoothstep(9.1,14.,-optical.w*optical.x);
+        vec3 white=mix(vec3(.60,.565,.52),vec3(.41,.275,.226),corner);
+        white=mix(white,vec3(.37,.139,.111),tearDuct);
+        float shade=1.-.39*smoothstep(.48,1.,optical.z)-.13*corner;
+        diffuseColor.rgb=mix(white,tissue,ring)*shade;
+        float glint=length((look-vec2(-1.83,1.12))*vec2(1.15,.77));
+        float shine=1.-smoothstep(.71-aa,.71+aa,glint);
         shine+=.43*(1.-smoothstep(.29-aa,.29+aa,length(look-vec2(1.93,-1.66))));
       `).replace('#include <opaque_fragment>',`
+        float meniscus=1.-smoothstep(.01,.096+fwidth(optical.z),abs(optical.z-.056));
+        shine+=.13*meniscus*(1.-corner)*(1.-smoothstep(.26,.65,aa));
         outgoingLight+=vec3(.83,.91,1.)*shine*min(1.,.63/aa);
         #include <opaque_fragment>
       `);
   };
   const mesh=new T.Mesh(surface,material);
+  // The thin wet lash rim is part of the original eye patch. A few
+  // irregular clusters grow from that same moving edge. Let them turn
+  // down with the lid at closure, independent of iris movement.
+  const fringe=new T.BufferGeometry();
+  const hairs=[];
+  for(let i=0;i<lids.length;i++) {
+    if(i%11===10)continue;
+    for(let j=0;j<4;j++) {
+      const f=(j+.5+.22*sin(i*2+j*4.1))/4;
+      const x=T.MathUtils.lerp(lids[i].x,lids[i+1].x,f);
+      const length=(.0035+.00087*cos(1.14*i+4.31*j))*smoothstep(abs(x),.018,.035);
+      if(length>.0004)hairs.push({i,f,x,length});
+    }
+  }
+  const lashes=new T.BufferAttribute(new Float32Array(hairs.length*9),3).setUsage(T.DynamicDrawUsage);
+  fringe.setAttribute('position',lashes);
+  const brush=new T.Mesh(fringe,new T.MeshBasicMaterial({
+    color:0x23181a,side:T.DoubleSide,transparent:true,opacity:.44,depthWrite:false
+  }));
+  brush.name='Upper lashes';
+  brush.frustumCulled=false;
+  head.add(brush);
   mesh.name='Tracking irises';
   mesh.userData.focus=aim;
   mesh.frustumCulled=false;
@@ -114,22 +153,36 @@ function eyesOf(root, head, eye, eyeBone) {
     eye.quaternion.copy(head.quaternion);
     eye.scale.copy(head.scale);
     aim.copy(focus);
-    for (const {x,start,row,low,high,z,rest} of lids) {
+    for (const {x,start,row,low,high,z,span,rest} of lids) {
       const height=high-low;
-      const outlet=height*(.06*smile+.14*blink);
-      const cover=height*(.055*smile+.033*Math.max(0,-focus.y));
+      // A down-glance is led by the upper lid. The lower rim follows
+      // more weakly, then rises with the cheeks on a genuine smile.
+      const follow=clamp(focus.y,-3.4,3.4);
+      const outlet=height*(.116*smile+.15*blink)+.00019*follow*span;
+      const cover=height*(.056*smile-.069*follow);
       const slit=low+outlet;
       const top=slit+(height-outlet-cover)*(1-blink);
       const drop=top-high;
       for (let j=0;j<6;j++) {
-        const dy=j<2 ? outlet : j===5 ? drop*.49 : drop;
+        const dy=j<2 ? outlet : j===5 ? drop*.39 : j===4 ? drop*.89 : drop;
         p.setY(row[j],rest[j]+dy);
       }
       for (let k=0;k<=4;k++) {
         const t=k/4;
-        lens.setXYZ(start+k,x,.13+slit+(top-slit)*t,z+.00028+.0012*t*(1-t));
+        lens.setXYZ(start+k,x,.13+slit+(top-slit)*t,z+.00019+.0022*t*(1-t)*span);
       }
     }
+    for(let j=0;j<hairs.length;j++){
+      const {i,f,x,length}=hairs[j];
+      const a=lids[i].row[3],b=lids[i+1].row[3];
+      const y=.13+T.MathUtils.lerp(p.getY(a),p.getY(b),f);
+      const z=T.MathUtils.lerp(p.getZ(a),p.getZ(b),f);
+      const sign=Math.sign(x);
+      lashes.setXYZ(j*3,x-.00021,y,z);
+      lashes.setXYZ(j*3+1,x+.00021,y,z);
+      lashes.setXYZ(j*3+2,x+sign*.41*length,y+(.35-.57*blink)*length,z+.81*length);
+    }
+    lashes.needsUpdate=true;
     lens.needsUpdate=true;
     surface.computeVertexNormals();
     mesh.visible=blink<.99;
@@ -139,12 +192,13 @@ function eyesOf(root, head, eye, eyeBone) {
 // The jaw, lip contour and brows share the skin's bind coordinates. Move
 // adjacent flesh along with each feature to keep expression changes subtle.
 function expressions(root,headIndex,head,cheeks,speaking) {
-  const {position:p,skinIndex:j,skinWeight:w}=root.geometry.attributes;
+  const {position:p,skinIndex:j,skinWeight:w,color}=root.geometry.attributes;
   let first=0;
   while(first<p.count && j.getX(first)!==headIndex) first++;
   // In the assembled head a 456 point facial shell precedes 13 lip sections,
   // then the two ears, nostrils and brows. Joint IDs vary with the tools.
   const fitBeard=groomJaw(root,headIndex,first);
+  earContours(root,head,first);
   const firstLip=first+456;
   const vertices=[];
   for (let i=first;i<first+771;i++) {
@@ -168,6 +222,17 @@ function expressions(root,headIndex,head,cheeks,speaking) {
   if (lips.length!==13 || lips.some(row=>row.length!==7)) throw Error('Unknown lip sections');
   const order=new Map();
   for (const column of lips) column.forEach((idx,k)=>order.set(idx,k));
+  // Blend the lip margin into each person's own complexion. In the
+  // small source mesh both corners taper to a dark projected point.
+  for(const column of lips) {
+    const edge=smoothstep(abs(p.getX(column[3])/p.getX(firstLip+90)),.69,1);
+    const tint=new T.Color().fromBufferAttribute(color,column[6]);
+    for(const [k,idx] of column.entries()) {
+      const shade=new T.Color().fromBufferAttribute(color,idx);
+      shade.lerp(tint,edge*.51+([0,6].includes(k)?.43:.09));
+      color.setXYZ(idx,shade.r,shade.g,shade.b);
+    }
+  }
   const contour=portraitSkin(root,headIndex,first,vertices);
   const speak=speaking && oralCavity(head,cheeks,lips,p,w);
   return (smile,brow,open,round)=>{
@@ -176,11 +241,19 @@ function expressions(root,headIndex,head,cheeks,speaking) {
       let dz=.0018*cheek*smile-.0016*open*jaw;
       let dx=0;
       if (lip) {
-        const lower=order.get(i)<=3;
+        const section=order.get(i);
+        const lower=section<=3;
         const aperture=(1-u*u)*open;
-        dy=.0041*smile*u*u+(lower ? -.0067 : .0014)*aperture;
-        dx=u*(.0015*smile-.0032*round);
-        dz=.0026*round-.00135*smile*u*u;
+        const cupid=bell((abs(u)-.25)/.22);
+        const fold=bell(u/.18);
+        const corner=smoothstep(abs(u),.46,1);
+        const rise=.0031*smile*(1-.09*u);
+        dy=rise*u*u+(lower ? -.0067 : .0014)*aperture
+          +.00055*cupid*(lower ? .08 : 1)-.00045*fold-.0006*corner;
+        dx=u*(.0021*smile-.0032*round);
+        dz=.0026*round-.0011*smile*u*u-.00082*corner-.00051*fold;
+        if(section===2) dz-=.00041;
+        if(section===1) dy-=.00056;
       }
       p.setXYZ(i,x+dx,y+dy,z+dz);
     }
@@ -286,7 +359,10 @@ export function expressionStudy(root,face,sides,held,id,scent) {
   const [left,right]=sides.map(side=>side.grip[0]);
   const driver=root.getObjectByName('Hoop driver');
   const lamp=root.getObjectByName('Operator light');
-  const liquid=lamp && held.getObjectByName('Sample surface').geometry.attributes.position;
+  const inspecting=inspect&&!driver;
+  const harvest=inspecting && held.getObjectByName('Harvest sample');
+  const liquid=inspecting && !harvest && held.getObjectByName('Sample surface').geometry.attributes.position;
+  if (harvest) harvest.geometry.computeBoundingBox();
   const serve=!moving && !reading && !talking && !inspect && serviceGaze(root.userData,left,right,head);
   const lids=eyesOf(root,head,eye,equipPanels.y+3);
   const animateFace=expressions(root,equipPanels.y,head,cheeks,talking);
@@ -298,11 +374,15 @@ export function expressionStudy(root,face,sides,held,id,scent) {
   // Shift from the sample to the operator-facing probe lamp as it clears
   // the rim. Cross the loop seam while returning to the liquid.
   function sample(progress) {
+    // The central vertex follows the liquid even as a tilted sample
+    // comes close to the nose or the mixing rod displaces the surface.
+    if(harvest) target.set(0,harvest.geometry.boundingBox.max.y,0);
+    else target.fromBufferAttribute(liquid,0);
+    target.multiply(held.scale).applyQuaternion(held.quaternion).add(held.position);
+    if (!lamp) return;
     const probe=lamp.parent;
     const watch=wave((progress+.5)%1,.18,.345,.495,.65);
     sight.copy(lamp.position).multiply(probe.scale).applyQuaternion(probe.quaternion).add(probe.position);
-    // The central vertex follows the actual surface as the probe displaces liquid.
-    target.fromBufferAttribute(liquid,0).multiply(held.scale).applyQuaternion(held.quaternion).add(held.position);
     target.lerp(sight,watch);
   }
   // A stride lasts about a second. Follow the aisle for several strides,
@@ -358,16 +438,25 @@ export function expressionStudy(root,face,sides,held,id,scent) {
     const warm=sin(t*1.71+phase*PI*2);
     const small=.5+.5*sin(2.38*t+2*phase+sin(1.37*t));
     const acknowledgement=wave(head.rotation.x,-.27,-.09,.14,.39);
-    const interest=moving ? .28 : inspect||reading ? .14 : .74*acknowledgement;
-    // The lids soften on the inhale. The mouth and brows change later,
-    // as the worker lowers the sample and considers it.
-    const reaction=scent ? wave(progress,.27,.41,.46,.69) : lamp ?
-      wave(progress,.83,.93,.965,1)*.43 : 0;
-    const smile=phrase?.smile ?? interest*(.74+.26*warm)+.42*reaction;
-    const brow=phrase?.brow ?? .2*warm+.16*small-.34*(inspect||reading ? 1 : 0)+.38*reaction+.15*inhale;
+    // Give each expression a purpose and a settling interval. Concentrate
+    // during the task, ease the brow as it resolves, then let the cheeks
+    // and lip corners follow. Keep those holds separate from the gait.
+    const thought=(progress+.036*phase)%1;
+    const reaction=scent ? wave(thought,.29,.455,.52,.74) :
+      lamp ? .72*wave(thought,.79,.9,.945,1) :
+      inspecting ? wave(thought,.46,.62,.69,.9) :
+      reading ? .74*wave(thought,.675,.76,.81,.936) : 0;
+    const effort=driver ? wave(thought,.12,.32,.48,.6) :
+      inspecting ? wave(thought,.017,.136,.314,.55) : 0;
+    let smile=phrase?.smile ?? .065+.047*warm+(.31+.27*phase)*reaction-.12*effort;
+    let brow=phrase?.brow ?? .124*warm+.107*small-.25*(inspect||reading ? 1 : 0)
+      +.54*reaction+.15*inhale-.29*effort;
     let checking=0;
     if (moving) {
       checking=aisle(t,-.072);
+      const notice=wave((t+phase*8)%(9.6+phase*2.1),.72,1.29,1.83,2.8);
+      smile+=.1+.41*notice-.14*checking;
+      brow+=.39*notice-.43*checking;
     } else if (talking) {
       // Look across the café table. Speakers glance down at the cup between
       // phrases. Listeners nod twice before picking up their own gesture.
@@ -386,20 +475,21 @@ export function expressionStudy(root,face,sides,held,id,scent) {
     } else if (driver) {
       target.copy(driver.position);
       target.y+=.208*driver.scale.y;
-    } else if (lamp) {
+    } else if (inspecting) {
       sample(progress);
-    } else if (inspect) {
-      target.copy(held.position);
-      target.y+=.065*held.scale.y;
     } else {
       serve(t-.07,target);
+      // Return the look to a guest when the tools go down.
+      const welcome=smoothstep(target.distanceTo(head.position),.55,1.05);
+      smile+=acknowledgement*(.14+.49*welcome);
+      brow+=.23*welcome-.24*(1-acknowledgement);
     }
     frame();
     const angleX=Math.atan2(local.x,Math.max(.15,local.z));
-    const yaw=lamp ? .55*angleX : talking ? angleX*.71 : moving ? .39*Math.tanh(1.55*angleX) : .115*Math.tanh(angleX*2.82);
+    const yaw=inspecting ? .55*angleX : talking ? angleX*.71 : moving ? .39*Math.tanh(1.55*angleX) : .115*Math.tanh(angleX*2.82);
     const angle=Math.atan2(-local.y,Math.max(.15,talking ? Math.hypot(local.x,local.z) : local.z));
     const limit=moving ? .12+.33*checking : angle<0 ? .112 : .205;
-    const pitch=lamp ? clamp(.62*angle,-.18,.49) : talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
+    const pitch=inspecting ? clamp((lamp ? .62 : .695)*angle,-.18,.49) : talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
     // Rotate all facial attachments about the neck. The movement stays
     // independent of sleeve, hand and tool transforms.
     q.setFromEuler(angles.set(pitch+(phrase?.nod||0),yaw,-.11*yaw));
@@ -414,7 +504,7 @@ export function expressionStudy(root,face,sides,held,id,scent) {
     const range=Math.max(.21,local.length());
     const near=clamp(.30/range,.15,1);
     const drift=.31*warm+.18*sin(5.51*t+id);
-    if (lamp) {
+    if (inspecting) {
       // Offset on the 12 mm optical sphere. Allow the eyes to lead the
       // neck and converge at the working distance of each target.
       const radius=12/range;
@@ -429,11 +519,15 @@ export function expressionStudy(root,face,sides,held,id,scent) {
     const period=3.54+.72*phase;
     // Keep the reduced-motion opening pose clear of the blink window.
     const timer=t+.26*sin(t*1.07+id)+period*(.17+.72*phase);
-    const blink=T.MathUtils.lerp(wave(timer%period,.06,.135,.171,.306),1,.77*inhale);
+    const closing=wave(timer%period,.06,.135,.171,.306);
+    const blink=T.MathUtils.lerp(closing,1,.77*inhale);
+    // During a blink the brow remains expressive, but avoid compounding
+    // a raised cheek with a lid that has already closed.
+    const ease=smile*(1-.32*blink);
     if (talking) {
       lidClosure=blink;
-      expression=smile;
-    } else lids(blink,smile,focus);
+      expression=ease;
+    } else lids(blink,ease,focus);
     animateFace(smile,brow,phrase?.opening||0,phrase?.round||0);
   };
 }

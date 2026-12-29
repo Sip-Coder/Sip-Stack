@@ -83,9 +83,21 @@ export function portraitSkin(root,head,first,features) {
     const chinPad=bell((y-.033)/.015)*bell(x/.025)*front;
     const apple=bell((x-.047)/.021)*bell((y-.101)/.014)*front;
     const nose=bell((y-.107)/.011)*bell(x/.012)*front;
-    v.x*=1+(.034+.024*jaw)*jawline+.016*apple+.041*nose;
-    v.z+=.0018*apple+.0014*chinPad+.0012*bridge*nose;
-    v.y-=.0019*chinPad;
+    // Carry the alar cartilage below the nose tip. The bridge and
+    // nostril rim formerly met at one flat triangle beside each cheek.
+    const wing=bell((x-.013)/.0044)*bell((y-.097)/.0057)*front;
+    const alarFold=bell((x-.019)/.0035)*bell((y-.096)/.0065)*front;
+    const columella=bell(x/.004)*bell((y-.094)/.004)*front;
+    const cushion=bell((x-.031)/.017)*bell((y-.119)/.0066)*front;
+    const temple=bell((x-.061)/.019)*bell((y-.136)/.022)*front;
+    const hollow=bell((x-.042)/.012)*bell((y-.072)/.022)*front;
+    v.x*=1+(.034+.024*jaw)*jawline+.016*apple+.041*nose+.046*wing;
+    v.z+=.0029*apple+.0018*chinPad+.0012*bridge*nose+.0022*wing-.00098*alarFold
+      +.0013*columella+.00103*cushion-.0018*temple-.0016*hollow;
+    v.y-=.0019*chinPad+.0011*columella;
+    c.multiplyScalar(1-.106*alarFold-.044*hollow-.054*temple);
+    c.x*=1+.049*wing+.047*apple;
+    c.y*=1-.053*wing-.025*apple;
 
     direction.normalize();
     normals.push(direction.x,direction.y,direction.z);
@@ -95,7 +107,7 @@ export function portraitSkin(root,head,first,features) {
     blends.push(weight,1-weight,0,0);
     skin.push(255,0,0,0);
     cloth.push(0,0);
-    smile.push(0,.0025*cheek,.0018*cheek);
+    smile.push(.00071*cheek*Math.sign(v.x),.0032*cheek+.00083*cushion,.0025*cheek+.00042*cushion);
     lift.push(0,.0042*brow,0);
     speech.push(0,-.0065*chin,-.0016*chin);
   }
@@ -115,7 +127,9 @@ export function portraitSkin(root,head,first,features) {
   for (let i=0;i<surface.count;i++) {
     v.fromBufferAttribute(surface,i);
     direction.fromArray(normals,3*i);
-    v.lerp(direction,.77).normalize();
+    const x=Math.abs(positions[i*3]), y=positions[i*3+1];
+    const ridge=bell((x-.015)/.017)*bell((y-.10)/.013);
+    v.lerp(direction,.72-.42*ridge).normalize();
     surface.setXYZ(i,v.x,v.y,v.z);
   }
   g.morphTargetsRelative=true;

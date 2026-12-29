@@ -107,6 +107,8 @@ python tools/check-upgrade-campus-herd.py http://localhost:9000
 python tools/check-upgrade-campus-flight.py http://localhost:9000
 python tools/check-upgrade-campus-river.py http://localhost:9000
 python tools/check-upgrade-equip-wildlife.py http://localhost:9000
+python tools/check-upgrade-village-portrait.py http://localhost:9000
+python tools/check-upgrade-equip-contours.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
@@ -115,6 +117,8 @@ python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 ```
+
+[Close-up portraits](review/portraits.md) covers facial movement, attachments and clothing studies.
 
 [Sculpture](review/sculpture.md) covers all 112 stationary works and the limits of shared source geometry.
 

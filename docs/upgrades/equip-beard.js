@@ -47,7 +47,7 @@ export function groomJaw(root, headIndex, first) {
   geo.setIndex(meshIndices);
 
   const mat=new T.MeshStandardMaterial({color:hair,side:T.DoubleSide,roughness:.81});
-  mat.customProgramCacheKey=()=> 'equip-groom-v1';
+  mat.customProgramCacheKey=()=> 'equip-groom-v2';
   mat.onBeforeCompile=shader=>{
     shader.vertexShader='attribute vec3 follicle; varying vec3 growth;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\ngrowth=follicle*1000.;');
@@ -56,17 +56,20 @@ export function groomJaw(root, headIndex, first) {
       float x=abs(growth.x), y=growth.y, z=growth.z;
       float trim=50.+4.*exp(-.007*x*x)+36.*smoothstep(15.,73.,x)+16.*smoothstep(57.,74.,x);
       float jaw=min(trim-y,z+min(13.,(65.-y)*.54+11.));
-      float lip=-abs(y-79.8+.085*x+.0061*x*x)+4.9+.6*smoothstep(0.,12.,x)-4.*smoothstep(12.,32.,x);
-      float sweep=min(min(lip,31.-x),min(z-75.,x+.7-.67*abs(y-80.)));
+      // Taper the moustache into a softer, asymmetric sweep on each
+      // cheek. Leave a little more skin visible above the upper lip.
+      float contour=y-79.7+.096*x+.0078*x*x-.43*sin(growth.x*.46);
+      float lip=-abs(contour)+3.84+1.41*smoothstep(1.,11.,x)-4.74*smoothstep(12.,30.,x);
+      float sweep=min(min(lip,30.-x),min(z-75.,x+.22-.56*abs(y-80.)));
       float distanceToEdge=max(sweep,jaw);
       float tangent=mix(x-.49*z-y*.18,x+.82*y,step(jaw,sweep))+.34*sin(y*.31+.41*z);
       float aa=fwidth(tangent);
       float tuft=sin(tangent*3.56+2.1*sin(1.94*tangent))+.52*cos(tangent*5.6);
       float fine=fract(sin(dot(floor(vec2(tangent,y*.32)*1.77),vec2(12.9898,78.233)))*43758.54)-.5;
       float fur=(.66*tuft+fine)*(1.-smoothstep(.53,1.6,aa));
-      if (distanceToEdge+.84*fur<0.) discard;
-      float shortHair=1.-smoothstep(0.,6.,distanceToEdge);
-      diffuseColor.rgb*=1.+fur*.46+1.62*shortHair+.13*sin(tangent*.47+sin(y*.073));
+      if (distanceToEdge+1.14*fur+.38*sin(1.4*tangent)<0.) discard;
+      float shortHair=1.-smoothstep(0.,4.3,distanceToEdge);
+      diffuseColor.rgb*=1.17+fur*.52+2.38*shortHair+.27*sin(tangent*.47+sin(y*.073));
     `);
   };
   const beard=new T.SkinnedMesh(geo,mat);

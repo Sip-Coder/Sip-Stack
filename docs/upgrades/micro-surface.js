@@ -50,11 +50,16 @@ export function relief(uv,detail,skin,fabric,leather) {
   float variation=texture2D(studioTile,warp*.096).b-.5;
   float flush=texture2D(studioTile,warp*.027).b-.5;
   float finishLevel=${detail};
-  vec3 epidermis=vec3(.063,-.049,-.048)*flush + vec3(.072,.046,.038)*variation
-    + vec3(.064*(pore.b-.5));
+  vec3 epidermis=vec3(.058,-.042,-.039)*flush + vec3(.096,.072,.065)*variation
+    + vec3(.074*(pore.b-.5));
+  // Broad circulation and tiny pigment islands occupy different scales.
+  // Move both with the skin and fade isolated marks with pixel footprint.
+  float veins=texture2D(studioTile,warp*.0097).b-.5;
+  float follicles=smoothstep(.811,.987,texture2D(studioTile,warp*.226).b);
+  epidermis+=vec3(.065,.014,-.013)*veins-vec3(.116,.155,.172)*follicles;
   diffuseColor.rgb*=1.+finishLevel*(skinMask*epidermis+
     vec3(weaveMask*(.27*(pore.a-.55)+.063*variation)+hideMask*(.19*(pore.b-.5)+.077*flush)));
-  float scratch=skinMask*.113+hideMask*.34+weaveMask*.185;
+  float scratch=skinMask*.128+hideMask*.34+weaveMask*.185;
   vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition);
   vec2 du=dFdx(weaveUV), dv=dFdy(weaveUV);
   vec3 tangent=cross(sy,normal)*du.x+cross(normal,sx)*dv.x;
@@ -69,14 +74,27 @@ export function relief(uv,detail,skin,fabric,leather) {
   `;
 }
 
-// A shallow, warm penumbra on skin and a small grazing response from fine
-// fabric fibres. Use the actual key direction, respecting each light preset.
+// Approximate the softer terminator of skin. The red lobe is broader
+// than the blue one. Only diffuse light participates in the exchange.
+// A neutral return under hat brims comes from the ambient hemisphere,
+// leaving the key's direction and the wet highlights on the eye intact.
 export const scatter = /* glsl */`
   #if NUM_DIR_LIGHTS > 0
-    float nlSkin=dot(normal,directionalLights[0].direction);
-    float wrapSkin=max(0.,(nlSkin+.37)/1.37)-max(0.,nlSkin);
-    vec3 tissueLight=directionalLights[0].color*diffuseColor.rgb*vec3(.104,.042,.026);
-    outgoingLight+=studioSkinMask*tissueLight*wrapSkin;
+    if(studioSkinMask>0.) {
+      float nlSkin=dot(normal,directionalLights[0].direction);
+      vec3 widthSkin=vec3(.48,.28,.19);
+      vec3 lobe=max(vec3(0.),(nlSkin+widthSkin)/(1.+widthSkin));
+      vec3 diffuseKey=directionalLights[0].color*diffuseColor.rgb*RECIPROCAL_PI;
+      vec3 spread=.52*diffuseKey*(lobe-max(nlSkin,0.));
+      vec3 bounce=reflectedLight.indirectDiffuse;
+      float inShade=1.-smoothstep(.18,.88,
+        dot(reflectedLight.directDiffuse,vec3(.2126,.7152,.0722))/
+        max(.002,dot(diffuseKey,vec3(.2126,.7152,.0722))));
+      // Only the ambient term lifts a fully blocked key. Keep the
+      // silhouette warm without putting a luminous band on dark skin.
+      outgoingLight+=studioSkinMask*(spread*(1.-.62*inShade)+
+        inShade*bounce*vec3(.245,.295,.315));
+    }
   #endif
   // Preserve highlights on pale garments while retaining coloured shadows.
   float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));

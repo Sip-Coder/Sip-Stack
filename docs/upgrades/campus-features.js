@@ -115,15 +115,21 @@ export function finish(actor,parts,eyes) {
     }
   }
   const {material}=mesh;
+  const {width,flare,drop,age}=actor.spec.identity;
+  const size=new T.Vector3(flare*width,drop,fade(age,27,64));
+  const tension=new T.Vector4();
   const prior=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>key+'-features';
   material.onBeforeCompile=(shader,renderer)=>{
     prior(shader,renderer);
-    shader.fragmentShader=shader.fragmentShader
+    shader.uniforms.campusCountenance={value:tension};
+    shader.uniforms.campusProportions={value:size};
+    shader.fragmentShader='uniform vec4 campusCountenance; uniform vec3 campusProportions;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
         float zone=campusLock.z;
         float lipFilm=0.;
         float skinFilm=0.;
+        vec3 bounce=vec3(0.);
         if(zone<-.75) {
           float v=campusLock.y;
           float edge=abs(campusLock.x-.5)*2.;
@@ -137,10 +143,11 @@ export function finish(actor,parts,eyes) {
           vec2 p=campusLock.xy;
           float u=(p.x-.5)*2.;
           float edge=smoothstep(.68,1.,abs(u));
-          float band=94.*u+4.2*u*p.y+1.04*sin(41.*u);
+          float band=(94.+17.*campusCountenance.w)*u+4.2*u*p.y+1.04*sin(41.*u);
           float fine=1.-smoothstep(.45,2.2,fwidth(band));
           float crease=pow(.5+.5*cos(band),5.);
-          diffuseColor.rgb*=vec3(1.03,1.076,1.093)*(.93+.096*p.y-.19*edge-.143*fine*crease);
+          float contact=1.-smoothstep(0.,.245,p.y);
+          diffuseColor.rgb*=vec3(1.025,1.082,1.084)*(.94+.09*p.y-.19*edge-.15*fine*crease-.38*contact);
           lipFilm=(zone<-.31?1.:.36)*exp(-21.*(p.y-.42)*(p.y-.42))*(1.-edge)*(.92-.3*fine*crease);
         } else if(zone>.35 && zone<.37) {
           float u=campusLock.x;
@@ -153,13 +160,44 @@ export function finish(actor,parts,eyes) {
           float ridge=exp(-dot(cheek,cheek));
           vec2 bridge=cm*vec2(.74,.32)+vec2(0.,.76);
           skinFilm=.37*ridge+.58*exp(-dot(bridge,bridge));
+          // Negative space inside the nostril follows each identity's
+          // actual bridge drop and alar width. Keep it under the tip.
+          float age=campusProportions.z;
+          float noseY=cm.y+3.835+campusProportions.y;
+          float sideX=abs(cm.x)/campusProportions.x;
+          float dx=sideX-.979;
+          float dy=noseY-.056+.59*dx*dx;
+          float air=length(vec2(dx*2.16,dy*6.28));
+          float border=clamp(fwidth(air),.12,.72);
+          float hole=1.-smoothstep(.64-border*.51,1.+border*.41,air);
+          float ala=exp(-pow(abs(air-1.41),2.)*5.3)*smoothstep(-.04,.14,dy);
+          diffuseColor.rgb*=1.+.133*ala;
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.16,.098,.094),hole);
+          float underNose=exp(-noseY*noseY*2.1-pow(abs(cm.x)*.54,2.));
+          float underBrow=exp(-pow(abs(cm.y-.13),2.)*.84-pow(abs(abs(cm.x)-3.)*.6,2.));
+          bounce=diffuseColor.rgb*(.155*underNose+.045*underBrow)*vec3(.93,.8,.72);
           float side=smoothstep(0.,1.,abs(cm.x)*.29);
+          // Smile folds gather from the nostril towards the mouth. The
+          // outer lid wrinkles briefly through a blink or a broad smile.
+          float grin=clamp(campusCountenance.x,0.,1.);
+          float smile=abs(cm.x)-1.91*campusProportions.x+.39*(cm.y+3.81)-.11*grin;
+          float dimple=exp(-19.*smile*smile-.56*pow(abs(cm.y+5.22),2.));
+          float outer=abs(cm.x)-4.67;
+          float crop=smoothstep(0.,.41,outer)*(1.-smoothstep(.53,1.39,outer));
+          float crinkle=cm.y+.17+.27*outer;
+          float fold=exp(-100.*crinkle*crinkle)+.64*exp(-117.*pow(abs(crinkle+.37),2.));
+          float tension=age*.54+.46*grin+.26*campusCountenance.z;
+          float brow=cm.y-3.27-.27*campusCountenance.y+.052*cm.x*cm.x;
+          float crease=exp(-95.*brow*brow)+.59*exp(-61.*pow(abs(brow-.64),2.));
+          diffuseColor.rgb*=1.-(.046+.084*age+.131*grin)*dimple-.183*crop*fold*tension
+            -.113*crease*age*(1.-smoothstep(1.73,3.61,abs(cm.x)));
           float shade=exp(-pow(abs(cm.y+1.01-.118*(abs(cm.x)-3.)*(abs(cm.x)-3.)),2.)*7.);
           diffuseColor.rgb*=vec3(1.,1.034,1.052)*(1.-.115*side*shade);
         }
         #include <alphatest_fragment>
       `)
       .replace('#include <opaque_fragment>',`
+        outgoingLight+=bounce;
         #if NUM_DIR_LIGHTS > 0
         // A small reflected key, broader on skin than on the lip.
         float facing=max(0.,dot(normal,normalize(normalize(vViewPosition)+directionalLights[0].direction)));
@@ -169,6 +207,7 @@ export function finish(actor,parts,eyes) {
         #include <opaque_fragment>
       `);
   };
+  return tension;
 }
 
 // Sweep a fine fringe from the real moving lashes and brow. Read the
