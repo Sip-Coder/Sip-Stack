@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {gradingLot} from './campus-crops.js';
 import {grip} from './campus-resting.js';
-import {walkingHands} from './campus-hands.js';
+import {cuticles} from './campus-hands.js';
 
 const {sin,cos,atan2,hypot,PI}=Math;
 const {lerp,clamp,smoothstep:ease}=T.MathUtils;
@@ -26,7 +26,7 @@ const jobs={
 // The arm solver places the middle of the palm, not the sample centre.
 // Fit the thenar pad and wrap each digit right on the contact surface.
 // Spread the correction down the palm, leaving the wrist unchanged.
-function fingerFit(m,actor,lot,arm) {
+export function fingerFit(m,actor,lot,arm) {
   const {side}=arm;
   const hand=m.groups.find(g=>g.wrist&&g.side===side);
   const frame=new T.Object3D();
@@ -36,12 +36,13 @@ function fingerFit(m,actor,lot,arm) {
   const weight=new Float32Array(closed.length/3);
   for(let i=from;i<to;i+=3){
     const d=i-from;
-    const finger=Math.floor((i-fingers)/(96*3)), thumb=finger===4;
+    const stride=lot.bottle?144:96, width=lot.bottle?9:8;
+    const finger=Math.floor((i-fingers)/(stride*3)), thumb=finger===4;
     const amount=(hand.wrist[1]-m.V[i+1])/(m.man?1.1:1);
     weight[d/3]=i>=fingers?1:ease(amount,.22,5.8);
     if(i<fingers) continue;
-    const ring=Math.floor((i-fingers-288*finger)/24);
-    const u=ease(ring,0,thumb?9:10);
+    const ring=Math.floor((i-fingers-3*stride*finger)/(3*width));
+    const u=ease(ring,0,lot.bottle?14:thumb?9:10);
     relax[d]=side*(thumb?.62:1.17-.113*finger)*u;
     relax[d+1]=(thumb?2.72:-2.03-.34*finger)*u;
     relax[d+2]=(thumb?.41:.183*(1.5-finger))*u;
@@ -56,7 +57,7 @@ function fingerFit(m,actor,lot,arm) {
   arm.fit=()=>{
     tool.place();
     const D=actor.rig.positions, N=actor.body.geometry.attributes.normal.array;
-    rotation.setFromAxisAngle(axis,-side*.789).premultiply(arm.obj.quaternion);
+    rotation.setFromAxisAngle(axis,-side*(arm.angle??.789)).premultiply(arm.obj.quaternion);
     rotation.multiply(frame.quaternion.invert());
     inverse.copy(arm.obj.quaternion).invert();
     for(let i=from;i<to;i+=3){
@@ -71,8 +72,8 @@ function fingerFit(m,actor,lot,arm) {
       if(i<fingers){
         point.fromArray(D,i).sub(arm.obj.position).applyQuaternion(inverse);
         const y=point.y;
-        if(lot.round ? Math.abs(y)<.0419 : y>-.044&&y<.036){
-          const r=lot.round ? .0408*Math.sqrt(1-(y/.0419)**2)*(1+.069*y/.0419) : .036;
+        if(lot.round ? Math.abs(y)<.0419 : lot.bottle||y>-.044&&y<.036){
+          const r=lot.round ? .0408*Math.sqrt(1-(y/.0419)**2)*(1+.069*y/.0419) : lot.radius*.01;
           const d=hypot(point.x,point.z);
           if(d<r+.002&&d>0){
             const k=(Math.max(0,r-d)+.00036*ease(r+.002-d,0,.002))/d;
@@ -160,7 +161,7 @@ export function grading(actor,id,kit){
     if(!arms[0].fit){
       // Install the existing nail and cuticle shader. The adaptive grips
       // below own both hand meshes, so no free-hand bend is registered.
-      walkingHands({...m,groups:[]},actor,id);
+      cuticles(actor);
       for(const arm of arms)fingerFit(m,actor,lot,arm);
       const after=actor.afterPose;
       actor.afterPose=()=>{for(const arm of arms)arm.fit();after();};

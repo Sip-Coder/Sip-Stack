@@ -76,8 +76,7 @@ function finger(m,hand,ink,uv,j) {
   };
 }
 
-export function walkingHands(m,actor,id) {
-  const {color,stitch}=actor.body.geometry.attributes;
+export function cuticles(actor) {
   const {material}=actor.body;
   const compile=material.onBeforeCompile, key=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>key+'-digits';
@@ -100,6 +99,55 @@ export function walkingHands(m,actor,id) {
       #include <alphatest_fragment>
     `);
   };
+}
+
+// Rigid work grips use a different mesh from free hands. Follow the
+// curved centre of each digit from its tip, with the inside of the grip
+// always facing the handle. This keeps the cuticle in place as the vial
+// rolls. Do not displace any of the surfaces used to solve contact.
+export function heldDigits({groups,V,indices},actor) {
+  cuticles(actor);
+  const {color,stitch}=actor.body.geometry.attributes;
+  for(const hand of groups) {
+    if(!hand.center)continue;
+    const [x,y]=hand.center;
+    let finger=-1;
+    for(let j=hand.start;j<hand.end;finger++){
+      const first=indices[j],n=Math.max(indices[j+1],indices[j+2])-first;
+      let rows=1;
+      do {j+=n*6;rows++;} while(j<hand.end && indices[j]===first+(rows-1)*n);
+      if(finger<0)continue;
+      const thumb=finger===4;
+      let arc=0,prev;
+      for(let k=rows-1;k>=0;k--){
+        const a=first+n*k;
+        let cx=0,cy=0,cz=0;
+        for(let i=3*a;i<3*(a+n);i+=3){
+          cx+=V[i]/n;cy+=V[i+1]/n;cz+=V[i+2]/n;
+        }
+        if(prev)arc+=Math.hypot(cx-prev[0],cy-prev[1],cz-prev[2]);
+        prev=[cx,cy,cz];
+        const r=Math.hypot(cx-x,cy-y)||1;
+        const ux=(cx-x)/r,uy=(cy-y)/r;
+        const fold=bell((arc-(thumb?2.22:1.86))/.39)+(thumb?0:bell((arc-4.16)/.51));
+        for(let i=a;i<a+n;i++){
+          const dx=V[i*3]-cx,dy=V[i*3+1]-cy,dz=V[i*3+2]-cz;
+          const back=(ux*dx+uy*dy)/(Math.hypot(dx,dy,dz)||1);
+          const width=thumb?1.18:finger===3?.81:1;
+          stitch.setXYZW(i,Math.round(1000*dz/width),Math.round(1000*arc/width),
+            -1,Math.round(-2000-800*back));
+          const shade=1-.092*fold-.086*Math.max(0,-back)+.038*back;
+          color.setXYZ(i,color.getX(i)*(shade+.025*fold),color.getY(i)*shade,color.getZ(i)*shade);
+        }
+      }
+    }
+  }
+  color.needsUpdate=stitch.needsUpdate=true;
+}
+
+export function walkingHands(m,actor,id) {
+  cuticles(actor);
+  const {color,stitch}=actor.body.geometry.attributes;
   const hands=[];
   for(const hand of m.groups) {
     if(hand.held || !hand.name.startsWith('Hand')) continue;
