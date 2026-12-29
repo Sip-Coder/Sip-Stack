@@ -210,14 +210,113 @@ function coiffure({hair,female,variant},parent,section) {
   parent.add(fringe);
 }
 
-function orbit({skin,hair,iris,female,old},parent,depth,side) {
+// The eyelids redraw the cornea at a modest resolution as they blink.
+// Evaluate the iris in millimetres per fragment, independent of that grid,
+// so its circular outline stays round during a saccade or a partial blink.
+function irisFinish(material,pigment,centre) {
+  const fixation=new T.Vector2(centre,113.8);
+  material.customProgramCacheKey=()=> 'village-iris';
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.stroma={value:pigment};
+    shader.uniforms.fixation={value:fixation};
+    shader.vertexShader='varying vec2 cornealPoint;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\ncornealPoint=position.xy*1000.;');
+    shader.fragmentShader='varying vec2 cornealPoint; uniform vec2 fixation; uniform vec3 stroma;\n'+
+      shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 aperture=cornealPoint-fixation;
+      float r=length(aperture), theta=atan(aperture.y,aperture.x+.0001);
+      float aa=clamp(.5*fwidth(r),.065,2.);
+      // Radial folds, the amber collarette, the limbal ring and lid shadow.
+      float field=theta*29.+sin(theta*11.+r*.85)+.3*sin(theta*5.-r);
+      float ray=.5*sin(field)+.29*sin(theta*83.+field+r*1.5)+.21*cos(theta*53.-r);
+      float collarette=1.-smoothstep(.1,.7,abs(r-3.42-.32*ray));
+      float contrast=1.-smoothstep(.13,.71,aa);
+      vec3 fibres=stroma*(1.09-.097*aperture.y+.48*ray*contrast);
+      fibres+=vec3(.074,.032,.005)*collarette;
+      vec3 dark=vec3(.007,.004,.003);
+      fibres=mix(fibres,dark,1.-smoothstep(2.62-aa,2.78+aa,r));
+      fibres=mix(fibres,dark,.89*smoothstep(4.63-aa,5.93+aa,r));
+      vec3 coat=vec3(.65,.585,.514);
+      float corner=smoothstep(9.,15.6,abs(abs(cornealPoint.x)-33.));
+      coat*=mix(vec3(1.),vec3(.88,.46,.39),corner);
+      diffuseColor.rgb*=mix(fibres,coat,smoothstep(5.88-aa,6.17+aa,r));
+      // Window catch and the weaker reflection from below.
+      vec2 spot=(aperture-vec2(-2.24,1.96))*vec2(.89,1.2);
+      float glint=exp(-dot(spot,spot)/1.28);
+      float fleck=exp(-13.*pow(length(aperture-vec2(-.5,2.6)),2.));
+      float bounce=(1.-smoothstep(.0,1.3,abs(r-4.8)))*smoothstep(2.,5.3,-aperture.y);
+      diffuseColor.rgb+=vec3(.92,.99,1.)*(.77*glint+.43*fleck+.041*bounce);
+      `);
+  };
+  return fixation;
+}
+
+// One moving buffer per orbit. Short fine lashes on the lower lid, longer
+// fanned upper lashes and tapered brow hairs follow each lid and brow arc.
+function eyeHair(parent,{hair,skin,female,old},side) {
+  const geo=new T.BufferGeometry(),ids=[],strokes=[],colour=[];
+  const steps=4;
+  for(const [kind,count] of [['upper',68],['lower',27],['brow',126]]) {
+    const brow=kind==='brow',upper=kind==='upper';
+    const tint=brow?hair.clone().multiplyScalar(old?.54:.61):new T.Color(0x34201b);
+    for(let i=0;i<count;i++) {
+      const u=(i+.5)/count,f=sin(PI*u);
+      const wave=sin(i*12.783),noise=cos(i*71.3);
+      const t=brow?.006+.923*u:side*(-.80+1.76*u+.008*noise);
+      const size=(upper?(female?6.1:5.2):3.1)*(.47+.64*f)*(.94+.19*wave);
+      const direction=brow?side*mix(.24,1,ramp(u,0,.4)):side*(.54*u+.17*noise-.096*cos(i*.7));
+      const v=brow?.36+.31*sin(i*8.73):0;
+      strokes.push({brow,upper,t,size,direction,v,noise});
+      const ink=tint.clone().lerp(skin,brow?.04+.03*wave:upper?.035:.16);
+      for(let k=0;k<=steps;k++) {
+        const n=colour.length/3;
+        colour.push(ink.r,ink.g,ink.b,ink.r,ink.g,ink.b);
+        if(k) ids.push(n-2,n-1,n,n,n-1,n+1);
+      }
+    }
+  }
+  const p=new T.BufferAttribute(new Float32Array(colour.length),3);
+  p.setUsage(T.DynamicDrawUsage);
+  geo.setAttribute('position',p);
+  geo.setAttribute('color',new T.Float32BufferAttribute(colour,3));
+  geo.setIndex(ids);
+  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({
+    vertexColors:true,roughness:.81,side:T.DoubleSide
+  }));
+  mesh.name='Lashes and brow hair';
+  parent.add(mesh);
+  return (aperture,surface,browPoint,centre,width,closure)=>{
+    let n=0;
+    for(const {brow,upper,t,size,direction,v,noise} of strokes) {
+      const [x,y,z]=brow?browPoint(t,v):[centre+width*t,aperture(t,upper),0];
+      const edge=brow?z:surface(t,y)+.18;
+      for(let k=0;k<=steps;k++) {
+        const f=k/steps;
+        const r=(1-.95*f)*(brow?.145:upper?.142:.102);
+        const dx=(brow?4.9:size)*direction*f;
+        const dy=brow?f*(2.55+noise-3.36*t+.5*sin(f*PI)):
+          size*f*(upper?.09+.55*f-.89*closure:-.5-.29*f);
+        const dz=brow?.16+.38*sin(f*PI)-f*t*t*2.4:size*f*(.95-.21*f);
+        const a=(x+dx)*.001,b=(y+dy)*.001,c=(edge+dz)*.001;
+        const h=brow?r*.001:0,w=brow?r*.00022:r*.001;
+        p.setXYZ(n++,a-w,b+h,c);
+        p.setXYZ(n++,a+w,b-h,c);
+      }
+    }
+    p.needsUpdate=true;
+    geo.computeVertexNormals();
+  };
+}
+
+function orbit(profile,parent,depth,side) {
+  const {skin,hair,iris,female,old}=profile;
   let closure=0,gazeX=0,gazeY=0,raise=0,squint=0;
   const width=female?15.7:15.3;
   const centre=side*33;
   const almond=x=>max(0,1-x*x)**.69;
   const canthus=x=>113.2+side*x*1.15-.7*almond(x);
   function aperture(x,upper) {
-    const open=(upper?5.75:-3.15)*(1-squint*.24);
+    const open=(upper?5.64-1.19*x*side:-3.18-.89*x*side)*(1-squint*.23);
     return canthus(x)+mix(open,-1.55,closure)*almond(x)+gazeY*.29*almond(x);
   }
   // Project the cornea and both lids onto one shared convex patch. Closing
@@ -226,44 +325,44 @@ function orbit({skin,hair,iris,female,old},parent,depth,side) {
     const x=centre+width*u;
     return depth(x,113.2)+.25+6.2*almond(u)-.006*(y-113.2)**2;
   }
-  const white=new T.Color(0xd2c4b1), pupil=new T.Color(0x1b120e);
-  const reflection=new T.Color(0xfffbec);
-  const ink=skin.clone();
+  const ink=skin.clone(),duct=new T.Color(0xc87b68);
   const cornea=patch(parent,'Cornea and iris',44,16,(u,v)=>{
     const t=u*2-1,y=mix(aperture(t,false),aperture(t,true),v);
     const x=centre+width*t;
-    const a=width*t-gazeX,b=y-113.8-gazeY,r=Math.hypot(a,b);
-    const fiber=Math.cos(32*Math.atan2(b,a)+r*.44);
-    ink.copy(iris).multiplyScalar(1.03-.063*b+.19*fiber);
-    ink.lerp(pupil,1-ramp(r,2.27,2.95));
-    ink.lerp(pupil,.84*ramp(r,5.25,6));
-    ink.lerp(white,ramp(r,6.05,6.56));
-    ink.multiplyScalar((.99-.48*v**2-.49*t*t)*(1-.62*closure));
-    ink.lerp(reflection,.94*bell((a+2.35)/1.16)*bell((b-2.1)/.89));
+    const light=(1-.81*v**3.5-.17*(1-v)**5)*(1-.48*t*t)*(1-.7*closure);
+    ink.setRGB(light,light,light);
     return [x,y,surface(t,y),ink];
-  },.24,true);
+  },.37,true);
+  const fixation=irisFinish(cornea.mesh.material,iris,centre);
+  const hairs=eyeHair(parent,profile,side);
   const lids=[false,true].map(upper=>patch(parent,'Eyelid skin',44,10,(u,v)=>{
     const t=u*2-1,x=centre+width*t, edge=aperture(t,upper);
     const y=mix(edge,canthus(t)+(upper?14:-12)*(almond(t)+.16),v);
-    const crease=bell((v-.55)/.15);
+    const crease=bell((v-(upper?.43:.62))/.15);
     const p=depth(x,y);
     const z=mix(surface(t,edge)+.15,p-.24,ramp(v,0,1))+
-      (upper?.78:.21)*sin(PI*v)*almond(t)-crease*.47;
+      (upper?1.14:.47)*sin(PI*v)*almond(t)-crease*(upper?.92:.43);
     ink.copy(skin).multiplyScalar((upper?.90:1.03)+.055*v-(upper?.16:old?.11:.045)*crease);
-    if(v===0) ink.multiplyScalar(upper?.115:.68);
+    ink.lerp(skin,ramp(v,.66,.97));
+    if(v===0) ink.multiplyScalar(upper?.095:.66);
+    if(v<=.11 && !upper) ink.lerp(duct,.35);
     return [x,y,z,ink];
   },.54,true));
-  const brow=patch(parent,'Brow hair',36,6,(u,v)=>{
+  function browPoint(u,v) {
     const x=side*(12+46*u);
     const arc=sin(PI*(.18+.97*u));
     const y=129+arc*4.3+raise*(1.05-.62*u)+(v-.5)*(female?4.4:6.1)*sin(PI*u)**.52;
     const z=depth(x,y)+.58+.79*sin(PI*v)*sin(PI*u);
-    ink.copy(hair).lerp(skin,.14+.31*abs(v-.53)).multiplyScalar(.58+.18*sin(u*137-v*4));
+    const edge=ramp(abs(v-.5),.17,.52)+.48*(1-ramp(u,0,.13));
+    ink.copy(hair).lerp(skin,min(1,.085+.67*edge)).multiplyScalar(.79+.09*sin(u*137-v*4));
     return [x,y,z,ink];
-  },.67,true);
+  }
+  const brow=patch(parent,'Brow hair',48,8,browPoint,.67,true);
   return (blink,dx,dy,expression,smile)=>{
     closure=blink;
     gazeX=dx; gazeY=dy; raise=expression; squint=smile;
+    fixation.set(centre+gazeX,113.8+gazeY);
+    hairs(aperture,surface,browPoint,centre,width,closure);
     cornea.draw();
     for(const lid of lids) lid.draw();
     brow.draw();

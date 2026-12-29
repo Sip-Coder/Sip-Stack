@@ -218,7 +218,7 @@ const TourPeople = (() => {
         [-11, 0.02, 0.1, 5],
         [-10.75, 2.1, 3, 4],
         [-9.5, 4, 5.6, 2],
-        [-8.4, man ? 5.9 : 5.15, 6.2, 1.1],
+        [-8.4, spec?.studioFace ? (man ? 5.31 : 4.96) : man ? 5.9 : 5.15, 6.2, 1.1],
         [-6.3, man ? 6.38 : 5.85, 6.8, 0.8],
         [-4, 6.64, 7.9, -0.35],
         [-1.9, 7.15, 8.8, -1.05],
@@ -256,13 +256,13 @@ const TourPeople = (() => {
         x = A(x)
         return (
           (spec?.studioFace ? 0.43 : 0.68) * G(x - 4, y + 2.34, 1.97, 1.6) -
-          0.41 * G(x - 3, y - 0.18, 1.99, 1.06) +
+          (spec?.studioFace ? 0.28 : 0.41) * G(x - 3, y - 0.18, 1.99, 1.06) +
           (spec?.studioFace ? 0.4 : 0.58) * G(x - 3, y - 1.48, 2.55, 0.82) +
           0.62 * G(x, y + 6, 3, 1.6) +
           0.32 * G(x, y + 9.6, 2.4, 1.1) -
           0.25 * G(x, y + 7.94, 1.95, 0.42) +
-          (man ? 2.25 : 1.64) * nose * G(x, y + 1.24, 1.12 * flare, 3.13) +
-          (man ? 2.29 : 1.99) * nose * G(x, y + 3.1, 1.19 * flare, 0.98) +
+          (man ? 2.25 : 1.64) * nose * G(x, y + 1.24, (spec?.studioFace ? 1.24 : 1.12) * flare, 3.13) +
+          (spec?.studioFace ? (man ? 1.77 : 1.59) : man ? 2.29 : 1.99) * nose * G(x, y + 3.1, 1.19 * flare, 0.98) +
           1.23 * G(x - 1.34 * flare, y + 3.47, 0.7 * flare, 0.68) +
           (fullBeard ? 0.6 * G(x, y + 9.7, 4.5, 1.7) : 0) -
           0.16 * G(x, y + 4.75, 0.3, 0.6)
@@ -371,12 +371,30 @@ const TourPeople = (() => {
         shade,
         (t) => 0.041 * S(t * P),
       )
+      if (spec?.studioFace) {
+        // Lashes grow along the moving upper lid, away from the cornea.
+        for (let j=0; j<27; j++) {
+          const q=.14+j*.0316
+          const [x,y]=almond(q,true)
+          const l=(.11+.31*q+.08*S(4.7*j))*(man?.78:1)
+          const root=.14+.32*S(q*P)
+          arc(t=>F(x+s*t*l*.48,y+t*l*(.42+.34*t),root+.82*l*t),
+            browHair, t=>.022*(1-.96*t),4,5)
+        }
+      }
       eyes.push([eyeStart, V.length])
-      arc(
-        (t) => F(s * (1.06 + spacing + 4.35 * t), (man ? 1.3 : 1.58) + brow + (man ? 0.49 : 0.63) * S(t * P) - (0.24 - slant) * t + s * raised, 0.057),
-        browHair,
-        (t) => (man ? 0.365 : 0.28) * W(hi(0, S(t * P)), 0.32) * (1.43 - 0.92 * t),
-      )
+      const browAt=(t,h=0,z=.057)=>F(s*(1.06+spacing+4.35*t),
+        (man ? 1.3 : 1.58)+brow+(man ? .49 : .63)*S(t*P)-(.24-slant)*t+s*raised+h,z)
+      const browRadius=t=>(man?.365:.28)*W(hi(0,S(t*P)),.32)*(1.43-.92*t)
+      if (spec?.studioFace) {
+        arc(t=>browAt(t),blend(browHair,skin,.18),t=>browRadius(t)*.7,9,36)
+        for (let i=0;i<43;i++) {
+          const v=.017+i*.0212, w=browRadius(v)
+          const slope=.56+.39*C(i*4.31)
+          arc(t=>browAt(v+t*(.042+.026*v), w*(t*1.49-.74)*slope,
+            .046+w*(.51+.25*S(t*P))), tint(browHair,.79+.35*S(2.57*i)),t=>.036*(1-.9*t*t),4,5)
+        }
+      } else arc(t=>browAt(t),browHair,browRadius)
       arc(
         (t) => F(s * (0.47 + 0.95 * t) * flare, -3.84 + 0.24 * S(t * P) + 0.038 * t, 0.036),
         tint(shade, 0.75),
@@ -390,7 +408,8 @@ const TourPeople = (() => {
       if (spec?.studioFace) {
         const roll = (1 - a * a) * (1 - 0.11 * a)
         const cupid = 0.395 + 0.156 * G(a - 0.28, 0, 0.22, 1)
-        return [x, y + lips * roll * (k === 0 ? 0 : k > 0 ? cupid : -0.525)]
+        const natural = -6.21 + .54*smile*sq(a) + .091*G(a-.42,0,.26,1) + raised*(t-.5)
+        return [x, natural + lips * roll * (k === 0 ? 0 : k > 0 ? cupid : -.59-.04*C(a*P))]
       }
       return [x, y + lips * (k === 0 ? 0 : k > 0 ? (0.42 + 0.22 * G(a - 0.28, 0, 0.23, 1)) * (1 - a * a) : -0.58 * (1 - a * a))]
     }
@@ -398,14 +417,15 @@ const TourPeople = (() => {
       grid(
         46,
         8,
-        (t, v) => F(...ler(lip(t, 0), lip(t, i), v), 0.045 + 0.31 * W(S(t * P), 0.64) * C(v * 1.4)),
+        (t, v) => F(...ler(lip(t, 0), lip(t, i), v), 0.045 + (spec?.studioFace ? 0.24 : 0.31) * W(S(t * P), 0.64) * C(v * 1.4)),
         spec ? blend(skin, 0x872e2d, i > 0 ? (spec.studioFace ? 0.44 : 0.57) : 0.33)
           : i > 0 ? blend(shade, rosy, 0.5) : blend(rosy, 0xf09782, 0.34),
         false,
         i < 0,
+        !!spec?.studioFace,
       )
     arc(
-      (t) => F(...lip(t, 0), 0.07 + 0.315 * W(S(t * P), 0.64)),
+      (t) => F(...lip(t, 0), 0.07 + (spec?.studioFace ? .245 : .315) * W(S(t * P), 0.64)),
       tint(shade, spec?.studioFace ? 0.94 : 0.72),
       (t) => spec?.studioFace ? 0.044 * S(t * P) + 0.017 : 0.065 * S(t * P) + 0.032,
     )
@@ -445,12 +465,23 @@ const TourPeople = (() => {
           tint(skin, 0.83),
           (t) => 0.048 * S(t * P),
         )
-        arc(
-          (t) => F(s * (0.05 + 2.48 * t) * (museumGuest ? mouth : 1), -5.25 - 0.27 * t - 0.62 * t * t, 0.07),
-          hair,
-          (t) => (mature ? 0.62 : 0.48) * W(S(t * P), 0.3),
-        )
-        if (!compact)
+        if (spec?.studioFace) {
+          // Short tapered hairs lie against the lip, longer near each
+          // corner. Keep the philtrum visible between the two sides.
+          for (let i=0;i<56;i++) {
+            const u=i/56, reach=.57+.28*u+.062*C(i*3.57)
+            const x=s*(.065+u*2.21)*mouth, y=-4.91-.53*u*u+.054*S(i*7.3)
+            arc(t=>F(x+s*t*(.14+.22*u),y-t*reach,.039+.118*S(t*P)+.062*t),
+              blend(hair,lock,.19+.21*C(i*2.1)), t=>(mature?.093:.074)*(1-.81*t*t),5,9)
+          }
+        } else {
+          arc(
+            (t) => F(s * (0.05 + 2.48 * t) * (museumGuest ? mouth : 1), -5.25 - 0.27 * t - 0.62 * t * t, 0.07),
+            hair,
+            (t) => (mature ? 0.62 : 0.48) * W(S(t * P), 0.3),
+          )
+        }
+        if (!compact && !spec?.studioFace)
           for (let j = 0; j < 10; j++) {
             let x = s * (0.18 + j * 0.24)
             arc(
@@ -466,7 +497,7 @@ const TourPeople = (() => {
       // Thick curls at the chin taper into the cheeks and stubble.
       const depth = mature ? 0.89 : 0.61
       for (let s of pair) {
-        for (let i = 0, n = compact ? 7 : 12; i < n; i++) {
+        for (let i = 0, n = spec?.studioFace ? 31 : compact ? 7 : 12; i < n; i++) {
           const t = (i + 0.5) / n, x = s * t * 5.9,
             top = -8.14 + 3.41 * t * t, bottom = -10.8 + 2.54 * t * t
           tube([
@@ -474,7 +505,7 @@ const TourPeople = (() => {
             F(x * 0.81, bottom + 0.42, 0.46),
             [x * 0.68, head + bottom - depth * (1 - t), 5 - 0.67 * t],
           ], tint(hair, 0.83 + rand() * 0.22),
-          (u) => (compact ? 0.74 : 0.58) * (0.22 + S(u * P)), 9, 17)
+          (u) => (spec?.studioFace ? .269+.05*S(i*2.31) : compact ? 0.74 : 0.58) * (0.22 + S(u * P)), 9, 17)
         }
       }
     }
@@ -1888,10 +1919,10 @@ const TourPeople = (() => {
           const [x, y, z, dx, dy, dz] = spline(strap, t)
           // Clear the raised embroidery as the leather passes over
           // the sweater. Keep both edging cords on the same surface.
-          const ease = spec?.studioFace && z > 0 ? 1.16 * G(y-129,0,5.1,1) : 0
+          const ease = spec?.studioFace && z > 0 ? 1.24 * G(y-136.85,0,3.7,1) : 0
           return add([x, y, z+ease], mul(unit([dx, dy, dz]), r))
         }
-        grid(3, compact ? 44 : 66, (u, v) => web(v, (u - 0.5) * 2.36), bc, false, false, true)
+        grid(3, spec?.studioFace ? 160 : compact ? 44 : 66, (u, v) => web(v, (u - 0.5) * 2.36), bc, false, false, true)
         for (let s of pair) arc((t) => web(t, s * 1.12), leather, 0.165, 6, compact ? 183 : 153)
       } else
         for (let s of pair)

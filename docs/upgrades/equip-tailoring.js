@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {fitApron} from './equip-apron.js';
 
 const {sin,cos,PI} = Math;
 const tau = PI * 2;
@@ -158,6 +159,7 @@ export function tailorStaff(root,row) {
     return project;
   }
   const apron = /apron/.test(row.look), coat = /coat/.test(row.look), tea = /wrap/.test(row.look);
+  if (apron) fitApron(root);
   const theme=row.location.split(' · ')[0];
   const dark = new T.Color(tea ? 0x392f52 : theme==='Winery' ? 0x4d1f39 : 0x103d3e);
   const gold = new T.Color(brass);

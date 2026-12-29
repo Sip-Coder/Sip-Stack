@@ -128,6 +128,12 @@ export function createStage(host, onState) {
 
   // Feet and hands solve contacts in the source world. Frame the result
   // afterward, so neither viewport's scale can affect the motion.
+  function anchor(out) {
+    following.updateWorldMatrix(true,false);
+    if (following.userData.eyeLine) return following.userData.eyeLine(out);
+    return out.setFromMatrixPosition(following.matrixWorld);
+  }
+
   function pose(dt, select) {
     pivot.matrix.identity();
     pivot.updateMatrixWorld(true);
@@ -145,10 +151,9 @@ export function createStage(host, onState) {
     if (following) {
       // Follow the displacement only. Keep manual pan offsets as the
       // picker stoops or the operator straightens between strokes.
-      following.updateWorldMatrix(true,false);
-      anchorDelta.setFromMatrixPosition(following.matrixWorld).sub(anchorPosition);
+      anchor(anchorDelta).sub(anchorPosition);
       target.add(anchorDelta);
-      anchorPosition.setFromMatrixPosition(following.matrixWorld);
+      anchorPosition.add(anchorDelta);
     }
   }
 
@@ -334,19 +339,18 @@ export function createStage(host, onState) {
         target.y += span.y * (portrait ? .343 : raised ? .235 : .085);
         // The press, vat and trellis shift the actor off the centre of
         // the equipment bounds. Frame the eyes on request, in both panes.
-        const marker=row.tab==='Astra' && second.getObjectByName(portrait ? 'Estate portrait' : 'Estate grip');
+        const marker=portrait && second.userData.eyeLine ? second :
+          row.tab==='Astra' && second.getObjectByName(portrait ? 'Estate portrait' : 'Estate grip');
         if (marker) {
-          marker.updateWorldMatrix(true,false);
           following = marker;
-          anchorPosition.setFromMatrixPosition(following.matrixWorld);
-          target.copy(anchorPosition);
-          if (portrait) target.y -= span.y*.032;
+          target.copy(anchor(anchorPosition));
+          if (portrait) target.y -= span.y*.006;
         }
         if (second.userData.duetSide && settings.mode === 'upgrade')
           target.x += second.userData.duetSide * (row.tab==='Sip Equip' ? .49 : row.tab==='Village' ? .37 : .39) * pivot.scale.x;
         if (row.tab === 'Heroes' && portrait) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);
-        if (portrait && row.name === 'Grape picker') direction.set(1,-3.2,8);
+        if (portrait && row.name === 'Grape picker') direction.set(2.3,-2.5,8);
         if (!portrait && row.tab === 'Astra') {
           if (row.name === 'Barrel sampler') direction.set(7.2,2.8,4);
           if (row.name === 'Press operator') direction.set(4.6,3.7,6);

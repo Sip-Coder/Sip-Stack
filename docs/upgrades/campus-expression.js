@@ -26,6 +26,38 @@ function patches(m,name='Portrait') {
   return out;
 }
 
+// Soften the sharp tip and the step under the lower lip in the authored
+// profile. Work in the identity's unscaled facial coordinates so the
+// nostrils, lips and facial hair all follow the underlying skin.
+function profile({V,N,head,man,spec},base,end) {
+  const {width,length,drop,bridge,nose,bulb,chin}=spec.identity;
+  for(let i=base.from;i<end;i+=3) {
+    const z=V[i+2];
+    const x=V[i]/width, y=(V[i+1]-head)/(V[i+1]<head?length:1);
+    const jaw=bell((y+8.46)/2.71)*ease((abs(x)-2)/3);
+    V[i]*=1-.059*jaw;
+    if(z<=.3) continue;
+    const gate=ease((z-.3)/4);
+    const tip=bell(x/(1.14*bulb))*bell((y+3.1+drop)/.85);
+    const root=bell(x/1.16)*bell((y+1.31)/2.16);
+    const fold=bell(x/2.64)*bell((y+7.91)/.68);
+    const point=bell(x/3.43)*bell((y+9.64)/1.38);
+    const columella=bell(x/.6)*bell((y+3.89+drop)/.63);
+    V[i+2]+=gate*(.18*columella+.31*fold-(.22+.46*chin)*point-
+      (man?.64:.57)*nose*tip-(man?.54:.31)*bridge*root);
+  }
+  // Rebuild the surface normals on the wrapped facial grid. The features
+  // are separate meshes and retain their own surfaces.
+  const {from,to,width:w}=base;
+  const d=3*w,dx=new T.Vector3(),dy=new T.Vector3(),q=new T.Vector3();
+  for(let i=from+d;i<to-d;i+=3) {
+    const u=(i-from)%d;
+    dx.fromArray(V,i+(u===d-3?3-d:3)).sub(q.fromArray(V,i+(u?-3:d-3)));
+    dy.fromArray(V,i+d).sub(q.fromArray(V,i-d));
+    dx.cross(dy).normalize().toArray(N,i);
+  }
+}
+
 function eyelids(parts,index,rest,V) {
   const eye=parts[index], glint=parts[index+1];
   // A fixed white bead on the exported eye cannot follow the cornea.
@@ -112,16 +144,44 @@ function mouth(actor,lower,upper) {
 
 // Trace each lock along its authored tube. A periodic phase around the
 // section avoids pinching stripes where the first and last ring meet.
-function hairAndEyes(m,actor) {
+function hairAndEyes(m,actor,eyes) {
   const geometry=actor.body.geometry;
   const locks=new T.BufferAttribute(new Int16Array(m.V.length),3,true);
   const axis=new T.BufferAttribute(new Int8Array(m.V.length),3,true);
   const basis=new T.Matrix3();
   const d=new T.Vector3(),p=new T.Vector3();
+  for(const eye of eyes) {
+    for(let i=eye.from;i<eye.to;i+=3) {
+      const j=(i-eye.from)/3;
+      locks.setXYZ(i/3,j%eye.width/(eye.width-1),Math.floor(j/eye.width)/(eye.rows-1),-1);
+    }
+  }
   for(const [k,g] of patches(m,'Hair').entries()){
     const rgb=m.colors, a=g.from;
     const swatch=(rgb[a]<<16)|(rgb[a+1]<<8)|rgb[a+2];
     if(swatch===m.spec.scarf||swatch===m.spec.leather) continue;
+    if (g.width<=11 && g.rows>=9) {
+      // Fair successive hair rings along the strand, keeping the part
+      // and the ends fixed. Preserve the thickness of each section.
+      const step=g.width*3;
+      for (let pass=0;pass<2;pass++) {
+        const centers=[];
+        for(let i=g.from;i<g.to;i+=step) {
+          const center=new T.Vector3();
+          for(let j=i;j<i+step;j+=3) center.add(p.fromArray(m.V,j));
+          centers.push(center.divideScalar(g.width));
+        }
+        for(let j=1;j<g.rows-1;j++) {
+          // Keep fitted sides and the nape against the scalp. Most of
+          // the visible angular breaks are in the swept fringe.
+          const fringe=ease((centers[j].z-2)/5);
+          if(!fringe) continue;
+          d.lerpVectors(centers[j-1],centers[j+1],.5).sub(centers[j]).multiplyScalar(.54*fringe).clampLength(0,.22);
+          const row=g.from+step*j;
+          for(let i=row;i<row+step;i+=3) p.fromArray(m.V,i).add(d).toArray(m.V,i);
+        }
+      }
+    }
     for(let i=g.from;i<g.to;i+=3){
       const j=(i-g.from)/3;
       const u=2*PI*(j%g.width)/g.width;
@@ -136,7 +196,7 @@ function hairAndEyes(m,actor) {
   geometry.setAttribute('shaft',axis);
   const material=actor.body.material, source=material.onBeforeCompile;
   const original=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>original+'-portrait-2';
+  material.customProgramCacheKey=()=>original+'-portrait-3';
   material.onBeforeCompile=(shader,renderer)=>{
     source(shader,renderer);
     shader.uniforms.hairBasis={value:basis};
@@ -145,6 +205,13 @@ function hairAndEyes(m,actor) {
     );
     shader.fragmentShader='#define LAB_CAMPUS_HAIR\nvarying vec3 campusLock,fiberAxis;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
+        if(campusLock.z<-.5) {
+          // Light falling under the brow and the wet edge of the lower lid.
+          float u=campusLock.x, v=campusLock.y;
+          float corner=smoothstep(.22,.5,abs(u-.5));
+          diffuseColor.rgb*=1.-.32*corner-.25*smoothstep(.47,1.,v);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.087,.069),.42*corner);
+        }
         if(campusLock.z>.5) {
           float v=(campusLock.z-.6)*2.5;
           float x=atan(campusLock.y,campusLock.x+.00001)+.06*sin(8.*v);
@@ -161,6 +228,8 @@ function hairAndEyes(m,actor) {
           vec2 delta=cloth.xy*1.48-vec2(-.16,.174);
           float aa=clamp(fwidth(delta.x)+fwidth(delta.y),.04,.58);
           float glint=1.-smoothstep(.036,.087+.24*aa,length(delta));
+          float rim=1.-smoothstep(.02,.12,abs(campusLock.y-.12));
+          outgoingLight+=vec3(.043,.047,.05)*rim;
           outgoingLight+=vec3(1.,.98,.93)*glint*(1.-smoothstep(.19,.58,aa));
         }
         if(campusLock.z>.5) {
@@ -180,7 +249,7 @@ function hairAndEyes(m,actor) {
 function follow(actor,eyes,base,m) {
   const {stitch}=actor.body.geometry.attributes;
   stitch.setUsage(T.DynamicDrawUsage);
-  const basis=hairAndEyes(m,actor);
+  const basis=hairAndEyes(m,actor,eyes);
   const p=actor.rig.positions;
   const left=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(),forward=new T.Vector3();
   const mid=new T.Vector3(),view=new T.Vector3(),point=new T.Vector3();
@@ -239,6 +308,7 @@ export function expression(m,actor,id) {
   const eyes=indices.map(i=>parts[i]);
   const lower=parts[indices[1]+9], upper=parts[indices[1]+10];
   const seam=parts[indices[1]+11];
+  profile(m,parts[0],parts.at(-1).to);
   const rest=V.slice(0,parts.at(-1).to);
   const lids=indices.map(i=>eyelids(parts,i,rest,V));
   // Disable the source's whole-eye scale blink on this copy alone.
