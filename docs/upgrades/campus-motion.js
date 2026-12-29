@@ -152,9 +152,8 @@ export function campusStudy(id,member,spec) {
     }
     if (place) {
       exchange=conversation(place,time);
-      respond(pose,exchange,time,place,place.partner>84 && place.side<0 ? 1.65 : 1.58);
+      respond(pose,exchange,time,place,place.partner>84 && place.side<0 ? 1.65 : 1.58,spec.man);
       target=pose.look;
-      elbows(pose,false,false);
       return;
     }
     if (spec.seated) {

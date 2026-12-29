@@ -36,7 +36,7 @@ export function conversation({side,table},time) {
   return {voice,listen,glance,emphasis,nod};
 }
 
-export function respond(pose,cue,time,{side,table},oppositeHeight) {
+export function respond(pose,cue,time,{side,table},oppositeHeight,man) {
   const {glance,emphasis,nod}=cue;
   // Eye height is measured before the shared 27 cm seated transform.
   // Both sight lines meet at the other guest, with a glance down at the cup.
@@ -46,15 +46,29 @@ export function respond(pose,cue,time,{side,table},oppositeHeight) {
   const out=side<0 ? 'right':'left';
   const rest=side<0 ? 'left':'right';
   const pace=sin((1.83+.137*table)*time+side);
-  const reach=(.129+.012*table)*emphasis;
-  const lift=.024*cue.listen*sin(3.1*time+side);
-  // Rotate the outer forearm as the palm opens. Give the listener a
-  // smaller answering motion after the speaker has finished the gesture.
-  pose[out]=[side*(.135+.062*emphasis+.012*pace),1.108+reach+.013*pace+lift,.352+.054*emphasis];
-  pose[rest]=[-side*(.141+.016*pace),1.114+.021*nod+.046*cue.listen,.288+.018*pace+.035*cue.listen];
-  pose.grip={
-    [out]:{axis:[-side*(.34+.28*emphasis),.82-.7*emphasis,.54+.12*pace]},
-    [rest]:{axis:[side*(.16+.35*cue.listen),.89,.12-.35*cue.listen]}
+  // There is no handle in either hand. The tool solver projects the
+  // palm across a shaft and can point the hand back toward the elbow.
+  // Use the free gesture rig instead, pronating along the forearm, and
+  // let the fingertips follow the same pitch as the wrist.
+  const restPitch=man ? 1.605 : 1.708;
+  // The hand eases into a conversational flourish more slowly than
+  // the lips form a syllable. Average four nearby beats so seeking to
+  // any point on the shared clock reproduces the same gesture.
+  const beat=t=>conversation({side,table},t).emphasis;
+  const offer=.4*emphasis+.2*(beat(time-.21)+beat(time-.105)+beat(time+.105))+.13*cue.listen;
+  const raised=.082*nod+.12*cue.listen;
+  const lift=.046+.033*pace;
+  pose[out]={
+    free:true, lift, spread:.18+.12*offer,
+    bend:restPitch-lift+.44*offer+.022*pace,
+    drift:-.18+.038*pace, wave:.043*sin(2.1*time+side),
+    roll:side*(.74-1.68*offer), open:.23+.47*offer
+  };
+  pose[rest]={
+    free:true, lift:-.038, spread:.16,
+    bend:restPitch+.07+raised-.022*pace,
+    drift:-.14-.024*pace, wave:-.033*pace,
+    roll:-side*(.96-.44*cue.listen), open:.19+.27*cue.listen
   };
   pose.sway=.012*pace;
   pose.bend=.069+.042*emphasis+.035*nod;

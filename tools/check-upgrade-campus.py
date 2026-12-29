@@ -16,11 +16,70 @@ with sync_playwright() as pw:
       const {dispose} = await import('./models.js');
       const {identity} = await import('../campus/identity.js');
       const {cup,offset,angle} = await import('../upgrades/campus-conversation.js');
+      // Retain the groups for the two live buffers without adding any
+      // debug state to the gallery. Uni builds the bind mesh here and
+      // Academy decompresses its own archived version.
+      const {TourPeople}=await import('../campus/people.js?v=carry1');
+      const rigs=new WeakMap();
+      for (const key of ['createCrew','fromMesh']) {
+        const build=TourPeople[key];
+        TourPeople[key]=(...args)=>{
+          const rig=build(...args);
+          rigs.set(rig.positions,rig);
+          return rig;
+        };
+      }
       const roster = await (await fetch('./campus-data/roster.json')).json();
       const T = await import('three');
       const rows = cast.filter(r => ['Uni','Sip Academy'].includes(r.tab) && r.kind==='Human');
       const a = new T.Vector3(), b = new T.Vector3();
       let reviewed=0, paired=0, boot=Infinity, rim=Infinity, soles=Infinity;
+      let bend=0, radius=Infinity, speed=0, table=Infinity;
+      function wristProbe(body) {
+        const pos=body.geometry.attributes.position;
+        const {indices,groups}=rigs.get(pos.array);
+        // The bare arm on the right ends before any wristwatch rings.
+        const arm=groups.find(g=>g.name==='Forearm R');
+        const circumference=g=>Math.max(indices[g.start+1],indices[g.start+2])-g.vert;
+        const rows=(arm.to/3-arm.vert)/circumference(arm);
+        // Sample centroids and radii of real skinned cross sections,
+        // including the blend between forearm and hand. A folded hand
+        // or a collapsed wrist must fail even if its target was reached.
+        function ring(group,t,rows) {
+          const n=circumference(group), start=group.vert+Math.round(t*(rows-1))*n;
+          const center=new T.Vector3();
+          return (joint=false) => {
+            center.set(0,0,0);
+            for(let i=0;i<n;i++) center.add(a.fromBufferAttribute(pos,start+i));
+            center.divideScalar(n);
+            if(joint) for(let i=0;i<n;i++)
+              radius=Math.min(radius,a.fromBufferAttribute(pos,start+i).distanceTo(center));
+            return center;
+          };
+        }
+        const hands=groups.filter(g=>g.wrist);
+        if(hands.length!==2) throw Error('missing hand landmarks');
+        const arms=hands.map(g=>{
+          const fore=groups.find(f=>f.name.startsWith('Forearm') && f.side===g.side);
+          const handRows=(g.fingers/3-g.vert)/circumference(g);
+          const forearm=ring(fore,.49,rows), wrist=ring(fore,.82,rows);
+          const knuckles=ring(g,.65,handRows), previous=new T.Vector3();
+          return frame=>{
+            const joint=wrist(true), palm=knuckles();
+            const low=forearm();
+            a.subVectors(joint,low);
+            b.subVectors(palm,joint);
+            bend=Math.max(bend,a.angleTo(b)*180/Math.PI);
+            if(frame) speed=Math.max(speed,12*palm.distanceTo(previous));
+            previous.copy(palm);
+            for(let i=g.vert;i<g.to/3;i++){
+              const x=pos.getX(i),z=pos.getZ(i);
+              if(Math.hypot(x,z-offset/Math.sin(angle))<.334) table=Math.min(table,pos.getY(i)-.737);
+            }
+          };
+        });
+        return frame=>arms.forEach(check=>check(frame));
+      }
       for(const row of rows) {
         const id = Number(row.image.split('-').pop().split('.')[0]);
         const root = await revision(row,new AbortController().signal);
@@ -63,12 +122,13 @@ with sync_playwright() as pw:
           // Sample the complete exchange on each campus. Project the real
           // shoe vertices into a shared frame and look for crossed feet.
           const mouths=bodies.map(body=>body.getObjectByName('Mouth lining').geometry.attributes.position);
-          const talks=[0,0];
+          const talks=[0,0], wrists=bodies.map(wristProbe);
           for(let frame=0;frame<144;frame++){
             root.userData.animate(frame/12);
             root.updateMatrixWorld(true);
             let speaking=0;
             for (const [k,body] of bodies.entries()) {
+              wrists[k](frame);
               const mouth=mouths[k], col=mouth.count/5, mid=Math.floor(col/2);
               a.fromBufferAttribute(mouth,mid);
               b.fromBufferAttribute(mouth,4*col+mid);
@@ -91,10 +151,13 @@ with sync_playwright() as pw:
           }
           check(talks.every(n=>n>12),'missing a response');
           check(boot>.005 && soles>.005 && rim>.005,'intersected a guest, cup or table');
+          check(bend<15 && radius>.015,'folded or pinched wrist');
+          check(speed>0 && speed<1,'implausible hand motion');
+          check(table>.005,'fingertips below the table');
           paired++;
         } finally { dispose(root); }
       }
-      return {reviewed,paired,soleGap:2*soles,tableBase:boot,cup:rim};
+      return {reviewed,paired,wristBendDeg:bend,wristRadius:radius,palmSpeed:speed,table,soleGap:2*soles,tableBase:boot,cup:rim};
     }""")
     print(results)
     assert results['reviewed'] == 210 and results['paired'] == 8

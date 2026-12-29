@@ -1886,7 +1886,10 @@ const TourPeople = (() => {
         ]
         const web = (t, r) => {
           const [x, y, z, dx, dy, dz] = spline(strap, t)
-          return add([x, y, z], mul(unit([dx, dy, dz]), r))
+          // Clear the raised embroidery as the leather passes over
+          // the sweater. Keep both edging cords on the same surface.
+          const ease = spec?.studioFace && z > 0 ? 1.16 * G(y-129,0,5.1,1) : 0
+          return add([x, y, z+ease], mul(unit([dx, dy, dz]), r))
         }
         grid(3, compact ? 44 : 66, (u, v) => web(v, (u - 0.5) * 2.36), bc, false, false, true)
         for (let s of pair) arc((t) => web(t, s * 1.12), leather, 0.165, 6, compact ? 183 : 153)

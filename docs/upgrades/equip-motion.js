@@ -1,3 +1,4 @@
+import {handStudy} from './equip-hands.js';
 import * as T from 'three';
 import {expressionStudy} from './equip-expression.js';
 import { serviceSetting, cooperTools, sampleTask } from './equip-props.js';
@@ -40,7 +41,7 @@ const axis = new T.Vector3(), bend = new T.Vector3(), ray = new T.Vector3();
 // Rotate each pair around its original bend plane. Bone lengths are authored
 // per actor and per frame (e.g. the last inch of a reach over a worktop).
 // Let the clavicle travel for the last few mm instead of stretching the arm.
-function solve([upper, lower, joint], anchor, target, sign) {
+function solve([upper, lower, joint], anchor, target, sign, hand) {
   const upperLength = (sign ? .311 : .445) * upper.scale.y;
   const lowerLength = (sign ? .261 : .434) * lower.scale.y;
   axis.subVectors(target, anchor);
@@ -53,8 +54,12 @@ function solve([upper, lower, joint], anchor, target, sign) {
   // Use the recorded elbow/knee as a pole. A little extra outward rotation
   // of the humerus leaves room for sleeves as the ribcage turns.
   bend.subVectors(lower.position,anchor);
-  if (sign) bend.x += sign * .046;
-  else bend.z += .042;
+  if (sign) {
+    bend.x += sign * .046;
+    // Let the elbow follow the palm around a handle. Bias the pole
+    // behind the wrist to limit radial deviation on raised utensils.
+    bend.addScaledVector(ray.copy(down).applyQuaternion(hand.quaternion),-.112);
+  } else bend.z += .042;
   bend.addScaledVector(axis, -bend.dot(axis)).normalize();
   upper.position.copy(target).addScaledVector(axis,-length);
   lower.position.copy(upper.position).addScaledVector(axis,along).addScaledVector(bend,radius);
@@ -72,7 +77,7 @@ function turn(bone, pivot, rotation, shift) {
 // Anchor the supporting hands at the actual page or table surface. The
 // guests have different heights and hand scales. Measure the lower edge
 // of each resting grip before adding gestures, then solve the arms to it.
-function tableContact(root,sides,id) {
+function tableContact(root,sides,id,digits) {
   const reading=root.userData.action==='Follow a line of text';
   const sample=root.userData.animate;
   sample(id===34 ? 4 : 0);
@@ -80,12 +85,15 @@ function tableContact(root,sides,id) {
   const point=new T.Vector3(), pivot=new T.Vector3(), move=new T.Vector3();
   const q=new T.Quaternion(),euler=new T.Euler();
   const {skinIndex}=root.geometry.attributes;
-  const hands=sides.map(({grip})=>{
+  const mesh=digits();
+  const hands=sides.map(({grip},side)=>{
     const start=root.skeleton.bones.indexOf(grip[0]);
     let lowest=Infinity;
+    const [a,b]=mesh.userData.digits[side];
+    for(let i=a;i<b;i++) lowest=Math.min(lowest,mesh.geometry.attributes.position.getY(i));
     for (let i=0;i<skinIndex.count;i++) {
       const j=skinIndex.getX(i)-start;
-      if (j>=0 && j<grip.length)
+      if (j===0 && root.geometry.attributes.position.getY(i)>-.04)
         lowest=Math.min(lowest,root.getVertexPosition(i,point).y);
     }
     return {grip,neutral:grip[0].position.y,correction:(reading ? .8058 : .78515)-lowest};
@@ -102,7 +110,7 @@ function tableContact(root,sides,id) {
       // As a hand leaves the table, turn the palm inward and sweep the
       // wrist slightly on the stressed beats. Release back into the rest.
       const accent=Math.sin(cycle*4+.44*Math.sin(cycle*3));
-      q.setFromEuler(euler.set(.066*lift*accent,-.176*lift,.38*lift));
+      q.setFromEuler(euler.set(.066*lift*accent,-.102*lift,.12*lift));
       pivot.set(0,.056*hand.scale.y,0).applyQuaternion(hand.quaternion).add(hand.position);
       move.set(.026*lift*accent,correction*(1-lift),-.014*lift);
       for (const part of grip) turn(part,pivot,q,move);
@@ -138,7 +146,8 @@ export function upgradeStaff(root, row) {
   const [left,right] = sides.map(side => side.grip[0]);
 
   const expression = expressionStudy(root,face,sides,held,id);
-  const seat = seated && tableContact(root,sides,id);
+  const digits=handStudy(root,sides);
+  const seat = seated && tableContact(root,sides,id,digits);
   root.userData.animate = time => {
     // Everything is rebuilt from one sample. No previous frame is needed
     // for a paused pose, a jump around the loop, or a split comparison.
@@ -170,11 +179,11 @@ export function upgradeStaff(root, row) {
           delta.set(.103*arc,.041*inspect,.028+.057*(1-lift));
           rotation(.15*arc,.34*arc,.11*beat);
         } else if (aroma) {
-          delta.set(.04+.024*arc,.101*inspect,.062-.115*inspect);
-          rotation(.088*inspect,.15*arc,.028*beat);
+          delta.set(.04+.024*arc,.071*inspect,.074-.076*inspect);
+          rotation(.088*inspect,.15*arc+.155*inspect,.028*beat);
         } else {
           delta.set(.068*arc+bias*.018*inspect,(lab ? .112 : .084)*inspect+.007*beat,.054*(1-lift));
-          rotation(.062*arc,.52*arc,.083*beat);
+          rotation(.062*arc,.23*arc+.10*inspect,.083*beat);
         }
       } else {
         // Counter the gait with the shoulders, keeping the load level.
@@ -219,7 +228,7 @@ export function upgradeStaff(root, row) {
       }
       const hand = grip[0];
       wrist.set(0,.056 * hand.scale.y,0).applyQuaternion(hand.quaternion).add(hand.position);
-      solve(arm,shoulder,wrist,sign);
+      solve(arm,shoulder,wrist,sign,hand);
       // Ease the sleeve over the deltoid and into the inner elbow.
       // The long axis is reserved for reach, so grips stay registered.
       arm[0].scale.x *= 1.055;
@@ -239,6 +248,7 @@ export function upgradeStaff(root, row) {
     delta.subVectors(neck,pivot);
     rotation(nod + .037 * beat,glance, .038 * beat - .19 * glance);
     for (const part of face) turn(part,pivot,q,delta);
+    digits();
     expression(time);
   };
   root.userData.animate(0);

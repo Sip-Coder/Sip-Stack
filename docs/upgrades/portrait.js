@@ -49,9 +49,15 @@ export function expression(mesh,m,id) {
     }
     color.needsUpdate=true;
   }
+  // Each museum visitor starts partway through its source track.
+  // Avoid a frozen mid-blink when the user requests reduced motion.
+  const period=10.92+.13*(id%7);
+  const start=id<36?id*3.15+.81:0;
+  const phase=(start+id*1.761)%period;
+  const shift=[1.91,6.39,9.5].some(b=>phase>b-.18&&phase<b+.29)?.5:0;
   return (time,x,y,smile,effort,interest)=>{
     // A fast downstroke and a slower reopening. Pauses vary by identity.
-    const t=(time+id*1.761)%(10.92+.13*(id%7));
+    const t=(time+id*1.761+shift)%period;
     const pulse = d=>ease(d,0,.081)*(1-ease(d,.093,.227));
     const blink=pulse(t-1.91)+pulse(t-6.39)+pulse(t-9.5);
     const glance=Math.tanh(6*sin(time*1.71+id*3.2+.36*sin(time*1.58)));
