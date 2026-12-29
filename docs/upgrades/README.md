@@ -8,8 +8,9 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 
 - [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Compare a solo guest with a seated exchange. Watch the eyes, lips and hands as each guest takes a turn.
 - [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade, switch to Original, then return to Split to see the other speaker.
+- [Winery grower](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-3) · Orbit underneath the right grip. Check the post, thumb and wrapped fingers while the weight shifts.
+- [Cellar worker](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cellar-worker) · Look over the vat rim as the grape skins sink and rise. Switch to the side to see the knees and grip.
 - [Press operator](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra03) · Use **Hands** to follow the two grips through the bottom of the stroke.
-
 - [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-hummin) · Choose **Hands** and watch the fingers unfold into a wave. Pause and rotate to check the thumb hinge and palm pad in profile.
 - [Grape picker](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra01) · Slow the action to ¼× and follow the fruit from the trellis to the crate. Compare the knees and elbows at the lowest reach.
 - [Harvester](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-harvester) · Watch the return trip from the side. Check where the feet land as the worker backs up.
@@ -38,6 +39,8 @@ Appearance, review marks, notes and the last selection are stored locally under 
 - `surface.js` uses garment and material labels where available, including Astra and ISG. Bind coordinates keep embroidery and fabric patterns fixed to moving surfaces. Combined meshes without labels use approximate color classification.
 - `equip-finish.js` uses the original Equip surface masks and separate garment weights. `finish-data/equip.bin` contains 126 little-endian byte offsets followed by six bytes per vertex in People export order, gzip compressed. The six channels describe skin, hair, gloss, strand or binding position, fabric and tint weight. Regenerate matching masks if a mesh changes. This studio shader independently interprets that data. Its lighting and reflections can differ from the Sipopedia scenes.
 - `equip-portrait.js` refines the head surface while keeping the eyelids, lips, nostrils, ears and hair aligned to their source attachments. GPU morph targets move the jaw, cheeks and brow. `equip-hair.js` traces curved strands along the comb direction on exposed hairstyles. `equip-grips.js` fits hand motion to 12 serving rigs and staggers each finger during release.
+- `equip-palm.js` shapes the hand through the wrist and anchors nails on the distal pads. `equip-carry.js` builds slats, posts and cargo in the load’s frame. The arms follow both handles as the load moves. The eyes lead the head through an independent glance.
+- `village-vat.js` drives the punch-down plate through the floating grape skins. The knees, eyes, grip and fruit respond to the phase of that stroke. The motion is scripted.
 - For ten conversations, either guest opens the shared study. Four tables per campus, one coffee room and the Village cantina pair keep their own speech and listening cues. The conversations are silent, with authored gestures and gaze. Most work studies remain solo.
 - `portrait.js` fits the face to the neck axes of each estate worker. The camera follows the eyes or the midpoint between working hands while preserving manual pan. The museum shares the eyelid, gaze and cheek controls. The estate guides interpolate facial and eye geometry on separate tracks.
 - `micro-surface.js` provides procedural skin relief, twill, leather grain and highlights. The studio presets cast key-light shadows. The People lighting preset disables this pass. The second actor owns any deforming joint textures and releases them when the selection changes.
@@ -55,7 +58,7 @@ Run `python tools/check-upgrade-actors.py http://localhost:9000` to load both ve
 Run `python tools/check-upgrade-contacts.py http://localhost:9000` to measure hip height through route reversals, test coat clearance on the two counter hosts, and check the garnish, mallet and probe against their targets. These checks cover selected poses and actions. Use the review links above to inspect transitions and silhouettes from multiple angles.
 
 
-For detailed motion checks, run the seven scripts against the same server.
+For detailed motion checks, run these scripts against the same server.
 
 ```sh
 python tools/check-upgrade-aprons.py http://localhost:9000
@@ -65,9 +68,11 @@ python tools/check-upgrade-village.py http://localhost:9000
 python tools/check-upgrade-campus.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
+python tools/check-upgrade-palms.py http://localhost:9000
+python tools/check-upgrade-carry.py http://localhost:9000
 ```
 
-The Equip portrait test checks the closed facial surface, normals, skin weights, socket tracking and partner and cup fixations. The other scripts sample facial motion and reverse seeks, guide transitions, Hero actions, Village wrists and head movement, the two campus rosters and all Sip Equip staff. Conversation tests cover turn-taking and selected contacts with cups, tables and the floor.
+The palm test samples finger attachment and nail height. The delivery test checks each pad against the post and brackets, then measures vertical travel and ground contact. The Equip portrait test checks the closed facial surface, normals, skin weights, socket tracking and partner and cup fixations. The other scripts sample facial motion and reverse seeks, guide transitions, Hero actions, Village wrists and head movement, the two campus rosters and all Sip Equip staff. Conversation tests cover turn-taking and selected contacts with cups, tables and the floor.
 
 ### Interpreting hand measurements
 

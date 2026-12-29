@@ -292,6 +292,33 @@ export function expressionStudy(root,face,sides,held,id) {
   const d=new T.Vector3(), inv=new T.Quaternion(), q=new T.Quaternion(), angles=new T.Euler();
   const phase=(id*.618033989)%1;
   const cup=new T.Vector3();
+  // A stride lasts about a second. Follow the aisle for several strides,
+  // look across it, then check the load. Eyes lead the head on each turn.
+  const sight=new T.Vector3(), eyePoint=new T.Vector3();
+  function aisle(t,lead) {
+    const timer=(t+lead+phase*8)%(9.6+phase*2.1);
+    const across=wave(timer,.6,1.19,1.78,2.42);
+    const check=wave(timer,5,5.52,5.86,6.48);
+    const side=id%2 ? 1 : -1;
+    target.set(.24*cos(t*.93+phase*5),1.48+.06*sin(t*1.71),2.64);
+    target.lerp(sight.set(1.72*side,1.53,1.86),across);
+    // Blend in direction space so the last few degrees of a downward
+    // glance do not accelerate as the focus moves from far to near.
+    if (check) {
+      if (held) {
+        sight.copy(held.position);
+        sight.y+=.11*held.scale.y;
+      } else sight.set(-1.55*side,1.16,1.58);
+      eyePoint.set(0,.13,.078).multiply(head.scale).applyQuaternion(head.quaternion).add(head.position);
+      const farDistance=target.sub(eyePoint).length();
+      const nearDistance=sight.sub(eyePoint).length();
+      // Convergence must change continuously too, even at the first
+      // sample of a glance where the two targets are metres apart.
+      target.normalize().lerp(sight.normalize(),check)
+        .setLength(T.MathUtils.lerp(farDistance,nearDistance,check)).add(eyePoint);
+    }
+    return check;
+  }
   // The coffee-room rig solves both guests before projecting a partner's
   // live eye line into the socket. Never depend on the last rendered frame.
   let lidClosure=0, expression=0;
@@ -322,9 +349,9 @@ export function expressionStudy(root,face,sides,held,id) {
     const interest=moving ? .28 : inspect||reading ? .14 : .74*acknowledgement;
     const smile=phrase?.smile ?? interest*(.74+.26*warm);
     const brow=phrase?.brow ?? .2*warm+.16*small-.34*(inspect||reading ? 1 : 0);
+    let checking=0;
     if (moving) {
-      // Keep the gaze ahead of the feet, with glances up the aisle.
-      target.set(.48*cos(t*1.03+phase*5),1.41+.12*warm,2.64);
+      checking=aisle(t,-.072);
     } else if (talking) {
       // Look across the café table. Speakers glance down at the cup between
       // phrases. Listeners nod twice before picking up their own gesture.
@@ -351,9 +378,9 @@ export function expressionStudy(root,face,sides,held,id) {
     }
     frame();
     const angleX=Math.atan2(local.x,Math.max(.15,local.z));
-    const yaw=talking ? angleX*.71 : .115*Math.tanh(angleX*2.82);
+    const yaw=talking ? angleX*.71 : moving ? .39*Math.tanh(1.55*angleX) : .115*Math.tanh(angleX*2.82);
     const angle=Math.atan2(-local.y,Math.max(.15,talking ? Math.hypot(local.x,local.z) : local.z));
-    const limit=moving ? .072 : angle<0 ? .112 : .205;
+    const limit=moving ? .12+.33*checking : angle<0 ? .112 : .205;
     const pitch=talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
     // Rotate all facial attachments about the neck. The movement stays
     // independent of sleeve, hand and tool transforms.
@@ -363,6 +390,7 @@ export function expressionStudy(root,face,sides,held,id) {
       part.quaternion.premultiply(q);
     }
     if (serve) serve(t+.018,target);
+    if (moving) aisle(t,.06);
     frame();
     const range=Math.max(.21,local.length());
     const near=clamp(.30/range,.15,1);

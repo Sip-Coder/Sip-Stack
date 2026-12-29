@@ -12,7 +12,7 @@ export function seat(id) {
   return {partner:tables[table][partner],side:partner ? -1 : 1,table};
 }
 
-const {sin,cos,PI} = Math;
+const {sin,cos} = Math;
 function ease(x) {
   x=Math.min(1,Math.max(0,x));
   return x*x*(3-2*x);
@@ -58,45 +58,140 @@ export function conversation({side,table},time) {
   return {voice,listen,glance,chin,emphasis,echo,nod};
 }
 
-export function respond(pose,cue,time,{side,table},man) {
-  const {chin,emphasis,nod,echo}=cue;
-  // Give the head and pupils to the paired pose controllers instead of
-  // aiming at the tour's default camera target.
+export function respond(pose,cue,time,{side,table}) {
+  const {chin,emphasis,nod,echo,listen}=cue;
   pose.look=null;
-  // Keep forearms on opposite sides of the table. Open the outside palm
-  // toward the listener, then return it to the edge of the saucer.
-  const out=side<0 ? 'right':'left';
-  const rest=side<0 ? 'left':'right';
-  const pace=sin((1.83+.137*table)*time+side);
-  // There is no handle in either hand. The tool solver projects the
-  // palm across a shaft and can point the hand back toward the elbow.
-  // Use the free gesture rig instead, pronating along the forearm, and
-  // let the fingertips follow the same pitch as the wrist.
-  const restPitch=man ? 1.605 : 1.708;
-  // The hand eases into a conversational flourish more slowly than
-  // the lips form a syllable. Average four nearby beats so seeking to
-  // any point on the shared clock reproduces the same gesture.
-  const beat=t=>conversation({side,table},t).emphasis;
-  const offer=.4*emphasis+.2*(beat(time-.21)+beat(time-.105)+beat(time+.105))+.09*cue.listen;
-  // Give the shorter follow-up to the other hand. The cup-side hand
-  // turns up over the tabletop without passing through the cup.
-  const reply=echo*(.73+.069*table);
-  const raised=.048*nod+(.065+.019*table)*cue.listen+.35*reply;
-  const lift=.033+.033*pace+.046*offer;
-  pose[out]={
-    free:true, lift, spread:.207+(.14-.026*table)*offer,
-    bend:restPitch-lift+.44*offer+.022*pace,
-    drift:-.142+.038*pace-.062*cue.listen, wave:.043*sin(2.1*time+side),
-    roll:side*(.81-(1.74-.15*table)*offer), open:.14+.54*offer
+  // Sink slightly into the seat while considering an answer, then lean
+  // toward the other person. The chest anticipates the speaking hand.
+  const beat=dt=>conversation({side,table},time+dt);
+  const pace=sin((1.29+.137*table)*time+side);
+  pose.sway=.006*pace-side*(.014*listen+.011*emphasis-.013*echo);
+  pose.bend=.048+.035*(1+pace)+.072*beat(.14).emphasis+.076*listen+
+    .016*nod+.028*chin+.045*echo;
+  const offer=.40*emphasis+.20*(beat(-.21).emphasis+beat(-.105).emphasis+beat(.105).emphasis);
+  pose[side<0?'right':'left']={free:true,beat:offer};
+  pose[side<0?'left':'right']={free:true,beat:echo*(.69+.057*table)};
+}
+
+// The free campus hand has a rolling forearm and a flexing wrist. Solve
+// its two segment angles in metres from the posed shoulder to a fixed
+// support on the table. Each hand can lift while the other bears weight.
+export function seatedSupport(mesh,rig,place) {
+  const {man,staff}=mesh;
+  const upper=man?.30:.28, lower=.264;
+  const center=offset/sin(angle);
+  const neck=neckSupport(rig);
+  const pouch=mesh.groups.find(g=>g.name==='Harvest pouch');
+  let hip;
+  const hands=mesh.groups.filter(g=>g.wrist).map(g=>{
+    const side=g.side, outer=side===place.side;
+    const key=side>0?'left':'right';
+    const aim=new T.Vector3(), pole=new T.Vector3(), elbow=new T.Vector3();
+    const origin=new T.Vector3(), wrist=new T.Vector3();
+    // Leave room for the watch on the arm nearest the table rim.
+    const heightAtRest=(man?.768:.764)+(outer&&side>0?.005:0);
+    const relaxed=mesh.V.slice(g.fingers,g.thumb);
+    // Uncurl from each knuckle as the pads approach the table. Keep the
+    // finger lengths fixed by turning the phalanges, then relax on lift.
+    function release(weight){
+      const size=man?1.1:1, knuckle=g.wrist[1]-6.2*size;
+      for(let j=0;j<relaxed.length;j+=3){
+        const x=side*(relaxed[j]-g.wrist[0]),y=relaxed[j+1]-knuckle;
+        const z=relaxed[j+2]-g.wrist[2];
+        const a=weight*(.12-.033*z/size)*ease(-y/(4.2*size));
+        mesh.V[g.fingers+j]=g.wrist[0]+side*(x*cos(a)-y*sin(a));
+        mesh.V[g.fingers+j+1]=knuckle+x*sin(a)+y*cos(a);
+      }
+    }
+    let weight;
+    function solve(pose,shoulder,bank,time) {
+      // Same breath, clavicle yaw and waist pitch as the source skinning
+      // rig. Coordinates include the 27 cm shift into the chair.
+      const f=sin(.79*time), breath=sin(1.39*time+.64);
+      const yaw=shoulder-.029*f-(staff?.087:.016);
+      const x=side*(man?.20:.1731), height=man?.503:.443;
+      const dx=x*cos(yaw)-.0168*sin(yaw), dz=-.0168*cos(yaw)-x*sin(yaw);
+      const b=pose.bend, pitch=.86*b;
+      origin.set(dx+pose.sway+.0063*(.94*f+.18*sin(2*time)),
+        .61+height*cos(pitch)-dz*sin(pitch)-.097*b+.0027*breath-.57*bank*dx,
+        dz*cos(pitch)+height*sin(pitch)-.075*b+.0018*breath);
+      const arm=pose[key], beat=arm.beat;
+      weight=1-ease(beat/.52);
+      release(weight);
+      // Set the heel of the palm just inside the rim. The positive-X
+      // side needs additional clearance from the cup handle.
+      const x0=side>0?.168:.149;
+      const z0=(outer?.354:.316)-.002*place.table-(man?.008:0);
+      wrist.set(side*(x0+.049*beat),heightAtRest+(outer?.137:.115)*beat,z0-.042*beat);
+      aim.subVectors(wrist,origin);
+      const d=aim.length();
+      aim.divideScalar(d);
+      const along=(d*d+upper*upper-lower*lower)/(2*d);
+      pole.set(side*(.28+.17*beat),-1,-.38);
+      pole.addScaledVector(aim,-pole.dot(aim)).normalize();
+      elbow.copy(origin).addScaledVector(aim,along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)));
+      const lift=Math.atan2(elbow.z-origin.z,origin.y-elbow.y);
+      const drift=Math.asin(side*(wrist.x-elbow.x)/lower);
+      const forearm=Math.atan2(wrist.z-elbow.z,elbow.y-wrist.y);
+      arm.lift=lift;
+      arm.spread=Math.asin(side*(elbow.x-origin.x)/upper);
+      arm.drift=drift;
+      arm.bend=forearm-lift;
+      arm.roll=side*((outer?1.17:1.08)-(outer?1.95:1.44)*beat);
+      arm.wave=(man?-.27:-.22)-.05*beat-drift;
+      arm.open=.96-.14*beat;
+    }
+    function settle(){
+      if(!weight) return;
+      const {positions:p,normals:n}=rig;
+      // Find the lowest point on the actual hand, including curved
+      // fingers. Rotate through the wrist until its edge touches the
+      // tabletop, then ease out of support on lift. Never flatten digits.
+      let turn=Infinity;
+      for(let i=g.from;i<g.to;i+=3) {
+        const dy=p[i+1]-wrist.y, dz=p[i+2]-wrist.z;
+        if(dz<.046 || Math.hypot(p[i],p[i+2]-center)>.332) continue;
+        const r=Math.hypot(dy,dz);
+        if(r>heightAtRest-.737) turn=Math.min(turn,Math.atan2(dy,dz)+Math.asin((heightAtRest-.737)/r));
+      }
+      const rotation=Math.min(.36,turn)*weight;
+      for(let i=g.from;i<g.to;i+=3) {
+        const a=rotation*ease((g.wrist[1]-mesh.V[i+1])/4);
+        const c=cos(a),s=sin(a);
+        const y=p[i+1]-wrist.y, z=p[i+2]-wrist.z;
+        p[i+1]=wrist.y+c*y-s*z;
+        p[i+2]=wrist.z+s*y+c*z;
+        const ny=n[i+1],nz=n[i+2];
+        n[i+1]=c*ny-s*nz;
+        n[i+2]=s*ny+c*nz;
+      }
+    }
+    return {solve,settle};
+  });
+  return {
+    solve(pose,shoulder,bank,time){
+      hip=pose.sway;
+      for(const hand of hands) hand.solve(pose,shoulder,bank,time);
+    },
+    settle(){
+      seatLegs(rig,place.side);
+      neck();
+      // A standing guest’s pouch would cut through the raised thigh.
+      // Turn it around the belt to hang at the outside hip instead.
+      if(pouch) {
+        const {positions:p,normals:n}=rig;
+        for(let i=pouch.from;i<pouch.to;i+=3) {
+          const out=ease((1.045-mesh.V[i+1]*.01)/.079);
+          p[i]=hip+.129+.037*out+.01*mesh.V[i+2];
+          p[i+2]=-.145-.01*mesh.V[i];
+          n[i]=mesh.N[i+2];
+          n[i+1]=mesh.N[i+1];
+          n[i+2]=-mesh.N[i];
+        }
+      }
+      for(const hand of hands) hand.settle();
+    }
   };
-  pose[rest]={
-    free:true, lift:-.038+.065*reply, spread:.207+.08*reply,
-    bend:restPitch+.07+raised-.022*pace,
-    drift:-.102-.024*pace, wave:-.033*pace,
-    roll:-side*(.96-.44*cue.listen-1.51*reply), open:.19+.27*cue.listen+.44*reply
-  };
-  pose.sway=.008*pace-side*(.008*cue.listen+.009*emphasis);
-  pose.bend=.052+.05*emphasis+.042*cue.listen+.019*nod+.057*chin+.028*echo;
 }
 
 export function sitTogether(first,other,side,label) {
@@ -132,7 +227,7 @@ export function sitTogether(first,other,side,label) {
 
 // The isolated source stool uses an upright shin at z=.36. Angle each
 // lower leg back under the seat and keep both soles flat on the floor.
-export function seatLegs({positions:p,groups},side) {
+function seatLegs({positions:p,groups},side) {
   for(const g of groups) {
     if(!g.shoe&&!g.trouser) continue;
     const inside=side!==g.side;
@@ -144,4 +239,37 @@ export function seatLegs({positions:p,groups},side) {
       p[i+2]-=knee+(foot-knee)*shin;
     }
   }
+}
+
+// The campus head slides forward when nodding. Bring the open top of
+// the nape inside the moving skull and preserve the collar attachment.
+// Use actual temple points so turns and side glances cannot expose a cut
+// edge at the hairline. Rebuild the local normals on that four-ring loft.
+function neckSupport({positions:p,normals:n,groups,indices}) {
+  const neck=groups.find(g=>g.name==='Neck');
+  const face=groups.find(g=>g.name==='Portrait');
+  const stride=g=>indices[g.start+2]-indices[g.start];
+  const width=stride(neck), w=stride(face);
+  const top=neck.to-3*width;
+  const temple=face.from+3*(Math.round(w*.36)*w+w/4);
+  const a=new T.Vector3(), b=new T.Vector3(), center=new T.Vector3(), shift=new T.Vector3();
+  return ()=>{
+    center.set(0,0,0);
+    for(let i=top;i<neck.to;i+=3) center.add(a.fromArray(p,i));
+    center.divideScalar(width);
+    shift.lerpVectors(a.fromArray(p,temple),b.fromArray(p,temple+3*w/2),.5).sub(center);
+    for(let i=top-3*width;i<neck.to;i+=3) {
+      const t=i>=top?1:.27;
+      p[i]+=t*(shift.x-.30*(p[i]-center.x));
+      p[i+1]+=t*shift.y;
+      p[i+2]+=t*(shift.z-.30*(p[i+2]-center.z));
+    }
+    for(let i=top-3*width;i<neck.to;i+=3) {
+      const prev=(i-neck.from)%(3*width)===0?i+3*(width-1):i-3;
+      const next=(i+3-neck.from)%(3*width)===0?i-3*(width-1):i+3;
+      a.fromArray(p,next).sub(b.fromArray(p,prev));
+      b.fromArray(p,i>=top?i:i+3*width).sub(center.fromArray(p,i-3*width));
+      a.cross(b).normalize().toArray(n,i);
+    }
+  };
 }

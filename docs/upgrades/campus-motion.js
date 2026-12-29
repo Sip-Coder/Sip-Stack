@@ -1,7 +1,7 @@
 // Second performances for the campus cast. The original tool paths and
 // recordings are the constraints: move the shoulders first, then solve both
 // elbows against the same contacts. Units are metres here, cm in the rig.
-import {seat,conversation,respond,seatLegs} from './campus-conversation.js';
+import {seat,conversation,respond,seatedSupport} from './campus-conversation.js';
 import {expression} from './campus-expression.js';
 import {fitCostume} from './campus-tailoring.js';
 import {workstation} from './campus-props.js';
@@ -61,7 +61,7 @@ export function campusStudy(id,member,spec) {
   const arrival = strides/pace+.46;
   const pause = spec.reader ? 2.54 : 1.15+.2*(id%5);
   const place = spec.seated && seat(id);
-  let actor, tailoring, station, exchange, face, target;
+  let actor, tailoring, station, exchange, contact, face, target;
 
   // Active only after the wardrobe, face and accessories have been fitted.
   // The callback also runs during construction of the neutral mesh.
@@ -70,7 +70,10 @@ export function campusStudy(id,member,spec) {
     tailoring ??= fitCostume(mesh,actor);
     if (!face) {
       face=expression(mesh,actor,id);
-      if(place) actor.poseLegs=()=>seatLegs(actor.rig,place.side);
+      if(place) {
+        contact=seatedSupport(mesh,actor.rig,place);
+        actor.poseLegs=contact.settle;
+      }
     }
     // Clamp downward pitch continuously across the waist-bend threshold.
     // Keep the real target for the pupils after the clamped head turn.
@@ -104,7 +107,8 @@ export function campusStudy(id,member,spec) {
       const pitch=(spec.man?.068:place.partner>84?-.079:0)*(1-chin)+
         (spec.man?.779:.724)*chin+.091*nod-.045*emphasis+.019*beat;
       const shoulder=-side*(.069+.061*listen-.094*emphasis+.076*echo)+.051*check;
-      const bank=.019*side*(listen-emphasis)+.012*beat;
+      const bank=.039*side*(listen-emphasis)+.018*beat;
+      contact.solve(action,shoulder,bank,time);
       // The source rig normally follows a fixed point on the horizon.
       // Remove its idle scan while the partner is the object of attention.
       return {shoulder,bank,
@@ -171,7 +175,7 @@ export function campusStudy(id,member,spec) {
     }
     if (place) {
       exchange=conversation(place,time);
-      respond(pose,exchange,time,place,spec.man);
+      respond(pose,exchange,time,place);
       return;
     }
     if (spec.seated) {

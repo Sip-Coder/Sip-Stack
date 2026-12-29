@@ -1,3 +1,4 @@
+import {wrapHandle} from './equip-carry.js';
 import * as T from 'three';
 
 // Cross sections measured on the serving rigs, in metres. The source
@@ -144,6 +145,7 @@ export function fingerMotion(actor,sides,id) {
   const {action,duration}=actor.userData;
   const config=actions[action];
   const service=config && pour(actor,sides,config);
+  const load=action.startsWith('Carry') && actor.skeleton.bones.at(-1);
   const table=action==='Talk and listen' || action==='Follow a line of text';
   const walking=action==='Walk the aisle';
   let cycle=0;
@@ -158,6 +160,7 @@ export function fingerMotion(actor,sides,id) {
       // Use independent proximal and distal turns with fixed segment lengths.
       const phase=Math.round(duration/2+.5)*cycle+.61*id+.9*sign-.67*f;
       const pulse=Math.sin(phase+.27*Math.sin(cycle+f));
+      if(load) return wrapHandle(load,sign,f,p,pulse);
       const free=walking ? 1 : service ? 1-smooth(hand.position.y,.92,1.17) : 0;
       const lift=table ? smooth(hand.position.y,.85,.96) : 0;
       const amplitude=table ? .26*lift : .069+.141*free;

@@ -437,6 +437,7 @@ export function portrait(worker,row) {
     const cycle=t%(2*PI/1.23);
     const savor=tasting?beat(cycle,2.19,.2,.32,.26):0;
     const after=tasting?beat(cycle,3.14,.47,.27,.71):0;
+    const strain=worker.vat ? ramp(worker.vat.depth,0,.104) : 0;
     const focus=['inspect','pick','row'].includes(worker.action);
     const {speak,smile,hail,breakPhrase,glance,listen,reflect}=conversation(t,guest,dock);
     if(partner) {
@@ -457,6 +458,11 @@ export function portrait(worker,row) {
       const look=1-.8*after;
       sight.x=look*3.55*Math.tanh(4.6*sight.x);
       sight.y=look*3.16*Math.tanh(5.6*(sight.y-.113))+.48*after;
+    } else if(worker.vat) {
+      worker.rake.localToWorld(sight.set(0,-.46,0));
+      head.worldToLocal(sight);
+      sight.y=12*T.MathUtils.clamp(Math.atan2(sight.y-.113,Math.hypot(sight.x,sight.z-.083)),-.32,.16);
+      sight.x=12*T.MathUtils.clamp(Math.atan2(sight.x,sight.z-.083),-.3,.3);
     }
     const syllable=.44+.26*sin(18.75*t+phase)+.19*sin(29.3*t)+.11*cos(9.4*t);
     const open=talk?speak*sat(syllable)*(1-breakPhrase):.038+.07*sip;
@@ -466,14 +472,14 @@ export function portrait(worker,row) {
     face.morphTargetInfluences[1]=happy;
     for(const [i,side] of rig.sides.entries()) {
       const eye=rig.bones[side.eye];
-      const blink=Math.max(ramp(-eye.position.z+.077,0,.0024),.21*sip,savor);
+      const blink=Math.max(ramp(-eye.position.z+.077,0,.0024),.21*sip,savor,.16*strain);
       const track=eye.rotation;
       const lift=talk?3.1*speak*(.45+.55*cos(4.4*t+phase))+.8*smile:
-        tasting?1.68*after-.61*sip:focus?-1.27:.56*cos(1.8*t+phase);
-      const dx=partner||tasting ? sight.x : talk ? (guest?1.8:-1.8)+2.3*hail+sin(t*2.9+phase)*.69
+        tasting?1.68*after-.61*sip:focus?-1.27-.86*strain:.56*cos(1.8*t+phase);
+      const dx=partner||tasting||worker.vat ? sight.x : talk ? (guest?1.8:-1.8)+2.3*hail+sin(t*2.9+phase)*.69
         : worker.motion?.tread ? 1.1*sin(t*1.5)
         : worker.harvest ? (2.1-4.2*rig.studioWalk.drop)*rig.studioWalk.reach : track.y*12;
-      const dy=partner||tasting ? sight.y : talk ? -.25+.44*cos(t*2+phase)
+      const dy=partner||tasting||worker.vat ? sight.y : talk ? -.25+.44*cos(t*2+phase)
         : worker.motion?.tread ? -3.2*worker.motion.contact
         : worker.harvest ? -1.3-1.8*rig.studioWalk.reach : -track.x*9;
       eyes[i](blink,dx-side.s*(partner?.39:.18),dy,lift*(1+.15*side.s),happy);
