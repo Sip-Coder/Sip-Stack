@@ -2,9 +2,10 @@ import * as T from 'three';
 import {sections} from './fine-hair.js';
 
 // One soft strip draw for every cut, shared by the three live tour rigs.
-export function comb({body},patches,m) {
+export function comb({body},patches,m,cut) {
   const {position,normal,locks,color}=body.geometry.attributes;
   const {links,indices,rgb}=sections(m,patches,locks,color);
+  cut?.layer({links,indices,rgb},color);
   if(!links.length)return;
   const geo=new T.BufferGeometry();
   const dynamic=()=>new T.BufferAttribute(new Float32Array(links.length*6),3).setUsage(T.DynamicDrawUsage);
