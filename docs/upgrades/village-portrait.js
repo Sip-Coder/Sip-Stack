@@ -1,3 +1,4 @@
+import {sipTime} from './village-harbor.js';
 import * as T from 'three';
 
 const {abs,sin,cos,sqrt,exp,PI,max,min} = Math;
@@ -535,10 +536,15 @@ const call=[
   [.69,.19,.56,.19],[1.12,.19,.72,-.4],[1.64,.27,.94,.26],
   [2.02,.12,.41,.71],[2.93,.19,.84,.88],[3.42,.15,.53,-.26],[3.94,.29,.88,-.46]
 ];
-function articulation(time,guest,dock) {
+const verdict=[
+  [.55,.144,.48,.26],[.86,.16,.83,-.33],[1.21,.101,.41,.52],[1.49,.092,.49,-.28],
+  [2.31,.14,.61,.66],[2.58,.103,.49,-.22],[2.87,.137,.73,.11],[3.34,.19,.77,-.47],
+  [3.64,.126,.45,.63]
+];
+function articulation(time,guest,dock,terrace=false) {
   const t=(time+(guest?5.9:0))%12;
   let opening=0,round=0,accent=0;
-  for(const [when,span,drop,shape] of (dock?call:guest?reply:neighbour)) {
+  for(const [when,span,drop,shape] of (dock?call:terrace?verdict:guest?reply:neighbour)) {
     const progress=(t-when)/span;
     opening+=drop*bell(progress);
     round+=shape*bell((progress+.29)*.81);
@@ -552,7 +558,7 @@ function articulation(time,guest,dock) {
 function beat(t,start,attack,hold,release) {
   return ramp(t,start,start+attack)*(1-ramp(t,start+attack+hold,start+attack+hold+release));
 }
-export function conversation(time,guest,dock) {
+export function conversation(time,guest) {
   const t=(time+(guest?5.9:0))%12;
   const speak=beat(t,.27,.27,3.75,.42);
   const emphasize=beat(t,.62,.65,.56,.62);
@@ -565,12 +571,10 @@ export function conversation(time,guest,dock) {
   const follow=beat(t,guest?7.39:8.62,.223,.21,.34);
   const acknowledge=beat(t,guest?8.01:9.24,.32,.21,.49);
   const inhale=beat((t+.5)%12,guest?.065:.11,.38,.18,.29);
-  const nod=dock ? beat(t,6.83,.23,.04,.29)+.64*beat(t,7.45,.18,.02,.24)
-    : (guest?.81:.56)*beat(t,guest?6.78:7.15,.21,.04,.25)
+  const nod=(guest?.81:.56)*beat(t,guest?6.78:7.15,.21,.04,.25)
       + (guest?.59:.9)*beat(t,guest?8.04:9.31,.19,.047,.28);
   const smile=.83*beat(t,3.24,.6,1.25,1.17)+.63*beat(t,7.09,.67,2.37,1.14);
-  const hail=dock?beat(t,1.2,.66,1.64,.91):0;
-  return {speak,point,nod,smile,hail,emphasize,breakPhrase,glance,listen,reflect,follow,acknowledge,inhale};
+  return {speak,point,nod,smile,emphasize,breakPhrase,glance,listen,reflect,follow,acknowledge,inhale};
 }
 
 export function portrait(worker,row,paired=false) {
@@ -586,9 +590,12 @@ export function portrait(worker,row,paired=false) {
   return (t,partner,gesture)=>{
     const talk=worker.action==='talk';
     const tasting=worker.action==='taste';
-    const sip=tasting?ramp(-cos(1.23*t),.45,.96):0;
-    const cycle=t%(2*PI/1.23);
-    const savor=tasting?beat(cycle,2.19,.2,.32,.26):0;
+    const terrace=paired&&tasting;
+    const harbor=terrace||dock;
+    const cycle=terrace?sipTime(t):t%(2*PI/1.23);
+    const sip=tasting?ramp(-cos(1.23*cycle),.45,.96):0;
+    const savor=terrace ? beat(cycle,2.19,.2,.36,.61)
+      : tasting ? beat(cycle,2.19,.2,.32,.26) : 0;
     const after=tasting?beat(cycle,guest?3.35:3.14,.47,.27,.71):0;
     const rowing=worker.action==='row';
     const strain=worker.vat ? ramp(worker.vat.depth,0,.104)
@@ -596,7 +603,11 @@ export function portrait(worker,row,paired=false) {
       : worker.staveFocus ? .48+.36*cos(1.34*t+.35)
       : worker.harvest ? rig.studioWalk.reach : 0;
     const focus=['inspect','pick','row'].includes(worker.action);
-    const {speak,smile,hail,breakPhrase,glance,listen,reflect,inhale,acknowledge}=conversation(t,guest,dock);
+    const {speak,smile,breakPhrase,glance,listen,reflect,inhale,acknowledge}=conversation(t,guest);
+    // Follow the bowl into the sip. The pier hand looks back up first
+    // to see the taster's reaction, then she turns to him to answer.
+    const watch=terrace ? beat(t%12,2.33,.23,2.64,.26)
+      : dock ? beat(t%12,2.01,.18,1.52,.2) : listen;
     if(partner) {
       // Fixate successive features in the moving face. Cross the bridge
       // of the nose on a pause, then follow a nod before glancing down.
@@ -608,10 +619,14 @@ export function portrait(worker,row,paired=false) {
       head.worldToLocal(sight);
       sight.y-=.113;
       sight.z-=.083;
-      if(listen) {
+      if(watch) {
         // Fixate the other person's moving index knuckle, then reacquire
         // the eyes while the head is still on its way back.
-        head.worldToLocal(gesture.getWorldPosition(finger));
+        if(harbor) {
+          const bowl=terrace?worker.wine.liquid.parent:gesture;
+          bowl.localToWorld(finger.set(0,.145,0));
+          head.worldToLocal(finger);
+        } else head.worldToLocal(gesture.getWorldPosition(finger));
         finger.y-=.113;
         finger.z-=.083;
       }
@@ -630,48 +645,53 @@ export function portrait(worker,row,paired=false) {
       sight.y=12*T.MathUtils.clamp(Math.atan2(sight.y-.113,Math.hypot(sight.x,sight.z-.083)),-.32,.16);
       sight.x=12*T.MathUtils.clamp(Math.atan2(sight.x,sight.z-.083),-.3,.3);
     }
-    const voice=talk?speak*(1-breakPhrase):0;
-    const {opening,round,accent}=voice?articulation(t,guest,dock):{opening:0,round:0,accent:0};
+    const voice=talk||terrace?speak*(1-breakPhrase):0;
+    const {opening,round,accent}=voice?articulation(t,guest,dock,terrace):{opening:0,round:0,accent:0};
     const exertion=worker.action==='carry' ? .57 : worker.motion?.tread ? .58*worker.motion.contact : strain;
     const breath=.5+.5*sin(1.79*t+phase);
     // Press the lips briefly after the glass drops. One taster considers
     // the sip for longer while the host signals approval sooner.
     const swallow=tasting?beat(cycle,2.91,.14,.11,.23):0;
-    const intake=partner?(1-voice)*(.097*inhale+.044*listen+.059*breakPhrase):0;
-    const open=talk?voice*opening+intake:tasting?.045+.069*sip-.037*swallow:.017+(.04+.092*exertion)*breath;
-    const happy=talk?.11+.97*smile-.06*reflect:tasting?.11+(guest?.46:.63)*after:
+    const intake=partner?(1-sip)*(1-voice)*(.097*inhale+.044*listen+.059*breakPhrase):0;
+    const open=talk||terrace ? voice*opening+intake+.089*sip
+      : tasting ? .045+.069*sip-.037*swallow : .017+(.04+.092*exertion)*breath;
+    const happy=terrace?.11+.58*after+.53*smile:talk?.11+.97*smile-.06*reflect:tasting?.11+(guest?.46:.63)*after:
       focus?.082+.062*breath:.25+.12*sin(1.18*t+phase)-.18*exertion;
     const corner=partner?(guest?-1:1)*(.97*acknowledge-.33*voice*accent):0;
     lips(open,happy,sip+.28*swallow,voice*round,corner);
     // The jaw has more inertia than the lips. Keep the chin moving
     // through quick closures instead of tracing every vowel exactly.
-    const carry=partner && voice ? articulation(t-.048,guest,false).opening : 0;
+    const carry=partner && voice ? articulation(t-.048,guest,dock,terrace).opening : 0;
     face.morphTargetInfluences[0]=partner?.57*open+.43*voice*carry:open;
     face.morphTargetInfluences[1]=happy;
     for(const [i,side] of rig.sides.entries()) {
       const eye=rig.bones[side.eye];
       const blink=Math.max(ramp(-eye.position.z+.077,0,.0024),.21*sip,savor,.16*strain);
       const track=eye.rotation;
-      const lift=talk?voice*(.88+2.64*accent)+.95*smile+1.86*listen-.72*reflect:
+      const lift=terrace?1.58*after-.61*sip+voice*(.88+2.6*accent)+.73*smile:talk?voice*(.88+2.64*accent)+.95*smile+1.86*listen-.72*reflect:
         tasting?1.68*after-.61*sip:focus?-1.27-.86*strain:.56*cos(1.8*t+phase)-.88*exertion;
       if(partner) {
         // Each eye turns from its own centre. The hands often pass
         // substantially closer to the listener than the speaker's face.
         const x=sight.x-side.s*.033;
-        let dx=12*Math.atan2(x,sight.z)+(guest?-2.3:2.1)*reflect;
-        let dy=12*Math.atan2(sight.y,Math.hypot(x,sight.z))-2.7*glance-.85*reflect;
-        if(listen) {
+        let dx=12*Math.atan2(x,sight.z)+(guest?-2.3:2.1)*reflect*(terrace?.077:harbor?.45:1);
+        let dy=12*Math.atan2(sight.y,Math.hypot(x,sight.z))-2.7*glance*(harbor?.22:1)-(terrace?.105:.85)*reflect;
+        if(watch) {
+          // The near edge of the glass passes within a few centimetres
+          // of her nose. Relax convergence and look beyond the rim there.
+          const depth=terrace?Math.max(finger.z,.406):finger.z;
           const u=finger.x-side.s*.033;
-          const pitch=Math.atan2(finger.y,Math.hypot(u,finger.z));
-          dx=mix(dx,12*Math.atan2(u,finger.z),listen);
-          dy=mix(dy,12*T.MathUtils.clamp(pitch,-.54,.31),listen);
+          const pitch=Math.atan2(finger.y,Math.hypot(u,depth));
+          const yaw=Math.atan2(u,depth);
+          dx=mix(dx,12*(terrace?T.MathUtils.clamp(yaw,-.24,.27):yaw),watch);
+          dy=mix(dy,12*T.MathUtils.clamp(pitch,terrace?-.251:-.54,.31),watch);
         }
         const respond=.85*inhale+.73*acknowledge*side.s*(guest?-1:1);
         eyes[i](blink,dx,dy,lift*(1+.15*side.s)+respond,happy+.27*reflect);
         continue;
       }
       const directed=tasting||worker.vat||worker.staveFocus;
-      const dx=directed ? sight.x : rowing ? 2.65*worker.courseGlance+.31*sin(1.8*t) : talk ? (guest?1.8:-1.8)+2.3*hail+sin(t*2.9+phase)*.69
+      const dx=directed ? sight.x : rowing ? 2.65*worker.courseGlance+.31*sin(1.8*t) : talk ? (guest?1.8:-1.8)+sin(t*2.9+phase)*.69
         : worker.motion?.tread ? 1.1*sin(t*1.5)
         : worker.harvest ? (2.1-4.2*rig.studioWalk.drop)*rig.studioWalk.reach : track.y*12;
       const dy=directed ? sight.y : rowing ? .23-.55*sin(t*2) : talk ? -.25+.44*cos(t*2+phase)

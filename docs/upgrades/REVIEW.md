@@ -14,6 +14,10 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Open the inspection and workshop review](review/sample-inspections.md) for the other 60 Sip Equip staff. This completes the first pass through all 125 Sip Equip staff.
 
+[Tidelight Coast](review/tidelight.md) follows the exchange between the Pier hand and Terrace taster, including the glass grip, eye lines and turn-taking.
+
+[Campus portraits](review/campus-profile.md) shows how the ear, loose hair, eyelids and reflected light respond to a turn across 210 appearances in Uni and Sip Academy.
+
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 
 [Open the Heroes and estate review](review/estate-and-heroes.md) for the three Heroes, three Villa Solara guides and ten estate workers.
@@ -72,13 +76,13 @@ The tests measure each rig in its own coordinate system. Wrist swing on a Villag
 | [Press operator](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra03) and [Terrace pourer](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra06) | Across 2,640 arm observations on ten workers, length error stayed under 0.1 mm. Maximum forearm angle to the handle centre was 38.0° at the press and 36.0° at the bottle. | Step through the direction reversal. Watch for changes in finger pressure, where some contacts still look rigid. |
 | [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) and seven other tables | At least one hand rested on the table in each of 4,608 seated poses. Peak wrist bend measured 12.2° and the minimum gap from the cup handle was 9.0 mm. | Check both the speaker and listener. A low bend alone does not guarantee a relaxed hand. |
 | [Barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) and Sip Equip staff | Among 67,225 pose samples for 125 staff the maximum wrist angle fell from over 93° to 40.23°. The 61 sample handlers stayed below 35.4°. Both café guests stayed below 35°. | Inspect the tightest grips in profile. The fingers release in sequence. Watch for a hard transition at the palm. |
-| [Village taster](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) | Peak swing at the two tasting grips measured 39.5° and 41.4° with the new stem holds. The greatest sampled lip-to-rim gap at deep tilt was 0.66 mm. | Follow the rim to the mouth and check the thumb against the stem from the other side. |
+| [Village taster](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) | Wrist bend peaked at 26.6° and 21.1° with the [new stem grips](review/stem-grips.md). The greatest sampled lip-to-rim gap at deep tilt was 0.73 mm. | Follow the rim to the mouth and check the thumb against the stem from the other side. |
 
 ## Materials and performance
 
 - **Clothing.** The 27 Sip Equip apron studies passed 891 sampled poses. Nine service towels hang at the hip. The closest sampled towel and pocket clearances were 7.2 mm and 3.2 mm. Check the shoulder and waist at maximum reach, where separate garment pieces can still show seams.
 - **Faces.** At 60 Hz, the largest measured facial and eyelid movements per frame stayed below 7 mm through 25 seconds for Sippy and Roma in Astra. All 46 estate worker and museum portraits closed and reopened both eyes in a 30 Hz test. The check measured the physical opening between the lids so turning the head could not fake a blink. Examine the lower lids at a full blink, the jaw in profile and the hairline in backlight. A catchlight alone can give a static eye a misleading sense of life.
-- **Interaction.** Eight campus tables, the Sip Equip coffee room and the Village cantina have two-person performances. Speech is silent and timed by the animation. Most work actions are still solo. The gestures have no live dialogue or response to unscripted events.
+- **Interaction.** Eight campus tables, the Sip Equip coffee room the Village cantina and Tidelight Coast have two-person performances. Speech is silent and timed by the animation. Most work actions are still solo. The gestures have no live dialogue or response to unscripted events.
 - **Materials.** Skin, cloth and leather use procedural surface detail under the selected key light. Check the same pose in People lighting and Studio lighting. Visible improvements in shadow and grain do not resolve the shape of a low-detail ear, hair mass or palm.
 
 ## Coverage and limits

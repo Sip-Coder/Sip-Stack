@@ -91,6 +91,7 @@ export function sculptHands(worker) {
   for(const side of sides) {
     const {hand,s,fingers}=side;
     const wrist=bind[hand];
+    const opposed=!!worker.wine && s>0;
     const sample=skinIndex.array.findIndex((id,i)=>i%4===0 && id===hand)/4;
     hands.push(thumbWeb(worker.rig,side,new T.Color().fromBufferAttribute(color,sample)));
     const digits=new Map();
@@ -124,8 +125,11 @@ export function sculptHands(worker) {
       if(id===end && Math.abs(u*u+v*v+w*w-1)<.001) {
         const fraction=.49-.347*v;
         const radius=r*(.88-.117*fraction-.12*w*w)+.00105*u;
-        p.setXYZ(i,c.x+(c.x-b.x)*fraction*t+s*radius,
-          c.y+(c.y-b.y)*fraction*t,c.z+(c.z-b.z)*fraction*t+.574*r*w);
+        // In opposition the pulp faces the glass. Turn the nail with
+        // the distal pad so the hard plate cannot become the contact.
+        const dorsal=opposed && thumb ? -1:1;
+        p.setXYZ(i,c.x+(c.x-b.x)*fraction*t+s*radius*dorsal,
+          c.y+(c.y-b.y)*fraction*t,c.z+(c.z-b.z)*fraction*t+.574*r*w*dorsal);
         details.set([u,v,w,3],4*i);
         continue;
       }
@@ -157,7 +161,7 @@ export function sculptHands(worker) {
       }
       const warm=.10*bell((row-1)/2)+.068*bell((row-4)/.85);
       color.setXYZ(i,color.getX(i)*(1+warm),color.getY(i)*(1-warm*.57),color.getZ(i)*(1-warm*.4));
-      details.set([r*1000*sn,row,r*1000*cs,2],4*i);
+      details.set([r*1000*sn*(thumb&&opposed?-1:1),row,r*1000*cs,2],4*i);
     }
   }
   geo.computeVertexNormals();
