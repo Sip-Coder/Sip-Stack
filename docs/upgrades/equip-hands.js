@@ -1,3 +1,4 @@
+import {readingHand} from './equip-reading-hand.js';
 import {padStudy} from './equip-touch.js';
 import {palmStudy,nailStudy} from './equip-palm.js';
 import {fingerGirth, knuckleShift} from './equip-hand-fit.js';
@@ -31,6 +32,7 @@ export function handStudy(actor,sides,fingers,rolled) {
   const omit=new Set(), updates=[], colors=[], faces=[];
   const geometry=new T.BufferGeometry();
   const palms=[],nails=[];
+  const reading=actor.userData.action==='Follow a line of text';
   const slots=[];
   let pressure;
   function tube(profile,paint,shape,fan=false,heel=null,touch=null) {
@@ -127,7 +129,8 @@ export function handStudy(actor,sides,fingers,rolled) {
     if(bare) for(const i of forearm.slice(elbow-36,elbow)) omit.add(i);
     const touch=padStudy(actor,sign);
     if(touch)updates.push(touch.pose);
-    for(let f=0;f<5;f++) {
+    const extend=reading && readingHand({hand,sign,skin,colors,faces,updates,start});
+    if(!reading)for(let f=0;f<5;f++) {
       const big=f===4, joint=big?thumb:independent&&f===3?grip[2]:curl;
       const base=big?opposed[0]:tips[4*n*f];
       const root=big?center(base,false):center(palm[48+10*f],false);
@@ -184,8 +187,13 @@ export function handStudy(actor,sides,fingers,rolled) {
       for(const i of vertices(first-1)) omit.add(i);
       for(const i of forearm.slice(elbow))omit.add(i);
     }
-    palms.push(palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,faces,updates}));
-    if(!glove) nails.push(()=>nailStudy({start,skin,colors,faces,updates}));
+    const palmShell=palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,faces,updates,reading});
+    palms.push(()=>{
+      const shell=palmShell();
+      if(extend)extend(shell);
+      return shell;
+    });
+    if(!glove) nails.push(()=>nailStudy({start,skin,colors,faces,updates,reading,sign}));
     if(forearm.length===156) {
       const trim=new T.Color().fromBufferAttribute(color,forearm[38]);
       tube(sleeve,(i,j)=>trim.clone().multiplyScalar([.58,.84,.91,.86,.62,1.1,.84,.8,.6,.34][i]*(1+.06*(j%2))),

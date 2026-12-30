@@ -539,6 +539,16 @@ export function createStage(host, onState) {
           camera.zoom=T.MathUtils.clamp(close,1.3,6.8);
         }
         if (cellar && !portrait) camera.zoom*=.94;
+        if (!portrait && row.tab==='Sip Equip' && action==='Follow a line of text') {
+          // Look down at both pages and leave room for the sweep across
+          // a line. Match the same point and scale in both panes.
+          direction.set(0,3,1);
+          const scale=pivot.scale.x;
+          camera.zoom=T.MathUtils.clamp(Math.min(camera.right/(.205*scale),camera.top/(.163*scale)),1,8);
+          target.set(0,.818,.535).applyMatrix4(framing);
+          const up=new T.Vector3(0,1,-3).normalize();
+          target.addScaledVector(up,-.5*(camera.top+camera.bottom)*(1-1/camera.zoom));
+        }
         if (second.userData.duetSide && settings.mode === 'split')
           camera.zoom = Math.min(camera.zoom,portrait ? (row.tab==='Village'?1.35:1.5) : 1.3);
       } else {

@@ -206,25 +206,50 @@ function upgrade(material, uniforms, drape=false, face=false) {
 function finishHand(mesh,uniforms) {
   const {geometry,userData,material}=mesh;
   const {position:p}=geometry.attributes;
+  const exposed=userData.nails.length>0;
+  const reader=mesh.parent.userData.action==='Follow a line of text';
   const map=new T.BufferAttribute(new Float32Array(p.count*4),4);
   for (let i=0;i<p.count;i++) {
     map.setXYZW(i,p.getX(i)+.61*p.getZ(i),p.getY(i)-.79*p.getZ(i),-1,0);
   }
-  for (const [start,end] of userData.digits) for (let i=start;i<end;i++) {
-    const n=(i-start)%144;
-    map.setZ(i,Math.floor(n/12));
-    map.setW(i,Math.cos(n*Math.PI/6));
+  for (const [start,end] of userData.digits) {
+    // Lay one 18 mm strip along each digit, continuous across the nail.
+    // Use the palm's lateral coordinate at the shared web. Keep grain
+    // density even as the hand opens or closes around an object.
+    for (let i=start;i<end;i++) {
+      const n=(i-start)%144, f=Math.floor((i-start)/144);
+      const station=Math.floor(n/12), angle=n*Math.PI/6;
+      if(exposed)map.setXY(i,.018*f-.027+.008*Math.sin(angle),
+        (f===4 ? .047 : .093)+.007*station);
+      map.setZ(i,station);
+      map.setW(i,Math.cos(angle));
+    }
   }
   for (const shell of userData.palms) shell.mapPalm(map);
   geometry.setAttribute('handMap',map);
+  if(exposed) {
+    // Keep the pore pattern attached to each hand. The wrist shares the
+    // digit block, while the palm shells follow both sets of digits.
+    const seed=new Uint8Array(p.count);
+    for(const [s,[start]] of userData.digits.entries()) {
+      const value=Math.round(255*geometry.attributes.color.getY(start))+97*s;
+      seed.fill(value,start,userData.digits[s+1]?.[0] ?? userData.palms[0].tail);
+      seed.fill(value,userData.palms[s].tail,userData.palms[s+1]?.tail);
+    }
+    geometry.setAttribute('handGrain',new T.BufferAttribute(seed,1,true));
+  }
   const skin=Array.isArray(material)?material[0]:material;
   const copy=skin.clone();
-  copy.customProgramCacheKey=()=> 'equip-hand-v3';
+  copy.customProgramCacheKey=()=> exposed ? 'equip-hand-skin-v4' : 'equip-hand-v3';
   copy.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
-    shader.vertexShader='attribute vec4 handMap; attribute float pressure; varying vec4 pad; varying float contact;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\npad=handMap;contact=pressure;');
-    shader.fragmentShader=grainUniform+'uniform float uDetail,uSheen; varying vec4 pad; varying float contact;\n'+shader.fragmentShader
+    if(exposed)shader.uniforms.firstJoint={value:reader ? 3 : 2};
+    const grain=exposed?'attribute float handGrain; varying float handSeed;\n':'';
+    shader.vertexShader=grain+'attribute vec4 handMap; attribute float pressure; varying vec4 pad; varying float contact;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\npad=handMap;contact=pressure;'+
+        (exposed?'handSeed=handGrain;':''));
+    const skinPass=exposed?'#define EXPOSED_HAND\nuniform float firstJoint; varying float handSeed;\n':'';
+    shader.fragmentShader=skinPass+grainUniform+'uniform float uDetail,uSheen; varying vec4 pad; varying float contact;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         float bare=smoothstep(.0,.06,diffuseColor.r-diffuseColor.b);
@@ -233,14 +258,40 @@ function finishHand(mesh,uniforms) {
         vec2 mm=pad.xy*1000.;
         float x=mm.x,y=mm.y;
         float width=max(.14,length(fwidth(mm)));
-        float detail=(1.-smoothstep(.7,3.5,width))*uDetail*step(pad.z,-1.5);
+        float detail=(1.-smoothstep(.7,3.5,width))*uDetail;
+        #ifdef EXPOSED_HAND
+          detail*=1.-smoothstep(-2.,0.,pad.z);
+        #else
+          detail*=step(pad.z,-1.5);
+        #endif
         float back=smoothstep(.32,.91,pad.w);
         float inside=smoothstep(.22,.82,-pad.w);
-        float web=cos(.3696*x/(.57+.43*smoothstep(8.,60.,y)));
-        float tendons=web*exp(-pow2((y-47.)/35.));
-        float knuckles=exp(-pow2((y-76.+.012*x*x)/9.))*(.6-.4*cos(.3696*x));
-        float vein=x-4.3*sin(y*.084)+.13*y-4.;
-        float cool=exp(-pow2(vein/2.15)-pow2((y-19.)/45.));
+        // Follow the knuckle arc and extensor fan of the palm shell.
+        // The index and little finger meet the hand at different heights.
+        #ifdef EXPOSED_HAND
+          float mcp=83.3+.204*x-.0113*x*x;
+          float arch=y-mcp;
+          // Open reading hands use a flatter, 18 mm knuckle spacing.
+          float openHand=step(2.5,firstJoint);
+          back=mix(back,smoothstep(.10,.65,pad.w),openHand*smoothstep(0.,2.,-pad.z));
+          float spacing=mix(.3696,.3491,openHand);
+          float jointRow=.5-.5*cos(spacing*x);
+          float crest=jointRow*exp(-pow2((arch+3.5)/7.8));
+          float hollow=(1.-jointRow)*exp(-pow2(arch/14.));
+          float knuckles=exp(-pow2((arch+4.5)/10.5))*(.16+.84*jointRow);
+          float fan=x/(.57+.43*smoothstep(8.,60.,y));
+          float tendons=-cos(spacing*fan+.18*sin(.11*y))*exp(-pow2((y-44.)/31.));
+          float vein=x-3.5*sin(y*.084)+.13*y-4.+.52*sin(.24*y);
+          float branch=vein+.56*(y-12.)+1.12*sin(.19*y);
+          float cool=exp(-pow2(vein/1.91)-pow2((y-19.)/45.))+
+            .68*exp(-pow2(branch/1.32)-pow2((y-31.)/13.));
+        #else
+          float web=cos(.3696*x/(.57+.43*smoothstep(8.,60.,y)));
+          float tendons=web*exp(-pow2((y-47.)/35.));
+          float knuckles=exp(-pow2((y-76.+.012*x*x)/9.))*(.6-.4*cos(.3696*x));
+          float vein=x-4.3*sin(y*.084)+.13*y-4.;
+          float cool=exp(-pow2(vein/2.15)-pow2((y-19.)/45.));
+        #endif
         float heel=abs(y-4.+.06*x+.002*x*x);
         float diagonal=abs(y-54.+.30*x-.010*x*x);
         float arc=abs(x-3.-.016*pow2(y-29.));
@@ -254,11 +305,50 @@ function finishHand(mesh,uniforms) {
         float isDigit=smoothstep(.0,1.,pad.z);
         float ridge=pad.z+.11*pad.w+.04*sin(830.*pad.x);
         float blur=fwidth(ridge);
-        float fold=min(abs(ridge-2.24),abs(ridge-6.12));
-        float crease=(1.-smoothstep(.023,.14+blur,fold))+
-          .5*(1.-smoothstep(.012,.09+blur,abs(fold-.235)));
-        float knuckle=exp(-fold*fold*.97)*max(0.,pad.w);
         float band=isDigit*uDetail*(1.-smoothstep(.15,1.25,blur));
+        #ifdef EXPOSED_HAND
+          // Short, curved dorsal folds break up before the sides of the
+          // fingers. The flexor surface closes on a single broader line.
+          float digit=floor(x/18.+2.), across=(x+27.-18.*digit)*.125;
+          float thumb=step(3.5,digit);
+          float proximal=mix(firstJoint,2.,thumb);
+          float distalJoint=step((proximal+6.)*.5,pad.z);
+          float u=pad.z-mix(proximal,6.,distalJoint);
+          float w=u+.136*across*across+.035*sin(5.*across+2.8*digit);
+          float edge=1.-smoothstep(.45,1.,abs(across));
+          float sharp=1.-smoothstep(.12,.51,blur);
+          float folds=exp(-pow2(w/.113))+
+            .65*exp(-pow2((w-.31+.115*across)/.077))+
+            .52*exp(-pow2((w+.29+.084*across)/.066));
+          float dorsal=back*edge*(1.-.78*thumb*(1.-distalJoint));
+          float softLine=exp(-pow2((u+.09)/.145));
+          float joint=exp(-pow2((ridge-proximal)/1.35));
+          float crease=sharp*(dorsal*folds+.76*inside*softLine);
+          float knuckle=back*exp(-pow2(u/.94))*(1.-.28*distalJoint);
+          float root=back*exp(-pow2((pad.z-.39)/.96))*(1.-thumb);
+          float tip=smoothstep(7.,10.,pad.z)*(1.-contact);
+          float skinDetail=detail*back;
+          float foldY=arch+1.4*jointRow+3.6+.28*sin(x*.57);
+          float arcFold=jointRow*(exp(-pow2(foldY/.73))+
+            .57*exp(-pow2((foldY+1.98+.42*cos(.52*x))/.57)));
+          float palmFold=detail*(furrow+.73*back*arcFold);
+          float heat=.86*skinDetail*knuckles+band*(.57*root+.81*knuckle+.79*tip);
+          // Small pigment and roughness changes share the pore tile.
+          vec2 handUV=pad.xy+vec2(.19,.49)*handSeed;
+          float grain=(texture2D(studioTile,handUV*6.5).b-.5)*(detail+band);
+          diffuseColor.rgb*=1.+vec3(.066,-.093,-.069)*heat+.084*grain+
+            skinDetail*(.105*crest-.164*hollow-.185*arcFold+.042*tendons);
+          // Relief in metres. Keep the pressure patch smooth and let
+          // fine folds dissolve below the sampling limit.
+          float reliefHeight=skinDetail*(.00054*tendons+.0013*crest-.00051*hollow+.00034*cool)-
+            .00021*palmFold+.000071*grain+band*(.00043*knuckle-.000147*crease)*(1.-contact);
+        #else
+          float fold=min(abs(ridge-2.24),abs(ridge-6.12));
+          float crease=(1.-smoothstep(.023,.14+blur,fold))+
+            .5*(1.-smoothstep(.012,.09+blur,abs(fold-.235)));
+          float knuckle=exp(-fold*fold*.97)*max(0.,pad.w);
+          float joint=exp(-pow2((ridge-2.08)/1.35));
+        #endif
         // The pads lose colour where the surface is in firm contact.
         // Capillary warmth returns just outside that small patch. Rubber
         // instead reflects a thin compressed rim with a shallow fold.
@@ -266,16 +356,27 @@ function finishHand(mesh,uniforms) {
         float gloveFold=sin(15.*ridge+5.*pad.w)*rim*(1.-bare);
         vec3 press=bare*(rim*vec3(.092,-.031,-.045)+blanched*vec3(.06,.22,.26))+
           (1.-bare)*(.12*blanched-.086*rim+.084*gloveFold);
-        float joint=exp(-pow2((ridge-2.08)/1.35));
         diffuseColor.rgb*=1.+band*(knuckle*bare*vec3(.105,-.035,-.039)-.21*crease+
           press-.13*joint*(1.-abs(pad.w)));
       `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor+.105*(1.-uSheen)+band*(.07*crease-.089*contact),.28,.84);
+        #ifdef EXPOSED_HAND
+          roughnessFactor=clamp(roughnessFactor+.054*palmFold-.081*heat+.107*grain,.28,.84);
+        #endif
       `)
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+
-        relief('pad.xy','uDetail','bare','0.','(1.-bare)*.35'))
+        relief(exposed?'handUV':'pad.xy','uDetail','bare','0.','(1.-bare)*.35')+`
+        #ifdef EXPOSED_HAND
+          vec3 dxHand=dFdx(-vViewPosition), dyHand=dFdy(-vViewPosition);
+          vec3 rightHand=cross(dyHand,normal), upHand=cross(normal,dxHand);
+          float detHand=dot(dxHand,rightHand);
+          vec3 slopeHand=dFdx(reliefHeight)*rightHand+dFdy(reliefHeight)*upHand;
+          slopeHand*=sign(detHand)/max(abs(detHand),1.e-12);
+          normal=normalize(normal-slopeHand*min(1.,.32/max(.001,length(slopeHand))));
+        #endif
+      `)
       .replace('#include <opaque_fragment>',scatter+'\n#include <opaque_fragment>');
   };
   return {material:Array.isArray(material)?[copy,material[1]]:copy, dispose:()=>copy.dispose()};
