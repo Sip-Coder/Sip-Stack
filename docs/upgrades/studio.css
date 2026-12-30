@@ -14,10 +14,10 @@ h1 {font-size:clamp(2rem,3.3vw,3.65rem);letter-spacing:-.045em}
 h2 {font-size:clamp(1.45rem,2.05vw,2rem);letter-spacing:-.025em}
 h3 {font-size:1.21rem}
 button,input,select,textarea {font:inherit;color:inherit}
-button,select,input[type=search],textarea {background:var(--card);border:1px solid var(--line);border-radius:.5rem;min-height:2.5rem;min-width:0;padding:.44rem .8rem;font-size:.875rem}
+.quick a,button,select,input[type=search],textarea {background:var(--card);border:1px solid var(--line);border-radius:.5rem;min-height:2.5rem;min-width:0;padding:.44rem .8rem;font-size:.875rem}
 button,select,summary {cursor:pointer}
-button {color:var(--teal);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:.46rem;line-height:1.25}
-button:enabled:hover {background:#ede8d9;border-color:#9c998b}
+.quick a,button {color:var(--teal);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:.46rem;line-height:1.25}
+.quick a:hover,button:enabled:hover {background:#ede8d9;border-color:#9c998b}
 button:disabled {opacity:.52;cursor:default}
 button.primary,.switch button[aria-pressed=true] {background:var(--teal);border-color:var(--teal);color:white}
 button.primary:hover:enabled {background:#113b3a}
@@ -29,7 +29,8 @@ header {margin-bottom:1.15rem}
 .heading {gap:1.05rem;align-items:baseline}
 .heading span,.breadcrumb,.backdrop span,.tile small {font-size:.72rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
 .heading span {color:var(--rust);padding-left:1rem;border-left:1px solid #baaa93}
-.quick button {min-height:2.65rem;padding-inline:1rem}
+.quick a {text-decoration:none}
+.quick :is(a,button) {min-height:2.65rem;padding-inline:1rem}
 #note-mark {height:.45rem;width:.45rem;background:var(--rust);border-radius:50%}
 .workspace {display:grid;grid-template-columns:minmax(0,1fr) clamp(19rem,26vw,24.5rem);gap:1rem;align-items:stretch}
 #viewer,.panel,dialog {background:var(--card);border:1px solid var(--line);border-radius:1rem;overflow:hidden;box-shadow:0 3px 8px #43270806}
@@ -169,7 +170,7 @@ textarea {display:block;width:100%;margin:.45rem 0 .8rem;font-size:1rem;resize:v
   header {margin:0 .26rem .68rem}
   h1 {font-size:1.85rem}
   .quick {gap:.34rem}
-  .quick button {font-size:.8rem;min-height:2.25rem;padding:.25rem .62rem;gap:.3rem}
+  .quick :is(a,button) {font-size:.8rem;min-height:2.25rem;padding:.25rem .62rem;gap:.3rem}
   #total {display:none}
   .subject {padding:.65rem .78rem}
   .breadcrumb {font-size:.63rem}
@@ -197,8 +198,12 @@ textarea {display:block;width:100%;margin:.45rem 0 .8rem;font-size:1rem;resize:v
   .tile .label {padding:.64rem}
   #top {flex:none}
 }
+@media(max-width:460px) {
+  header {flex-direction:column;align-items:stretch}
+  .quick > * {flex:1}
+}
 @media(max-width:374px) {
-  .quick button {padding-inline:.46rem}
+  .quick :is(a,button) {padding-inline:.46rem}
   .quick svg {display:none}
   .camera {left:.34rem;transform:none}
   .camera button {min-width:1.8rem}
