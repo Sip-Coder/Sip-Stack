@@ -16,7 +16,7 @@ export function fixate(t,phase) {
 // advances from positive X to negative X. Read four rows of one page
 // without jumping across the binding. The short paragraph endings are
 // inset 30 mm on one side (see Reading corner in equip-props.js).
-function reading(id,duration) {
+export function reading(id,duration) {
   const left=id===33;
   const breaks=left?[0,.238,.517,.722,1]:[0,.276,.49,.76,1];
   const stops=left?[.167,.39,.719]:[.218,.49,.655];
@@ -33,7 +33,18 @@ function reading(id,duration) {
     const a=rows[k],b=rows[(k+1)%4];
     const back=ease(f,eye?.884:.775,1);
     let x=a.x, end=b.x;
-    if(eye) {
+    if(eye==='finger') {
+      // A finger glides under each line while the eyes make short jumps.
+      // Release the page just before returning to the next line.
+      const along=.29*ease(f,stops[0]-.079,stops[0]+.123)+
+        .386*ease(f,stops[1]-.086,stops[1]+.131)+
+        .324*ease(f,stops[2]-.073,stops[2]+.089);
+      const reset=ease(f,.825,1);
+      x+=a.span*(1-2*along);
+      end+=b.span;
+      out.set(lerp(x,end,reset),.80565,lerp(a.z,b.z,ease(f,.883,1)));
+      return sin(PI*ease(f,.728,1));
+    } else if(eye) {
       const progress=.29*ease(f,stops[0],stops[0]+.053)+.386*ease(f,stops[1],stops[1]+.05)
         +.324*ease(f,stops[2],stops[2]+.052);
       x+=a.span*(1-2*progress);

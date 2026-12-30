@@ -3,6 +3,7 @@ import {walkingCoat} from './equip-lab-coat.js';
 import {sampleCup} from './equip-cup.js';
 import {cargo} from './equip-carry.js';
 import {fingerMotion} from './equip-grips.js';
+import {pageContact} from './equip-reading-hand.js';
 import {handStudy} from './equip-hands.js';
 import {fitEquipHands} from './equip-hand-fit.js';
 import * as T from 'three';
@@ -84,19 +85,15 @@ function turn(bone, pivot, rotation, shift) {
 // guests have different heights and hand scales. Measure the lower edge
 // of each resting grip before adding gestures, then solve the arms to it.
 function tableContact(root,sides,id,digits) {
-  const reading=root.userData.action==='Follow a line of text';
+  if(root.userData.action==='Follow a line of text')return pageContact(root,sides,id);
   const sample=root.userData.animate;
   sample(id===34 ? 4 : 0);
   root.updateMatrixWorld(true);
   const point=new T.Vector3(), pivot=new T.Vector3(), move=new T.Vector3();
   const q=new T.Quaternion(),euler=new T.Euler();
   const {skinIndex}=root.geometry.attributes;
-  const mesh=!reading && digits();
+  const mesh=digits();
   const hands=sides.map(({grip},side)=>{
-    // The readers use the paper as a support plane. Keep the palm
-    // centre a scaled hand thickness above the printed lines.
-    if(reading) return {grip,neutral:grip[0].position.y,
-      correction:.80578+.0228*grip[0].scale.y-grip[0].position.y};
     const start=root.skeleton.bones.indexOf(grip[0]);
     let lowest=Infinity;
     const [a,b]=mesh.userData.digits[side];
@@ -113,10 +110,6 @@ function tableContact(root,sides,id,digits) {
     for (const {grip,neutral,correction} of hands) {
       const hand=grip[0];
       const lift=T.MathUtils.smoothstep(hand.position.y-neutral,.018,.125);
-      if (reading) {
-        for (const part of grip) part.position.y+=correction;
-        continue;
-      }
       // As a hand leaves the table, turn the palm inward and sweep the
       // wrist slightly on the stressed beats. Release back into the rest.
       const accent=Math.sin(cycle*4+.44*Math.sin(cycle*3));
@@ -209,7 +202,7 @@ export function upgradeStaff(root, row) {
     animate(time);
     setting?.(time % duration);
     const cycle = time * 2 * Math.PI / duration;
-    if (seat) seat(cycle);
+    if (seat) seat(cycle,time);
     fingers.pose(time);
     const scale = hips.scale.y;
     const footA = sides[0].leg[3].position, footB = sides[1].leg[3].position;

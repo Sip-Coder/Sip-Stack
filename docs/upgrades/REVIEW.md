@@ -34,7 +34,7 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Sip Equip knuckles](review/equip-knuckles.md) follows the barista’s stirring hand and the winery host’s fingers through a grip and release.
 
-[Equip hands](review/equip-hands.md) shows both readers before and after the open-hand fit, with earlier grip studies of the tasting host and espresso barista.
+[Following the text](review/reader-touch.md) shows the gaze and hand following the same line in both Sip Equip reading scenes. [Watch Reader B](review/faces-and-hands.html#reading) over a full loop. [Equip hands](review/equip-hands.md) documents the earlier hand shapes and the tasting host and espresso barista grips.
 
 [Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room guests and tasting host. The [jaw study](review/equip-faces-anatomy.md) and [cheek study](review/equip-faces-cheeks.md) are archived.
 
