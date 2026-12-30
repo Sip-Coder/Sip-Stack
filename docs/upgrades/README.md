@@ -29,12 +29,14 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Check the glass stem during the pour, then zoom in on the embroidered apron and sleeve braid.
 - [Terrace taster](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-terrace-taster) · Watch the Pier hand wait for the sip, then follow the taster’s reply.
 - [Cantina host](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) · Compare the shoulders, neckline and wrist as the glass rises.
-- [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · Choose **Face** and zoom on the forehead. Short hairs should break the sculpted hairline, and the face should keep its colour.
-- [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · Check the curl tips and the hairline under the scarf.
-- [Heroes Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · In **Face**, follow the baby hairs and the strand highlights as the head turns.
-- [ISG Visitor 04](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg04) · Look for flyaways on the blonde bob and the uneven fringe above the glasses.
-- [Cellar worker, processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-2) · From above, check the combed strands and the baby hairs along the forehead.
-- [Cantina guest](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cantina-guest) · Turn to the profile and follow the grey bun strands toward the nape.
+- [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · Choose **Face**. At portrait distance the quiff should show warmer strand streaks, and the face should keep its colour.
+- [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · Check that the curls stay auburn, with separated locks under the scarf.
+- [Heroes Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · In **Face**, follow the copper strand lines across the swept crown as the head turns.
+- [Heroes Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · In **Face**, check the strand streaks along the side curls. The hair should stay brown.
+- [ISG Visitor 04](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg04) · Look for broader strand bands on the blonde bob and the uneven fringe above the glasses.
+- [Cellar worker, processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-2) · From above, check the combed strands and the flyaways at the crown.
+- [Cantina guest](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cantina-guest) · Turn to the profile and follow the grey bun grooves toward the nape.
+- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-hummin) · Confirm the helmet, visor and antenna are unchanged and that no hair fibres appear.
 - [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and compare the smaller, spaced eyes, the lid line and the lower brow.
 - [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Face** and check that the brows stay on the forehead. Turn about 60 degrees for the side view; a full profile is mostly hair.
 - [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the smaller visor eyes blink and glance. Turn to the side to see the visor curve.
@@ -223,7 +225,7 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 
 [Campus portraits](review/campus-profile.md) shows how the ear, loose hair, eyelids and reflected light respond to a turn across 210 appearances in Uni and Sip Academy.
 
-[Strand shading and the hairline](review/hair-realism.md) compares studio hair before and after the fibre highlights, flyaways and softer forehead edge, including the Astra guides.
+[Strand shading and the hairline](review/hair-realism.md) compares studio hair before and after the fibre highlights, flyaways and softer forehead edge, including the Astra guides. [Hair contrast at portrait distance](review/hair-contrast.md) raises those strand grooves so they read farther from the face, and records why Hummin still grows no hair.
 
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 
