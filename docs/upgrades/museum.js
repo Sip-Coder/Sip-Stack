@@ -1,5 +1,6 @@
 import {visitorStride} from './visitor-stride.js';
 import {expression} from './portrait.js';
+import {makeEar, tintEar, faceSpan, seatPinna} from './human-ear.js';
 import * as T from 'three';
 
 // Label the original pattern pieces once, in their unposed coordinates.
@@ -121,6 +122,7 @@ export function museumStudy(mesh) {
       tailor(mesh,m);
       if(reader)fit=collar(m);
       emote=expression(mesh,m,id);
+      visitorEars(mesh,m);
       if(reader) guide=leaflet(m);
     }
     const stride=2*PI*cycle, u=action.progress, look=action.studyArt;
@@ -208,6 +210,68 @@ export function museumStudy(mesh) {
       carry:reader?carry-(man?.11:.105)*g-.048*f:0,elbow,swing};
   };
   const pose=mesh.userData.animate;
-  mesh.userData.animate=seconds=>{pose(seconds);emote.afterPose();};
+  mesh.userData.animate=seconds=>{pose(seconds);emote.afterPose();mesh.userData.followEars?.();};
   mesh.userData.animate(0);
+}
+
+// Source visitors wear ball ears. Hide those on the studio copy and seat a
+// pinna that follows the skull through the walk and the glance.
+function visitorEars(mesh, m) {
+  const {V, head, indices} = m;
+  const hidden = [];
+  for (let i = 0; i < V.length; i += 3) {
+    const y = V[i+1] - head, z = V[i+2];
+    if (Math.abs(V[i]) > 6.3 && y > -4.2 && y < 2.6 && z > -1.2 && z < 2.4) hidden.push(i/3);
+  }
+  const hide = new Set(hidden);
+  const next = [];
+  const index = mesh.geometry.index;
+  for (let k = 0; k < index.count; k += 3) {
+    const a = index.getX(k), b = index.getX(k+1), c = index.getX(k+2);
+    if (hide.has(a) && hide.has(b) && hide.has(c)) next.push(a, a, a);
+    else next.push(a, b, c);
+  }
+  mesh.geometry.setIndex(next);
+  const tone = new T.Color().fromBufferAttribute(mesh.geometry.attributes.color, Math.max(0, (m.eyeRegions?.[0]?.from/3 || 8) - 4));
+  const ears = [];
+  for (const side of [-1, 1]) {
+    const ear = makeEar('Ear skin', {side, top: 1.30, bottom: 1.19, x: .074, z: .02}, tone);
+    tintEar(ear, tone);
+    ear.matrixAutoUpdate = false;
+    mesh.add(ear);
+    ears.push(ear);
+  }
+  const origin = new T.Vector3(), ax = new T.Vector3(), ay = new T.Vector3(), az = new T.Vector3();
+  const frame = new T.Matrix4(), bind = new T.Matrix4();
+  const p = mesh.geometry.attributes.position;
+  const row = m.eyeRegions[0].from;
+  function bone() {
+    origin.fromBufferAttribute(p, row/3);
+    ax.fromBufferAttribute(p, row/3 + 18).sub(origin);
+    ay.fromBufferAttribute(p, row/3 + 40).sub(origin);
+    az.crossVectors(ax, ay).normalize();
+    ax.normalize();
+    ay.crossVectors(az, ax).normalize();
+    return frame.makeBasis(ax, ay, az).setPosition(origin);
+  }
+  // Positions are still in the builder until the first pose. Bind after that pose.
+  let ready = false;
+  mesh.userData.followEars = () => {
+    if (!ready) {
+      const span = faceSpan(mesh, {mid: .02, drop: .035});
+      if (span) {
+        for (const [i, ear] of ears.entries()) {
+          const side = i ? 1 : -1;
+          seatPinna(ear.geometry, {...span, side, x: Math.max(span.x * .9, .068)});
+        }
+      }
+      bind.copy(bone()).invert();
+      ready = true;
+    }
+    const posed = bone();
+    for (const ear of ears) {
+      ear.matrix.multiplyMatrices(posed, bind);
+      ear.matrixWorldNeedsUpdate = true;
+    }
+  };
 }

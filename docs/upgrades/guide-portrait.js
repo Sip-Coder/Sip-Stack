@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {guideHair} from './guide-hair.js';
+import {makeEar, tintEar, faceSpan} from './human-ear.js';
 
 // Only the two upgraded Villa Solara guides use this adapter. Their pose
 // packets are shared with the estate builder, so change the local Three
@@ -316,6 +317,7 @@ export function guidePortrait(root,row) {
   guideHair(root,roma);
   // Both portrait streams are initialized at frame zero by tourModel.
   const [face,eye]=root.children.filter(n=>n.userData.pose);
+  guideEars(face, roma);
   const moveEyes=eyes(eye,roma),moveMouth=smile(face,roma);
   const animate=root.userData.animate;
   root.userData.animate=t=>{
@@ -324,4 +326,27 @@ export function guidePortrait(root,row) {
     moveEyes(t%24);
   };
   root.userData.animate(0);
+}
+
+// Guides already carry a shallow ear in the portrait mesh. Seat a readable
+// pinna on the studio copy and tuck the source bulge back toward the skull.
+function guideEars(face, roma) {
+  const p = face.geometry.attributes.position;
+  const span = faceSpan(face, {mid: .02, drop: .05}) || {
+    top: roma ? .04 : .037, bottom: roma ? -.12 : -.122, x: .078, z: .01
+  };
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (Math.abs(x) < span.x * .92) continue;
+    if (y < span.bottom - .01 || y > span.top + .01) continue;
+    if (z < span.z - .04 || z > span.z + .05) continue;
+    p.setX(i, Math.sign(x) * Math.min(Math.abs(x), span.x * .98));
+  }
+  p.needsUpdate = true;
+  const tone = new T.Color(roma ? 0xd7a07a : 0xe0b089);
+  for (const side of [-1, 1]) {
+    const ear = makeEar('Ear skin', {...span, side, x: Math.max(span.x * .9, .07)}, tone);
+    tintEar(ear, tone);
+    face.add(ear);
+  }
 }

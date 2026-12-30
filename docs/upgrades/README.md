@@ -48,6 +48,13 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Compare Split, then Upgrade. The left pane stays on People lighting. Choose **Hands** and look down on the pitcher grip. The middle finger should read longest, and the little finger should end sooner.
 - [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · Choose **Hands** and look down on the page. The four fingers should differ in length, the knuckle line should arc, and the curled tips should land at different depths. [Equip hands](review/equip-hands.md) compares this reader with the tasting host and the barista.
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Choose **Hands** and check the stem grip. The little finger stays shorter than the ring finger while the pads remain on the glass.
+- [Sippy ears](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and turn to the left profile. The helix should sit by the brow, the lobe near the base of the nose, and the bowl should read as a hollow.
+- [Roma ears](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Turn about 30 degrees. The hoop should stay on the lobe, and the ear should not cut through the side hair.
+- [Barista ears](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Turn to the side. The ear should sit under the short hair and match the cheek.
+- [Pia ears](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Profile under the hat. The braid should stay clear of the ear.
+- [Cooper ears](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cooper) · Side view. The ear should stay behind the spectacle arm.
+- [Visitor 01 ears](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg01) · The studio copy should show a folded pinna in place of the ball ears.
+- [Astra Sippy ears](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · The guide ear should match the portrait skin.
 
 The link selects the actor only. Your lighting, colors and notes stay local.
 

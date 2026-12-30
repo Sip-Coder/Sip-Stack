@@ -1,15 +1,14 @@
 import * as T from 'three';
+import {pinnaGeometry, seatPinna, earMaterial, tintEar} from './human-ear.js';
 
-// The source pinna ends in an angular point beside the jaw. Wrap a rounded
-// helix around the bowl, turning down into a thicker, softer lobe. Keep the
-// temple width and the individual ear height for both sides of each head.
+// The source pinna ends in an angular point beside the jaw. Replace it
+// with a closed pinna seated from the brow line to the base of the nose.
 export function earContours(root,head,first) {
-  const {index,attributes:{position:p,color}}=root.geometry;
-  const points=[], shades=[], triangles=[];
+  const {index,attributes:{position:p,color,skinIndex}}=root.geometry;
   const rests=[];
-  const steps=36;
-  const tone=new T.Color().fromBufferAttribute(color,first+270);
-  const temple=p.getX(first+273);
+  const tone=equipTone(color,skinIndex,first);
+  const marks=equipSpan(p,skinIndex,first);
+  const positions=[], shades=[], triangles=[];
   for(const side of [-1,1]) {
     const source=first+(side<0 ? 547 : 659);
     for(let i=0;i<index.count;i+=3) {
@@ -19,60 +18,77 @@ export function earContours(root,head,first) {
         index.setX(i+2,k);
       }
     }
-    const bottom=p.getY(source+16);
-    const length=p.getY(source+6)-bottom;
-    const pivot=points.length/3;
-    const seat=new T.Vector3(0,0,0);
+    const geo=seatPinna(pinnaGeometry(), {...marks, side});
+    const offset=positions.length/3;
+    const gp=geo.attributes.position, gc=geo.attributes.color;
+    const seat=new T.Vector3(0,-Infinity,0);
+    for(let i=0;i<gp.count;i++) {
+      positions.push(gp.getX(i), gp.getY(i), gp.getZ(i));
+      shades.push(gc.getX(i), gc.getY(i), gc.getZ(i));
+      if(side*gp.getX(i)>0 && gp.getY(i)>seat.y) seat.set(gp.getX(i), gp.getY(i), gp.getZ(i));
+    }
+    for(const k of geo.index.array) triangles.push(offset+k);
     rests.push(seat);
-    // Radius inside the outline, outward offset in mm, local soft shadow.
-    // Start inside the temple and roll over the rim into the concha.
-    const rings=[
-      [.69,-19,.66],[.9,-5,.92],[1,-.6,1],[1,1.6,1.04],
-      [.91,4.4,1.1],[.8,4.1,.95],[.734,1.7,.72],[.62,1.1,.76],
-      [.53,2.3,.95],[.44,2.6,1.03],[.35,1.38,.82],[.26,-.45,.64],[.14,-1.5,.55]
-    ];
-    const face=(a,b,c)=>side<0 ? triangles.push(a,b,c) : triangles.push(b,a,c);
-    for(const [ring,[r,d,tint]] of rings.entries()) {
-      for(let j=0;j<steps;j++) {
-        const t=j*Math.PI*2/steps;
-        const h=r*Math.sin(t), f=r*Math.cos(t);
-        const lobe=1-T.MathUtils.smoothstep(h,-.83,-.32);
-        const tragus=Math.exp(-((f-.53)**2+(h+.13)**2)*22);
-        const span=f*(14.8+1.3*h)-h*2.7-1.7*Math.max(0,h);
-        // Keep the rear layers behind the lobe even at the bottom.
-        const taper=ring<2 ? 0 : ring===2 ? .44*lobe : lobe;
-        const height=T.MathUtils.lerp(d,1.7+3.4*(1-r),taper)+2*tragus;
-        const x=temple+.0058+.001*(.8*height-.58*span-2.9*lobe);
-        const y=bottom+length*(.51+.493*h);
-        const z=.001*(-5.7+.58*height+.8*span+3.1*lobe);
-        const light=T.MathUtils.lerp(tint,1,lobe);
-        points.push(side*x,y,z);
-        if(y>seat.y)seat.set(side*x,y,z);
-        shades.push(tone.r*1.08*light,tone.g*.91*light,tone.b*.89*light);
-        if(ring) {
-          const a=pivot+ring*steps+j, b=pivot+ring*steps+(j+1)%steps;
-          face(a-steps,b-steps,b);
-          face(a-steps,b,a);
-        }
-      }
-    }
-    // Cap the floor with the same low, warm tissue colour. The opposite
-    // end is buried within the skull on both sides.
-    const rim=points.length/3-steps;
-    for(let j=1;j<steps-1;j++) {
-      face(rim,rim+j,rim+j+1);
-      face(pivot,pivot+j+1,pivot+j);
-    }
+    geo.dispose();
   }
   const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   g.setAttribute('color',new T.Float32BufferAttribute(shades,3));
   g.setIndex(triangles);
   g.computeVertexNormals();
-  const sculpt=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.65}));
+  const sculpt=new T.Mesh(g,earMaterial());
+  tintEar(sculpt,tone);
   sculpt.name='Ear folds';
   head.add(sculpt);
   spectacles(root,head,first,rests);
+}
+
+function equipTone(color, skinIndex, first) {
+  const joint=skinIndex.getX(first);
+  let best=-1, score=-1;
+  for(let i=first;i<color.count;i++) {
+    if(skinIndex.getX(i)!==joint) break;
+    const r=color.getX(i), g=color.getY(i), b=color.getZ(i);
+    // Skin sits warmer than hair or the dark socket paint.
+    if(r>g && g>=b && r>.04) {
+      const warm=r-b;
+      if(warm>score) { score=warm; best=i; }
+    }
+  }
+  const tone=new T.Color();
+  if(best>=0) tone.fromBufferAttribute(color,best);
+  else tone.setRGB(.45,.28,.2);
+  return tone;
+}
+
+function equipSpan(p, skinIndex, first) {
+  const joint=skinIndex.getX(first);
+  let tip=null, base=null, brow=null, side=0, ramus=null;
+  for(let i=first;i<p.count;i++) {
+    if(skinIndex.getX(i)!==joint) break;
+    const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+    if(Math.abs(x)<.01 && (!tip || z>tip.z)) tip={y,z};
+  }
+  if(!tip) return {top:.17, bottom:.04, x:.068, z:-.008};
+  for(let i=first;i<p.count;i++) {
+    if(skinIndex.getX(i)!==joint) break;
+    const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+    if(Math.abs(x)<.012 && y<tip.y-.006 && y>tip.y-.038 && z>tip.z-.024) {
+      if(!base || y<base.y) base={y,z};
+    }
+    if(Math.abs(x)<.02 && y>tip.y+.04 && y<tip.y+.08 && z>tip.z-.05) {
+      if(!brow || y>brow.y) brow={y,z};
+    }
+    if(base && x>.03 && Math.abs(y-base.y)<.014) {
+      if(!ramus || z<ramus.z) ramus={x,y,z};
+    }
+    if(brow && base && Math.abs(y-(brow.y+base.y)/2)<.012) side=Math.max(side,x);
+  }
+  const top=brow?.y ?? tip.y+.055;
+  const bottom=base?.y ?? tip.y-.04;
+  // Temple depth is stable across the staff. The jaw search can land on the occiput.
+  const z=p.getZ(first+273)-.006;
+  return {top, bottom:Math.min(bottom, top-.07), x:Math.max(Math.abs(p.getX(first+273)), .062), z};
 }
 
 // The export uses two 58-point frames directly before the eye patches.
@@ -123,8 +139,9 @@ function spectacles(root,head,first,rests) {
     const y=seat.y+.00163;
     line([point(.0598*sign,.133,.093),point(.067*sign,.133,.089),
       point(.077*sign,.136,.046),point(seat.x,y-.00035,.012),
-      point(seat.x,y,seat.z),point(seat.x-.001*sign,y-.003,seat.z-.012),
-      point(seat.x-.007*sign,y-.022,seat.z-.019)],24,.00165);
+      point(seat.x,seat.y,seat.z),point(seat.x-.001*sign,seat.y-.003,seat.z-.012),
+      point(seat.x-.007*sign,seat.y-.022,seat.z-.019)],24,.00165);
+    append(new T.SphereGeometry(.0011,6,4).translate(seat.x,seat.y,seat.z),dark);
     append(new T.SphereGeometry(.00218,8,6).translate(.067*sign,.133,.089),trim);
     // The pad sits on the individual bridge rather than on the lens.
     const z=p.getZ(first+289);
