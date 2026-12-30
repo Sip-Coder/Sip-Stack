@@ -1,3 +1,4 @@
+import {filamentCoverage} from './filament-coverage.js';
 import * as T from 'three';
 import { model, dispose } from '../people/models.js';
 import { createSurface } from './surface.js';
@@ -204,6 +205,7 @@ export function createStage(host, onState) {
   function cast(node) {
     if (!node.isMesh || shadowReady.has(node)) return;
     shadowReady.add(node);
+    if (!quality.msaa && filamentCoverage(node)) return;
     if (node.name === 'Fitted beard' || node.name === 'Combed strands') return;
     if (Array.isArray(node.material)) {
       const before = node.onBeforeShadow, after = node.onAfterShadow;
@@ -244,7 +246,7 @@ export function createStage(host, onState) {
         surface.apply(settings);
         // Astra and the Heroes can add facial meshes between poses. Avoid
         // shadows from translucent glass, highlights and helper sprites.
-        if (renderer.shadowMap.enabled) second.traverseVisible(cast);
+        if (!quality.msaa || renderer.shadowMap.enabled) second.traverseVisible(cast);
       }
       if (grounded && contact) contact.render();
       // Offscreen targets reset the pane viewport. Put it back before
