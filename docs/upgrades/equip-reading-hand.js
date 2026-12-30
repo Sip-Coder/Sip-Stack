@@ -7,9 +7,45 @@ import {reading} from './equip-attention.js';
 
 const {sin,cos,PI,max,min}=Math;
 const {lerp,smoothstep}=T.MathUtils;
-// Keep the index pad just below the print. The arm solver follows this
+// The print reaches 805.65 mm. Leave 20 microns for depth precision.
+const paper=.80567;
+const pulp=[0,0,0,0,0,0,0,.44,1.22,1.46,1.08,0];
+
+// Each fingertip screens some of the light falling on the book. A tight
+// patch follows pressure. Its softer edge widens as the pad rises.
+// The tabletop, palms and print share one coordinate frame.
+function paperShade(book){
+  const pads=Array.from({length:10},()=>new T.Vector4());
+  const material=book.material;
+  material.customProgramCacheKey=()=> 'equip-book-contact';
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.pads={value:pads};
+    const varying='varying vec3 paperPoint;\n';
+    shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\npaperPoint=position;');
+    shader.fragmentShader=varying+'uniform vec4 pads[10];\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      if(paperPoint.y>.805 && paperPoint.z>.4) {
+        float visibility=1.;
+        for(int i=0;i<10;i++){
+          vec4 tip=pads[i];
+          vec2 delta=1000.*(paperPoint.xz-tip.xy);
+          float r2=dot(delta,delta);
+          float spread=9.+.56*tip.z;
+          visibility*=1.-.44*exp2(-r2/(spread*spread)-.21*tip.z)
+            -.45*tip.w*exp2(-r2/24.);
+        }
+        diffuseColor.rgb*=visibility;
+      }
+    `);
+  };
+  return pads;
+}
+
+// Trace just below the line of text. The arm solver follows this
 // wrist, and the other hand holds its own page during the short return.
 export function pageContact(root,sides,id) {
+  const pads=paperShade(root.getObjectByName('Reading corner'));
   const track=reading(id,root.userData.duration),positive=id===33;
   const goal=new T.Vector3(),pad=new T.Vector3(),q=new T.Quaternion();
   const tilt=new T.Euler(),turn=new T.Quaternion();
@@ -41,7 +77,7 @@ export function pageContact(root,sides,id) {
       }
       // Raise the elbow pole so the sleeve clears the rear edge.
       arm[1].position.y+=lead?.049:.002;
-      hand.userData.reading={lead,lift:lead?lift:0,cycle};
+      hand.userData.reading={lead,lift:lead?lift:0,cycle,pads};
     }
   };
 }
@@ -118,10 +154,10 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
     const first=faces.length;
     const tri=(a,b,c)=>sign>0?faces.push(a,b,c):faces.push(a,c,b);
     const quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d);};
-    for(let f=0;f<5;f++)for(let i=0;i<11;i++)for(let j=0;j<sections;j++){
+    for(let f=0;f<5;f++)for(let i=0;i<10;i++)for(let j=0;j<sections;j++){
       const a=at(ring(f,i,j)),b=at(ring(f,i,j+1));
       tri(a,b,b+12);
-      if(i<10)tri(b+12,a+12,a);
+      tri(b+12,a+12,a);
     }
     // Blend the elliptical wrist into a flatter back. At the knuckles,
     // follow the finger fan and let the web dip between adjacent joints.
@@ -165,11 +201,31 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
       if((m+1)*36<=(n+1)*28){tri(wrist(m),wrist(m+1),palm+n%36);m++;}
       else {tri(wrist(m),palm+(n+1)%36,palm+n%36);n++;}
     }
+    // Add one rounded arc beyond the nail. A single cone between the
+    // last full ring and the tip left a sharp corner when the pad lifted.
+    const caps=[];
+    for(let f=0;f<5;f++){
+      const base=colors.length/3;
+      for(let j=0;j<sections;j++){
+        const k=base+j,next=base+(j+1)%sections;
+        const a=at(ring(f,10,j)),b=at(ring(f,10,j+1)),tip=at(ring(f,11,j));
+        colors.push(skin.r,skin.g,skin.b);
+        caps.push([k,a,at(ring(f,10,j+6)),tip]);
+        quad(a,b,next,k);
+        tri(k,next,tip);
+      }
+    }
     const last=faces.length;
     const v=new T.Vector3(),u=new T.Vector3(),w=new T.Vector3();
     const map=shell.mapPalm;
     shell.end=colors.length/3;
-    shell.mapPalm=attr=>{map(attr);for(const row of mapping)attr.setXYZW(...row);};
+    shell.mapPalm=attr=>{
+      map(attr);
+      for(const row of mapping)attr.setXYZW(...row);
+      // Interpolate the existing grain coordinates across the new arc.
+      for(const [k,a,,tip] of caps)
+        attr.setXYZW(k,attr.getX(a),lerp(attr.getY(a),attr.getY(tip),.5),10.5,attr.getW(a));
+    };
     const vertices=points.map((_,i)=>3*at(i));
     // As the tracking hand draws in, the two outside fingers arch
     // first. Shorten their projected reach as the joints rise, keeping
@@ -218,9 +274,17 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
         offset.sub(L).add(L.applyAxisAngle(axis,angle));
       }
     }
+    // Put the fleshy part of each pad on the flexor side only. The
+    // thumb turns its pad in towards the index. Keep the nail anchors,
+    // web and terminal point in their fitted positions.
+    const cushion=points.map((_,i)=>{
+      if(i>=720)return 0;
+      const angle=i%12*PI/6+(i>=576?.76:0);
+      return pulp[Math.floor(i%144/12)]*smoothstep(-cos(angle),.28,.96);
+    });
     const curls=[];
-    updates.push((buffer,normals)=>{
-      const {lead,lift,cycle}=hand.userData.reading;
+    updates.push((buffer,normals,pressure)=>{
+      const {lead,lift,cycle,pads}=hand.userData.reading;
       const scale=.001*hand.scale.y;
       for(let f=0;f<4;f++)curls[f]=lead?
         (f===3?.17:.79+.19*cos(cycle*4-.4*f)):.24+.16*sin(cycle+.4*f);
@@ -232,9 +296,31 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
         const z=u.z+(f===3?lift*6*smoothstep(Math.floor(i%144/12),1,10):0);
         v.set(sign*z,56-y,x).multiplyScalar(scale)
           .applyQuaternion(hand.quaternion).add(hand.position);
-        v.y=max(.80578,v.y);
+        if(cushion[i]&&!curl){
+          // The free pad rounds out as the index lifts. Ease the last
+          // fraction of a millimetre into a flat bearing surface.
+          const gap=v.y-paper-cushion[i]*scale;
+          pressure[offset/3]=smoothstep(-gap,0,1.55*scale);
+          const edge=.28*scale;
+          v.y=paper+(gap>=edge?gap:max(0,gap+edge)**2/(4*edge));
+        }
         v.toArray(buffer,offset);
         normals.fill(0,offset,offset+3);
+      }
+      for(let f=0;f<5;f++){
+        const i=vertices[ring(f,9,f===4?4:6)];
+        pads[f+(sign>0?5:0)].set(buffer[i],buffer[i+2],max(0,buffer[i+1]-paper)*1000,pressure[i/3]);
+      }
+      for(const [k,a,b,tip] of caps){
+        // Half a radius and one quarter of the remaining length form
+        // a smooth crown, fitted to the deformed and mirrored ring.
+        u.fromArray(buffer,3*a);
+        v.fromArray(buffer,3*b).lerp(u,.5);
+        w.fromArray(buffer,3*tip).sub(v);
+        u.lerp(v,.46).addScaledVector(w,.74);
+        u.y=max(paper,u.y);
+        u.toArray(buffer,k*3);
+        normals.fill(0,k*3,k*3+3);
       }
       for(let k=first;k<last;k+=3){
         const a=3*faces[k],b=3*faces[k+1],c=3*faces[k+2];
@@ -258,6 +344,7 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
         for(let j=0;j<36;j+=3)v.toArray(normals,tip+j);
       }
       for(const k of vertices)v.fromArray(normals,k).normalize().toArray(normals,k);
+      for(const [k] of caps)v.fromArray(normals,3*k).normalize().toArray(normals,3*k);
     });
   };
 }

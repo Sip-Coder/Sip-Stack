@@ -76,7 +76,8 @@ function cafe(root,reading) {
       box(walnut,.014,.013,.285,0,.797,.535);
       for (const s of [-1,1]) {
         const x=.1*s;
-        box(ivory,.188,.011,.267,x,.7995,.535);
+        // Leave 0.1 mm above the paper for the printed strips.
+        box(ivory,.188,.01155,.267,x,.799775,.535);
         box(enamel,.146,.0007,.01,x,.8053,.642);
         for (let i=0;i<12;i++) {
           const end = i%4===3;

@@ -239,7 +239,7 @@ export function handStudy(actor,sides,fingers,rolled) {
   mesh.userData.nails=plates;
   actor.add(mesh);
   return ()=>{
-    for(const update of updates) update(positions.array,normals.array);
+    for(const update of updates) update(positions.array,normals.array,pressure.array);
     pressure.needsUpdate=true;
     positions.needsUpdate=true;
     normals.needsUpdate=true;
