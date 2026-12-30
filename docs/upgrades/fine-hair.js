@@ -160,11 +160,14 @@ export function sections(m,patches,locks,ink,tier='high') {
           while(start>1&&V[bottom+3*w*start+1]>head+.61)start--;
           if(start<2)continue;
         }
+        // A few fringe strands stop short of the rim so the hairline is
+        // a broken density ramp rather than one even curtain.
+        if(!hat&&random()<.2)end=1;
       }
       const n=min(low?11:16,abs(end-start));
       const hairline=scalp&&(!hat||V[from+floor(offset)*3+2]<1.1);
       const fall=(hairline?.0018:.00043)*random();
-      const extension=hairline?.0012+random()*.0056:0;
+      const extension=hairline?.0005+random()*.0088:0;
       // Stray strands lift further off the lock and wander sideways.
       const lift=stray?1.9+random():1, wander=stray?(random()-.5)*.9:0;
       for(let j=0;j<=n;j++) {
@@ -192,18 +195,18 @@ export function sections(m,patches,locks,ink,tier='high') {
   const cap=jobs.find(j=>j.scalp);
   if(cap&&!hat) {
     const {from,width:w}=cap.g;
-    const wisps=low?34:72;
+    const wisps=low?52:108;
     for(let k=0;k<wisps;k++) {
       const u=(k+random())/wisps*w, front=V[from+3*floor(u)+2];
       if(front<-2.5)continue;
       const phase=random()*TAU, shade=.4+1.6*random()**1.4;
-      const n=low?3:4, sweep=(random()-.5)*.9, len=.0011+random()*.0022;
+      const n=low?3:4, sweep=(random()-.5)*1.15, len=.0012+random()*.0046;
       for(let j=0;j<=n;j++) {
         const t=j/n, lane=u+sweep*t, col=floor(lane), base=from/3;
         const i=base+(col%w+w)%w, q=base+((col+1)%w+w)%w;
         const vertex=links.length*2;
         if(j)indices.push(vertex-2,vertex-1,vertex,vertex,vertex-1,vertex+1);
-        links.push({i,q,u:lane-col,h:.00042*sin(t*PI)**.7,radius:.00016*(1-.8*t),
+        links.push({i,q,u:lane-col,h:.00042*sin(t*PI)**.7,radius:.0002*(1-.78*t),
           drop:0,behind:i+w,reach:len*t});
         const light=shade*(.8+.2*sin(t*PI));
         for(let s=0;s<2;s++)rgb.push(ink.getX(i)*light,ink.getY(i)*light,ink.getZ(i)*light,(.62-.5*t*t)*(j?1:.35));

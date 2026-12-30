@@ -155,14 +155,17 @@ function layer({links,indices,rgb},ink,beard,whiskers,temples,scalp,hat,tier='hi
   // costumed rigs keep them below the hat, as in the original comb.
   // Hairline strands now vary in length and spacing, and a few escape
   // upward as flyaways, so the edge is no longer one even fringe.
-  const edge=low?120:196;
+  const edge=low?150:236;
   if(scalp)for(let k=0;k<edge;k++){
     const u=(k+rand())/edge*scalp.width;
     const t=min(u,scalp.width-u);
     if(hat&&t>9)continue;
-    const bend=.117+.28*rand(), fly=rand()<.16;
-    air(scalp,(fly?4:2)+floor(3*rand()),0,x=>u+sin(3*x+k)*bend,.00026+.00085*rand()+(fly?.0009:0),
-      .21+1.87*rand()**2,.00018+.00021*rand(),.00055+.0037*rand()+(fly?.0021:0));
+    const bend=.117+.34*rand(), fly=rand()<.24;
+    // Length varies more than the old fringe, and some hairs stop early,
+    // so the scalp edge thins out instead of ending on one line.
+    const reach=.0004+.0054*rand()**1.35+(fly?.0024:0);
+    air(scalp,(fly?4:2)+floor(4*rand()),rand()<.18?1:0,x=>u+sin(3*x+k)*bend,.00026+.00085*rand()+(fly?.0009:0),
+      .21+1.87*rand()**2,.00018+.00021*rand(),reach);
   }
 }
 
