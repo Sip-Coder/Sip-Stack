@@ -8,6 +8,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin.
 
+[Studio lighting](review/studio-lighting.md) lights the upgrade pane as a portrait set: a procedural room, Neutral tone mapping, a three-point rig, contact shadows and, on the high tier, screen-space occlusion.
+
 [Palm and finger contact](review/campus-grasp.md) follows 94 fitted hands through the grip and release.
 
 [Skin in motion](review/campus-relief.md) follows light across the cheeks during a reply. [Village waistcoats](review/village-waistcoat.md) covers four garment cuts, including a work vest with a pencil and a guest’s linen pocket square.

@@ -35,9 +35,10 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [ISG Visitor 04](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg04) · Look for flyaways on the blonde bob and the uneven fringe above the glasses.
 - [Cellar worker, processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-2) · From above, check the combed strands and the baby hairs along the forehead.
 - [Cantina guest](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cantina-guest) · Turn to the profile and follow the grey bun strands toward the nape.
-- [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and compare the smaller, spaced eyes, the lid line and the lower brow.
-- [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Face** and check that the brows stay on the forehead. Turn about 60 degrees for the side view; a full profile is mostly hair.
-- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the smaller visor eyes blink and glance. Turn to the side to see the visor curve.
+- [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and compare the smaller, spaced eyes, the lid line and the lower brow. In Upgrade and Studio light, check the key on the left cheek, the cooler fill, and the soft shadow under the chin.
+- [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Face** and check that the brows stay on the forehead. Turn about 60 degrees for the side view; a full profile is mostly hair. The hair edge should separate from the backdrop without a hard white rim.
+- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the smaller visor eyes blink and glance. Turn to the side to see the visor curve. The visor should keep a shaped highlight, and the shell should stay the same character.
+- [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Compare Split, then Upgrade. The left pane stays on People lighting.
 
 The link selects the actor only. Your lighting, colors and notes stay local.
 
@@ -64,6 +65,7 @@ Appearance, review marks, notes and the last selection are stored locally under 
 - For ten conversations, either guest opens the shared study. Four tables per campus, one coffee room and the Village cantina pair keep their own speech and listening cues. The conversations are silent, with authored gestures and gaze. Most work studies remain solo.
 - `portrait.js` fits the face to the neck axes of each estate worker. The camera follows the eyes or the midpoint between working hands while preserving manual pan. The museum shares the eyelid, gaze and cheek controls. The estate guides interpolate facial and eye geometry on separate tracks.
 - `micro-surface.js` provides procedural skin relief, twill, leather grain and highlights. The studio presets cast key-light shadows. The People lighting preset disables this pass. The second actor owns any deforming joint textures and releases them when the selection changes.
+- `studio-light.js` paints a procedural softbox room, filters it with PMREM and applies Neutral tone mapping on the upgrade pane only. `studio-depth.js` loads on the mid and high tiers for a rendered contact shadow, and on the high tier for screen-space occlusion. The reference pane keeps the People lights and the default output. No external HDRI is used.
 
 ## Visual review
 
@@ -171,6 +173,7 @@ python tools/check-upgrade-carry.py http://localhost:9000
 python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
+python tools/check-upgrade-studio-lighting.py http://localhost:9000
 ```
 
 [Campus faces and idle life](review/campus-faces-life.md) covers the Uni and Sip Academy anatomy reshape and idle motion.
