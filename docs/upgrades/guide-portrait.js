@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {guideHand} from './guide-hand.js';
 import {guideHair} from './guide-hair.js';
 
 // Only the two upgraded Villa Solara guides use this adapter. Their pose
@@ -314,12 +315,14 @@ function smile(node,roma) {
 export function guidePortrait(root,row) {
   const roma=row.name==='Roma';
   guideHair(root,roma);
+  const moveHand=guideHand(root,roma);
   // Both portrait streams are initialized at frame zero by tourModel.
   const [face,eye]=root.children.filter(n=>n.userData.pose);
   const moveEyes=eyes(eye,roma),moveMouth=smile(face,roma);
   const animate=root.userData.animate;
   root.userData.animate=t=>{
     animate(t);
+    moveHand(t%24);
     moveMouth(t%24);
     moveEyes(t%24);
   };
