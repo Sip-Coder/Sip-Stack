@@ -12,7 +12,13 @@ export async function seatGuests(first,row,signal) {
   const a=row.image.endsWith('shots-34.webp');
   // Both are uncoated visitors. Only the clip, role and service area are
   // needed to build the partner. Keep the selected guest's notes separate.
-  const other={image:'portraits/shots-'+(a ? 35 : 34)+'.webp',role:row.role,location:'Coffee',look:''};
+  const other={
+    image:'portraits/shots-'+(a ? 35 : 34)+'.webp',
+    role:row.role,
+    location:'Coffee',
+    name:a ? 'Conversation guest B' : 'Conversation guest A',
+    look:a ? 'Cream linen shirt, dark beard and watch.' : 'Rust scarf, muted green pullover and rolled hems.'
+  };
   const second=await equipModel(other,signal);
   try {
     signal.throwIfAborted();

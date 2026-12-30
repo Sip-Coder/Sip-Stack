@@ -1,27 +1,37 @@
 import * as T from 'three';
 
-// Local Equip canon. Keep these names easy to move into
-// docs/upgrades/body-proportions.js once that shared helper lands.
-// Do not add a second generic helper with that filename or purpose.
+// Local copy of the shared adult canon from pull request #202
+// (docs/upgrades/body-proportions.js on cursor/body-proportions-fa15).
+// Names and values match BODY_CANON. Equip should import that helper once
+// it merges. This module stays an Equip fit, not a second generic helper.
+//
+// thighRest and shinRest are the Equip studio IK lengths, not canon ratios.
 export const EQUIP_CANON = {
-  headsPerHeight: 7.6,
-  biacromialOverHeight: 0.242,
-  biacromialOverHeadMale: 2.0,
-  biacromialOverHeadFemale: 1.84,
-  upperArmOverForearm: 1.192,
-  femurOverTibia: 1.22,
+  stylization: 0.68,
+  male: {
+    biacromialOverStature: 0.2367,
+    upperOverFore: 1.251,
+    thighOverShank: 0.993,
+    headOverStature: 0.13,
+    neckOverStature: 0.05,
+    acromialOverStature: 0.8204,
+    trochanterOverStature: 0.513
+  },
+  female: {
+    biacromialOverStature: 0.2244,
+    upperOverFore: 1.29,
+    thighOverShank: 1.026,
+    headOverStature: 0.13,
+    neckOverStature: 0.052,
+    acromialOverStature: 0.8198,
+    trochanterOverStature: 0.5191
+  },
   thighRest: 0.445,
   shinRest: 0.434,
-  torsoShoulderOverHeight: 0.252,
-  neckRise: 0.014,
-  torsoDepthScale: 0.982
+  // Studio arm solve stays on 0.311 / 0.261. Those checks lock the lengths.
+  studioUpperOverFore: 0.311 / 0.261
 };
 
-const LEG = EQUIP_CANON.thighRest + EQUIP_CANON.shinRest;
-const THIGH = LEG * EQUIP_CANON.femurOverTibia / (1 + EQUIP_CANON.femurOverTibia);
-const SHIN = LEG - THIGH;
-const THIGH_SCALE = THIGH / EQUIP_CANON.thighRest;
-const SHIN_SCALE = SHIN / EQUIP_CANON.shinRest;
 const axis = new T.Vector3(), bend = new T.Vector3();
 
 function findPanels(root) {
@@ -43,8 +53,16 @@ function findPanels(root) {
   return root.userData.equipPanels;
 }
 
-function maleCoded(row) {
-  return /beard|moustache|mustache/i.test(`${row?.look || ''} ${row?.name || ''}`);
+function canonFor(row) {
+  const male = /beard|moustache|mustache/i.test(`${row?.look || ''} ${row?.name || ''}`);
+  return male ? EQUIP_CANON.male : EQUIP_CANON.female;
+}
+
+function legScales(canon) {
+  const leg = EQUIP_CANON.thighRest + EQUIP_CANON.shinRest;
+  const thigh = leg * canon.thighOverShank / (1 + canon.thighOverShank);
+  const shin = leg - thigh;
+  return {thigh: thigh / EQUIP_CANON.thighRest, shin: shin / EQUIP_CANON.shinRest};
 }
 
 function stature(root, waist, neck, last) {
@@ -83,6 +101,8 @@ function applyFit(root, row, seated) {
   const hips = bones[waist], chest = bones[waist + 1];
   const hem = neck - waist === 3 ? bones[waist + 2] : null;
   const last = right + (right - left) - 1;
+  const canon = canonFor(row);
+  const scale = legScales(canon);
   const sides = [left, right].map(i => ({
     hip: bones[i - 4], knee: bones[i - 3], helper: bones[i - 2], ankle: bones[i - 1],
     shoulder: bones[i], elbow: bones[i + 1]
@@ -92,37 +112,34 @@ function applyFit(root, row, seated) {
   root.userData.equipStature = height;
 
   for (const side of sides) {
-    side.hip.scale.y *= THIGH_SCALE;
-    side.knee.scale.y *= SHIN_SCALE;
-    side.helper.scale.y *= SHIN_SCALE;
+    side.hip.scale.y *= scale.thigh;
+    side.knee.scale.y *= scale.shin;
+    side.helper.scale.y *= scale.shin;
   }
 
   const torsoNow = 0.5 * (sides[0].shoulder.position.y + sides[1].shoulder.position.y) - hips.position.y;
+  // Hip-to-shoulder stays a small ease. The helper's acromion-to-trochanter
+  // span is a different landmark pair, and a full move closes the satchel.
   const torsoScale = T.MathUtils.clamp(
-    1 + 0.55 * (EQUIP_CANON.torsoShoulderOverHeight * height / Math.max(0.2, torsoNow) - 1),
-    1.02, 1.08);
-  chest.scale.y *= torsoScale;
-  chest.scale.z *= EQUIP_CANON.torsoDepthScale;
-  const rise = 0.55 * (torsoScale - 1) * Math.max(torsoNow, 0.3);
+    1 + 0.25 * (0.246 * height / Math.max(0.2, torsoNow) - 1),
+    1.005, 1.025);
+  // Chest scale stays on the recorded clip. Sleeve caps are seated in
+  // chest space, and a scale change turns those rings inside out.
+  const rise = 0.2 * (torsoScale - 1) * Math.max(torsoNow, 0.3);
   chest.position.y += rise * 0.42;
   if (hem) hem.position.y += rise * 0.18;
-  for (let i = 0; i < 4; i++) bones[neck + i].position.y += rise + EQUIP_CANON.neckRise;
-  for (const side of sides) {
-    side.shoulder.position.y += rise;
-    side.elbow.position.y += rise * 0.35;
-  }
+  const neckRise = 0.12 * Math.max(0, canon.neckOverStature * height - 0.04 * height);
+  for (let i = 0; i < 4; i++) bones[neck + i].position.y += rise + neckRise;
+  for (const side of sides) side.shoulder.position.y += rise;
 
   const span = sides[1].shoulder.position.x - sides[0].shoulder.position.x;
-  const shoulderTarget = height * EQUIP_CANON.biacromialOverHeight *
-    (maleCoded(row) ? 1 : EQUIP_CANON.biacromialOverHeadFemale / EQUIP_CANON.biacromialOverHeadMale);
-  const target = Math.max(span, Math.min(shoulderTarget, span * 1.09));
-  const grow = T.MathUtils.clamp(1 + 0.62 * (target / span - 1), 1, 1.08);
+  const shoulderTarget = height * canon.biacromialOverStature;
+  const target = Math.max(span, Math.min(shoulderTarget, span * 1.04));
+  const grow = T.MathUtils.clamp(1 + 0.25 * (target / span - 1), 1, 1.02);
   const mid = 0.5 * (sides[0].shoulder.position.x + sides[1].shoulder.position.x);
   for (const side of sides) {
     side.shoulder.position.x = mid + (side.shoulder.position.x - mid) * grow;
   }
-  chest.scale.x *= 1 + (grow - 1) * 0.5;
-  hips.scale.x *= 1 + (grow - 1) * 0.22;
 
   if (seated) {
     for (const side of sides) {

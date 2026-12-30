@@ -191,7 +191,7 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 python tools/check-upgrade-studio-lighting.py http://localhost:9000
 ```
 
-[Equip body proportions](review/equip-proportions.md) covers the Sip Equip studio thigh, shin, torso and shoulder reshape.
+[Equip body proportions](review/equip-proportions.md) covers the Sip Equip studio thigh, shank, torso and shoulder fit.
 
 [Campus faces and idle life](review/campus-faces-life.md) covers the Uni and Sip Academy anatomy reshape, including the readable face proportions, and idle motion.
 

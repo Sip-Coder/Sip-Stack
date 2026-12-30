@@ -16,17 +16,38 @@ with sync_playwright() as pw:
       const T = await import('three');
       const {revision} = await import('../upgrades/revision.js');
       const {model, dispose} = await import('./models.js');
+      const {EQUIP_CANON} = await import('../upgrades/equip-proportions.js');
       const staff = cast.filter(row => row.tab === 'Sip Equip' && row.kind === 'Human');
       const check = (ok, message) => { if (!ok) throw Error(message); };
       check(staff.length === 125, 'Incomplete staff list');
+      check(EQUIP_CANON.male.thighOverShank === 0.993, 'male thighOverShank');
+      check(EQUIP_CANON.female.thighOverShank === 1.026, 'female thighOverShank');
+      check(EQUIP_CANON.male.biacromialOverStature === 0.2367, 'male biacromial');
+      check(EQUIP_CANON.female.biacromialOverStature === 0.2244, 'female biacromial');
+      check(EQUIP_CANON.male.upperOverFore === 1.251, 'male upperOverFore');
+      check(EQUIP_CANON.female.upperOverFore === 1.29, 'female upperOverFore');
       const wrist = new T.Vector3();
       const stats = {staff: staff.length, uaFaMin: 9, uaFaMax: 0, thShMin: 9, thShMax: 0,
-        biacGainMin: 9, peopleThSh: 0, verts: 0};
+        peopleThSh: 0, verts: 0};
+      const maleCoded = row => /beard|moustache|mustache/i.test(`${row.look || ''} ${row.name || ''}`);
+      function panelsOf(actor) {
+        if (actor.userData.equipPanels) return actor.userData.equipPanels;
+        const {position, skinIndex} = actor.geometry.attributes;
+        let waist, arms = [];
+        for (let i = 0; i < position.count - 2; i++) {
+          if (position.getX(i) || position.getX(i+2)) continue;
+          const a = position.getY(i), b = position.getY(i+2);
+          if (a === Math.fround(.041) && b === Math.fround(.080)) waist = skinIndex.getX(i);
+          if (a === Math.fround(-.262) && b === Math.fround(-.240)) arms.push(skinIndex.getX(i));
+        }
+        actor.userData.equipPanels = new T.Vector4(waist, arms[0] - 8, arms[0], arms[1]);
+        return actor.userData.equipPanels;
+      }
       function segments(actor) {
         actor.userData.animate(0);
         actor.updateMatrixWorld(true);
         const bones = actor.skeleton.bones;
-        const pan = actor.userData.equipPanels;
+        const pan = panelsOf(actor);
         const left = pan.z, right = pan.w;
         const sides = [left, right].map(i => ({
           hip: bones[i-4], knee: bones[i-3], ankle: bones[i-1],
@@ -55,12 +76,13 @@ with sync_playwright() as pw:
           check(actor.skeleton.bones.length === base.skeleton.bones.length, row.name + ' bone count changed');
           stats.verts += actor.geometry.attributes.position.count;
           const after = segments(actor);
+          const want = (maleCoded(row) ? EQUIP_CANON.male : EQUIP_CANON.female).thighOverShank;
           stats.uaFaMin = Math.min(stats.uaFaMin, after.uaFa);
           stats.uaFaMax = Math.max(stats.uaFaMax, after.uaFa);
           stats.thShMin = Math.min(stats.thShMin, after.thSh);
           stats.thShMax = Math.max(stats.thShMax, after.thSh);
           check(after.uaFa > 1.10 && after.uaFa < 1.22, row.name + ' upper-arm ratio ' + after.uaFa);
-          check(after.thSh > 1.18 && after.thSh < 1.26, row.name + ' thigh ratio ' + after.thSh);
+          check(Math.abs(after.thSh - want) < 0.02, row.name + ' thigh ratio ' + after.thSh + ' want ' + want);
           // The People clip stays on the original 0.445 / 0.434 leg lengths.
           const bones = base.skeleton.bones;
           const {position, skinIndex} = base.geometry.attributes;
@@ -78,14 +100,15 @@ with sync_playwright() as pw:
           check(Math.abs(stats.peopleThSh - 1.025) < 0.01, row.name + ' People legs moved');
           if (root.userData.duetSide) {
             const partner = segments(root.children[1]);
-            check(partner.thSh > 1.18 && partner.thSh < 1.26, row.name + ' partner thigh ratio');
+            const partnerWant = row.image.endsWith('shots-34.webp')
+              ? EQUIP_CANON.male.thighOverShank : EQUIP_CANON.female.thighOverShank;
+            check(Math.abs(partner.thSh - partnerWant) < 0.03, row.name + ' partner thigh ratio ' + partner.thSh);
           }
         } finally {
           dispose(base);
           dispose(root);
         }
       }
-      check(stats.thShMin > 1.21 && stats.thShMax < 1.23, JSON.stringify(stats));
       return stats;
     }"""))
     browser.close()
