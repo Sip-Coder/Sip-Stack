@@ -3,9 +3,49 @@
 // These stations follow the knuckle arc, independent of the curled tool
 // grips, whose encoded roots lie in a different joint frame.
 import * as T from 'three';
+import {reading} from './equip-attention.js';
 
 const {sin,cos,PI,max,min}=Math;
 const {lerp,smoothstep}=T.MathUtils;
+// Keep the index pad just below the print. The arm solver follows this
+// wrist, and the other hand holds its own page during the short return.
+export function pageContact(root,sides,id) {
+  const track=reading(id,root.userData.duration),positive=id===33;
+  const goal=new T.Vector3(),pad=new T.Vector3(),q=new T.Quaternion();
+  const tilt=new T.Euler(),turn=new T.Quaternion();
+  const up=new T.Vector3(0,1,0),center=new T.Vector3();
+  return (cycle,time)=>{
+    const lift=track(time,'finger',goal);
+    for(const {grip,arm,sign} of sides) {
+      const hand=grip[0],s=hand.scale.y;
+      const lead=positive===(sign>0);
+      // Follow the forearm diagonally across the page. Turning the
+      // hand outward near a margin used to double the wrist bend.
+      const yaw=lead?sign*(-.146+1.3*(sign*goal.x-.1)):.023*sin(cycle+.7);
+      q.setFromAxisAngle(up,yaw);
+      turn.copy(hand.quaternion).premultiply(q);
+      if(lead) {
+        // Roll onto the index side. The other fingertips remain relaxed
+        // and clear of the desk where they pass the edge of the book.
+        turn.multiply(q.setFromEuler(tilt.set(0,-sign*.185,-sign*.105)));
+        pad.set(-.0095*sign,-.098,.0317).multiplyScalar(s).applyQuaternion(turn);
+        center.set(goal.x-pad.x+.009*sign,.8054-pad.y,goal.z-.033-pad.z);
+      } else {
+        center.set(sign*(.148*s+.0025*sin(cycle)),.80578+.0228*s,.514+.002*cos(cycle+.23));
+      }
+      q.copy(hand.quaternion).invert().premultiply(turn);
+      for(let k=grip.length-1;k>=0;k--){
+        const part=grip[k];
+        part.position.sub(hand.position).applyQuaternion(q).add(center);
+        part.quaternion.premultiply(q);
+      }
+      // Raise the elbow pole so the sleeve clears the rear edge.
+      arm[1].position.y+=lead?.049:.002;
+      hand.userData.reading={lead,lift:lead?lift:0,cycle};
+    }
+  };
+}
+
 const fingers=[
   // centre, base web, PIP, DIP, tip, half breadth, relaxed spread
   [-27,86,102,119,137,7.55,-5.2],
@@ -136,10 +176,10 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
     // the segment lengths and the supporting pads on the page.
     const flex=points.map(()=>new T.Vector3());
     for(let f=0;f<4;f++){
-      const high=[4.2,3.6,2.5,1.1][f];
+      const high=[7.4,8,7.2,1.7][f];
       const center=i=>points[ring(f,i,0)].clone().lerp(points[ring(f,i,6)],.5);
       let retreat=0;
-      for(const [lo,hi,z0,z1] of [[0,3,0,high],[3,6,high,.36*high],[6,8,.36*high,0],[8,11,0,0]]){
+      for(const [lo,hi,z0,z1] of [[0,3,0,high],[3,6,high,.66*high],[6,8,.66*high,.43*high],[8,11,.43*high,.35*high]]){
         const from=center(lo),span=center(hi).sub(from);
         const dz=z1-z0;
         const loss=span.y-Math.sqrt(span.y**2+span.z**2-(span.z+dz)**2);
@@ -151,11 +191,41 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
         retreat+=loss;
       }
     }
+    // Curl the other fingers into an arch behind the tracing index.
+    const folded=points.map(()=>new T.Vector3());
+    for(let f=0;f<3;f++){
+      const center=i=>points[ring(f,i,0)].clone().lerp(points[ring(f,i,6)],.5);
+      const pivots=[center(0),center(3),center(6),center(11)];
+      const rise=[.28,.33,.38][f],mid=[-.42,-.38,-.26][f];
+      const axes=[rise,mid,[-.74,-.334,-.37][f]];
+      const offset=new T.Vector3();
+      for(let h=0;h<3;h++) {
+        const base=pivots[h],end=pivots[h+1];
+        const L=end.clone().sub(base);
+        const axis=new T.Vector3(1,0,0),angle=axes[h];
+        for(let k=[1,4,7][h];k<=[3,6,11][h];k++) {
+          const orig=center(k),to=orig.clone().sub(base).applyAxisAngle(axis,angle).add(base).add(offset);
+          const slope=k===3?(rise+mid)*.5:k===6?(mid+axes[2])*.5:k<3?.46*rise:k===4?.65*mid:angle;
+          for(let j=0;j<sections;j++) {
+            const i=ring(f,k,j);
+            folded[i].subVectors(points[i],orig).applyAxisAngle(axis,slope).add(to).sub(points[i]);
+          }
+        }
+        offset.sub(L).add(L.applyAxisAngle(axis,angle));
+      }
+    }
+    const curls=[];
     updates.push((buffer,normals)=>{
-      const curl=1-smoothstep(Math.abs(hand.position.x)/hand.scale.y,.099,.148);
+      const {lead,lift,cycle}=hand.userData.reading;
       const scale=.001*hand.scale.y;
+      for(let f=0;f<4;f++)curls[f]=lead?
+        (f===3?.17:.79+.19*cos(cycle*4-.4*f)):.24+.16*sin(cycle+.4*f);
       for(let i=0;i<points.length;i++){
-        const {x,y,z}=u.copy(points[i]).addScaledVector(flex[i],curl),offset=vertices[i];
+        const f=Math.floor(i/144);
+        const curl=lead&&f<3;
+        const {x,y}=u.copy(points[i]).addScaledVector(curl?folded[i]:flex[i],curls[f]||0);
+        const offset=vertices[i];
+        const z=u.z+(f===3?lift*6*smoothstep(Math.floor(i%144/12),1,10):0);
         v.set(sign*z,56-y,x).multiplyScalar(scale)
           .applyQuaternion(hand.quaternion).add(hand.position);
         v.y=max(.80578,v.y);

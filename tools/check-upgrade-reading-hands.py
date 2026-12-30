@@ -16,7 +16,7 @@ with sync_playwright() as pw:
       const T=await import('three');
       const {dispose}=await import('./models.js');
       const {revision}=await import('../upgrades/revision.js');
-      const stats={frames:0,minimum:1,highestPad:0,minStagger:1,minThumb:1};
+      const stats={frames:0,wrist:0,trackingWrist:0,minimum:1,highestSupport:0,highestLift:0,maxTipStep:0,meanOffset:0,edgeGap:1,minStagger:1,minThumb:1};
       const v=new T.Vector3(),a=v.clone(),b=v.clone(),c=v.clone(),n=v.clone();
       for(const id of [33,36]){
         const row=cast.find(r=>r.image.endsWith('/shots-'+id+'.webp'));
@@ -27,6 +27,11 @@ with sync_playwright() as pw:
           const mesh=root.getObjectByName('Fingertips');
           const {index,attributes:{position:p,normal}}=mesh.geometry;
           const {digits,palms,nails}=mesh.userData;
+          const eyes=root.getObjectByName('Tracking irises'), head=eyes.parent;
+          const lead=id===33?1:0;
+          const ray=new T.Ray(),aim=new T.Vector3(),hit=new T.Vector3(),q=new T.Quaternion();
+          const inverse=new T.Matrix4(),previous=new T.Vector3();
+          let resets=0,raised=false,offset=0;
           const frames=Math.round(duration*60);
           let rest;
           const heights=[[],[]];
@@ -64,15 +69,41 @@ with sync_playwright() as pw:
           }
           for(let frame=0;frame<=frames;frame++){
             animate(frame*duration/frames);
+            root.updateMatrixWorld(true);
             if(!frame)rest=p.array.slice();
+            // Recover the gaze ray from the posed eyes. Check for skin or
+            // nail geometry between the viewer and the targeted line.
+            inverse.copy(mesh.matrixWorld).invert();
+            const {x,y}=eyes.userData.focus;
+            ray.origin.set(0,.13,.078).applyMatrix4(head.matrixWorld).applyMatrix4(inverse);
+            ray.direction.set(x,y,Math.sqrt(144-x*x-y*y)).applyQuaternion(head.getWorldQuaternion(q))
+              .transformDirection(inverse);
+            ray.at((.80565-ray.origin.y)/ray.direction.y,aim);
+            for(let i=0;i<index.count;i+=3){
+              a.fromBufferAttribute(p,index.getX(i));
+              b.fromBufferAttribute(p,index.getX(i+1));
+              c.fromBufferAttribute(p,index.getX(i+2));
+              check(!ray.intersectTriangle(a,b,c,false,hit)||hit.y<.80565,'hand blocking gaze');
+            }
+            const tip=v.fromBufferAttribute(p,digits[lead][0]+3*144+132);
+            check(tip.x*aim.x>0&&aim.z-tip.z>.012&&aim.z-tip.z<.03,'lost reading row');
+            if(frame)stats.maxTipStep=Math.max(stats.maxTipStep,previous.distanceTo(tip));
+            previous.copy(tip);
+            offset+=Math.abs(aim.x-tip.x);
             stats.frames++;
             for(const [s,[start]] of digits.entries()){
               if(!frame||frame===frames/2)closed(s);
-              const joint=root.skeleton.bones[equipPanels.getComponent(s+2)+3];
+              const base=equipPanels.getComponent(s+2),bones=root.skeleton.bones;
+              const joint=bones[base+3];
+              const angle=a.set(0,-1,0).applyQuaternion(bones[base+1].quaternion)
+                .angleTo(b.set(0,-1,0).applyQuaternion(joint.quaternion))*180/Math.PI;
+              stats.wrist=Math.max(stats.wrist,angle);
+              if(s===lead)stats.trackingWrist=Math.max(stats.trackingWrist,angle);
               const inv=joint.quaternion.clone().invert();
               // PIP crest on the little finger relative to the palm.
               const crest=v.fromBufferAttribute(p,start+36).sub(joint.position).applyQuaternion(inv).divide(joint.scale);
               heights[s].push(Math.abs(crest.x));
+              let support=Infinity;
               const reach=[];
               for(let f=0;f<5;f++){
                 const first=start+144*f;
@@ -83,20 +114,41 @@ with sync_playwright() as pw:
                 for(let k=first;k<first+144;k++){
                   const y=p.getY(k);
                   stats.minimum=Math.min(stats.minimum,y);
-                  if(k>=first+72)pad=Math.min(pad,y);
+                  // Only count a pad as supported above a physical
+                  // page. Outer fingers must lift before leaving it.
+                  const x=Math.abs(p.getX(k)),z=p.getZ(k);
+                  const onPaper=x>=.006&&x<=.194&&z>=.4015&&z<=.6685;
+                  if(!onPaper)stats.edgeGap=Math.min(stats.edgeGap,y-.80565);
+                  // A knuckle may arch beyond the page. The full distal
+                  // half of the tracking index must remain over its page.
+                  if(k>=first+72) {
+                    if(s===lead&&f===3)check(onPaper&&p.getX(k)*aim.x>0,'index pad off the page');
+                    if(onPaper)pad=Math.min(pad,y);
+                  }
                 }
-                stats.highestPad=Math.max(stats.highestPad,pad);
+                support=Math.min(support,pad);
+                if(s===lead&&f===3){
+                  const release=pad>.807;
+                  if(release&&!raised)resets++;
+                  raised=release;
+                  stats.highestLift=Math.max(stats.highestLift,pad-.80565);
+                }
               }
+              stats.highestSupport=Math.max(stats.highestSupport,support);
               stats.minStagger=Math.min(stats.minStagger,reach[2]-reach[0]);
               check(reach[2]>reach[1]&&reach[2]>reach[3]&&reach[1]>reach[0],'finger order');
             }
           }
-          const [still,tracking]=heights.map(h=>Math.max(...h)-Math.min(...h));
-          check(still<.0001&&tracking>.003&&tracking<.005,'unexpected reading hand flex');
+          const travel=heights.map(h=>Math.max(...h)-Math.min(...h));
+          stats.meanOffset=Math.max(stats.meanOffset,offset/(frames+1));
+          check(travel.every(x=>x>.001&&x<.005)&&resets===4,'flex or line return');
           check(rest.every((x,i)=>Math.abs(x-p.array[i])<1e-6),'loop drift');
         } finally {dispose(root);}
       }
-      if(!(stats.minimum>=.80565&&stats.highestPad<=.806&&stats.minStagger>.02&&stats.minThumb>.045))
+      if(stats.wrist>=27||stats.trackingWrist>=23)
+        throw Error('Excessive reading wrist bend '+JSON.stringify(stats));
+      if(!(stats.edgeGap>.002&&stats.minimum>=.80565&&stats.highestSupport<=.806&&stats.meanOffset<.009&&
+        stats.maxTipStep<.012&&stats.highestLift<.008&&stats.minStagger>.02&&stats.minThumb>.045))
         throw Error('Check page support, finger lengths and thumb opening '+JSON.stringify(stats));
       return stats;
     }"""))
