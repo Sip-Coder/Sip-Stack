@@ -34,6 +34,16 @@ Sippy’s profile keeps the brow, lid and nose readable. Roma’s true profile i
 
 Hummin’s identity check hashes the People inspection meshes. Those hashes match main on the mobile and high tiers, so the studio visor wrap does not need a new identity threshold.
 
+## Roma follow-up
+
+Roma’s eyes still read a little small and dark after that pass. The lid aperture is slightly taller, and the iris is a little larger, still inside a youthful range. The sclera is brighter and the catchlight is stronger at the Face zoom. The face stays about five eye-widths across, with one eye-width between the eyes. Sippy and Hummin are unchanged.
+
+The left still is current main. The right still is the same Face framing after this Roma pass.
+
+![Roma eyes before and after](media/hero-roma-eyes-compare.png)
+
+Roma’s projected pupil now measures 84 × 84 open and 84 × 42 at the narrow aperture. The canon check still reports 5 eye-widths and equal spacing.
+
 ## Limits
 
 The portraits are still drawn faces. Lash and brow strands read at the Face zoom, and they do not try to match a macro skin study. Roma’s hair still covers a full side view.
