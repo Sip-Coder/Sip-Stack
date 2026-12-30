@@ -44,7 +44,7 @@ export function groomHair(actor) {
       const height=.0009+.0022*random();
       const curl=.004*(random()-.5);
       const width=.00031+.00039*random();
-      const fly=random()<.09;
+      const fly=random()<.16;
       tone.fromBufferAttribute(color,j).multiplyScalar(.55+.91*random());
       // Bend out of the lock and back in. The strip narrows to its tip
       // and catches light across the fibre instead of along a flat edge.
@@ -136,11 +136,11 @@ export function groomHair(actor) {
   mat.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
       float footprint=min(length(dFdx(vViewPosition)),length(dFdy(vViewPosition)));
-      diffuseColor.a*=.72*(1.-smoothstep(.00065,.0021,footprint));
+      diffuseColor.a*=.88*(1.-smoothstep(.0018,.0048,footprint));
       #include <opaque_fragment>
     `);
   };
-  fibreMaterial(mat,{gain:1.05,key:'equip'});
+  fibreMaterial(mat,{gain:1.28,key:'equip'});
   const hair=new T.Mesh(g,mat);
   hair.name='Combed strands';
   head.add(hair);

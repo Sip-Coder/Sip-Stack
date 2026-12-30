@@ -127,9 +127,9 @@ function finish(base,roma) {
       vec3 fleck=6.2831853*lanes+vec3(2.1*v,u+2.8*v,3.*sin(5.*u+v));
       vec3 silk=visible*sin(fleck);
       float sheen=dot(silk,vec3(.091,.206,.145));
-      diffuseColor.rgb*=vec3(.96,.968,.985)*(1.+sheen);
-      normal=normalize(normal+tbn[1]*dot(visible*cos(fleck),vec3(.054,.093,.046)));
-      roughnessFactor*=1.-.38*sheen;
+      diffuseColor.rgb*=vec3(.96,.968,.985)*(1.+sheen*1.45);
+      normal=normalize(normal+tbn[1]*dot(visible*cos(fleck),vec3(.078,.128,.064)));
+      roughnessFactor*=1.-.52*sheen;
       #endif
     `);
     // Second, shifted lobe. The authored tangent already carries the
@@ -146,7 +146,7 @@ function finish(base,roma) {
         for(int li=0;li<NUM_DIR_LIGHTS;li++) {
           vec3 hairH=normalize(directionalLights[li].direction+hairV);
           float secondary=pow(sqrt(max(0.,1.-pow(dot(secondaryT,hairH),2.))),22.);
-          outgoingLight+=directionalLights[li].color*diffuseColor.rgb*secondary*.08;
+          outgoingLight+=directionalLights[li].color*diffuseColor.rgb*secondary*.16;
         }
         #endif
       }
@@ -240,7 +240,7 @@ function threads(group,roma) {
     g.setIndex(indices);
     ribbonTangents(g);
     const fibre=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.61,specularIntensity:.122,side:T.DoubleSide});
-    fibreMaterial(fibre,{gain:.28,key:'explorer-fibre'});
+    fibreMaterial(fibre,{gain:.4,key:'explorer-fibre'});
     const mesh=new T.Mesh(g,fibre);
     mesh.name='Hairline and loose fibres';
     group.add(mesh);

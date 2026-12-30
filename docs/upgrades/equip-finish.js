@@ -156,7 +156,7 @@ const fill = /* glsl */`
         float primary = pow(sqrt(max(0., 1. - pow(dot(primaryT, hairH), 2.))), 72.);
         float secondary = pow(sqrt(max(0., 1. - pow(dot(secondaryT, hairH), 2.))), 16.);
         outgoingLight += directionalLights[li].color * hair * facing *
-          (vec3(.9,.88,.84) * primary * .45 + diffuseColor.rgb * secondary * .7);
+          (vec3(.92,.9,.86) * primary * .68 + diffuseColor.rgb * secondary * .92);
       }
       #endif
     }

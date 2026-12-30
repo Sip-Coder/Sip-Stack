@@ -231,12 +231,12 @@ function coiffure({hair,female,variant,skin},parent,section) {
       float lines=.15*cos(163.*flow+9.*v)+.19*sin(287.*flow-13.*v);
       float fine=.21*sin(532.*flow+sin(173.*t));
       float w=fwidth(flow);
-      diffuseColor.rgb*=1.+lines*(1.-smoothstep(.005,.014,w))+
-         fine*(1.-smoothstep(.001,.006,w));
+      diffuseColor.rgb*=1.+lines*1.35*(1.-smoothstep(.008,.02,w))+
+         fine*1.2*(1.-smoothstep(.0016,.008,w));
       `);
   };
   mesh.material.customProgramCacheKey=()=> 'village-coiffure-fibre';
-  fibreMaterial(mesh.material,{gain:.85,key:'village-shell'});
+  fibreMaterial(mesh.material,{gain:1.08,key:'village-shell'});
   // A fringe of tapered ribbons breaks the perfectly even hairline.
   const pos=[],tint=[],indices=[];
   const wisps=hairTier()==='low'?148:296;
@@ -265,7 +265,7 @@ function coiffure({hair,female,variant,skin},parent,section) {
   g.computeVertexNormals();
   ribbonTangents(g);
   const wispMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72});
-  fibreMaterial(wispMat,{gain:1.1,key:'village-wisp'});
+  fibreMaterial(wispMat,{gain:1.28,key:'village-wisp'});
   const fringe=new T.Mesh(g,wispMat);
   fringe.name='Hair wisps';
   parent.add(fringe);

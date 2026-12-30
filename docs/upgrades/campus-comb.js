@@ -26,13 +26,13 @@ export function comb({body},patches,m,cut) {
     // pixel. Preserve broad lock shading in the full-body comparison.
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
       float footprint=min(length(dFdx(vViewPosition)),length(dFdy(vViewPosition)));
-      diffuseColor.a*=1.-smoothstep(.00051,.00213,footprint);
+      diffuseColor.a*=1.-smoothstep(.0017,.0046,footprint);
       #include <opaque_fragment>
     `);
   };
   // Phong's own highlight is a round spot. The fibre lobes replace it.
   mat.specular.set(0);
-  fibreMaterial(mat,{gain:1.15,key:'swept'});
+  fibreMaterial(mat,{gain:1.38,key:'swept'});
   const strands=new T.Mesh(geo,mat);
   strands.name='Swept fibres';
   strands.frustumCulled=false;
