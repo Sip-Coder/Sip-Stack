@@ -241,7 +241,7 @@ function shoulderFit(shader,yoke) {
   );
 }
 
-function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
+function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke, campus) {
   // The campus swallows and pond fish have painted faces without normals.
   // Derive the face normals in the fragment shader for animated geometry.
   const base = source.isMeshBasicMaterial
@@ -255,10 +255,20 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
   const position = fixed ? 'labRest' : 'position';
   const original = source.customProgramCacheKey();
   const grain=relief('labUV','labDetail','float(labKind<.5)','float(labKind==1.)','float(labKind==2.)');
-  base.customProgramCacheKey = () => [original, 'lab-3', marker, position, source.userData.cut != null,!!yoke].join('|');
+  base.customProgramCacheKey = () => [original, 'lab-3', marker, campus, position, source.userData.cut != null,!!yoke].join('|');
   base.onBeforeCompile = (shader, renderer) => {
     source.onBeforeCompile(shader, renderer);
     if (yoke) shoulderFit(shader,yoke);
+    // The lids and hair include separate, subpixel meshes. Interpolate
+    // pigment on the same covered samples as the face material, so a
+    // steep colour gradient cannot turn negative at an uncovered centre.
+    if (campus && base.vertexColors) {
+      for (const stage of ['vertex','fragment']) {
+        const color = 'color_pars_' + stage;
+        shader[stage+'Shader'] = shader[stage+'Shader'].replace('#include <'+color+'>',
+          T.ShaderChunk[color].replaceAll('varying ', 'centroid varying '));
+      }
+    }
     // The background crowd carries the same tissue IDs as a full worker.
     // Its simpler material does not forward them to the fragment shader.
     if (marker === 'LAB_VILLAGE' && !source.isMeshPhysicalMaterial) {
@@ -305,6 +315,7 @@ export async function createSurface(root, row, signal) {
     return {value:cloth};
   }
   const bindings = new Map(), variants = new Map();
+  const campus = row.kind === 'Human' && (row.tab === 'Uni' || row.tab === 'Sip Academy');
   const chest = row.tab === 'Heroes' && root.children[0].userData.yoke;
   let shoulderDepth;
   if(chest) {
@@ -345,7 +356,7 @@ export async function createSurface(root, row, signal) {
       const key = [m.uuid,kind,fixed,scale,!!yoke,village].join('|');
       if (!variants.has(key)) {
         const shared=village ? {...uniforms,labShirt:villageShirt(village)} : uniforms;
-        variants.set(key,upgrade(m,geometry,shared,kind,fixed,scale,yoke));
+        variants.set(key,upgrade(m,geometry,shared,kind,fixed,scale,yoke,campus));
       }
       return variants.get(key);
     }

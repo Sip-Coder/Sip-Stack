@@ -160,6 +160,7 @@ python tools/check-upgrade-campus-fingers.py http://localhost:9000
 python tools/check-upgrade-campus-fingers.py http://localhost:9000 --seated
 python tools/check-upgrade-campus-welcome.py http://localhost:9000
 python tools/check-upgrade-campus-features.py http://localhost:9000
+python tools/check-upgrade-campus-sampling.py http://localhost:9000
 python tools/check-upgrade-campus-continuity.py http://localhost:9000
 python tools/check-upgrade-campus-portrait.py http://localhost:9000
 python tools/check-upgrade-campus-locks.py http://localhost:9000
