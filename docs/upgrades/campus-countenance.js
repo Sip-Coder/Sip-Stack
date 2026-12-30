@@ -144,7 +144,7 @@ export function mouth(actor,lower,upper) {
 // Join the moving aperture to the actual skin grid. Every column attaches
 // to its own edge and an interpolated point on the face. At full closure
 // both strips share one edge. No detached crease tubes or floating lids.
-export function lidSkin(m,actor,base,eyes,blend=false,{socket=false}={}) {
+export function lidSkin(m,actor,base,eyes,blend=false,{socket=false,occlusion=1}={}) {
   const {V,head,spec}=m,skin=new T.Color(spec.skin);
   const geo=new T.BufferGeometry(),cols=[],triangles=[],rgb=[];
   const source=actor.body.geometry.attributes.color;
@@ -176,7 +176,7 @@ export function lidSkin(m,actor,base,eyes,blend=false,{socket=false}={}) {
         const wet=b===0;
         // The key light cannot see the entire upturned shelf under the
         // eyelashes. Ease the occlusion out where the lid meets the cheek.
-        const shade=socket&&!high ? .45+.31*t*t : 1;
+        const shade=socket&&!high ? T.MathUtils.lerp(1,.45+.31*t*t,occlusion) : 1;
         const tone=(high?above:below)[b]*shade;
         tmp.copy(tint).lerp(skin,.37*(1-t));
         rgb.push(tmp.r*tone*(wet?1.11:1),tmp.g*tone*(wet ? .71 : .94+.06*t),tmp.b*tone*(wet ? .79 : .96+.04*t));
