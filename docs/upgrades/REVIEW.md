@@ -32,7 +32,7 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Campus portraits](review/campus-profile.md) shows how the ear, loose hair, eyelids and reflected light respond to a turn across 210 appearances in Uni and Sip Academy.
 
-[Campus faces and idle life](review/campus-faces-life.md) follows Fern, Jo, Chef Leo and Pia through the readable anatomy reshape and the irregular blink, saccade, breath and weight-shift idle.
+[Campus faces and idle life](review/campus-faces-life.md) follows Fern, Jo, Chef Leo and Pia through the readable anatomy reshape, the relaxed cheeks and resting lips, the tighter jaw, and the irregular blink, saccade, breath and weight-shift idle.
 
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 

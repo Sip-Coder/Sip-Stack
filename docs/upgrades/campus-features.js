@@ -17,12 +17,12 @@ export function contours(m,actor,parts,eyes) {
   for(let i=parts[0].from;i<end;i+=3){
     const x=V[i]/width,a=abs(x),z=V[i+2];
     const y=(V[i+1]-head)/(V[i+1]<head?length:1);
-    // Ease the two sharp corners of the jaw into the chin while
-    // retaining the difference between a broad and a tapered face.
+    // Keep the jaw corner under the ear. Broad and tapered faces still
+    // differ, and the lower jaw stays narrow enough to meet the neck.
     const side=fade(a,1.95,5.5)*fade(z,-2.8,2.1);
     const angle=bell((y+8.48)/1.51);
     const hollow=bell((y+5.51)/2.08);
-    V[i]*=1+side*(.039*hollow-.046*angle+.036*bell((y+9.94)/.88));
+    V[i]*=1+side*(.028*hollow+.018*angle-.022*bell((y+9.94)/.88));
     if(z<.4) continue;
     const front=fade(z,.4,4.4);
     const cheek=bell((a-4.15)/1.94)*bell((y+3.06)/1.74);
@@ -34,11 +34,11 @@ export function contours(m,actor,parts,eyes) {
     const under=bell((y+4.09+drop)/.56)*bell(a/1.58);
     const fold=bell((a-2.07*flare+.36*(y+4.31))/.52)*bell((y+5.36)/1.55);
     const brow=bell((y-1.69)/.86)*bell((a-temple)/2.46);
-    V[i+2]+=front*(.133*cheekBase-.175*cheek-.129*orbit+.131*lid
-      -.238*wing+.087*nose+.076*under-(.044+.076*mature)*fold-.097*brow);
+    V[i+2]+=front*(-.12*cheekBase-.16*cheek-.129*orbit+.131*lid
+      -.238*wing+.087*nose+.076*under-(.08+.076*mature)*fold-.097*brow);
     if(i>=parts[0].to) continue;
     const philtrum=bell((a-.44)/.21)*bell((y+4.94)/.69);
-    const tint=front*(.21*cheek+.13*lid-.13*orbit+.085*under-.106*fold+.054*philtrum);
+    const tint=front*(.21*cheek+.13*lid-.13*orbit+.085*under-.15*fold+.054*philtrum);
     color[i]*=1+tint*.59;
     color[i+1]*=1+tint;
     color[i+2]*=1+1.11*tint;
@@ -206,6 +206,7 @@ export function stain(material,size) {
           float grin=clamp(campusCountenance.x,0.,1.);
           float smile=abs(cm.x)-1.91*campusProportions.x+.39*(cm.y+3.81)-.11*grin;
           float dimple=exp(-19.*smile*smile-.56*pow(abs(cm.y+5.22),2.));
+          float restFold=exp(-26.*pow(abs(cm.x)-1.92*campusProportions.x+.33*(cm.y+4.2),2.)-.38*pow(cm.y+5.2,2.));
           float outer=abs(cm.x)-4.67;
           float crop=smoothstep(0.,.41,outer)*(1.-smoothstep(.53,1.39,outer));
           float crinkle=cm.y+.17+.27*outer;
@@ -213,14 +214,14 @@ export function stain(material,size) {
           float tension=age*.54+.46*grin+.26*campusCountenance.z;
           float brow=cm.y-3.27-.27*campusCountenance.y+.052*cm.x*cm.x;
           float crease=exp(-95.*brow*brow)+.59*exp(-61.*pow(abs(brow-.64),2.));
-          diffuseColor.rgb*=1.-(.046+.084*age+.131*grin)*dimple-.183*crop*fold*tension
+          diffuseColor.rgb*=1.-(.046+.084*age+.131*grin)*dimple-.07*restFold-.183*crop*fold*tension
             -.113*crease*age*(1.-smoothstep(1.73,3.61,abs(cm.x)));
           float shade=exp(-pow(abs(cm.y+1.01-.118*(abs(cm.x)-3.)*(abs(cm.x)-3.)),2.)*7.);
           float socket=exp(-.66*(cm.y-.06)*(cm.y-.06)-.36*pow(abs(abs(cm.x)-3.1),2.));
-          float cheekFlush=exp(-.38*(cm.y+2.76)*(cm.y+2.76)-.28*pow(abs(abs(cm.x)-4.3),2.));
-          skinFilm+=.31*flare+.095*cheekFlush;
+          float cheekFlush=exp(-.13*(cm.y+2.18)*(cm.y+2.18)-.10*pow(abs(abs(cm.x)-4.05),2.));
+          skinFilm+=.31*flare+.03*cheekFlush;
           diffuseColor.rgb*=vec3(1.,1.034,1.052)*(1.-.12*side*shade-.19*socket);
-          diffuseColor.rgb*=1.+vec3(.095,-.086,-.093)*cheekFlush;
+          diffuseColor.rgb*=1.+vec3(.034,-.026,-.03)*cheekFlush;
           skinRelief-=.00074*(.36+.47*age+.71*grin)*dimple+.00029*crop*fold*tension
             +.00021*crease*age*(1.-smoothstep(1.73,3.61,abs(cm.x)))+.00046*side*shade;
           skinRelief-=.00019*socket;

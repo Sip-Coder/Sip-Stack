@@ -28,12 +28,13 @@ export function sculpt(m,actor,parts,indices) {
     const cupid=fall((a-.45)/.235)*fall((y+4.97)/.73);
     const jaw=fall((y+8.68)/1.5);
     const fullness=fall((a-4.72)/1.93)*fall((y+5.86)/1.92);
+    const hollow=fall((a-3.7)/1.35)*fall((y+4.12)/.95);
     V[i+2]+=front*(.065*ridge*bridge-.318*dome*nose-.19*nostril+.125*wing-.114*groove+
-      .216*bridgeBase-.071*cheek+.054*cupid+.163*fullness+.18*fall((y+7.91)/.77)*fall(x/2.62)
-      -.104*lipBed-.108*chin*jaw*fall(x/3));
-    // Round the transition from mandible to chin. Keep the nape and jaw
-    // near the collar exactly where the role's gesture rig placed them.
-    V[i]*=1+front*gate(a,1.3,4.64)*(.035*fullness-.025*jaw);
+      .216*bridgeBase-.071*cheek+.054*cupid-.16*fullness-.16*hollow+.18*fall((y+7.91)/.77)*fall(x/2.62)
+      -.07*lipBed-.108*chin*jaw*fall(x/3));
+    // Keep the jaw corner. The later anatomy pass sets the mandible angle
+    // and the line from chin to neck. Keep the nape near the collar.
+    V[i]*=1+front*gate(a,1.3,4.64)*(-.02*fullness-.015*hollow-.008*jaw);
     // Alleviate the permanently lifted lip corners, especially on the
     // narrowest mouths. Support the centre of the lower lip at rest.
     const corner=fall((a-half)/1.18)*fall((y+6.04-smile*.7)/.86);
@@ -42,9 +43,9 @@ export function sculpt(m,actor,parts,indices) {
       const under=fall((y+4.09+drop)/.65)*fall(a/2.28);
       const eye=fall((a-3.08)/1.99)*fall((y-.25)/1.15);
       const tint=.29*eye+.39*under+.10*cheek;
-      color.array[i]*=1+front*(tint+.08*fullness);
-      color.array[i+1]*=1+front*(1.19*tint+.094*cheek+.12*fullness);
-      color.array[i+2]*=1+front*(1.13*tint+.079*cheek+.09*fullness);
+      color.array[i]*=1+front*(tint+.03*fullness);
+      color.array[i+1]*=1+front*(1.19*tint+.04*cheek+.045*fullness);
+      color.array[i+2]*=1+front*(1.13*tint+.034*cheek+.034*fullness);
     }
   }
   // The new skin bands replace the old wire rolls. The nostril aperture
@@ -71,7 +72,7 @@ export function sculpt(m,actor,parts,indices) {
     lip.fromBufferAttribute(color,i/3).lerp(skin,.045+(.17+.21*(1-centre))*v);
     lip.multiplyScalar(.79+.31*sin(2.68*v));
     color.setXYZ(i/3,lip.r,lip.g,lip.b);
-    V[i+2]+=(amount*.19*sin(PI*v)-.045*(1-v))*centre;
+    V[i+2]+=(amount*.045*sin(PI*v)-.03*(1-v))*centre;
   }
   for(let i=seam.from;i<seam.to;i+=3)V[i+2]-=.62;
 }
