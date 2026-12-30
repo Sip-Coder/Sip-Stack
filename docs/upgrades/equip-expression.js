@@ -400,6 +400,24 @@ function oralCavity(head,cheeks,lips,p,w) {
   };
 }
 
+// On the shared café clock B is quick to rejoin the conversation.
+// A waits for the gesture to settle. Eyes lead each turn by a small
+// fraction of a second, with extra time for the neck to settle.
+function cupGlance(sec,second,eyes) {
+  if(second)return eyes ? wave(sec,2.54,3.06,3.57,4.01) : wave(sec,2.60,3.16,3.61,4.15);
+  return eyes ? wave(sec,2.68,3.16,3.60,4.07) : wave(sec,2.73,3.27,3.65,4.20);
+}
+
+// Interpolate the viewing angle on the short arc between two unit rays.
+// Linear interpolation speeds up halfway through this 65-degree turn.
+function turnBetween(far,near,mix) {
+  if(mix===0)return far;
+  if(mix===1)return far.copy(near);
+  const angle=far.angleTo(near);
+  if(angle<.0001)return far;
+  return far.multiplyScalar(sin((1-mix)*angle)).addScaledVector(near,sin(mix*angle)).normalize();
+}
+
 // A owns the returning hand gesture across the loop boundary. B answers
 // as that hand rests. Gaps between short phrases leave room for a reaction.
 function dialogue(t,second) {
@@ -417,7 +435,11 @@ function dialogue(t,second) {
     const smile=.67*wave(beat,.82,1.29,2.31,2.98)+.43*wave(beat,6.76,7.48,8.16,9.24);
     const brow=.46*wave(beat,.29,.63,.91,1.36)+.64*wave(beat,5.38,5.82,6.02,6.46);
     const nod=.093*wave(beat,.54,.84,.97,1.36)-.029*wave(beat,3.68,3.94,4.18,4.43);
-    return {smile,brow,nod,opening,listening,round:phrase*(.48+.48*sin(beat*13.22))};
+    // A underlines the first hand lift with a dip, then tips her head
+    // to one side as the hand returns and the sentence resolves.
+    const accent=.068*wave(beat,5.16,5.49,5.55,6.06)+.043*wave(beat,7.55,7.92,8.01,8.45);
+    const tilt=.072*wave(beat,6.06,6.88,7.32,8.64);
+    return {smile,brow,nod:nod+accent,tilt,opening,listening,round:phrase*(.48+.48*sin(beat*13.22))};
   }
   const phrase=wave(beat,4.04,4.26,5.14,5.32)+wave(beat,5.48,5.65,7.07,7.23)
     +wave(beat,7.47,7.61,8.24,8.49);
@@ -427,7 +449,12 @@ function dialogue(t,second) {
   const smile=wave(beat,1.07,1.68,2.35,3.35)+.72*wave(beat,7.28,8.09,8.78,10.02);
   const brow=.79*wave(beat,3.49,4.07,4.48,5.05)+.4*wave(beat,10.9,11.13,11.34,11.75);
   const nod=.067*wave(beat,.43,.63,.71,.96)+.052*wave(beat,.92,1.09,1.14,1.42);
-  return {smile,brow,nod,opening,listening,round:phrase*(.5+.5*cos(beat*16.71))};
+  // B lifts his chin with the opening question. The beat on the next
+  // phrase follows the hand and precedes A's answering nod.
+  const accent=-.046*wave(beat,4.02,4.36,4.63,5.26)+.077*wave(beat,6.03,6.37,6.44,7.02)
+    -.026*wave(beat,7.36,7.61,7.76,8.23);
+  const tilt=-.089*wave(beat,4.03,4.77,5.18,6.44);
+  return {smile,brow,nod:nod+accent,tilt,opening,listening,round:phrase*(.5+.5*cos(beat*16.71))};
 }
 
 // Attention travels with whichever hand is active. A periodic cubic spline
@@ -527,14 +554,16 @@ export function expressionStudy(root,face,sides,held,id,scent) {
   // live eye line into the socket. Never depend on the last rendered frame.
   let lidClosure=0, expression=0;
   if (talking) {
-    const incoming=new T.Vector3(), origin=new T.Vector3(0,.13,.078);
+    const incoming=new T.Vector3(), near=new T.Vector3(), origin=new T.Vector3(0,.13,.078);
     root.userData.attend=(t,partner,drink)=>{
       const sec=(t+(id===35 ? 0 : duration/2))%duration;
-      const glance=wave(sec,2.56,3.20,3.63,4.28);
-      incoming.copy(partner).lerp(drink,glance);
-      head.worldToLocal(incoming).sub(origin);
-      const distance=incoming.length();
-      incoming.multiplyScalar(12/distance);
+      const glance=cupGlance(sec,id===35,true);
+      // The cup is much closer than the partner. Interpolate directions
+      // and convergence separately so the eyes never race the head.
+      head.worldToLocal(incoming.copy(partner)).sub(origin);
+      head.worldToLocal(near.copy(drink)).sub(origin);
+      const distance=T.MathUtils.lerp(incoming.length(),near.length(),glance);
+      turnBetween(incoming.normalize(),near.normalize(),glance).multiplyScalar(12);
       // A slight shift between a partner's eyes avoids a fixed stare.
       const drift=.23*fixate(t,phase);
       focus.set(clamp(incoming.x+drift,-4.2,4.2),clamp(incoming.y,-3.36,3.36),
@@ -572,14 +601,14 @@ export function expressionStudy(root,face,sides,held,id,scent) {
       smile+=.1+.41*notice-.14*checking;
       brow+=.39*notice-.43*checking;
     } else if (talking) {
-      // Look across the café table. Speakers glance down at the cup between
-      // phrases. Listeners nod twice before picking up their own gesture.
-      const lookDown=wave((progress+(id===35 ? 0 : .5))%1*duration,2.63,3.27,3.67,4.36);
+      // Use the same angular progression from the seated neck. The
+      // second pass in attend() tracks the partner's actual moving eyes.
+      const sec=(t+(id===35 ? 0 : duration/2))%duration;
       const side=id===35 ? -1 : 1;
-      target.set(.541*side,id===35 ? 1.19 : 1.24,1.028);
-      // The two cups are at ±.19, .873, .464 in table coordinates.
-      cup.set(-.217*side,.873,.587);
-      target.lerp(cup,lookDown);
+      eyePoint.set(0,.13,.078).multiply(head.scale).applyQuaternion(head.quaternion).add(head.position);
+      target.set(.541*side,id===35 ? 1.19 : 1.24,1.028).sub(eyePoint).normalize();
+      cup.set(-.217*side,.873,.587).sub(eyePoint).normalize();
+      turnBetween(target,cup,cupGlance(sec,id===35,false)).add(eyePoint);
     } else if (task) {
       const welcome=task.target(t-.074,false,target);
       if(service) {
@@ -599,19 +628,6 @@ export function expressionStudy(root,face,sides,held,id,scent) {
       brow+=.23*welcome-.24*(1-acknowledgement);
     }
     frame();
-    // Eyes take the current look. The neck follows a fraction of a second
-    // later, which keeps a turn from starting in the same frame as the eyes.
-    if (talking) {
-      const held=target.clone();
-      const late=((t-.16)%duration+duration)%duration;
-      const lookDown=wave((late/duration+(id===35 ? 0 : .5))%1*duration,2.63,3.27,3.67,4.36);
-      const side=id===35 ? -1 : 1;
-      target.set(.541*side,id===35 ? 1.19 : 1.24,1.028);
-      cup.set(-.217*side,.873,.587);
-      target.lerp(cup,lookDown);
-      frame();
-      target.copy(held);
-    }
     // Rotate all facial attachments about the neck. The movement stays
     // independent of sleeve, hand and tool transforms.
     if(task)task.align(head,local,q);
@@ -621,7 +637,7 @@ export function expressionStudy(root,face,sides,held,id,scent) {
       const angle=Math.atan2(-local.y,Math.max(.15,talking ? Math.hypot(local.x,local.z) : local.z));
       const limit=moving ? .12+.33*checking : angle<0 ? .112 : .205;
       const pitch=inspecting ? clamp((lamp ? .62 : .695)*angle,-.18,.49) : talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
-      const listen=talking ? .028*sin(t*.63+id)*phrase.listening : 0;
+      const listen=talking ? .028*sin(t*.63+id)*phrase.listening+phrase.tilt : 0;
       const nod=talking ? dialogue(((t-.11)%duration+duration)%duration,id===35).nod : 0;
       q.setFromEuler(angles.set(pitch+nod,yaw,-.11*yaw+listen));
     }
