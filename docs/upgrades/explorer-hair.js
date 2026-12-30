@@ -131,7 +131,7 @@ function finish(base,roma) {
       // portrait distance. The authored lock colour stays in charge.
       float coarse=sin(arc*strandPitch.y*.28+1.3*u);
       float coarseVis=1.-smoothstep(.35,1.15,fwidth(arc*strandPitch.y*.28));
-      diffuseColor.rgb*=vec3(.96,.968,.985)*(1.+sheen*2.25+.34*coarse*coarseVis);
+      diffuseColor.rgb*=vec3(.96,.968,.985)*(1.+sheen*2.7+.52*coarse*coarseVis);
       normal=normalize(normal+tbn[1]*dot(visible*cos(fleck),vec3(.11,.17,.086)));
       roughnessFactor*=1.-.64*sheen;
       #endif
@@ -150,7 +150,7 @@ function finish(base,roma) {
         for(int li=0;li<NUM_DIR_LIGHTS;li++) {
           vec3 hairH=normalize(directionalLights[li].direction+hairV);
           float secondary=pow(sqrt(max(0.,1.-pow(dot(secondaryT,hairH),2.))),22.);
-          outgoingLight+=directionalLights[li].color*diffuseColor.rgb*secondary*.34;
+          outgoingLight+=directionalLights[li].color*diffuseColor.rgb*secondary*.44;
         }
         #endif
       }

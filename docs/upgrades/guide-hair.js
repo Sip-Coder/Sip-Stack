@@ -75,10 +75,10 @@ function shadeShell(mesh) {
         float laneW=fwidth(lane);
         float groove=sin(lane)*(1.-smoothstep(1.6,4.8,laneW));
         float fine=sin(lane*2.3+1.7)*(1.-smoothstep(.9,2.9,laneW*2.3));
-        diffuseColor.rgb*=1.+.38*groove+.12*fine;`
+        diffuseColor.rgb*=1.+.50*groove+.16*fine;`
       );
     };
-    fibreMaterial(copy, {gain: .74, key: 'guide-shell'});
+    fibreMaterial(copy, {gain: .86, key: 'guide-shell'});
     return copy;
   });
   mesh.material = Array.isArray(mesh.material) ? shaded : shaded[0];
