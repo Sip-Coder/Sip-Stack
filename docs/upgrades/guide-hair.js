@@ -75,10 +75,10 @@ function shadeShell(mesh) {
         float laneW=fwidth(lane);
         float groove=sin(lane)*(1.-smoothstep(1.6,4.8,laneW));
         float fine=sin(lane*2.3+1.7)*(1.-smoothstep(.9,2.9,laneW*2.3));
-        diffuseColor.rgb*=1.+.52*groove+.18*fine;`
+        diffuseColor.rgb*=1.+.38*groove+.12*fine;`
       );
     };
-    fibreMaterial(copy, {gain: 1.02, key: 'guide-shell'});
+    fibreMaterial(copy, {gain: .74, key: 'guide-shell'});
     return copy;
   });
   mesh.material = Array.isArray(mesh.material) ? shaded : shaded[0];
@@ -185,7 +185,7 @@ export function guideHair(root, roma) {
       across.normalize();
       const length = .016 + random() * .026;
       const width = .00038 + random() * .00022;
-      if (col) tone.fromBufferAttribute(col, ia).multiplyScalar(.92 + .45 * random());
+      if (col) tone.fromBufferAttribute(col, ia).multiplyScalar(.84 + .38 * random());
       const segs = low ? 3 : 4;
       for (let r = 0; r <= segs; r++) {
         const f = r / segs, arch = 4 * f * (1 - f), offset = positions.length / 3;
@@ -219,7 +219,7 @@ export function guideHair(root, roma) {
         #include <opaque_fragment>
       `);
     };
-    fibreMaterial(mat, {gain: .68, key: 'guide-fibre'});
+    fibreMaterial(mat, {gain: .54, key: 'guide-fibre'});
     const fibres = new T.Mesh(g, mat);
     fibres.name = 'Guide fibres';
     fibres.visible = true;
