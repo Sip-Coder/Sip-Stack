@@ -27,6 +27,8 @@
     .intro{padding:clamp(1.6rem,4vw,3rem) 0 1.2rem;display:grid;gap:.8rem}
     .intro p,footer p{max-width:64ch}
     section{padding:clamp(1.7rem,4vw,3rem) 0;display:grid;align-items:center;gap:1rem 4%;grid-template-columns:33% minmax(0,1fr);border-top:1px solid #cbbfa8}
+    #structure{display:block}
+    .portraits{display:grid;gap:1.25rem;margin-top:1.4rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr))}
     .copy{display:grid;gap:.85rem}
     img,video,figure a{display:block;width:100%;border-radius:.7rem}
     video,img{background:#152b2d;height:auto}
@@ -51,6 +53,7 @@
       <h1>Faces &amp; hands</h1>
       <p>Play the clips to compare earlier and revised performances. Open a still to zoom in, or select a character to inspect the 3D model.</p>
       <nav aria-label="Studies">
+        <a href="#structure">Face structure</a>
         <a href="#bows">Neckwear</a>
         <a href="#fruit">Fruit grips</a>
         <a href="#arms">Arm swing</a>
@@ -414,6 +417,33 @@
         <a href="media/neckwear.webp"><img loading="lazy" width="1416" height="1624" src="media/neckwear.webp" alt="Inês’s ribbon and Theo’s formal bow from the front, two side angles and above"></a>
         <figcaption>The second row of each pair shows the revised folds. Open the image to inspect the edges.</figcaption>
       </figure>
+    </section>
+    <section id="structure">
+      <div class="copy">
+        <span class="label">30 &nbsp; / &nbsp; Across the cast</span>
+        <h2>Nine faces in depth</h2>
+        <p>Read each row from left to right. Four cameras show one moment. The last frame shows a change in expression. Open a sheet for a closer look.</p>
+        <p>Follow the underside of Jo’s chin as the camera turns, then compare the curve of Visitor 01’s cheek. Look at how much Roma’s lower eyelids rise when she smiles. These are the restored faces, kept as a reference.</p>
+        <p><a href="https://github.com/Sip-Coder/Sip-Stack/blob/main/docs/upgrades/review/face-structure.md">Cast, timing and observations</a> &nbsp; · &nbsp; <a href="https://github.com/Sip-Coder/Sip-Stack/blob/main/docs/upgrades/review/face-references.md">Anatomy and expression sources</a></p>
+      </div>
+      <div class="portraits">
+        <figure>
+          <a href="media/face-structure-campus.webp"><img loading="lazy" width="1720" height="1292" src="media/face-structure-campus.webp" alt="Aline, Chef Leo and Jo in front, angled, profile, low and expressive views"></a>
+          <figcaption><strong>Uni &amp; Sip Academy.</strong> Check the jawline, then the lips behind the moustache.</figcaption>
+        </figure>
+        <figure>
+          <a href="media/face-structure-equip.webp"><img loading="lazy" width="1720" height="1184" src="media/face-structure-equip.webp" alt="The tasting host, conversation guest and reader at four angles and again during their actions"></a>
+          <figcaption><strong>Sip Equip.</strong> Look past the frames of the glasses to the brow and upper lid.</figcaption>
+        </figure>
+        <figure>
+          <a href="media/face-structure-cast.webp"><img loading="lazy" width="1720" height="1292" src="media/face-structure-cast.webp" alt="Visitor 01, the Cantina guest and Roma from the same four directions, then changing expression"></a>
+          <figcaption><strong>ISG, Village &amp; Heroes.</strong> Compare how the cheek meets the lower lid.</figcaption>
+        </figure>
+        <figure>
+          <a href="media/face-structure-motion.webp"><img loading="lazy" width="1720" height="1368" src="media/face-structure-motion.webp" alt="Five timed views each of Jo speaking, Chef Leo speaking and a café guest blinking"></a>
+          <figcaption><strong>Motion.</strong> Each row follows one action through five moments, with the camera held still.</figcaption>
+        </figure>
+      </div>
     </section>
   </main>
   <footer>
