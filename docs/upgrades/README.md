@@ -48,6 +48,13 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Compare Split, then Upgrade. The left pane stays on People lighting. Choose **Hands** and look down on the pitcher grip. The middle finger should read longest, and the little finger should end sooner.
 - [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · Choose **Hands** and look down on the page. The four fingers should differ in length, the knuckle line should arc, and the curled tips should land at different depths. [Equip hands](review/equip-hands.md) compares this reader with the tasting host and the barista.
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Choose **Hands** and check the stem grip. The little finger stays shorter than the ring finger while the pads remain on the glass.
+- [Sippy grip study](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Idle** and **Hands**. The right hand holds the wine glass by the stem; the left holds the pen in a tripod.
+- [Roma grip study](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Idle** and **Hands**. The mug is held by the handle and the bottle by a power wrap.
+- [Hummin grip study](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Idle** and **Hands**. The phone sits in the right hand.
+- [Noor](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-40) · Hands view of the tasting glasses held by the stems.
+- [Tess](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-73) · Hands view of the one-hand phone hold.
+- [Rafi](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-74) · Hands view of the bottle wrap.
+- [Émile](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-86) · Hands view of the pour hold and the tasting-glass stem.
 
 The link selects the actor only. Your lighting, colors and notes stay local.
 
@@ -97,6 +104,7 @@ python tools/check-upgrade-astra.py http://localhost:9000
 python tools/check-upgrade-estate-portraits.py http://localhost:9000
 python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
+python tools/check-upgrade-grip-poses.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
 python tools/check-upgrade-hero-faces.py http://localhost:9000
 python tools/check-upgrade-hero-life.py http://localhost:9000

@@ -3,6 +3,7 @@ import {fingerFit} from './campus-grading.js';
 import {cuticles} from './campus-hands.js';
 import {service} from './campus-decanters.js';
 import {pourLiquid} from './campus-flow.js';
+import {campusGripPass} from './grip-campus.js';
 
 const {sin,cos,atan2,hypot,PI}=Math;
 const {smoothstep:ease,lerp,clamp}=T.MathUtils;
@@ -37,11 +38,13 @@ export function bottlePalm(m,actor,arm,radius=3.85){
   right.fingers=right.from+3*23*19;
   cuticles(actor);
   fingerFit(m,actor,{radius,bottle:true},arm);
+  campusGripPass(m,actor,86,{grip:'bottle-pour',seat:false,radius});
 }
 
-function prepare(m,actor,sides){
+function prepare(m,actor,sides,id){
   bottlePalm(m,actor,sides[0]);
   fingerFit(m,actor,{radius:3.6},sides[1]);
+  campusGripPass(m,actor,id,{grip:jobs[id].stem?'wine-glass-stem':'bottle-pour',seat:false,radius:3.6});
   const after=actor.afterPose;
   actor.afterPose=()=>{
     for(const arm of sides)arm.fit();
@@ -158,7 +161,7 @@ export function pourService(actor,id,kit){
     p.look=eyes.toArray();
   }
   move.serve=(m,time,action,face)=>{
-    if(!sides[0].fit)prepare(m,actor,sides);
+    if(!sides[0].fit)prepare(m,actor,sides,id);
     for(const arm of sides)arm.lock();
     head.subVectors(eyes,head);
     const a=atan2(head.x,head.z),b=atan2(-head.y,hypot(head.x,head.z));
