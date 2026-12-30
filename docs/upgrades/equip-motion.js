@@ -1,4 +1,5 @@
 import {shoulderFit} from './equip-shoulder.js';
+import {aisleWalk, aisleTrousers} from './equip-aisle.js';
 import {walkingCoat} from './equip-lab-coat.js';
 import {sampleCup} from './equip-cup.js';
 import {cargo} from './equip-carry.js';
@@ -153,6 +154,7 @@ export function upgradeStaff(root, row) {
   const sample = action === 'Inspect a sample';
   const carry = action.startsWith('Carry');
   const walking = action === 'Walk the aisle';
+  const stride = walking && aisleWalk(root,hips,chest,face,sides);
   const satchel = walking && fitSatchel(root);
   const seated = action === 'Talk and listen' || action === 'Follow a line of text';
   const lab = sample && /technician|dairy specialist/i.test(row.role);
@@ -168,6 +170,7 @@ export function upgradeStaff(root, row) {
   const tray=action==='Carry a tray';
   const drape=coat && tray ? walkingCoat(root,hips,sides) : null;
   const shoulders=shoulderFit(root,chest,sides);
+  const trousers=walking ? aisleTrousers(root,hips,sides) : null;
   if(carry) cargo(root,row,held);
   const cooper = row.role === 'Cooper' ? cooperTools(root, held, sides) : null;
   const useTool = sample && !cooper && sampleTask(root,row,held,sides[1]);
@@ -200,6 +203,7 @@ export function upgradeStaff(root, row) {
     // Everything is rebuilt from one sample. No previous frame is needed
     // for a paused pose, a jump around the loop, or a split comparison.
     animate(time);
+    const load = walking && stride(time);
     setting?.(time % duration);
     const cycle = time * 2 * Math.PI / duration;
     if (seat) seat(cycle,time);
@@ -207,7 +211,7 @@ export function upgradeStaff(root, row) {
     const scale = hips.scale.y;
     const footA = sides[0].leg[3].position, footB = sides[1].leg[3].position;
     const step = (footA.z - footB.z) / scale;
-    const support = (footA.y - footB.y) / scale;
+    const support = (walking ? load : footA.y - footB.y) / scale;
     const beat = Math.sin(cycle * Math.max(1,Math.round(duration/4)) + id);
     // Different attendants pause at the top of the lift for different
     // lengths of time. The phase change fades to zero at the loop seam.
@@ -393,6 +397,7 @@ export function upgradeStaff(root, row) {
     for (const part of face) turn(part,pivot,q,delta);
     drape?.();
     shoulders();
+    trousers?.();
     digits();
     expression(time,inhale);
   };
