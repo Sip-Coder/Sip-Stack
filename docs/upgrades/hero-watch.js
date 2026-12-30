@@ -30,7 +30,7 @@ export function easeHand(hand) {
   const ramp=T.MathUtils.smoothstep;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-    const thumb=ramp(z,.012,.016)*(1-ramp(-y,.060,.067));
+    const thumb=ramp(z,.017,.020)*(1-ramp(-y,.060,.067));
     const finger=ramp(z,-.029,.013);
     const dx=x+.006,dy=y+.047-.006*(1-finger);
     const w=ramp(-dy,-.006,.012)*(1-thumb);

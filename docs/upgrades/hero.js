@@ -1,4 +1,5 @@
 import {servoHands} from './servo-hands.js';
+import {explorerHands} from './hero-hands.js';
 import {easeHand} from './hero-watch.js';
 import {explorerFace} from './explorer-face.js';
 import {gesture,openPalm} from './hero-performance.js';
@@ -15,6 +16,7 @@ export function heroStudy(rig) {
   if (robot) rig.gloveContact=servoHands(rig);
   else {
     explorerFace(rig);
+    explorerHands(rig);
     rig.head.position.y += roma ? .007 : .005;
     rig.root.userData.yoke = rig.chest.matrixWorld;
     rig.head.traverse(node => { node.userData.aboveCollar = true; });
