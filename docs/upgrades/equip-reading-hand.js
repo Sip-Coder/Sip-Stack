@@ -84,7 +84,7 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
   }
   for(const [f,[x,web,pip,dip,tip,r,spread]] of fingers.entries()){
     const stops=[web,lerp(web,pip,.35),pip-4,pip,pip+5,lerp(pip,dip,.67),
-      dip,dip+4,tip-10,tip-6,tip-.68,tip];
+      dip,dip+4,tip-10,tip-6,tip-1.4,tip];
     for(let i=0;i<12;i++){
       const y=stops[i], u=(y-web)/(tip-web);
       const radius=r*radii[i];
@@ -97,7 +97,7 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
         const lateral=x+u*spread+bend+width*side;
         const settle=[5.45,2,1.05,2.1][f]*smoothstep(i,2,8);
         const depth=rise+height-settle+top*radius*(top>0?.92:.97);
-        vertex(ring(f,i,j),lateral,y-(i===10?.62*side*side:0),depth,1-.065*(1-u)*side**2);
+        vertex(ring(f,i,j),lateral,y-(i===10?1.02*side*side:0),depth,1-.065*(1-u)*side**2);
       }
     }
   }
@@ -196,8 +196,11 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
     for(let f=0;f<3;f++){
       const center=i=>points[ring(f,i,0)].clone().lerp(points[ring(f,i,6)],.5);
       const pivots=[center(0),center(3),center(6),center(11)];
-      const rise=[.28,.33,.38][f],mid=[-.42,-.38,-.26][f];
-      const axes=[rise,mid,[-.74,-.334,-.37][f]];
+      const rise=[.30,.36,.41][f],mid=[-.364,-.245,-.20][f];
+      // Bend the last joint in the same sense as the middle joint.
+      // Close the fan gradually from the little finger towards the index.
+      const axes=[rise,mid,[-.74,-.484,-.434][f]];
+      const turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),[-.084,-.039,-.014][f]);
       const offset=new T.Vector3();
       for(let h=0;h<3;h++) {
         const base=pivots[h],end=pivots[h+1];
@@ -208,7 +211,8 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
           const slope=k===3?(rise+mid)*.5:k===6?(mid+axes[2])*.5:k<3?.46*rise:k===4?.65*mid:angle;
           for(let j=0;j<sections;j++) {
             const i=ring(f,k,j);
-            folded[i].subVectors(points[i],orig).applyAxisAngle(axis,slope).add(to).sub(points[i]);
+            folded[i].subVectors(points[i],orig).applyAxisAngle(axis,slope).add(to)
+              .sub(pivots[0]).applyQuaternion(turn).add(pivots[0]).sub(points[i]);
           }
         }
         offset.sub(L).add(L.applyAxisAngle(axis,angle));
