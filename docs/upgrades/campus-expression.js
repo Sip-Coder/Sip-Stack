@@ -11,7 +11,6 @@ import * as T from 'three';
 import {looseHair} from './campus-locks.js';
 import {contours,finish,filaments} from './campus-features.js';
 import {cup} from './campus-conversation.js';
-import {anatomy} from './campus-anatomy.js';
 import {blinkAmount,saccade} from './campus-life.js';
 
 const {abs,sin,cos,exp,min,max,PI}=Math;
@@ -70,7 +69,7 @@ function profile({V,N,head,man,spec},base,end) {
   }
 }
 
-function eyelids(parts,index,rest,V,irisY) {
+function eyelids(parts,index,rest,V) {
   const eye=parts[index], glint=parts[index+1];
   // A fixed white bead on the exported eye cannot follow the cornea.
   // Recess it and use a reflection inside the visible eye surface instead.
@@ -78,11 +77,7 @@ function eyelids(parts,index,rest,V,irisY) {
   const columns=[];
   for(let col=0;col<eye.width;col++) {
     const first=eye.from+col*3, last=first+3*eye.width*(eye.rows-1);
-    // An iris belongs to the globe. Only the visible window narrows.
-    // Each vertex has a fitted position and a corresponding point on
-    // the authored eye. Carry both through the same lid movement.
-    const lo=irisY[col], hi=irisY[col+eye.width*(eye.rows-1)];
-    columns.push([first,rest[last+1]-rest[first+1],lo,hi-lo]);
+    columns.push([first,rest[last+1]-rest[first+1]]);
   }
   // Retain the upper lash. Hide the four legacy wire outlines behind the
   // skin bands, which now join the changing opening to the cheek and brow.
@@ -101,7 +96,7 @@ function eyelids(parts,index,rest,V,irisY) {
   }
   return (blink,squint)=>{
     const close=blink+(1-blink)*clamp(squint,0,.81);
-    for(const [first,span,base,height] of columns) {
+    for(const [first,span] of columns) {
       for(let j=0;j<eye.rows;j++) {
         const i=first+j*3*eye.width;
         const v=j/(eye.rows-1);
@@ -110,7 +105,6 @@ function eyelids(parts,index,rest,V,irisY) {
         const a=first+row*3*eye.width, b=a+3*eye.width;
         V[i]=rest[a]+(u-row)*(rest[b]-rest[a]);
         V[i+1]=rest[first+1]+h*span;
-        irisY[(i-eye.from)/3]=base+h*height;
         // Project the changing aperture onto the bulge of the eye. The
         // pupil's coordinates stay spherical as the lids cover it.
         V[i+2]=rest[a+2]+(u-row)*(rest[b+2]-rest[a+2])-.026*blink*blink;
@@ -266,7 +260,7 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
   return basis;
 }
 
-function follow(actor,eyes,base,m,locks,id,irisY) {
+function follow(actor,eyes,base,m,locks,id) {
   const {stitch}=actor.body.geometry.attributes;
   stitch.setUsage(T.DynamicDrawUsage);
   const basis=hairAndEyes(m,actor,eyes,locks);
@@ -318,10 +312,8 @@ function follow(actor,eyes,base,m,locks,id,irisY) {
       for(let i=first;i<eye.to;i+=3) {
         const u=(i-first)/3%eye.width/(eye.width-1);
         const row=i/3*4;
-        // Sample the exposed part of the eye in its own gaze frame.
-        const eyeY=irisY[k][(i-first)/3];
         stitch.array[row]=Math.round(((2*u-1)*(k?cx:-cx)-x)*10000);
-        stitch.array[row+1]=Math.round((eyeY-m.head-.046-y)*10000);
+        stitch.array[row+1]=Math.round((m.V[i+1]-m.head-.046-y)*10000);
       }
       stitch.addUpdateRange(4*first/3,4*(eye.to-first)/3);
     }
@@ -359,17 +351,6 @@ export function expression(m,actor,id) {
   sculpt(m,actor,parts,indices);
   cartilage(m,parts.at(-1).to);
   profile(m,parts[0],parts.at(-1).to);
-  // Keep the authored eye heights for gaze. Anatomy may raise or open the lids.
-  const irisY=eyes.map(eye=>{
-    const ys=[];
-    for(let i=eye.from;i<eye.to;i+=3) ys.push(V[i+1]);
-    return ys;
-  });
-  // The corners, jaw and lip roll follow the original tissue. Calculate
-  // their influence in that frame, then move the fitted face. Otherwise
-  // even a small change in mouth height can mute speech and smiling.
-  const reference=V.slice(0,parts.at(-1).to);
-  anatomy(m,parts);
   trimNape(m);
   const locks=patches(m,'Hair');
   const earpieces=ears(m,actor,parts,indices,locks);
@@ -384,10 +365,10 @@ export function expression(m,actor,id) {
   const cut=groom(m,actor,locks);
   const hair=looseHair(m,actor,id);
   const rest=V.slice(0,parts.at(-1).to);
-  const lids=indices.map((i,k)=>eyelids(parts,i,rest,V,irisY[k]));
+  const lids=indices.map(i=>eyelids(parts,i,rest,V));
   // Disable the source's whole-eye scale blink on this copy alone.
   m.eyes=[[0,0],[0,0]];
-  const gaze=follow(actor,eyes,parts[0],m,locks,id,irisY);
+  const gaze=follow(actor,eyes,parts[0],m,locks,id);
   const tension=finish(actor,parts,indices);
   const fringe=filaments(actor,parts,indices);
   const strands=comb(actor,locks,m,cut);
@@ -417,17 +398,15 @@ export function expression(m,actor,id) {
     if(N[i]**2+N[i+1]**2+N[i+2]**2<.01) N[i+2]=1;
     if (V[i+2]<3.31 || eyes.some((eye,k)=>i>=eye.from&&i<parts[indices[k]+6].to)) continue;
     const x=V[i], h=(V[i+1]-head)/(V[i+1]<head?length:1), a=abs(x);
-    const height=(reference[i+1]-head)/length;
-    const across=abs(reference[i]);
-    const corner=bell((across-half)/1.34)*bell((height+6.12-smile)/1.17);
+    const corner=bell((a-half)/1.34)*bell((h+6.12-smile)/1.17);
     const cheek=bell((a-4)/1.81)*bell((h+3.06)/1.72);
     const brow=h>.72 ? bell((h-1.87)/.95)*bell((a-2.65)/2.4):0;
-    const lip=bell((height+6.33)/.97)*bell(across/half);
+    const lip=bell((h+6.33)/.97)*bell(x/half);
     const low=i>=lower.from&&i<lower.to;
     const high=i>=upper.from&&i<upper.to;
     const edge=i>=seam.from&&i<seam.to;
-    const shape=max(0,1-(across/half)**2);
-    const jaw=low ? shape : high||edge ? -.162*shape : ease((-height-5.9)/1.5)*ease((6.2-across)/2.8);
+    const shape=max(0,1-(x/half)**2);
+    const jaw=low ? shape : high||edge ? -.162*shape : ease((-h-5.9)/1.5)*ease((6.2-a)/2.8);
     if(corner+cheek+brow+lip+abs(jaw)>.002) {
       // Reduce permanently raised corners and the sharp centre notch of
       // the bind smile. Drive the cheek lift from the performance instead.

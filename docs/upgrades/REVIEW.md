@@ -4,13 +4,21 @@
 
 The library contains **396 human appearances, 2 robot appearances, 66 animals and 112 sculptures**. The same person can appear in different scenes. The measurements below come from the human studies, with separate checks for the guides. The reference is the left pane. The right pane contains the working performance.
 
+## Restored portraits
+
+The studio uses the facial proportions, lip shapes, eyes and visor from [fe1bb64](https://github.com/Sip-Coder/Sip-Stack/commit/fe1bb6438cc67dbaba038744612e5477f821deba). The newer hair, clothing, lighting, contact and weight transfer remain. The Original pane and People use their existing models.
+
+Watch [Aline](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-47) in **Face**. She looks up briefly from the mash to acknowledge a visitor. Compare the same point in the stroke when checking the eyes and cheek line. The two panes use different performances. The light under a cap also changes with the viewing angle.
+
+The campus articulation check measures the range of mouth opening and corner movement in six replies by Mira, Dante and Lina. The Equip checks cover lip and cheek position, chin height, beard fit and blinking. The Heroes checks cover eye spacing, the visor display, paused expressions and replay.
+
 **Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves remain, and the highlight bands follow each groom’s own colour, so dark hair stays dark. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Equip reading hands now keep a separate length and curl for each finger. Fingers on the campus and village rigs still curl together. The people have yet to meet a photorealistic standard.
 
 [Paused faces and replay](review/hero-continuity.md) checks the same pose across a redraw. [Head turns during long visits](review/campus-continuity.md) follows the changing gaze of campus guests. [Blinking and listening](review/equip-continuity.md) tracks what happens between lines and after several minutes of playback.
 
 [Equip hands](review/equip-hands.md) compares Reader B, the tasting host, and the espresso barista before and after the finger-length and knuckle-arc fit.
 
-[Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin. [Equip face proportions](review/equip-faces-anatomy.md) lengthens those same three lower faces further and checks that the eyes stay open. [Equip resting cheeks](review/equip-faces-cheeks.md) lets the lower cheek fall in on those same three faces, eases the lips back to a rest, and checks that the eyes stay open.
+[Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room guests and tasting host. The [jaw study](review/equip-faces-anatomy.md) and [cheek study](review/equip-faces-cheeks.md) are archived.
 
 [Hair at phone size](review/mobile-filaments.md) compares fine strands and lashes on Sippy, the winery host and Pia. [Studio lighting](review/studio-lighting.md) lights the upgrade pane as a portrait set: a procedural room, Neutral tone mapping, a three-point rig, contact shadows and, on the high tier, screen-space occlusion.
 
@@ -20,13 +28,13 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Skin in motion](review/campus-relief.md) follows light across the cheeks during a reply. [Village waistcoats](review/village-waistcoat.md) covers four garment cuts, including a work vest with a pencil and a guest’s linen pocket square.
 
-[Mouth fit and blinks](review/campus-articulation.md) compares six replies and shows the eyelids passing over the iris in slow motion. [Campus replies](review/campus-speech.md) tracks the lips as a worker pauses, acknowledges a visitor and returns to the task. [Campus facial hair](review/campus-groom.md) follows the jaw and temple hair through the turn. [Strand shading and the hairline](review/hair-realism.md) covers fibre highlights, flyaways and the softer forehead edge on the studio copies. [Hair contrast at portrait distance](review/hair-contrast.md) raises the strand grooves and highlight bands so they read farther from the face, and leaves Hummin without hair. [Hair tone](review/hair-tone.md) lowers those highlights and tints both lobes with the hair’s own colour, so dark hair no longer reads blond.
+[Campus replies](review/campus-speech.md) tracks the lips as a worker pauses, acknowledges a visitor and returns to the task. [Campus facial hair](review/campus-groom.md) follows the jaw and temple hair through the turn. [Strand shading and the hairline](review/hair-realism.md) covers fibre highlights, flyaways and the softer forehead edge on the studio copies. [Hair contrast at portrait distance](review/hair-contrast.md) raises the strand grooves and highlight bands so they read farther from the face, and leaves Hummin without hair. [Hair tone](review/hair-tone.md) lowers those highlights and tints both lobes with the hair’s own colour, so dark hair no longer reads blond.
 
 [Apron fit](review/equip-harness.md) follows the winery host’s shoulder and the crossed straps on all 27 aprons. [Shoulders and packing straps](review/equip-shoulders.md) shows where to check sleeve fit during high reaches and lifting.
 
 [Wrapped uniforms](review/equip-wrap.md) follows the sash, bow and lapel through four serving and inspection loops.
 
-[Hero eyes and faces](review/hero-eyes-faces.md) shows how Sippy and Roma look at rest, mid-blink and turning. [Smiles and lip contact](review/hero-mouth.md) shows the same two faces in a full smile and at rest. [Hero idle life](review/hero-idle-life.md) adds a drifting breath, irregular blinks, planted weight shifts and a lagging head turn on the studio Heroes. [Light across the eye](review/corneal-light.md) follows five portrait rigs through a change of key light, gaze and expression. [Village clothing and profile](review/village-fit.md) covers the eleven fitted collars.
+[Hero idle life](review/hero-idle-life.md) documents the breathing and weight shifts. The [eye and visor study](review/hero-eyes-faces.md) is archived. [Light across the eye](review/corneal-light.md) follows five portrait rigs through a change of key light, gaze and expression. [Village clothing and profile](review/village-fit.md) covers the eleven fitted collars.
 
 [Open the serving and conversation review](review/service-and-conversation.md) for timed observations, measurements and remaining limitations across 49 appearances. It covers 22 Sip Equip studies, all 11 Village workers and all 16 seated café appearances in Uni and Sip Academy.
 
@@ -40,7 +48,7 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Campus portraits](review/campus-profile.md) shows how the ear, loose hair, eyelids and reflected light respond to a turn across 210 appearances in Uni and Sip Academy.
 
-[Campus faces and idle life](review/campus-faces-life.md) follows Fern, Jo, Chef Leo and Pia through the readable anatomy reshape and the irregular blink, saccade, breath and weight-shift idle.
+[Campus faces and idle life](review/campus-faces-life.md) documents the retired changes to facial proportions and the current work on breath and balance.
 
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 

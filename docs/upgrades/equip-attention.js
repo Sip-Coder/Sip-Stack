@@ -108,13 +108,8 @@ export function workFocus(root,id,reader) {
 // An easy inhale with a longer release. A worker under load breathes a
 // little faster. The result drives cheek tension and closed lips only.
 export function breathing(t,phase,loaded) {
-  // Integrate the changing rate analytically. The phase always advances
-  // at 92.5–107.5% of the selected rate, even after a long seek.
-  const base=loaded?2.93+.49*phase:3.67+.73*phase;
-  const drift=.045/.37*(cos(.37*t+5*phase)-cos(5*phase))
-             +.03/.61*(cos(.61*t+2*phase)-cos(2*phase));
-  const u=((t+drift)/base+phase)%1;
-  return hold(u,0,.30+.07*phase,.41+.06*phase,1);
+  const u=(t/(loaded?2.93+.49*phase:3.67+.73*phase)+phase)%1;
+  return hold(u,0,.329+.079*phase,.43+.064*phase,1);
 }
 
 // A blink closes quickly, holds the seam, and reopens more slowly.

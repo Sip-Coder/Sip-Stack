@@ -54,9 +54,8 @@ with sync_playwright() as pw:
         print(name, 'paused portrait matched and frame step moved', flush=True)
     page.evaluate('cleanup()')
 
-    # Measure the actual display uniforms. A face-only comparison at normal
-    # zoom would miss a one-pixel glance, and the cyan count cannot tell
-    # whether the servo is following the same target.
+    # Compare the authored visor expression and the animated head over
+    # two replays, including all three blinks in twelve seconds.
     page.emulate_media(reduced_motion='no-preference')
     print(page.evaluate("""async () => {
       const {loadAvatar} = await import('../characters/avatar-builder.js');
@@ -64,7 +63,7 @@ with sync_playwright() as pw:
       const {createController, FIXED_DT:dt} = await import('../characters/motion.js');
       const {setModelDetail} = await import('../characters/model-tier.js');
       const {heroStudy} = await import('../upgrades/hero.js');
-      const {saccadeAt,breath} = await import('../upgrades/hero-life.js');
+      const {breath} = await import('../upgrades/hero-life.js');
       // Check rising midpoints of the actual shaped chest signal. Its
       // rate is 13.2 ± 1.9 cycles/minute. Allow one tick of quantisation.
       const cycles = [];
@@ -97,7 +96,12 @@ with sync_playwright() as pw:
       await rig.loadSecondary();
       const enhance = heroStudy(rig);
       const input = {x:0,z:0,emote:false,run:false,roll:false,jump:false};
-      const {gaze,blink} = rig.humminFace;
+      const screen={uniforms:{},vertexShader:'',fragmentShader:''};
+      rig.head.traverse(n=>{
+        if(n.material?.userData.blueprintId==='visor')n.material.onBeforeCompile(screen);
+      });
+      const {expression}=screen.uniforms;
+      if(!expression||screen.uniforms.visorGaze) throw Error('Expected the authored visor');
       function idle() {
         ctrl.reset(0,0);
         const trace = [];
@@ -106,10 +110,7 @@ with sync_playwright() as pw:
           enhance(frame,i*dt);
           pose(frame);
           ctrl.finishPose();
-          const {x,y} = gaze.value, expected = saccadeAt(i*dt,13,.28);
-          if (Math.abs(x-expected.x)+Math.abs(y-expected.y)>1e-6)
-            throw Error('Hummin missed the servo target at frame '+i);
-          trace.push([x,y,blink.value,rig.head.rotation.y,rig.head.rotation.x]);
+          trace.push([expression.value.x,rig.head.rotation.y,rig.head.rotation.x]);
         }
         return trace;
       }
@@ -117,7 +118,7 @@ with sync_playwright() as pw:
       let peak = 0;
       for (let i=0;i<a.length;i++) for (let j=0;j<a[i].length;j++)
         peak = Math.max(peak,Math.abs(a[i][j]-b[i][j]));
-      if (!(peak<1e-6) || !a.some(v=>v[2]>.95) || !a.some(v=>Math.abs(v[0])>.18))
+      if (!(peak<1e-6) || !a.some(v=>v[0]>.95) || !a.some(v=>v[0]<.1))
         throw Error('Hummin visor replay, maximum difference '+peak);
       return {samples:a.length,peak,cycles};
     }"""))

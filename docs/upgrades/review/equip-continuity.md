@@ -6,7 +6,7 @@ In **Face**, follow [Guest A](https://sip-coder.github.io/Sip-Stack/#upgrades/si
 
 The [tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) and [barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) used to run out of spontaneous blinks after about 154 and 156 seconds, respectively. Each worker now repeats a personal sequence of 48 intervals, independent of the task loop. The occasional double blinks remain.
 
-The facial breath control used to speed up as playback continued. It now integrates slow changes in rate. At 0, 3, 5, 10 and 60 minutes, the host's one-minute samples contained 14–15 rises and the barista's contained 15. This control influences the nose, cheeks, lips and brows. The deliberate chest lift when smelling a sample has its own timing.
+The facial breath control uses the earlier timing from `fe1bb64`. This controls the nose, cheeks, lips and brows independently of the torso. The period is fixed for each worker and varies with the load.
 
 ## What we checked
 

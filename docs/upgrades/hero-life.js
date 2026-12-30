@@ -28,14 +28,6 @@ function ease(x) {
   return a * a * (3 - 2 * a);
 }
 
-// Fast close, brief hold, slower reopen. Times in seconds.
-export function blinkShape(u) {
-  if (u < 0 || u > 0.24) return 0;
-  if (u < 0.07) return ease(u / 0.07);
-  if (u < 0.09) return 1;
-  return 1 - ease((u - 0.09) / 0.15);
-}
-
 const saccadeTracks = new Map();
 
 // The saccade schedule is a pure function of salt and range. Cache each
@@ -95,60 +87,6 @@ export function saccadeAt(time, salt = 0, range = 0.34) {
     jumped: jumped && time - start < 0.04,
     jumpAt,
   };
-}
-
-const blinkCache = new Map();
-
-function blinkStarts(time, salt, gazeSalt) {
-  const key = salt + ':' + gazeSalt;
-  const cached = blinkCache.get(key);
-  if (cached && time <= cached.until && time + 0.2 >= cached.from) return cached.starts;
-  const until = time + 2.4;
-  const starts = [0.82 + 0.18 * hash01(1, salt)];
-  while (starts[starts.length - 1] < until) {
-    const i = starts.length, last = starts[i - 1];
-    const gap = 2.45 + 3.9 * hash01(i, salt);
-    starts.push(last + gap);
-    if (hash01(i, salt + 7) < 0.16) starts.push(last + gap + 0.27);
-  }
-  // Couple extra blinks to large idle saccades and to faster head turns.
-  let t = 0, n = 0, fromX = 0, toX = 0, yaw = 0, vy = 0;
-  const w = 5.6;
-  while (t <= until) {
-    n++;
-    fromX = toX;
-    toX = (hash01(n, gazeSalt) * 2 - 1) * 0.32;
-    const amp = Math.abs(toX - fromX);
-    if (amp > 0.22) starts.push(t + 0.03);
-    t += 0.38 + 2.35 * hash01(n, gazeSalt + 11);
-  }
-  for (let i = 1; i <= Math.max(0, Math.round(until * 60)); i++) {
-    const gaze = saccadeAt(i * DT, gazeSalt, 0.32);
-    const want = Math.abs(gaze.x) > 0.04 ? 0.38 * gaze.x : 0;
-    const prev = yaw;
-    vy += (w * w * (want - yaw) - 2 * w * vy) * DT;
-    yaw += vy * DT;
-    if (Math.abs(yaw - prev) > 0.018) starts.push(i * DT + 0.02);
-  }
-  starts.sort((a, b) => a - b);
-  const unique = [];
-  for (const s of starts) {
-    if (!unique.length) unique.push(s);
-    else {
-      const gap = s - unique[unique.length - 1];
-      if ((gap >= 0.22 && gap <= 0.34) || gap >= 1.85) unique.push(s);
-    }
-  }
-  blinkCache.set(key, {from: 0, until, starts: unique});
-  return unique;
-}
-
-export function blinkAmount(time, salt = 0, gazeSalt = 3) {
-  const starts = blinkStarts(time, salt, gazeSalt);
-  let v = 0;
-  for (let k = starts.length - 1; k >= 0 && starts[k] > time - 0.3; k--)
-    v = Math.max(v, blinkShape(time - starts[k]));
-  return v;
 }
 
 export function breath(time, id = 0) {

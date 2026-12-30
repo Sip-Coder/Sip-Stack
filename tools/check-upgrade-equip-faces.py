@@ -1,4 +1,4 @@
-"""Check the three reshaped Equip chins, resting cheeks, beard seating and blink replay."""
+"""Check the restored Equip chins, resting cheeks, beard seating and blink replay."""
 import argparse
 import os
 
@@ -61,15 +61,15 @@ with sync_playwright() as pw:
           check(snap.every((v, i) => v === eyes.geometry.attributes.position.array[i]), id + ' blink seek drifted');
         } finally { dispose(root); }
       }
-      check(chins[25] > .019 && chins[25] < .021, 'Untouched barista chin moved ' + chins[25]);
-      for (const id of [1, 34, 35]) check(chins[id] < .013, id + ' chin was not lengthened further ' + chins[id]);
-      check(cheeks[25].buccal > .084 && cheeks[25].lipZ > .094, 'Untouched barista cheek or lips moved');
-      for (const id of [1, 34, 35]) {
-        check(cheeks[id].buccal < .083, id + ' lower cheek stayed puffed ' + cheeks[id].buccal);
-        check(cheeks[id].lipZ < .0945, id + ' lips stayed pushed forward ' + cheeks[id].lipZ);
+      // The host and both guests now use the same original chin and lip
+      // placement as the unchanged barista. Measurements are in metres.
+      for (const id of [1, 25, 34, 35]) {
+        check(Math.abs(chins[id]-.020)<.0001, id + ' chin moved ' + chins[id]);
+        const {buccal, lipZ}=cheeks[id];
+        check(buccal>.084 && buccal<.0865, id + ' lower cheek moved ' + buccal);
+        check(lipZ>.095 && lipZ<.096, id + ' lip contour moved ' + lipZ);
       }
-      // Eye source points sit near the origin. A lower-face drop must not
-      // drag them, or the lids close over the iris.
+      // Check both the eye anchors and the visible opening.
       for (const id of [1, 34, 35]) {
         const row = cast.find(r => r.image.endsWith('/shots-' + id + '.webp'));
         const root = await revision(row, new AbortController().signal);

@@ -54,6 +54,13 @@ with sync_playwright() as pw:
         for(const loaded of [false,true]) {
           const bounds=loaded?stats.loaded:stats.resting;
           const period=loaded?2.93+.49*phase:3.67+.73*phase;
+          // The pre-reshape cheek and lip pressure peaks on the same
+          // fraction of every cycle, even after a long seek.
+          const peak=(.329+.079*phase),release=(.43+.064*phase);
+          for(const [u,level] of [[0,0],[peak/2,.5],[peak,1],[release,1],[(1+release)/2,.5]]){
+            const time=(1001+u-phase)*period;
+            check(Math.abs(breathing(time,phase,loaded)-level)<1e-8,'facial breath phase '+id);
+          }
           for(const start of [0,180,300,600,3600]) {
             let previous=breathing(start,phase,loaded),rises=0;
             for(let frame=1;frame<=3600;frame++) {

@@ -16,8 +16,8 @@ def run(page, reduced):
       const {createController, FIXED_DT: dt} = await import('../characters/motion.js');
       const {setModelDetail} = await import('../characters/model-tier.js');
       const {heroStudy} = await import('../upgrades/hero.js');
-      const {blinkAmount, breath, weightShift} = await import('../upgrades/hero-life.js');
-      const report = {};
+      const {breath, weightShift} = await import('../upgrades/hero-life.js');
+      const report = {}, blinks = [];
       for (const [i, name] of [[0,'sippy'],[1,'roma'],[2,'hummin']]) {
         const rig = createActor(name, [1.78,1.68,1.85][i]);
         const build = await loadAvatar(name, 'high');
@@ -66,9 +66,19 @@ def run(page, reduced):
           }
         }
         ctrl.reset(0,0);
-        let replay = 0;
-        for (let f = 0; f < 240; f++) {
-          step(f);
+        let replay = 0, previous = 0;
+        // Record the actual cue sent to Sippy during a full expression
+        // cycle. The first four seconds also serve as the body replay.
+        const frames = name === 'sippy' ? 901 : first.length;
+        for (let f = 0; f < frames; f++) {
+          const frame = step(f);
+          if (name === 'sippy') {
+            const v = frame.faceCue.studioBlink;
+            if (!(v>=0 && v<=1)) throw Error('Invalid eyelid cue '+v);
+            if (previous < .5 && v >= .5) blinks.push(f * dt);
+            previous = v;
+          }
+          if (f >= first.length) continue;
           const poseNow = snap();
           const prev = first[f];
           replay = Math.max(replay,
@@ -80,20 +90,11 @@ def run(page, reduced):
         if (replay > 1e-9) throw Error(name + ' idle replay drifted ' + replay);
         report[name] = {ground, slide, chest, head, hip, shoulder, replay, reduced};
       }
-      const blinks = [];
-      let prev = 0;
-      for (let i = 0; i <= 900; i++) {
-        const v = blinkAmount(i / 60, 2, 3);
-        if (prev < 0.5 && v >= 0.5) blinks.push(i / 60);
-        prev = v;
-      }
       if (blinks.length < 3) throw Error('too few sippy blinks ' + blinks.length);
       const gaps = blinks.slice(1).map((t,i) => t - blinks[i]);
       const mean = gaps.reduce((a,b)=>a+b,0) / gaps.length;
       const spread = Math.max(...gaps) - Math.min(...gaps);
       if (spread < 0.35) throw Error('blink gaps stayed periodic ' + JSON.stringify(gaps));
-      const close = [];
-      for (let u = 0; u <= 0.24; u += 1/60) close.push(blinkAmount(blinks[0] + u, 2, 3) > 0.02 ? u : null);
       report.blinks = {count: blinks.length, mean, spread, sample: blinks.slice(0,6)};
       report.breath = breath(1.2, 1);
       report.weight = weightShift(2.4, 1, false);
