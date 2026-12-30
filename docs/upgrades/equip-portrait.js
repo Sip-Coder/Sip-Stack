@@ -78,16 +78,19 @@ function shiftLower(x, y, z, id, keepFirstDrop) {
   const dy = held + CHIN[id] * chin + MOUTH[id] * mouth;
   const dz = PROJECT[id] * chin * smoothstep(z, .028, .068);
   // The jaw turns under the ear instead of sloping into the neck.
-  // The ramus stays back, the corner reads as an angle, and the
-  // underside lifts so the chin-to-neck line stays tight. The chin
+  // The ramus stays back, the corner sits lower than the lifted
+  // underside, and the chin-to-neck line stays tight. The chin
   // itself stays put, so the face does not lose its chin.
   const ramus = bell((abs(x) - .046) / .012) * bell((y - .040) / .014) * (1 - smoothstep(z, .000, .032));
+  const corner = bell((abs(x) - .042) / .010) * bell((y - .034) / .008) * bell((z - .016) / .012);
   const body = bell((y - .029) / .009) * smoothstep(z, .022, .042) * (1 - smoothstep(z, .056, .070)) * smoothstep(abs(x), .010, .026);
   const under = bell(x / .024) * bell((y - .028) / .010) * smoothstep(z, .018, .040) * (1 - smoothstep(z, .058, .072));
   const throat = bell(x / .020) * bell((y - .032) / .010) * (1 - smoothstep(z, .012, .036));
   return {
-    y: y - dy + .0048 * ramus + .0056 * body + .0062 * under + .0032 * throat,
-    z: z + dz - .0040 * ramus - .0020 * throat
+    // The corner stays lower than the lifted underside, so the jaw
+    // turns under the ear instead of rounding into the neck.
+    y: y - dy + .0016 * ramus + .0042 * body + .0082 * under + .0050 * throat - .0026 * corner,
+    z: z + dz - .0060 * ramus - .0028 * throat - .0024 * corner
   };
 }
 
