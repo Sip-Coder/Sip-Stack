@@ -2,6 +2,7 @@
 // pause, single-step and replay identical. No Math.random().
 
 const PHI = 1.6180339887, SQRT2 = 1.4142135624;
+const DT = 1 / 60;
 
 export function drift(t, seed = 0) {
   return 0.55 * Math.sin(t * 0.73 + seed) +
@@ -14,18 +15,101 @@ export function hash01(n, salt = 0) {
   return x - Math.floor(x);
 }
 
+export function reducedMotion() {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function lifeGain() {
+  return reducedMotion() ? 0.16 : 1;
+}
+
+function ease(x) {
+  const a = Math.min(1, Math.max(0, x));
+  return a * a * (3 - 2 * a);
+}
+
 // Fast close, brief hold, slower reopen. Times in seconds.
 export function blinkShape(u) {
   if (u < 0 || u > 0.24) return 0;
-  if (u < 0.07) {
-    const x = u / 0.07;
-    return x * x * (3 - 2 * x);
-  }
+  if (u < 0.07) return ease(u / 0.07);
   if (u < 0.09) return 1;
-  const x = (u - 0.09) / 0.15;
-  return 1 - x * x * (3 - 2 * x);
+  return 1 - ease((u - 0.09) / 0.15);
 }
 
+export function saccadeAt(time, salt = 0, range = 0.34) {
+  let t = 0, n = 0, fromX = 0, fromY = 0, toX = 0, toY = 0, start = -1, dur = 0.05;
+  let jumped = false, jumpAt = -1;
+  while (t <= time) {
+    n++;
+    fromX = toX;
+    fromY = toY;
+    toX = (hash01(n, salt) * 2 - 1) * range;
+    toY = (hash01(n, salt + 3) * 2 - 1) * range * 0.42;
+    const amp = Math.hypot(toX - fromX, toY - fromY);
+    dur = 0.028 + 0.055 * Math.min(1, amp / Math.max(range, 1e-4));
+    start = t;
+    jumped = amp > range * 0.58;
+    jumpAt = jumped ? t : jumpAt;
+    t += 0.38 + 2.35 * hash01(n, salt + 11);
+  }
+  const u = start < 0 ? 1 : Math.min(1, (time - start) / dur);
+  const k = ease(u);
+  const g = lifeGain();
+  return {
+    x: (fromX + (toX - fromX) * k + 0.007 * drift(time * 3.1, 2 + salt)) * g,
+    y: (fromY + (toY - fromY) * k + 0.004 * drift(time * 2.7, 4 + salt)) * g,
+    jumped: jumped && time - start < 0.04,
+    jumpAt,
+  };
+}
+
+const blinkCache = new Map();
+
+function blinkStarts(time, salt, gazeSalt) {
+  const key = salt + ':' + gazeSalt;
+  const cached = blinkCache.get(key);
+  if (cached && time <= cached.until && time + 0.2 >= cached.from) return cached.starts;
+  const until = time + 2.4;
+  const starts = [0.82 + 0.18 * hash01(1, salt)];
+  while (starts[starts.length - 1] < until) {
+    const i = starts.length, last = starts[i - 1];
+    const gap = 2.45 + 3.9 * hash01(i, salt);
+    starts.push(last + gap);
+    if (hash01(i, salt + 7) < 0.16) starts.push(last + gap + 0.27);
+  }
+  // Couple extra blinks to large idle saccades and to faster head turns.
+  let t = 0, n = 0, fromX = 0, toX = 0, yaw = 0, vy = 0;
+  const w = 5.6;
+  while (t <= until) {
+    n++;
+    fromX = toX;
+    toX = (hash01(n, gazeSalt) * 2 - 1) * 0.32;
+    const amp = Math.abs(toX - fromX);
+    if (amp > 0.22) starts.push(t + 0.03);
+    t += 0.38 + 2.35 * hash01(n, gazeSalt + 11);
+  }
+  for (let i = 1; i <= Math.max(0, Math.round(until * 60)); i++) {
+    const gaze = saccadeAt(i * DT, gazeSalt, 0.32);
+    const want = Math.abs(gaze.x) > 0.04 ? 0.38 * gaze.x : 0;
+    const prev = yaw;
+    vy += (w * w * (want - yaw) - 2 * w * vy) * DT;
+    yaw += vy * DT;
+    if (Math.abs(yaw - prev) > 0.018) starts.push(i * DT + 0.02);
+  }
+  starts.sort((a, b) => a - b);
+  const unique = [];
+  for (const s of starts) {
+    if (!unique.length) unique.push(s);
+    else {
+      const gap = s - unique[unique.length - 1];
+      if ((gap >= 0.22 && gap <= 0.34) || gap >= 1.85) unique.push(s);
+    }
+  }
+  blinkCache.set(key, {from: 0, until, starts: unique});
+  return unique;
+}
+
+// Kept for Hummin's existing visor blink path. Sippy and Roma use blinkAmount.
 export function makeBlinker(salt = 0) {
   const starts = [0.82];
   function ensure(t) {
@@ -57,7 +141,6 @@ export function makeBlinker(salt = 0) {
 export function makeSaccades(salt = 0) {
   let nextAt = 0.42, from = {x: 0, y: 0}, to = {x: 0, y: 0};
   let start = -1, dur = 0.05, n = 0;
-  const ease = x => x * x * (3 - 2 * x);
   return {
     jumped: false,
     current: {x: 0, y: 0},
@@ -85,4 +168,78 @@ export function makeSaccades(salt = 0) {
       return this.current;
     },
   };
+}
+
+export function blinkAmount(time, salt = 0, gazeSalt = 3) {
+  const starts = blinkStarts(time, salt, gazeSalt);
+  let v = 0;
+  for (let k = starts.length - 1; k >= 0 && starts[k] > time - 0.3; k--)
+    v = Math.max(v, blinkShape(time - starts[k]));
+  return v;
+}
+
+export function breath(time, id = 0) {
+  const rate = 13.2 + 1.9 * drift(time * 0.07, 1.7 + id * 0.31);
+  const phase = time * rate / 60 * Math.PI * 2 + id * 0.73;
+  const s = Math.sin(phase);
+  const shaped = Math.sign(s) * Math.pow(Math.abs(s), 0.86);
+  return 0.5 + 0.5 * shaped;
+}
+
+export function weightShift(time, id = 0, robot = false) {
+  const g = lifeGain();
+  const pace = robot ? 0.07 : 0.11;
+  const shift = Math.tanh((robot ? 1.8 : 2.4) * drift(time * pace, 5 + id * 0.19));
+  const micro = (robot ? 0.0011 : 0.0014) * drift(time * (robot ? 0.55 : 0.9), 9 + id);
+  return {
+    x: g * ((robot ? 0.0046 : 0.0054) * shift + micro),
+    tilt: g * (robot ? -0.012 : -0.018) * shift,
+    shift,
+  };
+}
+
+// Eyes lead. The head follows on a spring resimulated from rest on a
+// fixed 60 Hz clock, so a reverse seek lands on the same pose.
+export function followGaze(time, salt = 3, robot = false) {
+  const steps = Math.max(0, Math.round(time * 60));
+  let yaw = 0, pitch = 0, vy = 0, vp = 0;
+  const w = robot ? 4.2 : 5.6;
+  for (let i = 1; i <= steps; i++) {
+    const gaze = saccadeAt(i * DT, salt, robot ? 0.28 : 0.32);
+    const wantYaw = Math.abs(gaze.x) > 0.04 ? (robot ? 0.22 : 0.38) * gaze.x : 0;
+    const wantPitch = (robot ? 0.12 : 0.24) * gaze.y;
+    vy += (w * w * (wantYaw - yaw) - 2 * w * vy) * DT;
+    yaw += vy * DT;
+    vp += (w * w * (wantPitch - pitch) - 2 * w * vp) * DT;
+    pitch += vp * DT;
+  }
+  const g = lifeGain();
+  const seed = salt;
+  if (robot) {
+    // Servo settle: slow drift with a slightly stepped correction.
+    const servo = Math.tanh(3.2 * drift(time * 0.42, 21 + seed));
+    return {
+      yaw: g * (yaw + 0.007 * servo),
+      pitch: g * (pitch + 0.004 * drift(time * 0.33, 24 + seed)),
+      tilt: g * 0.003 * drift(time * 0.28, 27 + seed),
+    };
+  }
+  return {
+    yaw: g * (yaw + 0.009 * drift(time * 0.6, 12 + seed)),
+    pitch: g * (pitch + 0.005 * drift(time * 0.5, 15 + seed)),
+    tilt: g * 0.004 * drift(time * 0.4, 18 + seed),
+  };
+}
+
+export function idleWeight(frame, sway, restHips, rig, id, robot) {
+  const idle = (1 - sway) * (frame.emote < 0 ? 1 : 0);
+  const held = idle * (frame.state === 'idle' || frame.speed < 0.08 ? 1 : 0);
+  const old = 0.002 * (1 - sway) * Math.sin(frame.time * 1.07);
+  if (held <= 0) {
+    rig.hips.rotation.z = 0;
+    return;
+  }
+  const w = weightShift(frame.time, id, robot);
+  rig.hips.position.x += held * w.x - old;
+  rig.hips.rotation.z = held * w.tilt;
 }
