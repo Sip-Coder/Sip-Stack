@@ -2,7 +2,7 @@
 // breathing against its actual pose. Bind dimensions are in centimetres.
 import * as T from 'three';
 import {delivery} from './campus-crates.js';
-import {heldDigits,walkingHands} from './campus-hands.js';
+import {heldDigits} from './campus-hands.js';
 import {manifest,shaker,serviceTray,plating} from './campus-tableware.js';
 
 const {sin,cos,hypot,atan2,PI}=Math;
@@ -139,7 +139,6 @@ function station(actor,id){
   }
   function animate(m,p,t,face) {
     if(!fit) {
-      if(chef)walkingHands(m,actor,id);
       if(clerk){
         // Angle the projecting end of the visor up, retaining the
         // attachment and the crown. Keep Bruno's gaze visible as he reads.

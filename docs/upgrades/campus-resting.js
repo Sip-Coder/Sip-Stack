@@ -1,7 +1,6 @@
 // The three students share the studio arm solver. Their tools move with
 // the posed palm, including through a direct seek or reverse playback.
 import * as T from 'three';
-import {walkingHands} from './campus-hands.js';
 import {studyItem} from './campus-samples.js';
 
 const {sin,cos,exp,PI,atan2,hypot}=Math;
@@ -183,7 +182,7 @@ export function restingStudent(actor,id) {
   const jar=id===5,apple=id===6,coffee=id===8;
   const hand=side>0?'left':'right',free=side>0?'right':'left';
   const eye=vec(), target=[0,0,0], horizon=vec();
-  let u,inspect,rise,turn,lean,settle,relax,tool;
+  let u,inspect,rise,turn,lean,settle,tool;
   actor.obj.parent.userData.upgradeAction=label;
   function move(pose,time){
     u=(time%period)/period;
@@ -211,9 +210,7 @@ export function restingStudent(actor,id) {
     update?.(time,rise);
   }
   function animate(mesh,action,time,face) {
-    if(!relax){
-      const freeGroups=mesh.groups.filter(g=>g.side!==side);
-      relax=walkingHands({...mesh,groups:freeGroups},actor,id);
+    if(!tool){
       tool=grip(mesh,actor,id,side,object);
       const gaze=actor.afterPose;
       actor.afterPose=()=>{
@@ -224,7 +221,6 @@ export function restingStudent(actor,id) {
       };
     }
     tool.lock();
-    relax(time,0,0,u);
     const f=sin(.79*time), g=sin(1.39*time+.64);
     const shoulder=side*(-.064-.102*rise+.036*turn)+.033*sin(1.13*time);
     const bank=side*(-.021-.023*turn)+.013*sin(1.18*time);

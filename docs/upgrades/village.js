@@ -1,5 +1,6 @@
 import {terraceMotion,harborPose} from './village-harbor.js';
 import * as T from 'three';
+import {freeFingers} from './village-fingers.js';
 import { sculptHands, wrapHandle, railSlide } from './village-hands.js';
 import { feelStaves, rowBoat } from './village-craft.js';
 import { punchDown } from './village-vat.js';
@@ -150,6 +151,7 @@ function performance(root,row,paired=false) {
   }
   tailorVillage(worker,row);
   const settleHands=sculptHands(worker);
+  const articulate=freeFingers(worker,name);
   const animateFace=portrait(worker,row,paired);
   const animateWine=worker.wine && levelWine(worker.wine);
   // Set the sitting bones slightly aft of the thwart centre. At the end
@@ -171,6 +173,7 @@ function performance(root,row,paired=false) {
       wrapHandle(rig,0,!!worker.harvest,.5+.5*load);
       if(!worker.harvest) wrapHandle(rig,1,false,.5-.5*load);
     }
+    articulate?.(t);
     settleHands();
     if(!paired) animateFace(t);
     animateWine?.();
@@ -287,26 +290,13 @@ function performance(root,row,paired=false) {
         bones[elbow].rotation.x=-.235-.47*lift-.51*elbowBeat;
         bones[hand].rotation.set(-.04-.108*elbowBeat,s*(.17+.97*elbowBeat),
           s*(.06+.12*elbowBeat));
-        rig.curl(i,.28-.17*gesture+.024*Math.sin(time*3+i));
         if(lead) {
           // Lift into view just before speaking. The wrist stays soft
           // until the index or open palm completes the gesture.
           bones[arm].rotation.x-=.071*line.inhale;
           bones[elbow].rotation.x-=.26*line.inhale;
           bones[hand].rotation.y+=s*.16*line.inhale;
-          // One guest opens a palm, the other emphasizes the first
-          // phrase with the index. The little finger settles last.
           const turn=guest?line.point:line.emphasize;
-          for(let k=0;k<4;k++){
-            const [base,mid,tip]=sides[i].fingers[k];
-            const follow=k?conversation(time-.026*k,guest):line;
-            const curl=guest?follow.point:follow.emphasize;
-            const bend=(k===0?-.073:.072+.053*k)*curl;
-            bones[base].rotation.z-=s*bend;
-            bones[mid].rotation.z-=s*bend*1.18;
-            bones[tip].rotation.z-=s*bend*.59;
-            bones[base].rotation.x+=(k-1.5)*.033*curl;
-          }
           bones[hand].rotation.y+=s*(guest?.13:-.22)*turn;
         }
       } else {

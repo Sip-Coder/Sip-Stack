@@ -152,7 +152,9 @@ with sync_playwright() as pw:
           for(const {fore,hand} of arms) {
             const foreBase=average(fore.vert+10*15,15);
             const joint=average(fore.vert+14*15,15).lerp(average(fore.vert+15*15,15),.71);
-            const palm=average(hand.vert+(hand.fingers?11*11:23*14),hand.fingers?11:23);
+            // The free hand and the register hand have different palms.
+            const palm=stitch.getW(hand.vert)<-18000 ? average(hand.vert+122,20)
+              : average(hand.vert+(hand.fingers?11*11:23*14),hand.fingers?11:23);
             const bend=joint.clone().sub(foreBase).angleTo(palm.clone().sub(joint))*deg;
             if(r.wrist<bend){r.wrist=bend;r.wristFrame=u;r.wristSide=hand.side}
             if(!hand.fingers) {

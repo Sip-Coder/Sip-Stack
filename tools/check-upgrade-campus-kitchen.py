@@ -125,7 +125,9 @@ with sync_playwright() as pw:
           if(hand.length!==6)throw Error('Missing grip fingers '+index+' '+JSON.stringify(hand).slice(0,450));
           return {obj,hand,fore,offset:role===2?(j?.37:.623):0};
         });
-        const free=role===0&&strips('Hand L')[0],level=tool('Stirred surface');
+        // The waving hand has an indexed web. Its last full ring
+        // before the knuckles spans vertices 142–161.
+        const free=role===0&&groups.find(g=>g.name==='Hand L'),level=tool('Stirred surface');
         if(level) {
           const pot=tool('Copper pot'), matrix=new T.Matrix4();
           pot.geometry.computeBoundingBox();
@@ -179,7 +181,7 @@ with sync_playwright() as pw:
             }
           }
           if(free) {
-            const palm=ring(free,.8);
+            const palm=ring({first:free.vert+142,n:20,rows:1},0);
             wave=max(wave,palm.y);
             if(k)freeSpeed=max(freeSpeed,palm.distanceTo(last)/dt);
             last.copy(palm);
