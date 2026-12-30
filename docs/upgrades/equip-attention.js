@@ -108,17 +108,40 @@ export function workFocus(root,id,reader) {
 // An easy inhale with a longer release. A worker under load breathes a
 // little faster. The result drives cheek tension and closed lips only.
 export function breathing(t,phase,loaded) {
-  const u=(t/(loaded?2.93+.49*phase:3.67+.73*phase)+phase)%1;
-  return hold(u,0,.329+.079*phase,.43+.064*phase,1);
+  // The rate drifts slowly so the breath does not repeat on one period.
+  // The inhale stays shorter than the release. Shoulders are not moved here.
+  const base=loaded?2.93+.49*phase:3.67+.73*phase;
+  const drift=1+.045*sin(t*.37+phase*5)+.03*sin(t*.61+phase*2);
+  const u=(t/(base*drift)+phase)%1;
+  return hold(u,0,.30+.07*phase,.41+.06*phase,1);
+}
+
+// A blink closes quickly, holds the seam, and reopens more slowly.
+// Intervals vary, and some blinks are followed by a second, shorter one.
+function blinkCurve(u, close, open) {
+  const shut=.028;
+  if (u<=0 || u>=close+shut+open) return 0;
+  if (u<close) return ease(u,0,close);
+  if (u<close+shut) return 1;
+  return 1-ease(u,close+shut,close+shut+open);
 }
 
 export function closure(t,phase,id) {
-  const period=3.54+.72*phase;
-  const timer=t+.26*sin(t*1.07+id)+period*(.17+.72*phase);
-  const cycle=Math.floor(timer/period);
-  const speed=.5+.5*cos(phase*2*PI+cycle*2.39);
-  const down=.061+.064+.025*speed;
-  const pause=down+.032+.019*phase;
-  const up=pause+.107+.064*(.75*speed+.25*phase);
-  return hold(timer%period,.061,down,pause,up);
+  const salt=id*1.7+phase*9;
+  // Walk a hashed schedule. Gaps stay between about 2.1 and 4.4 s so a
+  // five-second search still finds a full closure on every worker.
+  let start=.42+.7*((salt*1.618)%1);
+  let value=0;
+  for (let n=0;n<48;n++) {
+    const hash=n=>{const x=Math.sin(n*12.9898+salt)*43758.5453; return x-Math.floor(x);};
+    const gap=2.15+2.2*hash(n);
+    const twin=hash(n+19)<.16;
+    const close=.068+.012*((n+id)%3);
+    const open=.15+.03*phase;
+    value=Math.max(value, blinkCurve(t-start, close, open));
+    if (twin) value=Math.max(value, .92*blinkCurve(t-start-close-open-.06, close*.9, open));
+    start+=gap;
+    if (start>t+1) break;
+  }
+  return value;
 }

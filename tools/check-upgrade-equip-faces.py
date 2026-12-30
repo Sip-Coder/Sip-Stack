@@ -1,0 +1,53 @@
+"""Check the three reshaped Equip chins, beard seating and blink replay."""
+import argparse
+import os
+
+from playwright.sync_api import sync_playwright
+
+parser = argparse.ArgumentParser()
+parser.add_argument('url')
+args = parser.parse_args()
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader'])
+    page = browser.new_page(reduced_motion='reduce')
+    page.goto(args.url.rstrip('/') + '/people/')
+    page.wait_for_selector('article')
+    print(page.evaluate("""async () => {
+      const {revision} = await import('../upgrades/revision.js');
+      const {dispose} = await import('./models.js');
+      const {closure} = await import('../upgrades/equip-attention.js');
+      const check = (ok, why) => { if (!ok) throw Error(why); };
+      const chinOf = actor => {
+        const g = actor.getObjectByName('Facial contours').geometry.attributes.position;
+        let chin = 1;
+        for (let i = 0; i < g.count; i++)
+          if (Math.abs(g.getX(i)) < .012 && g.getZ(i) > .04) chin = Math.min(chin, g.getY(i));
+        return chin;
+      };
+      const chins = {};
+      for (const id of [1, 25, 34, 35]) {
+        const row = cast.find(r => r.image.endsWith('/shots-' + id + '.webp'));
+        const root = await revision(row, new AbortController().signal);
+        try {
+          const actor = root.userData.duetSide ? root.children[0] : root;
+          chins[id] = chinOf(actor);
+          if (id === 35) check(actor.getObjectByName('Fitted beard'), 'Guest B lost the beard');
+          if (id === 1) check(actor.getObjectByName('Fitted spectacles'), 'Host lost the glasses');
+          const phase = (id * .618033989) % 1;
+          let mid = 0;
+          while (mid < 5 && closure(mid, phase, id) < 1) mid += 1 / 120;
+          check(mid < 5 && closure(mid, phase, id) === 1, id + ' missing a full blink');
+          root.userData.animate(.82);
+          const eyes = actor.getObjectByName('Tracking irises');
+          const snap = eyes.geometry.attributes.position.array.slice();
+          root.userData.animate(3.1);
+          root.userData.animate(.82);
+          check(snap.every((v, i) => v === eyes.geometry.attributes.position.array[i]), id + ' blink seek drifted');
+        } finally { dispose(root); }
+      }
+      check(chins[25] > .019 && chins[25] < .021, 'Untouched barista chin moved ' + chins[25]);
+      for (const id of [1, 34, 35]) check(chins[id] < .017, id + ' chin was not lengthened ' + chins[id]);
+      return chins;
+    }"""))
+    browser.close()
