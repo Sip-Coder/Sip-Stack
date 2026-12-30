@@ -42,12 +42,38 @@ function eachMesh(joint, fn) {
   }
 }
 
-function scaleJointMeshes(joint, sx, sy, sz, dy = 0) {
+function meshBounds(mesh) {
+  mesh.geometry.computeBoundingBox();
+  return mesh.geometry.boundingBox;
+}
+
+// Shoulder caps, pauldrons and the small side pips sit on the joint. They
+// must not take the arm-shaft length or girth scale, or they leave the cup.
+function isShoulderHardware(mesh) {
+  if ((mesh.name || '').startsWith('pauldron')) return true;
+  const box = meshBounds(mesh);
+  const span = box.max.y - box.min.y;
+  return box.max.y > -0.02 && box.min.y > -0.05 && span < 0.08;
+}
+
+function scaleJointMeshes(joint, sx, sy, sz, dy = 0, skip) {
   for (const child of joint.children) {
-    if (!child.isMesh) continue;
+    if (!child.isMesh || skip?.(child)) continue;
     scaleGeometry(child.geometry, sx, sy, sz, dy);
     if (child.userData.mobileGeometry && child.userData.mobileGeometry !== child.geometry)
       scaleGeometry(child.userData.mobileGeometry, sx, sy, sz, dy);
+  }
+}
+
+function seatShoulderHardware(joint) {
+  // Keep the source caps on the joint, grown only enough to cover the
+  // rescaled arm. A uniform seat leaves the side pips on the cup.
+  const grow = 1.05;
+  for (const child of joint.children) {
+    if (!child.isMesh || !isShoulderHardware(child)) continue;
+    scaleGeometry(child.geometry, grow, grow, grow);
+    if (child.userData.mobileGeometry && child.userData.mobileGeometry !== child.geometry)
+      scaleGeometry(child.userData.mobileGeometry, grow, grow, grow);
   }
 }
 
@@ -66,7 +92,7 @@ function meshSpan(joint, axis) {
 }
 
 function armMeshes(joint, skipName) {
-  return joint.children.filter(child => child.isMesh && child.name !== skipName);
+  return joint.children.filter(child => child.isMesh && child.name !== skipName && !isShoulderHardware(child));
 }
 
 function sliceWidthX(meshes, yPlane) {
@@ -107,7 +133,7 @@ function sliceWidthX(meshes, yPlane) {
 
 function mapArmGeometry(joint, skipName, fn) {
   for (const child of joint.children) {
-    if (!child.isMesh || child.name === skipName) continue;
+    if (!child.isMesh || child.name === skipName || isShoulderHardware(child)) continue;
     fn(child.geometry);
     if (child.userData.mobileGeometry && child.userData.mobileGeometry !== child.geometry)
       fn(child.userData.mobileGeometry);
@@ -136,13 +162,91 @@ function lerpKeys(keys, t) {
   return keys[keys.length - 1].s;
 }
 
+function narrowForearmCuff(fore, yDist) {
+  // yDist is the wrist, negative. Taper the distal cuff so it stays
+  // inside the shaft instead of flaring past the forearm.
+  const apply = geometry => {
+    const pos = geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const t = T.MathUtils.clamp(pos.getY(i) / yDist, 0, 1);
+      const s = 1 - 0.18 * T.MathUtils.smoothstep(t, 0.42, 1);
+      pos.setX(i, pos.getX(i) * s);
+      pos.setZ(i, pos.getZ(i) * s);
+    }
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+  };
+  for (const child of fore.children) {
+    if (!child.isMesh) continue;
+    apply(child.geometry);
+    if (child.userData.mobileGeometry && child.userData.mobileGeometry !== child.geometry)
+      apply(child.userData.mobileGeometry);
+  }
+}
+
+function slimLimb(joint, amount, ankleTaper = 0) {
+  const apply = geometry => {
+    const pos = geometry.attributes.position;
+    let minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    const span = Math.max(1e-4, maxY - minY);
+    for (let i = 0; i < pos.count; i++) {
+      const down = (maxY - pos.getY(i)) / span;
+      const s = amount * (1 - ankleTaper * down);
+      pos.setX(i, pos.getX(i) * s);
+      pos.setZ(i, pos.getZ(i) * s);
+    }
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+  };
+  for (const child of joint.children) {
+    if (!child.isMesh) continue;
+    apply(child.geometry);
+    if (child.userData.mobileGeometry && child.userData.mobileGeometry !== child.geometry)
+      apply(child.userData.mobileGeometry);
+  }
+}
+
+function removeFlaredPads(rig) {
+  // Black shoulder ovals and the hip rubber rings are not on the sheet.
+  // After the rescale they flare past the pauldrons and the apron.
+  const drop = [];
+  for (const side of ['L', 'R']) {
+    for (const child of rig['upperArm' + side].children) {
+      if (!child.isMesh || child.material?.color?.getHexString() !== '0a0d0c') continue;
+      child.geometry.computeBoundingBox();
+      const box = child.geometry.boundingBox;
+      if (box.max.y > -0.02 && box.min.y > -0.05) drop.push(child);
+    }
+  }
+  for (const child of rig.hips.children) {
+    if (!child.isMesh || child.material?.color?.getHexString() !== '0a0d0c') continue;
+    drop.push(child);
+  }
+  for (const mesh of drop) {
+    mesh.parent.remove(mesh);
+    mesh.geometry?.dispose();
+    if (mesh.userData.mobileGeometry && mesh.userData.mobileGeometry !== mesh.geometry)
+      mesh.userData.mobileGeometry.dispose();
+  }
+}
+
 function warpArmGirth(joint, skipName, yProx, yDist, stations) {
   const meshes = armMeshes(joint, skipName);
   const span = yDist - yProx;
   const keys = stations.map(station => {
     const width = sliceWidthX(meshes, yProx + station.t * span);
     const target = station.girth * LOCAL_HEIGHT;
-    return { t: station.t, s: width > 1e-6 ? target / width : 1 };
+    const raw = width > 1e-4 ? target / width : 1;
+    return { t: station.t, s: T.MathUtils.clamp(raw, 0.72, 1.35) };
   });
   mapArmGeometry(joint, skipName, geometry => {
     const pos = geometry.attributes.position;
@@ -270,18 +374,24 @@ function fitEars(rig) {
   const midZ = (headBox.max.z + headBox.min.z) / 2;
   const halfW = Math.max(Math.abs(headBox.min.x), Math.abs(headBox.max.x));
   // Helmet housing scale is (1.17, 1.427, 1.15). Author an ellipse in that
-  // space so the puck reads circular, with diameter 0.60 of head height.
-  const radiusY = 0.5 * 0.60 * headH;
+  // space so the puck reads circular.
+  // Sheet ears are small pucks that barely clear the dome, not headphone cans.
+  // The source receiver is about 0.36 of head height; stay with that size.
+  const radiusY = 0.5 * 0.36 * headH;
   const radiusZ = radiusY * housing.scale.y / housing.scale.z;
   const radialScale = radiusZ / radiusY;
   // Depth and protrusion are X lengths, so convert the visual ratios
   // through the housing's X scale against head height on Y.
-  const depth = 0.35 * 2 * radiusY * housing.scale.y / housing.scale.x;
-  const protrusion = 0.17 * headH * housing.scale.y / housing.scale.x;
+  // Thin puck: the sheet reads the housing as a shallow disc, not a drum.
+  // The seat stays on the eye line.
+  // Depth has to exceed the visible protrusion or the puck leaves the dome.
+  const depth = 0.22 * 2 * radiusY * housing.scale.y / housing.scale.x;
+  const overlap = 0.04 * headH * housing.scale.y / housing.scale.x;
   const earZ = midZ - 0.30 * headD;
-  // Seat the inner face into the dome, and leave the outer face about
-  // 0.17 of head height proud of the shell.
-  const earX = halfW + protrusion - depth * 0.54;
+  // Inner face sits inside the shell. The outer face stands about 0.10 of
+  // head height proud, so the front view is a rim, a recessed ring and a
+  // dark center rather than a long cylinder.
+  const earX = halfW - overlap + depth * 0.5;
 
   for (const ear of ears) {
     const side = Math.sign(ear.position.x) || 1;
@@ -299,14 +409,7 @@ function fitEars(rig) {
     housingMesh.castShadow = housingMesh.receiveShadow = true;
 
     // Soft join into the dome. Keep the bevel inside the housing radius
-    // so the cylinder, not the flare, sets the 0.60 diameter.
-    const bevel = new T.Mesh(new T.CylinderGeometry(radiusY * 0.98, radiusY * 0.90, depth * 0.18, 48), enamel);
-    bevel.scale.z = radialScale;
-    bevel.rotation.z = Math.PI / 2;
-    bevel.position.x = -side * depth * 0.46;
-    bevel.name = 'Ear bevel';
-    bevel.castShadow = bevel.receiveShadow = true;
-
+    // so the housing sets the puck diameter.
     // Recessed cyan ring in the well. Same cyan material instance as the
     // source ear ring, so a later material pass can still find this slot.
     const ringFloor = depth * 0.5 - depth * 0.15;
@@ -325,7 +428,61 @@ function fitEars(rig) {
     core.name = 'Ear core';
     core.castShadow = core.receiveShadow = true;
 
-    ear.add(housingMesh, bevel, ring, core);
+    ear.add(housingMesh, ring, core);
+  }
+
+  // Housing scale is non-uniform, so finish the seat in world space.
+  // Shallow puck: depth about 0.20 of the diameter, outer face just past
+  // the dome so the front and back views barely clear the head outline.
+  rig.root.updateWorldMatrix(true, true);
+  const headWorld = new T.Box3();
+  rig.head.traverse(node => {
+    if (!node.isMesh) return;
+    let parent = node.parent;
+    while (parent) {
+      if (parent.name === 'Service receiver') return;
+      parent = parent.parent;
+    }
+    headWorld.expandByObject(node);
+  });
+  const headWorldH = headWorld.max.y - headWorld.min.y;
+  for (const ear of ears) {
+    const side = Math.sign(ear.position.x) || 1;
+    let box = new T.Box3().setFromObject(ear);
+    const diameter = box.max.y - box.min.y;
+    const depthNow = box.max.x - box.min.x;
+    const depthWant = 0.20 * diameter;
+    if (depthNow > 1e-5) ear.scale.x *= depthWant / depthNow;
+    ear.updateMatrix();
+    // Bake the depth into the puck meshes. The idle pose restores the
+    // source receiver scale, which would otherwise undo the thin seat.
+    const depthBake = new T.Matrix4().makeScale(ear.scale.x, ear.scale.y, ear.scale.z);
+    for (const child of ear.children) {
+      if (!child.isMesh) continue;
+      child.updateMatrix();
+      const baked = child.matrix.clone().premultiply(depthBake);
+      child.geometry.applyMatrix4(baked);
+      child.geometry.computeVertexNormals();
+      child.geometry.computeBoundingBox();
+      child.geometry.computeBoundingSphere();
+      if (child.userData.mobileGeometry && child.userData.mobileGeometry !== child.geometry) {
+        child.userData.mobileGeometry.applyMatrix4(baked);
+      }
+      child.position.set(0, 0, 0);
+      child.rotation.set(0, 0, 0);
+      child.scale.set(1, 1, 1);
+    }
+    ear.scale.set(1, 1, 1);
+    ear.updateWorldMatrix(true, true);
+    box = new T.Box3().setFromObject(ear);
+    const outer = side > 0 ? box.max.x : box.min.x;
+    const want = side > 0
+      ? headWorld.max.x + 0.022 * headWorldH
+      : headWorld.min.x - 0.022 * headWorldH;
+    const world = ear.getWorldPosition(new T.Vector3());
+    world.x += want - outer;
+    ear.parent.worldToLocal(world);
+    ear.position.copy(world);
   }
 
   if (rig.blueprint?.groom) {
@@ -405,14 +562,14 @@ function fitCloth(rig) {
     mapCloth(mesh, (pos, i) => {
       const x = pos.getX(i);
       const gore = T.MathUtils.smoothstep(Math.abs(x), 0.07, 0.12);
-      pos.setX(i, x * (1.045 + 0.05 * gore));
+      pos.setX(i, x * (1.02 + 0.02 * gore));
       const z = pos.getZ(i);
       if (z > -0.02) pos.setZ(i, z + 0.005);
     });
   });
   eachSurface(rig, ['belt'], mesh => {
     mapCloth(mesh, (pos, i) => {
-      pos.setX(i, pos.getX(i) * 1.04);
+      pos.setX(i, pos.getX(i) * 1.02);
     });
   });
 }
@@ -487,110 +644,54 @@ export function fitHumminAnatomy(rig) {
     const thighScaleY = thighLen / 0.245;
     const shinScaleY = shinLen / 0.228;
 
-    const upperGirth = (TARGET.upperArmGirth * LOCAL_HEIGHT) / 0.070;
-    // Source mid-thigh reads narrower than the old 0.110 stand-in, so the
-    // divisor is the measured shell width that lands the 0.11 H target.
-    const thighGirth = (TARGET.thighGirth * LOCAL_HEIGHT) / 0.084;
-    const shinGirth = (TARGET.shinGirth * LOCAL_HEIGHT) / 0.0746;
-
-    scaleJointMeshes(arm, upperGirth, upperScaleY, upperGirth);
-    // Keep the authored forearm taper. A uniform girth scale misses the
-    // elbow, mid-shaft and wrist stations.
+    // Length follows the new joints. Widths stay near the source, then
+    // the thighs and shins slim toward the sheet and the shin tapers
+    // into the ankle.
+    scaleJointMeshes(arm, 1, upperScaleY, 1, 0, isShoulderHardware);
+    seatShoulderHardware(arm);
     scaleJointMeshes(fore, 1, foreScaleY, 1);
-    scaleJointMeshes(thigh, thighGirth, thighScaleY, thighGirth);
-    scaleJointMeshes(shin, shinGirth, shinScaleY, shinGirth);
+    scaleJointMeshes(thigh, 1, thighScaleY, 1);
+    scaleJointMeshes(shin, 1, shinScaleY, 1);
+    slimLimb(thigh, 0.86);
+    slimLimb(shin, 0.84, 0.10);
 
     closeArmEnds(arm, 'pauldron' + side, 0, -upperLen);
     closeArmEnds(fore, null, 0, -foreLen);
-    warpArmGirth(arm, 'pauldron' + side, 0, -upperLen, [
-      { t: 0.15, girth: TARGET.upperArmGirth },
-      { t: 0.50, girth: TARGET.upperArmGirth },
-      { t: 0.88, girth: TARGET.elbowGirth },
-    ]);
-    const forearmStations = [
-      { t: 0.00, girth: TARGET.elbowGirth },
-      { t: 0.18, girth: TARGET.elbowGirth },
-      { t: 0.35, girth: TARGET.forearmGirth },
-      { t: 0.50, girth: TARGET.forearmGirth },
-      { t: 0.78, girth: 0.052 },
-      { t: 0.94, girth: TARGET.wristGirth },
-    ];
-    warpArmGirth(fore, null, 0, -foreLen, forearmStations);
+    narrowForearmCuff(fore, -foreLen);
 
     // Hands stay the source placeholders. Swarm M mounts replacements on
     // humminWristL / humminWristR. Do not scale or restyle the hand meshes.
 
-    // Only the knee drum sits across the joint. The shin shell also
-    // reaches y≈0, so a max.y test would shrink the whole shaft.
+    // Keep the source boot shape. The ankle rose, so drop the whole boot
+    // until the sole meets the floor, then lift only the collar back up
+    // to the shin. Stretching the wall made the stacked boots.
+    let soleMin = Infinity, bootTop = -Infinity, shinBottom = Infinity;
+    for (const child of foot.children) {
+      if (!child.isMesh) continue;
+      const box = meshBounds(child);
+      soleMin = Math.min(soleMin, box.min.y);
+      bootTop = Math.max(bootTop, box.max.y);
+    }
     for (const child of shin.children) {
       if (!child.isMesh) continue;
-      child.geometry.computeBoundingBox();
-      const box = child.geometry.boundingBox;
-      if (box.max.y > -0.02 && box.min.y > -0.04)
-        scaleGeometry(child.geometry, 0.70, 1, 0.70);
+      shinBottom = Math.min(shinBottom, meshBounds(child).min.y);
     }
-
-    // Taper the shin shell to the ankle cuff and stretch its distal rings
-    // down into the boot so the side view has no open gap.
-    const ankleTarget = TARGET.ankleGirth * LOCAL_HEIGHT;
-    const taperShin = geometry => {
-      if (!geometry) return;
-      const pos = geometry.attributes.position;
-      geometry.computeBoundingBox();
-      const minY = geometry.boundingBox.min.y;
-      const maxY = geometry.boundingBox.max.y;
-      if (maxY < -0.04) return;
-      let cuffMin = Infinity, cuffMax = -Infinity;
-      const cuffY = minY + 0.008;
-      for (let i = 0; i < pos.count; i++) {
-        if (Math.abs(pos.getY(i) - cuffY) > 0.01) continue;
-        cuffMin = Math.min(cuffMin, pos.getX(i));
-        cuffMax = Math.max(cuffMax, pos.getX(i));
-      }
-      const cuffWidth = cuffMax - cuffMin;
-      const cuffScale = cuffWidth > 1e-4 ? ankleTarget / cuffWidth : 1;
-      const reach = -shinLen + 0.002;
-      for (let i = 0; i < pos.count; i++) {
-        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const along = T.MathUtils.clamp((maxY - y) / Math.max(1e-4, maxY - minY), 0, 1);
-        const taper = 1 + (cuffScale - 1) * T.MathUtils.smoothstep(along, 0.55, 1);
-        const kneePinch = 1 - 0.19 * (1 - T.MathUtils.smoothstep(-y, 0.0, 0.038));
-        x *= taper * kneePinch;
-        z *= taper * kneePinch;
-        if (y < -shinLen * 0.62) {
-          const u = T.MathUtils.clamp((-shinLen * 0.62 - y) / Math.max(1e-4, -shinLen * 0.62 - minY), 0, 1);
-          y = y + (reach - minY) * u;
-        }
-        pos.setXYZ(i, x, y, z);
-      }
-      pos.needsUpdate = true;
-      geometry.computeVertexNormals();
-      geometry.computeBoundingBox();
-      geometry.computeBoundingSphere();
-    };
-    for (const child of shin.children) {
-      if (!child.isMesh) continue;
-      taperShin(child.geometry);
-      if (child.userData.mobileGeometry && child.userData.mobileGeometry !== child.geometry)
-        taperShin(child.userData.mobileGeometry);
-    }
-
-    const footLen = meshSpan(foot, 'z') || 0.17;
-    const footWid = meshSpan(foot, 'x') || 0.11;
-    const footSX = (TARGET.footWidth * LOCAL_HEIGHT) / footWid;
-    const footSZ = (TARGET.footLength * LOCAL_HEIGHT) / footLen;
-    // Widen and lengthen the boot, and drop only the sole so the cuff
-    // stays on the raised ankle. Raise the cuff from the ankle plane so
-    // it still meets the boot body and closes on the lowered shin.
-    const soleSY = ankleY / 0.047;
-    const cuffLift = 0.012;
+    const drop = -ankleY - soleMin;
+    const collarTarget = shinBottom - foot.position.y + 0.014;
     const fitBoot = geometry => {
       if (!geometry) return;
       const pos = geometry.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const y = pos.getY(i);
-        const lifted = y > 0 ? y + cuffLift * Math.min(1, y / 0.03) : y;
-        pos.setXYZ(i, pos.getX(i) * footSX, y < 0 ? y * soleSY : lifted, pos.getZ(i) * footSZ);
+      for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + drop);
+      const newTop = bootTop + drop;
+      const lift = Math.max(0, collarTarget - newTop);
+      if (lift > 0) {
+        const collar = newTop - 0.026;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          if (y <= collar) continue;
+          const u = (y - collar) / Math.max(1e-4, newTop - collar);
+          pos.setY(i, y + lift * u);
+        }
       }
       pos.needsUpdate = true;
       geometry.computeVertexNormals();
@@ -603,11 +704,12 @@ export function fitHumminAnatomy(rig) {
       if (child.userData.mobileGeometry && child.userData.mobileGeometry !== child.geometry)
         fitBoot(child.userData.mobileGeometry);
     }
-    // Boots are wider than the source stance. Open the hips so the soles
-    // clear each other.
-    thigh.position.x = sign * 0.104;
+    // Rounded boot, a little narrower than the source shell.
+    slimLimb(foot, 0.90);
+    thigh.position.x = sign * 0.071;
   }
 
+  removeFlaredPads(rig);
   fitEars(rig);
   fitCloth(rig);
   attachWristSockets(rig);

@@ -18,6 +18,9 @@ with sync_playwright() as pw:
       const row = cast.find(item => item.image === 'portraits/cast-hummin.webp');
       const root = await revision(row, new AbortController().signal);
       root.updateMatrixWorld(true);
+      const head = root.getObjectByName('head');
+      if (head) head.rotation.set(0, 0, 0);
+      root.updateMatrixWorld(true);
       const box = new T.Box3().setFromObject(root);
       const height = box.max.y - box.min.y;
       const assert = (ok, msg) => { if (!ok) throw Error(msg); };
@@ -73,8 +76,17 @@ with sync_playwright() as pw:
         }
       });
       const protrusion = (earBox.max.x - domeMaxX) / headH;
-      assert(housingRatio > 0.56 && housingRatio < 0.64, 'ear diameter ' + housingRatio);
-      assert(protrusion > 0.14 && protrusion < 0.21, 'ear protrusion ' + protrusion);
+      assert(housingRatio > 0.32 && housingRatio < 0.42, 'ear diameter ' + housingRatio);
+      assert(protrusion > 0.010 && protrusion < 0.040, 'ear protrusion ' + protrusion);
+      const earDepth = (earBox.max.x - earBox.min.x) / (earBox.max.y - earBox.min.y);
+      assert(earDepth > 0.14 && earDepth < 0.28, 'ear depth ' + earDepth);
+      const pads = [];
+      root.traverse(node => {
+        if (!node.isMesh || node.material?.color?.getHexString() !== '0a0d0c') return;
+        if (node.parent?.name === 'upperArmL' || node.parent?.name === 'upperArmR' || node.parent?.name === 'hips')
+          pads.push(node.parent.name);
+      });
+      assert(pads.length === 0, 'flared pads remain ' + pads.join(','));
       return {height, heightIn: height * 39.3700787, upper, forearm, shin, housingRatio, protrusion, sockets: [wristL.name, wristR.name]};
     }"""))
     browser.close()

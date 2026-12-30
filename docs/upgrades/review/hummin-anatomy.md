@@ -17,11 +17,13 @@ The hand mounts as a child of the socket, at the socket origin. The current sour
 
 ## What changed
 
-The studio Hummin stands 5 ft 1.1 in (1.552 m), shorter than Roma at 5 ft 7.1 in and Sippy at 5 ft 11.0 in. The People figure is unchanged at 6 ft 0.8 in.
+The studio Hummin stands 5 ft 1.1 in (1.553 m), shorter than Roma at 5 ft 7.1 in and Sippy at 5 ft 11.0 in. The People figure is unchanged at 6 ft 0.8 in.
 
-On the revision, the upper arm is 0.100 of height and the forearm is 0.126, so the forearm is the longer segment. The shin is 0.133 of height, the knee sits near 0.243, and the ankle sits near 0.110. The boots are wider and longer than the source boots. Mid-limb widths follow the anatomy sheet: upper arm about 0.080, forearm about 0.065, thigh about 0.110, shin about 0.125.
+On the revision, the upper arm is 0.100 of height and the forearm is 0.126, so the forearm is the longer segment. The shin is 0.133 of height. Limb widths stay close to the People silhouette. The thighs and shins are slimmed, the shin tapers toward the ankle, and the forearm cuff narrows at the wrist. The boots keep the source rounded shell: the sole drops to the floor and only the collar rises to meet the shin.
 
-The ears are flat pucks. Each housing is 0.60 of head height, centered on the eye line and set about 0.30 of head depth behind the dome midline. The outer face stands about 0.16 of head height proud of the shell. The face has a painted rim, a recessed cyan ring, and a dark center. The ring uses the existing cyan ear material.
+The black shoulder ovals and the black hip rings are removed. They are not on the character sheet or the People model.
+
+The ears are small, shallow pucks seated on the dome. Each housing is 0.35 of head height, centered on the eye line. The outer face stands about 0.025 of head height proud of the shell, so the front and back views barely clear the head outline. The face has a painted rim, a recessed cyan ring, and a dark center. The ring uses the existing cyan ear material. The old receiver shells are replaced, so each side carries one puck.
 
 The scarf and apron follow the lowered hip. The grape bib, straps, belt and pouches stay on the same character. Hands are the source placeholders.
 
@@ -33,11 +35,19 @@ The scarf and apron follow the lowered hip. The grape bib, straps, belt and pouc
 
 ![Studio Hummin, side](media/hummin-anatomy-after-side.png)
 
+![People Hummin, back](media/hummin-anatomy-before-back.png)
+
 ![Studio Hummin, back](media/hummin-anatomy-after-back.png)
+
+![Studio Hummin, three-quarter](media/hummin-anatomy-after-threeq.png)
 
 ![Studio Hummin beside Roma and Sippy](media/hummin-anatomy-lineup.png)
 
-![Ear puck beside the earlier helmet detail](media/hummin-anatomy-ear-compare.png)
+![Character-sheet ear beside the studio puck](media/hummin-anatomy-ear-compare.png)
+
+![Ear puck, rim, cyan ring and dark center](media/hummin-anatomy-ear.png)
+
+![Bow pose, hand against the grape bib](media/hummin-anatomy-bow.png)
 
 ## Checks
 
