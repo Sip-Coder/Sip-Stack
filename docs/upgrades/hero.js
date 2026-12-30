@@ -110,7 +110,8 @@ function attention(frame,t,roma,blinker,saccade) {
   const authored=Math.max(wave,see*.85);
   // Let the upper lid cover the top of the iris at rest. Open briefly
   // on recognition, then gather the lower lid into the returning smile.
-  const settle=(roma?.168:.046)+.012*sin(phase*1.3);
+  // Rest lids stay open enough for sclera to show beside the iris.
+  const settle=(roma?.028:.0)+.008*sin(phase*1.3);
   const squint=settle*(1-.78*see)+.064*exert+.136*respond+.35*braced;
   const blinkCue=max(blinker.value(t), see>.55?blinker.value(t):0);
   frame.faceCue={

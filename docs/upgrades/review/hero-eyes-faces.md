@@ -12,9 +12,9 @@ Open [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy),
 
 ## What changed
 
-Sippy and Roma keep their hair, colour and expression. The eye openings are smaller and sit about one eye-width apart, so each face is about five eye-widths across. Brows drop toward the new eye line. Roma’s brows are seated on the forehead after that drop, so the arch stays visible instead of sinking behind the skin. Sippy’s rest aperture is a little more open, so the smaller iris still reads.
+Sippy and Roma keep their hair, colour and expression. The eye openings are smaller and sit about one eye-width apart, so each face is about five eye-widths across. At rest the lids stay open enough for sclera to show on both sides of the iris. The sclera is brighter, and the socket shading is lighter, so the eyes do not read as dark or sunken. Brows sit a little above the new eye line instead of shadowing the lids. Roma’s brows are seated on the forehead after that smaller drop, so the arch stays visible.
 
-The cornea bends the iris with a view-dependent offset near an index of 1.376. Straight-on, the pupil stays round for the existing face check. A narrow limbal ring, a small wet highlight and a lower tear line sit on the rim. Catchlights follow the key light. Blinks are uneven, and the gaze makes small saccades. Upper lashes and the lid margin are thick enough to read at the Face zoom. Skin pores, wrinkles and stubble stay outside this pass. The faces remain stylized.
+The cornea bends the iris with a view-dependent offset near an index of 1.376. Straight-on, the pupil stays round for the existing face check. A narrow limbal ring, a small wet highlight and a lower tear line sit on the rim. A compact catchlight stays on the upper iris at the Face zoom, where the shared highlight fades with pixel size. Blinks are uneven, and the gaze makes small saccades. Upper lashes and the lid margin are thick enough to read at the Face zoom. Skin pores, wrinkles and stubble stay outside this pass. The faces remain stylized.
 
 Hummin’s visor keeps the cyan smile and the wet catch. The eye arcs are smaller and farther apart, and they blink and glance with the same idle timing.
 
@@ -30,7 +30,7 @@ Sippy’s profile keeps the brow, lid and nose readable. Roma’s true profile i
 
 ## Checks
 
-`tools/check-upgrade-hero-faces.py` measures the new canon: both explorers report 5 eye-widths, with spacing equal to one eye width. Hummin’s cyan visor stays above the readability floor. Roma’s projected pupil still measures 82 × 82 open and 82 × 42 at the narrow aperture. The reflection check still sees the key light travel across Sippy and Roma, and Roma’s brow backing stays 0.54–1.18 mm above the forehead.
+`tools/check-upgrade-hero-faces.py` measures the new canon: both explorers report 5 eye-widths, with spacing equal to one eye width. Hummin’s cyan visor stays above the readability floor. Roma’s projected pupil still measures 82 × 82 open and 82 × 42 at the narrow aperture. The reflection check still sees the key light travel across Sippy and Roma, and Roma’s brow backing stays 0.54–1.18 mm above the forehead. The same suite was rerun after the lids were opened and the sclera brightened.
 
 Hummin’s identity check hashes the People inspection meshes. Those hashes match main on the mobile and high tiers, so the studio visor wrap does not need a new identity threshold.
 

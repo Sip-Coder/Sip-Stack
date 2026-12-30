@@ -67,16 +67,27 @@ function romaEye(head,side) {
         iris=mix(vec3(.009,.006,.004),iris,smoothstep(.555-aa,.555+aa,r));
         float inner=1.-smoothstep(-.0198,-.011,orbital.x);
         float lower=1.-smoothstep(.0,.0026,abs(orbital.y+.0087));
-        vec3 sclera=mix(diffuseColor.rgb*vec3(.82,.79,.75),vec3(.47,.241,.174),inner*.63);
-        diffuseColor.rgb=mix(iris,sclera,smoothstep(1.-aa,1.+aa,r))*(1.-.39*upper);
-        diffuseColor.rgb+=lower*.048*(1.-inner);
-        diffuseColor.rgb*=mix(.74,1.,smoothstep(-.004,.010,orbital.y));
+        vec3 sclera=mix(diffuseColor.rgb*vec3(.98,.97,.95),vec3(.58,.36,.28),inner*.42);
+        diffuseColor.rgb=mix(iris,sclera,smoothstep(1.-aa,1.+aa,r))*(1.-.12*upper);
+        diffuseColor.rgb+=lower*.03*(1.-inner);
+        diffuseColor.rgb*=mix(.92,1.,smoothstep(-.004,.010,orbital.y));
       }`);
     cornealLight(shader,{
       uniforms:'uniform vec3 apertureScale,irisOffset;',
       xy:'(position.xy*vec2(1.,apertureScale.y)-.42*irisOffset.xy+vec2(.0007,-.00098))/.0145',
       mask:'orbital.z*smoothstep(.05,.48,apertureScale.y)*(1.-smoothstep(.009,.015,length(orbital.xy*vec2(1.,apertureScale.y)-irisOffset.xy)))'
     });
+    shader.fragmentShader=shader.fragmentShader.replace(
+      '#include <opaque_fragment>',`
+      if(orbital.z>.5){
+        vec3 catchN=normalize(lensNormal);
+        float catchD=max(0.,1.-dot(catchN,normalize(vec3(-.16,.26,1.))));
+        // Keep the Face-framing catch on the iris. The pupil check
+        // treats any channel at or above 42 as outside the pupil.
+        float catchIris=smoothstep(.40,.54,length(lensUV));
+        outgoingLight+=vec3(1.,.985,.95)*exp(-catchD/.0072)*.88*smoothstep(.2,.7,apertureScale.y)*catchIris;
+      }
+      #include <opaque_fragment>`);
   };
 }
 

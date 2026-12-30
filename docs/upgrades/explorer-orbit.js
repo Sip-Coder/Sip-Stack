@@ -48,7 +48,7 @@ export function roundEyes(face,watch) {
         'diffuseColor.rgb=mix(diffuseColor.rgb,glintTint,min(c,1.));','');
       shader.fragmentShader=shader.fragmentShader.replace(
         'vec2 p=(eyePoint-eyeGaze-vec2(0.,.0009))/vec2(.0102,.0111);',
-        'vec2 p=refractIris((eyePoint-eyeGaze-vec2(0.,.0009))/vec2(.0102,.0111));');
+        'vec2 p=refractIris((eyePoint-eyeGaze-vec2(0.,.0009))/vec2(.0077,.0084));');
       shader.fragmentShader='uniform float lidPose[3],eyeSide;\n'+shader.fragmentShader
         .replace(
         '#include <alphatest_fragment>',`
@@ -71,9 +71,10 @@ export function roundEyes(face,watch) {
         float limbus=smoothstep(.74,.99,r);
         diffuseColor.rgb+=ring*irisTint*(.33-.26*p.y+detail*clarity);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.024,.028),limbus*.55);
-        diffuseColor.rgb*=1.-.56*shade-.18*rim;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.096,.069),.53*corner*corner);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.41,.151,.119),duct*.69);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.91,.88),smoothstep(.98,1.12,r)*.72);
+        diffuseColor.rgb*=1.-.24*shade-.08*rim;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.22,.18),.28*corner*corner);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.28,.23),duct*.42);
         diffuseColor.rgb+=vec3(.135,.112,.092)*rim*(1.-shut);
         diffuseColor.rgb+=vec3(.18,.16,.14)*lidWet*.55;
         #include <alphatest_fragment>`);
@@ -82,6 +83,17 @@ export function roundEyes(face,watch) {
         xy:'(position.xy-.42*eyeGaze-vec2(0.,.0009))/.0146',
         mask:'(1.-smoothstep(.88,1.34,r))*(1.-shut)'
       });
+      // Face framing shrinks the eye, and the shared highlight fades with
+      // pixel size. Keep a compact catch on the upper iris at that distance.
+      shader.fragmentShader=shader.fragmentShader.replace(
+        '#include <opaque_fragment>',`
+        {
+          float catchShut=(lidPose[0]+2.*lidPose[1]+3.*lidPose[2])/3.;
+          vec3 catchN=normalize(lensNormal);
+          float catchD=max(0.,1.-dot(catchN,normalize(vec3(-.18,.28,1.))));
+          outgoingLight+=vec3(1.,.985,.95)*exp(-catchD/.0075)*.92*(1.-catchShut);
+        }
+        #include <opaque_fragment>`);
     };
     for(const [j,lid] of lids.entries()) {
       lid.geometry=cover(side,j===0);

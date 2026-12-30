@@ -10,8 +10,8 @@ const bell = (v, w) => exp(-(v * v) / (w * w));
 // that width and keep the authored spacing, which already sits near
 // one eye-width once the openings match canon.
 export const CANON = {
-  sippy: {oldX: 0.0244, oldY: 0.075, oldW: 0.0178, newX: 0.0224, newW: 0.0112, face: 0.056, browDrop: 0.0122},
-  roma: {oldX: 0.0274, oldY: 0.081, oldW: 0.0198, newX: 0.0272, newW: 0.0136, face: 0.068, browDrop: 0.0114},
+  sippy: {oldX: 0.0244, oldY: 0.075, oldW: 0.0178, newX: 0.0224, newW: 0.0112, face: 0.056, browDrop: 0.0052},
+  roma: {oldX: 0.0274, oldY: 0.081, oldW: 0.0198, newX: 0.0272, newW: 0.0136, face: 0.068, browDrop: 0.0046},
 };
 
 function remapOrbit(x, y, spec) {
