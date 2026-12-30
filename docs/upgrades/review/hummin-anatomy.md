@@ -23,7 +23,9 @@ On the revision, the upper arm is 0.100 of height and the forearm is 0.126, so t
 
 The black shoulder ovals and the black hip rings are removed. They are not on the character sheet or the People model.
 
-The ears are small, shallow pucks seated on the dome. Each housing is 0.35 of head height, centered on the eye line. The outer face stands about 0.025 of head height proud of the shell, so the front and back views barely clear the head outline. The face has a painted rim, a recessed cyan ring, and a dark center. The ring uses the existing cyan ear material. The old receiver shells are replaced, so each side carries one puck.
+The ears are shallow pucks seated on the dome. Each housing is 0.56 of head height, centered on the eye line, close to the character sheet where the disc is nearly as tall as the visor. The outer face stands about 0.040 of head height proud of the shell. The face has a painted rim, a recessed cyan ring, and a dark center. The ring uses the existing cyan ear material. The old receiver shells are replaced, so each side carries one puck.
+
+The chassis ties at the collar are drawn back under the scarf, so the white bars no longer stick out past the knit.
 
 The scarf and apron follow the lowered hip. The grape bib, straps, belt and pouches stay on the same character. Hands are the source placeholders.
 

@@ -76,8 +76,8 @@ with sync_playwright() as pw:
         }
       });
       const protrusion = (earBox.max.x - domeMaxX) / headH;
-      assert(housingRatio > 0.32 && housingRatio < 0.42, 'ear diameter ' + housingRatio);
-      assert(protrusion > 0.010 && protrusion < 0.040, 'ear protrusion ' + protrusion);
+      assert(housingRatio > 0.53 && housingRatio < 0.63, 'ear diameter ' + housingRatio);
+      assert(protrusion > 0.020 && protrusion < 0.045, 'ear protrusion ' + protrusion);
       const earDepth = (earBox.max.x - earBox.min.x) / (earBox.max.y - earBox.min.y);
       assert(earDepth > 0.14 && earDepth < 0.28, 'ear depth ' + earDepth);
       const pads = [];

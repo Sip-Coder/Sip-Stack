@@ -215,6 +215,33 @@ function slimLimb(joint, amount, ankleTaper = 0) {
   }
 }
 
+function tuckCollarTies(rig) {
+  // The chassis ties are short enamel rods at the collar. After the scarf
+  // refit their outer ends read as white bars past the knit. Draw those
+  // ends back under the scarf and leave the chest shell alone.
+  const apply = geometry => {
+    if (!geometry?.attributes?.position) return;
+    const pos = geometry.attributes.position;
+    const inner = 0.088, outer = 0.142, target = 0.062;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i);
+      if (y < 0.124 || Math.abs(x) <= inner) continue;
+      const u = Math.min(1, (Math.abs(x) - inner) / (outer - inner));
+      pos.setX(i, Math.sign(x) * (inner + u * (target - inner)));
+    }
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+  };
+  for (const child of rig.chest.children) {
+    if (!child.isMesh || child.material?.color?.getHexString() !== 'fffae4') continue;
+    apply(child.geometry);
+    if (child.userData.mobileGeometry && child.userData.mobileGeometry !== child.geometry)
+      apply(child.userData.mobileGeometry);
+  }
+}
+
 function removeFlaredPads(rig) {
   // Black shoulder ovals and the hip rubber rings are not on the sheet.
   // After the rescale they flare past the pauldrons and the apron.
@@ -375,9 +402,9 @@ function fitEars(rig) {
   const halfW = Math.max(Math.abs(headBox.min.x), Math.abs(headBox.max.x));
   // Helmet housing scale is (1.17, 1.427, 1.15). Author an ellipse in that
   // space so the puck reads circular.
-  // Sheet ears are small pucks that barely clear the dome, not headphone cans.
-  // The source receiver is about 0.36 of head height; stay with that size.
-  const radiusY = 0.5 * 0.36 * headH;
+  // Sheet ears are shallow pucks seated on the dome. The disc is nearly as
+  // tall as the visor, about 0.58 of head height, and stays on the eye line.
+  const radiusY = 0.5 * 0.58 * headH;
   const radiusZ = radiusY * housing.scale.y / housing.scale.z;
   const radialScale = radiusZ / radiusY;
   // Depth and protrusion are X lengths, so convert the visual ratios
@@ -477,8 +504,8 @@ function fitEars(rig) {
     box = new T.Box3().setFromObject(ear);
     const outer = side > 0 ? box.max.x : box.min.x;
     const want = side > 0
-      ? headWorld.max.x + 0.022 * headWorldH
-      : headWorld.min.x - 0.022 * headWorldH;
+      ? headWorld.max.x + 0.030 * headWorldH
+      : headWorld.min.x - 0.030 * headWorldH;
     const world = ear.getWorldPosition(new T.Vector3());
     world.x += want - outer;
     ear.parent.worldToLocal(world);
@@ -710,6 +737,7 @@ export function fitHumminAnatomy(rig) {
   }
 
   removeFlaredPads(rig);
+  tuckCollarTies(rig);
   fitEars(rig);
   fitCloth(rig);
   attachWristSockets(rig);
