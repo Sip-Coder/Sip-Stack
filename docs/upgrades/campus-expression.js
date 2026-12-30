@@ -47,7 +47,7 @@ function profile({V,N,head,man,spec},base,end) {
     const z=V[i+2];
     const x=V[i]/width, y=(V[i+1]-head)/(V[i+1]<head?length:1);
     const jaw=bell((y+8.46)/2.71)*ease((abs(x)-2)/3);
-    V[i]*=1-.059*jaw;
+    V[i]*=1-.018*jaw;
     if(z<=.3) continue;
     const gate=ease((z-.3)/4);
     const tip=bell(x/(1.14*bulb))*bell((y+3.1+drop)/.85);

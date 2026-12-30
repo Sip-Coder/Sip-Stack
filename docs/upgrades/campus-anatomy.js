@@ -81,31 +81,36 @@ export function anatomy(m,parts) {
     V[i]*=1+(widthScale-1)*side*fade(z,-1.4,2.2);
 
     // Lower third. The chin drops far enough to read in profile, and the
-    // neck stays put. Mouth and nose ride the same stretch.
+    // neck stays put. Mouth and nose ride the same stretch. The mandible
+    // keeps less of that drop, so lengthening the chin does not pull the
+    // jaw into a long slope. The chin tip keeps the full drop.
     const lower=fade(-y,3.4,5.2)*(1-fade(-y,9.4,12.2));
-    V[i+1]-=live*1.28*lower*length;
+    const posterior=fade(a,2.4,4.6)*fade(-y,6.3,7.7)*(1-fade(z,1.4,4.2));
+    const mandible=fade(a,1.1,2.8)*fade(-y,7.2,8.2)*(1-fade(-y,10.65,11.55))*(1-fade(z,3.55,4.45));
+    V[i+1]-=live*1.28*lower*length*(1-.82*posterior)*(1-.72*mandible);
 
     // Brow plane above the openings. The openings themselves move later.
     const brow=bell((y-1.55)/.72)*bell((a-2.4)/2.3)*fade(y,.6,1.2);
     V[i+2]+=live*.18*brow;
 
-    // Lips: fuller lower roll, quieter upper, cupid bow, wider mouth.
+    // Lips keep their volume and rest against the teeth, without a forward press.
     const lipBand=bell((y+6.18)/1.18)*bell(x/(2.15*mouth));
     const upperLip=bell((y+5.42)/.62)*bell(x/(1.85*mouth));
     const lowerLip=bell((y+6.72)/.7)*bell(x/(1.95*mouth));
     const bow=bell((a-.48)/.26)*bell((y+5.08)/.58);
     const corner=bell((a-2.35*mouth)/.72)*bell((y+6.08-smile*.35)/.7);
     const philtrum=bell(x/.42)*bell((y+4.85)/.7);
-    V[i+2]+=live*(.58*lips*lowerLip+.34*lips*upperLip+.16*bow-.05*lipBand-.05*philtrum);
-    V[i+1]+=live*(.08*bow-.10*smile*corner-.05*lowerLip);
-    V[i]*=1+live*(.078*mouth*lipBand-.018*corner);
+    V[i+2]+=live*(.16*lips*lowerLip+.08*lips*upperLip+.05*bow-.05*lipBand-.05*philtrum);
+    V[i+1]+=live*(.05*bow-.10*smile*corner-.02*lowerLip);
+    V[i]*=1+live*(.07*mouth*lipBand-.016*corner);
 
-    // Cheeks and nasolabial structure.
-    const malar=bell((a-3.9)/1.7)*bell((y+2.7)/1.35);
-    const buccal=bell((a-3.55)/1.45)*bell((y+5.15)/1.25);
-    const fold=bell((a-2.05*flare+.28*(y+4.4))/.48)*bell((y+5.45)/1.35);
-    V[i+2]+=live*(.22*malar-.15*buccal-.20*fold);
-    V[i]+=Math.sign(V[i]||1)*live*(.08*malar-.05*buccal);
+    // Fullness stays high on the cheekbone. The lower cheek falls in toward the jaw.
+    const malar=bell((a-4.15)/1.55)*bell((y+2.35)/1.15);
+    const hollow=bell((a-4.05)/1.5)*bell((y+3.9)/1.05);
+    const buccal=bell((a-4.45)/1.9)*bell((y+5.55)/1.6);
+    const fold=bell((a-2.15*flare+.32*(y+4.35))/.62)*bell((y+5.35)/1.45);
+    V[i+2]+=live*(.22*malar-.46*hollow-1.05*buccal-.38*fold);
+    V[i]+=Math.sign(V[i]||1)*live*(.04*malar-.24*buccal-.08*hollow);
 
     // Jaw and chin. Square outlines keep the angle; oval outlines taper.
     const jaw=bell((y+8.55)/1.45)*fade(a,1.6,5.4);
@@ -115,6 +120,19 @@ export function anatomy(m,parts) {
     V[i]*=1+live*(.062*square*angle-.040*oval*jaw);
     V[i+2]+=live*((.34+.22*chin)*chinPad-.10*jaw-.09*sulcus);
     V[i+1]-=live*.22*chinPad;
+
+    // The angle under the ear sits on the side of the jaw, where the front
+    // fade is weak. Hold that corner up and square, and tuck the underside
+    // so the chin meets the neck on a tight line.
+    const jawLive=fade(z,-1.7,-.55)*(1-vault);
+    const ramus=bell((a-5.55)/1.35)*bell((y+8.15)/1.15);
+    const gonial=bell((a-5.65)/1.2)*bell((y+8.2)/.9);
+    const shelf=bell((y+9.05)/.68)*fade(a,1.6,3.2)*(1-fade(a,5.5,6.6));
+    const border=bell((y+9.45)/.95)*fade(a,.7,2.2)*(1-fade(a,5.3,6.5))*(1-fade(-y,10.55,11.5));
+    const wattle=bell((y+10.15)/.62)*bell(x/2.05)*fade(z,-.4,2.4);
+    V[i+1]+=jawLive*(1.18*ramus+.98*gonial+.74*shelf+2.05*border+.78*wattle);
+    V[i]+=Math.sign(V[i]||1)*jawLive*((.34+.08*square)*gonial+.18*ramus-.02*border);
+    V[i+2]-=jawLive*(.36*gonial+.18*ramus+.08*wattle);
 
     // Nose: longer bridge, wider or narrower by the identity flare, readable tip.
     const ridge=bell(x/1.35)*bell((y+1.35)/2.1);

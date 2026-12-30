@@ -187,7 +187,7 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 python tools/check-upgrade-studio-lighting.py http://localhost:9000
 ```
 
-[Campus faces and idle life](review/campus-faces-life.md) covers the Uni and Sip Academy anatomy reshape, including the readable face proportions, and idle motion.
+[Campus faces and idle life](review/campus-faces-life.md) covers the Uni and Sip Academy anatomy reshape, including the readable face proportions, the relaxed cheeks and resting lips, and the tighter jaw, and idle motion.
 
 [Close-up portraits](review/portraits.md) covers facial movement, attachments and clothing studies.
 
