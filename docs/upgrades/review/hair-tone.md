@@ -22,7 +22,7 @@ The shared fibre shader no longer mixes the primary lobe toward white. Both lobe
 
 ## Stills
 
-Each image is one framing. The left side is the studio build on `main` at `ab7e66f`. The right side is this revision. Portraits are 720×860. The barista close-up uses the same camera, zoomed in.
+Each image is one framing. The left side is the studio build on `main` at `2b9e28e`. The right side is this revision. Portraits are 720×860. The barista close-up uses the same camera, zoomed in.
 
 Coffee room, Guest B:
 
@@ -68,7 +68,7 @@ Astra Roma:
 - Guide fibres on the high tier: Astra Sippy 13,176 vertices, Astra Roma 13,980. Heroes loose fibres 8,134. Hummin reports 0 guide fibres.
 - On a 390×844 phone viewport with a coarse pointer, the studio hair tier is low. Astra Sippy drops to 3,304 guide fibre vertices, Astra Roma to 3,720, Heroes Sippy loose fibres to 6,790, and Hummin stays at 0. The same loads reported no page errors.
 - Guide portraits: Sippy and Roma, 721 frames, drift 0.
-- Hummin identity against `main` `ab7e66f`: mobile and high mesh hashes match, 135 parts on each tier.
+- Hummin identity against `main` `2b9e28e`: mobile and high mesh hashes match, 135 parts on each tier.
 - The studio layout check passed. The sampled actor check covered Sippy, Roma, the Astra guides, Hummin, the Cantina guest, Fern, Jo and the coffee-room guest.
 
 Coarse pointers and devices reporting 4 GB of memory or less keep the fibre shading and grow fewer strands. Hair modules load with the selected studio entry only. People and the base Heroes figures are unchanged.
