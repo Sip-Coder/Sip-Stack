@@ -131,9 +131,9 @@ function finish(base,roma) {
       // portrait distance. The authored lock colour stays in charge.
       float coarse=sin(arc*strandPitch.y*.28+1.3*u);
       float coarseVis=1.-smoothstep(.35,1.15,fwidth(arc*strandPitch.y*.28));
-      diffuseColor.rgb*=vec3(.96,.968,.985)*(1.+sheen*2.7+.52*coarse*coarseVis);
+      diffuseColor.rgb*=vec3(.985,.982,.978)*(1.+sheen*1.15+.52*coarse*coarseVis);
       normal=normalize(normal+tbn[1]*dot(visible*cos(fleck),vec3(.11,.17,.086)));
-      roughnessFactor*=1.-.64*sheen;
+      roughnessFactor*=1.-.28*sheen;
       #endif
     `);
     // Second, shifted lobe. The authored tangent already carries the
@@ -145,12 +145,12 @@ function finish(base,roma) {
         vec3 hairV=normalize(vViewPosition);
         vec3 secondaryT=normalize(hairT+normal*.12);
         float along=clamp(vUv.x,0.,1.);
-        diffuseColor.rgb*=mix(vec3(.86,.84,.82),vec3(1.06,1.035,1.005),smoothstep(0.,.68,along));
+        diffuseColor.rgb*=mix(vec3(.90,.88,.86),vec3(1.015,1.005,.995),smoothstep(0.,.68,along));
         #if NUM_DIR_LIGHTS > 0
         for(int li=0;li<NUM_DIR_LIGHTS;li++) {
           vec3 hairH=normalize(directionalLights[li].direction+hairV);
-          float secondary=pow(sqrt(max(0.,1.-pow(dot(secondaryT,hairH),2.))),22.);
-          outgoingLight+=directionalLights[li].color*diffuseColor.rgb*secondary*.44;
+          float secondary=pow(sqrt(max(0.,1.-pow(dot(secondaryT,hairH),2.))),36.);
+          outgoingLight+=directionalLights[li].color*diffuseColor.rgb*secondary*.16;
         }
         #endif
       }

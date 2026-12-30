@@ -130,7 +130,7 @@ const finish = /* glsl */`
   float polished = mix(roughnessFactor, .78, fabric);
   float tZone = warmthMask * (1.-smoothstep(.009,.026,side)) * smoothstep(.081,.101,y);
   polished = mix(polished, .565 - .101*tZone + .044*cheek*warmthMask, skin);
-  polished = mix(polished, .532 - .071 * uDetail * comb, hair);
+  polished = mix(polished, .66 - .04 * uDetail * comb, hair);
   polished = mix(polished, .155, gloss);
   float coverage = clamp(skin + hair + fabric + gloss, 0., 1.);
   float satin = mix(.97, polished, min(1., uSheen));
@@ -154,7 +154,7 @@ const fill = /* glsl */`
     if (dot(hairT, hairT) > 1e-8) {
       hairT = normalize(hairT);
       float hairU = clamp((y - .12) / .12, 0., 1.);
-      diffuseColor.rgb *= mix(vec3(.68,.66,.64), vec3(1.1,1.05,1.0), smoothstep(0.,.62,hairU));
+      diffuseColor.rgb *= mix(vec3(.78,.76,.74), vec3(1.02,1.0,.985), smoothstep(0.,.62,hairU));
       #if NUM_DIR_LIGHTS > 0
       for (int li = 0; li < NUM_DIR_LIGHTS; li++) {
         vec3 hairL = directionalLights[li].direction;
@@ -162,10 +162,12 @@ const fill = /* glsl */`
         float facing = clamp(dot(hairN, hairL) * .5 + .5, 0., 1.);
         vec3 primaryT = normalize(hairT + hairN * -.08);
         vec3 secondaryT = normalize(hairT + hairN * .11);
-        float primary = pow(sqrt(max(0., 1. - pow(dot(primaryT, hairH), 2.))), 72.);
-        float secondary = pow(sqrt(max(0., 1. - pow(dot(secondaryT, hairH), 2.))), 16.);
+        float primary = pow(sqrt(max(0., 1. - pow(dot(primaryT, hairH), 2.))), 118.);
+        float secondary = pow(sqrt(max(0., 1. - pow(dot(secondaryT, hairH), 2.))), 32.);
+        // Both lobes follow the sculpted hair colour. A white primary on
+        // dark Equip hair reads as blond streaks across the crown.
         outgoingLight += directionalLights[li].color * hair * facing *
-          (vec3(.94,.91,.86) * primary * .82 + diffuseColor.rgb * secondary * 1.05);
+          (diffuseColor.rgb * primary * .20 + diffuseColor.rgb * secondary * .28);
       }
       #endif
     }

@@ -3,8 +3,8 @@ import * as T from 'three';
 // Shared fibre shading for every studio hair surface. Hair is a bundle of
 // cylinders, so its highlight follows the strand tangent rather than the
 // surface normal. Two shifted lobes stand in for the Marschner R and TRT
-// paths: a narrow, nearly white primary reflection set toward the root and
-// a wider, hair-tinted secondary set toward the tip. A root-to-tip ramp
+// paths. Both lobes take the hair's own colour, so a dark groom gets a
+// dark warm band and never a white or blond one. A root-to-tip ramp
 // darkens hair where it leaves the scalp and warms the ends, and a thin
 // transmission term lights flyaways when the key sits behind the head.
 //
@@ -41,9 +41,9 @@ export function fibreLight({tangent, along, mask = '1.', tint = 'diffuseColor.rg
           vec3 hairTint=${tint};
           float hairGain=${gain};
           float hairLuma=dot(hairTint,vec3(.24,.67,.09));
-          // Darker, cooler roots and warmer tips. The ramp reads at
-          // portrait distance and leaves an auburn groom its own colour.
-          diffuseColor.rgb*=mix(vec3(.78,.755,.74),vec3(1.055,1.028,.998),smoothstep(0.,.68,hairU));
+          // Darker roots and slightly warmer tips. The tip stays close to
+          // the groom's own value so dark hair does not lift toward blond.
+          diffuseColor.rgb*=mix(vec3(.84,.82,.80),vec3(1.012,1.0,.986),smoothstep(0.,.68,hairU));
           vec3 fibreLight=vec3(0.);
           #if NUM_DIR_LIGHTS > 0
           for(int li=0;li<NUM_DIR_LIGHTS;li++) {
@@ -54,24 +54,24 @@ export function fibreLight({tangent, along, mask = '1.', tint = 'diffuseColor.rg
             float jitter=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
             vec3 primaryT=${shift('hairT', 'hairN', '-.085+jitter*.05')};
             vec3 secondaryT=${shift('hairT', 'hairN', '.11+jitter*.06')};
-            float primary=${lobe('primaryT', 'hairH', '78.')};
-            float secondary=${lobe('secondaryT', 'hairH', '17.')};
+            // Narrower lobes. The intensity stays low so the band reads as
+            // the same hair catching light, not a pale stripe.
+            float primary=${lobe('primaryT', 'hairH', '128.')};
+            float secondary=${lobe('secondaryT', 'hairH', '34.')};
             // Transmission: light behind the head glows through thin edges.
             float behind=pow(clamp(dot(hairV,-hairL),0.,1.),3.)*pow(1.-abs(dot(hairN,hairV)),1.5);
             vec3 lamp=directionalLights[li].color;
-            // A white primary on near-black hair reads as silver. Dark and
-            // auburn grooms keep a tinted band. The pale primary waits
-            // until the hair itself is light, so mid-tone curls stay warm.
-            vec3 primaryTint=mix(hairTint*2.05+vec3(.042,.03,.02),vec3(.94,.91,.86),smoothstep(.12,.36,hairLuma));
-            float primaryLift=mix(.46,.74,smoothstep(.028,.3,hairLuma));
+            vec3 primaryTint=hairTint*1.12;
+            float primaryLift=mix(.14,.22,smoothstep(.04,.42,hairLuma));
             fibreLight+=lamp*(primaryTint*primary*primaryLift*facing
-              +hairTint*secondary*.78*(.38+.62*facing)
-              +hairTint*behind*.38);
+              +hairTint*secondary*.26*(.42+.58*facing)
+              +hairTint*behind*.22);
           }
           #endif
           // Soft sky sheen keeps the crown from going flat between lobes.
-          float skySheen=${lobe('hairT', 'normalize(hairV+vec3(0.,1.,.2))', '9.')};
-          fibreLight+=vec3(.055,.052,.048)*skySheen;
+          // It follows the hair colour, so grey and dark grooms stay put.
+          float skySheen=${lobe('hairT', 'normalize(hairV+vec3(0.,1.,.2))', '16.')};
+          fibreLight+=hairTint*.045*skySheen;
           outgoingLight+=fibreLight*hairMask*hairGain;
         }
       }

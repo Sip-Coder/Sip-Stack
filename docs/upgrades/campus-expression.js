@@ -253,7 +253,7 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
           vec3 halfDir=normalize(normalize(vViewPosition)+vec3(-.47,.75,.47));
           float tilt=abs(dot(halfDir,tangent));
           float edge=clamp(dot(normal,halfDir),0.,1.);
-          outgoingLight+=vec3(.092,.074,.058)*edge*exp(-14.*tilt*tilt);
+          outgoingLight+=diffuseColor.rgb*.18*edge*exp(-24.*tilt*tilt);
         }
         #include <opaque_fragment>
       `);
