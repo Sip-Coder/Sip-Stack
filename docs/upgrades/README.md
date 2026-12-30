@@ -12,7 +12,7 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-0) · Face view of the stall chef. Check the longer chin and nose, and that the moustache stays on the upper lip while the eyes stay open.
 - [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Face view of Pia inspecting an apple. Check the longer chin, the closer eye spacing, and that the braid and hat brim stay clear of the ears.
 - [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade. The lower cheek should fall in toward the jaw, the lips should rest without pushing forward, and the eye should stay open with a visible catchlight.
-- [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch the listening tilt, then the reply. The beard stays on the cheek, the lower cheek is quieter, and the eye stays open.
+- [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch the listening tilt, then the reply. The beard stays on the cheek, the lower cheek is quieter, and the eye stays open. In **Face**, the dark hair should stay dark brown, with strand grooves and no blond streaks.
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · In **Face**, check that the glasses still sit on the bridge, the lower cheek falls in, and both eyes stay open behind the lenses.
 - [Coffee processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) · Choose **Hands**, then orbit above the cup to follow the stir. Check the grip and watch the paddle straighten before it lifts.
 - [Coffee quality](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-32) · In **Face**, follow the eyes from the sample to the operator lamp. The display on the other side shows immersion depth.
@@ -29,13 +29,15 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Check the glass stem during the pour, then zoom in on the embroidered apron and sleeve braid.
 - [Terrace taster](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-terrace-taster) · Watch the Pier hand wait for the sip, then follow the taster’s reply.
 - [Cantina host](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) · Compare the shoulders, neckline and wrist as the glass rises.
-- [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · Choose **Face**. At portrait distance the quiff should show warmer strand streaks, and the face should keep its colour.
-- [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · Check that the curls stay auburn, with separated locks under the scarf.
-- [Heroes Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · In **Face**, follow the copper strand lines across the swept crown as the head turns.
+- [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · Choose **Face**. At portrait distance the quiff should stay brown, with quieter strand streaks in the hair’s own colour. The face should keep its colour.
+- [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · Check that the curls stay auburn, with separated locks under the scarf and no lighter wash.
+- [Heroes Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · In **Face**, follow the quieter strand lines across the swept crown as the head turns. The hair should stay brown.
 - [Heroes Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · In **Face**, check the strand streaks along the side curls. The hair should stay brown.
 - [ISG Visitor 04](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg04) · Look for broader strand bands on the blonde bob and the uneven fringe above the glasses.
 - [Cellar worker, processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-2) · From above, check the combed strands and the flyaways at the crown.
-- [Cantina guest](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cantina-guest) · Turn to the profile and follow the grey bun grooves toward the nape.
+- [Cantina guest](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cantina-guest) · Turn to the profile and follow the grey bun grooves toward the nape. The hair should stay grey.
+- [Fern](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · In **Face**, the bob should stay reddish brown, with the strands still visible.
+- [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · In **Face**, the hair should stay copper-brown, with the strand cuts still visible.
 - [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-hummin) · Confirm the helmet, visor and antenna are unchanged and that no hair fibres appear.
 - [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and compare the smaller, spaced eyes, the lid line and the lower brow. In Upgrade and Studio light, check the key on the left cheek, the cooler fill, and the soft shadow under the chin.
 - [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Face** and check that the brows stay on the forehead. Turn about 60 degrees for the side view; a full profile is mostly hair. The hair edge should separate from the backdrop without a hard white rim.
@@ -228,7 +230,7 @@ python tools/check-upgrade-studio-lighting.py http://localhost:9000
 
 [Campus portraits](review/campus-profile.md) shows how the ear, loose hair, eyelids and reflected light respond to a turn across 210 appearances in Uni and Sip Academy.
 
-[Strand shading and the hairline](review/hair-realism.md) compares studio hair before and after the fibre highlights, flyaways and softer forehead edge, including the Astra guides. [Hair contrast at portrait distance](review/hair-contrast.md) raises those strand grooves so they read farther from the face, and records why Hummin still grows no hair.
+[Strand shading and the hairline](review/hair-realism.md) compares studio hair before and after the fibre highlights, flyaways and softer forehead edge, including the Astra guides. [Hair contrast at portrait distance](review/hair-contrast.md) raises those strand grooves so they read farther from the face, and records why Hummin still grows no hair. [Hair tone](review/hair-tone.md) lowers the highlights and tints both lobes with each groom’s own colour, so dark hair stays dark.
 
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 

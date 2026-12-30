@@ -164,7 +164,7 @@ if (labKind<.5) {
     // Broad bands stay visible on a portrait; the finer cuts fade first.
     labPattern=.30*labLine(92.*arc)+.22*labLine(190.*arc)+.12*labLine(430.*arc)+.05*labLine(1100.*arc);
   #endif
-  labSatin=.36;
+  labSatin=.16;
 } else if (labKind<4.5) {
   labSatin=.29;
 } else if (labKind<5.5) {
@@ -212,7 +212,7 @@ diffuseColor.rgb=labInk*(1.+labDetail*labPattern);
 
 const reflectance = /* glsl */`
 float labRim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-vec3 labEdge=labKind<.5?vec3(1.,.51,.29):vec3(.85,.93,1.);
+vec3 labEdge=labKind<.5?vec3(1.,.51,.29):(labKind>2.5&&labKind<3.5?labInk:vec3(.85,.93,1.));
 float labBand=smoothstep(.47,.89,labRim);
 float labStrength=labKind<.5?.092:labSatin;
 vec3 labBounce=sqrt(max(outgoingLight,vec3(0.)))*labEdge;
