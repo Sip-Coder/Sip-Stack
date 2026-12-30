@@ -112,9 +112,10 @@ function ends({V,head,spec},g,panel) {
 // Reuse the comb's tapered strips and edge bindings. The beard is an open
 // sheet, so its strands follow the columns down, never wrapping around the
 // seam. Moustaches fan from the philtrum toward the corners of the lips.
-function layer({links,indices,rgb},ink,beard,whiskers,temples,scalp,hat) {
+function layer({links,indices,rgb},ink,beard,whiskers,temples,scalp,hat,tier='high') {
   let seed=543627;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+  const low=tier==='low';
   const air=(g,first,last,at,rise,shade,breadth,extra=0)=>{
     const length=abs(last-first);
     if(links.length+length+1>13700)return;
@@ -133,32 +134,35 @@ function layer({links,indices,rgb},ink,beard,whiskers,temples,scalp,hat) {
         rgb.push(shade*ink.getX(i),shade*ink.getY(i),shade*ink.getZ(i),1-.78*t**5);
     }
   };
-  if(beard)for(let k=0;k<532;k++) {
+  if(beard)for(let k=0;k<(low?330:532);k++) {
     const phase=rand()*PI*2, u=1+45.9*rand();
     const first=k%3===0?14:5+floor(10*rand()), last=max(1,first-3-floor(5*rand()));
     const curl=(.22+.51*rand())*(rand()>.5?1:-1);
     const lane=t=>u+.23*sin(phase+5*t)+curl*t;
     air(beard,first,last,lane,.001+.0021*rand(),.21+1.61*rand()**2,.00016+.00019*rand(),.00052*rand());
   }
-  for(const g of whiskers)for(let k=0;k<65;k++) {
+  for(const g of whiskers)for(let k=0;k<(low?40:65);k++) {
     const u=k*4.944, slope=1.75*(rand()-.5);
     const first=floor(9*rand()), last=min(13,first+4+floor(5*rand()));
     air(g,first,last,t=>u%8+slope*t,.00056+.00082*rand(),.18+2.34*rand()**2,.0002+.00014*rand(),.00037*rand());
   }
-  for(const g of temples)for(let k=0;k<52;k++) {
+  for(const g of temples)for(let k=0;k<(low?32:52);k++) {
     const u=4*rand(), sway=.65*rand()-.325;
     air(g,floor(5*rand()),8+floor(4*rand()),t=>u+sway*sin(4*t),.00044+.0016*rand(),
         .19+2.1*rand()**2,.00017+.00016*rand(),.0021*rand());
   }
   // Short, soft hairs break up the perfectly regular cap edge. On the
   // costumed rigs keep them below the hat, as in the original comb.
-  if(scalp)for(let k=0;k<182;k++){
-    const u=(k+rand())/182*scalp.width;
+  // Hairline strands now vary in length and spacing, and a few escape
+  // upward as flyaways, so the edge is no longer one even fringe.
+  const edge=low?120:196;
+  if(scalp)for(let k=0;k<edge;k++){
+    const u=(k+rand())/edge*scalp.width;
     const t=min(u,scalp.width-u);
     if(hat&&t>9)continue;
-    const bend=.117+.28*rand();
-    air(scalp,2+floor(3*rand()),0,x=>u+sin(3*x+k)*bend,.00026+.00085*rand(),
-      .21+1.87*rand()**2,.00018+.00021*rand(),.00055+.0037*rand());
+    const bend=.117+.28*rand(), fly=rand()<.16;
+    air(scalp,(fly?4:2)+floor(3*rand()),0,x=>u+sin(3*x+k)*bend,.00026+.00085*rand()+(fly?.0009:0),
+      .21+1.87*rand()**2,.00018+.00021*rand(),.00055+.0037*rand()+(fly?.0021:0));
   }
 }
 
@@ -174,7 +178,7 @@ export function groom(m,actor,locks) {
   if(beard)jaw(m,color,beard);
   const frame=actor.body.getObjectByName('Ear folds').matrix;
   return {
-    layer:(comb,ink)=>layer(comb,ink,beard,whiskers,temples,scalp,m.spec.hat),
+    layer:(comb,ink,tier)=>layer(comb,ink,beard,whiskers,temples,scalp,m.spec.hat,tier),
     fall:()=>{
       // Gravity resolved tangent to the posed head. Bend only the free
       // end after skinning. Deterministic on seek and never integrates drift.
