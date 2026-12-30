@@ -1,4 +1,4 @@
-"""Check the three reshaped Equip chins, resting cheeks, beard seating and blink replay."""
+"""Check the three reshaped Equip jaws, resting cheeks, beard seating and blink replay."""
 import argparse
 import os
 
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
         } finally { dispose(root); }
       }
       check(chins[25] > .019 && chins[25] < .021, 'Untouched barista chin moved ' + chins[25]);
-      for (const id of [1, 34, 35]) check(chins[id] < .013, id + ' chin was not lengthened further ' + chins[id]);
+      for (const id of [1, 34, 35]) check(chins[id] > .016 && chins[id] < .023, id + ' lower face stayed long ' + chins[id]);
       check(cheeks[25].buccal > .084 && cheeks[25].lipZ > .094, 'Untouched barista cheek or lips moved');
       for (const id of [1, 34, 35]) {
         check(cheeks[id].buccal < .083, id + ' lower cheek stayed puffed ' + cheeks[id].buccal);

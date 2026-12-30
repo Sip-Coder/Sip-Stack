@@ -49,15 +49,15 @@ function refine(index,first,points) {
 }
 
 // Three reviewed faces sit short below the nose. The first pass dropped
-// the visible chin a few millimetres. This pass lengthens the lower third
-// further, brings the chin forward, and lets the mouth follow so it stays
-// near a third of the way from the nose base to the chin. Eyes, brows,
-// lids and the nose bridge stay where they were, so the openings stay
-// open and the glasses keep their seat.
+// the visible chin a few millimetres. A later pass lengthened the lower
+// third and brought the chin forward, which read as a long, slack jaw.
+// Most of that later length and all of the forward chin are pulled back.
+// The jaw corner stays under the ear, and the line from the chin into
+// the neck stays tight. Eyes, brows, lids and the nose bridge stay put.
 const LOWER = {1:.0054, 34:.0048, 35:.0051};
-const CHIN = {1:.0088, 34:.0084, 35:.0086};
-const MOUTH = {1:.0036, 34:.0034, 35:.0035};
-const PROJECT = {1:.0038, 34:.0035, 35:.0036};
+const CHIN = {1:.0018, 34:.0016, 35:.0017};
+const MOUTH = {1:.0008, 34:.0007, 35:.0008};
+const PROJECT = {1:0, 34:0, 35:0};
 
 export function lowerLipDrop(id) {
   if (!CHIN[id]) return 0;
@@ -77,10 +77,18 @@ function shiftLower(x, y, z, id, keepFirstDrop) {
   const chin = chinWeight(y), mouth = mouthWeight(y);
   const dy = held + CHIN[id] * chin + MOUTH[id] * mouth;
   const dz = PROJECT[id] * chin * smoothstep(z, .028, .068);
-  // A small drop at the jaw corner, fading before the cheek, so the
-  // mandible reads without narrowing the face or crowding the eye.
-  const corner = bell((abs(x) - .046) / .014) * bell((y - .038) / .016) * smoothstep(z, -.01, .04);
-  return {y: y - dy - .0016 * corner, z: z + dz};
+  // The jaw turns under the ear instead of sloping into the neck.
+  // The ramus stays back, the corner reads as an angle, and the
+  // underside lifts so the chin-to-neck line stays tight. The chin
+  // itself stays put, so the face does not lose its chin.
+  const ramus = bell((abs(x) - .046) / .012) * bell((y - .040) / .014) * (1 - smoothstep(z, .000, .032));
+  const body = bell((y - .029) / .009) * smoothstep(z, .022, .042) * (1 - smoothstep(z, .056, .070)) * smoothstep(abs(x), .010, .026);
+  const under = bell(x / .024) * bell((y - .028) / .010) * smoothstep(z, .018, .040) * (1 - smoothstep(z, .058, .072));
+  const throat = bell(x / .020) * bell((y - .032) / .010) * (1 - smoothstep(z, .012, .036));
+  return {
+    y: y - dy + .0048 * ramus + .0056 * body + .0062 * under + .0032 * throat,
+    z: z + dz - .0040 * ramus - .0020 * throat
+  };
 }
 
 export function settleLowerFace(root, head, first, id) {
