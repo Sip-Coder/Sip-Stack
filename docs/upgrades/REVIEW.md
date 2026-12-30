@@ -4,7 +4,7 @@
 
 The library contains **396 human appearances, 2 robot appearances, 66 animals and 112 sculptures**. The same person can appear in different scenes. The measurements below come from the human studies, with separate checks for the guides. The reference is the left pane. The right pane contains the working performance.
 
-**Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves and highlight bands are stronger, and each groom keeps its own colour. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Fingers on several rigs curl together. The people have yet to meet a photorealistic standard.
+**Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves remain, and the highlight bands follow each groom’s own colour, so dark hair stays dark. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Fingers on several rigs curl together. The people have yet to meet a photorealistic standard.
 
 [Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin. [Equip face proportions](review/equip-faces-anatomy.md) lengthens those same three lower faces further and checks that the eyes stay open. [Equip resting cheeks](review/equip-faces-cheeks.md) lets the lower cheek fall in on those same three faces, eases the lips back to a rest, and checks that the eyes stay open.
 
@@ -14,7 +14,7 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Skin in motion](review/campus-relief.md) follows light across the cheeks during a reply. [Village waistcoats](review/village-waistcoat.md) covers four garment cuts, including a work vest with a pencil and a guest’s linen pocket square.
 
-[Campus replies](review/campus-speech.md) tracks the lips as a worker pauses, acknowledges a visitor and returns to the task. [Campus facial hair](review/campus-groom.md) follows the jaw and temple hair through the turn. [Strand shading and the hairline](review/hair-realism.md) covers fibre highlights, flyaways and the softer forehead edge on the studio copies. [Hair contrast at portrait distance](review/hair-contrast.md) raises the strand grooves and highlight bands so they read farther from the face, and leaves Hummin without hair.
+[Campus replies](review/campus-speech.md) tracks the lips as a worker pauses, acknowledges a visitor and returns to the task. [Campus facial hair](review/campus-groom.md) follows the jaw and temple hair through the turn. [Strand shading and the hairline](review/hair-realism.md) covers fibre highlights, flyaways and the softer forehead edge on the studio copies. [Hair contrast at portrait distance](review/hair-contrast.md) raises the strand grooves and highlight bands so they read farther from the face, and leaves Hummin without hair. [Hair tone](review/hair-tone.md) lowers those highlights and tints both lobes with the hair’s own colour, so dark hair no longer reads blond.
 
 [Shoulders and packing straps](review/equip-shoulders.md) shows where to check sleeve fit during high reaches and lifting.
 
