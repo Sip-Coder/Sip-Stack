@@ -51,39 +51,78 @@ function hand(side,t,amount) {
     wave:-.031*sin(1.72*t),open:.206+.521*amount};
 }
 
-// Flatten the cylindrical shop grip around a 74 x 12 mm phone. Shape
-// each phalanx in its own ring, leaving the wrist and palm root intact.
+// Phone coordinates in mm. +Z is the back, the glass is at -6.2.
+// Keep the wrist inside the sleeve, then roll the hand around the
+// left rail. The previous cylindrical grip folded back on itself.
 function mobile(m,actor,prop) {
   const g=m.groups.find(g=>g.name==='Hand R');
   const [x,y,z]=g.center,{V:bind}=m;
   const from=g.from+3*437;
-  const center=V(),v=V();
-  for(let i=g.from;i<from;i+=3) {
+  function put(i,X,Y,Z){
+    bind[i]=x+.1*X;
+    bind[i+1]=y-.1*Z;
+    bind[i+2]=z+.1*Y;
+  }
+  for(let i=g.from;i<from;i+=3){
     const d=bind[i+1]-y;
     bind[i]+=1.23*(1-ease(d,1.2,5.6));
-    if(d<.69)bind[i]=Math.min(bind[i],x-3.716);
+    const roll=1-ease(d,1.4,3.4);
+    bind[i]=Math.min(bind[i]-.26*roll,x-3.727+4*(1-roll)**2);
   }
-  for(let k=0;k<5;k++)for(let j=0;j<16;j++) {
-    const i=from+3*(k*144+j*9),u=j/15;
-    center.set(0,0,0);
-    for(let a=i;a<i+27;a+=3)center.add(v.fromArray(bind,a));
-    center.divideScalar(9);
-    const thumb=k===4;
-    const slide=ease(u,0,.48);
-    const rotate=thumb?.52*slide:-.92*slide;
-    const xa=thumb?-.5+3.41*ease(u,.23,.99):-4.27+[5.91,6.4,5.93,4.77][k]*ease(u,.105,.983);
-    const ya=thumb?6.41-5.08*ease(u,0,.85):1.37-2.67*ease(u,.007,.26);
-    for(let l=i;l<i+27;l+=3){
-      v.fromArray(bind,l).sub(center);
-      let px=xa+v.x*cos(rotate)-v.y*sin(rotate);
-      let py=ya+v.y*cos(rotate)+v.x*sin(rotate);
-      if(px>-3.73&&px<3.73)py=thumb?Math.max(.638,py):Math.min(-.619,py);
-      if(Math.abs(py)<.634&&px<0)px=Math.min(-3.717,px);
-      bind[l]=x+px;bind[l+1]=y+py;
-      if(thumb) bind[l+2]+=1.19*ease(u,.3,.93);
-      if(k===3)bind[l+2]-=.19*ease(u,.18,.84);
+
+  // Sweep the proximal joints around the case before returning to
+  // the back. Leave clearance through the bend even between rings.
+  const {color,stitch}=actor.body.geometry.attributes;
+  const skin=V().fromBufferAttribute(color,g.vert+67);
+  for(let f=0;f<5;f++){
+    const thumb=f===4;
+    const line=[];
+    if(thumb){
+      line.push([-14,10,-64,4],[-11,15,-60,13.5],[-10,20,-56,16.4],[-8,25,-51,15.1],
+        [-6,30,-45,12.9],[-5,34,-39,11],[-4,36,-33,10],[-2,38,-27,9.8],
+        [1,40,-22,9.5],[5,42,-18.5,9.3],[10,43,-16.5,9.2],[15,44,-15.4,9],
+        [20,45,-14.8,8.65],[24,45.4,-14.58,7.42],[27.4,45.7,-14.36,4.92],[29,46,-14.2,.12]);
+    }else{
+      const Y=[27.2,9,-8.7,-25.1][f], tip=[12,21,16,.5][f];
+      const w=[8.62,8.87,8.33,7.34][f];
+      line.push([-47,Y,-16,2],[-49,Y,-10,w],[-51,Y,-4,w]);
+      for(let k=0;k<=5;k++){
+        const a=PI*k/10;
+        line.push([-35-16*cos(a),Y,16*sin(a),w*(1+.038*cos(2*a))]);
+      }
+      const r=.855*w,h=6.09+.985*r;
+      line.push([.37*tip-26,Y,16.3,.963*w],[.67*tip-20,Y,h+1.34,.905*w],
+        [tip-14,Y,h+.42,1.02*r],[tip-9,Y,h,r],[tip-5,Y,h,.94*r],
+        [tip-1.65,Y,h+.12,.61*r],[tip,Y,h+.24,.12]);
+      // Fingers fan at the knuckles, then converge slightly towards
+      // the pads. The little finger curls sooner under the lower edge.
+      for(const [k,p] of line.entries()){
+        p[1]+=[6.4,.78,-.74,-3.25][f]*ease(k,5,14);
+        p[1]+=[1.35,1.14,.61,-.51][f]*sin(PI*k/15);
+      }
+    }
+    let arc=0;
+    const width=thumb?1.16:f===3?.82:1;
+    for(let k=15;k>=0;k--){
+      const [X,Y,Z,r]=line[k];
+      const next=line[Math.min(15,k+1)],prev=line[Math.max(0,k-1)];
+      arc+=hypot(next[0]-X,next[1]-Y,next[2]-Z);
+      const along=V().fromArray(next).sub(V().fromArray(prev)).normalize();
+      const back=V().crossVectors(along,V().set(0,1,0)).normalize();
+      const across=V().crossVectors(back,along);
+      const fold=Math.exp(-(((arc-18)/3.8)**2))+(thumb?0:Math.exp(-(((arc-41)/4.6)**2)));
+      for(let j=0;j<9;j++){
+        const i=from/3+144*f+9*k+j;
+        const a=2*PI*j/9;
+        const u=r*cos(a),v=r*sin(a),dorsal=thumb?-sin(a):sin(a);
+        put(3*i,X+across.x*u+back.x*v,Y+across.y*u+back.y*v,Z+across.z*u+back.z*v);
+        stitch.setXYZW(i,Math.round(100*u/width),Math.round(100*arc/width),-1,Math.round(-2000-800*dorsal));
+        const shade=1-.13*fold+.065*dorsal*ease(k,2,6);
+        color.setXYZ(i,skin.x*(shade+.024*fold),skin.y*shade,skin.z*shade);
+      }
     }
   }
+  stitch.needsUpdate=color.needsUpdate=true;
   // Recover the exact palm frame, including forearm roll, from three
   // non-collinear points on its rigid grip. No previous frame is used.
   const a=from+9*12*3,b=a+9*3*16*3,c=from+9*8*3;
@@ -100,12 +139,41 @@ function mobile(m,actor,prop) {
   const axes=new T.Matrix4().makeRotationX(PI/2).setPosition(x,y,z);
   origin.multiply(axes);
   origin.setPosition(p.setFromMatrixPosition(origin).multiplyScalar(.01));
+  // Give the two overlapping surfaces one soft mound of muscle at
+  // the base of the thumb. Compute the falloff once in the bind pose.
+  const start=from+4*144*3;
+  const mound=[];
+  for(let i=g.from;i<g.to;i+=3){
+    if(i===from)i=start;
+    const X=10*(bind[i]-x)+11,Y=10*(bind[i+2]-z)-14,Z=-10*(bind[i+1]-y)+58;
+    const weight=1-ease(hypot(X,Y,Z),18,31);
+    if(weight>0)mound.push([i,V().set(X,Y-.22*Z,.74*Z-.22*Y).normalize(),weight]);
+  }
+  const n=actor.rig.normals,radial=V();
   const frame=new T.Matrix4(),pose=actor.afterPose;
   actor.afterPose=()=>{
     pose();
     basis(actor.rig.positions,frame).multiply(origin);
     prop.position.setFromMatrixPosition(frame);
     prop.quaternion.setFromRotationMatrix(frame);
+    for(const [i,axis,w] of mound){
+      radial.copy(axis).applyQuaternion(prop.quaternion);
+      p.fromArray(n,i).lerp(radial,w).normalize().toArray(n,i);
+    }
+  };
+
+  // Slide on the glass as she reads the wallet. The thumb turns at
+  // its base, independent of the three anchors that drive the phone.
+  const rest=bind.slice(start,g.to);
+  return time=>{
+    const u=(time/roles[73][0])%1;
+    const turn=.31*hold(u,.341,.401,.436,.513);
+    for(let i=0;i<rest.length;i+=3){
+      const theta=turn*ease(Math.floor(i/27),1,5);
+      const dx=rest[i]-x+1,dy=rest[i+2]-z-2;
+      bind[start+i]=x-1+cos(theta)*dx-sin(theta)*dy;
+      bind[start+i+2]=z+2+sin(theta)*dx+cos(theta)*dy;
+    }
   };
 }
 
@@ -202,8 +270,10 @@ export function transaction(actor,id) {
     } else if(id===73) {
       const watch=hold(u,.31,.394,.667,.759);
       const unlock=hold(u,.262,.391,.432,.529);
-      const angle=-.17-.32*unlock+.16*till;
-      prop.position.set(-.155-.073*till,1.142+.064*unlock-.006*till,.306+.194*till);
+      // Tip the antenna towards the reader while the knuckles
+      // stay clear of the terminal below it.
+      const angle=-.17-.32*unlock+.304*till;
+      prop.position.set(-.155-.073*till,1.142+.064*unlock-.006*till,.306+.178*till);
       pose.right=prop.position.toArray();
       pose.grip.right={axis:[0,cos(angle),sin(angle)]};
       pose.pole.right=[-.45,-1,-.54];
@@ -260,10 +330,10 @@ export function transaction(actor,id) {
   }
   function animate(mesh,pose,time,face) {
     if(!fit) {
-      if(id===73)mobile(mesh,actor,prop);
-      fit=staff?pointAt(mesh,actor,()=>press):id===73?()=>{}:pads(mesh,id===71?1:-1,id===71?1.5:4.2);
+      fit=id===73?mobile(mesh,actor,prop):staff?pointAt(mesh,actor,()=>press)
+        :pads(mesh,id===71?1:-1,id===71?1.5:4.2);
     }
-    fit(press);
+    fit(id===73?time:press);
     eye.set(shift,mesh.head*.01-.079*lean,.08+.53*lean);
     orient(opposing.set(0,tall?1.525:1.59,distance-.083));
     const look=v.subVectors(aim,eye);
