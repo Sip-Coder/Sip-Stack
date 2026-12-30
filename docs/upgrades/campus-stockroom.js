@@ -3,9 +3,10 @@ import {groundedSteps,travel} from './visitor-stride.js';
 import {cutGarments} from './campus-walkwear.js';
 import {freight,shelf} from './campus-freight.js';
 import {loadPalms} from './campus-load-palms.js';
+import {shelfGrip} from './campus-shelf-grips.js';
 import {fitVest} from './campus-vest.js';
 
-const {sin,cos,atan2,hypot,max,PI}=Math;
+const {sin,cos,atan2,hypot,PI}=Math;
 const {smoothstep:ease}=T.MathUtils;
 const hold=(u,a,b,c,d)=>ease(u,a,b)-ease(u,c,d);
 export const shopJobs={
@@ -15,33 +16,6 @@ export const shopJobs={
   77:{action:'Stage grain vodka on aisle 02',period:7.92,step:.548,lead:-1},
   82:{action:'Pull and lower the pallet at dock 01',period:8.73,step:.515,lead:-1}
 };
-
-// At the shelf, release pressure and relax individual fingertips
-// before regripping the bottle for inspection.
-function bottleGrip(mesh) {
-  const {V}=mesh,points=[];
-  const radius=4.242;
-  for(const hand of mesh.groups)if(hand.center&&hand.side<0){
-    const [x,y]=hand.center;
-    for(let i=hand.from;i<hand.to;i+=3) {
-      const a=V[i]-x,b=V[i+1]-y,r=hypot(a,b);
-      if(!r)continue;
-      const finger=(i/3-hand.vert-437)/144,thumb=finger>=4;
-      const pad=1-ease(r,radius+.27,radius+1.73);
-      const tip=finger<0?0:ease(finger%1,.14,.99);
-      const distance=max(radius+.008,r-pad*.257);
-      points.push({i,x,y,a:a/r,b:b/r,tip,pad,distance,thumb});
-    }
-  }
-  return load=>{
-    for(const {i,x,y,a,b,tip,pad,distance,thumb} of points){
-      const d=max(radius+.008,distance-.105*load*pad)
-        +tip*(1-load)*(thumb?.51:.66);
-      V[i]=x+a*d;
-      V[i+1]=y+b*d;
-    }
-  };
-}
 
 function unpack(actor,id,job,state) {
   const item=shelf(actor,id),red=id===74;
@@ -53,7 +27,7 @@ function unpack(actor,id,job,state) {
     const height=hold(u,.084,.296,.702,.916);
     const inspect=hold(u,.162,.258,.31,.422)+hold(u,.581,.692,.733,.839);
     const cross=hold(u,.285,.401,.604,.72);
-    const carry=hold(u,.073,.115,.39,.442)+hold(u,.555,.61,.89,.936);
+    const squeeze=hold(u,.031,.078,.418,.467)+hold(u,.533,.584,.923,.977);
     const lift=hold(u,.081,.213,.34,.415)+hold(u,.59,.656,.791,.919);
     const x=.079+(job.left-.079)*cross-(red?.152:.087)*inspect*(1-cross);
     const y=.961+.27*height+(red?.149:.104)*lift;
@@ -61,8 +35,12 @@ function unpack(actor,id,job,state) {
     item.visible=true;
     item.position.set(x,y,z);
     pose.right=[x,y,z];
-    pose.grip={right:{axis:[0,1,0]}};
-    pose.pole={right:[-1.11-(red?.537:.166)*inspect-.74*lift,-1,-.62+.404*lift]};
+    // Clear the lower shelf before opening the elbow. Turn the hand
+    // with the bottle, then square the label to its slot.
+    const raised=hold(u,.137,.215,.808,.878);
+    const tangent=T.MathUtils.lerp(red?.165:.232,.318,raised)-.101*cross;
+    pose.grip={right:{axis:[0,1,0],tangent}};
+    pose.pole={right:[-1.11-(red?.537:.166)*inspect-.74*lift,-1+.91*raised-.51*cross,-.62+.404*lift]};
     // Keep the other hand relaxed behind the lower cart while reaching
     // over it. Shift its elbow as the shoulder turns toward the shelf.
     pose.left={free:true,lift:-.129-.079*cross,spread:.204+.056*lift,
@@ -72,7 +50,9 @@ function unpack(actor,id,job,state) {
     pose.sway=-.027*cross;
     state.sway=1.81-5.05*cross;
     state.drop=.85+3.24*(1-height)*(1-.69*lift);
-    state.load=.081+.91*carry;
+    // Keep the original breath and expression cue independent of the grip.
+    state.load=.081+.91*(hold(u,.073,.115,.39,.442)+hold(u,.555,.61,.89,.936));
+    state.squeeze=squeeze;
     state.turn=.184*(1-cross)-.103*cross-.059*inspect;
     state.tilt=.028*sin(1.43*t)+(red?-.076:.086)*inspect;
     const read=hold(u,.395,.469,.536,.607);
@@ -138,7 +118,7 @@ export function stockroom(actor,id) {
   function animate(mesh,pose,t,face){
     if(!fit){
       fit=cutGarments(mesh,actor);
-      pressure=bottle?bottleGrip(mesh):loadPalms(mesh,actor,23);
+      pressure=bottle?shelfGrip(mesh,actor,state.item):loadPalms(mesh,actor,23);
       const update=actor.afterPose;
       const vest=!bottle&&fitVest(mesh,actor,id);
       const hand=mesh.groups.find(g=>g.name==='Hand R');
@@ -148,8 +128,8 @@ export function stockroom(actor,id) {
         update();
         if(vest)vest();
         if(bottle) {
-          // Read the radial direction of the right knuckles after the
-          // arm solve. Turn the label with the hand around the glass.
+          // Keep the calibrated label anchor on the same 23 vertices.
+          // They now span two fixed palm rows below the moving digits.
           const ring=hand.vert+14*23;
           knuckle.set(0,0,0);
           for(let j=ring;j<ring+23;j++)knuckle.add(v.fromArray(actor.rig.positions,3*j));
@@ -165,7 +145,7 @@ export function stockroom(actor,id) {
     }
     const {c,z,walk,shift,sway,bend,turn,drop,load,pick,focus,reply,nod,tilt}=state;
     fit(walk,2*PI*c);
-    pressure(load);
+    pressure(bottle?state.squeeze:load);
     eye.set(sway*.01+pose.sway,mesh.head*.01-.097*bend-drop*.01,.08+.51*bend);
     look.set(-.29*(job.lead||1),1.62,1.83-z).sub(eye);
     direction.subVectors(pick,eye);
