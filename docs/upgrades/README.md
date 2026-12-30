@@ -152,6 +152,7 @@ python tools/check-upgrade-campus-cheeks.py http://localhost:9000
 python tools/check-upgrade-campus-articulation.py http://localhost:9000
 python tools/check-upgrade-campus-blink.py http://localhost:9000
 python tools/check-upgrade-campus-kitchen.py http://localhost:9000
+python tools/check-upgrade-tool-palms.py http://localhost:9000
 python tools/check-upgrade-campus-resting.py http://localhost:9000
 python tools/check-upgrade-campus-grasp.py http://localhost:9000
 python tools/check-upgrade-campus-fingers.py http://localhost:9000

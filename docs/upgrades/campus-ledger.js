@@ -1,3 +1,4 @@
+import {workHand} from './campus-work-hand.js';
 import * as T from 'three';
 import {cuticles} from './campus-hands.js';
 const {sin,cos,exp,PI}=Math;
@@ -143,40 +144,13 @@ function clasp(mesh,actor,s) {
   const hand=mesh.groups.find(g=>g.name==='Hand'+suffix);
   const fore=mesh.groups.find(g=>g.name==='Forearm'+suffix);
   const {positions,normals,indices}=actor.rig;
-  const {geometry}=actor.body;
-  const {color,stitch}=geometry.attributes;
-  const skin=new T.Color().fromBufferAttribute(color,fore.vert+15*13);
   const y0=-17+7*s, first=hand.vert;
   const point=()=>new T.Vector3(), p=point(),q=point(),n=point();
   const bell=x=>exp(-x*x);
-  const at=Array.from({length:1157},point);
   const joint=point(),axis=point(),across=point(),up=point();
-  let cursor=hand.start;
-  function triangle(a,b,c){
-    indices[cursor++]=first+a;
-    indices[cursor++]=first+(s>0?b:c);
-    indices[cursor++]=first+(s>0?c:b);
-  }
-  function bridge(lo,hi,skip=false){
-    const m=lo.length,k=hi.length;
-    let i=0,j=0;
-    while(i<m||j<k){
-      if(skip&&i===10&&j===10){i=j=14;continue;}
-      if((i+1)*k<=(j+1)*m)triangle(lo[i%m],lo[++i%m],hi[j%k]);
-      else triangle(lo[i%m],hi[(j+1)%k],hi[j++%k]);
-    }
-  }
-  function paint(i,x,y,d,fold=0){
-    const value=.985-.048*fold+.035*d;
-    color.setXYZ(first+i,skin.r*(value+.029*fold),skin.g*value,skin.b*(value-.023*fold));
-    stitch.setXYZW(first+i,Math.round(100*x),Math.round(100*y),-1,Math.round(-20000-800*d));
-  }
-  const ring=(f,k)=>Array.from({length:9},(_,i)=>437+144*f+9*k+i);
-  const roots=[];
-  const height=[86,92,98,104,111,116,121,129,135,139,143,147,151,155,158,160];
+  const {at,ring,web:joins,height,paint,rows,rim,edge}=workHand(actor,hand,fore,10);
   for(let f=0;f<5;f++){
-    const thumb=f===4,root=ring(f,0);
-    roots.push(root);
+    const thumb=f===4;
     const y=26.4-17.6*f,r=[8.45,8.64,8.15,7.3,10.42][f];
     const tip=[85,79,84,98][f];
     const path=thumb?[
@@ -204,42 +178,10 @@ function clasp(mesh,actor,s) {
       }
     }
   }
-  // Weld the sides of adjacent finger roots. The outside of the four
-  // openings is also the last palm ring, with no cap across the web.
-  for(let f=0;f<3;f++)for(let j=1;j<=3;j++){
-    const i=roots[f][9-j];
-    roots[f+1][j]=i;
+  for(const {i,f,j} of joins){
     at[i].set(j===2?146:148,17.6*(1-f),[34,27,20][j-1]);
     paint(i,at[i].y,86,2-j);
   }
-  const edge=[];
-  for(let f=3;f>=0;f--){
-    if(f===3)edge.push(roots[f][7],roots[f][8]);
-    edge.push(roots[f][0],roots[f][1]);
-    if(f===0)edge.push(roots[f][2]);
-  }
-  for(let f=0;f<4;f++)edge.push(...roots[f].slice(f?4:3,7));
-
-  // A side opening spans three palm rows and four sectors for the
-  // thumb mound. Leave the far end of the wrist inside the forearm.
-  let start=0;
-  const rows=Array.from({length:17},(_,k)=>
-    Array.from({length:k===0?22:k===1?23:24},()=>start++));
-  rows.push(edge);
-  for(let k=0;k<17;k++)bridge(rows[k],rows[k+1],k>=8&&k<11);
-  const rim=[...rows[8].slice(11,15),rows[9][14],rows[10][14],
-    ...rows[11].slice(10,15).reverse(),rows[10][10],rows[9][10],rows[8][10]];
-  roots[4]=rim;
-  for(const [f,root] of roots.entries()){
-    let row=root;
-    for(let k=1;k<=15;k++){
-      const next=ring(f,k);
-      bridge(row,next);
-      row=next;
-    }
-    for(let j=1;j<8;j++)triangle(row[0],row[j],row[j+1]);
-  }
-  if(cursor!==hand.end)throw Error('Ledger hand index range');
   const end=point().set(148,0,27), palm=[];
   for(let k=0;k<17;k++)for(const [j,i] of rows[k].entries()){
     const t=(k-2)/15,a=PI*(2*j/rows[k].length-.5),u=sin(a),d=cos(a);
@@ -253,11 +195,6 @@ function clasp(mesh,actor,s) {
       offset:point().set(-4.1*pad,0,-6.1*pad).addScaledVector(p.subVectors(to,end),blend)});
     paint(i,x,86*t,d);
   }
-  geometry.index.needsUpdate=color.needsUpdate=stitch.needsUpdate=true;
-  // Use valid skin positions even for the unused end of the former palm
-  // and the nine original thumb base slots. Neither is drawn.
-  for(let i=start;i<437;i++)at[i]=at[0];
-  for(let i=0;i<9;i++)at[1013+i]=at[rim[Math.round(14*i/9)]];
   const centres=[point(),point()];
   const mound=ring(4,1).map((i,j)=>({i,base:at[i].clone(),k:Math.round(j*14/9)}));
   // Relax the join between the broad thenar pad and the round base

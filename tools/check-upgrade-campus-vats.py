@@ -90,6 +90,12 @@ with sync_playwright() as pw:
         // thumb). Archived and current meshes can have different density.
         function strips(name) {
           const g=groups.find(gr=>gr.name===name),out=[];
+          // The welded hand uses the same palm and finger vertex slots,
+          // but the index buffer now also bridges the five roots.
+          if(name.startsWith('Hand '))return [
+            {first:g.vert,n:23,rows:19},
+            ...Array.from({length:5},(_,i)=>({first:g.vert+437+144*i,n:9,rows:16}))
+          ];
           for(let j=g.start;j<g.end;) {
             const first=I[j],n=max(I[j+1],I[j+2])-first;
             if(n<=0)throw Error('Bad hand strip');
