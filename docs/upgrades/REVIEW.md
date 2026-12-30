@@ -10,6 +10,7 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 | Study | What to watch |
 | --- | --- |
+| [Face structure](review/face-structure.md) | Compare nine faces and three timed actions. [Anatomy and sources](review/face-references.md) covers landmarks, expression and repeated facial surfaces. |
 | [Bows, ribbons and ties](review/neckwear.md) | Compare the folded layers from above and follow the ribbon ends during the walk. |
 | [Fruit grips](review/fruit-grip.md) | Follow Pia’s little finger into the palm and check the thumb under the apple. |
 | [Apron walks](review/campus-arm-ease.md) | Compare elbow spacing and the free swing of the wrists on fourteen walkers. |
