@@ -30,10 +30,16 @@ function cartilage(mesh,side,points,pigment,indices) {
       const lobe=fall((y+.794)/.23);
       const fold=.31*rim+.251*bank+.152*fork+.259*tragus+.181*antitragus;
       const depth=relief*(fold-.208*concha-.093*meatus+.16*lobe);
-      const x=(7.29+.32*y+face*(face>0?1.033:1.25)+depth-.073*z)*width;
-      const h=-1+2.92*y+.058*z-.154*mature*lobe;
-      const front=.50-.315*y+z*(1.495+.22*y-.135*lobe);
-      points.push(side*x*.01,(head+(h<0?h*length:h))*.01,front*.01);
+      // Brow to nose-base, width half the height, long axis tipped back.
+      const top=2.72*length, bottom=-4.28*length;
+      const half=(top-bottom)/2, mid=(top+bottom)/2;
+      const tilt=17.5*Math.PI/180;
+      const along=y*half;
+      const h=mid+along*Math.cos(tilt)-.12*mature*lobe;
+      const earW=half; // front-to-back = half the brow-to-nose height
+      const x=(7.22+.28*y+face*(face>0?1.12:1.28)+depth-.06*z)*width;
+      const front=.42-.18*y+z*(earW*.92+.16*y-.12*lobe)-along*Math.sin(tilt);
+      points.push(side*x*.01,(head+h)*.01,front*.01);
       const hollow=fall((hypot(y,z)-.655)/.114)*step(y,-.41,.2);
       const shade=1+relief*(.256*fold-.31*concha-.218*meatus-.133*hollow-.07+.07*lobe);
       const warmth=.6*relief+.27*rim+.25*lobe;

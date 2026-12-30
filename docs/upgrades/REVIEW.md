@@ -4,6 +4,8 @@
 
 The library contains **396 human appearances, 2 robot appearances, 66 animals and 112 sculptures**. The same person can appear in different scenes. The measurements below come from the human studies, with separate checks for the guides. The reference is the left pane. The right pane contains the working performance.
 
+[Human ears](review/ears.md) seats a closed pinna on the Upgrade copies, from the brow line to the base of the nose, with the helix, antihelix, concha, tragus and lobe. Hummin is unchanged.
+
 **Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves remain, and the highlight bands follow each groom’s own colour, so dark hair stays dark. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Equip reading hands now keep a separate length and curl for each finger. Fingers on the campus and village rigs still curl together. The people have yet to meet a photorealistic standard.
 
 [Equip hands](review/equip-hands.md) compares Reader B, the tasting host, and the espresso barista before and after the finger-length and knuckle-arc fit.

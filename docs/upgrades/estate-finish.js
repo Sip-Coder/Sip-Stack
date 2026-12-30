@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {makeEar, tintEar} from './human-ear.js';
 
 const {sin,cos,exp,abs,PI,sign,max}=Math;
 const bell=x=>exp(-x*x);
@@ -17,39 +18,13 @@ function pinnae(mesh,m,skin) {
     visible.push(I[k],I[k+1],I[k+2]);
   }
   geometry.setIndex(visible);
-  const xyz=[],rgb=[],tri=[];
-  const width=40,rows=32;
+  // Portrait positions are already metres: brow near +2.4 cm, nose base near -4.2 cm.
+  const top=.028, bottom=-.044, x=.072, z=.004;
   for(const s of [-1,1]) {
-    for(let j=0;j<=rows;j++)for(let i=0;i<width;i++) {
-      const a=i*PI*2/width,t=j*PI/rows,r=sin(t);
-      const x=r*sin(a),y=r*cos(a),w=cos(t);
-      const rim=bell((r-.845)/.128);
-      const bowl=bell((x+.195)/.359)*bell((y+.06)/.374);
-      const lobe=bell((y+.74)/.242);
-      const fold=bell((x-.36+.58*(y+.02)**2)/.149)*bell((y-.05)/.576);
-      const fork=bell((y-.36+.34*x)/.101)*bell((x-.045)/.38);
-      const tragus=bell((x+.53)/.173)*bell((y+.085)/.147);
-      const relief=w>0?.324*rim+.196*fold+.125*fork+.312*tragus-.419*bowl+.157*lobe:0;
-      // Seat the lobe in the jaw, tipping the upper helix outward.
-      const u=1.54*x*(1+.15*y),z=.89*w+relief;
-      xyz.push(.01035*s*(7.46+.88*z+.414*u+.299*y),.01*(-1+2.875*y),.01*(.46+.448*z-.89*u-.388*y));
-      const shade=w>0?.83+.17*rim+.156*fold-.584*bowl+.105*lobe:.72;
-      rgb.push(skin.r*shade*1.018,skin.g*shade*.916,skin.b*shade*.931);
-      if(j) {
-        const p=xyz.length/3-1,q=i===width-1?p-i:p+1;
-        if(s>0)tri.push(p-width,q-width,p,p,q-width,q);
-        else tri.push(p-width,p,q-width,p,q,q-width);
-      }
-    }
+    const ear=makeEar('Ear skin', {side:s, top, bottom, x, z}, skin);
+    tintEar(ear, skin);
+    mesh.add(ear);
   }
-  const shell=new T.BufferGeometry();
-  shell.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-  shell.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-  shell.setIndex(tri);
-  shell.computeVertexNormals();
-  const ear=new T.Mesh(shell,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.64}));
-  ear.name='Ear skin';
-  mesh.add(ear);
 }
 
 // The plaits follow the crown up and the brim out, including the turn

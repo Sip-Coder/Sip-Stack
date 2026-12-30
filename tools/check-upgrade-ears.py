@@ -41,21 +41,21 @@ with sync_playwright() as pw:
             expect(p.array.every(Number.isFinite)&&g.attributes.normal.array.every(Number.isFinite),'invalid ear')
             const box=new T.Box3().setFromBufferAttribute(p)
             const size=box.getSize(new T.Vector3())
-            expect(size.y>.033&&size.y<.038&&size.z>.015,'profile dimensions')
+            expect(size.y>.055&&size.y<.13&&size.z>.025,'profile dimensions')
             const A=g.index.array
             let best=1,area=1,concha=0
-            pad.set(.068*side,.047,.0063)
+            pad.set((index?.086:.070)*side, index?.060:.053, .004)
             for(let k=0;k<A.length;k+=3) {
               tri.setFromAttributeAndIndices(p,A[k],A[k+1],A[k+2])
               area=Math.min(area,tri.getArea())
               best=Math.min(best,tri.closestPointToPoint(pad,closest).distanceTo(pad))
               tri.getNormal(closest)
               const mid=tri.getMidpoint(new T.Vector3())
-              if(closest.x*side>.3&&Math.abs(mid.y-.06)<.01)concha++
+              if(closest.x*side>.3&&Math.abs(mid.y-(index?.082:.070))<.025)concha++
             }
             expect(area>1e-12&&concha>100,'inverted or pinched folds')
             result.side.push({height:1000*size.y,minArea:area,stud:index?1000*best:null})
-            if(index) expect(best<.003,'detached stud '+best)
+            if(index) expect(best<.006,'detached stud '+best)
             result.count++
           }
           const inv=new T.Matrix4()

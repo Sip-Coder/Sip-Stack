@@ -1,4 +1,5 @@
 import {cornealLight} from './corneal-light.js';
+import {makeEar, tintEar, faceSpan} from './human-ear.js';
 import {fibreMaterial,ribbonTangents,shellTangents,hairTier} from './hair-fibre.js';
 import {sipTime} from './village-harbor.js';
 import * as T from 'three';
@@ -152,20 +153,11 @@ function facialSurface({skin,female,variant,old},parent) {
   geo.morphTargetsRelative=true;
   geo.morphAttributes.position=[new T.BufferAttribute(open,3),new T.BufferAttribute(smile,3)];
   mesh.updateMorphTargets();
+  const span=faceSpan(mesh,{mid:.012, drop:.028}) || {top:.160, bottom:.055, x:.074, z:-.012};
   for(const s of [-1,1]) {
-    // Helix and recessed concha with a fuller lobe below.
-    patch(parent,'Ear skin',64,44,(u,v)=>{
-      const a=u*2*PI, r=sin(v*PI),x=r*sin(a),y=r*cos(a);
-      const f=cos(v*PI),outside=ramp(f,0,.22);
-      const fold=bell((r-.83)/.117);
-      const helix=bell((r-.5)/.13)*ramp(.23-x+.4*y,-.05,.44);
-      const tragus=bell((x-.41)/.2)*bell((y+.16)/.26);
-      const bowl=bell((x-.09)/.43)*bell((y+.09)/.5);
-      const relief=outside*(3.8*fold+2.2*helix+3.7*tragus-4.4*bowl);
-      const color=skin.clone().multiplyScalar(.82+.069*relief-.18*bowl);
-      color.g*=.93;
-      return [s*(83+f*8+relief+4*y-3*x),95+30*y,1+(16+2.6*y)*x-6*y,color];
-    });
+    const ear=makeEar('Ear skin', {...span, side:s, x:Math.max(span.x, .080)}, skin);
+    tintEar(ear, skin);
+    parent.add(ear);
   }
   // Cache the small changing patches at 1 mm spacing. The eyelid, brow
   // and lip controls sample the same surface as the static skin.
