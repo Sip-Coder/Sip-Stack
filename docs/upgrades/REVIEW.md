@@ -6,10 +6,14 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 ## Faces, gestures and contact
 
-[Play the matched comparisons](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html#village). The earlier images show the previous right-hand performance. People provides the unchanged reference in the studio.
+[Play the matched comparisons](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html#blinks). The earlier images show the previous right-hand performance. People provides the unchanged reference in the studio.
 
 | Study | What to watch |
 | --- | --- |
+| [Conversation and hairlines](review/village-hair.md) | Watch the two Cantina neighbors blink at different times, then compare the fringe and crown on 11 villagers. |
+| [Contact with the page](review/reader-pads.md) | Look at the pad of each reader’s index finger as it lifts to start another line. |
+| [Beards and stubble](review/tour-beards.md) | Follow the hairline across 15 moving jaws in Astra and ISG. |
+| [Aisle walks](review/equip-aisle.md) | Compare the trouser seams and the swing of the elbows on 13 walking guests. |
 | [Village portraits](review/village-expression.md) | Light follows the moving cheek and jaw on 11 faces. Follow the Oarsman’s pupils through the low-angle turn. |
 | [Astra and ISG](review/tour-lids.md) | Compare open eyes, the closing lid and a full blink on 46 faces. The table gives each appearance’s times. |
 | [Café conversation](review/equip-turn.md) | Both guests now look back to the speaker before they reply. |

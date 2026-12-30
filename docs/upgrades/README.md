@@ -117,8 +117,10 @@ python tools/check-upgrade-explorer-hair.py http://localhost:9000
 python tools/check-upgrade-guide-portrait.py http://localhost:9000
 python tools/check-upgrade-tour-features.py http://localhost:9000
 python tools/check-upgrade-tour-lids.py http://localhost:9000
+python tools/check-upgrade-tour-beards.py http://localhost:9000
 python tools/check-upgrade-equip-attention.py http://localhost:9000
 python tools/check-upgrade-equip-turn.py http://localhost:9000
+python tools/check-upgrade-equip-aisle.py http://localhost:9000
 python tools/check-upgrade-shoulders.py http://localhost:9000
 python tools/check-upgrade-campus-walk-fit.py http://localhost:9000
 python tools/check-upgrade-village-oars.py http://localhost:9000
@@ -207,12 +209,15 @@ python tools/check-upgrade-campus-river.py http://localhost:9000
 python tools/check-upgrade-equip-wildlife.py http://localhost:9000
 python tools/check-upgrade-village-portrait.py http://localhost:9000
 python tools/check-upgrade-village-expression.py http://localhost:9000
+python tools/check-upgrade-village-blinks.py http://localhost:9000
+python tools/check-upgrade-village-hair.py http://localhost:9000
 python tools/check-upgrade-village-fit.py http://localhost:9000
 python tools/check-upgrade-village-waistcoat.py http://localhost:9000
 python tools/check-upgrade-equip-contours.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-hands.py http://localhost:9000
 python tools/check-upgrade-reading-hands.py http://localhost:9000
+python tools/check-upgrade-reading-pads.py http://localhost:9000
 python tools/check-upgrade-reference.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-equip-lids.py http://localhost:9000

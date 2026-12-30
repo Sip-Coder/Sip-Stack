@@ -1,5 +1,5 @@
 import {cornealLight} from './corneal-light.js';
-import {fibreMaterial,ribbonTangents,shellTangents,hairTier} from './hair-fibre.js';
+import {fibreMaterial,ribbonTangents,hairTier} from './hair-fibre.js';
 import {sipTime} from './village-harbor.js';
 import * as T from 'three';
 
@@ -212,76 +212,124 @@ function coiffure({hair,female,variant,skin},parent,section) {
     [178,.52,3,.57,.25],[157,.65,9,-1.33,.89],[164,-.45,3,-.66,.73],
     [182,.22,7,.24,.24],[164,-.64,6.5,1.28,.37]
   ][variant];
-  function outline(t,v) {
+  const low=hairTier()==='low';
+  // Head space, in millimetres. Pull the crown off the centre axis and
+  // comb the sections into a whorl instead of a radial point.
+  const spiral=comb<0?-1:1;
+  const grey=variant===3||variant===6;
+  function outline(t,v,drop=0,lift=0) {
     const sway=sin(11*t+15*v+variant);
-    const a=t+(1-v)*v*(comb+.32*curl*sway);
+    const crown=ramp(v,.49,1);
+    const a=t+(1-v)*v*(comb+.22*curl*sway)+spiral*.81*crown;
     const frontal=ramp(cos(a),.37,.97);
-    const widow=4*bell((a-.05)/.19);
-    const temple=(female?11:16)*bell((abs(a)-1.22)/.134);
+    const widow=3.5*bell((a-.05)/.19);
+    const temple=(female?6.5:10.5)*bell((abs(a)-1.22)/.17);
     const edge=mix((female?44:72)+54*ramp(cos(a),-.68,.49),forehead,frontal)
-      +4.7*sin(a*5+variant)+1.55*sin(a*13+2*variant)+1.23*sway-temple-widow
-      +(female?3.5:12)*bell((abs(a)-.88)/.21)+1.23*sin(t*69);
+      +4.7*sin(a*5+variant)+1.55*sin(a*13+2*variant)+1.23*sway-temple-widow-.96*sin(19*t+2*variant)
+      +(female?3.5:12)*bell((abs(a)-.88)/.21)+.36*sin(t*39);
     // Tuck the temple behind the top of the ear. A thick swept lock
     // otherwise intersects the concha as it curves over the sideburn.
     const ear=ramp(abs(a),1.29,1.56)*(1-ramp(abs(a),1.64,1.93));
-    const y=mix(mix(edge,121,ear),228.98,sin(v*PI*.5));
+    const y=mix(mix(edge,121,ear),228.98,sin(v*PI*.5))-drop;
     const ridge=cos(33*t+v*8+sin(13*t))+.54*sin(52*t-v*7);
     const flow=bell((t-part)/.12);
-    const d=(1.4+ramp(v,0,.17)*wave+(ridge+curl*sway)*1.04*sat(v*12)-flow*2.48*sat(v*7))*(1-v**4);
+    const rise=ramp(v,0,.065);
+    const d=(-.37+rise*2.13+ramp(v,0,.17)*wave+
+      ((ridge+curl*sway)*.8-flow*2.12)*ramp(v,.01,.14))*(1-v**4)+lift;
     const c=cos(a);
-    return [(section(y,1)+d)*sin(a),y+(wave+2)*v-9*flow*v*(1-v),
-      mix(section(y,2),section(y,3),.5+.5*Math.sign(c)*abs(c)**.74)+c*d];
+    return [(section(y,1)+d)*sin(a)+9*part*crown,
+      y+(wave+2)*v-9*flow*v*(1-v),
+      mix(section(y,2),section(y,3),.5+.5*Math.sign(c)*abs(c)**.74)+c*d-12*crown];
   }
-  const {mesh}=patch(parent,'Swept hair',192,32,(u,v)=>{
+  const segments=192,rows=32,stride=segments+1;
+  const {mesh}=patch(parent,'Swept hair',segments,rows,(u,v)=>{
     const t=(u-.5)*2*PI;
-    const color=hair.clone().multiplyScalar((.82+.16*cos(33*t+v*8+sin(13*t))+
+    const color=hair.clone().multiplyScalar((.83+.15*cos(33*t+v*8+sin(13*t))+
       .11*cos(72*t)+.1*sin(11*t+15*v+variant))*(.73+.27*ramp(v,0,.10)));
+    color.multiplyScalar(grey?.78:1).lerp(skin,.53*(1-ramp(v,0,.046)));
     return [...outline(t,v),color];
   },.57);
   // Fibres run along the combed sections and fan out near the part.
   // Fade the finest striations on distant silhouettes and at the crown.
   const uv=[];
-  for(let j=0;j<=32;j++) for(let i=0;i<=192;i++) uv.push(i/192,j/32);
+  for(let j=0;j<=rows;j++) for(let i=0;i<=segments;i++) uv.push(i/segments,j/rows);
   mesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  shellTangents(mesh.geometry);
+  // Each column already describes the path of a lock. Use it for the
+  // anisotropic highlight too, including near the horizontal crown.
+  const p=mesh.geometry.attributes.position;
+  const tangent=new T.BufferAttribute(new Float32Array(p.array.length),3);
+  const along=new T.BufferAttribute(new Float32Array(p.count),1);
+  const delta=new T.Vector3(),prior=new T.Vector3();
+  for(let i=0;i<p.count;i++) {
+    const row=Math.floor(i/stride);
+    delta.fromBufferAttribute(p,row===rows?i:i+stride);
+    prior.fromBufferAttribute(p,row===0?i:i-stride);
+    delta.sub(prior).normalize().toArray(tangent.array,3*i);
+    along.setX(i,row/rows);
+  }
+  mesh.geometry.setAttribute('strandTangent',tangent);
+  mesh.geometry.setAttribute('strandRoot',along);
   // Strand lanes first, then the fibre highlight wraps that compile.
   mesh.material.onBeforeCompile=shader=>{
+    shader.uniforms.hairPart={value:part};
     shader.vertexShader='varying vec2 sweep;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\nsweep=uv;');
-    shader.fragmentShader='varying vec2 sweep;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader='uniform float hairPart; varying vec2 sweep;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
-      float t=6.283185*sweep.x;
+      float t=6.283185*(sweep.x-.5);
       float v=sweep.y;
       float flow=t+.005*sin(12.*t+9.*v)+.003*sin(26.*t-6.*v);
-      float bands=.54*cos(28.*flow+3.*v)+.30*cos(56.*flow+5.*v);
+      float bands=.25*cos(28.*flow+3.*v)+.15*cos(56.*flow+5.*v);
       float lines=.15*cos(163.*flow+9.*v)+.19*sin(287.*flow-13.*v);
-      float fine=.21*sin(532.*flow+sin(173.*t));
+      float fine=.23*sin(532.*flow+sin(173.*t))+.13*cos(715.*flow-1.7*sin(63.*t));
       float w=fwidth(flow);
-      diffuseColor.rgb*=1.+bands*(1.-smoothstep(.018,.044,w))+
-         lines*1.85*(1.-smoothstep(.012,.028,w))+
-         fine*1.4*(1.-smoothstep(.0025,.01,w));
+      float base=1.-smoothstep(.08,.44,v);
+      float strandPart=(1.-smoothstep(.012,.067,abs(t - hairPart+.017*sin(33.*v))))*base;
+      diffuseColor.rgb*=1.-.34*strandPart;
+      diffuseColor.rgb*=max(.08,1.+bands*(1.-smoothstep(.018,.044,w))+
+         lines*1.44*(1.-smoothstep(.012,.028,w))+
+         fine*1.22*(1.-smoothstep(.0025,.01,w)));
       `);
   };
   mesh.material.customProgramCacheKey=()=> 'village-coiffure-fibre';
-  fibreMaterial(mesh.material,{gain:1.5,key:'village-shell'});
-  // A fringe of tapered ribbons breaks the perfectly even hairline.
+  fibreMaterial(mesh.material,{gain:1.18,key:'village-shell'});
+  // Layer short, fine root hairs over the skin transition. Longer locks
+  // overlap in loose groups, changing direction through the part. All
+  // strips start under the skin or inside the shell and taper at the tip.
   const pos=[],tint=[],indices=[];
-  const wisps=hairTier()==='low'?148:296;
-  for(let i=0;i<wisps;i++) {
-    const a=(i/wisps-.5)*2*PI+.004*sin(i*42);
-    const ink=hair.clone().multiplyScalar(.84+.35*sin(i*13.45));
-    for(let k=0;k<=12;k++) {
-      const f=k/12, v=.32*f;
-      const t=a+.04*cos(2*a+i)*f-.045*comb*(1-f)**7;
-      const tintAtRoot=ink.clone().lerp(skin,.24*bell(f/.11));
-      for(const side of [-1,1]) {
-        const [x,y,z]=outline(t+.007*side*(.08+sin(f*PI)),v);
+  const clusters=low?86:145;
+  const count=clusters*4;
+  const seed=i=>.5+.5*sin(i*341.563+variant*87.62);
+  for(let i=0;i<count;i++){
+    const strand=i%4,group=Math.floor(i/4);
+    const short=strand!==3;
+    const t=(group/clusters-.5)*2*PI+.011*sin(group*42)+(strand-1)*.012;
+    const blade=.72+.28*cos(t*7+variant);
+    const direction=Math.tanh((t-part)*5);
+    const cluster=seed(group*1.94);
+    const dip=(.71+.29*sin(t*8+variant))*(.39+.61*cluster);
+    const fine=seed(i*1.38);
+    const reach=(short?.076+.13*fine:.38+.31*fine)*blade;
+    const length=short?9:13;
+    const pigment=hair.clone().multiplyScalar((.74+.61*seed(i+1.53))*(grey?.73:1));
+    const hairline=short ? (2.7+5.6*seed(i*.69))*dip : 0;
+    const spread=short?(strand===1?.0068:.0029)+.002*fine:.004+.006*seed(i*1.67);
+    const offset=short ? .023+.116*cluster : .05+.12*fine;
+    const base=short?0:.028+seed(i*.93)*.26;
+    const peak=short?1.76:1.28+1.66*fine;
+    for(let k=0;k<=length;k++){
+      const f=k/length;
+      const angle=t+offset*direction*f+.025*sin(f*PI)*sin(group*.78);
+      const width=spread*(.035+sin(f*PI)**.65);
+      const v=base+reach*f;
+      const shade=pigment.clone().lerp(skin,short?.66*(1-ramp(f,.04,.48)):0);
+      const lift=peak*sin(PI*f)**.72-(short?1.1*f:.89);
+      for(const sign of [-1,1]){
+        const [x,y,z]=outline(angle+sign*width,v,hairline*(1-f),lift);
         const id=pos.length/3;
-        const fly=(.51+.39*cos(i*23.12))*(1-f);
-        const wisp=(.32+.62*abs(sin(i*4.12)))*fly;
-        pos.push((x+sin(t)*fly)*.001,(y-3.3*wisp*bell(f/.17))*.001,(z+cos(t)*fly)*.001);
-        tint.push(tintAtRoot.r,tintAtRoot.g,tintAtRoot.b);
-        if(side>0 && k) indices.push(id-3,id-2,id-1,id-1,id-2,id);
+        pos.push(.001*x,.001*y,.001*z);
+        tint.push(shade.r,shade.g,shade.b);
+        if(sign>0 && k)indices.push(id-3,id-2,id-1,id-1,id-2,id);
       }
     }
   }
@@ -292,7 +340,7 @@ function coiffure({hair,female,variant,skin},parent,section) {
   g.computeVertexNormals();
   ribbonTangents(g);
   const wispMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72});
-  fibreMaterial(wispMat,{gain:1.28,key:'village-wisp'});
+  fibreMaterial(wispMat,{gain:.83,key:'village-wisp'});
   const fringe=new T.Mesh(g,wispMat);
   fringe.name='Hair wisps';
   parent.add(fringe);
@@ -617,6 +665,25 @@ export function conversation(time,guest) {
   return {speak,point,nod,smile,emphasize,breakPhrase,glance,listen,reflect,follow,acknowledge,inhale};
 }
 
+// Use the 12 s dialogue clock for both views of a pair. The inherited
+// crowd blink advances on the last frame sampled and can miss a closure
+// on a seek. Here each pause begins just before a change of attention.
+// Times are onset and duration. The taster's longer closure on the sip
+// comes from the glass action below.
+const pauses={
+  neighbor:[[2.16,.176],[4.82,.215],[8.42,.185],[11.56,.19]],
+  guest:[[1.29,.191],[5.63,.208],[7.94,.174]],
+  pier:[[1.84,.167],[5.28,.214],[9.19,.195]],
+  terrace:[[.87,.187],[8.09,.19],[10.82,.212]]
+};
+function responseBlink(t,events,eye) {
+  for(const [start,duration] of events) {
+    const u=(t%12-start-.007*eye)/duration;
+    if(u>=0 && u<=1)return beat(u,0,.333,.148,.519);
+  }
+  return 0;
+}
+
 export function portrait(worker,row,paired=false) {
   const {rig}=worker, profile=rig.portrait;
   const head=rig.bones[rig.head];
@@ -626,6 +693,8 @@ export function portrait(worker,row,paired=false) {
   const lips=mouth(profile,head,depth,paired);
   const guest=rig.style==='scarf',dock=row.image.includes('pier-hand');
   const phase=.87*profile.variant+(dock?1.72:0);
+  const events=dock ? pauses.pier : row.image.includes('terrace-taster') ? pauses.terrace :
+    guest ? pauses.guest : pauses.neighbor;
   const sight=new T.Vector3(),finger=new T.Vector3();
   return (t,partner,gesture)=>{
     const talk=worker.action==='talk';
@@ -706,7 +775,8 @@ export function portrait(worker,row,paired=false) {
     face.morphTargetInfluences[1]=happy;
     for(const [i,side] of rig.sides.entries()) {
       const eye=rig.bones[side.eye];
-      const blink=Math.max(ramp(-eye.position.z+.077,0,.0024),.21*sip,savor,.16*strain);
+      const close=paired ? responseBlink(t,events,i) : ramp(-eye.position.z+.077,0,.0024);
+      const blink=Math.max(close,.21*sip,savor,.16*strain);
       const track=eye.rotation;
       const lift=terrace?1.58*after-.61*sip+voice*(.88+2.6*accent)+.73*smile:talk?voice*(.88+2.64*accent)+.95*smile+1.86*listen-.72*reflect:
         tasting?1.68*after-.61*sip:focus?-1.27-.86*strain:.56*cos(1.8*t+phase)-.88*exertion;
