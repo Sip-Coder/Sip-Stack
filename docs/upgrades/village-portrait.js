@@ -41,6 +41,22 @@ function patch(parent,name,n,m,point,roughness=.6,moving=false) {
   return {mesh,draw};
 }
 
+// Bake the normal change for each expression once. Three blends these
+// alongside the matching position deltas, including between syllables.
+function expressionNormals(geo) {
+  const {position,normal}=geo.attributes;
+  const rest=position.array.slice(),base=normal.array.slice();
+  geo.morphAttributes.normal=geo.morphAttributes.position.map(delta=>{
+    for(let i=0;i<rest.length;i++)position.array[i]=rest[i]+delta.array[i];
+    geo.computeVertexNormals();
+    const offset=normal.array.slice();
+    for(let i=0;i<offset.length;i++)offset[i]-=base[i];
+    return new T.BufferAttribute(offset,3);
+  });
+  position.array.set(rest);
+  normal.array.set(base);
+}
+
 // Smooth, nonuniform cross sections from the jaw to the vault. The head
 // profile, eye sockets, brow arches and philtrum share the same depth field.
 function facialSurface({skin,female,variant,old},parent) {
@@ -49,9 +65,12 @@ function facialSurface({skin,female,variant,old},parent) {
     [-1,.98,1.13,.9],[6,1,1,1.04],[-7,.91,.96,1.02],[3,1.04,1.12,.74],
     [-4,.93,1.04,1.17],[4,.92,1.24,1],[-2,.98,.96,.93],[0,1.04,1,.92]
   ][variant];
+  // Taper the sides between the jaw angle and the cheekbone. The wider
+  // mandibles previously extended almost vertically up to the ears.
+  const taper=1.5+.55*max(0,jaw);
   const rings=[
     [-8,0,61,61],[-6,19,47,76],[0,33,19,84],[9,48+jaw,-6,87],
-    [24,62+jaw,-32,84],[40,71+jaw,-57,85],[64,78+jaw*.6,-76,84],
+    [24,62+jaw-taper*.36,-32,84],[40,71+jaw-taper,-57,85],[64,78+jaw*.6-taper*.82,-76,84],
     [89,82,-88,85],[114,83,-95,87],[132,83,-99,90],
     [157,82,-99,88],[179,79,-93,83],[196,71,-82,76],[213,55,-62,58],
     [222,40,-44,39],[229,0,-5,-5]
@@ -77,7 +96,8 @@ function facialSurface({skin,female,variant,old},parent) {
     const pit=3.9*bell((a/alar-8.4)/3.5)*bell((y-66.5-.23*(a/alar-8))/3.1);
     const philtrum=1.48*bell((a-4)/3.4)*bell((y-57)/8);
     const cleft=1.6*bell(a/15)*bell((y-23)/5);
-    return base+nose*(bridge+tip+ala-pit)+philtrum-cleft-
+    const hollow=bell((a-54)/17)*bell((y-55)/21)*ramp(a,29,44);
+    return base-(1.1+.35*taper)*hollow+nose*(bridge+tip+ala-pit)+philtrum-cleft-
       (old?1.55:.76)*bell((a-20+.48*(y-62))/3)*bell((y-56)/17);
   }
   function depth(x,y) {
@@ -143,14 +163,19 @@ function facialSurface({skin,female,variant,old},parent) {
   for(let i=0;i<p.count;i++){
     const a=abs(p.getX(i))*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000;
     const lower=(1-ramp(y,21,44))*ramp(z,5,66);
-    open[3*i+1]=-.008*lower;
+    // As the mandible drops, draw the soft tissue below the malar pad
+    // inward a little. Keep this clear of the lips, ears and eye sockets.
+    const draw=ramp(a,30,51)*bell((y-53)/21)*ramp(z,-10,34);
+    open[3*i]=-.0016*draw*Math.sign(p.getX(i));
+    open[3*i+1]=-.008*lower-.0013*draw;
     open[3*i+2]=-.002*lower;
     const cheek=bell((a-41)/20)*bell((y-77)/21)*ramp(z,35,69);
     smile[3*i+1]=.004*cheek;
-    smile[3*i+2]=.002*cheek;
+    smile[3*i+2]=.00085*cheek;
   }
   geo.morphTargetsRelative=true;
   geo.morphAttributes.position=[new T.BufferAttribute(open,3),new T.BufferAttribute(smile,3)];
+  expressionNormals(geo);
   mesh.updateMorphTargets();
   for(const s of [-1,1]) {
     // Helix and recessed concha with a fuller lobe below.
@@ -278,7 +303,9 @@ function coiffure({hair,female,variant,skin},parent,section) {
 // so its circular outline stays round during a saccade or a partial blink.
 function irisFinish(material,pigment,centre) {
   const fixation=new T.Vector2(centre,113.8);
-  material.customProgramCacheKey=()=> 'village-iris-v2';
+  // The moving lens below already supplies the wet highlight. Diffuse
+  // the underlying iris so a second white reflection cannot hide the pupil.
+  material.customProgramCacheKey=()=> 'village-iris-v3';
   material.onBeforeCompile=shader=>{
     shader.uniforms.stroma={value:pigment};
     shader.uniforms.fixation={value:fixation};
@@ -427,7 +454,7 @@ function orbit(profile,parent,depth,side) {
     const light=(1-.81*v**3.5-.17*(1-v)**5)*(1-.48*t*t)*(1-.7*closure);
     ink.setRGB(light,light,light);
     return [x,y,surface(t,y),ink];
-  },.37,true);
+  },.76,true);
   const fixation=irisFinish(cornea.mesh.material,iris,centre);
   const hairs=eyeHair(parent,profile,side);
   const lids=[false,true].map(upper=>skinEdge(patch(parent,'Eyelid skin',44,10,(u,v)=>{

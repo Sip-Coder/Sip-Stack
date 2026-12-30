@@ -4,6 +4,18 @@
 
 The library contains **396 human appearances, 2 robot appearances, 66 animals and 112 sculptures**. The same person can appear in different scenes. The measurements below come from the human studies, with separate checks for the guides. The reference is the left pane. The right pane contains the working performance.
 
+## Faces, gestures and contact
+
+[Play the matched comparisons](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html#village). The earlier images show the previous right-hand performance. People provides the unchanged reference in the studio.
+
+| Study | What to watch |
+| --- | --- |
+| [Village portraits](review/village-expression.md) | Light follows the moving cheek and jaw on 11 faces. Follow the Oarsman’s pupils through the low-angle turn. |
+| [Astra and ISG](review/tour-lids.md) | Compare open eyes, the closing lid and a full blink on 46 faces. The table gives each appearance’s times. |
+| [Café conversation](review/equip-turn.md) | Both guests now look back to the speaker before they reply. |
+| [Hummin](review/hummin-gesture.md) | Turn the waving glove edge-on in Heroes. Watch the thumb bend with the index in Astra. |
+| [Reading hands](review/reader-fingers.md) | Check the spacing between the three loose fingers and the curve of each nail as the index changes lines. |
+
 ## Restored portraits
 
 The studio starts with the facial proportions, lip shapes, eyes and visor from [fe1bb64](https://github.com/Sip-Coder/Sip-Stack/commit/fe1bb6438cc67dbaba038744612e5477f821deba). The newer hair, clothing, lighting, contact and weight transfer remain. The Original pane and People use their existing models.
