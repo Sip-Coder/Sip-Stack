@@ -1,4 +1,5 @@
 import {cornealLight} from './corneal-light.js';
+import {fibreMaterial,ribbonTangents,shellTangents,hairTier} from './hair-fibre.js';
 import {sipTime} from './village-harbor.js';
 import * as T from 'three';
 
@@ -217,7 +218,8 @@ function coiffure({hair,female,variant,skin},parent,section) {
   const uv=[];
   for(let j=0;j<=32;j++) for(let i=0;i<=192;i++) uv.push(i/192,j/32);
   mesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  mesh.material.customProgramCacheKey=()=> 'village-coiffure';
+  shellTangents(mesh.geometry);
+  // Strand lanes first, then the fibre highlight wraps that compile.
   mesh.material.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec2 sweep;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\nsweep=uv;');
@@ -226,17 +228,22 @@ function coiffure({hair,female,variant,skin},parent,section) {
       float t=6.283185*sweep.x;
       float v=sweep.y;
       float flow=t+.005*sin(12.*t+9.*v)+.003*sin(26.*t-6.*v);
+      float bands=.54*cos(28.*flow+3.*v)+.30*cos(56.*flow+5.*v);
       float lines=.15*cos(163.*flow+9.*v)+.19*sin(287.*flow-13.*v);
       float fine=.21*sin(532.*flow+sin(173.*t));
       float w=fwidth(flow);
-      diffuseColor.rgb*=1.+lines*(1.-smoothstep(.005,.014,w))+
-         fine*(1.-smoothstep(.001,.006,w));
+      diffuseColor.rgb*=1.+bands*(1.-smoothstep(.018,.044,w))+
+         lines*1.85*(1.-smoothstep(.012,.028,w))+
+         fine*1.4*(1.-smoothstep(.0025,.01,w));
       `);
   };
+  mesh.material.customProgramCacheKey=()=> 'village-coiffure-fibre';
+  fibreMaterial(mesh.material,{gain:1.5,key:'village-shell'});
   // A fringe of tapered ribbons breaks the perfectly even hairline.
   const pos=[],tint=[],indices=[];
-  for(let i=0;i<296;i++) {
-    const a=(i/296-.5)*2*PI+.004*sin(i*42);
+  const wisps=hairTier()==='low'?148:296;
+  for(let i=0;i<wisps;i++) {
+    const a=(i/wisps-.5)*2*PI+.004*sin(i*42);
     const ink=hair.clone().multiplyScalar(.84+.35*sin(i*13.45));
     for(let k=0;k<=12;k++) {
       const f=k/12, v=.32*f;
@@ -258,7 +265,10 @@ function coiffure({hair,female,variant,skin},parent,section) {
   g.setAttribute('color',new T.Float32BufferAttribute(tint,3));
   g.setIndex(indices);
   g.computeVertexNormals();
-  const fringe=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72}));
+  ribbonTangents(g);
+  const wispMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72});
+  fibreMaterial(wispMat,{gain:1.28,key:'village-wisp'});
+  const fringe=new T.Mesh(g,wispMat);
   fringe.name='Hair wisps';
   parent.add(fringe);
 }

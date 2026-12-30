@@ -26,6 +26,7 @@ import {cellarStudy} from './campus-cellar.js';
 import {vat} from './campus-vats.js';
 import {kitchen} from './campus-kitchen.js';
 import {workstation} from './campus-props.js';
+import {applyLife,weightShift,breath} from './campus-life.js';
 
 const {sin,cos,PI} = Math;
 function ease(x) {
@@ -96,6 +97,7 @@ export function campusStudy(id,member,spec) {
   // The callback also runs during construction of the neutral mesh.
   spec.studioPose = (mesh,time,walk,cycle,action) => {
     if (!actor) return;
+    const live=variant=>applyLife(id,time,walk,variant);
     if (!tailoring) {
       if (gallery && spec.reader) shiftGrip=fitPage(mesh,actor,id);
       tailoring = fitCostume(mesh,actor,id,pedestrian);
@@ -118,27 +120,27 @@ export function campusStudy(id,member,spec) {
     if (guides || desk || id===98) {
       guide ??= (id===98 ? reception : desk ? records : guidePerformance)(mesh,actor,id);
       tailoring(time,0,action,0);
-      return guide(time,action,face);
+      return live(guide(time,action,face));
     }
     if (station?.serve) {
       tailoring(time,0,action,0);
-      return station.serve(mesh,time,action,face);
+      return live(station.serve(mesh,time,action,face));
     }
     if (station?.grade) {
       tailoring(time,0,action,0);
-      return station.grade(mesh,time,action,face);
+      return live(station.grade(mesh,time,action,face));
     }
     if (transfer) {
       tailoring(time+offset,2*PI*transfer.cycle,action,transfer.walk);
-      return transfer.animate(mesh,action,time,face);
+      return live(transfer.animate(mesh,action,time,face));
     }
     if (shop) {
       tailoring(time+offset,0,action,0);
-      return shop.animate(mesh,action,time,face);
+      return live(shop.animate(mesh,action,time,face));
     }
     if (inspection) {
       tailoring(time+offset,0,action,0);
-      return inspection.animate(mesh,action,time,face);
+      return live(inspection.animate(mesh,action,time,face));
     }
     // Clamp downward pitch continuously across the waist-bend threshold.
     // Keep the real target for the pupils after the clamped head turn.
@@ -160,7 +162,7 @@ export function campusStudy(id,member,spec) {
     };
     if (service) {
       tailoring(t,phase,action,walk);
-      return service.perform(mesh,action,face,time);
+      return live(service.perform(mesh,action,face,time));
     }
     if (!pedestrian) face(time,reaction,target,spec.reader ? (action?.studyArt ?? 1-walk):0);
     const check = sin(.95*t+.37);
@@ -180,10 +182,10 @@ export function campusStudy(id,member,spec) {
       contact.solve(action,shoulder,bank,time);
       // The source rig normally follows a fixed point on the horizon.
       // Remove its idle scan while the partner is the object of attention.
-      return {shoulder,bank,
+      return live({shoulder,bank,
         turn:angle-.083*sin(.82*time)-.53*shoulder+.029*sin(.79*time)+(spec.man?.016:.087),
         nod:pitch-.046-.031*sin(1.39*time+.64)-.86*action.bend,
-        tilt:side*(.046*listen-.029*emphasis)+.025*check};
+        tilt:side*(.046*listen-.029*emphasis)+.025*check});
     }
     const nod = speaking ? .084*sin(4.12*t)*attention : .033*sin(1.61*t+.33);
     const study = strolling && !spec.reader ? 1-walk : 0;
@@ -218,17 +220,23 @@ export function campusStudy(id,member,spec) {
     if (pedestrian) face(time,reaction,target,spec.reader ? (action?.studyArt ?? 1-walk):0,attune?.attention);
     // A carried guide and its hand share a pivot. Pendulum arms get a
     // relaxed elbow instead, lagging the shoulder turn on each step.
-    return {shoulder,bank,nod:attune?.nod ?? nod,
+    return live({shoulder,bank,nod:attune?.nod ?? nod,
       localTurn:attune?.localTurn, localNod:attune?.localNod,
       carry:attune?.carry ?? (spec.reader ? .169*attention+.039*sin(1.55*t) : 0),
       swing,elbow,
       tilt:attune?.tilt ?? (-.52*bank+.05*check),
-      turn:attune?.turn ?? ((spec.reader ? .055 : .082+.065*walk)*check-.39*shoulder+bias*.32*study)};
+      turn:attune?.turn ?? ((spec.reader ? .055 : .082+.065*walk)*check-.39*shoulder+bias*.32*study)});
   };
 
   return (a,time,pose) => {
     actor = a;
     target = null;
+    // Weight and breath land on the pose before the legs and seated supports.
+    if (pose && !a.walk) {
+      const seated=!!place;
+      pose.sway=(pose.sway||0)+(seated?.45:1)*weightShift(time,id);
+      pose.bend=(pose.bend||0)+(seated?.004:.006)*(breath(time,id)-.5);
+    }
     if (guides || desk || id===98) return;
     if (job==='sommelier') {
       station ??= present(a,id);

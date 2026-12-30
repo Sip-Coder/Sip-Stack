@@ -82,9 +82,15 @@ const pigment = /* glsl */`
   clothRelief += fitted * vPanel.y * (.42 * piping * stitch - .24 * shadow);
 
   // The face mask excludes tools, glasses and flesh-coloured garment trim.
-  float cheek = 1. - smoothstep(.009,.044,length(vec2(side-.048, y-.097)));
+  // On the three reviewed faces, a smaller warmth sits on the cheekbone.
+  // Other Equip faces keep the earlier round cheek spot.
+  float cheek = mix(
+    1. - smoothstep(.009,.044,length(vec2(side-.048, y-.097))),
+    1. - smoothstep(.006,.026,length(vec2(side-.046, y-.110))),
+    uRest);
+  vec3 cheekWarmth = mix(vec3(.09,-.065,-.041), vec3(.045,-.032,-.020), uRest);
   float warmthMask = skin * vPanel.w * smoothstep(.021,.064,vRest.z);
-  diffuseColor.rgb *= vec3(1.) + uDetail * warmthMask * cheek * vec3(.09,-.065,-.041);
+  diffuseColor.rgb *= vec3(1.) + uDetail * warmthMask * cheek * cheekWarmth;
 
   // Under-eye tissue, the fold under the lower lip and the recess at
   // either side of the nose retain a little occlusion under broad light.
@@ -106,14 +112,17 @@ const pigment = /* glsl */`
   // each actor's grooming. Broad bands survive when fine fibres fade out.
   float strand = fibreU * 142. + 6. * sin(vRest.y*28. + vRest.x*18.);
   float comb = cos(strand) * (1.0 - smoothstep(1.,3.,fwidth(strand)));
+  // A wider lock band stays readable when the fine comb fades at portrait size.
+  float lock = fibreU * 46. + 3. * sin(vRest.y*14. + vRest.x*9.);
+  float broad = cos(lock) * (1.0 - smoothstep(1.1,3.2,fwidth(lock)));
   // Fine strands split off the larger locks. Filter independently so the
   // hairline keeps its colour at a distance and during camera rotation.
   float fibres = 4.8*strand+1.9*sin(strand*1.19)+1.22*sin(strand*.47+vRest.y*54.);
   float hairs = (sin(fibres)+.61*cos(fibres*1.43)) * (1.-smoothstep(.9,3.1,fwidth(fibres)));
-  comb=.69*comb+.85*hairs;
+  comb=.62*broad+.74*comb+.9*hairs;
   float root = smoothstep(.13,.198,y) * smoothstep(.018,.07,vRest.z);
   diffuseColor.rgb*=1.-hair*root*uDetail*.11;
-  float relief = fabric * clothRelief + hair * .28 * comb + skin * .078 * medium * lint;
+  float relief = fabric * clothRelief + hair * .42 * comb + skin * .078 * medium * lint;
   diffuseColor.rgb *= 1.0 + uDetail * relief;
 `;
 
@@ -121,7 +130,7 @@ const finish = /* glsl */`
   float polished = mix(roughnessFactor, .78, fabric);
   float tZone = warmthMask * (1.-smoothstep(.009,.026,side)) * smoothstep(.081,.101,y);
   polished = mix(polished, .565 - .101*tZone + .044*cheek*warmthMask, skin);
-  polished = mix(polished, .532 - .071 * uDetail * comb, hair);
+  polished = mix(polished, .66 - .04 * uDetail * comb, hair);
   polished = mix(polished, .155, gloss);
   float coverage = clamp(skin + hair + fabric + gloss, 0., 1.);
   float satin = mix(.97, polished, min(1., uSheen));
@@ -135,13 +144,41 @@ const fill = /* glsl */`
   vec3 warmth = skin * vec3(.093,.074,.068) * (1. + 3. * grazing * grazing);
   float fuzz = (.22 * fabric + .53 * hair) * grazing * grazing * uSheen;
   outgoingLight += soft * (warmth + fuzz);
+  // Sculpted Equip hair: two shifted Kajiya-Kay lobes along the comb.
+  // The strand runs across the gradient of the comb coordinate.
+  if (hair > .04) {
+    vec3 hairN = normalize(normal);
+    vec3 hairV = normalize(vViewPosition);
+    vec3 across = dFdx(vViewPosition) * dFdx(fibreU) + dFdy(vViewPosition) * dFdy(fibreU);
+    vec3 hairT = cross(hairN, across);
+    if (dot(hairT, hairT) > 1e-8) {
+      hairT = normalize(hairT);
+      float hairU = clamp((y - .12) / .12, 0., 1.);
+      diffuseColor.rgb *= mix(vec3(.78,.76,.74), vec3(1.02,1.0,.985), smoothstep(0.,.62,hairU));
+      #if NUM_DIR_LIGHTS > 0
+      for (int li = 0; li < NUM_DIR_LIGHTS; li++) {
+        vec3 hairL = directionalLights[li].direction;
+        vec3 hairH = normalize(hairL + hairV);
+        float facing = clamp(dot(hairN, hairL) * .5 + .5, 0., 1.);
+        vec3 primaryT = normalize(hairT + hairN * -.08);
+        vec3 secondaryT = normalize(hairT + hairN * .11);
+        float primary = pow(sqrt(max(0., 1. - pow(dot(primaryT, hairH), 2.))), 118.);
+        float secondary = pow(sqrt(max(0., 1. - pow(dot(secondaryT, hairH), 2.))), 32.);
+        // Both lobes follow the sculpted hair colour. A white primary on
+        // dark Equip hair reads as blond streaks across the crown.
+        outgoingLight += directionalLights[li].color * hair * facing *
+          (diffuseColor.rgb * primary * .20 + diffuseColor.rgb * secondary * .28);
+      }
+      #endif
+    }
+  }
 `;
 
 function upgrade(material, uniforms, drape=false, face=false) {
   const copy = material.clone();
   const grain=relief('cut','uDetail','skin','fabric','0.');
   const occlusion=face?' outgoingLight *= 1. - .95*fibreU;':'';
-  copy.customProgramCacheKey = () => face ? 'equip-face-v1' : drape ? 'equip-finish-drape-v1' : 'equip-finish-v5';
+  copy.customProgramCacheKey = () => face ? 'equip-face-v2' : drape ? 'equip-finish-drape-v2' : 'equip-finish-v7';
   copy.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     const rest=drape ? 'attribute vec3 restPosition;\n' : '';
@@ -159,7 +196,7 @@ function upgrade(material, uniforms, drape=false, face=false) {
           float(part == uPanels.y)
         );
       `);
-    shader.fragmentShader = grainUniform + varyings + 'uniform vec4 uDye; uniform float uDetail, uSheen;\n' +
+    shader.fragmentShader = grainUniform + varyings + 'uniform vec4 uDye; uniform float uDetail, uSheen, uRest;\n' +
       shader.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + pigment)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + finish)
@@ -272,7 +309,8 @@ export async function createEquipFinish(root, row, signal) {
     uPanels:{value:root.userData.equipPanels ?? new T.Vector4(-4,-4,-4,-4)},
     studioTile:{value:microSurface()}, uDye:{value:new T.Vector4()},
     uDetail:{value:1},
-    uSheen:{value:1}
+    uSheen:{value:1},
+    uRest:{value:id===1||id===34||id===35 ? 1 : 0}
   };
   const hair=groomHair(root);
   const face=root.getObjectByName('Facial contours');

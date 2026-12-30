@@ -48,6 +48,141 @@ function refine(index,first,points) {
   return {weights,triangles};
 }
 
+// Three reviewed faces sit short below the nose. The first pass dropped
+// the visible chin a few millimetres. This pass lengthens the lower third
+// further, brings the chin forward, and lets the mouth follow so it stays
+// near a third of the way from the nose base to the chin. Eyes, brows,
+// lids and the nose bridge stay where they were, so the openings stay
+// open and the glasses keep their seat.
+const LOWER = {1:.0054, 34:.0048, 35:.0051};
+const CHIN = {1:.0088, 34:.0084, 35:.0086};
+const MOUTH = {1:.0036, 34:.0034, 35:.0035};
+const PROJECT = {1:.0038, 34:.0035, 35:.0036};
+
+export function lowerLipDrop(id) {
+  if (!CHIN[id]) return 0;
+  return MOUTH[id] + .45 * CHIN[id];
+}
+
+function chinWeight(y) {
+  return 1 - smoothstep(y, .040, .072);
+}
+
+function mouthWeight(y) {
+  return smoothstep(y, .046, .056) * (1 - smoothstep(y, .070, .086));
+}
+
+function shiftLower(x, y, z, id, keepFirstDrop) {
+  const held = keepFirstDrop ? 0 : LOWER[id] * (1 - smoothstep(y, .048, .086));
+  const chin = chinWeight(y), mouth = mouthWeight(y);
+  const dy = held + CHIN[id] * chin + MOUTH[id] * mouth;
+  const dz = PROJECT[id] * chin * smoothstep(z, .028, .068);
+  // A small drop at the jaw corner, fading before the cheek, so the
+  // mandible reads without narrowing the face or crowding the eye.
+  const corner = bell((abs(x) - .046) / .014) * bell((y - .038) / .016) * smoothstep(z, -.01, .04);
+  return {y: y - dy - .0016 * corner, z: z + dz};
+}
+
+export function settleLowerFace(root, head, first, id) {
+  if (!LOWER[id]) return;
+  const {position:p, skinIndex:j} = root.geometry.attributes;
+  for (let i=0; i<p.count; i++) {
+    const joint = j.getX(i);
+    // The eye bone sits inside this joint span, and its source points
+    // are stored near the origin. A y test alone would drag the eyes
+    // down with the chin and close the lids over the iris.
+    if (joint < head || joint > head+2 || joint === head+3) continue;
+    // The beard block is recognised by a chin vertex at exactly 15 mm.
+    // Leave that block where it is. The groom rebuilds it from the face.
+    if (i >= first+771 && i < first+891) continue;
+    const y = p.getY(i), z = p.getZ(i);
+    if (y >= .086 || z < -.02) continue;
+    const next = shiftLower(p.getX(i), y, z, id, false);
+    p.setY(i, next.y);
+    p.setZ(i, next.z);
+  }
+  p.needsUpdate = true;
+  const shell = root.getObjectByName('Facial contours');
+  if (!shell) return;
+  const s = shell.geometry.attributes.position;
+  for (let i=0; i<s.count; i++) {
+    const y = s.getY(i), z = s.getZ(i);
+    if (y >= .086 || z < -.02) continue;
+    // The shell already received the first chin drop. Add only the
+    // further length, projection and jaw-corner change.
+    const next = shiftLower(s.getX(i), y, z, id, true);
+    s.setY(i, next.y);
+    s.setZ(i, next.z);
+  }
+  s.needsUpdate = true;
+  shell.geometry.computeVertexNormals();
+  settleRestingCheeks(root, head, first, id);
+}
+
+// The lower cheek and the skin beside the mouth read as a held puff, and
+// the lips sit forward of a resting mouth. Let the lower cheek fall in
+// toward the jaw, keep the fullness on the cheekbone, cut a soft fold
+// beside the nose, and ease the lips back. Eye-bone points stay put.
+const BUCCAL = {1:.0052, 34:.0048, 35:.0050};
+const UNDER = {1:.0036, 34:.0033, 35:.0034};
+const FOLD = {1:.0028, 34:.0026, 35:.0027};
+const LIPBACK = {1:.0034, 34:.0032, 35:.0033};
+
+function buccalWeight(x, y, z) {
+  return bell((abs(x) - .036) / .016) * bell((y - .064) / .016) * smoothstep(z, .02, .055);
+}
+
+function underWeight(x, y, z) {
+  return bell((abs(x) - .038) / .014) * bell((y - .086) / .012) * smoothstep(z, .025, .06);
+}
+
+function foldWeight(x, y, z) {
+  // A shallow line from the side of the nose down toward the mouth corner.
+  const along = clamp((.084 - y) / .034, 0, 1);
+  const line = .015 + .016 * along;
+  return bell((abs(x) - line) / .007) * bell((y - .067) / .020) * smoothstep(z, .04, .07);
+}
+
+function shiftRestingCheek(x, y, z, id, lip) {
+  if (lip) return {x, y, z: z - LIPBACK[id] * smoothstep(z, .07, .09)};
+  const drop = BUCCAL[id] * buccalWeight(x, y, z)
+    + UNDER[id] * underWeight(x, y, z)
+    + FOLD[id] * foldWeight(x, y, z);
+  // Draw the lower cheek inward as it falls, fading before the ear.
+  const inward = .045 * buccalWeight(x, y, z);
+  return {x: x * (1 - inward), y, z: z - drop};
+}
+
+function settleRestingCheeks(root, head, first, id) {
+  if (!BUCCAL[id]) return;
+  const {position:p, skinIndex:j} = root.geometry.attributes;
+  for (let i=0; i<p.count; i++) {
+    const joint = j.getX(i);
+    if (joint < head || joint > head+2 || joint === head+3) continue;
+    if (i >= first+771 && i < first+891) continue;
+    const y = p.getY(i), z = p.getZ(i);
+    const lip = i >= first+456 && i < first+547;
+    if (!lip && (y < .046 || y > .104 || z < -.01)) continue;
+    if (lip && z < .06) continue;
+    const next = shiftRestingCheek(p.getX(i), y, z, id, lip);
+    p.setX(i, next.x);
+    p.setZ(i, next.z);
+  }
+  p.needsUpdate = true;
+  const shell = root.getObjectByName('Facial contours');
+  if (!shell) return;
+  const s = shell.geometry.attributes.position;
+  for (let i=0; i<s.count; i++) {
+    const y = s.getY(i), z = s.getZ(i);
+    if (y < .046 || y > .104 || z < -.01) continue;
+    const next = shiftRestingCheek(s.getX(i), y, z, id, false);
+    s.setX(i, next.x);
+    s.setZ(i, next.z);
+  }
+  s.needsUpdate = true;
+  shell.geometry.computeVertexNormals();
+}
+
 // Keep the original differences in jaw breadth, cheek projection, nose and
 // colouring. Round the plane changes below the cheek and at the chin. The
 // speech and smile controls deform the new skin through GPU morph targets.
@@ -82,6 +217,8 @@ export function portraitSkin(root,head,first,features) {
     const front=smoothstep(z,.025,.075);
     const jawline=bell((y-.046)/.026)*smoothstep(z,-.01,.035);
     const chinPad=bell((y-.033)/.015)*bell(x/.025)*front;
+    // Keep the cheekbone rise. The lower cheek is settled afterward,
+    // so this rise stays high while the buccal area falls in.
     const apple=bell((x-.047)/.021)*bell((y-.101)/.014)*front;
     const nose=bell((y-.107)/.011)*bell(x/.012)*front;
     // Carry the alar cartilage below the nose tip. The bridge and

@@ -52,9 +52,12 @@ export function palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,
       const ridge=back*(1.74*joints+.83*tendon)*(glove?.79:1);
       const web=T.MathUtils.smoothstep(y,69,85);
       const valley=.5+.5*Math.cos(z*h*Math.PI/8.5);
-      const offset=web*(1.9-3.3*valley-1.5*T.MathUtils.smoothstep(-z,.28,.93));
+      // Carry the distal palm back with the knuckle arc so the retreated little knuckle stays covered.
+      const arc=T.MathUtils.smoothstep(y,58,86);
+      const knuckleReach=arc*(z<-.15 ? 8*T.MathUtils.smoothstep(-z,.18,.92) : z>.45 ? 1.1 : 0);
+      const offset=web*(1.9-3.3*valley-1.5*T.MathUtils.smoothstep(-z,.28,.93))+knuckleReach;
       const xx=x*(w*(1+.28*z*z*handWeight)+.92*joints+wrinkle+ridge)+x*pad*6;
-      const zz=z*(h+1.2*x*x*handWeight+wrinkle)+2.5*pad;
+      const zz=z*(h+1.2*x*x*handWeight+wrinkle+arc*(z<0?3.4:1.2))+2.5*pad;
       const warmth=Math.max(0,-dorsal)*handWeight;
       const shade=1-.056*pad+.095*wrinkle+.045*joints-.155*valley*web;
       const k=index(i,j);

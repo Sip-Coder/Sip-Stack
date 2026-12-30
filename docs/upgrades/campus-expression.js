@@ -11,6 +11,8 @@ import * as T from 'three';
 import {looseHair} from './campus-locks.js';
 import {contours,finish,filaments} from './campus-features.js';
 import {cup} from './campus-conversation.js';
+import {anatomy} from './campus-anatomy.js';
+import {blinkAmount,saccade} from './campus-life.js';
 
 const {abs,sin,cos,exp,min,max,PI}=Math;
 const bell=x=>exp(-x*x);
@@ -216,12 +218,12 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
           float v=(campusLock.z-.6)*2.5;
           float x=atan(campusLock.y,campusLock.x+.00001)+.06*sin(8.*v);
           float aa=fwidth(x);
-          float wisps=.21*sin(21.*x+2.*sin(7.*x)+1.3*sin(15.*v))*(1.-smoothstep(.036,.144,aa));
-          float ribbon=.15*cos(9.*x+sin(9.*v))*(1.-smoothstep(.058,.27,aa));
+          float wisps=.42*sin(21.*x+2.*sin(7.*x)+1.3*sin(15.*v))*(1.-smoothstep(.06,.22,aa));
+          float ribbon=.36*cos(9.*x+sin(9.*v))*(1.-smoothstep(.1,.38,aa));
           float thread=52.*x+3.*sin(13.*v+x)+1.1*cos(9.*x+12.*v);
-          float fine=(.29*sin(thread)+.13*cos(1.67*thread+v))*(1.-smoothstep(.42,2.9,fwidth(thread)));
+          float fine=(.40*sin(thread)+.18*cos(1.67*thread+v))*(1.-smoothstep(.55,3.4,fwidth(thread)));
           float shaft=smoothstep(0.,.31,v)*smoothstep(0.,.17,1.-v);
-          diffuseColor.rgb*=.68+.35*shaft+wisps+ribbon+fine;
+          diffuseColor.rgb*=.58+.46*shaft+wisps+ribbon+fine;
         }
         #include <alphatest_fragment>
       `)
@@ -251,7 +253,7 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
           vec3 halfDir=normalize(normalize(vViewPosition)+vec3(-.47,.75,.47));
           float tilt=abs(dot(halfDir,tangent));
           float edge=clamp(dot(normal,halfDir),0.,1.);
-          outgoingLight+=vec3(.056,.046,.038)*edge*exp(-17.*tilt*tilt);
+          outgoingLight+=diffuseColor.rgb*.18*edge*exp(-24.*tilt*tilt);
         }
         #include <opaque_fragment>
       `);
@@ -259,7 +261,7 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
   return basis;
 }
 
-function follow(actor,eyes,base,m,locks) {
+function follow(actor,eyes,base,m,locks,id,authoredEyeY) {
   const {stitch}=actor.body.geometry.attributes;
   stitch.setUsage(T.DynamicDrawUsage);
   const basis=hairAndEyes(m,actor,eyes,locks);
@@ -298,21 +300,24 @@ function follow(actor,eyes,base,m,locks) {
     stitch.clearUpdateRanges();
     const horizontal=view.dot(right), vertical=view.dot(up), depth=max(.12,view.dot(forward));
     // A pair of short gaze shifts, including the return to fixation.
-    const s=time%3.46;
-    const jump=ease((s-.23)/.084)-ease((s-.88)/.102);
-    const flick=fixation ? .006*sin(6.12*time) : paired ? .019*jump+.008*sin(4*time) : .058*jump+.016*sin(time*6.2)+scan;
+    const idle=saccade(time,id,paired?.028:.046);
+    const hold=fixation ? 1 : 0;
+    const flick=fixation ? .006*sin(6.12*time)+.35*idle.x : paired ? idle.x+.004*sin(4*time) : idle.x+scan*(1-hold);
     for(const [k,eye] of eyes.entries()) {
       const x=fixation ? clamp((fixation.x+(k?-span:span))/fixation.z,-.37,.37)+flick
         : clamp((horizontal+(k?-.031:.031))/depth,-.305,.305)+flick;
-      const y=fixation ? clamp(fixation.y/fixation.z,-.365,.29)+.004*sin(5.09*time)
-        : paired ? clamp(vertical/depth,-.374,.24)+.009*jump : clamp(vertical/depth,-.26,.23)+.026*jump;
+      const y=fixation ? clamp(fixation.y/fixation.z,-.365,.29)+.004*sin(5.09*time)+.3*idle.y
+        : paired ? clamp(vertical/depth,-.374,.24)+idle.y : clamp(vertical/depth,-.26,.23)+idle.y;
       const cx=.5*(actor.spec.man?3.1:2.99)*actor.spec.identity.eyeWidth;
       const first=eye.from;
       for(let i=first;i<eye.to;i+=3) {
         const u=(i-first)/3%eye.width/(eye.width-1);
         const row=i/3*4;
+        // Iris coordinates stay on the authored opening. The anatomy warp
+        // may move or scale the lids, and the gaze check reads this height.
+        const eyeY=authoredEyeY?authoredEyeY[k][(i-first)/3]:m.V[i+1];
         stitch.array[row]=Math.round(((2*u-1)*(k?cx:-cx)-x)*10000);
-        stitch.array[row+1]=Math.round((m.V[i+1]-m.head-.046-y)*10000);
+        stitch.array[row+1]=Math.round((eyeY-m.head-.046-y)*10000);
       }
       stitch.addUpdateRange(4*first/3,4*(eye.to-first)/3);
     }
@@ -350,6 +355,13 @@ export function expression(m,actor,id) {
   sculpt(m,actor,parts,indices);
   cartilage(m,parts.at(-1).to);
   profile(m,parts[0],parts.at(-1).to);
+  // Keep the authored eye heights for gaze. Anatomy may raise or open the lids.
+  const authoredEyeY=eyes.map(eye=>{
+    const ys=[];
+    for(let i=eye.from;i<eye.to;i+=3) ys.push(V[i+1]);
+    return ys;
+  });
+  anatomy(m,parts);
   trimNape(m);
   const locks=patches(m,'Hair');
   const earpieces=ears(m,actor,parts,indices,locks);
@@ -367,7 +379,7 @@ export function expression(m,actor,id) {
   const lids=indices.map(i=>eyelids(parts,i,rest,V));
   // Disable the source's whole-eye scale blink on this copy alone.
   m.eyes=[[0,0],[0,0]];
-  const gaze=follow(actor,eyes,parts[0],m,locks);
+  const gaze=follow(actor,eyes,parts[0],m,locks,id,authoredEyeY);
   const tension=finish(actor,parts,indices);
   const fringe=filaments(actor,parts,indices);
   const strands=comb(actor,locks,m,cut);
@@ -430,10 +442,8 @@ export function expression(m,actor,id) {
     cupLook=cue.glance;
     pageScan=reading*(.17*sin(4.05*clock)-.08);
     const {voice,listen,emphasis}=cue;
-    const cycle=(time+blink+.73*id)%(10.18+.149*(id%9));
-    const at=t=>ease((t+.087)/.087)*ease((.172-t)/.151);
-    const blinkAmount=at(cycle-1.29)+at(cycle-4.18-.104*(id%12))+at(cycle-8.57);
-    const shut=blinkAmount+(1-blinkAmount)*(attention?.closeEyes??0);
+    const shutAmount=blinkAmount(time,id,blink);
+    const shut=shutAmount+(1-shutAmount)*(attention?.closeEyes??0);
     const fold=shut*shut;
     // The upper lids ease down with a lowered gaze. A listener's smile
     // tightens the eyes briefly at the crest of a nod.

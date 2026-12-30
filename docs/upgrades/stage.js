@@ -2,49 +2,7 @@ import * as T from 'three';
 import { model, dispose } from '../people/models.js';
 import { createSurface } from './surface.js';
 import { revision } from './revision.js';
-
-// Sky, ground, ambient intensity, then the key, back and fill lights.
-// Keep the People light positions and colours for the reference render.
-const lights = {
-  gallery: [0xfffbf4, 0xe3e0d5, 1.68,
-    [-4,6,4,2.1,0xfff5e6], [3,3,-3,2.1,0xfff0db], [4,0,4,.6,0xd7eeff]],
-  studio: [0xeef4ff, 0xcbad91, 1.02,
-    [-4,4,5,3.16,0xffeddb], [3,2,-4,3.14,0xffe3c6], [4,1,3,.82,0xc4e0ff]],
-  daylight: [0xe2f2ff, 0xfff3de, 1.93,
-    [3,6,4,2.2,0xfff9ed], [-3,4,-2,1.75,0xf7fcff], [-4,0,3,.72,0xd2e6ff]],
-  dusk: [0xdfddff, 0x9686b3, .89,
-    [4,2,4,2.5,0xffbd88], [-4,1,-2,3.8,0xff9151], [-3,1,3,1.56,0x99bfff]],
-};
-
-function lighting(scene) {
-  const sky = new T.HemisphereLight();
-  const lamps = Array.from({length:3}, () => new T.DirectionalLight());
-  scene.add(sky,...lamps);
-  // One key follows the light preset. The pivot normalises every pose to a
-  // two-unit stage, so shadow coverage and offsets stay camera independent.
-  const key = lamps[0], depth = key.shadow;
-  Object.assign(depth.camera,{left:-1.36,right:1.36,top:1.36,bottom:-1.36,near:2,far:11});
-  depth.camera.updateProjectionMatrix();
-  const resolution = matchMedia('(pointer: coarse)').matches ? 1024 : 1536;
-  depth.mapSize.set(resolution,resolution);
-  depth.normalBias = .0034;
-  depth.bias = -.00019;
-  depth.radius = 1.66;
-  function setLight(name) {
-    key.castShadow = name !== 'gallery';
-    const [top,bottom,intensity,...specs] = lights[name];
-    sky.color.set(top);
-    sky.groundColor.set(bottom);
-    sky.intensity = intensity;
-    specs.forEach(([x,y,z,power,color],i) => {
-      lamps[i].position.set(x,y,z);
-      lamps[i].intensity = power;
-      lamps[i].color.set(color);
-    });
-  }
-  setLight.dispose = () => depth.dispose();
-  return setLight;
-}
+import { lights, lighting, previewTier, tiers } from './studio-light.js';
 
 // A feathered contact patch grounds figures without adding a hard horizon
 // or requiring a second pass through every mesh to draw a shadow map.
@@ -143,16 +101,18 @@ for (const i of [34,35,44,51,52,53,56,57,58,62]) campusFocus[i]={
 };
 
 export function createStage(host, onState) {
-  const renderer = new T.WebGLRenderer({alpha:true, antialias:true});
+  const tier = previewTier(), quality = tiers[tier];
+  const renderer = new T.WebGLRenderer({alpha:true, antialias:quality.msaa});
   renderer.autoClear = false;
   renderer.shadowMap.type = T.PCFShadowMap;
   const canvas = renderer.domElement;
   Object.assign(canvas.style, {display:'block', width:'100%', height:'100%', touchAction:'none'});
   canvas.tabIndex = 0;
+  canvas.dataset.tier = tier;
   host.append(canvas);
 
   const scene = new T.Scene();
-  const illuminate = lighting(scene);
+  const illuminate = lighting(scene,renderer,tier);
   const shadow = contactPatch();
   const pivot = new T.Group();
   const framing = new T.Matrix4();
@@ -173,6 +133,14 @@ export function createStage(host, onState) {
   let pending, root, second, surface, row, playing = false, elapsed = 0, action, tool;
   let lastTime, frame, reportedZoom, dirty = false;
   let width, height, inView = true;
+  // The depth passes are a separate download that phones never request.
+  // Lights and tone mapping still work if it fails.
+  let contact, develop, slow = 0, timed = 0;
+  const passes = quality.contact && import('./studio-depth.js').then(kit => {
+    if (lifetime.signal.aborted) return;
+    contact = kit.createContact(renderer,scene);
+    if (quality.occlusion) develop = kit.createDevelop(renderer);
+  }).catch(error => console.warn('Studio depth passes unavailable',error));
 
   function report() {
     if (!root) return;
@@ -265,7 +233,10 @@ export function createStage(host, onState) {
     const light = upgraded && Object.hasOwn(lights,settings.light) ? settings.light : 'gallery';
     renderer.shadowMap.enabled = light !== 'gallery';
     illuminate(light);
-    shadow.visible = light !== 'gallery' && row.kind !== 'Wildlife';
+    const studio = light !== 'gallery', grounded = studio && row.kind !== 'Wildlife';
+    shadow.visible = grounded;
+    shadow.material.opacity = contact ? .42 : 1;
+    if (contact) contact.patch.visible = grounded;
     renderer.setViewport(x,0,width,height);
     renderer.setScissor(x,0,width,height);
     try {
@@ -275,8 +246,22 @@ export function createStage(host, onState) {
         // shadows from translucent glass, highlights and helper sprites.
         if (renderer.shadowMap.enabled) second.traverseVisible(cast);
       }
-      renderer.render(scene,camera);
+      if (grounded && contact) contact.render();
+      // Offscreen targets reset the pane viewport. Put it back before
+      // the colour pass, or Split would paint one half across the other.
+      renderer.setViewport(x,0,width,height);
+      renderer.setScissor(x,0,width,height);
+      if (studio && develop) {
+        renderer.setRenderTarget(develop.target(width,height));
+        renderer.clear();
+        renderer.render(scene,camera);
+        renderer.setRenderTarget(null);
+        renderer.setViewport(x,0,width,height);
+        renderer.setScissor(x,0,width,height);
+        develop.present(camera,offset.radius);
+      } else renderer.render(scene,camera);
     } finally {
+      renderer.setRenderTarget(null);
       // Return the second actor to its own working materials between draws.
       if (upgraded) surface.restore();
     }
@@ -305,12 +290,31 @@ export function createStage(host, onState) {
     if (split || settings.mode === 'upgrade') renderPass(split ? width : 0,true);
   }
 
+  // Capability hints can flatter a hot or busy device. Judge half-second
+  // windows of real playback, and give up the occlusion pass and then the
+  // moving contact shadow. Neither step recompiles a material.
+  function pace(gap) {
+    if (settings.mode === 'original' || settings.light === 'gallery' || gap > 400) return;
+    if (gap > 34) slow++;
+    if (++timed < 30) return;
+    if (slow > 20) {
+      if (develop?.occlusion) develop.occlusion = false;
+      else if (contact) {
+        contact.dispose();
+        contact = null;
+      }
+      canvas.dataset.eased = develop && contact ? 'occlusion' : 'contact';
+    }
+    slow = timed = 0;
+  }
+
   function draw(now) {
     frame = 0;
     if (!root || document.hidden || !inView) return;
     if (playing && lastTime != null) {
       pose(Math.min(.1,(now-lastTime)/1000) * settings.speed);
       dirty = true;
+      pace(now-lastTime);
     }
     lastTime = now;
     if (dirty) paint();
@@ -320,7 +324,8 @@ export function createStage(host, onState) {
 
   function resize() {
     const parts = settings.mode === 'split' ? 2 : 1;
-    const density = Math.min(devicePixelRatio,2);
+    const css = Math.max(1,host.clientWidth*host.clientHeight);
+    const density = Math.min(devicePixelRatio,quality.dpr,Math.sqrt(quality.pixels/css));
     width = Math.round(host.clientWidth*density/parts);
     height = Math.round(host.clientHeight*density);
     if (!width || !height) return;
@@ -367,6 +372,7 @@ export function createStage(host, onState) {
     framing.copy(pivot.matrix);
     shadow.scale.set(Math.max(.58*span.y,span.x*1.48),Math.max(.43*span.y,span.z*1.23),1);
     shadow.position.set(0,center.y-span.y/2-.004,0);
+    contact?.place(shadow.scale.x,shadow.scale.y,shadow.position.y);
     if (row.tab === 'Heroes') span.y *= 1.075;
     if (row.tab === 'Village' && row.kind === 'Wildlife') {
       span.y = Math.max(span.y,span.x*.85,span.z*.85);
@@ -675,7 +681,12 @@ export function createStage(host, onState) {
       frame = 0;
     } else requestDraw();
   }, options);
-  canvas.addEventListener('webglcontextrestored',requestDraw,options);
+  canvas.addEventListener('webglcontextrestored',() => {
+    // The filtered rooms lived only on the lost context.
+    illuminate.restore();
+    develop?.release();
+    requestDraw();
+  },options);
 
   function release() {
     following = null;
@@ -704,13 +715,19 @@ export function createStage(host, onState) {
     try {
       // Await both loads even on failure. A late result still owns resources.
       const [first, next] = await Promise.allSettled([
-        model(entry,signal), revision(entry,signal)
+        model(entry,signal), revision(entry,signal), passes
       ]);
       object = first.value;
       version = next.value;
       if (first.status === 'rejected') throw first.reason;
       if (next.status === 'rejected') throw next.reason;
       signal.throwIfAborted();
+      // The reference pane keeps the People loader, then the studio fits
+      // the Equip hands so both sides share the same finger lengths.
+      if (entry.tab === 'Sip Equip' && entry.kind === 'Human') {
+        const {fitEquipRoot} = await import('./equip-hand-fit.js');
+        fitEquipRoot(object);
+      }
       finish = await createSurface(version,entry,signal);
       signal.throwIfAborted();
       root = object;
@@ -777,6 +794,8 @@ export function createStage(host, onState) {
       visibility.disconnect();
       release();
       dispose(shadow);
+      contact?.dispose();
+      develop?.dispose();
       illuminate.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
