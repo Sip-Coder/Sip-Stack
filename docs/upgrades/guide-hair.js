@@ -43,7 +43,7 @@ function edges(geometry) {
   return [...seen.values()].filter(e => e.n === 1);
 }
 
-function shadeShell(mesh) {
+function shadeShell(mesh, roma) {
   shellTangents(mesh.geometry);
   // The guide body shares these materials with the face and clothes.
   // Shade a private clone so the hair highlight stays on the hair mesh.
@@ -52,7 +52,33 @@ function shadeShell(mesh) {
     if (!mat || mat.userData.fibreShaded) return mat;
     const copy = mat.clone();
     copy.userData.fibreShaded = true;
-    fibreMaterial(copy, {gain: .48, key: 'guide-shell'});
+    // Strand lanes on the sculpted shell. The grooves follow the fibre
+    // tangent and stay visible at portrait distance, where the fine
+    // ribbons alone are too thin to break the smooth mass.
+    const prior = copy.onBeforeCompile.bind(copy);
+    const priorKey = copy.customProgramCacheKey();
+    copy.customProgramCacheKey = () => priorKey + '|guide-lanes';
+    copy.onBeforeCompile = (shader, renderer) => {
+      prior(shader, renderer);
+      shader.vertexShader = 'varying vec3 vGuideHair;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvGuideHair=position;'
+      );
+      shader.fragmentShader = 'varying vec3 vGuideHair;\n' + shader.fragmentShader.replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>
+        vec3 laneT=normalize(vStrandTangent);
+        vec3 laneAcross=cross(normalize(normal), laneT);
+        // Coarser lanes survive portrait distance. The finer cut fades
+        // first, so a close view still breaks the mass into fibres.
+        float lane=dot(vGuideHair, laneAcross)*210.;
+        float laneW=fwidth(lane);
+        float groove=sin(lane)*(1.-smoothstep(1.6,4.8,laneW));
+        float fine=sin(lane*2.3+1.7)*(1.-smoothstep(.9,2.9,laneW*2.3));
+        diffuseColor.rgb*=1.+${roma ? '.50' : '.66'}*groove+${roma ? '.16' : '.22'}*fine;`
+      );
+    };
+    fibreMaterial(copy, {gain: roma ? .86 : .96, key: 'guide-shell'});
     return copy;
   });
   mesh.material = Array.isArray(mesh.material) ? shaded : shaded[0];
@@ -70,7 +96,7 @@ export function guideHair(root, roma) {
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
   for (const mesh of meshes) {
-    shadeShell(mesh);
+    shadeShell(mesh, roma);
     const geo = mesh.geometry;
     if (!geo.attributes.normal) geo.computeVertexNormals();
     const p = geo.attributes.position, nrm = geo.attributes.normal, col = geo.attributes.color;
@@ -142,7 +168,7 @@ export function guideHair(root, roma) {
       }
     }
     // Loose fibres over the crown break the smooth sculpted highlight.
-    const crown = low ? 90 : 190;
+    const crown = low ? 140 : 280;
     const triCount = (geo.index ? geo.index.count : p.count) / 3;
     for (let k = 0; k < crown; k++) {
       const t = Math.floor(random() * triCount) * 3;
@@ -157,15 +183,15 @@ export function guideHair(root, roma) {
       across.crossVectors(n, down);
       if (across.lengthSq() < 1e-8) across.set(1, 0, 0);
       across.normalize();
-      const length = .01 + random() * .018;
-      const width = .00028 + random() * .00018;
-      if (col) tone.fromBufferAttribute(col, ia).multiplyScalar(.78 + .4 * random());
+      const length = .016 + random() * .026;
+      const width = .00038 + random() * .00022;
+      if (col) tone.fromBufferAttribute(col, ia).multiplyScalar(.84 + .38 * random());
       const segs = low ? 3 : 4;
       for (let r = 0; r <= segs; r++) {
         const f = r / segs, arch = 4 * f * (1 - f), offset = positions.length / 3;
         for (const sign of [-1, 1]) {
-          pt.copy(mid).addScaledVector(down, length * f * .28)
-            .addScaledVector(n, .0024 * arch)
+          pt.copy(mid).addScaledVector(down, length * f * .22)
+            .addScaledVector(n, .0036 * arch)
             .addScaledVector(across, sign * width * (1 - .9 * f));
           positions.push(pt.x, pt.y, pt.z);
           normals.push(n.x, n.y, n.z);
@@ -189,11 +215,11 @@ export function guideHair(root, roma) {
     mat.onBeforeCompile = shader => {
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
         float footprint=min(length(dFdx(vViewPosition)),length(dFdy(vViewPosition)));
-        diffuseColor.a*=.96*(1.-smoothstep(.0026,.0065,footprint));
+        diffuseColor.a*=.98*(1.-smoothstep(.0042,.0095,footprint));
         #include <opaque_fragment>
       `);
     };
-    fibreMaterial(mat, {gain: .42, key: 'guide-fibre'});
+    fibreMaterial(mat, {gain: .54, key: 'guide-fibre'});
     const fibres = new T.Mesh(g, mat);
     fibres.name = 'Guide fibres';
     fibres.visible = true;

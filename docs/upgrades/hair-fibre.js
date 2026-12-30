@@ -41,9 +41,9 @@ export function fibreLight({tangent, along, mask = '1.', tint = 'diffuseColor.rg
           vec3 hairTint=${tint};
           float hairGain=${gain};
           float hairLuma=dot(hairTint,vec3(.24,.67,.09));
-          // Darker, cooler roots and slightly warmer, lighter tips.
-          // The ramp stays mild so a dark groom keeps its authored colour.
-          diffuseColor.rgb*=mix(vec3(.88,.86,.85),vec3(1.025,1.012,.995),smoothstep(0.,.68,hairU));
+          // Darker, cooler roots and warmer tips. The ramp reads at
+          // portrait distance and leaves an auburn groom its own colour.
+          diffuseColor.rgb*=mix(vec3(.78,.755,.74),vec3(1.055,1.028,.998),smoothstep(0.,.68,hairU));
           vec3 fibreLight=vec3(0.);
           #if NUM_DIR_LIGHTS > 0
           for(int li=0;li<NUM_DIR_LIGHTS;li++) {
@@ -59,18 +59,19 @@ export function fibreLight({tangent, along, mask = '1.', tint = 'diffuseColor.rg
             // Transmission: light behind the head glows through thin edges.
             float behind=pow(clamp(dot(hairV,-hairL),0.,1.),3.)*pow(1.-abs(dot(hairN,hairV)),1.5);
             vec3 lamp=directionalLights[li].color;
-            // A white primary on near-black hair reads as silver. Dark
-            // grooms keep a tinted band; lighter hair can carry a paler one.
-            vec3 primaryTint=mix(hairTint*1.55+vec3(.03,.022,.016),vec3(.93,.91,.88),smoothstep(.035,.24,hairLuma));
-            float primaryLift=mix(.28,.58,smoothstep(.03,.26,hairLuma));
+            // A white primary on near-black hair reads as silver. Dark and
+            // auburn grooms keep a tinted band. The pale primary waits
+            // until the hair itself is light, so mid-tone curls stay warm.
+            vec3 primaryTint=mix(hairTint*2.05+vec3(.042,.03,.02),vec3(.94,.91,.86),smoothstep(.12,.36,hairLuma));
+            float primaryLift=mix(.46,.74,smoothstep(.028,.3,hairLuma));
             fibreLight+=lamp*(primaryTint*primary*primaryLift*facing
-              +hairTint*secondary*.62*(.35+.65*facing)
-              +hairTint*behind*.32);
+              +hairTint*secondary*.78*(.38+.62*facing)
+              +hairTint*behind*.38);
           }
           #endif
           // Soft sky sheen keeps the crown from going flat between lobes.
           float skySheen=${lobe('hairT', 'normalize(hairV+vec3(0.,1.,.2))', '9.')};
-          fibreLight+=vec3(.045,.043,.04)*skySheen;
+          fibreLight+=vec3(.055,.052,.048)*skySheen;
           outgoingLight+=fibreLight*hairMask*hairGain;
         }
       }
