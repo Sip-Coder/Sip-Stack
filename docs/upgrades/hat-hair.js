@@ -1,7 +1,7 @@
 // Hat hair for studio copies.
 //
 // API
-//   applyHatHair(actor, { hat, hair, tier })
+//   applyHatHair(actor, { hat, hair, tier, skull })
 //
 //   actor  Studio copy. Accepts a campus bind mesh ({V, N, groups, head}),
 //          a posed campus rig ({positions, normals, groups}), a Three.js
@@ -16,6 +16,12 @@
 //          thinner shell so phones stay inside the hair budget.
 //   host   Optional wearer. A separate toque is reseated on host.hat
 //          after host.followHead, so the band stays on the hair.
+//   skull  Optional frame. { center, unit }. center is [x, y, z] or
+//          {x, y, z} in the same units as the mesh. unit is the size of
+//          one centimetre in those units (1 for a campus bind mesh, 0.01
+//          for an Equip or posed mesh). When skull is omitted, a campus
+//          bind or posed rig keeps the authored head centre, and any
+//          other mesh takes the centre from its hair range.
 //
 // Returns { applied, reason, compressed, restored, seated, brim, unit }.
 // applied is false when the actor has no hat or no hair (Hummin, bare heads).
@@ -143,11 +149,43 @@ function sampleBounds(pos, from, to) {
   return {min, max};
 }
 
-function skullOf(pos, hair, head, unit) {
+function centreOf(center) {
+  if (!center) return null;
+  if (Array.isArray(center) && center.length >= 3) return {cx: center[0], cy: center[1], cz: center[2]};
+  if (Number.isFinite(center.x) && Number.isFinite(center.y) && Number.isFinite(center.z)) {
+    return {cx: center.x, cy: center.y, cz: center.z};
+  }
+  return null;
+}
+
+// Campus heads are authored at x = 0, z = -1.9 cm. Other meshes, Equip
+// among them, sit in their own bind frame, so the centre comes from the hair.
+function skullOf(pos, hair, head, unit, frame, campus) {
   const box = sampleBounds(pos, hair.from, hair.to);
-  const cx = 0;
-  const cy = Number.isFinite(head) ? head : (box.min[1] + box.max[1]) * 0.5;
-  const cz = -1.9 * unit;
+  const given = centreOf(frame?.center);
+  let cx, cy, cz;
+  if (given) {
+    cx = given.cx; cy = given.cy; cz = given.cz;
+  } else if (campus) {
+    cx = 0;
+    cy = Number.isFinite(head) ? head : (box.min[1] + box.max[1]) * 0.5;
+    cz = -1.9 * unit;
+  } else {
+    cx = (box.min[0] + box.max[0]) * 0.5;
+    cz = (box.min[2] + box.max[2]) * 0.5;
+    // The crown, not the hanging lengths, sets the height of the centre.
+    let top = box.max[1], band = 0, countY = 0;
+    const p = [0, 0, 0];
+    const floor = box.min[1] + (box.max[1] - box.min[1]) * 0.55;
+    for (let i = hair.from; i < hair.to; i += 3) {
+      readPoint(pos, i, p);
+      if (p[1] < floor) continue;
+      band += p[1];
+      countY++;
+    }
+    cy = countY ? band / countY - 4.2 * unit : (box.min[1] + box.max[1]) * 0.5;
+    if (!Number.isFinite(cy)) cy = top;
+  }
   // Radius of the visible hairline, used as the scalp the thin layer sits on.
   let radius = 0, count = 0;
   const p = [0, 0, 0];
@@ -158,7 +196,7 @@ function skullOf(pos, hair, head, unit) {
     radius += Math.hypot(p[0] - cx, p[2] - cz);
     count++;
   }
-  if (!count) radius = Math.max(box.max[0] - cx, 7.5 * unit);
+  if (!count) radius = Math.max(Math.abs(box.max[0] - cx), Math.abs(box.min[0] - cx), 7.5 * unit);
   else radius /= count;
   return {cx, cy, cz, radius, box};
 }
@@ -201,7 +239,9 @@ function meshFitsHair(pts, hairBox, unit) {
   return hat.high > hairMid && hat.low < hairBox.max[1] + 8 * unit && hat.high > hairBox.min[1];
 }
 
-function hatFrame(pos, hat, meshes, hairBox, unit, crownLimit) {
+function hatFrame(pos, hat, meshes, hairBox, unit, crownLimit, skull) {
+  const cx = skull?.cx || 0;
+  const cz = skull?.cz ?? -1.9 * unit;
   const pts = [];
   const p = [0, 0, 0];
   if (hat) {
@@ -225,7 +265,7 @@ function hatFrame(pos, hat, meshes, hairBox, unit, crownLimit) {
   crownLimit = crownLimit || 12 * unit;
   let low = Infinity, crown = 0, n = 0;
   for (let i = 0; i < pts.length; i += 3) {
-    const reach = Math.hypot(pts[i], pts[i + 2] + 1.9 * unit);
+    const reach = Math.hypot(pts[i] - cx, pts[i + 2] - cz);
     if (reach > crownLimit) continue;
     low = Math.min(low, pts[i + 1]);
     crown += reach;
@@ -240,27 +280,31 @@ function hatFrame(pos, hat, meshes, hairBox, unit, crownLimit) {
 
 // Head radius by direction and height. Hair has to sit just outside the
 // skin in that direction, or the scalp shows between the groom and the hat.
-function headField(buf, unit) {
+function headField(buf, unit, skull) {
   const face = findGroup(buf.groups, name => /^(portrait|head)$/i.test(name));
   if (!face) return null;
+  const cx = skull?.cx || 0;
+  const cz = skull?.cz ?? -1.9 * unit;
   const step = 0.7 * unit;
   const bins = 20;
   const field = new Map();
   const p = [0, 0, 0];
   for (let i = face.from; i < face.to; i += 3) {
     readPoint(buf.pos, i, p);
-    const yaw = Math.atan2(p[0], p[2] + 1.9 * unit);
+    const yaw = Math.atan2(p[0] - cx, p[2] - cz);
     const bin = Math.round((yaw + Math.PI) / (Math.PI * 2) * bins) % bins;
     const key = bin + ':' + Math.round(p[1] / step);
-    const reach = Math.hypot(p[0], p[2] + 1.9 * unit);
+    const reach = Math.hypot(p[0] - cx, p[2] - cz);
     field.set(key, Math.max(field.get(key) || 0, reach));
   }
-  return {step, bins, field};
+  return {step, bins, field, cx, cz};
 }
 
 function skinAt(skin, p, fallback) {
   if (!skin) return fallback;
-  const yaw = Math.atan2(p[0], p[2] + 1.9 * (fallback > 1 ? 1 : 0.01));
+  const cx = skin.cx || 0;
+  const cz = skin.cz ?? -1.9 * (fallback > 1 ? 1 : 0.01);
+  const yaw = Math.atan2(p[0] - cx, p[2] - cz);
   const bin = Math.round((yaw + Math.PI) / (Math.PI * 2) * skin.bins) % skin.bins;
   const slice = Math.round(p[1] / skin.step);
   let radius = 0;
@@ -460,7 +504,7 @@ function hairLineOf(buf, hair, skull) {
   return line;
 }
 
-export function applyHatHair(actor, {hat, hair, tier = 'high', host} = {}) {
+export function applyHatHair(actor, {hat, hair, tier = 'high', host, skull: skullFrame} = {}) {
   if (!actor) return {applied: false, reason: 'no actor'};
   if (actor.name === 'hummin' || actor.userData?.robot) {
     return {applied: false, reason: 'hummin'};
@@ -480,10 +524,10 @@ export function applyHatHair(actor, {hat, hair, tier = 'high', host} = {}) {
     for (const mesh of hairs) {
       const local = buffersOf(mesh);
       const range = {from: 0, to: local.pos.length};
-      const unit = unitOf(null, sampleBounds(local.pos, 0, local.pos.length).max[1]);
-      const skull = skullOf(local.pos, range, null, unit);
+      const unit = Number.isFinite(skullFrame?.unit) ? skullFrame.unit : unitOf(null, sampleBounds(local.pos, 0, local.pos.length).max[1]);
+      const skull = skullOf(local.pos, range, null, unit, skullFrame, false);
       const hairBox = sampleBounds(local.pos, 0, local.pos.length);
-      const {frame} = hatFrame(local.pos, null, meshes, hairBox, unit, skull.radius + 3.6 * unit);
+      const {frame} = hatFrame(local.pos, null, meshes, hairBox, unit, skull.radius + 3.6 * unit, skull);
       if (!frame) continue;
       const moved = reshapeHair(local.pos, local.nrm, range, skull, frame, unit, tier, null);
       compressed += moved.compressed;
@@ -499,9 +543,10 @@ export function applyHatHair(actor, {hat, hair, tier = 'high', host} = {}) {
   if (!hairGroup) return {applied: false, reason: 'no hair'};
 
   const hairBox = sampleBounds(buf.pos, hairGroup.from, hairGroup.to);
-  const unit = unitOf(buf.head, hairBox.max[1]);
-  const skull = skullOf(buf.pos, hairGroup, buf.head, unit);
-  const framed = hatFrame(buf.pos, hatGroup, meshes, hairBox, unit, skull.radius + 3.6 * unit);
+  const unit = Number.isFinite(skullFrame?.unit) ? skullFrame.unit : unitOf(buf.head, hairBox.max[1]);
+  const campusFrame = (buf.kind === 'bind' || buf.kind === 'posed') && Number.isFinite(buf.head);
+  const skull = skullOf(buf.pos, hairGroup, buf.head, unit, skullFrame, campusFrame);
+  const framed = hatFrame(buf.pos, hatGroup, meshes, hairBox, unit, skull.radius + 3.6 * unit, skull);
   if (!hatGroup && !framed.fitted.length) {
     // A toque is a separate object. If the caller only passed the rig,
     // still rebuild the hair and treat the crown as covered.
@@ -516,7 +561,7 @@ export function applyHatHair(actor, {hat, hair, tier = 'high', host} = {}) {
     toque: true
   };
 
-  const moved = reshapeHair(buf.pos, buf.nrm, hairGroup, skull, frame, unit, tier, headField(buf, unit));
+  const moved = reshapeHair(buf.pos, buf.nrm, hairGroup, skull, frame, unit, tier, headField(buf, unit, skull));
   // Locks already belong to the same groom. The hem lift above carries
   // their cut roots up to the hat; a second rise made fibres spike through.
   void continueLocks;
