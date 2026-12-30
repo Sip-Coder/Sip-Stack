@@ -4,7 +4,7 @@
 const {min,max,sin,cos,sqrt,PI}=Math;
 const rate=120;
 
-function motion({ramp,walk,pause},length) {
+function motion({ramp,walk,pause,step},length) {
   const dt=1/rate, n=Math.ceil((walk+pause)*rate)+1;
   const trace=new Float32Array(4*n);
   // Effective lengths in metres. The shorter, looser fringe lags behind
@@ -13,10 +13,8 @@ function motion({ramp,walk,pause},length) {
   let x=0,z=0,vx=0,vz=0,u=0,w=0,du=0,dw=0;
   for(let i=1;i<n;i++){
     const t=i*dt, remaining=max(0,walk-t);
-    const speed=min(1,t/ramp,remaining/ramp);
-    const distance=t<ramp?t*t/(2*ramp):remaining<ramp?
-      walk-ramp-remaining*remaining/(2*ramp):t-ramp/2;
-    const angle=8*PI*distance/(walk-ramp);
+    const {swing:speed,phase}=step(t);
+    const angle=2*PI*phase;
     // The coat supports the back of the fabric. A forward impulse at
     // the last step lifts the cloth away from the chest, then it settles.
     const brake=remaining<ramp?sin(PI*remaining/ramp):0;
@@ -41,7 +39,6 @@ function motion({ramp,walk,pause},length) {
 export function scarfMotion({groups,V,N,spec}){
   const g=groups.find(g=>g.name==='Fringed scarf');
   if(!g)return;
-  const {walk,pause,ramp}=spec.studioTiming;
   // Use one deformation for the cloth, sewn cords and border. The free
   // ends of the fringe have an additional mode below the slanted hem.
   const hem=V[g.from+1],end=V[g.from+24*3+1];
@@ -57,12 +54,8 @@ export function scarfMotion({groups,V,N,spec}){
     points.push({i,x,y,z,nx:N[i],ny:N[i+1],nz:N[i+2],a:a*a,b:b*b,
       da:2*a/length,db:b*.5});
   }
-  return (phase,progress)=>{
-    // Invert the ramp integral used in the walk controller. After the
-    // fourth stride the phase stops changing but the fringe keeps moving.
-    const d=phase*.25*(walk-ramp),left=walk-ramp-d;
-    const time=progress>0?walk+progress*pause:
-      d<ramp/2?sqrt(2*ramp*d):left<ramp/2?walk-sqrt(2*ramp*max(0,left)):d+ramp*.5;
+  // The fringe continues moving on the same clock after the feet stop.
+  return time=>{
     const sample=time*rate,k=Math.floor(sample),f=sample-k;
     const at=j=>trace[4*k+j]*(1-f)+trace[4*k+j+4]*f;
     const x=at(0),z=at(1),u=at(2),w=at(3);

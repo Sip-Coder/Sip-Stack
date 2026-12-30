@@ -103,7 +103,10 @@ export function museumPack(mesh,{spec,groups,V,N,man}) {
     // counter-rotates. The smaller back has less play in its shorter return.
     p.fromBufferAttribute(position,hip+14).sub(q.fromBufferAttribute(position,hip+42));
     const yaw=-Math.atan2(p.dot(Z),p.dot(X));
-    turn.set(.045+.009*bounce,(man?.13:.29)*yaw-.036*moving*cos(step-.22-delay),-.022*swing);
+    // With both feet down the shoulder straps carry more of the load.
+    // Let a small turn to inspect the art take the pack with the torso.
+    const pull=(man?.13:.29)*(.78+.22*moving);
+    turn.set(.045+.009*bounce,pull*yaw-.036*moving*cos(step-.22-delay),-.022*swing);
     motion.makeRotationFromEuler(turn).premultiply(frame.makeBasis(X,Y,Z));
     X.setFromMatrixColumn(motion,0);
     Y.setFromMatrixColumn(motion,1);
