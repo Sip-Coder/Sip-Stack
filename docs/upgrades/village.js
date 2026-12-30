@@ -150,7 +150,7 @@ function performance(root,row,paired=false) {
     root.userData.upgradeAction='Pick from the vine and drop into the basket';
   }
   tailorVillage(worker,row);
-  const settleHands=sculptHands(worker);
+  sculptHands(worker);
   const articulate=freeFingers(worker,name);
   const animateFace=portrait(worker,row,paired);
   const animateWine=worker.wine && levelWine(worker.wine);
@@ -174,7 +174,6 @@ function performance(root,row,paired=false) {
       if(!worker.harvest) wrapHandle(rig,1,false,.5-.5*load);
     }
     articulate?.(t);
-    settleHands();
     if(!paired) animateFace(t);
     animateWine?.();
   };

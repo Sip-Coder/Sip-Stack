@@ -133,6 +133,7 @@ python tools/check-upgrade-equip-touch.py http://localhost:9000
 python tools/check-upgrade-equip-wrists.py http://localhost:9000
 python tools/check-upgrade-village-hands.py http://localhost:9000
 python tools/check-upgrade-village-fingers.py http://localhost:9000
+python tools/check-upgrade-village-palms.py http://localhost:9000
 python tools/check-upgrade-visitors.py http://localhost:9000
 python tools/check-upgrade-visitor-clearance.py http://localhost:9000
 python tools/check-upgrade-scarves.py http://localhost:9000

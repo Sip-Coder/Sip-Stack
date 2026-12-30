@@ -1,3 +1,4 @@
+import {joinPalm} from './village-palms.js';
 import * as T from 'three';
 
 const ease=T.MathUtils.smoothstep;
@@ -23,15 +24,17 @@ function finish(mesh,details) {
         if(finger.w<1.5) {
           // Wrist, thenar fold and shallow transverse palmar creases.
           float palm=1.-smoothstep(-13.,-4.,hand.x);
-          float life=hand.z-7.-.43*hand.y+.008*pow(abs(hand.y-42.),2.);
-          float crease=hand.y-64.-.26*hand.z+6.*sin(hand.z*.042);
+          float life=hand.z-6.-.43*hand.y-.009*pow(abs(hand.y-39.),2.);
+          float crease=hand.y-63.-.19*hand.z+5.*sin(hand.z*.044);
           float wrist=hand.y-9.-.003*hand.z*hand.z;
-          nick=mix(wrist,min(abs(wrist),min(abs(life),abs(crease))),palm);
+          float taper=smoothstep(24.,45.,abs(hand.z));
+          life=abs(life)+smoothstep(49.,66.,hand.y)+1.-smoothstep(11.,22.,hand.y);
+          nick=min(abs(wrist),mix(1.,min(life,abs(crease)+.48*taper),palm));
           float broad=exp(-pow(abs(hand.y-75.)*.085,2.));
-          tone=.065*palm-.095*broad;
+          tone=.065*palm-.064*broad;
           tone+=.048*cos(.274*hand.z+1.7)*broad;
           tone+=.042*cos(.29*hand.z+.03*hand.y)*smoothstep(6.,18.,hand.x);
-          fold=palm*.19+.023;
+          fold=(palm*.145+.017)*(1.-taper);
         } else if(finger.w<2.5) {
           float bend=abs(hand.y-3.);
           nick=(abs(bend-1.)-.064)*18.+.39*sin(.58*hand.z);
@@ -53,63 +56,33 @@ function finish(mesh,details) {
   };
 }
 
-// The base of the thumb has a fleshy, mobile connection to the heel of
-// the palm. Span that web in wrist space without changing either joint.
-function thumbWeb({bones},{s,hand,fingers},skin) {
-  const [base,middle]=fingers[4];
-  const geo=new T.SphereGeometry(1,20,12);
-  const material=new T.MeshStandardMaterial({color:skin,roughness:.68});
-  material.userData.surfaceDetail={kind:'skin'};
-  const web=new T.Mesh(geo,material);
-  web.name='Thenar pad';
-  bones[hand].add(web);
-  const p=geo.attributes.position;
-  for(let j=0;j<p.count;j++) {
-    const t=p.getY(j),taper=1-.18*t;
-    p.setXYZ(j,p.getX(j)*taper,t,p.getZ(j)*taper);
-  }
-  geo.computeVertexNormals();
-  const origin=new T.Vector3(-s*.004,-.035,.016);
-  const distal=new T.Vector3(),axis=new T.Vector3(),up=new T.Vector3(0,1,0);
-  return ()=>{
-    distal.copy(bones[middle].position).applyQuaternion(bones[base].quaternion).add(bones[base].position);
-    axis.subVectors(distal,origin);
-    const length=axis.length();
-    web.position.lerpVectors(origin,distal,.48);
-    web.quaternion.setFromUnitVectors(up,axis.normalize());
-    web.scale.set(.0115,length*.5+.006,.0115);
-  };
-}
-
 export function sculptHands(worker) {
   const mesh=worker.tiers[0][0],geo=mesh.geometry;
   const {skinIndex,skinWeight,position:p,uv,tissue,color}=geo.attributes;
   const {sides,bind}=worker.rig;
   const details=new Float32Array(p.count*4);
-  const hands=[];
   const radii=[.0101,.0104,.0097,.0083,.0114];
   for(const side of sides) {
     const {hand,s,fingers}=side;
     const wrist=bind[hand];
+    const palm=Array.from({length:9},()=>[]),roots=fingers.map(()=>[]);
+    const thumbLoops=Array.from({length:4},()=>[]);
     const opposed=!!worker.wine && s>0;
-    const sample=skinIndex.array.findIndex((id,i)=>i%4===0 && id===hand)/4;
-    hands.push(thumbWeb(worker.rig,side,new T.Color().fromBufferAttribute(color,sample)));
     const digits=new Map();
     for(const [d,chain] of fingers.entries()) for(const id of chain)digits.set(id,d);
     for(let i=0;i<p.count;i++) {
       const id=skinIndex.getX(i),d=digits.get(id);
       const x=s*(p.getX(i)-wrist.x),y=wrist.y-p.getY(i),z=p.getZ(i)-wrist.z;
       if(id===hand && tissue.getX(i)===0 && y>-.03) {
-        // Arch the straight edge of the original palm back into the
-        // metacarpal heads. Taper toward the little finger.
+        // The near sleeve has 36 intervals, starting at the palm.
+        const band=Math.round(uv.getY(i)*36);
+        if(band<palm.length)palm[band].push(i);
+        // Carry the relief over the back of the metacarpals.
         const spread=ease(y,.019,.083);
         const ridge=Math.cos((z-.04)*Math.PI*2/.023);
         const back=ease(x,0,.012);
-        const arc=.0025*Math.max(0,-z/.032);
-        const length=y-ease(y,.068,.092)*(.002+arc-.002*ridge);
         p.setX(i,p.getX(i)+s*back*spread*(.002*ridge+.0013));
-        p.setY(i,wrist.y-length);
-        details.set([1000*x,1000*length,1000*z,1],4*i);
+        details.set([1000*x,1000*y,1000*z,1],4*i);
       }
       if(d===undefined)continue;
       const [base,middle,end]=fingers[d],thumb=d===4;
@@ -123,8 +96,12 @@ export function sculptHands(worker) {
       const u=(s*(p.getX(i)-cx)-.007)/.0022;
       const v=(p.getY(i)-cy)/.0064, w=(p.getZ(i)-cz)/.0056;
       if(id===end && Math.abs(u*u+v*v+w*w-1)<.001) {
-        const fraction=.49-.347*v;
-        const radius=r*(.88-.117*fraction-.12*w*w)+.00105*u;
+        // Match the tapered pad section at each point of the nail.
+        // The distal section runs from 0.89 to 0.78 finger radii.
+        const fraction=.45-.306*v;
+        const pad=.89-.11*fraction/.76;
+        const arc=(1-Math.abs(.574*w/(.96*pad))**(2/.86))**(.89/2);
+        const radius=r*pad*arc+.00014+.00079*u;
         // In opposition the pulp faces the glass. Turn the nail with
         // the distal pad so the hard plate cannot become the contact.
         const dorsal=opposed && thumb ? -1:1;
@@ -135,20 +112,15 @@ export function sculptHands(worker) {
       }
       const row=Math.round(6*uv.getY(i));
       const angle=uv.getX(i)*2*Math.PI, sn=s*Math.sin(angle),cs=Math.cos(angle);
-      if(row===6) {
-        // Weight the base of each digit into the palm, especially the
-        // thumb web. The mobile pads and grasp sockets are unaffected.
+      if(row===6)roots[d].push(i);
+      if(thumb && row>=3) {
+        thumbLoops[6-row].push(i);
+      } else if(row===6) {
+        // Tilt the base under each knuckle. Leave the grasp pads alone.
         skinIndex.setXYZW(i,base,hand,0,0);
-        skinWeight.setXYZW(i,.28,.72,0,0);
-        if(thumb) p.setXYZ(i,wrist.x+s*(-.005+.016*sn),
-          wrist.y-.027+.006*cs,wrist.z+.023+.017*cs);
-        else {
-          p.setX(i,a.x+s*r*sn*1.07);
-          p.setY(i,a.y+.004+.003*sn);
-        }
-      } else if(thumb && row===5) {
-        p.setX(i,p.getX(i)+s*.004*sn);
-        p.setZ(i,p.getZ(i)-.006+.004*cs);
+        skinWeight.setXYZW(i,.75,.25,0,0);
+        p.setX(i,a.x+s*r*sn*1.07);
+        p.setY(i,a.y-.006+.0015*sn+.002*(d/3)**2);
       } else if(row===4 || row===2) {
         // Preserve the inside contact surface but soften the raised edge
         // of the flexed joint on the outside of the finger.
@@ -163,10 +135,14 @@ export function sculptHands(worker) {
       color.setXYZ(i,color.getX(i)*(1+warm),color.getY(i)*(1-warm*.57),color.getZ(i)*(1-warm*.4));
       details.set([r*1000*sn*(thumb&&opposed?-1:1),row,r*1000*cs,2],4*i);
     }
+    joinPalm(geo,side,wrist,palm,roots,thumbLoops);
+    for(const ring of palm)for(const i of ring) {
+      details.set([1000*s*(p.getX(i)-wrist.x),1000*(wrist.y-p.getY(i)),
+        1000*(p.getZ(i)-wrist.z),1],4*i);
+    }
   }
   geo.computeVertexNormals();
   finish(mesh,details);
-  return ()=>{for(const update of hands)update()};
 }
 
 // Flexion in radians for the three finger joints. The shorter little
