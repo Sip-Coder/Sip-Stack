@@ -28,7 +28,7 @@ The same join covers every hatted campus identity, in Uni and again in Sip Acade
 
 ## Stills
 
-Each image is one framing. The left side is the studio build on `main` at `c4d7bb5`. The right side is this revision.
+Each image is one framing. The left side is the studio build on `main` at `08d5fab`. The right side is this revision.
 
 Chef Leo, back:
 
