@@ -6,6 +6,7 @@ import {heroTailoring} from './hero-tailoring.js';
 import {makeBlinker, makeSaccades} from './hero-life.js';
 import {humminVisor} from './hero-visor.js';
 import {fitHumminAnatomy} from './hero-anatomy.js';
+import {humminRobotHands} from './hummin-hands.js';
 
 // The controller rebuilds the joint rotations at each fixed tick. Add the
 // performance here, before cloth, hair, optical displays and face posing.
@@ -17,20 +18,29 @@ export function heroStudy(rig) {
   // measured elbow and wrist offsets remain the same through each stride.
   if (robot) {
     const contact=servoHands(rig);
+    const hands=humminRobotHands(rig);
     // Placeholder hand stays on the wrist socket at rest. During the bow the
     // longer forearm would drive that hand through the grape bib, so ease it
     // back along the socket without changing the hand mesh.
     rig.gloveContact=frame=>{
       contact(frame);
       rig.handR.position.z=0;
-      if(frame.emote<0) return;
-      const bow=Math.sin(Math.PI*frame.emote);
-      const edge=(u,a,b)=>{const t=Math.min(1,Math.max(0,(u-a)/(b-a))); return t*t*(3-2*t);};
-      const hold=edge(frame.emote,.36,.43)*(1-edge(frame.emote,.69,.76));
-      // Hold offsets stay inside the 1.25 mm contact window. The approach
-      // pulls farther back so the shorter placeholder hand clears the bib.
-      const holdZ=frame.emote<.49 ? -.0129 : frame.emote<.58 ? -.01415 : frame.emote<.65 ? -.01335 : -.01245;
-      rig.handR.position.z=((1-hold)*-.022*bow)+hold*holdZ;
+      if(frame.emote>=0){
+        const bow=Math.sin(Math.PI*frame.emote);
+        const edge=(u,a,b)=>{const t=Math.min(1,Math.max(0,(u-a)/(b-a))); return t*t*(3-2*t);};
+        const hold=edge(frame.emote,.36,.43)*(1-edge(frame.emote,.69,.76));
+        // Hold offsets stay inside the 1.25 mm contact window. The approach
+        // pulls farther back so the shorter placeholder hand clears the bib.
+        const holdZ=frame.emote<.49 ? -.0129 : frame.emote<.58 ? -.01415 : frame.emote<.65 ? -.01335 : -.01245;
+        rig.handR.position.z=((1-hold)*-.022*bow)+hold*holdZ;
+      }
+      hands(frame);
+      // The replacement hands sit on the sockets, so they follow the same
+      // bow ease as the hidden placeholder.
+      for (const side of ['L','R']) {
+        const mount=rig['humminWrist'+side]?.getObjectByName('humminHandMount'+side);
+        if (mount) mount.position.z = side==='R' ? rig.handR.position.z : 0;
+      }
     };
     humminVisor(rig);
   }
