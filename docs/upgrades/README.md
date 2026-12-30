@@ -42,6 +42,9 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and compare the smaller, spaced eyes, the lid line and the lower brow. In Upgrade and Studio light, check the key on the left cheek, the cooler fill, and the soft shadow under the chin.
 - [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Face** and check that the brows stay on the forehead. Turn about 60 degrees for the side view; a full profile is mostly hair. The hair edge should separate from the backdrop without a hard white rim.
 - [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the smaller visor eyes blink and glance. Turn to the side to see the visor curve. The visor should keep a shaped highlight, and the shell should stay the same character.
+- [Sippy idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Idle** and **Upgrade**. Watch the chest and shoulders breathe, the irregular blinks, and the small weight shift with the feet still planted.
+- [Roma idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Idle**. The head should follow the gaze after a short lag, and a blink can land on a larger glance.
+- [Hummin idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Idle**. Look for a slow robot sway. The visor blink stays on its existing path.
 - [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Compare Split, then Upgrade. The left pane stays on People lighting. Choose **Hands** and look down on the pitcher grip. The middle finger should read longest, and the little finger should end sooner.
 - [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · Choose **Hands** and look down on the page. The four fingers should differ in length, the knuckle line should arc, and the curled tips should land at different depths. [Equip hands](review/equip-hands.md) compares this reader with the tasting host and the barista.
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Choose **Hands** and check the stem grip. The little finger stays shorter than the ring finger while the pads remain on the glass.
@@ -96,6 +99,7 @@ python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
 python tools/check-upgrade-hero-faces.py http://localhost:9000
+python tools/check-upgrade-hero-life.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-explorer-face.py http://localhost:9000
 python tools/check-upgrade-reflections.py http://localhost:9000
@@ -187,7 +191,7 @@ python tools/check-upgrade-studio-lighting.py http://localhost:9000
 
 [Close-up portraits](review/portraits.md) covers facial movement, attachments and clothing studies.
 
-[Hero eyes and faces](review/hero-eyes-faces.md) compares Sippy, Roma and Hummin before and after the eye, lid and proportion pass.
+[Hero eyes and faces](review/hero-eyes-faces.md) compares Sippy, Roma and Hummin before and after the eye, lid and proportion pass. [Hero idle life](review/hero-idle-life.md) covers the studio Heroes’ breath, blinks, weight shifts and head follow.
 
 [Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
 
