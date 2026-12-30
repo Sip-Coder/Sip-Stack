@@ -245,22 +245,28 @@ function bakeSkinMap(node, actor) {
   if (geometry.attributes.labSkin) return;
   const pos = geometry.attributes.labRest || geometry.attributes.position;
   const n = pos.count, data = new Float32Array(n * 4);
-  const v = new T.Vector3(), size = actor.getSize(new T.Vector3()), c = actor.getCenter(new T.Vector3());
+  const v = new T.Vector3(), actorH = Math.max(actor.max.y - actor.min.y, 1e-4);
   node.updateWorldMatrix(true, false);
-  const invH = 1 / Math.max(size.y, 1e-4), invW = 1 / Math.max(size.x * .5, 1e-4), invD = 1 / Math.max(size.z * .5, 1e-4);
+  const mesh = new T.Box3();
+  for (let i = 0; i < n; i++) mesh.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(node.matrixWorld));
+  const mc = mesh.getCenter(new T.Vector3()), ms = mesh.getSize(new T.Vector3());
+  const invX = 1 / Math.max(ms.x * .5, 1e-4), invZ = 1 / Math.max(ms.z * .5, 1e-4);
+  const facial = ms.y < actorH * .28;
   for (let i = 0; i < n; i++) {
     v.fromBufferAttribute(pos, i).applyMatrix4(node.matrixWorld);
-    const hx = (v.x - c.x) * invW, hy = (v.y - actor.min.y) * invH, hz = (v.z - c.z) * invD;
-    const head = T.MathUtils.smoothstep(hy, .76, .84);
-    const ear = head * T.MathUtils.smoothstep(Math.abs(hx), .42, .72) * (1 - T.MathUtils.smoothstep(hy, .92, 1));
-    const nose = head * (1 - T.MathUtils.smoothstep(Math.abs(hx), .06, .16)) * T.MathUtils.smoothstep(hz, .12, .42)
-      * (1 - Math.min(1, Math.abs(hy - .86) / .07));
-    const cheek = head * T.MathUtils.smoothstep(Math.abs(hx), .12, .26) * (1 - T.MathUtils.smoothstep(Math.abs(hx), .38, .55))
-      * T.MathUtils.smoothstep(hz, .04, .32) * (1 - Math.min(1, Math.abs(hy - .84) / .08));
+    const lx = (v.x - mc.x) * invX, lz = (v.z - mc.z) * invZ;
+    const fromTop = (actor.max.y - v.y) / actorH;
+    const head = facial ? 1 : 1 - T.MathUtils.smoothstep(fromTop, .30, .38);
+    const band = facial ? (v.y - mesh.min.y) / Math.max(ms.y, 1e-4) : 1 - fromTop / .36;
+    const ear = head * T.MathUtils.smoothstep(Math.abs(lx), .58, .86);
+    const nose = head * (1 - T.MathUtils.smoothstep(Math.abs(lx), .10, .28)) * T.MathUtils.smoothstep(lz, .18, .55)
+      * (1 - Math.min(1, Math.abs(band - .42) / .16));
+    const cheek = head * T.MathUtils.smoothstep(Math.abs(lx), .22, .40) * (1 - T.MathUtils.smoothstep(Math.abs(lx), .62, .82))
+      * T.MathUtils.smoothstep(lz, .02, .38) * (1 - Math.min(1, Math.abs(band - .48) / .18));
     data[i * 4] = cheek;
     data[i * 4 + 1] = nose;
     data[i * 4 + 2] = ear;
-    data[i * 4 + 3] = Math.max(ear, nose * .7);
+    data[i * 4 + 3] = Math.max(ear, nose * .75);
   }
   geometry.setAttribute('labSkin', new T.BufferAttribute(data, 4));
 }

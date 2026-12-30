@@ -116,11 +116,11 @@ export function relief(uv,detail,skin,fabric,leather) {
   #ifdef LAB_SKINMAP
   {
     vec3 red=vec3(.105,-.058,-.046);
-    float region=vLabSkin.x*.42+vLabSkin.y*.88+vLabSkin.z*.64;
+    float region=vLabSkin.x*.62+vLabSkin.y*1.05+vLabSkin.z*.78;
     diffuseColor.rgb*=1.+finishLevel*skinMask*region*red;
   }
   #endif
-  float scratch=skinMask*(.128+.046*studioSkinFine)+hideMask*.34+weaveMask*.185;
+  float scratch=skinMask*(.128+.078*studioSkinFine)+hideMask*.34+weaveMask*.185;
   vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition);
   vec2 du=dFdx(weaveUV), dv=dFdy(weaveUV);
   vec3 tangent=cross(sy,normal)*du.x+cross(normal,sx)*dv.x;
@@ -145,15 +145,15 @@ export const scatter = /* glsl */`
       vec3 widthSkin=vec3(.48,.28,.19);
       vec3 wrapLobe=max(vec3(0.),(nlSkin+widthSkin)/(1.+widthSkin));
       float curvature=studioSkinFine>.5
-        ? clamp(length(fwidth(studioSkinNormal))/max(length(fwidth(-vViewPosition)),1e-5)*18.,0.,1.)
+        ? clamp(length(fwidth(studioSkinNormal))/max(length(fwidth(-vViewPosition)),1e-5)*26.,0.,1.)
         : .38;
       #ifdef LAB_SKINMAP
         curvature=clamp(max(curvature,vLabSkin.w*.72+vLabSkin.y*.28),0.,1.);
       #endif
       vec3 lutLobe=texture2D(skinLUT,vec2(nlSkin*.5+.5,curvature)).rgb;
-      vec3 lobe=mix(wrapLobe,lutLobe,.82);
+      vec3 lobe=mix(wrapLobe,lutLobe,.9);
       vec3 diffuseKey=directionalLights[0].color*diffuseColor.rgb*RECIPROCAL_PI;
-      vec3 spread=.58*diffuseKey*(lobe-max(nlSkin,0.));
+      vec3 spread=.64*diffuseKey*(lobe-max(nlSkin,0.));
       vec3 bounce=reflectedLight.indirectDiffuse;
       float inShade=1.-smoothstep(.18,.88,
         dot(reflectedLight.directDiffuse,vec3(.2126,.7152,.0722))/
@@ -184,7 +184,7 @@ export const scatter = /* glsl */`
           backlit=clamp(dot(normalize(vViewPosition),-directionalLights[1].direction),0.,1.);
         #endif
         outgoingLight+=studioSkinMask*vec3(1.,.78,.62)*pow(graze,2.15)
-          *(.28+.72*backlit)*fuzzFade*.085;
+          *(.28+.72*backlit)*fuzzFade*.11;
       }
     }
   #endif
