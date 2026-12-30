@@ -98,6 +98,7 @@ python tools/check-upgrade-aprons.py http://localhost:9000
 python tools/check-upgrade-astra.py http://localhost:9000
 python tools/check-upgrade-estate-portraits.py http://localhost:9000
 python tools/check-upgrade-guides.py http://localhost:9000
+python tools/check-upgrade-astra-hands.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
 python tools/check-upgrade-hero-faces.py http://localhost:9000

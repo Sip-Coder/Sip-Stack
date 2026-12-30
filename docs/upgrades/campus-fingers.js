@@ -26,13 +26,13 @@ const thumb=[
   [57.5,97,-10,6.91,1.52],[57.7,99,-10,3.3,1.53]
 ];
 
-export function fitHand(actor,g,man) {
+export function fitHand(actor,g,man,frame) {
   cuticles(actor);
   const {geometry}=actor.body;
   const {color,stitch}=geometry.attributes;
   const {positions:p,normals:n,indices}=actor.rig;
   const {side,vert}=g;
-  const scale=man?1.1:1;
+  const scale=frame?.scale??(man?1.1:1);
   const fore=actor.rig.groups.find(a=>a.name==='Forearm'+(side>0?' L':' R'));
   const skin=[color.getX(vert+67),color.getY(vert+67),color.getZ(vert+67)];
   const base=Array.from({length:681},vec);
@@ -182,11 +182,17 @@ export function fitHand(actor,g,man) {
   }
   for(let i=0;i<681;i++)local[i].copy(base[index[i]]);
   return (time,walk,cycle,rest,offer,support=0)=>{
-    centre(4,origin).lerp(centre(5,a),.5);
-    centre(12,Y).sub(centre(6,a)).normalize();
-    Z.fromArray(p,g.from+3*99).sub(centre(9,a));
-    X.crossVectors(Y,Z).normalize().multiplyScalar(side);
-    Z.crossVectors(X,Y).normalize().multiplyScalar(side);
+    if(frame) {
+      // An external wrist frame can already provide these axes in hand space.
+      origin.copy(frame.origin);
+      X.copy(frame.X); Y.copy(frame.Y); Z.copy(frame.Z);
+    } else {
+      centre(4,origin).lerp(centre(5,a),.5);
+      centre(12,Y).sub(centre(6,a)).normalize();
+      Z.fromArray(p,g.from+3*99).sub(centre(9,a));
+      X.crossVectors(Y,Z).normalize().multiplyScalar(side);
+      Z.crossVectors(X,Y).normalize().multiplyScalar(side);
+    }
     const phase=cycle*PI*2;
     for(let f=0;f<4;f++){
       const open=smoothstep(offer,.04+f*.052,.86+.03*f);
