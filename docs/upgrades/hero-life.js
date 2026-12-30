@@ -36,22 +36,56 @@ export function blinkShape(u) {
   return 1 - ease((u - 0.09) / 0.15);
 }
 
-export function saccadeAt(time, salt = 0, range = 0.34) {
-  let t = 0, n = 0, fromX = 0, fromY = 0, toX = 0, toY = 0, start = -1, dur = 0.05;
-  let jumped = false, jumpAt = -1;
-  while (t <= time) {
-    n++;
-    fromX = toX;
-    fromY = toY;
-    toX = (hash01(n, salt) * 2 - 1) * range;
-    toY = (hash01(n, salt + 3) * 2 - 1) * range * 0.42;
-    const amp = Math.hypot(toX - fromX, toY - fromY);
-    dur = 0.028 + 0.055 * Math.min(1, amp / Math.max(range, 1e-4));
-    start = t;
-    jumped = amp > range * 0.58;
-    jumpAt = jumped ? t : jumpAt;
-    t += 0.38 + 2.35 * hash01(n, salt + 11);
+const saccadeTracks = new Map();
+
+// The saccade schedule is a pure function of salt and range. Cache each
+// event so a later sample does not rebuild the history from time zero.
+function saccadeTrack(time, salt, range) {
+  const key = salt + ':' + range;
+  let track = saccadeTracks.get(key);
+  if (!track) {
+    track = {t: 0, n: 0, toX: 0, toY: 0, jumpAt: -1, events: []};
+    saccadeTracks.set(key, track);
   }
+  while (track.t <= time) {
+    track.n++;
+    const fromX = track.toX, fromY = track.toY;
+    track.toX = (hash01(track.n, salt) * 2 - 1) * range;
+    track.toY = (hash01(track.n, salt + 3) * 2 - 1) * range * 0.42;
+    const amp = Math.hypot(track.toX - fromX, track.toY - fromY);
+    const dur = 0.028 + 0.055 * Math.min(1, amp / Math.max(range, 1e-4));
+    const jumped = amp > range * 0.58;
+    if (jumped) track.jumpAt = track.t;
+    track.events.push({
+      start: track.t, fromX, fromY, toX: track.toX, toY: track.toY,
+      dur, jumped, jumpAt: track.jumpAt,
+    });
+    track.t += 0.38 + 2.35 * hash01(track.n, salt + 11);
+  }
+  return track.events;
+}
+
+function saccadeEvent(time, salt, range) {
+  const events = saccadeTrack(time, salt, range);
+  let lo = 0, hi = events.length - 1, found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (events[mid].start <= time) {
+      found = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found < 0 ? null : events[found];
+}
+
+export function saccadeAt(time, salt = 0, range = 0.34) {
+  const event = saccadeEvent(time, salt, range);
+  const start = event ? event.start : -1;
+  const dur = event ? event.dur : 0.05;
+  const fromX = event ? event.fromX : 0, fromY = event ? event.fromY : 0;
+  const toX = event ? event.toX : 0, toY = event ? event.toY : 0;
+  const jumped = event ? event.jumped : false;
+  const jumpAt = event ? event.jumpAt : -1;
   const u = start < 0 ? 1 : Math.min(1, (time - start) / dur);
   const k = ease(u);
   const g = lifeGain();
@@ -198,21 +232,52 @@ export function weightShift(time, id = 0, robot = false) {
   };
 }
 
-// Eyes lead. The head follows on a spring resimulated from rest on a
-// fixed 60 Hz clock, so a reverse seek lands on the same pose.
+const SPRING_MARK = 30;
+const springTracks = new Map();
+
+function springStep(state, step, salt, robot, w) {
+  const gaze = saccadeAt(step * DT, salt, robot ? 0.28 : 0.32);
+  const wantYaw = Math.abs(gaze.x) > 0.04 ? (robot ? 0.22 : 0.38) * gaze.x : 0;
+  const wantPitch = (robot ? 0.12 : 0.24) * gaze.y;
+  state.vy += (w * w * (wantYaw - state.yaw) - 2 * w * state.vy) * DT;
+  state.yaw += state.vy * DT;
+  state.vp += (w * w * (wantPitch - state.pitch) - 2 * w * state.vp) * DT;
+  state.pitch += state.vp * DT;
+}
+
+// Eyes lead. The head follows on a spring sampled from the nearest
+// checkpoint on the same 60 Hz clock, so a reverse seek lands on the
+// same pose without rebuilding the whole history.
+function springAt(steps, salt, robot) {
+  const gain = lifeGain();
+  const key = salt + ':' + (robot ? 1 : 0) + ':' + gain;
+  let track = springTracks.get(key);
+  if (!track) {
+    track = {marks: [{step: 0, yaw: 0, pitch: 0, vy: 0, vp: 0}]};
+    springTracks.set(key, track);
+  }
+  let mark = track.marks[0];
+  for (let i = track.marks.length - 1; i >= 0; i--) {
+    if (track.marks[i].step <= steps) {
+      mark = track.marks[i];
+      break;
+    }
+  }
+  const state = {yaw: mark.yaw, pitch: mark.pitch, vy: mark.vy, vp: mark.vp};
+  const w = robot ? 4.2 : 5.6;
+  const known = track.marks[track.marks.length - 1].step;
+  for (let step = mark.step + 1; step <= steps; step++) {
+    springStep(state, step, salt, robot, w);
+    if (step > known && step % SPRING_MARK === 0) {
+      track.marks.push({step, yaw: state.yaw, pitch: state.pitch, vy: state.vy, vp: state.vp});
+    }
+  }
+  return state;
+}
+
 export function followGaze(time, salt = 3, robot = false) {
   const steps = Math.max(0, Math.round(time * 60));
-  let yaw = 0, pitch = 0, vy = 0, vp = 0;
-  const w = robot ? 4.2 : 5.6;
-  for (let i = 1; i <= steps; i++) {
-    const gaze = saccadeAt(i * DT, salt, robot ? 0.28 : 0.32);
-    const wantYaw = Math.abs(gaze.x) > 0.04 ? (robot ? 0.22 : 0.38) * gaze.x : 0;
-    const wantPitch = (robot ? 0.12 : 0.24) * gaze.y;
-    vy += (w * w * (wantYaw - yaw) - 2 * w * vy) * DT;
-    yaw += vy * DT;
-    vp += (w * w * (wantPitch - pitch) - 2 * w * vp) * DT;
-    pitch += vp * DT;
-  }
+  const {yaw, pitch} = springAt(steps, salt, robot);
   const g = lifeGain();
   const seed = salt;
   if (robot) {
