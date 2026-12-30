@@ -26,7 +26,8 @@ const thumb=[
   [57.5,97,-10,6.91,1.52],[57.7,99,-10,3.3,1.53]
 ];
 
-function fit(actor,g,man) {
+export function fitHand(actor,g,man) {
+  cuticles(actor);
   const {geometry}=actor.body;
   const {color,stitch}=geometry.attributes;
   const {positions:p,normals:n,indices}=actor.rig;
@@ -155,8 +156,8 @@ function fit(actor,g,man) {
     }
   }
 
-  function oppose(open,soft){
-    const splay=.565*open-.05, flex=.39-.23*open+.058*soft;
+  function oppose(open,soft,support){
+    const splay=.565*open-.05-.126*support, flex=.39-.23*open+.058*soft-.13*support;
     const c=cos(splay),s=sin(splay),u=cos(flex),v=sin(flex);
     // The distal thumb folds towards the index around its own hinge.
     const hinge=.185-.158*open+.053*soft,ca=cos(hinge),sa=sin(hinge);
@@ -180,7 +181,7 @@ function fit(actor,g,man) {
     return out.divideScalar(11);
   }
   for(let i=0;i<681;i++)local[i].copy(base[index[i]]);
-  return (time,walk,cycle,rest,offer)=>{
+  return (time,walk,cycle,rest,offer,support=0)=>{
     centre(4,origin).lerp(centre(5,a),.5);
     centre(12,Y).sub(centre(6,a)).normalize();
     Z.fromArray(p,g.from+3*99).sub(centre(9,a));
@@ -192,10 +193,13 @@ function fit(actor,g,man) {
       const lag=1.68*time+side-.34*f;
       const swing=walk*side*cos(phase-.63-.18*f);
       const ease=.071*sin(lag)+.029*sin(lag*1.83)+.157*swing-.116*rest;
-      const bend=lerp(fingers[f][6]+ease,.057+.072*f+.026*sin(lag),open);
-      poseFinger(f,bend,lerp([.034,.009,-.016,-.067][f],[.196,.049,-.082,-.247][f],open));
+      // On the table, let the index and middle settle alongside the
+      // shorter fingers. Their distal pads take some of the weight.
+      const bend=lerp(fingers[f][6]+ease,.057+.072*f+.026*sin(lag),open)+
+        support*[.113,.044,0,-.026][f];
+      poseFinger(f,bend,lerp([.034,.009,-.016,-.067][f],[.196,.049,-.082,-.247][f],open*(1-.72*support)));
     }
-    oppose(offer,sin(1.32*time+side)+walk*cos(phase-.7));
+    oppose(offer,sin(1.32*time+side)+walk*cos(phase-.7),support);
     for(let i=0;i<681;i++){
       const v=local[i];
       a.copy(origin).addScaledVector(X,.001*scale*v.x).addScaledVector(Y,.001*scale*v.y)
@@ -237,10 +241,9 @@ export function freeHands(mesh,actor,id,pedestrian,pose){
     const key=g.side<0?'right':'left';
     if(!g.name.startsWith('Hand')||g.held||g.to-g.from!==681*3)continue;
     if(!pedestrian&&!pose?.[key]?.free)continue;
-    hands.push({move:fit(actor,g,mesh.man),key});
+    hands.push({move:fitHand(actor,g,mesh.man),key});
   }
   if(!hands.length)return ()=>{};
-  cuticles(actor);
   let t,walk,phase,rest;
   const prior=actor.afterPose;
   actor.afterPose=()=>{

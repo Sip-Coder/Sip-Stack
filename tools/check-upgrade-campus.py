@@ -51,6 +51,9 @@ with sync_playwright() as pw:
         // or a collapsed wrist must fail even if its target was reached.
         function ring(group,t,rows) {
           const n=circumference(group), start=group.vert+Math.round(t*(rows-1))*n;
+          return section(start,n);
+        }
+        function section(start,n) {
           const center=new T.Vector3();
           return (joint=false) => {
             center.set(0,0,0);
@@ -67,11 +70,11 @@ with sync_playwright() as pw:
         if(hands.length!==2) throw Error('missing hand landmarks');
         const arms=hands.map(g=>{
           const fore=groups.find(f=>f.name.startsWith('Forearm') && f.side===g.side);
-          const handRows=(g.fingers/3-g.vert)/circumference(g);
           const forearm=ring(fore,.49,rows), wrist=ring(fore,.82,rows);
-          const knuckles=ring(g,.65,handRows), previous=new T.Vector3();
+          // Upper palm ring just below the shared knuckle web.
+          const knuckles=section(g.vert+142,20), previous=new T.Vector3();
           const planted=new T.Vector3();
-          let fixed=false, touched=0, raised=0;
+          let fixed=false, touched=0, raised=0, settled=0;
           return frame=>{
             const joint=wrist(true), palm=knuckles();
             const low=forearm();
@@ -100,6 +103,19 @@ with sync_playwright() as pw:
             const contact=Math.abs(lowPoint)<.0003;
             if(contact) {
               touched++;
+              // Require broad support through actual distal pads on the
+              // table. A little finger alone can pass the low-point test.
+              let pads=0;
+              for(let f=0;f<4;f++){
+                const first=g.vert+209+96*f;
+                let gap=Infinity;
+                for(let i=first+8*8;i<first+8*12;i++){
+                  const x=pos.getX(i),z=pos.getZ(i);
+                  if(x*x+(z-tableZ)**2<.328**2)gap=Math.min(gap,pos.getY(i)-.737);
+                }
+                if(gap<.005)pads++;
+              }
+              if(pads>=2)settled++;
               if(!fixed) planted.copy(palm);
               drift=Math.max(drift,Math.hypot(palm.x-planted.x,palm.z-planted.z));
             }
@@ -107,6 +123,7 @@ with sync_playwright() as pw:
             if(lowPoint>.035) raised++;
             if(frame===287) {
               coverage=Math.min(coverage,touched/288);
+              if(settled<.8*touched)throw Error('insufficient fingertip support '+settled+'/'+touched);
               if(raised<5) throw Error('hand stayed locked to table');
             }
             return contact;
