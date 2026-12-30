@@ -4,7 +4,9 @@
 
 The library contains **396 human appearances, 2 robot appearances, 66 animals and 112 sculptures**. The same person can appear in different scenes. The measurements below come from the human studies, with separate checks for the guides. The reference is the left pane. The right pane contains the working performance.
 
-**Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves remain, and the highlight bands follow each groom’s own colour, so dark hair stays dark. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Fingers on several rigs curl together. The people have yet to meet a photorealistic standard.
+**Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves remain, and the highlight bands follow each groom’s own colour, so dark hair stays dark. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Equip reading hands now keep a separate length and curl for each finger. Fingers on the campus and village rigs still curl together. The people have yet to meet a photorealistic standard.
+
+[Equip hands](review/equip-hands.md) compares Reader B, the tasting host, and the espresso barista before and after the finger-length and knuckle-arc fit.
 
 [Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin. [Equip face proportions](review/equip-faces-anatomy.md) lengthens those same three lower faces further and checks that the eyes stay open. [Equip resting cheeks](review/equip-faces-cheeks.md) lets the lower cheek fall in on those same three faces, eases the lips back to a rest, and checks that the eyes stay open.
 

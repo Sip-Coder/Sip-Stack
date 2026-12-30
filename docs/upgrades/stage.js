@@ -722,6 +722,12 @@ export function createStage(host, onState) {
       if (first.status === 'rejected') throw first.reason;
       if (next.status === 'rejected') throw next.reason;
       signal.throwIfAborted();
+      // The reference pane keeps the People loader, then the studio fits
+      // the Equip hands so both sides share the same finger lengths.
+      if (entry.tab === 'Sip Equip' && entry.kind === 'Human') {
+        const {fitEquipRoot} = await import('./equip-hand-fit.js');
+        fitEquipRoot(object);
+      }
       finish = await createSurface(version,entry,signal);
       signal.throwIfAborted();
       root = object;
