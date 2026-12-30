@@ -10,7 +10,9 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Compare a solo guest with a seated exchange. In **Face**, check Fern’s longer chin, nose and lips, and that both eyes stay open with visible sclera and catchlights. Play the idle loop and look for uneven blinks, held glances and a small breath.
 - [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · Face view of Jo at the café table. Check the longer nose and chin, the glasses on the same bridge, and the listening idle.
 - [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-0) · Face view of the stall chef. Check the longer chin and nose, and that the moustache stays on the upper lip while the eyes stay open.
-- [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Face view of Pia inspecting an apple. Check the longer chin, the closer eye spacing, and that the braid and hat brim stay clear of the ears.
+- [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Face view of Pia inspecting an apple. Check the longer chin, the closer eye spacing, and that the braid and hat brim stay clear of the ears. In **Full**, the neck is longer and the shoulders sit a little wider against the hips.
+- [Fern, body](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Use **Full** and the side view. The neck clears the collar, and the seated arms still meet the cup.
+- [Cellar worker, body](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cellar-worker) · Use **Full**. The upper arm is longer against the forearm, the legs are closer to equal thigh and shank, and both hands stay on the rake.
 - [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade. The lower cheek should fall in toward the jaw, the lips should rest without pushing forward, and the eye should stay open with a visible catchlight.
 - [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch the listening tilt, then the reply. The beard stays on the cheek, the lower cheek is quieter, and the eye stays open. In **Face**, the dark hair should stay dark brown, with strand grooves and no blond streaks.
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · In **Face**, check that the glasses still sit on the bridge, the lower cheek falls in, and both eyes stay open behind the lenses.
@@ -127,6 +129,7 @@ python tools/check-upgrade-leaflet.py http://localhost:9000
 python tools/check-upgrade-museum-portraits.py http://localhost:9000
 python tools/check-upgrade-village.py http://localhost:9000
 python tools/check-upgrade-campus.py http://localhost:9000
+python tools/check-upgrade-body-proportions.py http://localhost:9000
 python tools/check-upgrade-campus-seat.py http://localhost:9000
 python tools/check-upgrade-campus-steps.py http://localhost:9000
 python tools/check-upgrade-campus-page.py http://localhost:9000
