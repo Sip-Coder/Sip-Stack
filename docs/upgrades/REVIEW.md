@@ -10,6 +10,8 @@ The studio uses the facial proportions, lip shapes, eyes and visor from [fe1bb64
 
 Watch [Aline](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-47) in **Face**. She looks up briefly from the mash to acknowledge a visitor. Compare the same point in the stroke when checking the eyes and cheek line. The two panes use different performances. The light under a cap also changes with the viewing angle.
 
+[Cheek movement during speech](review/campus-cheeks.md) shows the current lower-cheek fit on Chef Leo and Jo. The same adjustment applies to all 210 Uni and Sip Academy appearances.
+
 The campus articulation check measures the range of mouth opening and corner movement in six replies by Mira, Dante and Lina. The Equip checks cover lip and cheek position, chin height, beard fit and blinking. The Heroes checks cover eye spacing, the visor display, paused expressions and replay.
 
 **Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves remain, and the highlight bands follow each groom’s own colour, so dark hair stays dark. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Equip reading hands now keep a separate length and curl for each finger. Fingers on the campus and village rigs still curl together. The people have yet to meet a photorealistic standard.

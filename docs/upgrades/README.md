@@ -10,7 +10,7 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Visitor 01](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg01) · Watch the free sleeve pass the satchel. Rotate behind the other shoulder to check where the reader looks on the page.
 - [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Watch the speakers take turns over a cup. Step through a blink and check that the eyes follow each glance.
 - [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · Watch Jo listen at the café table. The glasses should sit on the nose as the head turns.
-- [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-0) · Check that the moustache follows the upper lip as the stall chef speaks.
+- [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-0) · Choose **Face** to watch the cheek relax beside the moustache as the jaw opens. [Compare Leo and Jo in motion](review/campus-cheeks.md).
 - [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Watch Pia inspect the apple. Check that the braid and hat brim stay clear of the ears.
 - [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Watch Guest A listen and reply. Check for a relaxed mouth between syllables.
 - [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch Guest B nod and reply. The beard should follow the jaw and the dark brown hair should keep its strand detail.
@@ -145,6 +145,7 @@ python tools/check-upgrade-campus-page.py http://localhost:9000
 python tools/check-upgrade-campus-walkwear.py http://localhost:9000
 python tools/check-upgrade-campus-attention.py http://localhost:9000
 python tools/check-upgrade-campus-speech.py http://localhost:9000
+python tools/check-upgrade-campus-cheeks.py http://localhost:9000
 python tools/check-upgrade-campus-articulation.py http://localhost:9000
 python tools/check-upgrade-campus-blink.py http://localhost:9000
 python tools/check-upgrade-campus-kitchen.py http://localhost:9000

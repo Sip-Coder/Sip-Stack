@@ -9,7 +9,7 @@ import {comb} from './campus-comb.js';
 import {sculpt,mouth,lidSkin} from './campus-countenance.js';
 import * as T from 'three';
 import {looseHair} from './campus-locks.js';
-import {contours,finish,filaments} from './campus-features.js';
+import {contours,finish,filaments,lowerCheek} from './campus-features.js';
 import {cup} from './campus-conversation.js';
 import {blinkAmount,saccade} from './campus-life.js';
 
@@ -407,13 +407,18 @@ export function expression(m,actor,id) {
     const edge=i>=seam.from&&i<seam.to;
     const shape=max(0,1-(x/half)**2);
     const jaw=low ? shape : high||edge ? -.162*shape : ease((-h-5.9)/1.5)*ease((6.2-a)/2.8);
-    if(corner+cheek+brow+lip+abs(jaw)>.002) {
+    // Lower cheeks follow the nearby mouth corner and jaw.
+    // Use the same local field for skin, whiskers and freckles. Fade
+    // before the side of the head so a turn never reveals a hard edge.
+    const pad=lowerCheek(a/width,h,half/width)*bell((a/width-4.35)/1.83)*
+      bell((h+5.36)/1.82)*ease((V[i+2]-3.31)/1.87);
+    if(corner+cheek+brow+lip+abs(jaw)+pad>.002) {
       // Reduce permanently raised corners and the sharp centre notch of
       // the bind smile. Drive the cheek lift from the performance instead.
       const soften=.44*smile*corner-.052*lip*bell(x/.97);
-      controls.push([i,x,V[i+1]-soften,V[i+2],corner,cheek,brow,lip,jaw]);
-      color.array[i+1]*=1-.049*cheek;
-      color.array[i+2]*=1-.028*cheek;
+      controls.push([i,x,V[i+1]-soften,V[i+2],corner,cheek,brow,lip,jaw,pad]);
+      color.array[i+1]*=1-.018*cheek;
+      color.array[i+2]*=1-.012*cheek;
     }
   }
   color.needsUpdate=true;
@@ -450,11 +455,16 @@ export function expression(m,actor,id) {
     const focusLids=.126*down*(1-ease((intensity-.13)/.17));
     for(const [k,blinkEye] of lids.entries()) blinkEye(shut,.105*pleasure+intensity+focusLids+(k?side:-side));
     hair?.(time);
-    for(const [i,x,y,z,corner,cheek,brow,lip,jaw] of controls) {
+    // The mouth opening lengthens the cheek. Rounded sounds pull in
+    // the sides, while a smile rolls the pad up and slightly back.
+    const draw=.067*opening+.22*round;
+    const rise=.16*pleasure-.14*opening+.36*spread;
+    const recess=.076*pleasure+.123*opening+.27*round;
+    for(const [i,x,y,z,corner,cheek,brow,lip,jaw,pad] of controls) {
       const lift=grin+side*Math.sign(x);
-      V[i]=x*(1+.067*corner*lift+(spread-round)*lip-.012*cheek*pleasure);
-      V[i+1]=y+.347*corner*lift+.223*cheek*pleasure-corner*(.137*voice-.64*spread)+accent*brow*(x>0?.79:1)-opening*jaw;
-      V[i+2]=z+.172*cheek*pleasure+.83*round*lip-(.087+.048*opening*voice)*max(0,jaw)*opening-.083*corner*lift;
+      V[i]=x*(1+.067*corner*lift+(spread-round)*lip-.012*cheek*pleasure)-Math.sign(x)*pad*draw;
+      V[i+1]=y+.347*corner*lift+.223*cheek*pleasure-corner*(.137*voice-.64*spread)+accent*brow*(x>0?.79:1)-opening*jaw+rise*pad;
+      V[i+2]=z+.172*cheek*pleasure+.83*round*lip-(.087+.048*opening*voice)*max(0,jaw)*opening-.083*corner*lift-recess*pad;
     }
     for(const [i,height] of lidsSkin) V[i+2]=rest[i+2]+height*fold;
   };
