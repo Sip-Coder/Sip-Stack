@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {fibreMaterial,ribbonTangents,hairTier} from './hair-fibre.js';
 
 // GLB ribbons store one section across V and flow from root to tip along U.
 // Work on the studio copy. The cached GLB, including its original normals,
@@ -111,7 +112,7 @@ function finish(base,roma) {
   mat.roughness=.566;
   mat.specularIntensity=.235;
   mat.anisotropy=.8;
-  mat.customProgramCacheKey=()=> 'studio-groom-'+(roma?'long':'short');
+  mat.customProgramCacheKey=()=> 'studio-groom-fibre-'+(roma?'long':'short');
   mat.onBeforeCompile=shader=>{
     // Use the tangent-space anisotropic highlight with fine, staggered
     // fibres along the same guides instead of the generic studio grain.
@@ -130,6 +131,27 @@ function finish(base,roma) {
       normal=normalize(normal+tbn[1]*dot(visible*cos(fleck),vec3(.054,.093,.046)));
       roughnessFactor*=1.-.38*sheen;
       #endif
+    `);
+    // Second, shifted lobe. The authored tangent already carries the
+    // anisotropic primary; this adds a restrained tinted secondary.
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
+      #ifdef USE_ANISOTROPY
+      {
+        vec3 hairT=normalize(tbn[0]);
+        vec3 hairV=normalize(vViewPosition);
+        vec3 secondaryT=normalize(hairT+normal*.12);
+        float along=clamp(vUv.x,0.,1.);
+        diffuseColor.rgb*=mix(vec3(.94,.93,.92),vec3(1.02,1.01,.99),smoothstep(0.,.7,along));
+        #if NUM_DIR_LIGHTS > 0
+        for(int li=0;li<NUM_DIR_LIGHTS;li++) {
+          vec3 hairH=normalize(directionalLights[li].direction+hairV);
+          float secondary=pow(sqrt(max(0.,1.-pow(dot(secondaryT,hairH),2.))),22.);
+          outgoingLight+=directionalLights[li].color*diffuseColor.rgb*secondary*.08;
+        }
+        #endif
+      }
+      #endif
+      #include <opaque_fragment>
     `);
   };
   return mat;
@@ -183,14 +205,18 @@ function threads(group,roma) {
         if(uv.getX(a)||uv.getX(b))continue;
         const from=vertex(a),to=vertex(b);
         if(Math.min(from.z,to.z)<(roma?.043:.03))continue;
-        for(let j=0;j<14;j++) {
-          const root=from.clone().lerp(to,(j+.5)/14);
+        const samples=hairTier()==='low'?10:18;
+        for(let j=0;j<samples;j++) {
+          const root=from.clone().lerp(to,(j+.5)/samples);
           const side=root.x>(roma?.012:.026)?1:-1;
           const t=seed*2.39;
-          const drift=.0078+.003*sin(5*t);
-          const mid=root.clone().add(new T.Vector3(side*(.00155+.0007*sin(t)),.00335+.0014*sin(t),.00115));
-          const tip=root.clone().add(new T.Vector3(side*drift,.009+.002*cos(t),.00055));
-          draw([root,mid,tip],5,.000115+.000056*cos(5*t),.00021,.046+.019*cos(t));
+          const drift=.0052+.0064*sin(5*t);
+          const reach=.0028+.0084*Math.abs(sin(t*1.7))*(.4+.6*Math.abs(sin(t*2.7)));
+          const mid=root.clone().add(new T.Vector3(side*(.00155+.0007*sin(t)),.0024+.0016*sin(t),.00115));
+          const tip=root.clone().add(new T.Vector3(side*drift,reach,.00055));
+          // Shorter, uneven baby hairs keep the scalp edge from ending
+          // as one dark line. Roots stay darker than the tips.
+          draw([root,mid,tip],5,.00009+.00005*cos(5*t),.00018,.038+.022*Math.abs(sin(t)));
         }
       }
     }
@@ -212,7 +238,10 @@ function threads(group,roma) {
     for(const [name,values] of Object.entries({position:points,normal:normals,color:colors}))
       g.setAttribute(name,new T.Float32BufferAttribute(values,3));
     g.setIndex(indices);
-    const mesh=new T.Mesh(g,new T.MeshPhysicalMaterial({vertexColors:true,roughness:.61,specularIntensity:.122,side:T.DoubleSide}));
+    ribbonTangents(g);
+    const fibre=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.61,specularIntensity:.122,side:T.DoubleSide});
+    fibreMaterial(fibre,{gain:.28,key:'explorer-fibre'});
+    const mesh=new T.Mesh(g,fibre);
     mesh.name='Hairline and loose fibres';
     group.add(mesh);
   }

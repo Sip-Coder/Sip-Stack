@@ -135,13 +135,39 @@ const fill = /* glsl */`
   vec3 warmth = skin * vec3(.093,.074,.068) * (1. + 3. * grazing * grazing);
   float fuzz = (.22 * fabric + .53 * hair) * grazing * grazing * uSheen;
   outgoingLight += soft * (warmth + fuzz);
+  // Sculpted Equip hair: two shifted Kajiya-Kay lobes along the comb.
+  // The strand runs across the gradient of the comb coordinate.
+  if (hair > .04) {
+    vec3 hairN = normalize(normal);
+    vec3 hairV = normalize(vViewPosition);
+    vec3 across = dFdx(vViewPosition) * dFdx(fibreU) + dFdy(vViewPosition) * dFdy(fibreU);
+    vec3 hairT = cross(hairN, across);
+    if (dot(hairT, hairT) > 1e-8) {
+      hairT = normalize(hairT);
+      float hairU = clamp((y - .12) / .12, 0., 1.);
+      diffuseColor.rgb *= mix(vec3(.74,.72,.70), vec3(1.06,1.03,.98), smoothstep(0.,.65,hairU));
+      #if NUM_DIR_LIGHTS > 0
+      for (int li = 0; li < NUM_DIR_LIGHTS; li++) {
+        vec3 hairL = directionalLights[li].direction;
+        vec3 hairH = normalize(hairL + hairV);
+        float facing = clamp(dot(hairN, hairL) * .5 + .5, 0., 1.);
+        vec3 primaryT = normalize(hairT + hairN * -.08);
+        vec3 secondaryT = normalize(hairT + hairN * .11);
+        float primary = pow(sqrt(max(0., 1. - pow(dot(primaryT, hairH), 2.))), 72.);
+        float secondary = pow(sqrt(max(0., 1. - pow(dot(secondaryT, hairH), 2.))), 16.);
+        outgoingLight += directionalLights[li].color * hair * facing *
+          (vec3(.9,.88,.84) * primary * .45 + diffuseColor.rgb * secondary * .7);
+      }
+      #endif
+    }
+  }
 `;
 
 function upgrade(material, uniforms, drape=false, face=false) {
   const copy = material.clone();
   const grain=relief('cut','uDetail','skin','fabric','0.');
   const occlusion=face?' outgoingLight *= 1. - .95*fibreU;':'';
-  copy.customProgramCacheKey = () => face ? 'equip-face-v1' : drape ? 'equip-finish-drape-v1' : 'equip-finish-v5';
+  copy.customProgramCacheKey = () => face ? 'equip-face-v1' : drape ? 'equip-finish-drape-v1' : 'equip-finish-v6';
   copy.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     const rest=drape ? 'attribute vec3 restPosition;\n' : '';
