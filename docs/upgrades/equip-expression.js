@@ -2,7 +2,7 @@ import {fitHeadwear} from './equip-visor.js';
 import {fitLips} from './equip-lips.js';
 import {socketSkin} from './equip-lids.js';
 import * as T from 'three';
-import {portraitSkin, settleLowerFace, lowerLipDrop} from './equip-portrait.js';
+import {portraitSkin, settleLowerFace, seatHeadJunction, blendEquipNeck, lowerLipDrop} from './equip-portrait.js';
 import {workFocus,fixate,breathing,closure} from './equip-attention.js';
 import {earContours} from './equip-ears.js';
 import {groomJaw} from './equip-beard.js';
@@ -293,6 +293,10 @@ function expressions(root,headIndex,head,cheeks,speaking,id) {
   // seated on the authored landmarks. The visible shell moves with the
   // source chin so the groom can follow on the first pose.
   settleLowerFace(root,headIndex,first,id);
+  // Restore the vault, nape and neck rim after the face settles, so hair,
+  // hats and the neck meet the same shell they were fitted to.
+  seatHeadJunction(root,first);
+  blendEquipNeck(root,headIndex,first);
   // The pose writes these rest points back every frame. Refresh them
   // after the lower face moves, or the lips and beard snap to the old chin.
   for (const vertex of vertices) {

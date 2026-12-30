@@ -49,18 +49,18 @@ function throat(worker) {
   for(let i=0;i<p.count;i++) {
     const a=2*PI*(.5-uv.getX(i)),x=sin(a),z=cos(a),v=1-uv.getY(i);
     const back=smoothstep(-z,-.25,.86);
-    const y=lerp(1.457,1.573+.041*back,v);
-    const tuck=smoothstep(y,1.535,1.572+.039*back);
+    const y=lerp(1.457,1.598+.052*back,v);
+    const tuck=smoothstep(y,1.528,1.572+.042*back);
     const rise=smoothstep(y,1.48,1.571);
     const base=1-smoothstep(y,1.46,1.53);
     const tendon=bell((abs(a)-.49-rise*1.02)/.215)*sin(PI*v);
     const larynx=bell(a/.39)*bell((y-1.514)/.012);
     const radius=(female?.047:.051)+.012*base+.0048*tendon+.003*rise;
-    const width=radius+.011*back*rise-.009*tuck;
-    const depth=radius+.019*back*rise-.011*tuck;
+    const width=radius+.011*back*rise-.028*tuck;
+    const depth=radius+.019*back*rise-.030*tuck;
     const zz=.003+z*depth+(female?.002:.004)*larynx;
-    p.setXYZ(i,width*x,y,zz);
-    const shade=.975-.22*rise-.11*back-.12*base-.062*tendon+.04*larynx;
+    p.setXYZ(i,width*x,y+.018*tuck,zz);
+    const shade=.975-.10*rise-.05*back-.12*base-.062*tendon+.04*larynx;
     color.setXYZ(i,skin.r*shade,skin.g*shade,skin.b*shade);
     const lift=smoothstep(y,1.479,1.544);
     const fixed=smoothstep(y,1.511,1.562);

@@ -152,8 +152,11 @@ export function flexNape(mesh,m,skullFrame) {
       // Raise the posterior curve into the short hairline. Hair roots
       // below the ears need skin underneath them as the head bows.
       const nape=ease(-z,.06,.90);
-      temp.set(.038*x,0,(.042-.005*nape)*z).applyQuaternion(high).add(skull).toArray(p,i);
-      temp.set(x*((man?.051:.045)+r),0,z*((man?.054:.049)+r-.007*nape)+larynx)
+      // Bury the top ring farther inside the skull and taper the ring
+      // below it so the neck meets the head without a visible lip.
+      temp.set(.036*x,0,(.040-.006*nape)*z).applyQuaternion(high).add(skull)
+        .addScaledVector(up,.012).toArray(p,i);
+      temp.set(x*((man?.048:.043)+r),0,z*((man?.051:.047)+r-.007*nape)+larynx)
         .applyQuaternion(roll).add(mid).toArray(p,i-stride);
     }
     for(let j=anchor;j<=end;j+=stride)for(let k=0;k<stride;k+=3){

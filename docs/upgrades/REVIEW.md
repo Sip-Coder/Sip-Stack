@@ -18,6 +18,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Campus replies](review/campus-speech.md) tracks the lips as a worker pauses, acknowledges a visitor and returns to the task. [Campus facial hair](review/campus-groom.md) follows the jaw and temple hair through the turn. [Strand shading and the hairline](review/hair-realism.md) covers fibre highlights, flyaways and the softer forehead edge on the studio copies. [Hair contrast at portrait distance](review/hair-contrast.md) raises the strand grooves and highlight bands so they read farther from the face, and leaves Hummin without hair. [Hair tone](review/hair-tone.md) lowers those highlights and tints both lobes with the hair’s own colour, so dark hair no longer reads blond.
 
+[Neck and hat hair](review/neck-hair-seams.md) follows the straw-boater grower, a capped packing operator, the village harvester, and the neck join on bare Equip, village, and ISG heads.
+
 [Shoulders and packing straps](review/equip-shoulders.md) shows where to check sleeve fit during high reaches and lifting.
 
 [Wrapped uniforms](review/equip-wrap.md) follows the sash, bow and lapel through four serving and inspection loops.
