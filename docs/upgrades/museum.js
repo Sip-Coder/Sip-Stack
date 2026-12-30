@@ -1,6 +1,7 @@
 import {scarfMotion} from './museum-scarf.js';
 import {museumPack} from './museum-pack.js';
 import {visitorStride} from './visitor-stride.js';
+import {museumHands} from './museum-hands.js';
 import {expression} from './portrait.js';
 import * as T from 'three';
 
@@ -117,7 +118,7 @@ export function museumStudy(mesh) {
     wide ? 'Follow the artwork across the wall' : 'Pause for a closer look';
   const ray=new T.Vector3(), page=new T.Vector3(), direction=new T.Vector3();
   const xAxis=new T.Vector3(1,0,0), yAxis=new T.Vector3(0,1,0), zAxis=new T.Vector3(0,0,1);
-  let emote, guide, fit, scarf, pack, carryPhase;
+  let hands, handPhase, emote, guide, fit, scarf, pack, carryPhase;
   spec.studioPose=(m,t,walk,cycle,action)=>{
     if(!emote) {
       tailor(mesh,m);
@@ -125,6 +126,7 @@ export function museumStudy(mesh) {
       if(spec.pack)pack=museumPack(mesh,m);
       if(reader)fit=collar(m);
       emote=expression(mesh,m,id);
+      hands=museumHands(mesh,m);
       if(reader) guide=leaflet(m);
     }
     const stride=2*PI*cycle, u=action.progress, look=action.studyArt;
@@ -190,6 +192,7 @@ export function museumStudy(mesh) {
       -.021*walk*sin(2*stride)-(reader?.423*dip:.092*lead),-.35,.877);
     fit?.(localNod);
     scarf?.(action.stride,action.progress);
+    handPhase=[t,walk,cycle,study(u)];
     if(pack)carryPhase={walk,cycle,progress:u,nod:localNod};
     direction.copy(ray).applyAxisAngle(yAxis,-localTurn).applyAxisAngle(xAxis,-localNod);
     direction.y-=height;
@@ -218,6 +221,7 @@ export function museumStudy(mesh) {
     pose(seconds);
     emote.afterPose();
     pack?.(carryPhase);
+    hands(...handPhase);
   };
   mesh.userData.animate(0);
 }
