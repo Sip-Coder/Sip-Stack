@@ -322,7 +322,11 @@ export async function createSurface(root, row, signal) {
     const fixed = pos.usage === T.DynamicDrawUsage && !node.isSkinnedMesh;
     // Position is a live stream on CPU-posed visitor, campus and tour rigs.
     // Keep a separate surface coordinate across pose updates.
-    if (fixed && !geometry.attributes.labRest) geometry.setAttribute('labRest',new T.BufferAttribute(pos.array.slice(),3));
+    if (fixed && !geometry.attributes.labRest) {
+      const rest=new T.BufferAttribute(pos.array.slice(),3);
+      node.userData.mapFaceGrain?.(rest);
+      geometry.setAttribute('labRest',rest);
+    }
     let scale = 1;
     if (row.kind === 'Sculpture' || row.kind === 'Wildlife') {
       // Astra reserves a larger CPU stream than the active triangle list.
