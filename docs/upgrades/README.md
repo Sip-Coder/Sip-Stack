@@ -124,6 +124,7 @@ python tools/check-upgrade-fine-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000
 python tools/check-upgrade-equip-shoulders.py http://localhost:9000
 python tools/check-upgrade-equip-folds.py http://localhost:9000
+python tools/check-upgrade-equip-harness.py http://localhost:9000
 python tools/check-upgrade-equip-wrap.py http://localhost:9000
 python tools/check-upgrade-equip-service.py http://localhost:9000
 python tools/check-upgrade-equip-touch.py http://localhost:9000
