@@ -6,7 +6,7 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 **Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves and highlight bands are stronger, and each groom keeps its own colour. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Fingers on several rigs curl together. The people have yet to meet a photorealistic standard.
 
-[Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin. [Equip face proportions](review/equip-faces-anatomy.md) lengthens those same three lower faces further and checks that the eyes stay open.
+[Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin. [Equip face proportions](review/equip-faces-anatomy.md) lengthens those same three lower faces further and checks that the eyes stay open. [Equip resting cheeks](review/equip-faces-cheeks.md) lets the lower cheek fall in on those same three faces, eases the lips back to a rest, and checks that the eyes stay open.
 
 [Studio lighting](review/studio-lighting.md) lights the upgrade pane as a portrait set: a procedural room, Neutral tone mapping, a three-point rig, contact shadows and, on the high tier, screen-space occlusion.
 
