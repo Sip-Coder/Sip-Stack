@@ -195,6 +195,7 @@ python tools/check-upgrade-carry.py http://localhost:9000
 python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
+python tools/check-upgrade-filaments.py http://localhost:9000
 python tools/check-upgrade-studio-lighting.py http://localhost:9000
 ```
 
