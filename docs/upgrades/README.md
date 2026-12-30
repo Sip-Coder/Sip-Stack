@@ -166,6 +166,7 @@ python tools/check-upgrade-campus-cellar.py http://localhost:9000
 python tools/check-upgrade-campus-vats.py http://localhost:9000
 python tools/check-upgrade-campus-grading.py http://localhost:9000
 python tools/check-upgrade-campus-records.py http://localhost:9000
+python tools/check-upgrade-ledger-hands.py http://localhost:9000
 python tools/check-upgrade-campus-joints.py http://localhost:9000
 python tools/check-upgrade-campus-crates.py http://localhost:9000
 python tools/check-upgrade-campus-cupping.py http://localhost:9000
