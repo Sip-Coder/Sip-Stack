@@ -117,7 +117,7 @@ function attention(frame,t,roma,blinker,saccade) {
   frame.faceCue={
     studioBlink:blinkCue,
     wink:emote<0?0:exp(-(((emote-(roma?.57:.86))/(roma?.068:.049))**2)),
-    smile:max(.145+.05*sin(phase*1.67)+.38*respond,.81*wave,.17+.15*sprint+.043*cos(frame.phase*2)),
+    smile:max(.035+.03*sin(phase*1.67)+.38*respond,.81*wave,.08+.15*sprint+.043*cos(frame.phase*2)),
     focus:max(.23*exert+.29*braced,roma?0:.6*wave**4),
     surprise:.15*see+.22*flight,
     squint, browLift:.42*see+.3*wave+.13*sin(phase*1.2),

@@ -22,11 +22,13 @@ function sculpt(base,roma,pose) {
     // The chin travels down and back on opening, fading to zero near the
     // hinge. Keep the eyes and the nose still as the cheeks lift.
     const jaw=forward*(1-ramp(y,.016,.046));
-    const cheek=smile*bell(abs(x)-.031,.013)*bell(y-.051,.010)*forward;
+    const cheek=smile*smile*bell(abs(x)-.033,.012)*bell(y-.054,.009)*forward;
     const angle=drop*jaw/.061;
     const chin=bell(x,.024)*bell(y-.016,.010);
     const pad=bell(x,.022)*bell(y-.031,.0095);
-    let relief=(roma?.0046:.00385)*chin+(.00065+.0018*round)*pad;
+    let relief=(roma?.0046:.00385)*chin+(.00038+.0018*round)*pad;
+    // Rest lips sit back on the teeth instead of pushing the mouth forward.
+    relief-=(1-smile)*(1-round)*.00078*bell(x,.019)*bell(y-.033,.0075);
     if(roma)relief+=.00118*bell(abs(x)-.008,.004)*bell(y-.049,.005)
       -.00432*bell(x,.0105)*bell(y-.0515,.0091);
     p.setXYZ(i,x+x*.02*cheek,y-z*angle+.0015*cheek,

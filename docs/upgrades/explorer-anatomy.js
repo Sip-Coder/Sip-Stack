@@ -32,17 +32,70 @@ function planes(x, y, z, roma) {
   const front = ramp(z, 0.004, 0.038);
   const temple = -0.00215 * bell(ax - 0.050, 0.012) * bell(y - (roma ? 0.112 : 0.104), 0.017);
   const brow = 0.00185 * bell(ax - 0.026, 0.019) * bell(y - (roma ? 0.102 : 0.094), 0.0065);
-  const zygoma = 0.00225 * bell(ax - 0.040, 0.014) * bell(y - (roma ? 0.070 : 0.064), 0.009);
-  const buccal = -0.00155 * bell(ax - 0.035, 0.012) * bell(y - (roma ? 0.050 : 0.046), 0.012);
+  // Fullness stays on the cheekbone. The authored mid-cheek puff is pulled
+  // back and the lower cheek falls in toward the jaw.
+  const zygoma = 0.0022 * bell(ax - 0.042, 0.013) * bell(y - (roma ? 0.072 : 0.068), 0.008);
+  const puff = -0.0044 * bell(ax - 0.038, 0.019) * bell(y - (roma ? 0.055 : 0.051), 0.017);
+  const buccal = -(roma ? 0.0030 : 0.0036) * bell(ax - 0.034, 0.017) * bell(y - (roma ? 0.042 : 0.039), 0.016);
+  const foldY = roma ? 0.048 : 0.045;
+  const fold = -0.0024 * bell(ax - 0.018 - 0.22 * (foldY - y), 0.0056) * bell(y - foldY, 0.016);
+  // Keep the nostril seat and the nose wing still.
+  const cheekMask = ramp(ax, 0.014, 0.022);
   const mandible = 0.00125 * bell(ax - 0.044, 0.011) * bell(y - 0.028, 0.012);
   const philtrum = -0.00078 * bell(x, 0.0021) * bell(y - (roma ? 0.040 : 0.038), 0.0055);
   const ridge = 0.00052 * bell(ax - 0.0031, 0.0015) * bell(y - (roma ? 0.040 : 0.038), 0.0055);
-  return front * (temple + brow + zygoma + buccal + mandible + philtrum + ridge);
+  const restLip = -0.00145 * bell(x, 0.018) * bell(y - (roma ? 0.033 : 0.031), 0.008);
+  return front * (temple + brow + cheekMask * (zygoma + puff + buccal + fold) + mandible + philtrum + ridge + restLip);
 }
 
 function warpPoint(x, y, z, spec, roma) {
   const [nx, ny] = remapOrbit(x, y, spec);
-  return [nx, ny, z + planes(nx, ny, z, roma)];
+  const ax = abs(nx);
+  const front = ramp(z, 0.004, 0.038);
+  // Draw the front lower cheek in toward the jaw. The cheekbone keeps its
+  // width, and the side of the head and the ear seat stay where they are.
+  const taper = bell(ny - (roma ? 0.044 : 0.041), 0.019)
+    * ramp(ax, 0.020, 0.030)
+    * (1 - ramp(ny, 0.058, 0.072))
+    * (1 - ramp(ax, 0.052, 0.064));
+  const drawn = nx - Math.sign(nx || 1) * front * (roma ? 0.0054 : 0.0060) * taper;
+  return [drawn, ny, z + planes(drawn, ny, z, roma)];
+}
+
+function softenBlush(geometry, roma) {
+  const pos = geometry.attributes.position;
+  const color = geometry.attributes.color;
+  if (!color) return;
+  const tint = new T.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    if (z < 0.012) continue;
+    const ax = abs(x);
+    const old = bell(ax - (roma ? 0.0365 : 0.037), roma ? 0.017 : 0.016)
+      * bell(y - (roma ? 0.060 : 0.058), roma ? 0.010 : 0.016);
+    const next = bell(ax - 0.040, 0.012) * bell(y - (roma ? 0.070 : 0.066), 0.010);
+    if (old + next < 0.02) continue;
+    tint.fromBufferAttribute(color, i);
+    if (roma) {
+      // Ease the round blush back toward the warm cheek. Raising green
+      // and blue keeps the skin warm. An HSL shift turns it grey.
+      tint.r -= 0.028 * old;
+      tint.g += 0.070 * old;
+      tint.b += 0.036 * old;
+      tint.r += 0.010 * next;
+      tint.g += 0.003 * next;
+      tint.b += 0.001 * next;
+    } else {
+      tint.r += (1 - tint.r) * 0.92 * old;
+      tint.g += (1 - tint.g) * 0.90 * old;
+      tint.b += (1 - tint.b) * 0.86 * old;
+      tint.r *= 1 - 0.010 * next;
+      tint.g *= 1 - 0.020 * next;
+      tint.b *= 1 - 0.026 * next;
+    }
+    color.setXYZ(i, tint.r, tint.g, tint.b);
+  }
+  color.needsUpdate = true;
 }
 
 function warpGeometry(geometry, spec, roma, matrix) {
@@ -140,6 +193,7 @@ export function reshapeFace(rig) {
     : face.getObjectByName('sippy-face-sculpt');
   skin.geometry = skin.geometry.clone();
   warpGeometry(skin.geometry, spec, roma);
+  softenBlush(skin.geometry, roma);
 
   if (roma) {
     for (const side of [-1, 1]) {

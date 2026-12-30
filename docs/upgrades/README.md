@@ -29,10 +29,10 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Check the glass stem during the pour, then zoom in on the embroidered apron and sleeve braid.
 - [Terrace taster](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-terrace-taster) · Watch the Pier hand wait for the sip, then follow the taster’s reply.
 - [Cantina host](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) · Compare the shoulders, neckline and wrist as the glass rises.
-- [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · Choose **Face**. At portrait distance the quiff should show warmer strand streaks, and the face should keep its colour.
-- [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · Check that the curls stay auburn, with separated locks under the scarf.
-- [Heroes Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · In **Face**, follow the copper strand lines across the swept crown as the head turns.
-- [Heroes Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · In **Face**, check the strand streaks along the side curls. The hair should stay brown.
+- [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · Choose **Face**. The lower cheek should fall in toward the jaw, the blush should sit high and soft, and the lips should rest. The quiff should still show warmer strand streaks.
+- [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · Choose **Face**. Check the relaxed cheek and the softer blush, and that the curls stay auburn with separated locks under the scarf.
+- [Heroes Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · In **Face**, the lower cheek should fall in toward the jaw and the lips should rest. Follow the copper strand lines across the swept crown as the head turns.
+- [Heroes Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · In **Face**, check the relaxed cheek and the softer blush, and the strand streaks along the side curls. The hair should stay brown.
 - [ISG Visitor 04](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg04) · Look for broader strand bands on the blonde bob and the uneven fringe above the glasses.
 - [Cellar worker, processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-2) · From above, check the combed strands and the flyaways at the crown.
 - [Cantina guest](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cantina-guest) · Turn to the profile and follow the grey bun grooves toward the nape.
@@ -180,6 +180,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 [Close-up portraits](review/portraits.md) covers facial movement, attachments and clothing studies.
 
 [Hero eyes and faces](review/hero-eyes-faces.md) compares Sippy, Roma and Hummin before and after the eye, lid and proportion pass.
+
+[Relaxed cheeks](review/relaxed-cheeks.md) compares Sippy and Roma in Heroes and Astra before and after the lower cheek, lip and blush pass.
 
 [Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
 

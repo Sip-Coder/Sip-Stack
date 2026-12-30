@@ -90,11 +90,12 @@ const skinLight=/* glsl */`
   if(estateUV.z==1.) {
     float arch=exp(-pow(abs(x-61.)/43.,2.));
     float socket=arch*exp(-pow(abs(y-6.)/27.,2.));
-    float flush=exp(-pow(abs(x-78.)/47.,2.)-pow(abs(y+53.)/25.,2.));
+    float flush=exp(-pow(abs(x-70.)/15.,2.)-pow(abs(y+28.)/9.,2.));
     float philtrum=exp(-pow(x/8.,2.)-pow(abs(y+74.)/8.,2.));
     float under=exp(-pow(x/42.,2.)-pow(abs(y+114.)/9.,2.));
-    diffuseColor.rgb*=vec3(.987,.981,.956)*(1.-.13*socket-.082*philtrum-.076*under);
-    diffuseColor.gb*=1.-.077*flush;
+    float fold=exp(-pow((abs(x)-38.-.22*(y+78.))/8.5,2.)-pow((y+80.)/18.,2.));
+    diffuseColor.rgb*=vec3(.987,.981,.956)*(1.-.13*socket-.082*philtrum-.076*under-.028*fold);
+    diffuseColor.gb*=1.-.008*flush;
   } else if(estateUV.z==2.) {
     float stroke=314.*uv.x+2.1*sin(127.*uv.x)+uv.y*(1.+17.*uv.x);
     float fine=cos(stroke)*(1.-smoothstep(.58,3.6,fwidth(stroke)));
@@ -311,6 +312,44 @@ function smile(node,roma) {
   };
 }
 
+// Astra rebuilds the guide face from pose packets. Relax the studio copy
+// after each rewrite so the lower cheek falls in and the lips rest.
+function relaxGuideFace(face,roma) {
+  const p=face.geometry.attributes.position, color=face.geometry.attributes.color;
+  const faceCount=56*60*6;
+  const fall=(x,y)=>Math.exp(-x*x-y*y);
+  for(let i=0;i<faceCount;i++) {
+    const x=p.getX(i)*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000;
+    if(z<8) continue;
+    const u=abs(x), front=ramp(z,8,42);
+    const puff=fall((u-(roma?74:78))/(roma?36:34),(y+(roma?60:58))/20);
+    const buccal=fall((u-(roma?64:68))/26,(y+(roma?76:78))/16);
+    const malar=fall((u-(roma?70:74))/20,(y+(roma?32:30))/13);
+    const fold=fall((u-(roma?40:44)-.24*(y+74))/8.5,(y+(roma?78:82))/16);
+    const lip=fall(x/24,(y+(roma?91:95))/8);
+    // Mouth seam stays with the lips. Cheek work fades out above the fold
+    // and before the side of the head.
+    const cheek=ramp(u,16,26)*(1-ramp(-y,82,90))*(1-ramp(u,108,124));
+    const dz=front*(cheek*(-(roma?8.2:9.4)*puff-(roma?4.2:5.2)*buccal+2.2*malar-1.8*fold)-3.2*lip);
+    const dx=-Math.sign(x||1)*front*cheek*(5.6*buccal+3.8*puff);
+    p.setXYZ(i,(x+dx)*.001,y*.001,(z+dz)*.001);
+    if(color) {
+      // The authored flush is a wide disk. Pull that disk back and leave
+      // a smaller, higher patch on the cheekbone.
+      const old=fall((u-81)/36,(y+51)/24);
+      const next=fall((u-72)/15,(y+32)/10);
+      color.setXYZ(i,
+        color.getX(i)*(1-.40*old)+.012*next,
+        color.getY(i)*(1+.18*old)-.003*next,
+        color.getZ(i)*(1+.14*old)-.002*next);
+    }
+  }
+  // Freckles stay on the cheek. The round flush is the face pigment above.
+  p.needsUpdate=true;
+  if(color) color.needsUpdate=true;
+  face.geometry.computeVertexNormals();
+}
+
 export function guidePortrait(root,row) {
   const roma=row.name==='Roma';
   guideHair(root,roma);
@@ -318,8 +357,14 @@ export function guidePortrait(root,row) {
   const [face,eye]=root.children.filter(n=>n.userData.pose);
   const moveEyes=eyes(eye,roma),moveMouth=smile(face,roma);
   const animate=root.userData.animate;
+  let posed='';
   root.userData.animate=t=>{
     animate(t);
+    const key=String(face.userData.pose)+':'+face.userData.mix+':'+face.userData.next;
+    if(key!==posed) {
+      posed=key;
+      relaxGuideFace(face,roma);
+    }
     moveMouth(t%24);
     moveEyes(t%24);
   };
