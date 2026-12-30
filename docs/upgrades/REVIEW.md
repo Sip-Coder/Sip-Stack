@@ -16,6 +16,8 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 **Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves remain, and the highlight bands follow each groom’s own colour, so dark hair stays dark. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Equip reading hands now keep a separate length and curl for each finger. Free hands on the two campuses now have joined finger webs. Village speakers use different finger timing for pointing, offering and replying. The people have yet to meet a photorealistic standard.
 
+[Following one face in conversation](review/paired-portraits.md) shows how to inspect the selected speaker in 34 two-person scenes.
+
 [Paused faces and replay](review/hero-continuity.md) checks the same pose across a redraw. [Head turns during long visits](review/campus-continuity.md) follows the changing gaze of campus guests. [Blinking and listening](review/equip-continuity.md) tracks what happens between lines and after several minutes of playback.
 
 [Campus hand close-ups](review/campus-fingers.md) cover 120 free hands across 82 appearances, including a [six-second wave comparison](review/media/campus-fingers.mp4). The [Village gesture study](review/village-fingers.md) covers 11 hands on seven workers, including the two sides of a conversation. The [palm comparison](review/village-palms.md) shows how the skin joins the fingers in all 11 Village roles.
