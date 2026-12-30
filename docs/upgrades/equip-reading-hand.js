@@ -19,7 +19,9 @@ export function pageContact(root,sides,id) {
     for(const {grip,arm,sign} of sides) {
       const hand=grip[0],s=hand.scale.y;
       const lead=positive===(sign>0);
-      const yaw=lead?sign*(.16+3.31*(sign*goal.x-.1)):.023*sin(cycle+.7);
+      // Follow the forearm diagonally across the page. Turning the
+      // hand outward near a margin used to double the wrist bend.
+      const yaw=lead?sign*(-.146+1.3*(sign*goal.x-.1)):.023*sin(cycle+.7);
       q.setFromAxisAngle(up,yaw);
       turn.copy(hand.quaternion).premultiply(q);
       if(lead) {
@@ -27,7 +29,7 @@ export function pageContact(root,sides,id) {
         // and clear of the desk where they pass the edge of the book.
         turn.multiply(q.setFromEuler(tilt.set(0,-sign*.185,-sign*.105)));
         pad.set(-.0095*sign,-.098,.0317).multiplyScalar(s).applyQuaternion(turn);
-        center.set(goal.x-pad.x+.006*sign,.8054-pad.y,goal.z-.029-pad.z);
+        center.set(goal.x-pad.x+.009*sign,.8054-pad.y,goal.z-.033-pad.z);
       } else {
         center.set(sign*(.148*s+.0025*sin(cycle)),.80578+.0228*s,.514+.002*cos(cycle+.23));
       }

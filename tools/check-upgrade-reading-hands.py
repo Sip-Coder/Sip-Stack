@@ -16,7 +16,7 @@ with sync_playwright() as pw:
       const T=await import('three');
       const {dispose}=await import('./models.js');
       const {revision}=await import('../upgrades/revision.js');
-      const stats={frames:0,minimum:1,highestSupport:0,highestLift:0,maxTipStep:0,meanOffset:0,edgeGap:1,minStagger:1,minThumb:1};
+      const stats={frames:0,wrist:0,trackingWrist:0,minimum:1,highestSupport:0,highestLift:0,maxTipStep:0,meanOffset:0,edgeGap:1,minStagger:1,minThumb:1};
       const v=new T.Vector3(),a=v.clone(),b=v.clone(),c=v.clone(),n=v.clone();
       for(const id of [33,36]){
         const row=cast.find(r=>r.image.endsWith('/shots-'+id+'.webp'));
@@ -93,7 +93,12 @@ with sync_playwright() as pw:
             stats.frames++;
             for(const [s,[start]] of digits.entries()){
               if(!frame||frame===frames/2)closed(s);
-              const joint=root.skeleton.bones[equipPanels.getComponent(s+2)+3];
+              const base=equipPanels.getComponent(s+2),bones=root.skeleton.bones;
+              const joint=bones[base+3];
+              const angle=a.set(0,-1,0).applyQuaternion(bones[base+1].quaternion)
+                .angleTo(b.set(0,-1,0).applyQuaternion(joint.quaternion))*180/Math.PI;
+              stats.wrist=Math.max(stats.wrist,angle);
+              if(s===lead)stats.trackingWrist=Math.max(stats.trackingWrist,angle);
               const inv=joint.quaternion.clone().invert();
               // PIP crest on the little finger relative to the palm.
               const crest=v.fromBufferAttribute(p,start+36).sub(joint.position).applyQuaternion(inv).divide(joint.scale);
@@ -112,11 +117,14 @@ with sync_playwright() as pw:
                   // Only count a pad as supported above a physical
                   // page. Outer fingers must lift before leaving it.
                   const x=Math.abs(p.getX(k)),z=p.getZ(k);
-                  if(x>.194){
-                    stats.edgeGap=Math.min(stats.edgeGap,y-.80565);
-                    if(s===lead&&f===3)check(false,'index past the edge');
+                  const onPaper=x>=.006&&x<=.194&&z>=.4015&&z<=.6685;
+                  if(!onPaper)stats.edgeGap=Math.min(stats.edgeGap,y-.80565);
+                  // A knuckle may arch beyond the page. The full distal
+                  // half of the tracking index must remain over its page.
+                  if(k>=first+72) {
+                    if(s===lead&&f===3)check(onPaper&&p.getX(k)*aim.x>0,'index pad off the page');
+                    if(onPaper)pad=Math.min(pad,y);
                   }
-                  if(k>=first+72&&x>=.006&&x<=.194&&z>=.4015&&z<=.6685)pad=Math.min(pad,y);
                 }
                 support=Math.min(support,pad);
                 if(s===lead&&f===3){
@@ -137,6 +145,8 @@ with sync_playwright() as pw:
           check(rest.every((x,i)=>Math.abs(x-p.array[i])<1e-6),'loop drift');
         } finally {dispose(root);}
       }
+      if(stats.wrist>=27||stats.trackingWrist>=23)
+        throw Error('Excessive reading wrist bend '+JSON.stringify(stats));
       if(!(stats.edgeGap>.002&&stats.minimum>=.80565&&stats.highestSupport<=.806&&stats.meanOffset<.009&&
         stats.maxTipStep<.012&&stats.highestLift<.008&&stats.minStagger>.02&&stats.minThumb>.045))
         throw Error('Check page support, finger lengths and thumb opening '+JSON.stringify(stats));
