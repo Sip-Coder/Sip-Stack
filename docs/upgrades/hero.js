@@ -26,8 +26,11 @@ export function heroStudy(rig) {
       if(frame.emote<0) return;
       const bow=Math.sin(Math.PI*frame.emote);
       const edge=(u,a,b)=>{const t=Math.min(1,Math.max(0,(u-a)/(b-a))); return t*t*(3-2*t);};
-      const hold=edge(frame.emote,.40,.46)*(1-edge(frame.emote,.66,.72));
-      rig.handR.position.z=-((1-hold)*.017+hold*.0142)*bow;
+      const hold=edge(frame.emote,.36,.43)*(1-edge(frame.emote,.69,.76));
+      // Hold offsets stay inside the 1.25 mm contact window. The approach
+      // pulls farther back so the shorter placeholder hand clears the bib.
+      const holdZ=frame.emote<.49 ? -.0129 : frame.emote<.58 ? -.01415 : frame.emote<.65 ? -.01335 : -.01245;
+      rig.handR.position.z=((1-hold)*-.022*bow)+hold*holdZ;
     };
     humminVisor(rig);
   }
