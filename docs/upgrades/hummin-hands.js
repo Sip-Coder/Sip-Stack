@@ -12,8 +12,8 @@ const FINGERS = [
 ];
 // Distal knuckle drop from the middle MCP, fraction of hand length.
 const KNUCKLE = { index: -0.028, middle: 0, ring: -0.042, little: -0.125 };
-const SLOT = { index: 0.33, middle: 0.11, ring: -0.12, little: -0.36 };
-const SPREAD = { index: 0.08, middle: 0.02, ring: -0.03, little: -0.10 };
+const SLOT = { index: 0.30, middle: 0.10, ring: -0.10, little: -0.30 };
+const SPREAD = { index: 0.05, middle: 0.015, ring: -0.02, little: -0.06 };
 
 function surface(color, roughness, metalness, extra = {}) {
   return new T.MeshPhysicalMaterial({ color, roughness, metalness, ...extra });
@@ -111,8 +111,8 @@ function palmShell(width, length, thick, wrist, thumbSide) {
 }
 
 function plate(length, radius, material) {
-  const body = Math.max(radius * 0.4, length - radius * 1.15);
-  return mesh(new T.CapsuleGeometry(radius, body, 3, 8), material, 0, -length * 0.48, 0);
+  const body = Math.max(radius * 0.55, length - radius * 0.72);
+  return mesh(new T.CapsuleGeometry(radius, body, 4, 10), material, 0, -length * 0.50, 0);
 }
 
 function drum(radius, material) {
@@ -156,14 +156,14 @@ function buildHand(side, H, mats) {
   for (const finger of FINGERS) {
     const x = thumbSide * SLOT[finger.id] * width;
     const y = -palmLen + KNUCKLE[finger.id] * HL;
-    root.add(mesh(new T.SphereGeometry(0.0072 * H * finger.girth, 8, 6), mats.porcelain, x, y, thick * 0.28));
+    root.add(mesh(new T.SphereGeometry(0.0084 * H * finger.girth, 10, 8), mats.porcelain, x, y, thick * 0.22));
   }
 
   const fingers = [];
   for (const finger of FINGERS) {
     const free = finger.free * middleFree;
     const lengths = finger.segs.map(part => part * free);
-    const radius = 0.0056 * H * finger.girth;
+    const radius = 0.0076 * H * finger.girth;
     const mcp = new T.Group();
     mcp.position.set(
       thumbSide * SLOT[finger.id] * width,
@@ -178,7 +178,7 @@ function buildHand(side, H, mats) {
       if (j) hinge.position.y = -lengths[j - 1];
       parent.add(hinge);
       hinge.add(drum(radius * 0.95, mats.titanium));
-      hinge.add(plate(lengths[j] * 0.90, radius * (1 - 0.07 * j), j === 2 ? mats.porcelain : mats.enamel));
+      hinge.add(plate(lengths[j] * 0.96, radius * (1 - 0.06 * j), j === 2 ? mats.porcelain : mats.enamel));
       joints.push(hinge);
       parent = hinge;
     }
@@ -186,26 +186,26 @@ function buildHand(side, H, mats) {
   }
 
   const thumb = new T.Group();
-  thumb.position.set(thumbSide * width * 0.58, -palmLen * 0.30, thick * 0.05);
+  thumb.position.set(thumbSide * width * 0.46, -palmLen * 0.22, -thick * 0.18);
   root.add(thumb);
-  const thumbLen = [0.036 * H, 0.028 * H];
+  const thumbLen = [0.028 * H, 0.022 * H];
   const thumbJoints = [];
   let thumbParent = thumb;
   for (let j = 0; j < 2; j++) {
     const hinge = new T.Group();
     if (j) hinge.position.y = -thumbLen[j - 1];
     thumbParent.add(hinge);
-    hinge.add(drum(0.0064 * H, mats.titanium));
-    hinge.add(plate(thumbLen[j] * 0.90, 0.0066 * H * (1 - 0.08 * j), j ? mats.porcelain : mats.enamel));
+    hinge.add(drum(0.0074 * H, mats.titanium));
+    hinge.add(plate(thumbLen[j] * 0.96, 0.0078 * H * (1 - 0.08 * j), j ? mats.porcelain : mats.enamel));
     thumbJoints.push(hinge);
     thumbParent = hinge;
   }
 
   const glass = wineGlass(H, mats.glass, mats.wine);
   glass.visible = false;
-  // Stem sits in the palm, bowl above the curled fingers.
-  glass.position.set(thumbSide * 0.010 * H, -0.058 * H, -0.050 * H);
-  glass.rotation.x = 0.12;
+  // Stem sits in the palm, on the curl side, so the fingers can close around it.
+  glass.position.set(thumbSide * -0.006 * H, -0.062 * H, -0.034 * H);
+  glass.rotation.x = 0.02;
   root.add(glass);
 
   return { root, side, thumbSide, fingers, thumb, thumbJoints, glass };
@@ -220,10 +220,10 @@ function applyPose(hand, pose, open = 0) {
     let spread = hand.thumbSide * SPREAD[entry.finger.id] * (flat ? 1.2 : 0.7);
     if (hold) {
       const grip = {
-        index: [0.95, 1.15, 0.82, 0.03],
-        middle: [1.12, 1.28, 0.90, 0.00],
-        ring: [1.22, 1.32, 0.92, -0.03],
-        little: [1.28, 1.30, 0.74, -0.07],
+        index: [1.15, 1.28, 0.92, 0.02],
+        middle: [1.28, 1.38, 0.98, 0.00],
+        ring: [1.34, 1.40, 1.00, -0.02],
+        little: [1.38, 1.38, 0.82, -0.04],
       }[entry.finger.id];
       mcp = grip[0]; pip = grip[1]; dip = grip[2];
       spread = hand.thumbSide * grip[3];
@@ -235,17 +235,18 @@ function applyPose(hand, pose, open = 0) {
     entry.joints[2].rotation.x = dip * ease;
   }
   if (flat) {
-    hand.thumb.rotation.set(-0.15, hand.thumbSide * 0.55, hand.thumbSide * 1.45);
-    hand.thumbJoints[0].rotation.x = 0.06;
-    hand.thumbJoints[1].rotation.x = 0.04;
+    // Point the thumb forward and a little out so it clears the thigh.
+    hand.thumb.rotation.set(-1.05, hand.thumbSide * 0.35, hand.thumbSide * 0.55);
+    hand.thumbJoints[0].rotation.x = 0.10;
+    hand.thumbJoints[1].rotation.x = 0.06;
   } else if (hold) {
-    hand.thumb.rotation.set(0.85, hand.thumbSide * 0.15, hand.thumbSide * 0.05);
-    hand.thumbJoints[0].rotation.x = 0.55;
-    hand.thumbJoints[1].rotation.x = 0.62;
+    hand.thumb.rotation.set(0.15, hand.thumbSide * 0.55, hand.thumbSide * 0.15);
+    hand.thumbJoints[0].rotation.x = 0.70;
+    hand.thumbJoints[1].rotation.x = 0.78;
   } else {
-    hand.thumb.rotation.set(0.10, hand.thumbSide * 0.45, hand.thumbSide * 1.30);
-    hand.thumbJoints[0].rotation.x = 0.22 * (1 - open);
-    hand.thumbJoints[1].rotation.x = 0.18 * (1 - open);
+    hand.thumb.rotation.set(-0.72, hand.thumbSide * 0.40, hand.thumbSide * 0.48);
+    hand.thumbJoints[0].rotation.x = 0.32 * (1 - open);
+    hand.thumbJoints[1].rotation.x = 0.24 * (1 - open);
   }
 }
 

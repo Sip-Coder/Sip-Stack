@@ -60,7 +60,7 @@ with sync_playwright() as pw:
           function raster(list,depth,front) {
             depth.fill(front?-1:1);
             for(const [piece,m] of list.entries()){
-              if(!m.visible)continue;
+              if(!m.visible && !m.userData.humminLegacyHand)continue;
               const pos=read(m),ids=m.geometry.index,verts=new Float32Array(pos.count*3);
               mat.multiplyMatrices(inv,m.matrixWorld);
               for(let k=0;k<pos.count;k++){
