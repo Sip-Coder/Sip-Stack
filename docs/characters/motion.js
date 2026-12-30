@@ -505,14 +505,23 @@ export function createController(rig, x = 0, z = 0) {
     // offset after pitch, so the real sole traces the intended ground path.
     const dx = c.target.x - root.position.x,
       dz = c.target.z - root.position.z;
-    local.set(
-      (cosine * dx - sine * dz) / modelScale.x - c.thigh.position.x - rig.hips.position.x + c.ankleOffset.x,
-      (c.target.y - root.position.y) / metresPerUnit -
-        rig.hips.position.y -
-        c.thigh.position.y +
-        c.ankleOffset.y,
-      (sine * dx + cosine * dz) / modelScale.z - rig.hips.position.z - c.thigh.position.z + c.ankleOffset.z,
-    );
+    const hx = (cosine * dx - sine * dz) / modelScale.x;
+    const hy = (c.target.y - root.position.y) / metresPerUnit;
+    const hz = (sine * dx + cosine * dz) / modelScale.z;
+    if (rig.hips.quaternion.w > 0.999999) {
+      local.set(
+        hx - c.thigh.position.x - rig.hips.position.x + c.ankleOffset.x,
+        hy - rig.hips.position.y - c.thigh.position.y + c.ankleOffset.y,
+        hz - rig.hips.position.z - c.thigh.position.z + c.ankleOffset.z,
+      );
+    } else {
+      // Studio idle can tilt the pelvis before the legs are solved. Convert
+      // the planted sole into that rotated hip frame so the feet stay put.
+      invQ.copy(rig.hips.quaternion).invert();
+      local.set(hx - rig.hips.position.x, hy - rig.hips.position.y, hz - rig.hips.position.z).applyQuaternion(invQ);
+      sample.copy(c.ankleOffset).applyQuaternion(invQ);
+      local.add(sample).sub(c.thigh.position);
+    }
     const { thighLength, shinLength } = c;
     const len = clamp(
       local.length(),
@@ -531,7 +540,9 @@ export function createController(rig, x = 0, z = 0) {
     invQ.copy(c.thigh.quaternion).invert();
     shinDir.copy(dir).multiplyScalar(len).sub(knee).normalize().applyQuaternion(invQ);
     c.shin.quaternion.setFromUnitVectors(c.lowerAxis, shinDir);
-    invQ.multiplyQuaternions(c.thigh.quaternion, c.shin.quaternion).invert();
+    invQ.multiplyQuaternions(c.thigh.quaternion, c.shin.quaternion);
+    if (rig.hips.quaternion.w <= 0.999999) invQ.premultiply(rig.hips.quaternion);
+    invQ.invert();
     c.ankle.quaternion.multiplyQuaternions(invQ, c.orientation);
   }
   function walkPose(dt, running, crouch) {
@@ -560,6 +571,8 @@ export function createController(rig, x = 0, z = 0) {
     hipY -= crouch;
     rig.hips.position.x =
       restHips.x + 0.009 * sway * Math.sin(frame.phase) + 0.002 * (1 - sway) * Math.sin(frame.time * 1.07);
+    // Upgrade studio copies plant idle weight before the legs are solved.
+    if (rig.studioIdle) rig.studioIdle(frame, sway, restHips);
     // Cap pelvis height by the reach sphere of each leg. This is important at
     // a stair lip or during a sharp reversal while a foot is still locked.
     for (const c of contacts) {
