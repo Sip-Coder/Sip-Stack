@@ -6,7 +6,7 @@ export function cuticles(actor) {
   if(finished.has(material))return;
   finished.add(material);
   const compile=material.onBeforeCompile, key=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>key+'-digits';
+  material.customProgramCacheKey=()=>key+'-digits-2';
   material.onBeforeCompile=(shader,renderer)=>{
     compile(shader,renderer);
     shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`
@@ -31,42 +31,87 @@ export function cuticles(actor) {
         }
         diffuseColor.rgb*=1.+root*back*close*(vec3(contour)+vec3(.064,-.141,-.163)*warmth);
       }
-      if (cloth.z<-.5 && cloth.z>-1.5 && cloth.w< -18000.) {
-        // Free hands have one continuous chart from the wrist to the
-        // fingertips. All four joint creases line up in chart space.
+      // The sewn palm and all five fingers have one moving chart in mm.
+      // Signed depth separates pads and nail beds even as the grip rolls.
+      bool handSkin=cloth.z<-.5 && cloth.z>-1.5 && cloth.w<-18000.;
+      float reliefMM=0., nailBed=0.;
+      if (handSkin) {
         vec2 mm=148.*cloth.xy;
         float x=mm.x, y=mm.y;
-        float back=smoothstep(-.18,.91,(-cloth.w-20000.)/800.);
-        float palm=smoothstep(.05,.92,(cloth.w+20000.)/800.);
-        float close=1.-smoothstep(.7,3.7,length(fwidth(mm)));
+        float dorsal=(-cloth.w-20000.)/800.;
+        float back=smoothstep(-.08,.78,dorsal);
+        float palm=1.-smoothstep(-.76,.08,dorsal);
+        float footprint=length(fwidth(mm));
+        float close=1.-smoothstep(.95,4.7,footprint);
+        float fine=1.-smoothstep(.42,1.98,footprint);
+        float hand=smoothstep(-3.,24.,y)*close;
+
+        // Tendons fan out toward the metacarpals. Keep the stronger
+        // colour above each knuckle and let it fade through the webs.
+        float thumb=smoothstep(38.,42.,x);
+        float d=mix(mod(x,17.6)-8.8,x-53.,thumb);
         float fan=mix(1.76,1.,smoothstep(0.,73.,y));
-        float tendon=cos(.357*(x*fan+1.4-.019*y)+3.141593);
-        float peak=exp(-.005*pow(abs(y-75.+.008*x*x-.12*x),2.));
-        float relief=tendon*.073+.032*sin(.714*x*fan);
-        relief*=smoothstep(5.,38.,y)*(1.-smoothstep(64.,88.,y))*(1.-smoothstep(29.,39.,abs(x)));
-        float d=x>39.?x-53.:mod(x,17.6)-8.8;
-        float line=y+.027*d*d+.15*sin(.8*d);
-        float fold=min(abs(line-139.),abs(line-116.));
-        float ink=exp(-fold*fold*1.8)+.55*exp(-1.6*pow(abs(fold-1.86),2.));
-        float joint=exp(-.064*fold*fold);
-        float pin=exp(-.48*pow(abs(1.5-fold),2.));
-        float transverse=abs(y-68.-.14*x+.005*x*x);
-        float thenar=abs(x-4.-.011*(y-45.)*(y-45.));
-        float crease=min(transverse,thenar+max(0.,abs(y-40.)-22.));
-        float lines=palm*exp(-.88*crease*crease);
-        float shade=back*(relief+.071*tendon*peak)-.148*ink+.045*pin-.16*lines;
-        float warmth=back*peak*(1.+tendon)*.5+joint;
-        diffuseColor.rgb*=1.+close*(vec3(shade)+vec3(.027,-.09,-.098)*warmth);
-        // Nail beds taper into the cuticle and brighten just at the tip.
-        vec2 q=vec2(d*.194,(y-151.)*.168);
-        q.x*=1.+.067*q.y;
-        float edge=length(max(abs(q)-vec2(.36,.41),0.))-.61;
-        float cuticle=exp(-47.*edge*edge);
-        float plate=(1.-smoothstep(-.17,.072,edge))*back*close;
-        float tip=smoothstep(154.9,156.4,y+.056*d*d);
-        diffuseColor.rgb*=1.-.23*cuticle*close*back;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.533,.481),.205*plate);
-        diffuseColor.rgb+=plate*(.15*tip+.078*exp(-.31*(d+1.7)*(d+1.7)));
+        float path=.357*(x*fan+1.4-.019*y);
+        float tendon=smoothstep(17.,47.,y)*back*(1.-smoothstep(27.,39.,abs(x)))*(1.-smoothstep(68.,87.,y));
+        float ridge=tendon*(.063*cos(path-3.141593)+.026*sin(2.*path));
+        float rise=y-74.+.008*x*x-.12*x;
+        float crest=exp(-.009*rise*rise-.039*d*d)*(1.-thumb);
+        float web=exp(-.018*(y-89.)*(y-89.))*smoothstep(4.4,9.1,abs(d))*(1.-thumb);
+        float vein=x+12.-.076*y-2.57*sin(.127*y+.3);
+        float vessel=back*exp(-.22*vein*vein-.0025*(y-41.)*(y-41.));
+
+        // Short folds gather around each joint. The thumb has a single
+        // interphalangeal joint. Arc the creases less on the pad side.
+        float axis=y+(.027-.044*palm)*d*d+.21*sin(.69*d+.24*x);
+        float distal=axis-139., proximal=axis-mix(116.,99.,thumb);
+        float line=abs(distal)<abs(proximal)?distal:proximal;
+        float span=1.-smoothstep(4.4,8.5,abs(d));
+        float fold=span*(.36+.64*abs(dorsal));
+        float joint=exp(-.058*line*line);
+        float mainFold=exp(-2.15*line*line);
+        float twin=line-1.69+.27*sin(.68*d);
+        float furrow=fold*(mainFold+.54*exp(-2.99*twin*twin));
+        float lip=fold*exp(-.73*(line+1.19)*(line+1.19));
+
+        // Three creases meet the thumb mound. Taper both ends away
+        // before the wrist and keep the thumb's own chart clear.
+        float across=y-67.-.17*x+.003*x*x;
+        float middle=y-55.+.18*x-.007*x*x;
+        float life=x-5.-.012*(y-39.)*(y-39.);
+        float lines=palm*(1.-thumb)*(
+          exp(-1.14*across*across-.0015*(x+12.)*(x+12.))+
+          .81*exp(-1.25*middle*middle-.0014*x*x)+
+          exp(-.85*life*life-.0019*(y-39.)*(y-39.)));
+        float tip=exp(-.012*(y-152.)*(y-152.)-.021*d*d);
+        float pillow=palm*tip;
+        float mound=palm*exp(-.0029*(y-36.)*(y-36.)-.0044*(x-20.)*(x-20.));
+        // Colour fades into the sides of each fingertip. Soften the
+        // variation toward the wrist and under the nail plate.
+        float mottling=sin(.41*x+.14*y)*cos(.289*y-.13*x)+.46*sin(.78*y+.36*x);
+        float heat=.92*back*crest+.70*joint+.86*tip+.73*mound+.216*mottling;
+        float shade=ridge+.116*back*crest-.19*web+.115*pillow+.072*mound+
+          fine*(.075*lip-.238*furrow-.196*lines);
+        diffuseColor.rgb*=1.+hand*(vec3(shade)+vec3(.052,-.121,-.068)*heat-
+          vec3(.114,.048,.007)*vessel);
+        // The palmar skin has less pigment than the back of the hand.
+        diffuseColor.rgb=mix(diffuseColor.rgb,sqrt(max(diffuseColor.rgb,vec3(0.))),
+          hand*palm*vec3(.244,.218,.211));
+        reliefMM=hand*(1.76*ridge+.44*back*crest+.26*pillow+.071*vessel-
+          fine*(.156*furrow+.107*lines));
+
+        // A shallow convex plate with a pale crescent and a fine free edge.
+        vec2 q=vec2(d*.201,(y-151.)*.166);
+        q.x*=1.+.086*q.y;
+        float edge=length(max(abs(q)-vec2(.369,.429),0.))-.61;
+        float cuticle=exp(-45.*edge*edge)*back;
+        nailBed=(1.-smoothstep(-.17,.079,edge))*back*close;
+        float freeEdge=smoothstep(155.26,156.52,y+.036*d*d);
+        float crescent=1.-smoothstep(146.59,147.62,y+.12*d*d);
+        diffuseColor.rgb*=1.-.231*cuticle*close;
+        float tone=smoothstep(.12,.76,diffuseColor.r);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.974,.509,.453),(.164+.173*tone)*nailBed);
+        diffuseColor.rgb+=nailBed*(vec3(.135,.139,.114)*freeEdge+.045*crescent);
+        reliefMM+=nailBed*(.196-.149*q.x*q.x)-.051*close*cuticle;
       }
       else if (cloth.z<-.5 && cloth.z>-1.5 && cloth.w<-900.) {
         vec2 cm=14.8*cloth.xy;
@@ -82,6 +127,22 @@ export function cuticles(actor) {
         diffuseColor.rgb+=plate*(.17*tip+.039*exp(-34.*(cm.x+.16)*(cm.x+.16)));
       }
       #include <alphatest_fragment>
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      // Convert the small height changes to lighting normals only.
+      if(handSkin) {
+        vec3 a=dFdx(-vViewPosition)*1000., b=dFdy(-vViewPosition)*1000.;
+        vec3 r=cross(b,normal), s=cross(normal,a);
+        float area=dot(a,r);
+        vec3 grad=sign(area)*(r*dFdx(reliefMM)+s*dFdy(reliefMM))/max(.0001,abs(area));
+        normal=normalize(normal-grad/max(1.,6.*length(grad)));
+      }
+    `).replace('#include <lights_phong_fragment>',`
+      #include <lights_phong_fragment>
+      if(handSkin) {
+        material.specularColor=mix(material.specularColor,vec3(.036,.029,.024),nailBed);
+        material.specularShininess=mix(material.specularShininess,56.,nailBed);
+      }
     `);
   };
 }

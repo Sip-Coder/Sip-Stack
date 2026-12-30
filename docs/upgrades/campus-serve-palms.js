@@ -133,9 +133,14 @@ function fitPalm(mesh,actor,arm) {
     A.setScalar(0);
     for(let f=0;f<4;f++)for(let j=0;j<w;j++)A.add(local(B,digits+f*length+w+j));
     const theta=atan2(A.z,A.x*side)-size*(bottle?.153:.18);
+    // The narrow 18 mm cellar handle brings the little finger's
+    // inside web almost level with its first phalanx. Set that corner
+    // back along the handle by 1.5 mm, keeping its radial clearance.
+    const corner=radius<.0185?root(3,4):-1;
     for(const {k,h,r} of roots){
       const dist=radius+.001*size*r;
-      save(A.set(side*dist*cos(theta),.001*size*h,dist*sin(theta)),k);
+      const angle=k===corner?theta-.0015/dist:theta;
+      save(A.set(side*dist*cos(angle),.001*size*h,dist*sin(angle)),k);
     }
     for(const [a,b] of pairs)A.fromArray(P,a*3).toArray(P,b*3);
     for(const {k,t,u} of stations){

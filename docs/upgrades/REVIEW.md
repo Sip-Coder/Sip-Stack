@@ -10,6 +10,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 | Study | What to watch |
 | --- | --- |
+| [Fruit grips](review/fruit-grip.md) | Follow Pia’s little finger into the palm and check the thumb under the apple. |
+| [Apron walks](review/campus-arm-ease.md) | Compare elbow spacing and the free swing of the wrists on fourteen walkers. |
 | [ISG movement](review/museum-visitors.md) | [Play all three walks](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html#isg). Watch the knees take the weight and the hand pass the hip. |
 | [Conversation and hairlines](review/village-hair.md) | Watch the two Cantina neighbors blink at different times, then compare the fringe and crown on 11 villagers. |
 | [Contact with the page](review/reader-pads.md) | Look at the pad of each reader’s index finger as it lifts to start another line. |

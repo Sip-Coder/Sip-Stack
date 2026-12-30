@@ -1,6 +1,7 @@
 // The three students share the studio arm solver. Their tools move with
 // the posed palm, including through a direct seek or reverse playback.
 import * as T from 'three';
+import {fruitHand} from './campus-fruit-hand.js';
 import {studyItem} from './campus-samples.js';
 
 const {sin,cos,exp,PI,atan2,hypot}=Math;
@@ -25,6 +26,12 @@ export function grip(m,actor,id,side,object,form) {
   const centre=vec(x-side*(R+1.54*size),y-7.5*size,z+(apple?1.88:0));
   const radius=h=>apple?R*Math.sqrt(Math.max(.02,1-(h/4.19)**2))*(1+.069*h/4.19)
     :id===8?3.48+.28*clamp((h+3.8)/7.3,0,1):R;
+  if (apple) {
+    const release=fruitHand(m,actor,hand,centre,radius);
+    // Two across the sixth palm station and another two stations ahead.
+    const at=i=>hand.from+3*i;
+    return {...gripFrame(V,actor,object,hand,centre,at(110),at(114),at(154)),release};
+  }
   const skin=new T.Color().fromBufferAttribute(color,hand.vert+67);
   const nail=new T.Color(0xe4ae91).lerp(skin,.55);
   const point=vec();
@@ -65,7 +72,7 @@ export function grip(m,actor,id,side,object,form) {
     const start=first+finger*columns*rows*3;
     const thickness=size*[.865,.88,.816,.724,1.058][finger];
     const length=size*[7.7,8.16,7.51,5.85,6.69][finger];
-    const height=apple?[.86,-.78,-2.19,-3.41,.77][finger]:thumb?2.13:(1.5-finger)*1.721*size;
+    const height=thumb?2.13:(1.5-finger)*1.721*size;
     const arc=Math.min(thumb?2.51:2.56,length/(radius(height)+thickness));
     const centres=[],pads=[],widths=[];
     for(let j=0;j<n;j++) {
@@ -74,15 +81,15 @@ export function grip(m,actor,id,side,object,form) {
       const tail=j-n+4;
       const k=tail<0 ? .864*j/(n-4) : [.864,.925,.978,1][tail];
       const v=thumb?-.64-k*arc:.06+k*arc;
-      const fan=apple||thumb?0:[.362,.041,-.085,-.324][finger];
+      const fan=thumb?0:[.362,.041,-.085,-.324][finger];
       const h=thumb?height-.81+1.04*sin(k*2.1):height+.084*sin(k*PI)+fan*k;
       const wt=thickness*(1.12-.27*k)*(tail<0?1:[1,.938,.59,.048][tail]);
       const r=radius(h)+Math.max(wt,.872*thickness);
-      const tangent=apple||id===8?-.5*(radius(h+.01)-radius(h-.01))/.01:0;
+      const tangent=id===8?-.5*(radius(h+.01)-radius(h-.01))/.01:0;
       const pad=vec(side*cos(v),-sin(v),tangent).normalize();
       const c=vec(side*cos(v)*radius(h),-sin(v)*radius(h),h).addScaledVector(pad,r-radius(h));
-      if(thumb)c.lerp(vec(side*(R+.82*size),4.51*size,1.37*size-(apple?1.88:0)),1-ease(k,0,.49));
-      else c.lerp(vec(side*(R+.88*size),.65*size,(1.5-finger)*1.79*size-(apple?1.88:0)),1-ease(k,0,.34));
+      if(thumb)c.lerp(vec(side*(R+.82*size),4.51*size,1.37*size),1-ease(k,0,.49));
+      else c.lerp(vec(side*(R+.88*size),.65*size,(1.5-finger)*1.79*size),1-ease(k,0,.34));
       centres.push(c.add(centre));
       pads.push(pad);
       widths.push(wt);
@@ -148,9 +155,13 @@ export function grip(m,actor,id,side,object,form) {
       back.fromArray(n,i).lerp(dorsal,bridges[j+1]).normalize().toArray(n,i);
     }
   };
+  return gripFrame(V,actor,object,hand,centre,a,a+3*Math.floor(.4*width),a+3*width*4);
+}
+
+function gripFrame(V,actor,object,hand,centre,a,b,c) {
+  const first=hand.fingers;
   // Three points in the rigid palm recover its transform after skinning.
   // Avoid reading the blended wrist, which follows the forearm twist.
-  const b=a+3*Math.floor(.4*width), c=a+3*width*4;
   const X=vec(),Y=vec(),Z=vec(),o=vec(),matrix=new T.Matrix4();
   const frame=array=>{
     o.fromArray(array,a);
