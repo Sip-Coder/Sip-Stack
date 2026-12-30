@@ -2,7 +2,7 @@
 // proportions, hairlines and features of each visitor and cellar worker.
 import * as T from 'three';
 import {lidSkin,mouth} from './campus-countenance.js';
-import {stain} from './campus-features.js';
+import {lowerCheek,stain} from './campus-features.js';
 import {comb} from './campus-comb.js';
 
 const {abs,exp,sin,cos,PI,max}=Math;
@@ -35,8 +35,12 @@ function shape(m,mesh,face,flare,half,aged,stubble) {
     const x=V[i],a=abs(x),y=V[i+1]-head,z=V[i+2];
     const cheek=bell((a-4.13)/2.15)*bell((y+2.55)/1.41);
     const flesh=bell((a-4.49)/2.18)*bell((y+5.21)/2.32);
+    // The tour head already carries each person's cheek width. Reserve
+    // the extra fullness beside the lips for the moving smile.
+    const pad=lowerCheek(a,y,half);
+    const support=flesh*(1-.84*pad);
     const jaw=bell((y+8.47)/1.56);
-    V[i]*=1+rise(z,-3,2.7)*rise(a,1.9,5.21)*(.059*flesh-.047*jaw+.037*bell((y+9.73)/1.22));
+    V[i]*=1+rise(z,-3,2.7)*rise(a,1.9,5.21)*(.059*support-.047*jaw+.037*bell((y+9.73)/1.22));
     if(z<.3||y>6.5) continue;
     const f=rise(z,.3,4.6),u=a/flare;
     const ridge=bell(u/1.32)*bell((y+1.32)/2.82);
@@ -52,7 +56,7 @@ function shape(m,mesh,face,flare,half,aged,stubble) {
     const fold=bell((a-1.86*flare+.34*(y+4.27))/.49)*bell((y+5.06)/1.41);
     V[i+2]+=f*((man?-.53:-.324)*ridge-(man?1.04:.87)*tip-.206*ala-.211*recess+
       .37*root-.088*grove+.09*cupid-.14*lip+.278*bell((y+7.96)/.68)*bell(x/2.48)
-      -.52*chin-.225*cheek+.21*flesh-.089*orbit-(.05+.066*aged)*fold);
+      -.52*chin-(.225-.11*pad)*cheek+.21*support-.089*orbit-(.05+.066*aged)*fold);
     V[i+1]+=f*(.057*lip-.057*bell((a-half)/.92)*bell((y+6)/1.01));
     if(i>=face.to) continue;
     // Encode only short chin whiskers in the skin zone. The coverage
@@ -60,7 +64,7 @@ function shape(m,mesh,face,flare,half,aged,stubble) {
     const density=stubble*rise(-y+.053*x*x,6.05,6.68)*rise(a/2.1+abs(y+6.2)/1.45,1.24,1.77);
     locks.setXYZ(i/3,x/12,y/12,.2+.008*density);
     const under=bell(a/2.39)*bell((y+3.96)/.61);
-    const volume=.231*cheek+.114*flesh+.28*under+.087*orbit-.078*fold;
+    const volume=.231*cheek+.114*support+.28*under+.087*orbit-.078*fold;
     color.array[i]*=1+f*volume*.75;
     color.array[i+1]*=1+f*(volume+.069*cheek);
     color.array[i+2]*=1+f*(volume+.132*cheek);
@@ -215,7 +219,10 @@ export function relief(mesh,m,id) {
   }
   const actor={body:mesh,rig:{positions:position.array,normals:normal.array}};
   const lining=mouth(actor,lower,upper);
-  const cover=lidSkin({V,head,spec:{skin,identity:{length:1}}},actor,parts[0],eyes.map(i=>parts[i]),true);
+  // Shade the upturned lower lid with the eye socket even as the
+  // performer looks down. The shallower tour sockets need less shadow.
+  const cover=lidSkin({V,head,spec:{skin,identity:{length:1}}},actor,parts[0],
+    eyes.map(i=>parts[i]),true,{socket:true,occlusion:.41});
   const strands=comb(actor,hair,m);
   return {lower,upper,half,sweep,
     finish:()=>stain(mesh.material,new T.Vector3(flare,0,aged)),
