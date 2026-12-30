@@ -269,13 +269,20 @@ export function createStage(host, onState) {
     }
   }
 
+  // In a duet the selected person sits to one side and faces the
+  // partner. Use the same orbit and scale in the guest's frame for
+  // Face, leaving the shared table in view for Full and Hands.
+  const eyes=new T.Vector3(), eyeTurn=new T.Quaternion();
+  const savedPosition=new T.Vector3(), savedRotation=new T.Quaternion();
+  const upAxis=new T.Vector3(0,1,0);
   function paint() {
     if (!width || !height) return;
     dirty = false;
     camera.position.setFromSpherical(offset).add(target);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
-    if (preset==='portrait' && settings.mode!=='original' && following?.userData.eyeLine) {
+    const paired=preset==='portrait' && settings.mode!=='original' && second.userData.portraitEyes;
+    if (paired || (preset==='portrait' && settings.mode!=='original' && following?.userData.eyeLine)) {
       // The toolbar margin is measured in screen pixels. Three keeps
       // an asymmetric frustum's centre in world space through zoom, so
       // at 6x the eyes would climb by six margins instead of one.
@@ -289,7 +296,22 @@ export function createStage(host, onState) {
     // performances in sync even when a shader takes time to load.
     const split = settings.mode === 'split';
     if (split || settings.mode === 'original') renderPass(0,false);
-    if (split || settings.mode === 'upgrade') renderPass(split ? width : 0,true);
+    if (paired) {
+      savedPosition.copy(camera.position);
+      savedRotation.copy(camera.quaternion);
+      try {
+        paired(eyes);
+        eyes.y-=.034*span.y;
+        eyeTurn.setFromAxisAngle(upAxis,second.userData.portraitYaw ?? -.86*second.userData.duetSide);
+        camera.position.sub(presetTarget).applyQuaternion(eyeTurn).add(eyes);
+        camera.quaternion.premultiply(eyeTurn);
+        renderPass(split ? width : 0,true);
+      } finally {
+        camera.position.copy(savedPosition);
+        camera.quaternion.copy(savedRotation);
+        camera.updateMatrixWorld();
+      }
+    } else if (split || settings.mode === 'upgrade') renderPass(split ? width : 0,true);
   }
 
   // Capability hints can flatter a hot or busy device. Judge half-second
@@ -423,6 +445,7 @@ export function createStage(host, onState) {
     }
     if (key === 'portrait' || key === 'hands') {
       const portrait = key === 'portrait';
+      const paired=portrait && settings.mode!=='original' && second.userData.portraitEyes;
       const person = row.kind === 'Human' || row.kind === 'Robot';
       target.copy(center);
       // Frame Hummin's actual raised glove, even partway through a wave.
@@ -454,11 +477,9 @@ export function createStage(host, onState) {
         target.y += span.y * (portrait ? .343 : raised ? .235 : .085);
         // The press, vat and trellis shift the actor off the centre of
         // the equipment bounds. Frame the eyes on request, in both panes.
-        const guest=second.userData.duetSide && settings.mode==='upgrade' &&
-          second.children.find(child=>child.userData.staffImage);
         const hero=portrait && settings.mode!=='original' && row.tab==='Heroes'
           && second.children.find(node=>node.userData.eyeLine);
-        const marker=hero || (portrait && guest ? guest : portrait && second.userData.eyeLine ? second :
+        const marker=hero || (portrait && second.userData.eyeLine ? second :
           row.tab==='Astra' && second.getObjectByName(portrait ? 'Estate portrait' : 'Estate grip'));
         if (marker) {
           following = marker;
@@ -466,7 +487,7 @@ export function createStage(host, onState) {
           if (portrait) target.y -= span.y*.006;
           if (row.tab==='Sip Equip' && settings.mode==='original') target.y -= (camera.top + camera.bottom) / 2;
         }
-        if (!marker && second.userData.duetSide && settings.mode === 'upgrade' && (portrait || !campus?.counter))
+        if (!paired && !marker && second.userData.duetSide && settings.mode === 'upgrade' && (portrait || !campus?.counter))
           target.x += second.userData.duetSide * (row.tab==='Sip Equip' ? .49 : row.tab==='Village' ? .37 : .39) * pivot.scale.x;
         if (row.tab === 'Heroes' && portrait && !hero) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);
@@ -485,7 +506,7 @@ export function createStage(host, onState) {
           direction.set(2.12,-3.19,8);
           target.y += .038*span.y;
         }
-        if (campus) {
+        if (campus && !paired) {
           const [x,y,lift]=portrait ? campus.face : campus.hands;
           direction.set(x,y,8);
           target.y += lift*span.y;
@@ -549,7 +570,9 @@ export function createStage(host, onState) {
           const up=new T.Vector3(0,1,-3).normalize();
           target.addScaledVector(up,-.5*(camera.top+camera.bottom)*(1-1/camera.zoom));
         }
-        if (second.userData.duetSide && settings.mode === 'split')
+        if (paired) {
+          camera.zoom=T.MathUtils.clamp(Math.min(camera.top/(.16*subject),camera.right/(.15*subject)),1.3,6.8);
+        } else if (second.userData.duetSide && settings.mode === 'split')
           camera.zoom = Math.min(camera.zoom,portrait ? (row.tab==='Village'?1.35:1.5) : 1.3);
       } else {
         // The studio labels these as Center and Detail for art and fauna.

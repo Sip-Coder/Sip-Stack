@@ -205,6 +205,7 @@ export function sitTogether(first,other,side,label) {
   // previous tick. Selecting the other participant must give the same shot.
   const bodies=[first,other].map(guest=>guest.getObjectByName('Mouth lining').parent);
   const target=new T.Vector3();
+  pair.userData.portraitEyes=out=>bodies[0].localToWorld(out.copy(bodies[0].userData.sight.mid));
   function focus(body,other) {
     target.copy(other.userData.sight.mid);
     body.worldToLocal(other.localToWorld(target));

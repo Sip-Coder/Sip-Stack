@@ -56,7 +56,7 @@ The link selects the actor only. Your lighting, colors and notes stay local.
 ## Comparing performances
 
 1. Open the espresso barista. In Split view, the left side uses People materials and lighting. The right side shows your experiment. Pick **People** under Lighting to compare both performances under the same light.
-2. Pause the pour. Try **Face** and **Hands** or position the camera manually. Click the step button to advance by 1/60 second. Focus the canvas for Space, period, arrow keys, Shift + arrows, +, − and Home. Frame shortcuts are fixed views. A moving hand can leave the close-up.
+2. Pause the pour. Try **Face** and **Hands** or position the camera manually. Click the step button to advance by 1/60 second. Focus the canvas for Space, period, arrow keys, Shift + arrows, +, − and Home. In a [two-person scene](review/paired-portraits.md), Face follows the selected speaker. Full includes the other person. A moving hand may leave a close-up.
 3. Try Studio, Daylight or Dusk. Adjust texture detail, sheen and color. Compare the cantina crew’s clothing, a visitor’s book grip and the tea host’s cuffs. Heroes offer separate actions for testing gait and gestures. The 112 sculptures remain static.
 4. Use **Notes** to record a finding or mark a study Keep or Revisit. **Reset** returns the appearance to the studio defaults and leaves notes intact. The camera has a separate reset control.
 
@@ -104,6 +104,7 @@ python tools/check-upgrade-hero-faces.py http://localhost:9000
 python tools/check-upgrade-hero-life.py http://localhost:9000
 python tools/check-upgrade-hero-continuity.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
+python tools/check-upgrade-paired-portraits.py http://localhost:9000
 python tools/check-upgrade-explorer-face.py http://localhost:9000
 python tools/check-upgrade-reflections.py http://localhost:9000
 python tools/check-upgrade-explorer-hair.py http://localhost:9000

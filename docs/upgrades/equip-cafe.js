@@ -31,6 +31,7 @@ export async function seatGuests(first,row,signal) {
     const cupA=new T.Vector3(), cupB=new T.Vector3();
     Object.assign(pair.userData,{
       action,duration,duetSide:side,
+      portraitEyes:first.userData.eyeLine,
       upgradeAction:'Talk and listen across the café table',
       animate(t) {
         first.userData.animate(t);

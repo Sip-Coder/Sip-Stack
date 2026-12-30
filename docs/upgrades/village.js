@@ -337,6 +337,7 @@ export function villageStudy(root,row) {
   }
   const own=root.userData.animate;
   root.userData.duetSide=side;
+  root.userData.portraitEyes=out=>subject.head.localToWorld(out.set(0,.113,.083));
   root.userData.upgradeAction=harbor?'Taste and discuss the wine':'Cantina conversation';
   root.userData.animate=t=>{
     own(t);

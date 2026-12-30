@@ -30,6 +30,10 @@ export function counterPair(first,other,name) {
   pair.add(first,other);
   pair.userData.action=first.userData.action;
   pair.userData.duetSide=-1;
+  // Both speakers face along the counter. Viewing straight down
+  // that axis puts the other person's head over the selected one.
+  pair.userData.portraitYaw=yaw-.56;
+  pair.userData.portraitEyes=out=>first.localToWorld(out.copy(left.eyes));
   pair.userData.upgradeAction=first.userData.upgradeAction+name;
   pair.userData.animate=time=>{
     first.userData.animate(time);
