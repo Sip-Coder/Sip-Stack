@@ -64,12 +64,25 @@ export function settleLowerFace(root, head, first, id) {
   for (let i=0; i<p.count; i++) {
     const joint = j.getX(i);
     if (joint < head || joint > head+3) continue;
+    // The beard block is recognised by a chin vertex at exactly 15 mm.
+    // Leave that block where it is. The groom rebuilds it from the face.
+    if (i >= first+771 && i < first+891) continue;
     const y = p.getY(i);
     if (y >= pivot || p.getZ(i) < -.02) continue;
     const w = 1 - smoothstep(y, .048, pivot);
     p.setY(i, y - drop * w);
   }
   p.needsUpdate = true;
+  const shell = root.getObjectByName('Facial contours');
+  if (!shell) return;
+  const s = shell.geometry.attributes.position;
+  for (let i=0; i<s.count; i++) {
+    const y = s.getY(i);
+    if (y >= pivot || s.getZ(i) < -.02) continue;
+    s.setY(i, y - drop * (1 - smoothstep(y, .048, pivot)));
+  }
+  s.needsUpdate = true;
+  shell.geometry.computeVertexNormals();
 }
 
 // Keep the original differences in jaw breadth, cheek projection, nose and

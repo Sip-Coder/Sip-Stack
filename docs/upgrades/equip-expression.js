@@ -241,7 +241,6 @@ function expressions(root,headIndex,head,cheeks,speaking,id) {
   while(first<p.count && j.getX(first)!==headIndex) first++;
   // In the assembled head a 456 point facial shell precedes 13 lip sections,
   // then the two ears, nostrils and brows. Joint IDs vary with the tools.
-  settleLowerFace(root,headIndex,first,id);
   fitHeadwear(root,headIndex,first);
   const fitBeard=groomJaw(root,headIndex,first);
   earContours(root,head,first);
@@ -290,6 +289,10 @@ function expressions(root,headIndex,head,cheeks,speaking,id) {
     }
   }
   const contour=portraitSkin(root,headIndex,first,vertices);
+  // Lengthen the lower face only after the beard and glasses have been
+  // seated on the authored landmarks. The visible shell moves with the
+  // source chin so the groom can follow on the first pose.
+  settleLowerFace(root,headIndex,first,id);
   const shapeLips=fitLips(root,head,cheeks,lips,speaking);
   const speak=speaking && oralCavity(head,cheeks,lips,p,w);
   return (smile,brow,open,round,breath,effort,cheekSmile=smile)=>{
