@@ -179,6 +179,7 @@ python tools/check-upgrade-campus-crates.py http://localhost:9000
 python tools/check-upgrade-load-palms.py http://localhost:9000
 python tools/check-upgrade-campus-cupping.py http://localhost:9000
 python tools/check-upgrade-campus-pours.py http://localhost:9000
+python tools/check-upgrade-serve-palms.py http://localhost:9000
 python tools/check-upgrade-campus-checkout.py http://localhost:9000
 python tools/check-upgrade-campus-mobile.py http://localhost:9000
 python tools/check-upgrade-campus-stockroom.py http://localhost:9000

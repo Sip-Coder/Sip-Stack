@@ -190,8 +190,9 @@ export function topUp(obj) {
   const spout=[v(.057,-.049,0),v(.086,-.018,0),v(.115,.069,0),v(.153,.076,0)];
   const metal=piece(pot,'Spout',new T.TubeGeometry(new T.CatmullRomCurve3(spout),32,.009,16),brass,.35,.6);
   metal.material.side=T.DoubleSide;
-  const stream=piece(obj,'Red wine',new T.CylinderGeometry(1,.59,1,14),0x7f1835,.21);
-  return {left,right,stream};
+  const stream=piece(obj,'Red wine',new T.PlaneGeometry(1,1,16,28),0x7f1835,.21);
+  stream.material.side=T.DoubleSide;
+  return {left,right,stream,spout:metal};
 }
 
 // Each sample has an engraved lot and a narrow rule at the target fill.

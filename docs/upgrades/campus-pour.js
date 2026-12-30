@@ -1,3 +1,4 @@
+import {servePalms} from './campus-serve-palms.js';
 import * as T from 'three';
 import {fingerFit} from './campus-grading.js';
 import {cuticles} from './campus-hands.js';
@@ -47,6 +48,7 @@ function prepare(m,actor,sides){
     for(const arm of sides)arm.fit();
     after();
   };
+  servePalms(m,actor,sides);
 }
 
 export function pourService(actor,id,kit){
