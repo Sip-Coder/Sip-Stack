@@ -261,7 +261,7 @@ export function transaction(actor,id) {
   }
   function animate(mesh,pose,time,face) {
     if(!fit) {
-      if(id===73){mobile(mesh,actor,prop);campusGripPass(mesh,actor,id,{seat:false,side:-1});}
+      if(id===73){mobile(mesh,actor,prop);campusGripPass(mesh,actor,id,{seat:false,side:-1,radius:0.62,pad:0.03});}
       fit=staff?pointAt(mesh,actor,()=>press):id===73?()=>{}:pads(mesh,id===71?1:-1,id===71?1.5:4.2);
     }
     fit(press);

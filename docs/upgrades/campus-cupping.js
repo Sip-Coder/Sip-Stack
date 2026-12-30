@@ -323,7 +323,7 @@ export function cupping(actor,id) {
     perform(mesh,...args){
       if(!ready){
         const palms=fitGrasp(mesh,r*100),finish=actor.afterPose;
-        campusGripPass(mesh,actor,id,{radius:r*100,seat:false,grip:sealed?'bottle-wrap':'wine-glass-stem'});
+        campusGripPass(mesh,actor,id,{radius:r*100,pad:0.03,seat:false,grip:sealed?'bottle-wrap':'wine-glass-stem'});
         heldDigits(mesh,actor);
         const v=new T.Vector3(),mid=new T.Vector3(),inv=new T.Quaternion();
         // The gesture supplies the tilt. Read the remaining axial twist

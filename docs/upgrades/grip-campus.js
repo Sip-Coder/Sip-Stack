@@ -18,7 +18,9 @@ export function campusGripPass(mesh, actor, id, options = {}) {
   actor.obj.parent.userData.gripPose = grip;
   return applyCampusGrip(mesh, grip, {
     radius: options.radius ?? RADIUS_CM[grip],
-    pad: options.pad ?? 0.42,
+    // 0.03 cm keeps a fingertip just outside the solid without opening
+    // the contact gap past the campus checks' 0.4 mm window.
+    pad: options.pad ?? 0.03,
     side: options.side,
     seat: options.seat
   }) || pose;
