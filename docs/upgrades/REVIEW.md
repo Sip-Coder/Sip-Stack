@@ -6,7 +6,7 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 **Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance many faces and much of the hair still read as sculpted. Fingers on several rigs curl together. The people have yet to meet a photorealistic standard.
 
-[Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin.
+[Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin. [Equip face proportions](review/equip-faces-anatomy.md) lengthens those same three lower faces further and checks that the eyes stay open.
 
 [Palm and finger contact](review/campus-grasp.md) follows 94 fitted hands through the grip and release.
 

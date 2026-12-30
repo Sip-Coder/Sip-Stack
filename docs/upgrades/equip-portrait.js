@@ -48,38 +48,71 @@ function refine(index,first,points) {
   return {weights,triangles};
 }
 
-// Three reviewed faces sit a little short below the nose. Lengthen only
-// that lower third, and only on those appearances, so the glasses bridge,
-// the eye line and every other staff face keep their authored spacing.
-// The chin drops a few millimetres. The mouth follows part of the way,
-// which puts it nearer a third of the distance from the nose base to the
-// chin. Eyes, brows and the nose bridge stay where they were.
+// Three reviewed faces sit short below the nose. The first pass dropped
+// the visible chin a few millimetres. This pass lengthens the lower third
+// further, brings the chin forward, and lets the mouth follow so it stays
+// near a third of the way from the nose base to the chin. Eyes, brows,
+// lids and the nose bridge stay where they were, so the openings stay
+// open and the glasses keep their seat.
 const LOWER = {1:.0054, 34:.0048, 35:.0051};
+const CHIN = {1:.0088, 34:.0084, 35:.0086};
+const MOUTH = {1:.0036, 34:.0034, 35:.0035};
+const PROJECT = {1:.0038, 34:.0035, 35:.0036};
+
+export function lowerLipDrop(id) {
+  if (!CHIN[id]) return 0;
+  return MOUTH[id] + .45 * CHIN[id];
+}
+
+function chinWeight(y) {
+  return 1 - smoothstep(y, .040, .072);
+}
+
+function mouthWeight(y) {
+  return smoothstep(y, .046, .056) * (1 - smoothstep(y, .070, .086));
+}
+
+function shiftLower(x, y, z, id, keepFirstDrop) {
+  const held = keepFirstDrop ? 0 : LOWER[id] * (1 - smoothstep(y, .048, .086));
+  const chin = chinWeight(y), mouth = mouthWeight(y);
+  const dy = held + CHIN[id] * chin + MOUTH[id] * mouth;
+  const dz = PROJECT[id] * chin * smoothstep(z, .028, .068);
+  // A small drop at the jaw corner, fading before the cheek, so the
+  // mandible reads without narrowing the face or crowding the eye.
+  const corner = bell((abs(x) - .046) / .014) * bell((y - .038) / .016) * smoothstep(z, -.01, .04);
+  return {y: y - dy - .0016 * corner, z: z + dz};
+}
 
 export function settleLowerFace(root, head, first, id) {
-  const drop = LOWER[id];
-  if (!drop) return;
+  if (!LOWER[id]) return;
   const {position:p, skinIndex:j} = root.geometry.attributes;
-  const pivot = .086;
   for (let i=0; i<p.count; i++) {
     const joint = j.getX(i);
-    if (joint < head || joint > head+3) continue;
+    // The eye bone sits inside this joint span, and its source points
+    // are stored near the origin. A y test alone would drag the eyes
+    // down with the chin and close the lids over the iris.
+    if (joint < head || joint > head+2 || joint === head+3) continue;
     // The beard block is recognised by a chin vertex at exactly 15 mm.
     // Leave that block where it is. The groom rebuilds it from the face.
     if (i >= first+771 && i < first+891) continue;
-    const y = p.getY(i);
-    if (y >= pivot || p.getZ(i) < -.02) continue;
-    const w = 1 - smoothstep(y, .048, pivot);
-    p.setY(i, y - drop * w);
+    const y = p.getY(i), z = p.getZ(i);
+    if (y >= .086 || z < -.02) continue;
+    const next = shiftLower(p.getX(i), y, z, id, false);
+    p.setY(i, next.y);
+    p.setZ(i, next.z);
   }
   p.needsUpdate = true;
   const shell = root.getObjectByName('Facial contours');
   if (!shell) return;
   const s = shell.geometry.attributes.position;
   for (let i=0; i<s.count; i++) {
-    const y = s.getY(i);
-    if (y >= pivot || s.getZ(i) < -.02) continue;
-    s.setY(i, y - drop * (1 - smoothstep(y, .048, pivot)));
+    const y = s.getY(i), z = s.getZ(i);
+    if (y >= .086 || z < -.02) continue;
+    // The shell already received the first chin drop. Add only the
+    // further length, projection and jaw-corner change.
+    const next = shiftLower(s.getX(i), y, z, id, true);
+    s.setY(i, next.y);
+    s.setZ(i, next.z);
   }
   s.needsUpdate = true;
   shell.geometry.computeVertexNormals();
