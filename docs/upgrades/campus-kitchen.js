@@ -1,6 +1,7 @@
 // The three riverside roles share the campus rig, but use different grips,
 // targets and clocks. Absolute times keep both sides seekable in the studio.
 import * as T from 'three';
+import {toolPalms} from './campus-tool-palms.js';
 
 const {sin,cos,exp,PI,max,min,hypot} = Math;
 const up=new T.Vector3(0,1,0);
@@ -270,12 +271,12 @@ function stir({tool,obj}) {
 }
 
 export function kitchen(actor,id) {
-  return kitchenStudy([greeting,compare,stir][id](actor),id?1.8:1.5);
+  return kitchenStudy([greeting,compare,stir][id](actor),id?1.8:1.5,id===1?null:actor);
 }
 
 // Batch stations use the same two-hand pressure and binocular gaze fit.
 export {add,turn,trim,ease,wood,refocus};
-export function kitchenStudy(move,radius) {
+export function kitchenStudy(move,radius,wrapped) {
   let cue,squeeze;
   const attention={ray:new T.Vector3(),printedPoint:()=>cue.point,studyArt:1};
   return {
@@ -284,7 +285,7 @@ export function kitchenStudy(move,radius) {
       p.look=cue.point.toArray();
     },
     perform(mesh,p,face,t) {
-      squeeze??=pressure(mesh,radius);
+      squeeze??=wrapped?toolPalms(mesh,wrapped,radius):pressure(mesh,radius);
       squeeze(cue.load);
       const {heading:point,shoulder,bank,grin,accent,focus,breath,tilt,voice=0,nod=0}=cue;
       const x=point.x-p.sway, y=(mesh.man?1.65:1.58)-.1*p.bend-point.y;

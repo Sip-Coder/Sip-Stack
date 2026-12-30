@@ -320,7 +320,8 @@ function infusion(vat,id) {
   };
 }
 
-export function vat({tool,obj},id) {
+export function vat(actor,id) {
+  const {tool,obj}=actor;
   obj.parent.userData.upgradeAction={
     [wine]:'Punch down the grape cap',
     [malt]:'Work the paddle through the mash',
@@ -329,5 +330,5 @@ export function vat({tool,obj},id) {
   }[id];
   utensil(tool,id);
   const surface=infusion(vessel(obj,id),id);
-  return kitchenStudy(performance(id,tool,surface),1.8);
+  return kitchenStudy(performance(id,tool,surface),1.8,actor);
 }
