@@ -33,11 +33,15 @@ with sync_playwright() as pw:
             check(glove ? !nails.length : nails.length===2,'wrong nail treatment');
             if(glove) gloved++;
             else plates+=5;
-            // Use only this hand’s continuous wrist-to-knuckle surface.
+            // A reader's fingers continue directly out of the palm.
+            // Include their first strip when casting through the shared
+            // boundary. Grasping hands still require buried roots.
+            const reading=actor.userData.action==='Follow a line of text';
             const triangles=[];
             for(let i=0;i<index.count;i+=3) {
               const k=index.getX(i);
-              if((k>=head && k<head+84) || (k>=tail && k<end)) triangles.push(i);
+              const rootStrip=reading && k>=start && k<start+720 && (k-start)%144<24;
+              if((k>=head && k<head+84) || (k>=tail && k<end) || rootStrip) triangles.push(i);
             }
             const arm=actor.userData.equipPanels[s ? 'w' : 'z'];
             const hand=actor.skeleton.bones[arm+3];

@@ -91,8 +91,12 @@ function tableContact(root,sides,id,digits) {
   const point=new T.Vector3(), pivot=new T.Vector3(), move=new T.Vector3();
   const q=new T.Quaternion(),euler=new T.Euler();
   const {skinIndex}=root.geometry.attributes;
-  const mesh=digits();
+  const mesh=!reading && digits();
   const hands=sides.map(({grip},side)=>{
+    // The readers use the paper as a support plane. Keep the palm
+    // centre a scaled hand thickness above the printed lines.
+    if(reading) return {grip,neutral:grip[0].position.y,
+      correction:.80578+.0228*grip[0].scale.y-grip[0].position.y};
     const start=root.skeleton.bones.indexOf(grip[0]);
     let lowest=Infinity;
     const [a,b]=mesh.userData.digits[side];
@@ -102,7 +106,7 @@ function tableContact(root,sides,id,digits) {
       if (j===0 && root.geometry.attributes.position.getY(i)>-.04)
         lowest=Math.min(lowest,root.getVertexPosition(i,point).y);
     }
-    return {grip,neutral:grip[0].position.y,correction:(reading ? .8058 : .78515)-lowest};
+    return {grip,neutral:grip[0].position.y,correction:.78515-lowest};
   });
   sample(0);
   return cycle=>{

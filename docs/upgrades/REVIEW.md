@@ -16,7 +16,7 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Paused faces and replay](review/hero-continuity.md) checks the same pose across a redraw. [Head turns during long visits](review/campus-continuity.md) follows the changing gaze of campus guests. [Blinking and listening](review/equip-continuity.md) tracks what happens between lines and after several minutes of playback.
 
-[Equip hands](review/equip-hands.md) compares Reader B, the tasting host, and the espresso barista before and after the finger-length and knuckle-arc fit.
+[Equip hands](review/equip-hands.md) shows both readers before and after the open-hand fit, with earlier grip studies of the tasting host and espresso barista.
 
 [Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room guests and tasting host. The [jaw study](review/equip-faces-anatomy.md) and [cheek study](review/equip-faces-cheeks.md) are archived.
 

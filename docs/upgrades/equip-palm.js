@@ -24,8 +24,8 @@ const a=new T.Vector3(), b=new T.Vector3(), c=new T.Vector3(), d=new T.Vector3()
 const fore=new T.Vector3(), distal=new T.Vector3();
 const twist=new T.Quaternion(), orientation=new T.Quaternion();
 
-export function palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,faces,updates}) {
-  const stations=bare ? bareRings : wristRings;
+export function palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,faces,updates,reading}) {
+  const stations=reading ? wristRings.slice(0,10) : bare ? bareRings : wristRings;
   // Keep the two existing digit ranges stable. The first three rings
   // reuse the old wrist's 84 vertices, and the rest follow both hands.
   const head=colors.length/3;
@@ -108,11 +108,11 @@ export function palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,
       if(join)join(buffer,normals);
       for(let i=0;i<rings.length;i++) for(let j=0;j<radial;j++) {
         const k=index(i,j)*3;
-        if(i===rings.length-1) distal.toArray(normals,k);
+        if(i===rings.length-1 && !reading) distal.toArray(normals,k);
         else {
           a.fromArray(buffer,index(i,j+1)*3).sub(b.fromArray(buffer,index(i,j-1)*3));
           const prev=join && !i ? end+(sections-1)*radial+j : index(Math.max(0,i-1),j);
-          c.fromArray(buffer,index(i+1,j)*3).sub(d.fromArray(buffer,prev*3));
+          c.fromArray(buffer,index(Math.min(rings.length-1,i+1),j)*3).sub(d.fromArray(buffer,prev*3));
           a.cross(c).normalize().toArray(normals,k);
         }
       }
@@ -136,19 +136,28 @@ export function palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,
 
 // A lightly arched nail with a rounded cuticle and a narrow pale free
 // edge. Sample the actual pad rings so the plate follows each distal joint.
-export function nailStudy({start,skin,colors,faces,updates}) {
-  const bed=skin.clone().lerp(new T.Color(0xe19b8b),.30);
+export function nailStudy({start,skin,colors,faces,updates,reading,sign}) {
+  const bed=skin.clone().lerp(new T.Color(0xd98d8c),.36);
   const edge=new T.Color(0xffe1c7);
-  const rows=[[6.7,.25],[6.94,.89],[7.5,1.19],[8.5,1.22],[8.88,1.08],[9.11,.73]];
+  const rows=reading
+    ? [[7.28,.64],[7.44,1.23],[7.88,1.40],[8.5,1.46],[9.42,1.53],[9.74,1.29]]
+    : [[6.7,.25],[6.94,.89],[7.5,1.19],[8.5,1.22],[8.88,1.08],[9.11,.73]];
   const first=colors.length/3, columns=7;
   const grid=[];
   for(let f=0;f<5;f++) for(let i=0;i<rows.length;i++) for(let j=0;j<columns;j++) {
     const [height,width]=rows[i];
-    const tone=bed.clone().lerp(edge,i===5 ? .43 : i===4 ? .13 : .052);
+    const tone=bed.clone().lerp(edge,i===5 ? .45 : i===4 ? .10 : .027);
+    if(!i || !j || j===columns-1)tone.multiplyScalar(.84);
     const k=colors.length/3;
     colors.push(tone.r,tone.g,tone.b);
-    if(i && j) faces.push(k-columns-1,k-columns,k,k,k-1,k-columns-1);
-    const x=j/3-1, s=x*width, u=height+(i===0 ? .21*x*x : i>=4 ? -.36*x*x : 0);
+    if(i && j) {
+      if(reading && sign<0)faces.push(k-columns-1,k,k-columns,k,k-columns-1,k-1);
+      else faces.push(k-columns-1,k-columns,k,k,k-1,k-columns-1);
+    }
+    const x=j/3-1, s=x*width;
+    // Both cuticle rows follow the same arc so the inside of the
+    // narrower first row cannot fold over the next row on a turn.
+    const u=height+(i<2 ? .105*s*s : i>=4 ? -.36*x*x : 0);
     const ring=Math.floor(u), sector=Math.floor(s);
     const idx=o=>3*(start+f*144+12*ring+((sector+o+12)%12));
     grid.push([k*3,idx(0),idx(1),s-sector,u-ring,
