@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {restingHand, restDirection} from './hero-rest.js';
 import {buildExplorerHands} from '../characters/human-hands.js';
 import {handProfiles as roma} from '../characters/roma-hand-data.js';
 import {handProfiles as sippy} from '../characters/sippy-hand-data.js';
@@ -12,7 +13,7 @@ const waveWidths=[45,90,123,118,79,60,50,47,45];
 // The last donor slices pass through the fingertip dome. Using those narrow
 // slices as full sections leaves a point after isosurface sampling. Round the
 // pad and move its centre back by the added cap depth to retain fingertip reach.
-function sections(hand,wave) {
+function sections(hand,wave,rest=false) {
   const digits=hand.digits.map((rows,digit)=>{
     const thumb=digit===0;
     const center=new T.Vector3().fromArray(rows[0]);
@@ -24,7 +25,8 @@ function sections(hand,wave) {
       // Roma's source grip has touching fingertips. Spread the web and
       // retain each joint interval so the greeting can uncurl.
       const direction=leg.clone();
-      if(wave && thumb) {
+      if(rest && !thumb) restDirection(direction,digit,i);
+      else if(wave && thumb) {
         const bend=T.MathUtils.smoothstep(i,3,7);
         direction.set(-.44-.26*bend,-.51-.31*bend,.82-i*.036-.17*bend);
       } else if(wave) direction.set(-.04-.038*i,-1,.14*(2.5-digit));
@@ -35,10 +37,13 @@ function sections(hand,wave) {
       const extra=end ? Math.min(depth,width)-Math.min(row[3],row[4]) : 0;
       center.addScaledVector(direction.normalize(),leg.length()-extra);
       const at=center.clone();
+      // The bent scan placed the roots on the palm side of the web.
+      // Re-seat the extended fingers between the back and the palm.
+      if(rest && !thumb)at.x-=digit===1?50:36;
       if(!wave) {
         // The curled scans converge at the fingertips. Preserve their
         // bend but separate the axes beyond the web to prevent bridges.
-        const target=250-124*digit;
+        const target=rest && !thumb ? 268-132*digit : 250-124*digit;
         at.z=T.MathUtils.lerp(at.z,target,T.MathUtils.smoothstep(i,0,4));
       }
       return [...at.toArray(),depth,width];
@@ -104,7 +109,7 @@ function nails(g,hand,side) {
     v.subVectors(q,tip);
     const distance=v.dot(axis);
     if(best<2*r*r) {
-      const weight=.95*T.MathUtils.smoothstep(distance/r,-.88,0);
+      const weight=.86*T.MathUtils.smoothstep(distance/r,-.88,0);
       v.addScaledVector(axis,-Math.min(distance,0));
       v.lerp(q.copy(v).setLength(r),weight).addScaledVector(axis,Math.min(distance,0));
       q.addVectors(tip,v);
@@ -117,11 +122,89 @@ function nails(g,hand,side) {
   g.setAttribute('nailBed',uv);
 }
 
+// Taper the palm along the fitted knuckle arc without moving the digit
+// or wrist axes.
+function knuckles(g,hand,side) {
+  const p=g.attributes.position;
+  const {smoothstep:ramp,lerp}=T.MathUtils;
+  const sign=side==='L'?1:-1;
+  const skin=new T.BufferAttribute(new Float32Array(p.count*4),4);
+  const paths=hand.digits.map(rows=>rows.map(r=>new T.Vector3().fromArray(r).multiplyScalar(.0001)));
+  const v=new T.Vector3(),delta=v.clone(),axis=v.clone(),q=v.clone(),radial=v.clone();
+  const segments=paths.flatMap((path,d)=>path.slice(1).map((end,j)=>{
+    const start=path[j];
+    const r=i=>Math.max(.0001*hand.digits[d][i][4],d===4?.0032:.0037);
+    return {start,leg:end.clone().sub(start),r0:r(j),r1:r(j+1),d,j};
+  }));
+  for(let k=0;k<p.count;k++) {
+    v.fromBufferAttribute(p,k);
+    const {x,y,z}=v;
+    if(y>-.008)continue;
+    // The thumb is offset from the four knuckles. Leave its pad full.
+    const thumb=ramp(z,.014,.024)*ramp(-sign*x,.009,.02);
+    let sum=0,bx=0,by=0,tendon=0;
+    for(let d=1;d<=4;d++){
+      const root=paths[d][0];
+      const w=Math.exp(-(((z-root.z)/.007)**2));
+      sum+=w;bx+=w*root.x;by+=w*root.y;
+      const trace=z-lerp(.004+.53*root.z,root.z,ramp(-y,.009,-root.y));
+      tendon+=Math.exp(-((trace/.0037)**2));
+    }
+    bx/=sum;by/=sum;
+    const web=(1-thumb)*ramp(-y,.023,-by)*(1-ramp(by-y,.001,.012));
+    const towards=sign*(x-bx);
+    const back=ramp(towards,-.005,.006);
+    const fan=ramp(-y,.008,.026)*(1-ramp(by-y,-.004,.008))*(1-thumb);
+    const ridge=(tendon-.45)*back*fan;
+    v.x+=sign*(.00106*ridge-.29*web*towards);
+    // Smoothing a narrow fingertip can leave a thin neck just below
+    // the nail. Ease the skin back towards the fitted joint radii.
+    if(y<-.038) {
+      let best=Infinity,pad=0,weight=0;
+      for(const {start,leg,r0,r1,d,j} of segments) {
+        const t=T.MathUtils.clamp(delta.subVectors(v,start).dot(leg)/leg.lengthSq(),0,1);
+        q.copy(delta).addScaledVector(leg,-t);
+        if(q.lengthSq()>=best)continue;
+        best=q.lengthSq();
+        radial.copy(q);
+        pad=lerp(r0,r1,t);
+        weight=.84*ramp(j+t,1,3.7)*(d===0?.28:1);
+      }
+      if(best<.00005 && best>0)v.addScaledVector(radial,weight*(pad/Math.sqrt(best)-1));
+    }
+    p.setXYZ(k,v.x,v.y,v.z);
+    // Store signed distances to the two folding joints in skin space.
+    // Their creases follow the hand through every animation and view.
+    let nearest=Infinity,fold=0,across=0;
+    for(let d=0;d<=4;d++) {
+      const path=paths[d];
+      for(const j of d===0?[5]:[4,6]) {
+        delta.subVectors(v,path[j]);
+        const r=delta.lengthSq();
+        if(r>=nearest)continue;
+        nearest=r;
+        axis.subVectors(path[j+1],path[j-1]).normalize();
+        fold=delta.dot(axis);
+        across=delta.z;
+      }
+    }
+    const warmth=web*(.25+.75*tendon)*back;
+    skin.setXYZW(k,fold*1000,across*1000,1-ramp(nearest,.000039,.000112),warmth);
+  }
+  g.setAttribute('handSkin',skin);
+}
+
 function finish(shader) {
-  shader.vertexShader='attribute vec3 nailBed; varying vec3 vNail;\n'+shader.vertexShader.replace(
-    '#include <begin_vertex>','#include <begin_vertex>\nvNail=nailBed;');
-  shader.fragmentShader='varying vec3 vNail;\n'+shader.fragmentShader.replace(
+  shader.vertexShader='attribute vec4 handSkin; attribute vec3 nailBed; varying vec4 vFold; varying vec3 vNail;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>','#include <begin_vertex>\nvFold=handSkin; vNail=nailBed;');
+  shader.fragmentShader='varying vec4 vFold; varying vec3 vNail;\n'+shader.fragmentShader.replace(
     '#include <color_fragment>',`#include <color_fragment>
+    float fold=abs(vFold.x+.046*vFold.y*vFold.y+.105*sin(1.7*vFold.y));
+    float nearSkin=1.-smoothstep(.62,2.2,fwidth(fold));
+    float shade=exp(-5.*fold*fold)+.5*exp(-4.*pow(abs(fold-1.16),2.));
+    float joint=vFold.z*nearSkin;
+    float blush=vFold.w+.75*joint*exp(-.065*fold*fold);
+    diffuseColor.rgb*=vec3(1.-.16*shade*joint)+vec3(.05,-.105,-.12)*blush;
     vec2 nail=abs(vNail.xy);
     float edge=pow(dot(nail*nail,nail*nail),.25);
     float aa=clamp(.65*fwidth(edge),.035,.35);
@@ -137,15 +220,17 @@ function finish(shader) {
 
 export function explorerHands(rig) {
   const profile=rig.name==='roma'?roma:sippy;
-  const hands={L:sections(profile.L,profile===roma),R:sections(profile.R,false)};
+  const hands={L:sections(profile.L,profile===roma),R:sections(profile.R,false,true)};
   const donor={name:rig.name+'Studio',handL:new T.Group(),handR:new T.Group()};
   buildExplorerHands(donor,0xffffff,hands);
   for(const side of ['L','R']) {
     const mesh=rig['hand'+side].getObjectByName(side==='L'?'Left hand':'Right hand');
     const g=donor['hand'+side].children[0].geometry;
     soften(g);
+    knuckles(g,hands[side],side);
     nails(g,hands[side],side);
     mesh.geometry=mesh.userData.highGeometry=mesh.userData.mobileGeometry=g;
     mesh.material.onBeforeCompile=finish;
   }
+  return restingHand(rig.handR.getObjectByName('Right hand'),hands.R,profile===roma);
 }

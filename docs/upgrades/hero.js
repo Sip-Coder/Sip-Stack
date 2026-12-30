@@ -13,10 +13,11 @@ export function heroStudy(rig) {
   const robot = rig.name === 'hummin', roma = rig.name === 'roma';
   // Settle the shoulders away from the jaw and ease the neckline. The
   // measured elbow and wrist offsets remain the same through each stride.
+  let rest;
   if (robot) rig.gloveContact=servoHands(rig);
   else {
     explorerFace(rig);
-    explorerHands(rig);
+    rest=explorerHands(rig);
     rig.head.position.y += roma ? .007 : .005;
     rig.root.userData.yoke = rig.chest.matrixWorld;
     rig.head.traverse(node => { node.userData.aboveCollar = true; });
@@ -27,7 +28,14 @@ export function heroStudy(rig) {
   const lifeId=robot?3:roma?2:1;
   rig.studioIdle=(frame,sway)=>idleWeight(frame,sway,null,rig,lifeId,robot);
   return (frame,t) => {
-    if (fingers) fingers(frame);
+    if (rest) {
+      const grip=rest(frame,t);
+      fingers(frame,grip);
+      // Leave space at the belt and cargo pockets as the arms swing.
+      const walk=Math.min(1,frame.speed/1.35);
+      rig.upperArmR.rotation.z-=roma ? .106+.018*walk : .081;
+      rig.upperArmL.rotation.z+=roma ? .098+.036*walk : .05;
+    }
     if (!robot) attention(frame,t,roma);
     if (frame.state==='jump'||frame.state==='roll'){
       rig.watchFocus?.(0);
@@ -43,6 +51,8 @@ export function heroStudy(rig) {
     const glance = Math.tanh(2.9 * sin(look)) * (.19 - .12*moving) * free * (1 - idle);
     if (frame.state === 'jump') {
       rig.forearmL.rotation.x -= .18;
+      // Clear the pouch while dipping into the jump.
+      if (roma) rig.upperArmR.rotation.z-=.036;
       rig.forearmR.rotation.x += .12;
       rig.head.rotation.x -= Math.atan(frame.vy * .1) * .23;
       return;
@@ -91,7 +101,10 @@ export function heroStudy(rig) {
       // forearm follow the upper arm. Avoid a straight punch on every step.
       const race=Math.max(0,(run-.34)/.66);
       arm.rotation.x += race*(.14-.11*s*cos(p-.13))+.043*moving*s*sin(p);
-      arm.rotation.y -= s*race*(.09+.08*(1-s*cos(p)));
+      // With the elbow bent, turn across the chest only once the hand
+      // passes the vest. Keep the return swing outside the hip pouch.
+      const lead=Math.max(0,-s*drive);
+      arm.rotation.y -= s*race*(robot ? .09+.08*(1-s*cos(p)) : (roma?-.1:-.088)+.335*lead*lead);
       forearm.rotation.x -= race*(.16-.13*s*cos(p-.22));
       hand.rotation.x += .084*moving*s*sin(p-.61);
     }
