@@ -43,7 +43,7 @@ function edges(geometry) {
   return [...seen.values()].filter(e => e.n === 1);
 }
 
-function shadeShell(mesh) {
+function shadeShell(mesh, roma) {
   shellTangents(mesh.geometry);
   // The guide body shares these materials with the face and clothes.
   // Shade a private clone so the hair highlight stays on the hair mesh.
@@ -75,10 +75,10 @@ function shadeShell(mesh) {
         float laneW=fwidth(lane);
         float groove=sin(lane)*(1.-smoothstep(1.6,4.8,laneW));
         float fine=sin(lane*2.3+1.7)*(1.-smoothstep(.9,2.9,laneW*2.3));
-        diffuseColor.rgb*=1.+.50*groove+.16*fine;`
+        diffuseColor.rgb*=1.+${roma ? '.50' : '.66'}*groove+${roma ? '.16' : '.22'}*fine;`
       );
     };
-    fibreMaterial(copy, {gain: .86, key: 'guide-shell'});
+    fibreMaterial(copy, {gain: roma ? .86 : .96, key: 'guide-shell'});
     return copy;
   });
   mesh.material = Array.isArray(mesh.material) ? shaded : shaded[0];
@@ -96,7 +96,7 @@ export function guideHair(root, roma) {
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
   for (const mesh of meshes) {
-    shadeShell(mesh);
+    shadeShell(mesh, roma);
     const geo = mesh.geometry;
     if (!geo.attributes.normal) geo.computeVertexNormals();
     const p = geo.attributes.position, nrm = geo.attributes.normal, col = geo.attributes.color;

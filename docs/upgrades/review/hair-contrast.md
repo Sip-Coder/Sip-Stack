@@ -23,7 +23,7 @@ Hummin has no hair. The design is a porcelain helmet, a curved visor and a short
 
 ## Stills
 
-Each pair is the same framing. Before is the studio build on `main` at `31a335f`. After is this revision. Portraits are 720×860. Hairline views use the same camera, zoomed in.
+Each pair is the same framing. Before is the studio build on `main` at `ab3a0d0`. After is this revision. Portraits are 720×860. Hairline views use the same camera, zoomed in.
 
 Astra Sippy:
 
@@ -108,7 +108,7 @@ Hummin, unchanged:
 - Guide fibres on the high tier: Astra Sippy 13,176 vertices, Astra Roma 13,980. Heroes loose fibres 8,134. Hummin reports 0 guide fibres.
 - On a 390×844 phone viewport with a coarse pointer, the studio hair tier is low. Astra Sippy drops to 3,304 guide fibre vertices, Astra Roma to 3,720, Heroes Sippy loose fibres to 6,790, and Hummin stays at 0. The same loads reported no page errors.
 - Guide portraits: Sippy and Roma, 721 frames, drift 0.
-- Hummin identity against `main` `31a335f`: mobile and high mesh hashes match, 135 parts on each tier.
+- Hummin identity against `main` `ab3a0d0`: mobile and high mesh hashes match, 135 parts on each tier.
 - The studio layout check passed.
 
 Coarse pointers and devices reporting 4 GB of memory or less keep the fibre shading and grow fewer strands. Hair modules load with the selected studio entry only. People and the base Heroes figures are unchanged.
