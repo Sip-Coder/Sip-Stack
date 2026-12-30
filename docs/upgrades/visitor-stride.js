@@ -103,7 +103,16 @@ export function visitorStride(m,c,walk,lateral,bank,twist,study,lean) {
   const clearanceAngle=satchel ? .278 : (man ? broad : slim)[spec.style];
   const flare=clearanceAngle+.016*walk*cos(2*PI*c+.28)**2+.008*study;
   const support=groundedSteps(m,c,walk,sway,bank,twist,study,lean,4,length,track,clearance,pack,0,-1,true);
-  return {...support,flare,returnAngle:flare+.047};
+  // Bring the elbow in first. Recover most of the lost reach at the
+  // wrist so the cuff can still pass the belt, bag or guide.
+  // The pack's side panel limits travel as the chest turns. Only the
+  // short jacket clears its straps with additional relaxation at rest.
+  const cut=spec.style;
+  const tuck=pack
+    ? [.043,.036,.051,.073,.038,.052][cut]+(cut===2?.018*study:0)
+    : (satchel?.063:[.057,.048,.051,.088,.038,.052][cut])
+      +[.045,.045,.018,.045,0,.018][cut]*study;
+  return {...support,flare:flare-tuck,returnAngle:flare+.047-2*tuck};
 }
 
 // The contact solver is shared. Each cast supplies its own step length,

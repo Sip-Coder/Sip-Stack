@@ -2,6 +2,18 @@
 
 [Compare Inês in Sip Academy](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-29) · [Uni](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-29)
 
+[Compare the current fit](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html#arms)
+
+![Visitor 03 and Inês before and after adjusting the upper arm and sleeve](media/arm-spacing.webp)
+
+## Current fit
+
+This pass covers 36 ISG visitors and 48 Uni and Sip Academy walkers. Only free arms get the new rotations. The upper arm hangs closer to the ribs. A separate rotation at the elbow allows the wrist to clear the hip. Coats, packs and satchels limit how far the arm can settle inwards.
+
+The rolled sleeve on the apron walkers sits lower and the shoulder retains more of its original shape. Inês now averages 229.6 mm from the centre to each elbow across the matched stride, compared with 229.0 mm in Original. The mean absolute difference across individual phases is 2.44 mm. This measures the arm centres. Projected gaps still vary with viewing angle and fabric thickness.
+
+## Earlier apron comparison
+
 The previous Upgrade held Inês's elbows wide of her apron. In profile her wrists were also reaching forward. The walking rig already swings each arm opposite its leg. The extra shoulder turn, arm swing and elbow bend were amplifying that motion.
 
 ![Sip Academy at matched stride phases. Original, previous Upgrade and revised Upgrade. Inês from the front and side, then Lena with the longer service apron.](media/campus-arm-ease.webp)
