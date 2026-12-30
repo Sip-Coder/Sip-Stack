@@ -115,6 +115,7 @@ python tools/check-upgrade-village-oars.py http://localhost:9000
 python tools/check-upgrade-equip-stride.py http://localhost:9000
 python tools/check-upgrade-ears.py http://localhost:9000
 python tools/check-upgrade-jaw.py http://localhost:9000
+python tools/check-upgrade-hero-lips.py http://localhost:9000
 python tools/check-upgrade-nape.py http://localhost:9000
 python tools/check-upgrade-watch.py http://localhost:9000
 python tools/check-upgrade-village-dialogue.py http://localhost:9000
