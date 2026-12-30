@@ -38,6 +38,8 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Chef Leo’s spoon and Aline’s paddle](review/tool-palms.md) shows the thumb and the four opposing fingers around two handle sizes.
 
+[Holding samples](review/sample-palms.md) shows how Zuri’s thumb meets the vial and how Ellis’s fingers curve around a narrower stem.
+
 [Holding maps and ledgers](review/ledger-hands.md) follows both hands of five readers on each campus.
 
 [Palm and finger contact](review/campus-grasp.md) follows 94 fitted hands through the grip and release.

@@ -1,10 +1,9 @@
 // Samples at the eight campus academy stops. Hands and vessels share the
 // same rigid frame, including rotations about the handle.
 import * as T from 'three';
-import {heldDigits} from './campus-hands.js';
 import {add,turn,trim,ease,refocus,kitchenStudy} from './campus-kitchen.js';
 
-const {PI,sin,cos,atan2,hypot,max,min}=Math;
+const {PI,sin,cos}=Math;
 const up=new T.Vector3(0,1,0);
 const wine=40,dairy=43,water=45,ale=48,tea=55,juice=59,cider=63,quality=65;
 const stops={
@@ -131,58 +130,6 @@ function examine(id,actor,fill) {
       focus:.096-.071*visitor+.777*breathe,breath:.044+.028*sin(t*1.72)+.054*smell,
       accent:.13*both-.08*smell+.154*answer};
   };
-}
-
-// Both wardrobe editions have their fingers wound around a very fine stem.
-// Refit the centreline of each digit to the new radius, preserving the
-// authored pad thickness instead of stretching the fingers radially.
-function fitGrasp({V,groups,indices},radius) {
-  const spread=radius-.27,palms=[];
-  const curl=[.042,.011,.054,.191];
-  for(const g of groups) {
-    if(!g.center)continue;
-    const [x,y]=g.center, side=g.side;
-    let digit=-1;
-    for(let j=g.start;j<g.end;digit++) {
-      const first=indices[j],n=max(indices[j+1],indices[j+2])-first;
-      let rows=1;
-      do {j+=n*6;rows++;} while(j<g.end&&indices[j]===first+(rows-1)*n);
-      if(digit<0)palms[side===1?1:0]={n,start:first+n*Math.round(.69*(rows-1))};
-      for(let row=0;row<rows;row++) {
-        const u=row/(rows-1), start=3*(first+n*row),stop=start+3*n;
-        let a=0,b=0;
-        for(let i=start;i<stop;i+=3) {
-          a+=side*(V[i]-x)/n;
-          b+=(V[i+1]-y)/n;
-        }
-        if(digit<0) {
-          const delta=side*spread*ease((6.5-b)/5.9);
-          for(let i=start;i<stop;i+=3)V[i]+=delta;
-          continue;
-        }
-        const thumb=digit===4;
-        const weight=thumb ? ease((u-.066)/.247):1;
-        let angle=atan2(-b,a);
-        if(thumb&&angle>0)angle-=2*PI;
-        if(!thumb&&angle<0&&u>.4)angle+=2*PI;
-        // The thumb stays opposed. Reduce the wrap at the last two
-        // knuckles on the wider vials to preserve finger lengths.
-        const pivot=thumb?-1.54:0;
-        const slack=thumb?(radius<1?.555:.164):curl[digit]+.226*spread;
-        const step=-(angle-pivot)*slack*ease(u/.369);
-        const arch=thumb ? (radius<1?.334:.974)*ease((u-.476)/.32)
-          : (.21+.41*spread)*ease(u/.28)*ease((.828-u)/.32);
-        const newRadius=hypot(a,b)+weight*spread-arch;
-        const dx=newRadius*cos(angle+step),dy=-newRadius*sin(angle+step);
-        for(let i=start;i<stop;i+=3) {
-          const rx=side*(V[i]-x)-a, ry=V[i+1]-y-b;
-          V[i]=x+side*(dx+cos(step)*rx+sin(step)*ry);
-          V[i+1]=y+dy+cos(step)*ry-sin(step)*rx;
-        }
-      }
-    }
-  }
-  return palms;
 }
 
 const steel=0xb6cfcd, glassTone=0xcce8ec;
@@ -315,31 +262,7 @@ export function cupping(actor,id) {
     if(sealed)seal(glass,i,id);
     return contents(glass,id,i);
   });
-  const task=kitchenStudy(examine(id,actor,fill),r*100);
-  let ready=false,time;
-  return {
-    move(p,t){time=t;task.move(p,t);},
-    perform(mesh,...args){
-      if(!ready){
-        const palms=fitGrasp(mesh,r*100),finish=actor.afterPose;
-        heldDigits(mesh,actor);
-        const v=new T.Vector3(),mid=new T.Vector3(),inv=new T.Quaternion();
-        // The gesture supplies the tilt. Read the remaining axial twist
-        // from each posed palm so the vial label cannot slip in the grip.
-        actor.afterPose=()=>{
-          finish();
-          actor.glasses.forEach((glass,i)=>{
-            const {n,start}=palms[i];
-            mid.set(0,0,0);
-            for(let j=start;j<start+n;j++)mid.add(v.fromArray(actor.rig.positions,3*j));
-            mid.multiplyScalar(1/n).sub(glass.position).applyQuaternion(inv.copy(glass.quaternion).invert());
-            glass.rotateY(atan2(mid.x,mid.z)-(i?1:-1)*PI/2);
-            fill[i].update(time,inv.copy(glass.quaternion).invert());
-          });
-        };
-        ready=true;
-      }
-      return task.perform(mesh,...args);
-    }
-  };
+  let time=0;
+  const task=kitchenStudy(examine(id,actor,fill),r*100,actor,(i,inv)=>fill[i].update(time,inv));
+  return {...task,move(p,t){time=t;task.move(p,t);}};
 }

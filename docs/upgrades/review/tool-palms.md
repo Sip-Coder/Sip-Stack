@@ -18,4 +18,4 @@ The upper pair of rows shows the previous Upgrade and the lower pair shows the n
 
 The test reads the radii of the two handle rings bracketing each grip. It checks the edges and interiors of the hand triangles against the straight section of the handle. These are fitted grips sampled in motion. They do not simulate soft tissue, release or sliding. A wrist seam can still show in close-up.
 
-The ledger, kitchen and vat regressions also cover book grips, gaze, wrist movement, reach and tool clearance. Other hand types, including the paired sample vials, keep their existing fits.
+The ledger, kitchen and vat regressions also cover book grips, gaze, wrist movement, reach and tool clearance. The [sample grip study](sample-palms.md) covers a separate fit for vials and narrow stems.

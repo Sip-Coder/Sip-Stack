@@ -107,7 +107,7 @@ with sync_playwright() as pw:
           const g=groups.find(gr=>gr.name===name),out=[];
           // The welded hand uses the same palm and finger vertex slots,
           // but the index buffer now also bridges the five roots.
-          if(role!==1&&name.startsWith('Hand '))return [
+          if(name.startsWith('Hand '))return [
             {first:g.vert,n:23,rows:19},
             ...Array.from({length:5},(_,i)=>({first:g.vert+437+144*i,n:9,rows:16}))
           ];
@@ -176,6 +176,8 @@ with sync_playwright() as pw:
               minGap=min(minGap,gap);
             }
             if(role===1) {
+              const back=ring({first:hand[0].first+309,n:24,rows:1},0).sub(obj.position).applyQuaternion(inv);
+              if(Math.abs(back.z)/hypot(back.x,back.z)>.003)throw Error('Slipping scale '+index);
               travel=max(travel,obj.position.y);
               minTilt=min(minTilt,v.set(0,1,0).applyQuaternion(obj.quaternion).y);
               const fill=obj.getObjectByName('Sample liquid').geometry.attributes.position;
