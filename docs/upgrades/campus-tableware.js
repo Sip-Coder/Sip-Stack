@@ -96,7 +96,7 @@ export function serviceTray(actor,id){
   const width=serving?.278:.277;
   const task={present:true,action:serving?'Carry two coffees to the pass':'Present the dessert flight',
     period:serving?7.75:9.18,offset:0,lead:serving?-1:1,distance:serving?.297:.272,
-    height:serving?.967:.951,rake:.004,width,pull:serving?.052:.063,lift:serving?.11:.128,
+    height:serving?.967:.951,rake:0,width,pull:serving?.052:.063,lift:serving?.11:.128,
     track:serving?.392:.413,marks:[[-.099,serving?-.008:.01,0],[.099,serving?-.008:.01,0]],
     away:serving?[.33,1.486]:[-.427,1.503],voice:serving?.61:.38,steady:.214};
   station(actor.obj.parent,task.height,.566,.185);

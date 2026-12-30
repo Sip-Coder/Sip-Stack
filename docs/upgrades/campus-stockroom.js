@@ -2,6 +2,7 @@ import * as T from 'three';
 import {groundedSteps,travel} from './visitor-stride.js';
 import {cutGarments} from './campus-walkwear.js';
 import {freight,shelf} from './campus-freight.js';
+import {loadPalms} from './campus-load-palms.js';
 import {fitVest} from './campus-vest.js';
 
 const {sin,cos,atan2,hypot,max,PI}=Math;
@@ -15,13 +16,12 @@ export const shopJobs={
   82:{action:'Pull and lower the pallet at dock 01',period:8.73,step:.515,lead:-1}
 };
 
-// The handle is the local Z axis in each bind-space hand. Broader pads
-// compress a little during the shove. At the shelf, release pressure and
-// relax individual fingertips before regripping the bottle for inspection.
-function grip(mesh,bottle) {
+// At the shelf, release pressure and relax individual fingertips
+// before regripping the bottle for inspection.
+function bottleGrip(mesh) {
   const {V}=mesh,points=[];
-  const radius=bottle?4.242:2.3;
-  for(const hand of mesh.groups)if(hand.center&&(!bottle||hand.side<0)){
+  const radius=4.242;
+  for(const hand of mesh.groups)if(hand.center&&hand.side<0){
     const [x,y]=hand.center;
     for(let i=hand.from;i<hand.to;i+=3) {
       const a=V[i]-x,b=V[i+1]-y,r=hypot(a,b);
@@ -29,14 +29,14 @@ function grip(mesh,bottle) {
       const finger=(i/3-hand.vert-437)/144,thumb=finger>=4;
       const pad=1-ease(r,radius+.27,radius+1.73);
       const tip=finger<0?0:ease(finger%1,.14,.99);
-      const distance=max(radius+.008,r-pad*(bottle?.257:.114));
+      const distance=max(radius+.008,r-pad*.257);
       points.push({i,x,y,a:a/r,b:b/r,tip,pad,distance,thumb});
     }
   }
   return load=>{
     for(const {i,x,y,a,b,tip,pad,distance,thumb} of points){
       const d=max(radius+.008,distance-.105*load*pad)
-        +tip*(1-load)*(bottle?(thumb?.51:.66):.086);
+        +tip*(1-load)*(thumb?.51:.66);
       V[i]=x+a*d;
       V[i+1]=y+b*d;
     }
@@ -138,7 +138,7 @@ export function stockroom(actor,id) {
   function animate(mesh,pose,t,face){
     if(!fit){
       fit=cutGarments(mesh,actor);
-      pressure=grip(mesh,bottle);
+      pressure=bottle?bottleGrip(mesh):loadPalms(mesh,actor,23);
       const update=actor.afterPose;
       const vest=!bottle&&fitVest(mesh,actor,id);
       const hand=mesh.groups.find(g=>g.name==='Hand R');
