@@ -33,33 +33,49 @@ function planes(x, y, z, roma) {
   const temple = -0.00215 * bell(ax - 0.050, 0.012) * bell(y - (roma ? 0.112 : 0.104), 0.017);
   const brow = 0.00185 * bell(ax - 0.026, 0.019) * bell(y - (roma ? 0.102 : 0.094), 0.0065);
   // Fullness stays on the cheekbone. The authored mid-cheek puff is pulled
-  // back and the lower cheek falls in toward the jaw.
-  const zygoma = 0.0022 * bell(ax - 0.042, 0.013) * bell(y - (roma ? 0.072 : 0.068), 0.008);
-  const puff = -0.0044 * bell(ax - 0.038, 0.019) * bell(y - (roma ? 0.055 : 0.051), 0.017);
-  const buccal = -(roma ? 0.0030 : 0.0036) * bell(ax - 0.034, 0.017) * bell(y - (roma ? 0.042 : 0.039), 0.016);
-  const foldY = roma ? 0.048 : 0.045;
-  const fold = -0.0024 * bell(ax - 0.018 - 0.22 * (foldY - y), 0.0056) * bell(y - foldY, 0.016);
+  // back and the lower cheek falls in toward the jaw. The cheek mask reaches
+  // the silhouette, where the front of the face has already turned away.
+  const cheekFront = ramp(z, -0.014, 0.010);
+  // Cheek deflation ends above the mandible. Pulling the jaw back with the
+  // cheek made the profile read long, with a soft curve instead of an angle.
+  const aboveJaw = ramp(y, 0.034, 0.046);
+  const zygoma = 0.0022 * bell(ax - 0.042, 0.012) * bell(y - (roma ? 0.074 : 0.070), 0.007);
+  const puff = -(roma ? 0.0066 : 0.0052) * bell(ax - 0.038, 0.018) * bell(y - (roma ? 0.058 : 0.056), 0.016);
+  const buccal = -(roma ? 0.0044 : 0.0036) * bell(ax - 0.033, 0.016) * bell(y - (roma ? 0.046 : 0.044), 0.012) * aboveJaw;
+  const foldY = roma ? 0.050 : 0.047;
+  const fold = -0.0024 * bell(ax - 0.018 - 0.22 * (foldY - y), 0.0056) * bell(y - foldY, 0.014) * aboveJaw;
   // Keep the nostril seat and the nose wing still.
   const cheekMask = ramp(ax, 0.014, 0.022);
-  const mandible = 0.00125 * bell(ax - 0.044, 0.011) * bell(y - 0.028, 0.012);
+  // The jaw line stays seated, and the angle under the ear stays a short edge.
+  const jawSeat = ramp(z, -0.006, 0.014);
+  const mandible = 0.0017 * bell(ax - 0.038, 0.014) * bell(y - 0.024, 0.009);
+  const gonial = 0.0015 * bell(ax - 0.042, 0.008) * bell(y - 0.020, 0.006);
   const philtrum = -0.00078 * bell(x, 0.0021) * bell(y - (roma ? 0.040 : 0.038), 0.0055);
   const ridge = 0.00052 * bell(ax - 0.0031, 0.0015) * bell(y - (roma ? 0.040 : 0.038), 0.0055);
-  const restLip = -0.00145 * bell(x, 0.018) * bell(y - (roma ? 0.033 : 0.031), 0.008);
-  return front * (temple + brow + cheekMask * (zygoma + puff + buccal + fold) + mandible + philtrum + ridge + restLip);
+  const restLip = -0.00115 * bell(x, 0.018) * bell(y - (roma ? 0.033 : 0.031), 0.008);
+  return front * (temple + brow + philtrum + ridge + restLip)
+    + cheekFront * cheekMask * (zygoma + puff + buccal + fold)
+    + jawSeat * (mandible + gonial);
 }
 
 function warpPoint(x, y, z, spec, roma) {
   const [nx, ny] = remapOrbit(x, y, spec);
   const ax = abs(nx);
-  const front = ramp(z, 0.004, 0.038);
-  // Draw the front lower cheek in toward the jaw. The cheekbone keeps its
-  // width, and the side of the head and the ear seat stay where they are.
-  const taper = bell(ny - (roma ? 0.044 : 0.041), 0.019)
-    * ramp(ax, 0.020, 0.030)
-    * (1 - ramp(ny, 0.058, 0.072))
-    * (1 - ramp(ax, 0.052, 0.064));
-  const drawn = nx - Math.sign(nx || 1) * front * (roma ? 0.0054 : 0.0060) * taper;
-  return [drawn, ny, z + planes(drawn, ny, z, roma)];
+  const cheekFront = ramp(z, -0.014, 0.010);
+  // Draw the lower cheek in toward the jaw, including the turned silhouette.
+  // The cheekbone keeps its width, and the side of the head and the ear seat
+  // stay where they are.
+  const taper = bell(ny - (roma ? 0.052 : 0.048), 0.014)
+    * ramp(ny, 0.038, 0.048)
+    * ramp(ax, 0.022, 0.032)
+    * (1 - ramp(ny, 0.056, 0.070))
+    * (1 - ramp(ax, roma ? 0.066 : 0.052, roma ? 0.076 : 0.062));
+  const drawn = nx - Math.sign(nx || 1) * cheekFront * (roma ? 0.0046 : 0.0038) * taper;
+  // Tighten the chin-to-neck turn. The underside lifts and tucks so the jaw
+  // does not sag into a soft jowl.
+  const under = bell(ny - 0.010, 0.0055) * ramp(z, 0.002, 0.014)
+    * (1 - ramp(z, 0.026, 0.038)) * (1 - ramp(ax, 0.016, 0.028));
+  return [drawn, ny + 0.0013 * under, z + planes(drawn, ny, z, roma) - 0.0007 * under];
 }
 
 function softenBlush(geometry, roma) {

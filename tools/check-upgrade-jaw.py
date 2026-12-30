@@ -84,4 +84,60 @@ with sync_playwright() as pw:
           dispose(original);dispose(rig)
           return result
         }""", i), flush=True)
+    # Cheek deflation must leave the mandible seated. A jaw that falls back
+    # with the cheek reads long and soft in profile.
+    print(page.evaluate("""async ()=>{
+      const {revision}=await import('../upgrades/revision.js')
+      const signal=new AbortController().signal
+      const seats=[]
+      const sideZ=(p,count,y,x0,x1,band,scale=1)=>{
+        let best=-1e9
+        for(let i=0;i<count;i++){
+          const x=Math.abs(p.getX(i)*scale), yy=p.getY(i)*scale, z=p.getZ(i)*scale
+          if(x<x0||x>x1||Math.abs(yy-y)>band) continue
+          if(z>best) best=z
+        }
+        return best
+      }
+      for(const [index,name,jawMin,dropMax,underMin] of [
+        [0,'Sippy',0.036,0.004,0.0058],
+        [1,'Roma',0.045,0.004,0.0030],
+      ]){
+        const rig=await revision(cast[index],signal)
+        const skin=index?rig.getObjectByName('Roma face and band'):rig.getObjectByName('sippy-face-sculpt')
+        const p=skin.geometry.attributes.position
+        const jaw=sideZ(p,p.count,0.028,0.028,0.052,0.0022)
+        const cheek=sideZ(p,p.count,0.056,0.028,0.052,0.0022)
+        let under=1
+        for(let i=0;i<p.count;i++){
+          const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+          if(Math.abs(x)<0.012&&z>0.005&&z<0.035&&y<under) under=y
+        }
+        const seat={name,jaw:+jaw.toFixed(4),cheek:+cheek.toFixed(4),drop:+(cheek-jaw).toFixed(4),under:+under.toFixed(4)}
+        if(!(jaw>=jawMin&&cheek-jaw<=dropMax&&under>=underMin))
+          throw Error('jaw seat '+JSON.stringify(seat))
+        seats.push(seat)
+      }
+      for(const [index,name,jawMin,mouthMin] of [
+        [3,'Astra Sippy',114.5,143.0],
+        [4,'Astra Roma',96.0,140.0],
+      ]){
+        const rig=await revision(cast[index],signal)
+        rig.userData.animate?.(0)
+        const face=rig.getObjectByName('Guide expression')
+        const p=face.geometry.attributes.position
+        const n=56*60*6
+        const jaw=sideZ(p,n,-106,70,110,3,1000)
+        let mouth=-1e9
+        for(let i=0;i<n;i++){
+          const x=p.getX(i)*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000
+          if(Math.abs(x)<12&&Math.abs(y+90)<3&&z>mouth) mouth=z
+        }
+        const seat={name,jaw:+jaw.toFixed(1),mouth:+mouth.toFixed(1)}
+        if(!(jaw>=jawMin&&mouth>=mouthMin))
+          throw Error('jaw seat '+JSON.stringify(seat))
+        seats.push(seat)
+      }
+      return seats
+    }"""), flush=True)
     browser.close()

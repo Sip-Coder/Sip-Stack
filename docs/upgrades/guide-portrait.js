@@ -320,19 +320,26 @@ function relaxGuideFace(face,roma) {
   const fall=(x,y)=>Math.exp(-x*x-y*y);
   for(let i=0;i<faceCount;i++) {
     const x=p.getX(i)*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000;
-    if(z<8) continue;
-    const u=abs(x), front=ramp(z,8,42);
-    const puff=fall((u-(roma?74:78))/(roma?36:34),(y+(roma?60:58))/20);
-    const buccal=fall((u-(roma?64:68))/26,(y+(roma?76:78))/16);
-    const malar=fall((u-(roma?70:74))/20,(y+(roma?32:30))/13);
-    const fold=fall((u-(roma?40:44)-.24*(y+74))/8.5,(y+(roma?78:82))/16);
+    if(z<2) continue;
+    const u=abs(x);
+    const puff=fall((u-(roma?74:78))/(roma?34:32),(y+(roma?58:56))/18);
+    const buccal=fall((u-(roma?62:66))/22,(y+(roma?70:72))/12);
+    const malar=fall((u-(roma?70:74))/18,(y+(roma?30:28))/12);
+    const fold=fall((u-(roma?40:44)-.24*(y+72))/8.5,(y+(roma?74:78))/14);
     const lip=fall(x/24,(y+(roma?91:95))/8);
-    // Mouth seam stays with the lips. Cheek work fades out above the fold
-    // and before the side of the head.
-    const cheek=ramp(u,16,26)*(1-ramp(-y,82,90))*(1-ramp(u,108,124));
-    const dz=front*(cheek*(-(roma?8.2:9.4)*puff-(roma?4.2:5.2)*buccal+2.2*malar-1.8*fold)-3.2*lip);
-    const dx=-Math.sign(x||1)*front*cheek*(5.6*buccal+3.8*puff);
-    p.setXYZ(i,(x+dx)*.001,y*.001,(z+dz)*.001);
+    // Cheek deflation ends above the mandible. The jaw line stays seated,
+    // with a short angle under the ear and a tight chin-to-neck turn.
+    const cheekFront=ramp(z,2,22);
+    const cheek=ramp(u,16,26)*(1-ramp(-y,76,88))*(1-ramp(u,112,128));
+    const jaw=fall((u-(roma?64:68))/16,(y+(roma?104:106))/6)*ramp(z,36,78);
+    const gonial=fall((u-(roma?80:84))/11,(y+(roma?98:100))/5.5)*ramp(z,28,68);
+    const under=fall(u/15,(y+(roma?114:116))/5.5)*ramp(z,68,108);
+    const dz=cheekFront*(cheek*(-(roma?14.2:10.6)*puff-(roma?7.2:5.2)*buccal+1.4*malar-1.6*fold)-1.7*lip)
+      +2.1*jaw+1.5*gonial-1.1*under;
+    const dx=-Math.sign(x||1)*cheekFront*cheek*((roma?7.6:5.6)*buccal+(roma?7.0:4.8)*puff)
+      +Math.sign(x||1)*1.3*gonial;
+    const dy=1.7*under;
+    p.setXYZ(i,(x+dx)*.001,(y+dy)*.001,(z+dz)*.001);
     if(color) {
       // The authored flush is a wide disk. Pull that disk back and leave
       // a smaller, higher patch on the cheekbone.
