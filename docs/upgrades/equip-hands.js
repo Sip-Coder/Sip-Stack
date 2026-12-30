@@ -1,5 +1,6 @@
 import {padStudy} from './equip-touch.js';
 import {palmStudy,nailStudy} from './equip-palm.js';
+import {fingerGirth, knuckleShift} from './equip-hand-fit.js';
 import * as T from 'three';
 
 // The exported digits are two open pentagonal tubes with independently
@@ -7,6 +8,14 @@ import * as T from 'three';
 // so a tight fist does not expose the cut between the two phalanges.
 const radial=12;
 const finger=[.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0];
+// Each finger keeps the same taper. The little finger is the thinner tube.
+// PIP and DIP stay a little fuller than the shafts so the joints still read.
+const fingerGirthProfile=[
+  [.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0],
+  [.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0],
+  [.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0],
+  [.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0]
+];
 // Redistribute exposed skin around fixed grip contacts. The tip is
 // rounder in profile, broad across the pad and narrower at the nail.
 const taper=[0,0,0,0,0,0,0,.027,.045,.068,.04,0];
@@ -124,18 +133,20 @@ export function handStudy(actor,sides,fingers,rolled) {
       const root=big?center(base,false):center(palm[48+10*f],false);
       const m=big?5:n;
       const bend=center(base,false,m), middle=center(base,true,m), end=center(base+2*m,true,m);
-      const size=big ? .0106 : f===0 ? .0072 : .008;
+      const size=big ? .0106 : fingerGirth[f];
       const paint=i=>skin.clone().multiplyScalar([.96,1,1.02,.94,.99,.91,.97,.91,.95,.97,.97,.96][i]);
-      tube(big ? thumbShape : finger,paint,(p,n,seat,bridges)=>{
+      tube(big ? thumbShape : fingerGirthProfile[f],paint,(p,n,seat,bridges)=>{
         local(p[0].copy(root),big?joint:hand);
         local(p[2].copy(bend),joint);
         local(p[6].copy(middle),joint);
         local(p[9].copy(end),joint);
         if(!big)seat.set(sign,-.26,0).normalize().applyQuaternion(hand.quaternion);
         if(big) {
-          seat.set(-.68*sign,0,.74).normalize().applyQuaternion(hand.quaternion);
-          p[2].lerp(p[6],.32);
-          p[0].lerp(hand.position,.52);
+          // Lower the thumb onto the palm and turn the pad outward.
+          seat.set(-.78*sign,-.18,.62).normalize().applyQuaternion(hand.quaternion);
+          p[2].lerp(p[6],.28);
+          p[0].lerp(hand.position,.62);
+          p[0].y -= .0045*hand.scale.y;
         }
         fingers.flex(hand,sign,f,p,size*joint.scale.y);
         // Orient the nail away from the pad, even on a tightly curled grip.
@@ -152,7 +163,8 @@ export function handStudy(actor,sides,fingers,rolled) {
         if(!big) {
           for(let k=0;k<4;k++) {
             const out=[.011,.014,.009,.005][k];
-            local(bridges[k].set(sign*out,-[.016,.026,.035,.039][k],root.z),hand).sub(p[k]);
+            // Follow the fitted knuckle arc so the dorsal bridge stays on the joint.
+            local(bridges[k].set(sign*out,-[.016,.026,.035,.039][k]+knuckleShift[f],root.z),hand).sub(p[k]);
           }
         }
         return size*joint.scale.y;
