@@ -98,7 +98,7 @@ def run(page, reduced):
       report.breath = breath(1.2, 1);
       report.weight = weightShift(2.4, 1, false);
 
-      const {followGaze, saccadeAt} = await import('../upgrades/hero-life.js');
+      const {followGaze, saccadeAt, idleCacheStats} = await import('../upgrades/hero-life.js');
       const lifeGain = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.16 : 1);
       const ease = x => { const a = Math.min(1, Math.max(0, x)); return a * a * (3 - 2 * a); };
       const drift = (t, seed = 0) => 0.55 * Math.sin(t * 0.73 + seed) + 0.30 * Math.sin(t * 0.73 * 1.6180339887 + seed * 2.3) + 0.15 * Math.sin(t * 0.73 * 1.4142135624 * 1.7 + seed * 4.1);
@@ -182,7 +182,13 @@ def run(page, reduced):
       const limit = Math.max(cost8 * 8, 2);
       if (cost300 > limit || cost3600 > limit) throw Error('followGaze cost grew ' + JSON.stringify({cost8, cost300, cost3600, limit}));
       if (cost300 > 4 || cost3600 > 4) throw Error('followGaze cost unbounded ' + JSON.stringify({cost8, cost300, cost3600}));
-      report.follow = {poseErr, cost8, cost300, cost3600, limit, reduced};
+      for (let i = 0; i < 20; i++) saccadeAt(4, 3, 0.2 + i * 0.01);
+      followGaze(12, 3, false);
+      followGaze(12, 7, false);
+      followGaze(12, 3, true);
+      const cache = idleCacheStats();
+      if (cache.saccades > cache.cap || cache.springs > cache.cap) throw Error('idle cache grew past its cap ' + JSON.stringify(cache));
+      report.follow = {poseErr, cost8, cost300, cost3600, limit, cache, reduced};
       return report;
     }""", reduced)
 

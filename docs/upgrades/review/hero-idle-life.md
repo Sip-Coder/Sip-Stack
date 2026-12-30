@@ -12,6 +12,14 @@ Open [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy),
 
 Idle playback of Sippy: [mp4](media/hero-idle-life-idle.mp4) · [webm](media/hero-idle-life-idle.webm).
 
+Roma idle, with blinks and the shoulder lift: [mp4](media/hero-idle-life-roma.mp4) · [gif](media/hero-idle-life-roma.gif).
+
+Hummin idle sway, visor unchanged: [mp4](media/hero-idle-life-hummin.mp4) · [gif](media/hero-idle-life-hummin.gif).
+
+![Sippy idle on a 390 by 844 phone layout](media/hero-idle-life-mobile.png)
+
+![Sippy idle on a 768 by 1024 tablet layout](media/hero-idle-life-tablet.png)
+
 ## What changed
 
 The studio Heroes already had uneven blinks and small saccades. At rest the chest still used one sine, the head used one idle yaw sine, and the hips used a tiny periodic sway. This pass stays on the upgraded studio copies.
@@ -36,4 +44,4 @@ No external mesh, texture or library was added. The motion helpers are original 
 
 ## Checks
 
-`tools/check-upgrade-hero-life.py` plants both feet through four seconds of Idle, replays the same pose, and checks that reduced motion shrinks the hip and breath amplitudes. `tools/check-upgrade-heroes.py`, `tools/check-upgrade-hummin.py` and `tools/check-upgrade-hero-faces.py` still cover gait, Hummin’s bow contact and the face canon.
+`tools/check-upgrade-hero-life.py` plants both feet through four seconds of Idle, replays the same pose, and checks that reduced motion shrinks the hip and breath amplitudes. It also checks that `followGaze` at 300 s and 3600 s stays close to the cost at 8 s, and that the pose matches the previous head-follow result. `tools/check-upgrade-heroes.py`, `tools/check-upgrade-hummin.py` and `tools/check-upgrade-hero-faces.py` still cover gait, Hummin’s bow contact and the face canon.

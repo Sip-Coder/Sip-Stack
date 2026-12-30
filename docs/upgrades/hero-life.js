@@ -36,17 +36,31 @@ export function blinkShape(u) {
   return 1 - ease((u - 0.09) / 0.15);
 }
 
+const CACHE_CAP = 8;
 const saccadeTracks = new Map();
+
+function remember(map, key, make) {
+  let value = map.get(key);
+  if (value) {
+    map.delete(key);
+    map.set(key, value);
+    return value;
+  }
+  value = make();
+  map.set(key, value);
+  while (map.size > CACHE_CAP) map.delete(map.keys().next().value);
+  return value;
+}
+
+export function idleCacheStats() {
+  return {saccades: saccadeTracks.size, springs: springTracks.size, cap: CACHE_CAP};
+}
 
 // The saccade schedule is a pure function of salt and range. Cache each
 // event so a later sample does not rebuild the history from time zero.
 function saccadeTrack(time, salt, range) {
   const key = salt + ':' + range;
-  let track = saccadeTracks.get(key);
-  if (!track) {
-    track = {t: 0, n: 0, toX: 0, toY: 0, jumpAt: -1, events: []};
-    saccadeTracks.set(key, track);
-  }
+  const track = remember(saccadeTracks, key, () => ({t: 0, n: 0, toX: 0, toY: 0, jumpAt: -1, events: []}));
   while (track.t <= time) {
     track.n++;
     const fromX = track.toX, fromY = track.toY;
@@ -250,19 +264,18 @@ function springStep(state, step, salt, robot, w) {
 // same pose without rebuilding the whole history.
 function springAt(steps, salt, robot) {
   const gain = lifeGain();
-  const key = salt + ':' + (robot ? 1 : 0) + ':' + gain;
-  let track = springTracks.get(key);
-  if (!track) {
-    track = {marks: [{step: 0, yaw: 0, pitch: 0, vy: 0, vp: 0}]};
-    springTracks.set(key, track);
+  const key = salt + ':' + (robot ? 1 : 0);
+  const track = remember(springTracks, key, () => ({
+    gain, marks: [{step: 0, yaw: 0, pitch: 0, vy: 0, vp: 0}],
+  }));
+  // saccadeAt scales its result by the current gain, so a motion-preference
+  // change rebuilds this one track instead of keeping a second copy.
+  if (track.gain !== gain) {
+    track.gain = gain;
+    track.marks = [{step: 0, yaw: 0, pitch: 0, vy: 0, vp: 0}];
   }
-  let mark = track.marks[0];
-  for (let i = track.marks.length - 1; i >= 0; i--) {
-    if (track.marks[i].step <= steps) {
-      mark = track.marks[i];
-      break;
-    }
-  }
+  const index = Math.min(track.marks.length - 1, Math.floor(steps / SPRING_MARK));
+  const mark = track.marks[index];
   const state = {yaw: mark.yaw, pitch: mark.pitch, vy: mark.vy, vp: mark.vp};
   const w = robot ? 4.2 : 5.6;
   const known = track.marks[track.marks.length - 1].step;
