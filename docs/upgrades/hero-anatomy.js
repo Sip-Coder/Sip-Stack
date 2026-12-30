@@ -71,6 +71,31 @@ function localY(rig, node) {
   return rig.root.worldToLocal(p).y;
 }
 
+// Lathe a short puck with a painted rim and a stepped well. Axis is +Y
+// toward the outer face; fitEars rotates that onto the helmet X axis.
+function receiverPuckGeometry(radius, depth, radialScale) {
+  const face = depth * 0.5;
+  const ringFloor = face - depth * 0.15;
+  const coreFloor = face - depth * 0.26;
+  const lip = depth * 0.055;
+  const profile = [
+    [0, coreFloor],
+    [radius * 0.46, coreFloor],
+    [radius * 0.46, ringFloor],
+    [radius * 0.65, ringFloor],
+    [radius * 0.65, face],
+    [radius * 0.97, face],
+    [radius, face - lip],
+    [radius, -face + lip],
+    [radius * 0.93, -face],
+    [0, -face],
+  ].map(([x, y]) => new T.Vector2(x, y));
+  const geometry = new T.LatheGeometry(profile, 64);
+  geometry.scale(1, 1, radialScale);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function fitEars(rig) {
   const housing = rig.head.getObjectByName('Helmet housing');
   if (!housing) return;
@@ -111,15 +136,19 @@ function fitEars(rig) {
   const eyeY = (headBox.max.y + headBox.min.y) / 2;
   const midZ = (headBox.max.z + headBox.min.z) / 2;
   const halfW = Math.max(Math.abs(headBox.min.x), Math.abs(headBox.max.x));
-  // Housing scales Y and Z more than X, so author an ellipse that reads
-  // circular after that scale. Diameter is 0.60 of head height.
-  const radiusRoot = 0.5 * 0.60 * headH * housing.scale.y;
-  const radiusY = radiusRoot / housing.scale.y;
-  const radiusZ = radiusRoot / housing.scale.z;
-  const depth = 0.35 * 2 * radiusY;
+  // Helmet housing scale is (1.17, 1.427, 1.15). Author an ellipse in that
+  // space so the puck reads circular, with diameter 0.60 of head height.
+  const radiusY = 0.5 * 0.60 * headH;
+  const radiusZ = radiusY * housing.scale.y / housing.scale.z;
+  const radialScale = radiusZ / radiusY;
+  // Depth and protrusion are X lengths, so convert the visual ratios
+  // through the housing's X scale against head height on Y.
+  const depth = 0.35 * 2 * radiusY * housing.scale.y / housing.scale.x;
+  const protrusion = 0.17 * headH * housing.scale.y / housing.scale.x;
   const earZ = midZ - 0.30 * headD;
-  const protrusion = 0.16 * headH;
-  const earX = halfW + protrusion - depth * 0.62;
+  // Seat the inner face into the dome. The shell curves in behind the
+  // midline, so the puck has to overlap farther than the front half-width.
+  const earX = halfW + protrusion - depth * 0.72;
 
   for (const ear of ears) {
     const side = Math.sign(ear.position.x) || 1;
@@ -131,32 +160,35 @@ function fitEars(rig) {
     ear.scale.set(1, 1, 1);
     ear.position.set(side * earX, eyeY, earZ);
 
-    const housingMesh = new T.Mesh(new T.CylinderGeometry(radiusY, radiusY * 0.96, depth, 48, 1), enamel);
-    housingMesh.scale.z = radiusZ / radiusY;
-    housingMesh.rotation.z = Math.PI / 2;
+    const housingMesh = new T.Mesh(receiverPuckGeometry(radiusY, depth, radialScale), enamel);
+    housingMesh.rotation.z = -side * Math.PI / 2;
     housingMesh.name = 'Ear housing';
     housingMesh.castShadow = housingMesh.receiveShadow = true;
 
-    const bevel = new T.Mesh(new T.CylinderGeometry(radiusY * 1.02, radiusY * 1.08, depth * 0.25, 48), enamel);
-    bevel.scale.z = radiusZ / radiusY;
+    // Soft join into the dome. Keep the bevel inside the housing radius
+    // so the cylinder, not the flare, sets the 0.60 diameter.
+    const bevel = new T.Mesh(new T.CylinderGeometry(radiusY * 0.98, radiusY * 0.90, depth * 0.18, 48), enamel);
+    bevel.scale.z = radialScale;
     bevel.rotation.z = Math.PI / 2;
-    bevel.position.x = -side * depth * 0.38;
+    bevel.position.x = -side * depth * 0.46;
     bevel.name = 'Ear bevel';
     bevel.castShadow = bevel.receiveShadow = true;
 
-    // Recessed cyan ring. Same cyan material instance as the source ear
-    // ring, so a later material pass can still find this slot.
-    const ring = new T.Mesh(new T.RingGeometry(radiusY * 0.46, radiusY * 0.65, 48), cyan);
-    ring.scale.x = radiusZ / radiusY;
+    // Recessed cyan ring in the well. Same cyan material instance as the
+    // source ear ring, so a later material pass can still find this slot.
+    const ringFloor = depth * 0.5 - depth * 0.15;
+    const coreFloor = depth * 0.5 - depth * 0.26;
+    const ring = new T.Mesh(new T.RingGeometry(radiusY * 0.46, radiusY * 0.65, 64), cyan);
+    ring.scale.x = radialScale;
     ring.rotation.y = side * Math.PI / 2;
-    ring.position.x = side * (depth * 0.5 + 0.0008);
+    ring.position.x = side * (ringFloor + depth * 0.012);
     ring.name = 'Ear ring';
     ring.castShadow = ring.receiveShadow = true;
 
-    const core = new T.Mesh(new T.CircleGeometry(radiusY * 0.46, 48), rubber);
-    core.scale.x = radiusZ / radiusY;
+    const core = new T.Mesh(new T.CircleGeometry(radiusY * 0.46, 64), rubber);
+    core.scale.x = radialScale;
     core.rotation.y = side * Math.PI / 2;
-    core.position.x = side * (depth * 0.5 - 0.0016);
+    core.position.x = side * (coreFloor + depth * 0.012);
     core.name = 'Ear core';
     core.castShadow = core.receiveShadow = true;
 
