@@ -97,10 +97,12 @@ with sync_playwright() as pw:
                 roots++;
                 if(glove) continue;
                 // Middle of the nail bed relative to the underlying pad.
-                const nail=nails[s][0]+42*f+24;
+                // The open reader plates have eight rows. Their central
+                // point lies at station 8.46 on the underlying digit.
+                const nail=nails[s][0]+(reading ? 56*f+31 : 42*f+24);
                 a.fromBufferAttribute(position,nail);
                 b.fromBufferAttribute(position,first+8*12);
-                b.lerp(c.fromBufferAttribute(position,first+9*12),.5);
+                b.lerp(c.fromBufferAttribute(position,first+9*12),reading ? .46 : .5);
                 const gap=a.distanceTo(b);
                 check(gap>.0001 && gap<.001,'floating nail');
                 maxNailGap=Math.max(maxNailGap,gap);
