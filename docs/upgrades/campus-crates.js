@@ -2,39 +2,13 @@
 // in the room while the actor moves, including in the reverse two steps.
 import * as T from 'three';
 import {groundedSteps,travel} from './visitor-stride.js';
-import {heldDigits} from './campus-hands.js';
+import {loadPalms} from './campus-load-palms.js';
 import {cutGarments} from './campus-walkwear.js';
 import {goods,loadCase} from './campus-goods.js';
 
 const {sin,cos,PI,hypot,atan2}=Math;
 const {smoothstep:ease}=T.MathUtils;
 const hold=(u,a,b,c,d)=>ease(u,a,b)-ease(u,c,d);
-
-// A little force in the palm when the case clears the platform. The
-// handle occupies the Z-axis through the hand centre in bind cm.
-function grip(mesh) {
-  const points=[],pads=[], {V}=mesh;
-  for(const g of mesh.groups)if(g.center) {
-    const [x,y]=g.center;
-    // The thumb shifts a little higher up its handle during inspection.
-    for(let j=0;j<144;j++) {
-      const k=g.from+3*(437+4*144+j)+2;
-      pads.push([k,V[k],ease(Math.floor(j/9),2,13),g.side]);
-    }
-    for(let i=g.from;i<g.to;i+=3) {
-      const a=V[i]-x,b=V[i+1]-y,r=hypot(a,b);
-      if(r>3.13||r===0)continue;
-      points.push({i,x,y,c:a/r,s:b/r,r,side:g.side,w:1-ease(r,1.84,3.13)});
-    }
-  }
-  return (load,shift)=>{
-    for(const [i,z,rise,side] of pads)V[i]=z+.184*rise*(1-load)*(1+.19*side);
-    for(const {i,x,y,c,s,r,side,w} of points){
-      const radius=Math.max(1.507,r-w*(.115+.042*load+.034*side*shift));
-      V[i]=x+c*radius;V[i+1]=y+s*radius;
-    }
-  };
-}
 
 export function delivery(actor,id,task=goods[id]) {
   const {period,lead,distance,height,width,marks,rake}=task;
@@ -77,16 +51,17 @@ export function delivery(actor,id,task=goods[id]) {
     for(const side of [-1,1]){
       const key=side>0?'left':'right';
       pose[key]=p.set(side*width,0,0).applyMatrix4(tool.matrix).toArray();
-      pose.grip[key]={axis,tangent:task.present?.317:0};
-      pose.pole[key]=[side*(.465+.044*settle+(task.present?.154:0)),-1,-.456];
+      // Point the wrist down the palm, accounting for knuckle depth.
+      // The higher tray needs more elbow clearance on either side.
+      pose.grip[key]={axis,tangent:task.present?.317:.204};
+      pose.pole[key]=[side*(.465+.044*settle+(task.present?.542:0)),-1,-.456];
     }
     examine?.(u);
   }
   function animate(mesh,pose,time,face) {
     if(!fit) {
       fit=cutGarments(mesh,actor);
-      heldDigits(mesh,actor);
-      pressure=grip(mesh);
+      pressure=loadPalms(mesh,actor,15);
       const post=actor.afterPose;
       actor.afterPose=()=>{
         actor.obj.position.z=z;

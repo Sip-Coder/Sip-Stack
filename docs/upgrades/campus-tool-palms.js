@@ -9,14 +9,18 @@ const {PI,cos,sin,max,hypot}=Math;
 const {smoothstep:ease}=MathUtils;
 
 export function toolPalms(mesh,actor,radius,update) {
+  return bindPalms(mesh,actor,10*radius,undefined,update);
+}
+
+export function bindPalms(mesh,actor,r,custom,update) {
   cuticles(actor);
   const anchors=[];
   const fits=mesh.groups.filter(g=>g.center&&mesh.spec.grips[g.side<0?0:1]).map(hand=>{
     const fore=mesh.groups.find(g=>g.name==='Forearm '+(hand.side<0?'R':'L'));
-    return wrap(actor,mesh,hand,fore,10*radius,anchors);
+    return wrap(actor,mesh,hand,fore,r,anchors,custom);
   });
   if(update)turnSamples(actor,anchors,update);
-  return load=>{for(const fit of fits)fit(load)};
+  return (load,shift)=>{for(const fit of fits)fit(load,shift)};
 }
 
 // Register visible labels and scale markings to the palm. Axial rotation
@@ -58,11 +62,11 @@ function profile(actor,r,width) {
   };
 }
 
-function wrap(actor,mesh,hand,fore,r,anchors) {
+function wrap(actor,mesh,hand,fore,r,anchors,custom) {
   const {at,ring,web,height,paint,rows,rim,edge}=workHand(actor,hand,fore,14);
   const width=mesh.man?1.1:1;
   const length=75*width;
-  const fit=profile(actor,r,width),{drop}=fit;
+  const fit=custom||profile(actor,r,width),{drop}=fit;
   anchors[hand.side<0?0:1]=rows[13].map(i=>3*(hand.vert+i));
   for(let f=0;f<5;f++) {
     const thumb=f===4, y=(26.4-17.6*f)*width;
@@ -141,6 +145,7 @@ function wrap(actor,mesh,hand,fore,r,anchors) {
     V[j+2]=cz+.1*p.y;
     if(rho<r+6)pads.push({j,ux,uz,rho,limit:r+(i>=1013?fit.thumb:fit.pad)});
   }
+  if(fit.squeeze)return fit.squeeze(mesh,hand,pads);
   return load=>{
     const force=.54*(side<0?load:1-load);
     for(const {j,ux,uz,rho,limit} of pads){

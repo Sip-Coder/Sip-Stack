@@ -40,6 +40,8 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Sleeves under load](review/equip-folds.md) follows 170 long sleeves around the elbow and down to the cuff. [Museum scarves](review/museum-scarf.md) tracks a walking stop from the shoulder to the fringe. [Backpack fit](review/museum-pack.md) covers straps, body contact and balance for 13 visitors.
 
+[Carrying crates, trays and freight](review/load-palms.md) follows the thumb pads and fingers of nine workers in both Uni and Sip Academy.
+
 [Chef Leo’s spoon and Aline’s paddle](review/tool-palms.md) shows the thumb and the four opposing fingers around two handle sizes.
 
 [Holding samples](review/sample-palms.md) shows how Zuri’s thumb meets the vial and how Ellis’s fingers curve around a narrower stem.
