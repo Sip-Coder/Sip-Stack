@@ -2,7 +2,7 @@
 // posed from time zero, including when scrubbing across a loaded stroke.
 import * as T from 'three';
 import {press,topUp,samples} from './campus-cellar-kit.js';
-import {walkingHands} from './campus-hands.js';
+import {cuticles} from './campus-hands.js';
 import {grip} from './campus-resting.js';
 
 const {sin,cos,PI,hypot,atan2}=Math;
@@ -136,7 +136,7 @@ export function cellarStudy(actor,id) {
   }
   function animate(m,p,time,face) {
     if(!fitted){
-      walkingHands({...m,groups:[]},actor,id);
+      cuticles(actor);
       handle(m,actor,-1,radius[0]);
       handle(m,actor,1,radius[1]);
       fitted=true;

@@ -6,6 +6,7 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 
 ## Review links
 
+- [Mira](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-31) · Watch the right thumb open in the wave. [Compare two waves](review/campus-fingers.md) or [see the Village gestures](review/village-fingers.md).
 - [Aline](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-47) · Choose **Face**. During a stroke, watch her glance up from the paddle and return to the mash.
 - [Visitor 01](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg01) · Watch the free sleeve pass the satchel. Rotate behind the other shoulder to check where the reader looks on the page.
 - [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Watch the speakers take turns over a cup. Step through a blink and check that the eyes follow each glance.
@@ -131,6 +132,7 @@ python tools/check-upgrade-equip-service.py http://localhost:9000
 python tools/check-upgrade-equip-touch.py http://localhost:9000
 python tools/check-upgrade-equip-wrists.py http://localhost:9000
 python tools/check-upgrade-village-hands.py http://localhost:9000
+python tools/check-upgrade-village-fingers.py http://localhost:9000
 python tools/check-upgrade-visitors.py http://localhost:9000
 python tools/check-upgrade-visitor-clearance.py http://localhost:9000
 python tools/check-upgrade-scarves.py http://localhost:9000
@@ -151,6 +153,7 @@ python tools/check-upgrade-campus-blink.py http://localhost:9000
 python tools/check-upgrade-campus-kitchen.py http://localhost:9000
 python tools/check-upgrade-campus-resting.py http://localhost:9000
 python tools/check-upgrade-campus-grasp.py http://localhost:9000
+python tools/check-upgrade-campus-fingers.py http://localhost:9000
 python tools/check-upgrade-campus-welcome.py http://localhost:9000
 python tools/check-upgrade-campus-features.py http://localhost:9000
 python tools/check-upgrade-campus-continuity.py http://localhost:9000

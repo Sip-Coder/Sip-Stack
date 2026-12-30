@@ -1,7 +1,6 @@
 // Separate greetings for the gate, the riverside and the compass desk.
 // Targets are actor-local metres. Times are absolute, including frame seeks.
 import * as T from 'three';
-import {walkingHands} from './campus-hands.js';
 import {cutGarments} from './campus-walkwear.js';
 import {ledger} from './campus-ledger.js';
 
@@ -68,7 +67,6 @@ function directions(t,pose,point) {
 
 export function guidePerformance(mesh,actor,id) {
   const tailoring=cutGarments(mesh,actor);
-  const hands=id!==33&&walkingHands(mesh,actor,id);
   const act=id===33?ledger(mesh,actor):id===31?welcome:directions;
   uniform(mesh,actor,id);
   const point=new T.Vector3(), eyes={ray:new T.Vector3(),studyArt:1,printedPoint:()=>point};
@@ -85,7 +83,6 @@ export function guidePerformance(mesh,actor,id) {
     Object.assign(eyes,{grin,focus:.08+.061*emphasis,accent:.064+.129*emphasis});
     face(t,{voice,listen:0,emphasis,nod},null,0,eyes);
     tailoring(0,0);
-    if(hands)hands(t,0,0,0);
     return {localTurn:yaw, localNod:pitch, shoulder:twist,bank,
       tilt:tilt+.017*sin(1.29*t), liveEyes:true};
   };

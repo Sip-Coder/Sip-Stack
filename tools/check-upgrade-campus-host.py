@@ -73,7 +73,7 @@ with sync_playwright() as pw:
             const {fore,hand}=arm;
             const foreBase=average(fore.vert+10*15,15);
             const joint=average(fore.vert+14*15,15).lerp(average(fore.vert+15*15,15),.71);
-            const palm=average(hand.vert+11*12,11);
+            const palm=index?average(hand.vert+122,20):average(hand.vert+11*12,11);
             const bend=joint.clone().sub(foreBase).angleTo(palm.clone().sub(joint))*deg;
             wrist=Math.max(wrist,bend);
             if(arm.previous) speed=Math.max(speed,arm.previous.distanceTo(palm)*fps);
