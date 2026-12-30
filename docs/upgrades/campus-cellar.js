@@ -1,3 +1,5 @@
+import {wineJet,incline,rotation} from './campus-spout.js';
+import {servePalms} from './campus-serve-palms.js';
 // Four cellar tasks in both editions. The right-side rig is independently
 // posed from time zero, including when scrubbing across a loaded stroke.
 import * as T from 'three';
@@ -58,22 +60,18 @@ function crank(obj) {
   };
 }
 function replenish(obj) {
-  const {right,left,stream}=topUp(obj);
+  const {right,left,stream,spout}=topUp(obj);
+  const flow=wineJet(stream,spout);
   const mouth=v(.27,.076,0);
   const neck=v(0,1.112,.502);
   return (p,t)=>{
     const u=t%7.87;
-    const lift=hold(u,.55,2.14,5.21,7.13), tilt=hold(u,1.68,3.09,4.56,5.83);
-    const pour=hold(u,2.66,3.23,4.56,5.01);
+    const lift=hold(u,.55,2.14,5.21,7.13), tilt=incline(u);
     const tip=v(-.095+.085*lift,1.214+.13*lift-.102*tilt,.439+.063*lift);
-    right.rotation.z=.184-.872*tilt;
+    right.rotation.z=rotation(tilt);
     const end=mouth.clone().applyQuaternion(right.quaternion);
     right.position.copy(tip).sub(end);
-    stream.visible=pour>0;
-    const h=tip.y-neck.y;
-    stream.position.copy(tip);
-    stream.position.y-=h/2;
-    stream.scale.set(.0059*pour,h,.0059*pour);
+    flow(u,tip,neck);
     p.sway=-.047+.022*lift;
     p.bend=.151+.044*tilt-.036*lift+.009*cos(t*2.15);
     p.right=right.position.toArray();
@@ -139,6 +137,9 @@ export function cellarStudy(actor,id) {
       cuticles(actor);
       handle(m,actor,-1,radius[0]);
       handle(m,actor,1,radius[1]);
+      if(id===39)servePalms(m,actor,[-1,1].map((side,i)=>({
+        side,obj:actor.obj.getObjectByName(i?'Left grip':'Right grip'),radius:radius[i]*.01
+      })));
       fitted=true;
     }
     const {shoulder,bank,tilt,point}=cue;

@@ -88,6 +88,8 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Open the kitchen, breaks and guides review](review/campus-commons.md) for 18 appearances across Uni and Sip Academy.
 
+[Pouring hands and the cellar spout](review/serve-palms.md) follows the fingers as they release a bottle and the last wine falling into Enzo’s filter.
+
 [Open the campus workshop review](review/campus-workshops.md) for 44 cellar, production, grading and order desk appearances.
 
 [Open the carrying, comparing and pouring review](review/campus-deliveries.md) for another 32 Uni and Sip Academy appearances.
