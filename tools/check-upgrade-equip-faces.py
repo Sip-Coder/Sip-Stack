@@ -47,7 +47,29 @@ with sync_playwright() as pw:
         } finally { dispose(root); }
       }
       check(chins[25] > .019 && chins[25] < .021, 'Untouched barista chin moved ' + chins[25]);
-      for (const id of [1, 34, 35]) check(chins[id] < .017, id + ' chin was not lengthened ' + chins[id]);
+      for (const id of [1, 34, 35]) check(chins[id] < .013, id + ' chin was not lengthened further ' + chins[id]);
+      // Eye source points sit near the origin. A lower-face drop must not
+      // drag them, or the lids close over the iris.
+      for (const id of [1, 34, 35]) {
+        const row = cast.find(r => r.image.endsWith('/shots-' + id + '.webp'));
+        const root = await revision(row, new AbortController().signal);
+        try {
+          const actor = root.userData.duetSide ? root.children[0] : root;
+          const pos = actor.geometry.attributes.position;
+          const joint = actor.geometry.attributes.skinIndex;
+          const eye = actor.userData.equipPanels.y + 3;
+          let low = 1;
+          for (let i = 0; i < pos.count; i++) if (joint.getX(i) === eye) low = Math.min(low, pos.getY(i));
+          check(low > -.006, id + ' eye points were dragged down ' + low);
+          const iris = actor.getObjectByName('Tracking irises').geometry.attributes.position;
+          let minY = 1, maxY = -1, minX = 1, maxX = -1;
+          for (let i = 0; i < 41; i++) {
+            minY = Math.min(minY, iris.getY(i)); maxY = Math.max(maxY, iris.getY(i));
+            minX = Math.min(minX, iris.getX(i)); maxX = Math.max(maxX, iris.getX(i));
+          }
+          check(maxY - minY > .0055 && maxX - minX > .02, id + ' eye opening collapsed');
+        } finally { dispose(root); }
+      }
       return chins;
     }"""))
     browser.close()
