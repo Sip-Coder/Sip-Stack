@@ -12,6 +12,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Studio lighting](review/studio-lighting.md) lights the upgrade pane as a portrait set: a procedural room, Neutral tone mapping, a three-point rig, contact shadows and, on the high tier, screen-space occlusion.
 
+[Grip poses](review/grip-poses.md) adds a shared hold library for the wine-glass stem, mug handle, pen, bottle and phone. The fit step keeps the named contacts on the prop surface.
+
 [Palm and finger contact](review/campus-grasp.md) follows 94 fitted hands through the grip and release.
 
 [Skin in motion](review/campus-relief.md) follows light across the cheeks during a reply. [Village waistcoats](review/village-waistcoat.md) covers four garment cuts, including a work vest with a pencil and a guest’s linen pocket square.

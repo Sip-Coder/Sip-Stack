@@ -5,6 +5,7 @@ import * as T from 'three';
 import {pads,pointAt} from './campus-palms.js';
 import {groundedSteps} from './visitor-stride.js';
 import {basket,dispatch,phoneCase,purchase,register} from './campus-till.js';
+import {campusGripPass} from './grip-campus.js';
 
 const {sin,cos,atan2,hypot,PI}=Math;
 const {smoothstep:ease}=T.MathUtils;
@@ -260,7 +261,7 @@ export function transaction(actor,id) {
   }
   function animate(mesh,pose,time,face) {
     if(!fit) {
-      if(id===73)mobile(mesh,actor,prop);
+      if(id===73){mobile(mesh,actor,prop);campusGripPass(mesh,actor,id,{seat:false,side:-1});}
       fit=staff?pointAt(mesh,actor,()=>press):id===73?()=>{}:pads(mesh,id===71?1:-1,id===71?1.5:4.2);
     }
     fit(press);

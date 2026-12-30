@@ -3,6 +3,7 @@ import {groundedSteps,travel} from './visitor-stride.js';
 import {cutGarments} from './campus-walkwear.js';
 import {freight,shelf} from './campus-freight.js';
 import {fitVest} from './campus-vest.js';
+import {campusGripPass} from './grip-campus.js';
 
 const {sin,cos,atan2,hypot,max,PI}=Math;
 const {smoothstep:ease}=T.MathUtils;
@@ -138,7 +139,11 @@ export function stockroom(actor,id) {
   function animate(mesh,pose,t,face){
     if(!fit){
       fit=cutGarments(mesh,actor);
-      pressure=grip(mesh,bottle);
+      const wrap=grip(mesh,bottle);
+      pressure=load=>{
+        wrap(load);
+        if(bottle)campusGripPass(mesh,actor,id,{seat:false,side:-1,radius:4.242});
+      };
       const update=actor.afterPose;
       const vest=!bottle&&fitVest(mesh,actor,id);
       const hand=mesh.groups.find(g=>g.name==='Hand R');

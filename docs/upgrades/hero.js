@@ -1,3 +1,4 @@
+import {attachHeroHolds} from './grip-hero.js';
 import {servoHands} from './servo-hands.js';
 import {easeHand} from './hero-watch.js';
 import {explorerFace} from './explorer-face.js';
@@ -31,6 +32,7 @@ export function heroStudy(rig) {
   const lifeId=robot?3:roma?2:1;
   const blinker=robot?makeBlinker(11):null;
   const saccade=robot?makeSaccades(13):null;
+  const holds=attachHeroHolds(rig);
   let lastTime=-1;
   rig.studioIdle=(frame,sway)=>idleWeight(frame,sway,null,rig,lifeId,robot);
   return (frame,t) => {
@@ -103,6 +105,7 @@ export function heroStudy(rig) {
       hand.rotation.x += .084*moving*s*sin(p-.61);
     }
     gesture(rig,frame);
+    holds(frame);
   };
 }
 
