@@ -218,12 +218,12 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
           float v=(campusLock.z-.6)*2.5;
           float x=atan(campusLock.y,campusLock.x+.00001)+.06*sin(8.*v);
           float aa=fwidth(x);
-          float wisps=.21*sin(21.*x+2.*sin(7.*x)+1.3*sin(15.*v))*(1.-smoothstep(.036,.144,aa));
-          float ribbon=.15*cos(9.*x+sin(9.*v))*(1.-smoothstep(.058,.27,aa));
+          float wisps=.42*sin(21.*x+2.*sin(7.*x)+1.3*sin(15.*v))*(1.-smoothstep(.06,.22,aa));
+          float ribbon=.36*cos(9.*x+sin(9.*v))*(1.-smoothstep(.1,.38,aa));
           float thread=52.*x+3.*sin(13.*v+x)+1.1*cos(9.*x+12.*v);
-          float fine=(.29*sin(thread)+.13*cos(1.67*thread+v))*(1.-smoothstep(.42,2.9,fwidth(thread)));
+          float fine=(.40*sin(thread)+.18*cos(1.67*thread+v))*(1.-smoothstep(.55,3.4,fwidth(thread)));
           float shaft=smoothstep(0.,.31,v)*smoothstep(0.,.17,1.-v);
-          diffuseColor.rgb*=.68+.35*shaft+wisps+ribbon+fine;
+          diffuseColor.rgb*=.58+.46*shaft+wisps+ribbon+fine;
         }
         #include <alphatest_fragment>
       `)
@@ -253,7 +253,7 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
           vec3 halfDir=normalize(normalize(vViewPosition)+vec3(-.47,.75,.47));
           float tilt=abs(dot(halfDir,tangent));
           float edge=clamp(dot(normal,halfDir),0.,1.);
-          outgoingLight+=vec3(.056,.046,.038)*edge*exp(-17.*tilt*tilt);
+          outgoingLight+=vec3(.092,.074,.058)*edge*exp(-14.*tilt*tilt);
         }
         #include <opaque_fragment>
       `);

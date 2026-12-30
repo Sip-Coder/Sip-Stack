@@ -4,7 +4,7 @@
 
 The library contains **396 human appearances, 2 robot appearances, 66 animals and 112 sculptures**. The same person can appear in different scenes. The measurements below come from the human studies, with separate checks for the guides. The reference is the left pane. The right pane contains the working performance.
 
-**Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance many faces and much of the hair still read as sculpted. Fingers on several rigs curl together. The people have yet to meet a photorealistic standard.
+**Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves and highlight bands are stronger, and each groom keeps its own colour. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Fingers on several rigs curl together. The people have yet to meet a photorealistic standard.
 
 [Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin. [Equip face proportions](review/equip-faces-anatomy.md) lengthens those same three lower faces further and checks that the eyes stay open.
 
@@ -12,7 +12,7 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Skin in motion](review/campus-relief.md) follows light across the cheeks during a reply. [Village waistcoats](review/village-waistcoat.md) covers four garment cuts, including a work vest with a pencil and a guest’s linen pocket square.
 
-[Campus replies](review/campus-speech.md) tracks the lips as a worker pauses, acknowledges a visitor and returns to the task. [Campus facial hair](review/campus-groom.md) follows the jaw and temple hair through the turn. [Strand shading and the hairline](review/hair-realism.md) covers fibre highlights, flyaways and the softer forehead edge on the studio copies.
+[Campus replies](review/campus-speech.md) tracks the lips as a worker pauses, acknowledges a visitor and returns to the task. [Campus facial hair](review/campus-groom.md) follows the jaw and temple hair through the turn. [Strand shading and the hairline](review/hair-realism.md) covers fibre highlights, flyaways and the softer forehead edge on the studio copies. [Hair contrast at portrait distance](review/hair-contrast.md) raises the strand grooves and highlight bands so they read farther from the face, and leaves Hummin without hair.
 
 [Shoulders and packing straps](review/equip-shoulders.md) shows where to check sleeve fit during high reaches and lifting.
 
@@ -105,4 +105,4 @@ The tests measure each rig in its own coordinate system. Wrist swing on a Villag
 
 The render check loads all 576 pairs, samples transforms and geometry and verifies reference isolation. A separate spot check compared geometry, normals, vertex color and transforms for 90 original studies at three times against the build at `9a6c511`. All sampled values matched. The close-up review covers selected actions and viewing angles. It cannot certify continuous collision-free motion, facial realism or the quality of every frame.
 
-The Village Cooper now follows the staves and the Oarsman leans into the stroke. The hands still lack visible pad compression, and the boat moves without water resistance. The aisle walks still have hard transitions at the hips and elbows. On the faces, watch for angular ears, hair that still reads as a sculpted mass at portrait distance, and limited cheek and lip movement.
+The Village Cooper now follows the staves and the Oarsman leans into the stroke. The hands still lack visible pad compression, and the boat moves without water resistance. The aisle walks still have hard transitions at the hips and elbows. On the faces, watch for angular ears, hair that stays a stylized mass even with stronger strand grooves, and limited cheek and lip movement.
