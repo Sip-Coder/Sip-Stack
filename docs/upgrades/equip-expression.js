@@ -2,7 +2,7 @@ import {fitHeadwear} from './equip-visor.js';
 import {fitLips} from './equip-lips.js';
 import {socketSkin} from './equip-lids.js';
 import * as T from 'three';
-import {portraitSkin, settleLowerFace} from './equip-portrait.js';
+import {portraitSkin, settleLowerFace, lowerLipDrop} from './equip-portrait.js';
 import {workFocus,fixate,breathing,closure} from './equip-attention.js';
 import {earContours} from './equip-ears.js';
 import {groomJaw} from './equip-beard.js';
@@ -293,7 +293,14 @@ function expressions(root,headIndex,head,cheeks,speaking,id) {
   // seated on the authored landmarks. The visible shell moves with the
   // source chin so the groom can follow on the first pose.
   settleLowerFace(root,headIndex,first,id);
-  const shapeLips=fitLips(root,head,cheeks,lips,speaking);
+  // The pose writes these rest points back every frame. Refresh them
+  // after the lower face moves, or the lips and beard snap to the old chin.
+  for (const vertex of vertices) {
+    vertex.x=p.getX(vertex.i);
+    vertex.y=p.getY(vertex.i);
+    vertex.z=p.getZ(vertex.i);
+  }
+  const shapeLips=fitLips(root,head,cheeks,lips,speaking,lowerLipDrop(id));
   const speak=speaking && oralCavity(head,cheeks,lips,p,w);
   return (smile,brow,open,round,breath,effort,cheekSmile=smile)=>{
     for (const {i,x,y,z,lip,u,browLift,cheek,jaw} of vertices) {
