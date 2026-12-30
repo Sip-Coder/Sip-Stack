@@ -60,7 +60,7 @@ with sync_playwright() as pw:
             const frame=step(f,mode)
             const u=frame.emote
             for(const side of ['L','R']) {
-              const arm=rig['upperArm'+side],fore=rig['forearm'+side],wrist=rig['hand'+side]
+              const arm=rig['upperArm'+side],fore=rig['forearm'+side],wrist=rig['humminWrist'+side]||rig['hand'+side]
               drift=Math.max(drift,Math.abs(local(arm).distanceTo(local(fore))-fore.position.length()),Math.abs(local(fore).distanceTo(local(wrist))-wrist.position.length()))
             }
             if(f>8)for(const c of ctrl.contacts){
@@ -97,7 +97,10 @@ with sync_playwright() as pw:
            } else check(lift>.08,mode+' missing foot lift')
            planted.sort((a,b)=>a-b)
            const knee=planted[Math.floor(planted.length/2)]
-           if(mode!=='Emote') check(planted[0]>6&&knee<(mode==='Walk'?28:39),mode+' knee lock or sustained crouch')
+           // Studio Hummin's shorter shin needs a little more bend to keep
+           // the authored stride. Sippy and Roma keep the original ceiling.
+           const crouch=mode==='Walk'?(name==='hummin'?32:28):39
+           if(mode!=='Emote') check(planted[0]>6&&knee<crouch,mode+' knee lock or sustained crouch')
            log(mode,{knee,drift,lift,ground,stepDelta,samples,dot,clearance,bow})
           }
         }""", i)

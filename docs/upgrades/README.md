@@ -42,6 +42,7 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and compare the smaller, spaced eyes, the lid line and the lower brow. In Upgrade and Studio light, check the key on the left cheek, the cooler fill, and the soft shadow under the chin.
 - [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Face** and check that the brows stay on the forehead. Turn about 60 degrees for the side view; a full profile is mostly hair. The hair edge should separate from the backdrop without a hard white rim.
 - [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the smaller visor eyes blink and glance. Turn to the side to see the visor curve. The visor should keep a shaped highlight, and the shell should stay the same character.
+- [Hummin anatomy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Compare the studio figure with the People pane. Hummin should stand about 5 ft 1 in, shorter than Roma and Sippy. Turn to the side: each ear should read as a flat puck with a cyan ring and a dark center, and the forearm should look longer than the upper arm.
 - [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Compare Split, then Upgrade. The left pane stays on People lighting.
 
 The link selects the actor only. Your lighting, colors and notes stay local.
@@ -93,6 +94,7 @@ python tools/check-upgrade-estate-portraits.py http://localhost:9000
 python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
+python tools/check-upgrade-hummin-anatomy.py http://localhost:9000
 python tools/check-upgrade-hero-faces.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-explorer-face.py http://localhost:9000

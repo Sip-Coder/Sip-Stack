@@ -279,9 +279,9 @@ function fitEars(rig) {
   const depth = 0.35 * 2 * radiusY * housing.scale.y / housing.scale.x;
   const protrusion = 0.17 * headH * housing.scale.y / housing.scale.x;
   const earZ = midZ - 0.30 * headD;
-  // Seat the inner face into the dome. The shell curves in behind the
-  // midline, so the puck has to overlap farther than the front half-width.
-  const earX = halfW + protrusion - depth * 0.72;
+  // Seat the inner face into the dome, and leave the outer face about
+  // 0.17 of head height proud of the shell.
+  const earX = halfW + protrusion - depth * 0.54;
 
   for (const ear of ears) {
     const side = Math.sign(ear.position.x) || 1;
@@ -503,20 +503,18 @@ export function fitHumminAnatomy(rig) {
     closeArmEnds(arm, 'pauldron' + side, 0, -upperLen);
     closeArmEnds(fore, null, 0, -foreLen);
     warpArmGirth(arm, 'pauldron' + side, 0, -upperLen, [
+      { t: 0.15, girth: TARGET.upperArmGirth },
       { t: 0.50, girth: TARGET.upperArmGirth },
-    ]);
-    warpArmGirth(arm, 'pauldron' + side, 0, -upperLen, [
-      { t: 0.50, girth: TARGET.upperArmGirth },
+      { t: 0.88, girth: TARGET.elbowGirth },
     ]);
     const forearmStations = [
       { t: 0.00, girth: TARGET.elbowGirth },
-      { t: 0.12, girth: 0.052 },
+      { t: 0.18, girth: TARGET.elbowGirth },
       { t: 0.35, girth: TARGET.forearmGirth },
       { t: 0.50, girth: TARGET.forearmGirth },
-      { t: 0.82, girth: 0.0438 },
+      { t: 0.78, girth: 0.052 },
       { t: 0.94, girth: TARGET.wristGirth },
     ];
-    warpArmGirth(fore, null, 0, -foreLen, forearmStations);
     warpArmGirth(fore, null, 0, -foreLen, forearmStations);
 
     // Hands stay the source placeholders. Swarm M mounts replacements on

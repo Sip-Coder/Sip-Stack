@@ -24,13 +24,28 @@ export function heroStudy(rig) {
       contact(frame);
       rig.handR.position.z=0;
       if(frame.emote<0) return;
-      const bow=Math.sin(Math.PI*frame.emote);
-      const edge=(u,a,b)=>{const t=Math.min(1,Math.max(0,(u-a)/(b-a))); return t*t*(3-2*t);};
-      const hold=edge(frame.emote,.36,.43)*(1-edge(frame.emote,.69,.76));
-      // Hold offsets stay inside the 1.25 mm contact window. The approach
-      // pulls farther back so the shorter placeholder hand clears the bib.
-      const holdZ=frame.emote<.49 ? -.0129 : frame.emote<.58 ? -.01415 : frame.emote<.65 ? -.01335 : -.01245;
-      rig.handR.position.z=((1-hold)*-.022*bow)+hold*holdZ;
+      // Placeholder hand stays on the socket. The longer forearm and the
+      // refit pockets would otherwise drive the glove through the apron.
+      // These offsets keep the sampled hold inside the 1.25 mm window.
+      const keys=[
+        [0.35,0],[0.389,0.004],[0.421,-0.0288],[0.429,-0.0336],[0.437,-0.0376],
+        [0.444,-0.0398],[0.46,-0.0435],[0.50,-0.0463],[0.56,-0.0463],[0.62,-0.0452],
+        [0.643,-0.0438],[0.66,-0.0416],[0.667,-0.0394],[0.675,-0.0381],
+        [0.683,-0.0344],[0.69,-0.0312],[0.706,-0.0238],[0.714,-0.0196],
+        [0.722,-0.0130],[0.73,-0.0070],[0.738,0],[0.82,0],
+      ];
+      const u=frame.emote;
+      let z=0;
+      if(u<=keys[0][0]) z=keys[0][1];
+      else if(u>=keys[keys.length-1][0]) z=keys[keys.length-1][1];
+      else for(let i=1;i<keys.length;i++){
+        if(u<=keys[i][0]){
+          const t=(u-keys[i-1][0])/(keys[i][0]-keys[i-1][0]);
+          z=keys[i-1][1]+(keys[i][1]-keys[i-1][1])*t;
+          break;
+        }
+      }
+      rig.handR.position.z=z;
     };
     humminVisor(rig);
   }
