@@ -122,8 +122,13 @@ export function lighting(scene,renderer,tier) {
   Object.assign(depth.camera,{left:-1.36,right:1.36,top:1.36,bottom:-1.36,near:2,far:11});
   depth.camera.updateProjectionMatrix();
   depth.mapSize.set(shadow,shadow);
-  depth.normalBias=.0034;
-  depth.bias=-.00019;
+  // At 512² the old fixed PCF taps picked up the skin itself on a
+  // sloping cheek. Interpolate neighbouring samples and offset by
+  // roughly one texel along the normal, keeping the phone budget.
+  const low=tier==='low';
+  renderer.shadowMap.type=low ? T.PCFSoftShadowMap : T.PCFShadowMap;
+  depth.normalBias=low ? .00525 : .0034;
+  depth.bias=low ? -.00024 : -.00019;
   depth.radius=radius;
 
   // Filter a room the first time its preset is chosen.

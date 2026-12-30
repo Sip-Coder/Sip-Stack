@@ -42,11 +42,25 @@ function patches(m,name='Portrait') {
 // nostrils, lips and facial hair all follow the underlying skin.
 function profile({V,N,head,man,spec},base,end) {
   const {width,length,drop,bridge,nose,bulb,chin}=spec.identity;
+  // The rings under the cheekbone also form the back of the skull.
+  // Let the jaw climb towards the ear instead of carrying the full
+  // cheek contour straight back into the neck. Work in cm, keeping
+  // the cheekbones, chin, lip corners and brow in their own frames.
+  const breadth=ease((spec.identity.jaw-.92)/.18);
   for(let i=base.from;i<end;i+=3) {
     const z=V[i+2];
     const x=V[i]/width, y=(V[i+1]-head)/(V[i+1]<head?length:1);
     const jaw=bell((y+8.46)/2.71)*ease((abs(x)-2)/3);
     V[i]*=1-.059*jaw;
+    if(y< -2.57) {
+      const rear=ease((3.85-z)/10.52);
+      const under=ease((-y-2.82)/6.74);
+      const side=ease((abs(x)-3.35)/2.54)*ease((5.99-z)/3.48);
+      const arc=bell((y+6.88)/3.06)*ease((-y-2.57)/2.74);
+      V[i]-=Math.sign(x)*width*side*arc*(.128+.277*breadth);
+      V[i+1]+=length*rear*under*1.28;
+      V[i+2]+=rear*under*.86;
+    }
     if(z<=.3) continue;
     const gate=ease((z-.3)/4);
     const tip=bell(x/(1.14*bulb))*bell((y+3.1+drop)/.85);
@@ -383,7 +397,7 @@ export function expression(m,actor,id) {
   const strands=comb(actor,locks,m,cut);
   const nape=flexNape(actor.body,m);
   const lining=mouth(actor,lower,upper);
-  const cover=lidSkin(m,actor,parts[0],eyes,true);
+  const cover=lidSkin(m,actor,parts[0],eyes,true,{socket:true});
   const controls=[];
   const {color}=actor.body.geometry.attributes;
   const {length,width,blink,smile,mouth:breadth}=spec.identity;
@@ -405,17 +419,25 @@ export function expression(m,actor,id) {
     // The scaled ends of the lash and brow tubes contain zero-length
     // normals on some exported faces, producing black triangular specks.
     if(N[i]**2+N[i+1]**2+N[i+2]**2<.01) N[i+2]=1;
-    if (V[i+2]<3.31 || eyes.some((eye,k)=>i>=eye.from&&i<parts[indices[k]+6].to)) continue;
+    if (V[i+2]<=0 || eyes.some((eye,k)=>i>=eye.from&&i<parts[indices[k]+6].to)) continue;
     const x=V[i], h=(V[i+1]-head)/(V[i+1]<head?length:1), a=abs(x);
+    // The hinge turns the underside of the chin as well. Cutting the
+    // opening off at the edge of the face folded a row of triangles
+    // under the jaw on open vowels. Let the movement die out at the ear.
+    const hinge=ease((-h-5.9)/1.5)*ease((6.2-a)/2.8)*ease(V[i+2]/3.31);
+    if(V[i+2]<3.31) {
+      if(hinge>.002) controls.push([i,x,V[i+1],V[i+2],0,0,0,0,hinge,0]);
+      continue;
+    }
     const corner=bell((a-half)/1.34)*bell((h+6.12-smile)/1.17);
-    const cheek=bell((a-4)/1.81)*bell((h+3.06)/1.72);
+    const cheek=bell((a-4)/1.81)*bell((h+3.06)/1.72)*ease((V[i+2]-3.31)/1.28);
     const brow=h>.72 ? bell((h-1.87)/.95)*bell((a-2.65)/2.4):0;
     const lip=bell((h+6.33)/.97)*bell(x/half);
     const low=i>=lower.from&&i<lower.to;
     const high=i>=upper.from&&i<upper.to;
     const edge=i>=seam.from&&i<seam.to;
     const shape=max(0,1-(x/half)**2);
-    const jaw=low ? shape : high||edge ? -.162*shape : ease((-h-5.9)/1.5)*ease((6.2-a)/2.8);
+    const jaw=low ? shape : high||edge ? -.162*shape : hinge;
     // Lower cheeks follow the nearby mouth corner and jaw.
     // Use the same local field for skin, whiskers and freckles. Fade
     // before the side of the head so a turn never reveals a hard edge.

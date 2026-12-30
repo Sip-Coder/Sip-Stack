@@ -153,6 +153,11 @@ python tools/check-upgrade-campus-walkwear.py http://localhost:9000
 python tools/check-upgrade-campus-attention.py http://localhost:9000
 python tools/check-upgrade-campus-speech.py http://localhost:9000
 python tools/check-upgrade-campus-cheeks.py http://localhost:9000
+python tools/check-upgrade-campus-jaw.py http://localhost:9000
+python tools/check-upgrade-campus-lids.py http://localhost:9000
+python tools/check-upgrade-museum-hands.py http://localhost:9000
+python tools/check-upgrade-shelf-grips.py http://localhost:9000
+python tools/check-upgrade-hero-threads.py http://localhost:9000
 python tools/check-upgrade-campus-articulation.py http://localhost:9000
 python tools/check-upgrade-campus-blink.py http://localhost:9000
 python tools/check-upgrade-campus-kitchen.py http://localhost:9000
@@ -215,6 +220,7 @@ python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 python tools/check-upgrade-filaments.py http://localhost:9000
 python tools/check-upgrade-studio-lighting.py http://localhost:9000
+python tools/check-upgrade-studio-shadows.py http://localhost:9000
 ```
 
 [Restored portraits](REVIEW.md#restored-portraits) covers the faces now in the studio and the earlier studies.

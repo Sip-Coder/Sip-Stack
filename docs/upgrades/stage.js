@@ -105,7 +105,6 @@ export function createStage(host, onState) {
   const tier = previewTier(), quality = tiers[tier];
   const renderer = new T.WebGLRenderer({alpha:true, antialias:quality.msaa});
   renderer.autoClear = false;
-  renderer.shadowMap.type = T.PCFShadowMap;
   const canvas = renderer.domElement;
   Object.assign(canvas.style, {display:'block', width:'100%', height:'100%', touchAction:'none'});
   canvas.tabIndex = 0;
