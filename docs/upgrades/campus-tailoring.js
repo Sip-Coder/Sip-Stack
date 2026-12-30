@@ -31,7 +31,7 @@ export function fitCostume(m,actor,id,pedestrian) {
         // Relax the squared-off sleeve cap and give the cloth a diagonal
         // compression fold where the upper arm meets a rolled cuff.
         const k = y-elbow;
-        const cap = unit((k-17)/12)*unit((abs(x)-(man?17:14))/10);
+        const cap = (pedestrian && m.spec.apron && !m.spec.museum ? .17 : 1)*unit((k-17)/12)*unit((abs(x)-(man?17:14))/10);
         const ripple = bell((k-7)/6)*sin(.95*k+.29*x-.25*z);
         V[i+1] -= cap*1.46;
         V[i] -= g.side*.54*cap;

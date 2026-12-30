@@ -15,22 +15,25 @@ export function armFit(mesh,id,walk,cycle,study) {
     // apron needs a little extra clearance just at the fingertips.
     const pass = sin(2*PI*cycle-.48)**2;
     const service = spec.role === 'pour' || spec.role === 'stir';
-    const flare = man ? .022+.008*walk*pass : .041+walk*(.013*pass-.005);
-    const returnAngle = man ? .02 : service ? .007 : .023;
+    const flare = man ? .018+.008*walk*pass : .024+walk*(.013*pass-.005);
+    const returnAngle = man ? .012 : service ? -.019 : -.003;
     return {flare,returnAngle};
   }
   const clearance=spec.museum ?
     (id===4 ? .256 : (man ? [.147,.192,.153,.157,.142,.198] : [.21,.232,.186,.167,.198,.24])[spec.style]) :
     (man ? .067 : .092);
   const flare=clearance+.016*walk*cos(2*PI*cycle+.28)**2+.008*study;
+  // Unwind the extra elbow spread without drawing the hand into
+  // the hip. Keep a wider path around the crossbody bag.
+  const tuck=spec.museum ? (id===4?.018:.022) : man?.026:.014;
   // On the work shirts the right arm advances past a pouch on the belt.
   // Ease the forearm back in as the hand swings behind the hip.
   if(man&&!spec.museum&&!spec.apron) {
     const around=.048*walk*fade(.55+.57*cos(2*PI*cycle-.57));
-    return {flare:{right:flare+around,left:flare},
-      returnAngle:{right:flare+.052+.45*around,left:flare+.052}};
+    return {flare:{right:flare+around-tuck,left:flare-tuck},
+      returnAngle:{right:flare+.052+.45*around-2*tuck,left:flare+.052-2*tuck}};
   }
-  return {flare,returnAngle:flare+.047};
+  return {flare:flare-tuck,returnAngle:flare+.047-2*tuck};
 }
 
 // In both campus exports, the right harness reverses winding under the
@@ -126,7 +129,10 @@ export function cutGarments(m,actor) {
         const under=fade((24+dy*.45-side)/4);
         const fold=.36*bell((k-5)/6)*sin(k*1.55+z*.61+side*.23);
         if(!g.held) {
-          V[i]+=g.side*(.53*under*bell((k+6)/12)+.105*fold*(side-23-dy*.45));
+          // Take in the inside seam above the roll. This opens the
+          // underarm without moving the elbow away from the rib cage.
+          const taper=spec.apron&&!spec.museum ? .69*bell((k-9)/7) : 0;
+          V[i]+=g.side*((.53*bell((k+6)/12)+taper)*under+.105*fold*(side-23-dy*.45));
           V[i+2]+=.13*fold*(z+1.5);
         }
         shade=1+.19*fold-.18*under;

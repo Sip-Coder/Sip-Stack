@@ -85,7 +85,7 @@ with sync_playwright() as pw:
           console.log(JSON.stringify(result,(k,v)=>typeof v==='number'?+v.toFixed(2):v));
           // Allow room around the thickest apron. Both arms must still
           // follow the original direction and retain a full pendulum.
-          if(!(elbow<7&&wrist<13&&reach<16&&delta<15&&max-min>300&&rest<12))
+          if(!(elbow<3&&wrist<10&&reach<16&&delta<15&&max-min>300&&rest<12))
             throw Error('Apron arm drift '+JSON.stringify(result));
         }finally{dispose(actor);dispose(original);}
       }

@@ -25,6 +25,12 @@ function tailor(mesh,{V, N, groups, man, spec}) {
         if (kind!==12) {
           // Gather the sleeve into the armhole and ease the hem over the belt.
           const u = rest[i+1], sleeve = kind===11;
+          // Taper the loose inside fold towards the elbow. Keep the
+          // sleeve attachment, turned cuff and guide grip in place.
+          if(sleeve && !g.held){
+            const inside=1-ease(Math.abs(rest[i]),man?.206:.179,man?.251:.224);
+            V[i]+=g.side*.87*inside*Math.exp(-(((u-1.066)/.105)**2));
+          }
           const d = (u - (sleeve ? 1.257 : 1.063))/.058;
           const fold = .0036*Math.exp(-d*d)*Math.sin(d*7 + rest[i]*40);
           for (let k=0;k<3;k++) V[i+k] += 100*fold*N[i+k];

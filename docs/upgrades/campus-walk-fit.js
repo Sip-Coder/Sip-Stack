@@ -75,7 +75,7 @@ function sleeves(m,rig) {
     for(let i=g.from;i<g.to;i+=3) {
       const y=V[i+1]-elbow,x=V[i]*side-outer,z=V[i+2]+1.39;
       if(rolled) {
-        const pull=2.17*(1-ease(y,2.78,14.62));
+        const pull=(m.spec.apron?1.73:2.17)*(1-ease(y,2.78,14.62));
         V[i+1]+=pull;
         V[i]-=.17*side*pull;
       }
