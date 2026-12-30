@@ -6,6 +6,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 **Current assessment** — Hand placement, weight transfer and eye contact are the clearest gains. Studio hair now carries strand highlights, flyaways and a softer hairline, including the Astra guides. At portrait distance the strand grooves remain, and the highlight bands follow each groom’s own colour, so dark hair stays dark. Hummin remains a helmeted robot with no hair. Faces still read as sculpted. Equip reading hands now keep a separate length and curl for each finger. Fingers on the campus and village rigs still curl together. The people have yet to meet a photorealistic standard.
 
+[Paused faces and replay](review/hero-continuity.md) checks the same pose across a redraw. [Head turns during long visits](review/campus-continuity.md) follows the changing gaze of campus guests. [Blinking and listening](review/equip-continuity.md) tracks what happens between lines and after several minutes of playback.
+
 [Equip hands](review/equip-hands.md) compares Reader B, the tasting host, and the espresso barista before and after the finger-length and knuckle-arc fit.
 
 [Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin. [Equip face proportions](review/equip-faces-anatomy.md) lengthens those same three lower faces further and checks that the eyes stay open. [Equip resting cheeks](review/equip-faces-cheeks.md) lets the lower cheek fall in on those same three faces, eases the lips back to a rest, and checks that the eyes stay open.

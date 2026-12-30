@@ -3,7 +3,7 @@ import {easeHand} from './hero-watch.js';
 import {explorerFace} from './explorer-face.js';
 import {gesture,openPalm} from './hero-performance.js';
 import {heroTailoring} from './hero-tailoring.js';
-import {blinkAmount, saccadeAt, breath, followGaze, idleWeight, lifeGain, makeBlinker, makeSaccades} from './hero-life.js';
+import {blinkAmount, saccadeAt, breath, followGaze, idleWeight, lifeGain} from './hero-life.js';
 import {humminVisor} from './hero-visor.js';
 
 // The controller rebuilds the joint rotations at each fixed tick. Add the
@@ -26,19 +26,14 @@ export function heroStudy(rig) {
   const fingers=roma ? openPalm(rig.handL.getObjectByName('Left hand')) : !robot && easeHand(rig.handL);
   const handedness = roma ? -1 : 1;
   const {sin,cos} = Math;
-  const blinkSalt=roma?5:2;
-  const gazeSalt=roma?7:3;
+  const blinkSalt=robot?11:roma?5:2;
+  const gazeSalt=robot?13:roma?7:3;
   const lifeId=robot?3:roma?2:1;
-  const blinker=robot?makeBlinker(11):null;
-  const saccade=robot?makeSaccades(13):null;
-  let lastTime=-1;
   rig.studioIdle=(frame,sway)=>idleWeight(frame,sway,null,rig,lifeId,robot);
   return (frame,t) => {
-    if (t<=lastTime && blinker) blinker.value(0);
-    lastTime=t;
     if (fingers) fingers(frame);
     if (!robot) attention(frame,t,roma,blinkSalt,gazeSalt);
-    else humminAttention(rig,frame,t,blinker,saccade);
+    else humminAttention(rig,frame,t,blinkSalt,gazeSalt);
     if (frame.state==='jump'||frame.state==='roll'){
       rig.watchFocus?.(0);
       rig.settleCollar?.(rig.head.rotation.x);
@@ -148,12 +143,13 @@ function attention(frame,t,roma,blinkSalt,gazeSalt) {
   };
 }
 
-function humminAttention(rig,frame,t,blinker,saccade) {
+function humminAttention(rig,frame,t,blinkSalt,gazeSalt) {
   const face=rig.humminFace;
   if(!face)return;
-  const look=saccade.step(t,.28);
-  if(saccade.jumped) blinker.trigger(t);
-  face.blink.value=blinker.value(t);
+  // Sample the same target the servo follows. Starting any action resets
+  // the clock, so there is no previous glance or blink to carry over.
+  const look=saccadeAt(t,gazeSalt,.28);
+  face.blink.value=blinkAmount(t,blinkSalt,gazeSalt);
   const hold=frame.emote<0?0:Math.sin(Math.PI*frame.emote);
   face.gaze.value.set(look.x*(1-hold), look.y*(1-hold));
 }

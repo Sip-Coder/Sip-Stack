@@ -185,15 +185,18 @@ export function explorerFace(rig) {
     roundTip(shell);
     const depth=profile(shell.attributes.position,shell.index,72*46*6*4,shell.attributes.normal,128);
     const left=followArch(rig.head,1,depth),right=followArch(rig.head,-1,depth);
-    // Pose seats the brows on the forehead, then the studio drops them
-    // toward the eyes. Seat again after that drop so the arch stays on
-    // the skin at the lowered height instead of sinking behind it.
+    // The shared face rig writes absolute brow heights and lid openings
+    // once per tick, then calls seatBrows. Fit both here, before the world
+    // matrices are propagated, even if this frame only gets one draw.
+    const features=[-1,1].map(side=>({
+      eye:rig.head.getObjectByName('eye '+side),
+      brow:rig.head.getObjectByName('brow '+side)
+    }));
     rig.seatBrows=()=>{
-      for (const side of [-1,1]) {
-        const brow=rig.head.getObjectByName('brow '+side);
-        if (!brow || brow.position.y===brow.userData.canonBrowY) continue;
-        brow.userData.canonBrowY=brow.position.y-CANON.roma.browDrop;
-        brow.position.y=brow.userData.canonBrowY;
+      for(const {eye,brow} of features) {
+        eye.scale.y*=eye.userData.canonScale*eye.userData.lidOpen;
+        eye.userData.canonApplied=eye.scale.y;
+        brow.position.y-=CANON.roma.browDrop;
       }
       left();
       right();

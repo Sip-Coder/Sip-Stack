@@ -143,67 +143,6 @@ function blinkStarts(time, salt, gazeSalt) {
   return unique;
 }
 
-// Kept for Hummin's existing visor blink path. Sippy and Roma use blinkAmount.
-export function makeBlinker(salt = 0) {
-  const starts = [0.82];
-  function ensure(t) {
-    while (starts[starts.length - 1] < t + 1) {
-      const i = starts.length, last = starts[i - 1];
-      const gap = 2.05 + 4.35 * hash01(i, salt);
-      starts.push(last + gap);
-      if (hash01(i, salt + 7) < 0.16) starts.push(last + gap + 0.27);
-    }
-  }
-  return {
-    value(t) {
-      ensure(t);
-      let v = 0;
-      for (let k = starts.length - 1; k >= 0 && starts[k] > t - 0.3; k--)
-        v = Math.max(v, blinkShape(t - starts[k]));
-      return v;
-    },
-    trigger(t) {
-      ensure(t);
-      if (!starts.some(s => Math.abs(s - t) < 0.55)) {
-        starts.push(t + 0.03);
-        starts.sort((a, b) => a - b);
-      }
-    },
-  };
-}
-
-export function makeSaccades(salt = 0) {
-  let nextAt = 0.42, from = {x: 0, y: 0}, to = {x: 0, y: 0};
-  let start = -1, dur = 0.05, n = 0;
-  return {
-    jumped: false,
-    current: {x: 0, y: 0},
-    step(t, range = 0.34) {
-      this.jumped = false;
-      if (t >= nextAt) {
-        from = this.current;
-        n++;
-        to = {
-          x: (hash01(n, salt) * 2 - 1) * range,
-          y: (hash01(n, salt + 3) * 2 - 1) * range * 0.42,
-        };
-        const amp = Math.hypot(to.x - from.x, to.y - from.y);
-        dur = 0.028 + 0.055 * Math.min(1, amp / range);
-        start = t;
-        nextAt = t + 0.38 + 2.35 * hash01(n, salt + 11);
-        this.jumped = amp > range * 0.58;
-      }
-      const u = start < 0 ? 1 : Math.min(1, (t - start) / dur);
-      const k = ease(u);
-      this.current = {
-        x: from.x + (to.x - from.x) * k + 0.007 * drift(t * 3.1, 2 + salt),
-        y: from.y + (to.y - from.y) * k + 0.004 * drift(t * 2.7, 4 + salt),
-      };
-      return this.current;
-    },
-  };
-}
-
 export function blinkAmount(time, salt = 0, gazeSalt = 3) {
   const starts = blinkStarts(time, salt, gazeSalt);
   let v = 0;
@@ -213,8 +152,13 @@ export function blinkAmount(time, salt = 0, gazeSalt = 3) {
 }
 
 export function breath(time, id = 0) {
-  const rate = 13.2 + 1.9 * drift(time * 0.07, 1.7 + id * 0.31);
-  const phase = time * rate / 60 * Math.PI * 2 + id * 0.73;
+  // Integrate the three sine components of drift. Multiplying a changing
+  // rate by total elapsed time could make the chest reverse mid-breath.
+  const seed = 1.7 + id * 0.31, w = 0.07 * 0.73;
+  const area = (omega, offset) => (Math.cos(offset) - Math.cos(omega * time + offset)) / omega;
+  const modulation = 0.55 * area(w, seed) + 0.30 * area(w * PHI, seed * 2.3)
+    + 0.15 * area(w * SQRT2 * 1.7, seed * 4.1);
+  const phase = (13.2 * time + 1.9 * modulation) / 60 * Math.PI * 2 + id * 0.73;
   const s = Math.sin(phase);
   const shaped = Math.sign(s) * Math.pow(Math.abs(s), 0.86);
   return 0.5 + 0.5 * shaped;

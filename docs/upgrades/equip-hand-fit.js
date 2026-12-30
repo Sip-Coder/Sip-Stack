@@ -85,8 +85,7 @@ function refreshNormals(geometry, moved) {
   skinIndex.needsUpdate = false;
 }
 
-// Reshape the exported Equip hand once, in bind space, so both studio panes
-// read the same finger lengths and knuckle arc. Vertex order stays intact.
+// Reshape the upgraded hand once in bind space. Vertex order stays intact.
 export function fitEquipHands(actor) {
   if (!actor?.geometry || actor.userData.equipHandsFitted) return actor;
   const {position, skinIndex} = actor.geometry.attributes;
@@ -158,13 +157,4 @@ export function fitEquipHands(actor) {
   if (moved.size) refreshNormals(actor.geometry, moved);
   actor.userData.equipHandsFitted = true;
   return actor;
-}
-
-export function fitEquipRoot(root) {
-  if (!root) return root;
-  if (root.isSkinnedMesh) fitEquipHands(root);
-  root.traverse?.(node => {
-    if (node.isSkinnedMesh) fitEquipHands(node);
-  });
-  return root;
 }
