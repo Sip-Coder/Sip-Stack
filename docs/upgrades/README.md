@@ -32,6 +32,9 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [ISG Visitor 04](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg04) · Look for flyaways on the blonde bob and the uneven fringe above the glasses.
 - [Cellar worker, processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-2) · From above, check the combed strands and the baby hairs along the forehead.
 - [Cantina guest](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cantina-guest) · Turn to the profile and follow the grey bun strands toward the nape.
+- [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and compare the smaller, spaced eyes, the lid line and the lower brow.
+- [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Face** and check that the brows stay on the forehead. Turn about 60 degrees for the side view; a full profile is mostly hair.
+- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the smaller visor eyes blink and glance. Turn to the side to see the visor curve.
 
 The link selects the actor only. Your lighting, colors and notes stay local.
 
@@ -81,6 +84,7 @@ python tools/check-upgrade-estate-portraits.py http://localhost:9000
 python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
+python tools/check-upgrade-hero-faces.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-explorer-face.py http://localhost:9000
 python tools/check-upgrade-reflections.py http://localhost:9000
@@ -167,6 +171,8 @@ python tools/check-upgrade-fluid.py http://localhost:9000
 ```
 
 [Close-up portraits](review/portraits.md) covers facial movement, attachments and clothing studies.
+
+[Hero eyes and faces](review/hero-eyes-faces.md) compares Sippy, Roma and Hummin before and after the eye, lid and proportion pass.
 
 [Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
 
