@@ -5,12 +5,14 @@ import {gesture,openPalm} from './hero-performance.js';
 import {heroTailoring} from './hero-tailoring.js';
 import {makeBlinker, makeSaccades} from './hero-life.js';
 import {humminVisor} from './hero-visor.js';
+import {fitHumminAnatomy} from './hero-anatomy.js';
 
 // The controller rebuilds the joint rotations at each fixed tick. Add the
 // performance here, before cloth, hair, optical displays and face posing.
 export function heroStudy(rig) {
-  heroTailoring(rig);
   const robot = rig.name === 'hummin', roma = rig.name === 'roma';
+  if (robot) fitHumminAnatomy(rig);
+  heroTailoring(rig);
   // Settle the shoulders away from the jaw and ease the neckline. The
   // measured elbow and wrist offsets remain the same through each stride.
   if (robot) {
