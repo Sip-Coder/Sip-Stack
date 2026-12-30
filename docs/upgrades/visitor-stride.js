@@ -16,23 +16,30 @@ export function travel(t,total) {
   return t-.25;
 }
 
-function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total,first) {
+function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total,first,gallery) {
   const s=shoe.side, last=total-.5;
   const x0=s*(m.staff ? 7.03 : m.man ? 14 : 10), z0=m.staff ? 0 : 5*s;
   const contact=Math.floor(c+(s===first?.5:0))-(s===first?.5:0);
   const p=c-contact;
-  const air=smooth((p-lock)/(1-lock));
+  // Let museum shoes roll off a little earlier. Both feet still carry
+  // weight for 6.6% of a stride on each transfer. Ease the start and
+  // finish of the swing without forcing a faster, shorter recovery.
+  const stance=gallery ? .566 : lock;
+  const t=max(0,(p-stance)/(1-stance));
+  const air=gallery ? blend(smooth(t),t**3*(10-15*t+6*t*t),.35) : smooth(t);
   const fromRest=contact<=0, toRest=contact+1>=last;
-  const ahead=.272*stride;
+  const ahead=(gallery ? .237 : .272)*stride;
   // The last two feet share the same final travel distance. The
   // penultimate foot stays there while the other catches up.
   const anchor=t=>t<=0?z0:t>=last?last*stride+z0:travel(t,total)*stride+ahead;
   const start=anchor(contact),end=anchor(contact+1);
-  const rise=sin(PI*air);
+  const rise=gallery ? sin(PI*t)**2 : sin(PI*air);
   const landing=contact<=0||contact>=last?0:1-smooth(p/.111);
   const push=contact>=last?0:smooth((p-(contact<0?.50:.405))/(contact<0?.149:.244));
-  const pitch=.425*push*(1-smooth((p-.65)/.268))
-    -.165*(landing+(toRest?0:smooth((p-.839)/.15)));
+  const pitch=gallery ?
+    (contact<0 ? .27 : .401)*push*(1-smooth((p-.645)/.278))
+      -.154*(landing+(toRest?0:smooth((p-.806)/.161))) :
+    .425*push*(1-smooth((p-.65)/.268))-.165*(landing+(toRest?0:smooth((p-.839)/.15)));
   const sn=sin(pitch),cs=cos(pitch);
   const pivot=sn<0?-6.37:18.31;
   const width=s*track;
@@ -44,12 +51,22 @@ function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total,first) {
   for (let i=shoe.from;i<shoe.to;i+=3) {
     y=max(y,sn*(m.V[i+2]-z0)-cs*m.V[i+1]);
   }
+  if (gallery && t>0) {
+    // A grounded sole pivots about either the heel or the toe. In the
+    // air that pivot switch caused a sharp vertical reversal. Follow a
+    // free arc in cm from toe-off to heel strike and fade back onto the
+    // actual sole before contact. The first and last steps start or
+    // finish with a flatter shoe.
+    const launch=contact<0 ? 4.85 : 6.92;
+    const curve=blend(launch,toRest?0:.94,smooth((t-.125)/.795));
+    y=blend(y,curve,smooth(t/.311)*(1-smooth((t-.823)/.177)));
+  }
   y+=clearance*rise;
   const ay=y+8*cs,az=z+8*sn;
   const hx=9*s+lateral,hz=-.75-s*9*twist,roll=9*s*bank;
   const dx=hx-x,dz=hz-az;
   const ceiling=ay+sqrt((2*segment)**2-dx*dx-dz*dz)-84-roll;
-  return {x,y,z,x0,z0,sn,cs,ay,az,hx,hz,roll,ceiling,side:s,swing:rise,planted:p<=lock};
+  return {x,y,z,x0,z0,sn,cs,ay,az,hx,hz,roll,ceiling,side:s,swing:rise,planted:p<=stance};
 }
 
 function knee(leg,down) {
@@ -73,33 +90,45 @@ export function visitorStride(m,c,walk,lateral,bank,twist,study,lean) {
   const {id,reader,pack,man}=spec;
   // Shorter steps under a load, different paths and toe clearance for
   // different wearers. During a pause settle a little onto one foot.
-  const length=(man?96:91)+(id*17%9)-(reader?4:0)-(pack?3:0);
+  const length=(man?94:91)+(id*17%7)-(reader?4:0)-(pack?3:0);
   const track=(pack?8.3:7)+(id*5%7)*.18;
-  const clearance=3.65+.16*(id*5%8);
+  const clearance=2.68+.14*(id*5%8);
   const shift=(reader?1:id%2?1:-1)*study*1.58;
   const sway=lateral+shift;
   const satchel=id===0||id===15;
   // Allow for the sleeve and cuff, not just the bare arm. The loose
   // bomber hem needs more room than the belted trench at hip height.
-  const slim=[.192,.232,.186,.167,.198,.223];
-  const broad=[.147,.16,.132,.148,.142,.198];
+  const slim=[.192,.232,.186,.178,.198,.223];
+  const broad=[.147,.172,.132,.148,.142,.198];
   const clearanceAngle=satchel ? .278 : (man ? broad : slim)[spec.style];
   const flare=clearanceAngle+.016*walk*cos(2*PI*c+.28)**2+.008*study;
-  const support=groundedSteps(m,c,walk,sway,bank,twist,study,lean,4,length,track,clearance,pack);
+  const support=groundedSteps(m,c,walk,sway,bank,twist,study,lean,4,length,track,clearance,pack,0,-1,true);
   return {...support,flare,returnAngle:flare+.047};
 }
 
 // The contact solver is shared. Each cast supplies its own step length,
 // number of strides, lateral weight transfer, and room for clothing.
-export function groundedSteps(m,c,walk,sway,bank,twist,study,lean,total,length,track,clearance,pack,load=0,first=-1) {
+export function groundedSteps(m,c,walk,sway,bank,twist,study,lean,total,length,track,clearance,pack,load=0,first=-1,gallery=false) {
   const feet={};
   for (const group of m.groups) if (group.shoe) {
-    feet[group.side]=plant(m,group,c,length,track,clearance,sway+lean,bank,twist,total,first);
+    feet[group.side]=plant(m,group,c,length,track,clearance,sway+lean,bank,twist,total,first,gallery);
   }
   const a=feet[1].ceiling,b=feet[-1].ceiling;
   // Transfer weight without a cusp at double support or a locked knee.
   const soften=.39+load+(pack?.21:0)+.15*study+.32*walk*(1-cos(4*PI*c-1.29));
-  const down=.5*(a+b-hypot(a-b,.43))-soften;
+  let down=.5*(a+b-hypot(a-b,.43))-soften;
+  if (gallery) {
+    // Following the lower leg-reach limit directly gave the pelvis a
+    // sudden dip when support changed feet. Keep the original two-beat
+    // rise per stride and use the two limits only as a soft ceiling.
+    // Both smooth minima stay below their inputs. At the endpoints
+    // recover the exact standing posture, including a reading lean.
+    const gate=smooth(c/.26)*smooth((total-c)/.41);
+    const nominal=-1.45-1.43*cos(4*PI*c+.1)-(pack ? .14 : 0);
+    const reach=.5*(a+b-hypot(a-b,.76))-.18;
+    const free=.5*(nominal+reach-hypot(nominal-reach,.71));
+    down=blend(down,free,gate);
+  }
   knee(feet[1],down);
   knee(feet[-1],down);
   m.spec.inspectStride?.(feet,travel(c,total)*length);

@@ -1,5 +1,6 @@
 import {scarfMotion} from './museum-scarf.js';
 import {museumPack} from './museum-pack.js';
+import {museumPace} from './museum-pace.js';
 import {visitorStride} from './visitor-stride.js';
 import {museumHands} from './museum-hands.js';
 import {expression} from './portrait.js';
@@ -109,10 +110,8 @@ export function museumStudy(mesh) {
   const study=u=>hold(u,0,.21+beat,.76+beat,1);
   const focus=reader?read:study;
   spec.studioStep = visitorStride;
-  spec.studioTiming = {
-    ramp:.27+.06*(id%3), walk:4.43+((id*7)%13)*.108,
-    pause:(reader?4.4:wide?3.7:2.85)+((id*11)%9)*.11, focus
-  };
+  const pause=(reader?4.4:wide?3.7:2.85)+((id*11)%9)*.11;
+  spec.studioTiming = museumPace(id,pause,focus);
   mesh.userData.studioTiming = spec.studioTiming;
   mesh.userData.upgradeAction=reader ? 'Compare the guide with the artwork' :
     wide ? 'Follow the artwork across the wall' : 'Pause for a closer look';
@@ -139,59 +138,91 @@ export function museumStudy(mesh) {
     // counter-swing in the unoccupied arm. No elbow or wrist offsets are
     // added to the hand holding the leaflet.
     const settle=side*(look*(reader?.085:.218)-.317*across+.158*compare);
-    const shoulder=settle + .047*walk*cos(stride-.8);
+    // The base rig already counter-rotates the chest and swings each arm.
+    // Keep the shoulder close to that arc. Let the upper arm trail it and
+    // the forearm follow in turn, without adding a second full swing.
+    const shoulder=settle+.009*walk*cos(stride-1.12);
     const tilt=side*(.028*sin(t*1.03+id)+(.039+.071*curiosity)*detail-.038*compare);
-    const bank=.035*side*look+.022*walk*sin(stride-.3);
+    const bank=.035*side*look+.005*walk*sin(stride-.3);
     const carry=reader?-.106+.379*hold(u,.002,.163,.832,.999)-.142*compare
-      +.016*sin(2.19*t+id)+.034*walk*cos(stride-.92):0;
+      +.016*sin(2.19*t+id)+.023*walk*cos(stride-1.03):0;
     const gesture=hold(u,.298+beat,.47,.654,.864);
-    const elbow=-.117-.112*pace-(.333+.306*curiosity)*detail-.181*compare
-      -.086*walk*cos(stride-.77)-.113*gesture;
-    const swing=.061*walk*cos(stride-.6)-.053*gesture;
-    // The gaze moves from printed line to printed line or to a second
-    // detail in the painting. The torso moves less than the neck, and
-    // the eyes arrive before either settles.
-    const checking=reader?compare:look;
-    const prior=Math.max(0,u-.062/spec.studioTiming.pause);
-    const lead=checking-(reader?hold(prior,.331+beat,.486,.568,.715+beat):study(prior));
-    const dip=look-focus(prior);
-    const fixed=reader?0:hold(u,.245,.318,.405,.49);
-    const scan=sin(.91*t+id*2.4);
-    const yaw=side*((.49+.213*curiosity)*checking-(.807+.244*pace)*across
-      +.092*fixed)-settle+.121*scan*(1-study(u));
-    const pitch=(.047+.021*sin(1.21*t+id))*(1-study(u))
-      -(.098+.188*pace)*checking+.175*detail+.139*across;
+    const elbow=-.111-.093*pace-(.333+.306*curiosity)*detail-.181*compare
+      -.016*walk*cos(stride-.77)-.113*gesture;
+    const swing=walk*((.212+.018*pace)*cos(stride-.428)-.251*cos(stride-.31))-.053*gesture;
+    // The gaze moves ahead of the neck. Aim at the guide from the
+    // pivot below the eyes, accounting for the shoulder turn.
     const height=3+(reader?5.7*look:0);
-    ray.set(sin(yaw)*cos(pitch),-sin(pitch),cos(yaw)*cos(pitch));
-    let distance=266, textOffset=0;
+    // Integrate a short smooth acceleration and deceleration around
+    // a steady middle speed. Both acceleration and speed finish at zero.
+    const sweep=(a,b)=>{
+      const p=clamp((u-a)/(b-a),0,1), q=Math.min(p,1-p), r=.393, v=q/r;
+      const step=(v<1 ? r*v*v*v*(1-.5*v) : q-.5*r)/(1-r);
+      return p<.5?step:1-step;
+    };
+    const arc=(a,b,c,d)=>sweep(a,b)*(1-sweep(c,d));
+    const forward=.121*sin(.91*t+id*2.4);
+    const level=.047+.021*sin(1.21*t+id);
+    const wall=side*(.49+.213*curiosity), high=-(.098+.188*pace);
+    const headYaw=yaw=>yaw-.164*Math.tanh(yaw*2.24);
+    const headPitch=pitch=>pitch-.199*Math.tanh(pitch*2.51);
+    let neck, bow;
     if(reader) {
-      const second=u>.54;
+      const second=u>.52;
       const line=clamp((u-(second?.714:.156)-beat)/(second?.126:.184),0,1);
       const scan=.33*(ease(line,.12,.2)+ease(line,.38,.46)+ease(line,.71,.79));
       // Below the thumb, the visible line ends at the middle fold.
       const px=second?.476-.211*scan:.82-.51*scan;
       const py=.787-.043*(second?5+id%2:Math.floor(id/3)%3);
-      // Let the eyes do the scanning. Keep the neck near the middle
-      // of the line instead of nodding in sync with each short fixation.
       guide(px,py,carry,page);
-      guide(second?.37:.57,py,carry,direction);
-      textOffset=look*(Math.atan2(page.x,page.z+.57)-Math.atan2(direction.x,direction.z+.57));
       page.y-=m.head-height;
       page.z+=.57;
-      distance=1/lerp(1/distance,1/page.length(),look);
-      ray.lerp(page.normalize(),look).normalize();
+      page.applyAxisAngle(zAxis,-tilt);
+      // Only the eyes track each word. Use the centre of the line at
+      // reading height for the neck, even while the page is being raised.
+      guide(second?.37:.57,py,.273+.016*sin(2.19*t+id),direction);
+      direction.y-=m.head-8.7;
+      direction.z+=.57;
+      direction.applyAxisAngle(zAxis,-tilt);
+      const pageYaw=Math.atan2(direction.x,direction.z);
+      const span=direction.length();
+      const pageNod=Math.asin(-direction.y/span)+Math.asin(8.7/span);
+      // The line switches while the neck is fully turned to the wall.
+      const room=1-arc(0,.208+beat,.798+beat,1);
+      const painting=arc(.297+beat,.516,.524,.752+beat);
+      const paper=1-room-painting;
+      neck=headYaw(forward)*room+headYaw(pageYaw)*paper+headYaw(wall-.158)*painting;
+      bow=headPitch(level+3/266)*room+headPitch(pageNod)*paper+headPitch(high+3/266)*painting;
+      // Interpolate sight angles and inverse distance separately. The
+      // two holds still target the moving paper at the printed line.
+      const track=hold(u,0,.174+beat,.326+beat,.472)+hold(u,.541,.718+beat,.831+beat,.986);
+      const art=hold(u,.21,.30,.75,.80);
+      const yaw=lerp(lerp(forward,wall-settle,art),Math.atan2(page.x,page.z),track);
+      const nod=lerp(lerp(level,high,art),Math.asin(-page.y/page.length()),track);
+      const range=1/lerp(1/266,1/page.length(),track);
+      ray.set(sin(yaw)*cos(nod),-sin(nod),cos(yaw)*cos(nod)).multiplyScalar(range);
+    } else {
+      const glance=hold(u,.202,.319,.398,.542);
+      const yaw=lerp(forward,wall,look)-side*(.807+.244*pace)*across+.092*side*glance-settle;
+      const pitch=lerp(level,high,look)+.175*detail+.139*across;
+      ray.set(sin(yaw)*cos(pitch),-sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(266).applyAxisAngle(zAxis,-tilt);
+      // The eyes move between nearby details while the neck follows
+      // a broader path and dips gently in recognition.
+      const art=arc(0,.297+beat,.688+beat,1);
+      const pan=wide?arc(.275+beat,.668+beat,.699,1):0;
+      const studyLow=wide?0:arc(.202,.409+beat,.526+beat,.897);
+      const dip=arc(.49+beat,.651+beat,.668+beat,.861+beat);
+      neck=headYaw(lerp(forward,wall-.218*side,art)-side*(.49+.244*pace)*pan
+        +.042*side*arc(.201,.356,.377,.574));
+      bow=headPitch(lerp(level,high,art)+.175*studyLow+.139*pan+3/266)
+        +(.021+.042*curiosity)*dip;
     }
-    ray.multiplyScalar(distance).applyAxisAngle(zAxis,-tilt);
-    const turn=Math.atan2(ray.x,ray.z);
-    const nod=Math.atan2(-ray.y,Math.hypot(ray.x,ray.z))+Math.asin(height/distance);
-    const resolve=reader?0:hold(u,.54+beat,.62+beat,.64+beat,.776+beat);
-    const nodDepth=.025+.065*curiosity;
-    const localTurn=turn-.164*Math.tanh(turn*2.24)-.05*walk*cos(stride-.54)
-      -.55*textOffset-.357*lead*side;
-    const localNod=clamp(nod-.199*Math.tanh(nod*2.51)+nodDepth*resolve
-      -.021*walk*sin(2*stride)-(reader?.423*dip:.092*lead),-.35,.877);
+    // Counter the upper torso turn and incline during a step. A small
+    // amount of movement still follows each footfall.
+    const localTurn=neck-.075*walk*cos(stride-.54);
+    const localNod=clamp(bow-walk*(.039+.009*sin(2*stride)),-.35,.877);
     fit?.(localNod);
-    scarf?.(action.stride,action.progress);
+    scarf?.(action.elapsed);
     handPhase=[t,walk,cycle,study(u)];
     if(pack)carryPhase={walk,cycle,progress:u,nod:localNod};
     direction.copy(ray).applyAxisAngle(yAxis,-localTurn).applyAxisAngle(xAxis,-localNod);

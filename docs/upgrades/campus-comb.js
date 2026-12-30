@@ -40,6 +40,8 @@ export function comb({body},patches,m,cut) {
   const a=new T.Vector3(),b=new T.Vector3(),pt=new T.Vector3(),dir=new T.Vector3();
   const down=new T.Vector3(),normalFrame=new T.Matrix3();
   return ()=>{
+    // The ISG stage re-samples the current time before showing these again.
+    if(body.userData.skipVisitorFibres)return;
     let c=0;
     // Gravity pulls on the tips only. Convert it to the posed head frame
     // for the separate estate heads, and keep it tangent to the lock.

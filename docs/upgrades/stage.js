@@ -1,5 +1,6 @@
 import {filamentCoverage} from './filament-coverage.js';
 import * as T from 'three';
+import {visitorFrame} from './museum-frame.js';
 import { model, dispose } from '../people/models.js';
 import { createSurface } from './surface.js';
 import { revision } from './revision.js';
@@ -130,7 +131,7 @@ export function createStage(host, onState) {
   const lifetime = new AbortController();
   const options = {signal:lifetime.signal};
   let settings = {mode:'split',light:'studio',palette:'original',speed:1,sheen:1,detail:1};
-  let pending, root, second, surface, row, playing = false, elapsed = 0, action, tool;
+  let visitor, pending, root, second, surface, row, playing = false, elapsed = 0, action, tool;
   let lastTime, frame, reportedZoom, dirty = false;
   let width, height, inView = true;
   // The depth passes are a separate download that phones never request.
@@ -172,13 +173,19 @@ export function createStage(host, onState) {
     return out.setFromMatrixPosition(following.matrixWorld);
   }
 
+  function sampleVisitor(track=following) {
+    const pixel = Math.min((camera.top-camera.bottom)/height, (camera.right-camera.left)/width) / camera.zoom;
+    visitor.sample(elapsed, settings.mode, track, pixel);
+  }
+
   function pose(dt, select) {
     pivot.matrix.identity();
     pivot.updateMatrixWorld(true);
     try {
       elapsed = select ? 0 : elapsed + dt;
       // A shared action clock, with independent controllers and contact solves.
-      for (const actor of [root, second]) {
+      if (visitor) sampleVisitor();
+      else for (const actor of [root, second]) {
         if (select) actor.userData.selectAction(select);
         else actor.userData.animate(elapsed,dt);
       }
@@ -277,6 +284,7 @@ export function createStage(host, onState) {
   function paint() {
     if (!width || !height) return;
     dirty = false;
+    if (visitor) sampleVisitor(); // Zoom, resize or a paused pane switch.
     camera.position.setFromSpherical(offset).add(target);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
@@ -404,6 +412,7 @@ export function createStage(host, onState) {
 
   function focus(key) {
     following = null;
+    if (visitor && key==='portrait') sampleVisitor(true);
     preset = key;
     const direction = new T.Vector3(.85,.55,8);
     if (row.tab === 'Heroes') direction.set(3,.55,7);
@@ -734,7 +743,7 @@ export function createStage(host, onState) {
       surface.dispose();
       dispose(root);
       dispose(second);
-      root = second = surface = null;
+      root = second = surface = visitor = null;
     }
     renderer.setScissorTest(false);
     renderer.clear();
@@ -765,6 +774,7 @@ export function createStage(host, onState) {
       surface = finish;
       row = entry;
       fit();
+      if (row.tab === 'ISG') visitor = visitorFrame(root, second, tier === 'low');
       pivot.add(root,second);
       elapsed = 0;
       lastTime = null;
