@@ -174,6 +174,7 @@ python tools/check-upgrade-campus-checkout.py http://localhost:9000
 python tools/check-upgrade-campus-mobile.py http://localhost:9000
 python tools/check-upgrade-campus-stockroom.py http://localhost:9000
 python tools/check-upgrade-campus-terrace.py http://localhost:9000
+python tools/check-upgrade-campus-pinch.py http://localhost:9000
 python tools/check-upgrade-campus-host.py http://localhost:9000
 python tools/check-upgrade-campus-sommeliers.py http://localhost:9000
 python tools/check-upgrade-campus-market.py http://localhost:9000

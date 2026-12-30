@@ -2,6 +2,7 @@
 // breathing against its actual pose. Bind dimensions are in centimetres.
 import * as T from 'three';
 import {delivery} from './campus-crates.js';
+import {pinch,pinchTarget} from './campus-pinch.js';
 import {heldDigits} from './campus-hands.js';
 import {manifest,shaker,serviceTray,plating} from './campus-tableware.js';
 
@@ -67,7 +68,7 @@ function station(actor,id){
       tool.position.y+=reach*cos(pitch)+.081*aside;
       tool.position.z+=reach*sin(pitch)-.031*aside;
       tool.position.x-=.044*aside;
-      p.right=tool.position.toArray();
+      p.right=pinchTarget(tool);
       p.grip.right={axis:[0,cos(pitch),sin(pitch)],tangent:.211};
       p.pole.right=[-.858,-.356,-.442];
       p.left={free:true,lift:-.117+.083*aside,spread:.224,bend:.59+.43*aside,
@@ -146,8 +147,11 @@ function station(actor,id){
           for(let k=g.from;k<g.to;k+=3)m.V[k+1]+=.94*ease(m.V[k+2],10.2,16.3);
         }
       }
-      heldDigits({...m,groups:m.groups.filter(g=>g.center&&g.to-g.from===3*(437+5*144))},actor);
-      fit=pressure(m,radius);
+      if(chef)fit=pinch(m,actor,tool);
+      else{
+        heldDigits({...m,groups:m.groups.filter(g=>g.center&&g.to-g.from===3*(437+5*144))},actor);
+        fit=pressure(m,radius);
+      }
     }
     fit(effort);
     eye.set(p.sway,m.head*.01-.116*p.bend,.073+.511*p.bend);

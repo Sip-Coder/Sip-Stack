@@ -219,7 +219,16 @@ with sync_playwright() as pw:
               for(const other of finger)separation=Math.min(separation,tip.distanceTo(other));
               finger.push(tip);
             }
-            gap=Math.max(gap,...distances);
+            if(chef){
+              // The precision grip only closes index and thumb. Compare
+              // their distal surfaces with the two moving buttons.
+              for(const [f,name,side] of [[0,'Index pad',-1],[4,'Thumb pad',1]]){
+                const pad=tool.getObjectByName(name);
+                q.copy(pad.position);q.x+=side*pad.scale.x;
+                q.applyQuaternion(pad.parent.quaternion).applyMatrix4(tool.matrix);
+                gap=Math.max(gap,q.distanceTo(point(hand.vert+437+144*f+12*9)));
+              }
+            }else gap=Math.max(gap,...distances);
           }
           if(read)for(const i of indices) {
             const a=point(i+287),b=point(i+12);
