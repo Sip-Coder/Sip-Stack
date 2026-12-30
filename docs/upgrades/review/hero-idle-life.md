@@ -1,5 +1,7 @@
 # Hero idle life
 
+> Archived study. The studio has [restored the earlier faces](../REVIEW.md#restored-portraits). Images and measurements below describe the experiment.
+
 [Review index](../REVIEW.md) · [Checks and controls](../README.md)
 
 Open [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy), [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) and [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin). Choose **Upgrade** and **Idle**. The left still in each pair is the previous studio idle at the same clock. The right still is this pass.

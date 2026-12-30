@@ -1,8 +1,8 @@
 import {profile} from './explorer-profile.js';
-import {nares,lineMouth,seatMouth} from './explorer-mouth.js';
+import {nares,lineMouth} from './explorer-mouth.js';
 import * as T from 'three';
 
-const {abs,exp}=Math;
+const {abs,exp,sin,PI}=Math;
 const {smoothstep:ramp}=T.MathUtils;
 const bell=(v,w)=>exp(-(v*v)/(w*w));
 
@@ -101,10 +101,25 @@ export function jawStudy(face,roma) {
   register(g,forms);
   skin.updateMorphTargets();
   skin.morphTargetInfluences=lips[0].morphTargetInfluences;
-  seatMouth(lips,roma,heights);
   for(const [k,piece] of lips.entries()) {
     const m=piece.geometry;
     const shapes=[m.attributes.position,...m.morphAttributes.position];
+    for(const [j,p] of shapes.entries())for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i);
+      const z=heights[j](x,y);
+      if(!z)continue;
+      // Opening, tooth strip, lower lip and cupid's bow share their
+      // contact edges. Fade the outside of each vermilion into the cheek.
+      const patch=roma?Math.floor(i/210):k;
+      const cols=roma?35:33;
+      const u=i%cols*2/(cols-1)-1;
+      const t=roma?Math.floor(i%210/cols)/5:Math.floor(i/cols)/6;
+      const lower=roma?patch===2:patch===3;
+      const v=lower?t:1-t;
+      const relief=patch===0?.00041:patch===1?.00063:
+        -.00029+.00113*v+sin(PI*v)*(lower?.00140:.00110)*(1-u*u);
+      p.setZ(i,z+relief);
+    }
     register(m,shapes);
     lineMouth(piece,roma,k);
   }

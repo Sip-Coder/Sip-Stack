@@ -6,7 +6,7 @@ const {lerp,smoothstep}=T.MathUtils;
 // The seven source points across the lips are control points. Expand
 // both sides into the surrounding skin and soften the transition from
 // the vermilion to the philtrum and the chin during speech.
-export function fitLips(root,head,cheeks,lips,speaking,lowerDrop=0) {
+export function fitLips(root,head,cheeks,lips,speaking) {
   const face=root.getObjectByName('Facial contours');
   const at=faceAt(face.geometry,.035,.09);
   const {index,attributes:{position:p,color,skinWeight:w}}=root.geometry;
@@ -26,7 +26,7 @@ export function fitLips(root,head,cheeks,lips,speaking,lowerDrop=0) {
     const x=p.getX(ids[3]),u=x/p.getX(lips[12][3]),edge=smoothstep(Math.abs(u),.62,1);
     const corners=at(x,p.getY(ids[3]));
     const upper=at(x,.0805);
-    const lower=at(x,.047-lowerDrop);
+    const lower=at(x,.047);
     const tint=k=>new T.Vector3().fromBufferAttribute(color,ids[k]);
     const pigment=controls.map(tint);
     const points=Array.from({length:rows},()=>new T.Vector3());
@@ -91,7 +91,7 @@ export function fitLips(root,head,cheeks,lips,speaking,lowerDrop=0) {
       }
       for(let side=0;side<2;side++) {
         const anchor=anchors[side],a=side?14:0,d=side?-1:1;
-        const rest=points[a].set(x,side?.0805:.047-lowerDrop-.0065*open,
+        const rest=points[a].set(x,side?.0805:.047-.0065*open,
           anchor.z-.00082-(side?0:.0016*open));
         const near=points[a+5*d],lip=points[a+4*d];
         // Pull the sharp cut edge of the source towards the valley

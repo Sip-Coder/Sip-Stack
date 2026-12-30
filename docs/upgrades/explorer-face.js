@@ -1,7 +1,6 @@
 import {profile} from './explorer-profile.js';
 import {margin,browHair,followArch} from './explorer-lashes.js';
-import {cornealLight, cornealSetup} from './corneal-light.js';
-import {CANON, reshapeFace} from './explorer-anatomy.js';
+import {cornealLight} from './corneal-light.js';
 import {explorerHair} from './explorer-hair.js';
 import {fitWatch} from './hero-watch.js';
 import {roundEyes} from './explorer-orbit.js';
@@ -27,68 +26,37 @@ function romaEye(head,side) {
   margin(white,side,false,true);
   const material=white.material=white.material.clone();
   material.userData.blueprintId='sclera';
-  material.customProgramCacheKey=()=> 'explorer-cornea-v4';
-  // Group scale now carries both the canon shrink and the blink. The iris
-  // shader still wants the blink aperture alone, otherwise an open eye
-  // would squash the pupil with the smaller socket.
-  const aperture=new T.Vector3(1,1,1);
-  // The face check draws the cornea patch on its own and writes the blink
-  // onto eye.scale.y. Studio posing does the same, then the canon hold
-  // multiplies that blink by the socket shrink. Read the blink alone.
-  const apertureUniform={get value(){
-    const canon=eye.userData.canonScale||1;
-    const applied=eye.userData.canonApplied;
-    const open=eye.userData.lidOpen||1;
-    const blink=applied!=null && Math.abs(eye.scale.y-applied)<1e-4
-      ? eye.scale.y/canon/open : eye.scale.y;
-    return aperture.set(1, blink, 1);
-  }};
+  material.customProgramCacheKey=()=> 'explorer-cornea-v2';
   material.onBeforeCompile=shader=>{
-    shader.uniforms.apertureScale=apertureUniform;
+    shader.uniforms.apertureScale={value:eye.scale};
     shader.uniforms.irisOffset={value:gaze.position};
     shader.vertexShader='attribute float cornea; varying vec3 orbital;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\norbital=vec3(position.xy,cornea);');
-    cornealSetup(shader,{
-      uniforms:'uniform vec3 apertureScale,irisOffset;',
-      xy:'(position.xy*vec2(1.,apertureScale.y)-.42*irisOffset.xy+vec2(.0007,-.00098))/.0145'
-    });
     shader.fragmentShader='uniform vec3 apertureScale,irisOffset; varying vec3 orbital;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',`#include <color_fragment>
       if(orbital.z>.5) {
         vec2 eyeAt=orbital.xy*vec2(1.,apertureScale.y);
         // Keep the eye moving behind the lid as the upper margin descends.
-        vec2 p=refractIris((eyeAt-irisOffset.xy+vec2(.0007,-.00098))/.01105);
+        vec2 p=(eyeAt-irisOffset.xy+vec2(.0007,-.00098))/.01085;
         float r=length(p), a=atan(p.y,p.x);
         float aa=clamp(.54*fwidth(r),.008,.39);
         float band=.5+.5*sin(45.*a+3.*sin(9.*a)+7.*r)*sin(19.*a-4.*r);
         float upper=smoothstep(.001,.013,orbital.y);
         vec3 iris=mix(vec3(.064,.028,.014),vec3(.232,.111,.039),
           clamp(.46-.39*p.y+.3*band,0.,1.));
-        iris=mix(iris,vec3(.018,.014,.016),smoothstep(.72,.99,r));
+        iris=mix(iris,vec3(.024,.013,.009),smoothstep(.8,.978,r));
         iris=mix(vec3(.009,.006,.004),iris,smoothstep(.555-aa,.555+aa,r));
         float inner=1.-smoothstep(-.0198,-.011,orbital.x);
         float lower=1.-smoothstep(.0,.0026,abs(orbital.y+.0087));
-        vec3 sclera=mix(diffuseColor.rgb*vec3(1.,.995,.985),vec3(.62,.40,.32),inner*.32);
-        diffuseColor.rgb=mix(iris,sclera,smoothstep(1.-aa,1.+aa,r))*(1.-.06*upper);
-        diffuseColor.rgb+=lower*.02*(1.-inner);
-        diffuseColor.rgb*=mix(.97,1.,smoothstep(-.004,.010,orbital.y));
+        vec3 sclera=mix(diffuseColor.rgb*vec3(.82,.79,.75),vec3(.47,.241,.174),inner*.63);
+        diffuseColor.rgb=mix(iris,sclera,smoothstep(1.-aa,1.+aa,r))*(1.-.39*upper);
+        diffuseColor.rgb+=lower*.035*(1.-inner);
       }`);
     cornealLight(shader,{
       uniforms:'uniform vec3 apertureScale,irisOffset;',
       xy:'(position.xy*vec2(1.,apertureScale.y)-.42*irisOffset.xy+vec2(.0007,-.00098))/.0145',
       mask:'orbital.z*smoothstep(.05,.48,apertureScale.y)*(1.-smoothstep(.009,.015,length(orbital.xy*vec2(1.,apertureScale.y)-irisOffset.xy)))'
     });
-    shader.fragmentShader=shader.fragmentShader.replace(
-      '#include <opaque_fragment>',`
-      if(orbital.z>.5){
-        vec3 catchN=normalize(lensNormal);
-        float catchD=max(0.,1.-dot(catchN,normalize(vec3(-.16,.26,1.))));
-        // Keep the Face-framing catch on the iris. The pupil check
-        // treats any channel at or above 42 as outside the pupil.
-        float catchIris=smoothstep(.46,.58,length(lensUV));
-        outgoingLight+=vec3(1.,.99,.96)*exp(-catchD/.0084)*1.12*smoothstep(.2,.7,apertureScale.y)*catchIris;
-      }
-      #include <opaque_fragment>`);
   };
 }
 
@@ -168,8 +136,7 @@ function softenProfile(head) {
 export function explorerFace(rig) {
   explorerHair(rig);
   if(rig.name==='sippy') softenProfile(rig.head);
-  reshapeFace(rig);
-  if(rig.name!=='sippy') for(const side of [-1,1])romaEye(rig.head,side);
+  else for(const side of [-1,1])romaEye(rig.head,side);
   const roma=rig.name==='roma';
   // Use the socket plane in the fitted face. Hair, lids and pupils move
   // independently of this reference, even through a wink.
@@ -185,22 +152,7 @@ export function explorerFace(rig) {
     roundTip(shell);
     const depth=profile(shell.attributes.position,shell.index,72*46*6*4,shell.attributes.normal,128);
     const left=followArch(rig.head,1,depth),right=followArch(rig.head,-1,depth);
-    // The shared face rig writes absolute brow heights and lid openings
-    // once per tick, then calls seatBrows. Fit both here, before the world
-    // matrices are propagated, even if this frame only gets one draw.
-    const features=[-1,1].map(side=>({
-      eye:rig.head.getObjectByName('eye '+side),
-      brow:rig.head.getObjectByName('brow '+side)
-    }));
-    rig.seatBrows=()=>{
-      for(const {eye,brow} of features) {
-        eye.scale.y*=eye.userData.canonScale*eye.userData.lidOpen;
-        eye.userData.canonApplied=eye.scale.y;
-        brow.position.y-=CANON.roma.browDrop;
-      }
-      left();
-      right();
-    };
+    rig.seatBrows=()=>{left();right();};
   }
   jawStudy(face,roma);
   rig.root.userData.eyeLine=out=>{

@@ -6,14 +6,15 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 
 ## Review links
 
+- [Aline](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-47) · Choose **Face**. During a stroke, watch her glance up from the paddle and return to the mash.
 - [Visitor 01](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg01) · Watch the free sleeve pass the satchel. Rotate behind the other shoulder to check where the reader looks on the page.
-- [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Compare a solo guest with a seated exchange. In **Face**, check Fern’s longer chin, nose and lips, and that both eyes stay open with visible sclera and catchlights. Play the idle loop and look for uneven blinks, held glances and a small breath.
-- [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · Face view of Jo at the café table. Check the longer nose and chin, the glasses on the same bridge, and the listening idle.
-- [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-0) · Face view of the stall chef. Check the longer chin and nose, and that the moustache stays on the upper lip while the eyes stay open.
-- [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Face view of Pia inspecting an apple. Check the longer chin, the closer eye spacing, and that the braid and hat brim stay clear of the ears.
-- [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade. The lower cheek should fall in toward the jaw, the lips should rest without pushing forward, and the eye should stay open with a visible catchlight.
-- [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch the listening tilt, then the reply. The beard stays on the cheek, the lower cheek is quieter, and the eye stays open. In **Face**, the dark hair should stay dark brown, with strand grooves and no blond streaks.
-- [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · In **Face**, check that the glasses still sit on the bridge, the lower cheek falls in, and both eyes stay open behind the lenses.
+- [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Watch the speakers take turns over a cup. Step through a blink and check that the eyes follow each glance.
+- [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · Watch Jo listen at the café table. The glasses should sit on the nose as the head turns.
+- [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-0) · Check that the moustache follows the upper lip as the stall chef speaks.
+- [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Watch Pia inspect the apple. Check that the braid and hat brim stay clear of the ears.
+- [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Watch Guest A listen and reply. Check for a relaxed mouth between syllables.
+- [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch Guest B nod and reply. The beard should follow the jaw and the dark brown hair should keep its strand detail.
+- [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · In **Face**, check the fit of the glasses as the tasting host looks down at the pour.
 - [Coffee processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) · Choose **Hands**, then orbit above the cup to follow the stir. Check the grip and watch the paddle straighten before it lifts.
 - [Coffee quality](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-32) · In **Face**, follow the eyes from the sample to the operator lamp. The display on the other side shows immersion depth.
 - [Village Cooper](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cooper) · Follow the middle fingers over the oak and the metal bands.
@@ -39,12 +40,12 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Fern](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · In **Face**, the bob should stay reddish brown, with the strands still visible.
 - [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · In **Face**, the hair should stay copper-brown, with the strand cuts still visible.
 - [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-hummin) · Confirm the helmet, visor and antenna are unchanged and that no hair fibres appear.
-- [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and compare the smaller, spaced eyes, the lid line and the lower brow. In Upgrade and Studio light, check the key on the left cheek, the cooler fill, and the soft shadow under the chin.
+- [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and check the familiar eyes, brows and smile through a blink. Watch the shadow under the chin as the head turns.
 - [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Face** and check that the brows stay on the forehead. Turn about 60 degrees for the side view; a full profile is mostly hair. The hair edge should separate from the backdrop without a hard white rim.
-- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the smaller visor eyes blink and glance. Turn to the side to see the visor curve. The visor should keep a shaped highlight, and the shell should stay the same character.
+- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the cyan eyes blink on the curved visor.
 - [Sippy idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Idle** and **Upgrade**. Watch the chest and shoulders breathe, the irregular blinks, and the small weight shift with the feet still planted.
-- [Roma idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Idle**. The head should follow the gaze after a short lag, and a blink can land on a larger glance.
-- [Hummin idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Idle**. Look for a slow robot sway. The visor glances first and the head follows. Restart Idle to replay the same glances.
+- [Roma idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Idle**. The eyes should lead each sideways head turn.
+- [Hummin idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Idle**. Check for a slow servo sway and repeatable visor expressions when you replay the action.
 - [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Compare Split, then Upgrade. The left pane stays on People lighting. Choose **Hands** and look down on the pitcher grip. The middle finger should read longest, and the little finger should end sooner.
 - [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · Choose **Hands** and look down on the page. On the right the four fingers should differ in length, the knuckle line should arc, and the curled tips should land at different depths. [Equip hands](review/equip-hands.md) compares this reader with the tasting host and the barista.
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Choose **Hands** and check the stem grip. The little finger stays shorter than the ring finger while the pads remain on the glass.
@@ -99,7 +100,6 @@ python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
 python tools/check-upgrade-hero-faces.py http://localhost:9000
-python tools/check-upgrade-eye-fit.py http://localhost:9000
 python tools/check-upgrade-hero-life.py http://localhost:9000
 python tools/check-upgrade-hero-continuity.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
@@ -115,7 +115,6 @@ python tools/check-upgrade-village-oars.py http://localhost:9000
 python tools/check-upgrade-equip-stride.py http://localhost:9000
 python tools/check-upgrade-ears.py http://localhost:9000
 python tools/check-upgrade-jaw.py http://localhost:9000
-python tools/check-upgrade-hero-lips.py http://localhost:9000
 python tools/check-upgrade-nape.py http://localhost:9000
 python tools/check-upgrade-watch.py http://localhost:9000
 python tools/check-upgrade-village-dialogue.py http://localhost:9000
@@ -200,11 +199,11 @@ python tools/check-upgrade-filaments.py http://localhost:9000
 python tools/check-upgrade-studio-lighting.py http://localhost:9000
 ```
 
-[Campus faces and idle life](review/campus-faces-life.md) covers the Uni and Sip Academy anatomy reshape, including the readable face proportions, and idle motion.
+[Restored portraits](REVIEW.md#restored-portraits) covers the faces now in the studio and the earlier studies.
 
 [Close-up portraits](review/portraits.md) covers facial movement, attachments and clothing studies.
 
-[Hero eyes and faces](review/hero-eyes-faces.md) compares Sippy, Roma and Hummin before and after the eye, lid and proportion pass. [Hero idle life](review/hero-idle-life.md) covers the studio Heroes’ breath, blinks, weight shifts and head follow.
+[Hero idle life](review/hero-idle-life.md) documents the work on breathing and weight transfer.
 
 [Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
 

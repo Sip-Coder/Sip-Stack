@@ -1,5 +1,7 @@
 # Campus faces and idle life
 
+> Archived study. The studio has [restored the earlier faces](../REVIEW.md#restored-portraits). Images and measurements below describe the experiment.
+
 [Review index](../REVIEW.md) · [Checks and controls](../README.md)
 
 Open **Upgrade** and **Face**, then play the idle loop. The campus portraits already had authored conversation, reading and work cycles. At rest the lids still closed on a repeating schedule, the pupils drifted on a short loop, and the torso used one breath sine. The faces also kept a stylized lower third: a short chin, a quiet nasolabial plane and lips that read as a drawn line in profile.
@@ -11,7 +13,7 @@ This pass stays inside the campus studio copies. It does not change People facto
 - The authored campus blinks still close on their original schedule, so pause and replay keep the same closures. Between those closures, each character adds irregular blinks with a quick close, a short hold and a slower reopen, including an occasional double blink. The schedule is a function of absolute time.
 - Idle gaze uses short saccades and holds, with a small drift during the hold. Authored reading and partner targets still take over when those studies are active.
 - Breath uses a slowly drifting rate. The shoulders lift a little on the inhale, and the two sides are not locked together.
-- The head follows the idle gaze on a spring lag, with a sub-degree drift. The [bounded spring calculation](campus-continuity.md) keeps reverse seeks repeatable during long visits.
+- The head follows the idle gaze on a spring lag, with a sub-degree drift. The spring is resimulated from rest on a fixed clock, so a reverse seek returns to the same pose.
 - Standing and seated idle add a slow weight shift through `pose.sway` before the legs and seated supports are solved, so the feet and chair contacts stay planted.
 - The rest face is warped toward anatomical thirds, lip volume and mouth corners, cheek and nasolabial structure, jaw and chin, and nose planes. Fern remains square-faced, Jo oval, Chef Leo broad, and Pia tapered.
 - A later proportion pass makes that warp readable in a Face still. The lower third drops far enough for the chin and jaw to read in profile. Face breadth moves toward five eye-widths. Eye openings scale and shift toward one eye-width of spacing, and the eye line moves toward the vertical middle of the head. The nose lengthens, the lips gain volume, and the mouth widens. Ears and the cranial vault stay put. The openings stay on the face plane, so the eyes remain open and bright, with sclera and catchlights and no darkened sockets. Gaze keeps the authored iris heights, so a conversation partner is still the fixation target after the openings move.
@@ -20,7 +22,7 @@ This pass stays inside the campus studio copies. It does not change People facto
 
 ## Stills and motion
 
-These historical composites show the first fit and predate the [lower-face correction and speech check](campus-articulation.md). The previous Upgrade is on the left and the first fit on the right. The three-quarter views turn the same camera so both eyes, the nose and the chin are visible together.
+Each proportion composite uses the same Face camera. Left is current main. Right is this pass. The three-quarter views turn the same camera so both eyes, the nose and the chin are visible together.
 
 | Appearance | Face | Three-quarter |
 | --- | --- | --- |
@@ -41,7 +43,7 @@ Play the idle loop at ¼×. Watch for a blink that does not repeat on a fixed co
 
 ## Limits
 
-These remain stylized portraits. The warp does not add pores, wrinkles, individual brow hairs or a photoreal skull. Catchlights still follow the existing campus cornea shader. Iris depth and light-locked highlights belong to the shared eye modules. Skin roughness, terminator bleed and lip wetness belong to the shared surface modules. See the [grip study](campus-grasp.md) for hands.
+These remain stylized portraits. The warp does not add pores, wrinkles, individual brow hairs or a photoreal skull. Catchlights still follow the existing campus cornea shader. Iris depth and light-locked highlights belong to the shared eye modules. Skin roughness, terminator bleed and lip wetness belong to the shared surface modules. Hands stay with the open drape work.
 
 No external mesh, texture or scan was added. The motion helpers are original campus code. The anatomy warp is original campus code.
 

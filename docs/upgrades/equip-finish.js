@@ -82,15 +82,9 @@ const pigment = /* glsl */`
   clothRelief += fitted * vPanel.y * (.42 * piping * stitch - .24 * shadow);
 
   // The face mask excludes tools, glasses and flesh-coloured garment trim.
-  // On the three reviewed faces, a smaller warmth sits on the cheekbone.
-  // Other Equip faces keep the earlier round cheek spot.
-  float cheek = mix(
-    1. - smoothstep(.009,.044,length(vec2(side-.048, y-.097))),
-    1. - smoothstep(.006,.026,length(vec2(side-.046, y-.110))),
-    uRest);
-  vec3 cheekWarmth = mix(vec3(.09,-.065,-.041), vec3(.045,-.032,-.020), uRest);
+  float cheek = 1. - smoothstep(.009,.044,length(vec2(side-.048, y-.097)));
   float warmthMask = skin * vPanel.w * smoothstep(.021,.064,vRest.z);
-  diffuseColor.rgb *= vec3(1.) + uDetail * warmthMask * cheek * cheekWarmth;
+  diffuseColor.rgb *= vec3(1.) + uDetail * warmthMask * cheek * vec3(.09,-.065,-.041);
 
   // Under-eye tissue, the fold under the lower lip and the recess at
   // either side of the nose retain a little occlusion under broad light.
@@ -178,7 +172,7 @@ function upgrade(material, uniforms, drape=false, face=false) {
   const copy = material.clone();
   const grain=relief('cut','uDetail','skin','fabric','0.');
   const occlusion=face?' outgoingLight *= 1. - .95*fibreU;':'';
-  copy.customProgramCacheKey = () => face ? 'equip-face-v2' : drape ? 'equip-finish-drape-v2' : 'equip-finish-v7';
+  copy.customProgramCacheKey = () => face ? 'equip-face-v3' : drape ? 'equip-finish-drape-v3' : 'equip-finish-v8';
   copy.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     const rest=drape ? 'attribute vec3 restPosition;\n' : '';
@@ -196,7 +190,7 @@ function upgrade(material, uniforms, drape=false, face=false) {
           float(part == uPanels.y)
         );
       `);
-    shader.fragmentShader = grainUniform + varyings + 'uniform vec4 uDye; uniform float uDetail, uSheen, uRest;\n' +
+    shader.fragmentShader = grainUniform + varyings + 'uniform vec4 uDye; uniform float uDetail, uSheen;\n' +
       shader.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + pigment)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + finish)
@@ -309,8 +303,7 @@ export async function createEquipFinish(root, row, signal) {
     uPanels:{value:root.userData.equipPanels ?? new T.Vector4(-4,-4,-4,-4)},
     studioTile:{value:microSurface()}, uDye:{value:new T.Vector4()},
     uDetail:{value:1},
-    uSheen:{value:1},
-    uRest:{value:id===1||id===34||id===35 ? 1 : 0}
+    uSheen:{value:1}
   };
   const hair=groomHair(root);
   const face=root.getObjectByName('Facial contours');

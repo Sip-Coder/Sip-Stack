@@ -3,8 +3,7 @@ import {easeHand} from './hero-watch.js';
 import {explorerFace} from './explorer-face.js';
 import {gesture,openPalm} from './hero-performance.js';
 import {heroTailoring} from './hero-tailoring.js';
-import {blinkAmount, saccadeAt, breath, followGaze, idleWeight, lifeGain} from './hero-life.js';
-import {humminVisor} from './hero-visor.js';
+import {breath, followGaze, idleWeight, lifeGain} from './hero-life.js';
 
 // The controller rebuilds the joint rotations at each fixed tick. Add the
 // performance here, before cloth, hair, optical displays and face posing.
@@ -13,10 +12,7 @@ export function heroStudy(rig) {
   const robot = rig.name === 'hummin', roma = rig.name === 'roma';
   // Settle the shoulders away from the jaw and ease the neckline. The
   // measured elbow and wrist offsets remain the same through each stride.
-  if (robot) {
-    rig.gloveContact=servoHands(rig);
-    humminVisor(rig);
-  }
+  if (robot) rig.gloveContact=servoHands(rig);
   else {
     explorerFace(rig);
     rig.head.position.y += roma ? .007 : .005;
@@ -26,14 +22,11 @@ export function heroStudy(rig) {
   const fingers=roma ? openPalm(rig.handL.getObjectByName('Left hand')) : !robot && easeHand(rig.handL);
   const handedness = roma ? -1 : 1;
   const {sin,cos} = Math;
-  const blinkSalt=robot?11:roma?5:2;
-  const gazeSalt=robot?13:roma?7:3;
   const lifeId=robot?3:roma?2:1;
   rig.studioIdle=(frame,sway)=>idleWeight(frame,sway,null,rig,lifeId,robot);
   return (frame,t) => {
     if (fingers) fingers(frame);
-    if (!robot) attention(frame,t,roma,blinkSalt,gazeSalt);
-    else humminAttention(rig,frame,t,blinkSalt,gazeSalt);
+    if (!robot) attention(frame,t,roma);
     if (frame.state==='jump'||frame.state==='roll'){
       rig.watchFocus?.(0);
       rig.settleCollar?.(rig.head.rotation.x);
@@ -66,16 +59,19 @@ export function heroStudy(rig) {
       // motion.js already applied the shared sine breath and idle head yaw.
       rig.chest.rotation.x -= 0.007 * frame.breath;
       rig.head.rotation.y -= 0.052 * (1 - Math.min(frame.speed, 1)) * sin(frame.time * 0.73);
-      const head = followGaze(t, gazeSalt, robot);
-      rig.head.rotation.y += head.yaw;
-      rig.head.rotation.x += head.pitch;
-      rig.head.rotation.z += head.tilt;
       if (!robot) {
+        // The restored eyes in attention() lead this turn by 160 ms.
+        rig.head.rotation.y += gain * Math.tanh(2.9 * sin(look)) * .19;
+        rig.head.rotation.x += gain * .031 * sin(look*1.74);
         const b = breath(t, lifeId);
         rig.chest.rotation.x += 0.0072 * (b - 0.5) * 2 * gain;
         rig.upperArmL.rotation.z += 0.011 * (b - 0.5) * 2 * gain;
         rig.upperArmR.rotation.z -= 0.010 * (b - 0.5) * 2 * gain;
       } else {
+        const head = followGaze(t, 13, true);
+        rig.head.rotation.y += head.yaw;
+        rig.head.rotation.x += head.pitch;
+        rig.head.rotation.z += head.tilt;
         rig.chest.rotation.y += 0.012 * head.yaw;
       }
     }
@@ -104,7 +100,7 @@ export function heroStudy(rig) {
 // Eyes acquire the target a fraction of a second before the neck. A rise
 // in the brows precedes recognition, a smile lingers after the glance.
 // Absolute time keeps all controls, pauses and single steps reproducible.
-function attention(frame,t,roma,blinkSalt,gazeSalt) {
+function attention(frame,t,roma) {
   const {sin,cos,PI,exp,tanh,max}=Math;
   const phase=t*(roma?1.062:.961)+(roma?1.86:0);
   const clock=phase%12.1;
@@ -114,6 +110,7 @@ function attention(frame,t,roma,blinkSalt,gazeSalt) {
     return u*u*(3-2*u);
   }
   const beat=(u,a,b,c,d)=>ease(u,a,b)*(1-ease(u,c,d));
+  const blink=u=>beat(u,0,.075,.089,.214);
   const emote=frame.emote, wave=emote<0?0:sin(PI*emote);
   const sprint=frame.state==='run'?1:0;
   const flight=frame.state==='jump'?1:0;
@@ -122,14 +119,11 @@ function attention(frame,t,roma,blinkSalt,gazeSalt) {
   const respond=beat(clock,1.56,2.26,3.38,4.7)+beat(clock,7.59,8.28,9.47,10.41);
   const glance=tanh(3.1*sin(.8*(t+.16)+(roma?3.7:.4)));
   const exert=frame.speed>0?Math.min(1,frame.speed/3.6):0;
-  const look=saccadeAt(t,gazeSalt,.32*(1-.55*exert));
-  const authored=Math.max(wave,see*.85);
   // Let the upper lid cover the top of the iris at rest. Open briefly
   // on recognition, then gather the lower lid into the returning smile.
-  // Rest lids stay open enough for sclera to show beside the iris.
-  const settle=(roma?.028:.0)+.008*sin(phase*1.3);
+  const settle=(roma?.276:.183)+.016*sin(phase*1.3);
   const squint=settle*(1-.78*see)+.064*exert+.136*respond+.35*braced;
-  const blinkCue=blinkAmount(t,blinkSalt,gazeSalt);
+  const blinkCue=max(blink(clock-1.02),blink(clock-4.71),blink(clock-7.13),blink(clock-10.1));
   frame.faceCue={
     studioBlink:blinkCue,
     wink:emote<0?0:exp(-(((emote-(roma?.57:.86))/(roma?.068:.049))**2)),
@@ -138,18 +132,7 @@ function attention(frame,t,roma,blinkSalt,gazeSalt) {
     surprise:.15*see+.22*flight,
     squint, browLift:.42*see+.3*wave+.13*sin(phase*1.2),
     asymmetry:.17*glance*see+.11*wave,
-    gazeX:authored*(glance*(.62-.31*exert)*(1-wave)+.49*wave)+(1-authored)*look.x,
-    gazeY:authored*(.112*sin(phase*1.89)-.14*exert-.72*wave+.23*see)+(1-authored)*look.y
+    gazeX:glance*(.62-.31*exert)*(1-wave)+.49*wave,
+    gazeY:.112*sin(phase*1.89)-.14*exert-.72*wave+.23*see
   };
-}
-
-function humminAttention(rig,frame,t,blinkSalt,gazeSalt) {
-  const face=rig.humminFace;
-  if(!face)return;
-  // Sample the same target the servo follows. Starting any action resets
-  // the clock, so there is no previous glance or blink to carry over.
-  const look=saccadeAt(t,gazeSalt,.28);
-  face.blink.value=blinkAmount(t,blinkSalt,gazeSalt);
-  const hold=frame.emote<0?0:Math.sin(Math.PI*frame.emote);
-  face.gaze.value.set(look.x*(1-hold), look.y*(1-hold));
 }
