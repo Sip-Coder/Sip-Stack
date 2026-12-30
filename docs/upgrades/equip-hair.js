@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {fibreMaterial, ribbonTangents, hairTier} from './hair-fibre.js';
 
 // Add small groups of curved flyaways over each uncovered hairstyle. Trace
 // iso-lines of the export's comb coordinate. Every root stays on its own
@@ -7,6 +8,7 @@ export function groomHair(actor) {
   const {index,attributes:{finishMask:mask,skinIndex,position,normal,color}}=actor.geometry;
   const headIndex=actor.userData.equipPanels.y;
   const head=actor.skeleton.bones[headIndex];
+  const low=hairTier()==='low';
   const field=i=>mask.getY(i)>.9 && skinIndex.getX(i)===headIndex && position.getY(i)>.157;
   const positions=[], normals=[], colours=[], triangles=[];
   const a=new T.Vector3(), u=new T.Vector3(), v=new T.Vector3(), n=new T.Vector3();
@@ -34,7 +36,7 @@ export function groomHair(actor) {
     // Keep loose hairs off the underside of the fringe. The shorter
     // strands below will follow that ridge, instead of crossing the brow.
     if(n.y<-.29 && a.z>.043 && a.y<.20) continue;
-    const locks=Math.round(area*14200);
+    const locks=Math.round(area*(low?6200:14200));
     for(let h=0;h<locks;h++) {
       const s=Math.sqrt(random()), t=random();
       root.copy(a).addScaledVector(u,s*(1-t)).addScaledVector(v,s*t);
@@ -42,26 +44,31 @@ export function groomHair(actor) {
       const height=.0009+.0022*random();
       const curl=.004*(random()-.5);
       const width=.00031+.00039*random();
+      const fly=random()<.09;
       tone.fromBufferAttribute(color,j).multiplyScalar(.55+.91*random());
       // Bend out of the lock and back in. The strip narrows to its tip
       // and catches light across the fibre instead of along a flat edge.
+      // A few flyaways lift clear of the mass and wander off the part.
+      const lift=fly?2.4:1, wander=fly?(random()-.5)*.012:0;
       for(let r=0;r<=4;r++) {
         const f=r/4, arch=4*f*(1-f), offset=positions.length/3;
         for(const sign of [-1,1]) {
           pt.copy(root).addScaledVector(tangent,f*length)
-            .addScaledVector(n,height*arch-.00032)
-            .addScaledVector(across,f*curl+sign*width*(1-.91*f));
+            .addScaledVector(n,height*arch*lift-.00032)
+            .addScaledVector(across,f*curl+wander*f*f+sign*width*(1-.91*f));
           strandNormal.copy(n).addScaledVector(across,.34*sign).normalize();
           positions.push(pt.x,pt.y,pt.z);
           normals.push(strandNormal.x,strandNormal.y,strandNormal.z);
-          colours.push(tone.r,tone.g,tone.b,1);
+          // Roots fade into the lock so the hairline is a density ramp.
+          colours.push(tone.r,tone.g,tone.b,.28+.72*Math.min(1,f*2.4));
         }
         if(r) triangles.push(offset-2,offset-1,offset,offset,offset-1,offset+1);
       }
     }
   }
-  // Hat rigs expose only a few small facial-hair triangles above the brows.
-  if(positions.length<900) return;
+  // Covered cuts still show a band of hair at the temples and nape.
+  // Grow what the exposed triangles allow, and skip only a bare scalp.
+  if(!positions.length) return;
   // The uncovered cuts have a 26-section fringe and a crown ring.
   // Trace the front ten sections from temple to temple. Each tuft follows
   // that character's parting, breaking the straight polygonal hairline.
@@ -83,8 +90,8 @@ export function groomHair(actor) {
     const lock=new T.Vector3(), bend=new T.Vector3(), tip=new T.Vector3();
     for(let k=-5;k<5;k++) {
       const l=(k+26)%26, r=(l+1)%26;
-      for(let cluster=0;cluster<5;cluster++) {
-        const reach=.0018+.0047*random(), fall=.44+.42*random();
+      for(let cluster=0;cluster<(low?4:6);cluster++) {
+        const reach=.0022+.0064*random(), fall=.38+.5*random();
         const arc=.00074+.0029*random(), split=.007*(random()-.5);
         for(let h=0;h<5;h++) {
           const s=(cluster+.5+.76*(random()-.5))*.2;
@@ -121,10 +128,11 @@ export function groomHair(actor) {
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
   g.setAttribute('color',new T.Float32BufferAttribute(colours,4));
+  ribbonTangents(g);
   // Fade the ribbons when even the widest part is smaller than a pixel.
   // This keeps high contrast fibres from sparkling during a head turn.
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.53,transparent:true,depthWrite:false});
-  mat.customProgramCacheKey=()=> 'equip-strands-v2';
+  mat.customProgramCacheKey=()=> 'equip-strands-v3';
   mat.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
       float footprint=min(length(dFdx(vViewPosition)),length(dFdy(vViewPosition)));
@@ -132,6 +140,7 @@ export function groomHair(actor) {
       #include <opaque_fragment>
     `);
   };
+  fibreMaterial(mat,{gain:1.05,key:'equip'});
   const hair=new T.Mesh(g,mat);
   hair.name='Combed strands';
   head.add(hair);

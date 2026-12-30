@@ -61,7 +61,7 @@ function smooth(m,g) {
 
 // Interpolate the two edge vertices of every crossed ring in the *posed*
 // head. A lifted tip may curl away but its root always lies on a triangle.
-export function sections(m,patches,locks,ink) {
+export function sections(m,patches,locks,ink,tier='high') {
   const {V,N,head}=m;
   const hat=!!m.spec?.hat||m.groups.some(g=>/hat|cap|toque/i.test(g.name));
   const links=[],indices=[],rgb=[],normal=vec(),radial=vec();
@@ -76,8 +76,9 @@ export function sections(m,patches,locks,ink) {
     const scalp=w===36&&rows===19;
     const plait=w===8&&rows>=24;
     const coil=w===7&&rows<=7;
-    if(!scalp&&!plait&&!coil&&(w!==4||rows<8))continue;
-    if(!scalp&&!beard&&!coil&&!plait)smooth(m,g);
+    const panel=w===22&&rows===7||w===36&&rows===15;
+    if(!scalp&&!plait&&!coil&&!panel&&(w!==4||rows<8))continue;
+    if(!scalp&&!beard&&!coil&&!plait&&!panel)smooth(m,g);
     const stride=3*w;
     // Ignore hidden upper rows under a hat. Bound the cut in head space
     // so a nod cannot drive new strands through the crown.
@@ -117,22 +118,39 @@ export function sections(m,patches,locks,ink) {
       crest=r===0?col:crest+.46*(col-crest);
       path.push(crest);
     }
-    const weight=scalp?(hat?218:136):beard?1:coil?5:plait?21:w===4&&rows>=18?10:8;
-    jobs.push({g,scalp,beard,plait,coil,first,last,path,weight});
+    // Plaits, coils and the hanging panels behind the ears were left as
+    // bare sculpted tubes. Trace them too, with their own lane counts.
+    const weight=scalp?(hat?218:136):beard?1:coil?5:plait?21:panel?34:w===4&&rows>=18?10:8;
+    jobs.push({g,scalp,beard,plait,coil,panel,first,last,path,weight});
   }
-  const scale=min(1,750/jobs.reduce((sum,g)=>sum+g.weight,0));
-  for(const {g,scalp,beard,plait,coil,first,last,path,weight} of jobs) {
+  const low=tier==='low';
+  const scale=min(1,(low?470:750)/jobs.reduce((sum,g)=>sum+g.weight,0));
+  for(const {g,scalp,beard,plait,coil,panel,first,last,path,weight} of jobs) {
     const {from,width:w}=g;
     const count=max(1,round(scale*weight));
+    // Clumps: neighbouring strands share a lane offset and a shade, so
+    // the hair gathers into locks instead of an even combed shell.
+    let clumpLane=0,clumpShade=1,clumpLeft=0;
     for(let k=0;k<count;k++){
-      const phase=random()*TAU,shade=.29+(ink.getX(from/3)>.41?1.49:3.21)*random()**1.2;
+      if(!clumpLeft) {
+        clumpLeft=2+floor(random()*4);
+        clumpLane=(random()-.5)*(scalp?.9:.34);
+        clumpShade=.78+.44*random();
+      }
+      clumpLeft--;
+      const stray=!scalp&&random()<.07;
+      const phase=random()*TAU,shade=(.29+(ink.getX(from/3)>.41?1.49:3.21)*random()**1.2)*clumpShade;
       const crest=(k+.7*random())/count;
-      const offset=scalp?w*crest:(crest-.5)*w*(coil?.96:.61);
+      let offset=scalp?w*crest:(crest-.5)*w*(coil?.96:.61)+clumpLane;
+      if(stray)offset+=(random()-.5)*w*.5;
       const breadth=beard?.00021:.00031+.00033*random();
       const rise=(beard?.00063:scalp?.00234:plait?.0038:.00366)*(.41+random());
       const swept=w===4&&g.rows===19;
       const left=swept?2+round(2*random()):first+floor(random()*(last-first)*.17);
       let start=left,end=last-floor(random()*(last-first)*.19);
+      // Panels are short sheets. Trace each strand over most of the
+      // sheet so the fibres follow the authored fall of the hair.
+      if(panel){start=first;end=last;}
       if(scalp) {
         end=0;
         const bottom=from+3*floor(offset);
@@ -142,24 +160,56 @@ export function sections(m,patches,locks,ink) {
           while(start>1&&V[bottom+3*w*start+1]>head+.61)start--;
           if(start<2)continue;
         }
+        // A few fringe strands stop short of the rim so the hairline is
+        // a broken density ramp rather than one even curtain.
+        if(!hat&&random()<.2)end=1;
       }
-      const n=min(16,abs(end-start));
+      const n=min(low?11:16,abs(end-start));
       const hairline=scalp&&(!hat||V[from+floor(offset)*3+2]<1.1);
       const fall=(hairline?.0018:.00043)*random();
-      const extension=hairline?.0012+random()*.0056:0;
+      const extension=hairline?.0005+random()*.0088:0;
+      // Stray strands lift further off the lock and wander sideways.
+      const lift=stray?1.9+random():1, wander=stray?(random()-.5)*.9:0;
       for(let j=0;j<=n;j++) {
         const t=j/n, arch=sin(t*PI),r=round(start+(end-start)*t);
-        const u=scalp?offset+.065*r+.15*sin(phase+t*5):path[r]+offset+.139*sin(phase+7*t);
+        const u=(scalp?offset+.065*r+.15*sin(phase+t*5):path[r]+offset+.139*sin(phase+7*t))+wander*t*t;
         const col=floor(u),base=from/3+w*r;
         const i=base+(col%w+w)%w, q=base+((col+1)%w+w)%w;
         const behind=hairline?i+w:i;
-        const h=rise*arch*(1+.34*sin(phase+6*t));
-        const radius=breadth*min(1,5*t)*(1-.79*t*t);
+        const h=rise*arch*(1+.34*sin(phase+6*t))*lift;
+        const radius=breadth*min(1,5*t)*(1-.79*t*t)*(stray?.7:1);
         const vertex=links.length*2;
         if(j)indices.push(vertex-2,vertex-1,vertex,vertex,vertex-1,vertex+1);
         links.push({i,q,u:u-col,h,radius,drop:fall*t*t,behind,reach:extension*t**7});
         const light=shade*(.89+.2*arch);
-        for(let s=0;s<2;s++)rgb.push(ink.getX(i)*light,ink.getY(i)*light,ink.getZ(i)*light,1-.76*t**5);
+        // Hairline roots fade in from the skin over the first third of
+        // the strand, so the scalp edge thins out gradually.
+        const root=hairline?.18+.82*ease(t,0,.34):1;
+        for(let s=0;s<2;s++)rgb.push(ink.getX(i)*light,ink.getY(i)*light,ink.getZ(i)*light,(1-.76*t**5)*root);
+      }
+    }
+  }
+  // Baby hairs: short, fine strands rooted on the hairline ring that
+  // lie almost flat on the forehead and temples. Their roots are pinned
+  // to the ring edge, which the root-slip check follows like any other.
+  const cap=jobs.find(j=>j.scalp);
+  if(cap&&!hat) {
+    const {from,width:w}=cap.g;
+    const wisps=low?52:108;
+    for(let k=0;k<wisps;k++) {
+      const u=(k+random())/wisps*w, front=V[from+3*floor(u)+2];
+      if(front<-2.5)continue;
+      const phase=random()*TAU, shade=.4+1.6*random()**1.4;
+      const n=low?3:4, sweep=(random()-.5)*1.15, len=.0012+random()*.0046;
+      for(let j=0;j<=n;j++) {
+        const t=j/n, lane=u+sweep*t, col=floor(lane), base=from/3;
+        const i=base+(col%w+w)%w, q=base+((col+1)%w+w)%w;
+        const vertex=links.length*2;
+        if(j)indices.push(vertex-2,vertex-1,vertex,vertex,vertex-1,vertex+1);
+        links.push({i,q,u:lane-col,h:.00042*sin(t*PI)**.7,radius:.0002*(1-.78*t),
+          drop:0,behind:i+w,reach:len*t});
+        const light=shade*(.8+.2*sin(t*PI));
+        for(let s=0;s<2;s++)rgb.push(ink.getX(i)*light,ink.getY(i)*light,ink.getZ(i)*light,(.62-.5*t*t)*(j?1:.35));
       }
     }
   }
