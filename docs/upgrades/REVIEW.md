@@ -12,7 +12,7 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room pair and the tasting host through blinks, lip timing and a slightly longer chin. [Equip face proportions](review/equip-faces-anatomy.md) lengthens those same three lower faces further and checks that the eyes stay open. [Equip resting cheeks](review/equip-faces-cheeks.md) lets the lower cheek fall in on those same three faces, eases the lips back to a rest, and checks that the eyes stay open.
 
-[Studio lighting](review/studio-lighting.md) lights the upgrade pane as a portrait set: a procedural room, Neutral tone mapping, a three-point rig, contact shadows and, on the high tier, screen-space occlusion.
+[Hair at phone size](review/mobile-filaments.md) compares fine strands and lashes on Sippy, the winery host and Pia. [Studio lighting](review/studio-lighting.md) lights the upgrade pane as a portrait set: a procedural room, Neutral tone mapping, a three-point rig, contact shadows and, on the high tier, screen-space occlusion.
 
 [Sleeves under load](review/equip-folds.md) follows 170 long sleeves around the elbow and down to the cuff. [Museum scarves](review/museum-scarf.md) tracks a walking stop from the shoulder to the fringe. [Backpack fit](review/museum-pack.md) covers straps, body contact and balance for 13 visitors.
 
