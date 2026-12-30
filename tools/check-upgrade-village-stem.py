@@ -106,8 +106,10 @@ with sync_playwright() as pw:
         const body=actor.tiers[0][0],skin=posed(body);
         const side=actor.rig.sides[1],index=body.geometry.attributes.skinIndex;
         const pads=[...side.fingers,[side.hand]].map(chain=>surface(body.geometry,i=>chain.includes(index.getX(i))));
-        const web=actor.rig.bones[side.hand].getObjectByName('Thenar pad');
-        const thenar=surface(web.geometry);
+        // Include faces joining two different joint chains. These carry
+        // the thumb mound and the skin between the fingers.
+        const all=new Set([side.hand,...side.fingers.flat()]);
+        const hand=surface(body.geometry,i=>all.has(index.getX(i)));
         const bowl=actor.wine.liquid.parent;
         const glass=bowl.children.find(m=>m.geometry?.type==='LatheGeometry').geometry;
         const shaft=glass.parameters.points.filter(p=>Math.abs(p.y-.013)<1e-5||Math.abs(p.y-.079)<1e-5);
@@ -122,11 +124,10 @@ with sync_playwright() as pw:
           body.onBeforeRender();
           transform.copy(bowl.matrixWorld).invert().multiply(body.matrixWorld);
           for(const surface of pads)surface.fit((i,p)=>skin(i,p).applyMatrix4(transform));
-          transform.copy(bowl.matrixWorld).invert().multiply(web.matrixWorld);
-          thenar.fit((i,p)=>p.fromBufferAttribute(web.geometry.attributes.position,i).applyMatrix4(transform));
+          hand.fit((i,p)=>skin(i,p).applyMatrix4(transform));
           const time=name+' '+t.toFixed(2)+' s';
-          for(const [i,digit] of [...pads,thenar].entries()) {
-            if(hits(digit,shell))throw Error(time+' · glass crossing digit '+i);
+          if(hits(hand,shell))throw Error(time+' · glass crosses hand');
+          for(const [i,digit] of pads.entries()) {
             for(let k=i+1;k<5;k++)if(hits(digit,pads[k]))throw Error(time+' · crossed fingers '+i+' '+k);
           }
           thumb=Math.max(thumb,gap(pads[4],...shaft));
