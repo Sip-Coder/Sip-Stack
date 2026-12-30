@@ -202,8 +202,7 @@ function fitCloth(rig) {
       tucked.needsUpdate = true;
     }
   }
-  const tail = rig.secondary?.hummin?.scarf;
-  if (tail) tail.position.y -= hipDrop * 0.15;
+  settleHumminScarf(rig);
 
   for (const key of ['apronSkirt', 'bib', 'belt', 'frontBelt', 'badgePocket', 'strapL', 'strapR']) {
     for (const mesh of rig.garments?.surfaces?.[key] || []) {
@@ -219,6 +218,13 @@ function fitCloth(rig) {
       mesh.geometry.computeVertexNormals();
     }
   }
+}
+
+export function settleHumminScarf(rig) {
+  const tail = rig?.secondary?.hummin?.scarf;
+  if (!tail || tail.userData.humminScarfSettled) return;
+  tail.userData.humminScarfSettled = true;
+  tail.position.y -= (0.52 - rig.hips.position.y) * 0.15;
 }
 
 export function fitHumminAnatomy(rig) {

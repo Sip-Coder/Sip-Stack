@@ -3,7 +3,11 @@ import {model, dispose} from '../people/models.js';
 // Only the selected experiment owns a second rig. No saved pose, joint
 // transform or garment buffer is borrowed from the reference on the left.
 export async function revision(row, signal) {
-  const root = await model(row, signal, true);
+  // Hummin's studio actor is built here so the People factory stays unchanged.
+  const hummin = row.tab === 'Heroes' && /(?:^|\/)cast-hummin\.webp$/.test(row.image);
+  const root = hummin
+    ? await (await import('./hero-revision.js')).humminRevision(signal)
+    : await model(row, signal, true);
   try {
     signal.throwIfAborted();
     if (row.kind === 'Sculpture') {

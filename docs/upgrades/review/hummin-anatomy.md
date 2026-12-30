@@ -2,7 +2,7 @@
 
 [Review index](../REVIEW.md) · [Checks and controls](../README.md)
 
-Open [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin). The left pane is the People build. The right pane is the revision actor.
+Open [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin). The left pane is the People build. The right pane is the revision actor, built in the studio so the People factory stays on the source rig.
 
 ## Wrist sockets
 

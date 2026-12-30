@@ -16,9 +16,6 @@ async function explorer(name, upgraded) {
   rig.studio = upgraded;
   const pose = build(rig);
   setModelDetail(rig.root, 'high');
-  // Anatomy has to land before the controller records Hummin's limb lengths.
-  if (upgraded && name === 'hummin')
-    (await import('../upgrades/hero-anatomy.js')).fitHumminAnatomy(rig);
   const ctrl = createController(rig);
   await rig.loadSecondary();
   const refine = upgraded && (await import('../upgrades/hero.js')).heroStudy(rig);

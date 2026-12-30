@@ -16,7 +16,19 @@ export function heroStudy(rig) {
   // Settle the shoulders away from the jaw and ease the neckline. The
   // measured elbow and wrist offsets remain the same through each stride.
   if (robot) {
-    rig.gloveContact=servoHands(rig);
+    const contact=servoHands(rig);
+    // Placeholder hand stays on the wrist socket at rest. During the bow the
+    // longer forearm would drive that hand through the grape bib, so ease it
+    // back along the socket without changing the hand mesh.
+    rig.gloveContact=frame=>{
+      contact(frame);
+      rig.handR.position.z=0;
+      if(frame.emote<0) return;
+      const bow=Math.sin(Math.PI*frame.emote);
+      const edge=(u,a,b)=>{const t=Math.min(1,Math.max(0,(u-a)/(b-a))); return t*t*(3-2*t);};
+      const hold=edge(frame.emote,.40,.46)*(1-edge(frame.emote,.66,.72));
+      rig.handR.position.z=-((1-hold)*.017+hold*.0142)*bow;
+    };
     humminVisor(rig);
   }
   else {
