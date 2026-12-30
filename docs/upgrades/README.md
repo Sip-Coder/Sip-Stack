@@ -99,6 +99,7 @@ python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
 python tools/check-upgrade-hero-faces.py http://localhost:9000
+python tools/check-upgrade-eye-fit.py http://localhost:9000
 python tools/check-upgrade-hero-life.py http://localhost:9000
 python tools/check-upgrade-hero-continuity.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
@@ -144,6 +145,8 @@ python tools/check-upgrade-campus-page.py http://localhost:9000
 python tools/check-upgrade-campus-walkwear.py http://localhost:9000
 python tools/check-upgrade-campus-attention.py http://localhost:9000
 python tools/check-upgrade-campus-speech.py http://localhost:9000
+python tools/check-upgrade-campus-articulation.py http://localhost:9000
+python tools/check-upgrade-campus-blink.py http://localhost:9000
 python tools/check-upgrade-campus-kitchen.py http://localhost:9000
 python tools/check-upgrade-campus-resting.py http://localhost:9000
 python tools/check-upgrade-campus-grasp.py http://localhost:9000

@@ -80,10 +80,11 @@ export function anatomy(m,parts) {
     // Breadth: square and broad faces stay wider than oval and tapered ones.
     V[i]*=1+(widthScale-1)*side*fade(z,-1.4,2.2);
 
-    // Lower third. The chin drops far enough to read in profile, and the
-    // neck stays put. Mouth and nose ride the same stretch.
-    const lower=fade(-y,3.4,5.2)*(1-fade(-y,9.4,12.2));
-    V[i+1]-=live*1.28*lower*length;
+    // A long, gradual change from the nose base to the jaw. Keep the
+    // upper lip close to its own rest line. Dropping the whole mouth as
+    // far as the chin left a large gap under the nose, especially on Pia.
+    const lower=fade(-y,3.1,7.9)*(1-fade(-y,9.4,12.2));
+    V[i+1]-=live*.30*lower*length;
 
     // Brow plane above the openings. The openings themselves move later.
     const brow=bell((y-1.55)/.72)*bell((a-2.4)/2.3)*fade(y,.6,1.2);
@@ -96,7 +97,7 @@ export function anatomy(m,parts) {
     const bow=bell((a-.48)/.26)*bell((y+5.08)/.58);
     const corner=bell((a-2.35*mouth)/.72)*bell((y+6.08-smile*.35)/.7);
     const philtrum=bell(x/.42)*bell((y+4.85)/.7);
-    V[i+2]+=live*(.58*lips*lowerLip+.34*lips*upperLip+.16*bow-.05*lipBand-.05*philtrum);
+    V[i+2]+=live*(.22*lips*lowerLip+.13*lips*upperLip+.08*bow-.05*lipBand-.05*philtrum);
     V[i+1]+=live*(.08*bow-.10*smile*corner-.05*lowerLip);
     V[i]*=1+live*(.078*mouth*lipBand-.018*corner);
 
@@ -104,8 +105,8 @@ export function anatomy(m,parts) {
     const malar=bell((a-3.9)/1.7)*bell((y+2.7)/1.35);
     const buccal=bell((a-3.55)/1.45)*bell((y+5.15)/1.25);
     const fold=bell((a-2.05*flare+.28*(y+4.4))/.48)*bell((y+5.45)/1.35);
-    V[i+2]+=live*(.22*malar-.15*buccal-.20*fold);
-    V[i]+=Math.sign(V[i]||1)*live*(.08*malar-.05*buccal);
+    V[i+2]+=live*(.115*malar-.048*buccal-.076*fold);
+    V[i]+=Math.sign(V[i]||1)*live*(.05*malar-.018*buccal);
 
     // Jaw and chin. Square outlines keep the angle; oval outlines taper.
     const jaw=bell((y+8.55)/1.45)*fade(a,1.6,5.4);
@@ -113,16 +114,16 @@ export function anatomy(m,parts) {
     const sulcus=bell(x/2.1)*bell((y+7.85)/.55);
     const angle=bell((a-4.4)/1.15)*bell((y+8.2)/1.2);
     V[i]*=1+live*(.062*square*angle-.040*oval*jaw);
-    V[i+2]+=live*((.34+.22*chin)*chinPad-.10*jaw-.09*sulcus);
-    V[i+1]-=live*.22*chinPad;
+    V[i+2]+=live*((.17+.13*chin)*chinPad-.10*jaw-.09*sulcus);
+    V[i+1]-=live*.14*chinPad;
 
     // Nose: longer bridge, wider or narrower by the identity flare, readable tip.
     const ridge=bell(x/1.35)*bell((y+1.35)/2.1);
     const tip=bell(x/(1.16*bulb))*bell((y+3.12+drop)/.82);
     const wing=bell((a-1.42*flare)/.52)*bell((y+3.48+drop)/.7);
     const septum=bell(x/.5)*bell((y+3.95+drop)/.55);
-    V[i+2]+=live*(.22*bridge*ridge+.32*nose*tip+.18*wing+.12*septum);
-    V[i+1]-=live*(.38*tip+.16*septum);
+    V[i+2]+=live*(.15*bridge*ridge+.10*nose*tip+.11*wing+.08*septum);
+    V[i+1]-=live*(.15*tip+.08*septum);
     V[i]+=Math.sign(V[i]||1)*live*.10*(flare-1)*wing;
   }
 

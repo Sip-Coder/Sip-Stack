@@ -24,7 +24,7 @@ export function roundEyes(face,watch) {
     const fixation=new T.Vector2();
     const original=dome.material;
     const m=dome.material=original.clone();
-    m.customProgramCacheKey=()=> 'studio-hazel-v3';
+    m.customProgramCacheKey=()=> 'studio-hazel-v4';
     m.onBeforeCompile=shader=>{
       original.onBeforeCompile(shader);
       const gaze=shader.uniforms.eyeGaze.value;
@@ -46,9 +46,11 @@ export function roundEyes(face,watch) {
       // Drop the two fixed white spots from the authored iris.
       shader.fragmentShader=shader.fragmentShader.replace(
         'diffuseColor.rgb=mix(diffuseColor.rgb,glintTint,min(c,1.));','');
+      // Keep the iris round after the authored axis scales. The hazel
+      // reaches the lid at rest while the corners stay open on a glance.
       shader.fragmentShader=shader.fragmentShader.replace(
         'vec2 p=(eyePoint-eyeGaze-vec2(0.,.0009))/vec2(.0102,.0111);',
-        'vec2 p=refractIris((eyePoint-eyeGaze-vec2(0.,.0009))/vec2(.0077,.0084));');
+        'vec2 p=refractIris((eyePoint-eyeGaze-vec2(0.,.0009))/vec2(.00945,.01025));');
       shader.fragmentShader='uniform float lidPose[3],eyeSide;\n'+shader.fragmentShader
         .replace(
         '#include <alphatest_fragment>',`
