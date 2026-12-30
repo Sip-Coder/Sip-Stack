@@ -30,6 +30,8 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Sofia’s plating tweezers](review/campus-pinch.md) shows her pinching and releasing the garnish with her thumb and index finger.
 
+[Sip Equip knuckles](review/equip-knuckles.md) follows the barista’s stirring hand and the winery host’s fingers through a grip and release.
+
 [Equip hands](review/equip-hands.md) shows both readers before and after the open-hand fit, with earlier grip studies of the tasting host and espresso barista.
 
 [Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room guests and tasting host. The [jaw study](review/equip-faces-anatomy.md) and [cheek study](review/equip-faces-cheeks.md) are archived.
