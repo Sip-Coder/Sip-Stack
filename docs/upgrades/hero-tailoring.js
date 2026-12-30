@@ -1,3 +1,4 @@
+import {joinTrousers} from './hero-threads.js';
 import {embroider} from './hero-shoulder.js';
 import {collar} from './hero-collar.js';
 import {exteriorPoint, exteriorSkinWeights} from '../characters/human-exterior.js';
@@ -101,6 +102,7 @@ export function heroTailoring(rig) {
     // The shoulder fit already isolated the studio garment from the cached pattern.
     gather(clothes,true);
     fitRomaWaist(rig,clothes);
+    joinTrousers(rig);
     return;
   }
   const pieces = rig.garments.surfaces;
@@ -130,6 +132,7 @@ export function heroTailoring(rig) {
       facing(sleeve,'#8e233a');
     }
     facing(pieces.hoodie[0],'#791b2b');
+    joinTrousers(rig);
     return;
   }
   facing(pieces.apronSkirt[0],'#31536f',true);
@@ -267,7 +270,7 @@ function fitRomaWaist(rig,clothes) {
   panel.bind(clothes.skeleton,clothes.bindMatrix);
   rig.root.add(panel);
   hips.remove(seat);
-  buckle.position.z+=.003;
+  buckle.position.z+=.006;
   const harness=rig.chest.children.find(m=>m.name==='Roma chest'&&m.material.metalness<.1);
   harness.geometry=harness.geometry.clone();
   const tether=harness.geometry.attributes.position;
