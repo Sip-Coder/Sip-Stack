@@ -87,48 +87,6 @@ function placeFeature(node, spec) {
   // the group origin pulls that patch back into the skull.
   if (node.userData.canonFlat !== true) node.scale.z *= scale;
   node.userData.canonScale = scale;
-  node.userData.canonSign = Math.sign(node.scale.x) || 1;
-}
-
-// Pose writes the blink onto scale.y after the studio tick. Reapply the
-// canon shrink on draw so the opening stays small without fighting blink.
-// This Three.js build calls onBeforeRender on drawn meshes, not groups.
-// Pose writes the blink and brow height onto the group, so the hold has
-// to run from a child mesh at draw time.
-function drawnMesh(node) {
-  if (!node) return null;
-  if (node.isMesh) return node;
-  return node.children.find(child => child.isMesh) || null;
-}
-
-function holdCanonScale(node) {
-  const canon = node.userData.canonScale;
-  const mesh = drawnMesh(node);
-  if (!canon || !mesh) return;
-  const prior = mesh.onBeforeRender;
-  mesh.onBeforeRender = function (...args) {
-    prior?.apply(this, args);
-    node.scale.x = (node.userData.canonSign || 1) * canon;
-    if (node.scale.y === node.userData.canonApplied) return;
-    let aperture = node.scale.y;
-    if (node.userData.canonApplied == null && Math.abs(aperture - canon) < 1e-5) aperture = 1;
-    // Roma's rest lids can open a little past the posed aperture.
-    // Blink still drives the close, and the canon width stays put.
-    node.scale.y = aperture * canon * (node.userData.lidOpen || 1);
-    node.userData.canonApplied = node.scale.y;
-  };
-}
-
-function holdBrowDrop(node, drop) {
-  const mesh = drawnMesh(node);
-  if (!mesh) return;
-  const prior = mesh.onBeforeRender;
-  mesh.onBeforeRender = function (...args) {
-    prior?.apply(this, args);
-    if (node.position.y === node.userData.canonBrowY) return;
-    node.userData.canonBrowY = node.position.y - drop;
-    node.position.y = node.userData.canonBrowY;
-  };
 }
 
 export function reshapeFace(rig) {
@@ -150,15 +108,11 @@ export function reshapeFace(rig) {
         eye.userData.lidOpen = 1.08;
       }
       placeFeature(eye, spec);
-      holdCanonScale(eye);
       const closed = rig.head.getObjectByName('closed eyelid ' + side);
       if (closed) closed.userData.canonFlat = true;
       placeFeature(closed, spec);
       const brow = rig.head.getObjectByName('brow ' + side);
-      if (brow) {
-        brow.position.x = side * spec.newX;
-        holdBrowDrop(brow, spec.browDrop);
-      }
+      if (brow) brow.position.x = side * spec.newX;
     }
     const mouth = face.getObjectByName('Roma smile') || rig.head.getObjectByName('Roma smile');
     if (mouth) {
@@ -175,7 +129,13 @@ export function reshapeFace(rig) {
       const brow = face.getObjectByName('sippy-brow-' + side);
       if (brow) {
         brow.position.x = (side === 'L' ? 1 : -1) * spec.newX;
-        holdBrowDrop(brow, spec.browDrop);
+        // The authored animator writes the absolute brow height every
+        // tick. Keep the studio offset outside it, present even in the
+        // first shadow or colour pass and independent of draw count.
+        const arch = new T.Group();
+        arch.position.y = -spec.browDrop;
+        brow.parent.add(arch);
+        arch.add(brow);
       }
     }
     for (const piece of face.children) {
