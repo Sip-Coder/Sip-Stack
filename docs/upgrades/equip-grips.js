@@ -159,7 +159,8 @@ function pour(actor,sides,config) {
             const tipped=1-smooth(time,3.1,4.1)+smooth(time,12.3,13.3);
             extra-=tipped*(f===2 || f===3 ? .00088 : .00063);
           }
-          else extra=!f ? .00765 : thumb ? .00135 : .00053;
+          // The shorter little finger sits closer to the glass foot.
+          else extra=!f ? .00855 : thumb ? .00135 : .00053;
         }
         const radius=r(pt.y,angle)+pad+allowance+clearance+extra;
         target.set(x+sign*radius*Math.cos(angle),pt.y,radius*Math.sin(angle));
@@ -198,16 +199,28 @@ export function fingerMotion(actor,sides,id,cup) {
       if(tool && (sign>0 || id===6)) return tool(hand,sign,f,p,pad,pulse);
       const free=walking ? 1 : service ? 1-smooth(hand.position.y,.92,1.17) : 0;
       const lift=table ? smooth(hand.position.y,.85,.96) : 0;
-      const amplitude=table ? .26*lift : cup && f===0 ? -.052 : .069+.141*free;
-      const angle=-sign*amplitude*(.48+.9*pulse+.16*(2-f))*(f===4 ? .55 : 1);
+      // Held grips keep the previous curl. The reading rest rises from the
+      // index to the little finger, and the ring follows the little finger.
+      const cascade=table && f<4 ? [1.22,1.10,1.00,.88][f] : f===4 ? .55 : 1;
+      const linked=table && f===1 ? .06 : table && f===0 ? .03 : 0;
+      const rest=table ? .11*(1-.35*lift) : 0;
+      const amplitude=table ? rest+.16*lift : cup && f===0 ? -.052 : .069+.141*free;
+      // A seated curl stays still. The table contact is set from one pose,
+      // and a curl pulse would push a fingertip through the page or table.
+      const wave=table && lift<.2 ? 0 : pulse;
+      const sway=table && lift<.2 ? pulse : wave;
+      const shape=table ? (.52+.55*wave+linked+.08*(2-Math.min(f,3))) : (.48+.9*pulse+.16*(2-f));
+      const angle=-sign*amplitude*shape*cascade;
       axis.set(0,0,1).applyQuaternion(hand.quaternion);
       rotation.setFromAxisAngle(axis,angle);
       const turn=(pt,pivot)=>pt.sub(pivot).applyQuaternion(rotation).add(pivot);
       turn(p[6],p[2]); turn(p[9],p[2]);
-      rotation.setFromAxisAngle(axis,angle*.6-.027*sign*Math.sin(phase-.7)*(table?lift:1));
+      const dip=table && f===0 ? .57 : table ? .75 : .6;
+      rotation.setFromAxisAngle(axis,angle*dip-.027*sign*Math.sin(phase-.7)*(table?lift:1));
       turn(p[9],p[6]);
       if(table) {
-        rotation.setFromAxisAngle(up,(1-lift)*.048*pulse);
+        const gap=f===0 ? .056 : f===1 ? .030 : f===3 ? .046 : .034;
+        rotation.setFromAxisAngle(up,(1-lift)*gap*sway);
         turn(p[6],p[2]); turn(p[9],p[2]);
       }
       service?.fit(sign,f,p,pad,pulse);

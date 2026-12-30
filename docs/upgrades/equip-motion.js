@@ -4,6 +4,7 @@ import {sampleCup} from './equip-cup.js';
 import {cargo} from './equip-carry.js';
 import {fingerMotion} from './equip-grips.js';
 import {handStudy} from './equip-hands.js';
+import {fitEquipHands} from './equip-hand-fit.js';
 import * as T from 'three';
 import {expressionStudy} from './equip-expression.js';
 import { serviceSetting, cooperTools, sampleTask } from './equip-props.js';
@@ -147,6 +148,7 @@ function fitSatchel(root) {
 }
 
 export function upgradeStaff(root, row) {
+  fitEquipHands(root);
   const {animate, action, duration} = root.userData;
   const {torso, face, sides} = staffRig(root);
   const [hips, chest] = torso;
