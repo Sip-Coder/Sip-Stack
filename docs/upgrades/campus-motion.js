@@ -211,6 +211,14 @@ export function campusStudy(id,member,spec) {
       swing+=walk*((.047*tempo-.039-(spec.pack?.036:0))*cos(phase-.64)
         +.021*sin(2*phase-.42))+.037*side*shift;
       elbow-=.054*tempo+.066*settle+.036*walk*sin(phase-.47);
+      // The walking rig already supplies opposing arm swing and elbow
+      // lag. Apron wearers have empty hands, so keep a softer bend and
+      // let their own stride lead instead of doubling the effort.
+      if (strolling && spec.apron && !spec.museum) {
+        shoulder *= 1-.62*walk;
+        swing *= .26;
+        elbow *= .23;
+      }
       shiftGrip?.(progress);
     }
     const attune = attend && attend({mesh,actor,t,time,walk,phase,progress,shoulder,bank});
