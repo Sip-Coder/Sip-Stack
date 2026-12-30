@@ -161,9 +161,10 @@ if (labKind<.5) {
 } else if (labKind<3.5) {
   float arc=labPoint.x+.34*labPoint.z+.027*sin(14.*labPoint.y+labPoint.x*9.);
   #ifndef LAB_CAMPUS_HAIR
-    labPattern=.115*labLine(1550.*arc)+.067*labLine(430.*arc);
+    // Broad bands stay visible on a portrait; the finer cuts fade first.
+    labPattern=.30*labLine(92.*arc)+.22*labLine(190.*arc)+.12*labLine(430.*arc)+.05*labLine(1100.*arc);
   #endif
-  labSatin=.25;
+  labSatin=.36;
 } else if (labKind<4.5) {
   labSatin=.29;
 } else if (labKind<5.5) {

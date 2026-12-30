@@ -112,14 +112,17 @@ const pigment = /* glsl */`
   // each actor's grooming. Broad bands survive when fine fibres fade out.
   float strand = fibreU * 142. + 6. * sin(vRest.y*28. + vRest.x*18.);
   float comb = cos(strand) * (1.0 - smoothstep(1.,3.,fwidth(strand)));
+  // A wider lock band stays readable when the fine comb fades at portrait size.
+  float lock = fibreU * 46. + 3. * sin(vRest.y*14. + vRest.x*9.);
+  float broad = cos(lock) * (1.0 - smoothstep(1.1,3.2,fwidth(lock)));
   // Fine strands split off the larger locks. Filter independently so the
   // hairline keeps its colour at a distance and during camera rotation.
   float fibres = 4.8*strand+1.9*sin(strand*1.19)+1.22*sin(strand*.47+vRest.y*54.);
   float hairs = (sin(fibres)+.61*cos(fibres*1.43)) * (1.-smoothstep(.9,3.1,fwidth(fibres)));
-  comb=.69*comb+.85*hairs;
+  comb=.62*broad+.74*comb+.9*hairs;
   float root = smoothstep(.13,.198,y) * smoothstep(.018,.07,vRest.z);
   diffuseColor.rgb*=1.-hair*root*uDetail*.11;
-  float relief = fabric * clothRelief + hair * .28 * comb + skin * .078 * medium * lint;
+  float relief = fabric * clothRelief + hair * .42 * comb + skin * .078 * medium * lint;
   diffuseColor.rgb *= 1.0 + uDetail * relief;
 `;
 
@@ -151,7 +154,7 @@ const fill = /* glsl */`
     if (dot(hairT, hairT) > 1e-8) {
       hairT = normalize(hairT);
       float hairU = clamp((y - .12) / .12, 0., 1.);
-      diffuseColor.rgb *= mix(vec3(.74,.72,.70), vec3(1.06,1.03,.98), smoothstep(0.,.65,hairU));
+      diffuseColor.rgb *= mix(vec3(.68,.66,.64), vec3(1.1,1.05,1.0), smoothstep(0.,.62,hairU));
       #if NUM_DIR_LIGHTS > 0
       for (int li = 0; li < NUM_DIR_LIGHTS; li++) {
         vec3 hairL = directionalLights[li].direction;
@@ -162,7 +165,7 @@ const fill = /* glsl */`
         float primary = pow(sqrt(max(0., 1. - pow(dot(primaryT, hairH), 2.))), 72.);
         float secondary = pow(sqrt(max(0., 1. - pow(dot(secondaryT, hairH), 2.))), 16.);
         outgoingLight += directionalLights[li].color * hair * facing *
-          (vec3(.9,.88,.84) * primary * .45 + diffuseColor.rgb * secondary * .7);
+          (vec3(.94,.91,.86) * primary * .82 + diffuseColor.rgb * secondary * 1.05);
       }
       #endif
     }
