@@ -92,6 +92,11 @@ with sync_playwright() as pw:
         // thumb). Archived and current meshes can have different density.
         function strips(name) {
           const g=groups.find(gr=>gr.name===name),out=[];
+          // The palm web is indexed, while each digit retains 16 rings.
+          if(name.startsWith('Hand '))return [
+            {first:g.vert,n:23,rows:19},
+            ...Array.from({length:5},(_,digit)=>({first:g.vert+437+144*digit,n:9,rows:16,digit}))
+          ];
           for(let j=g.start;j<g.end;) {
             const first=I[j],n=max(I[j+1],I[j+2])-first;
             if(n<=0)throw Error('Bad hand strip');
@@ -101,9 +106,14 @@ with sync_playwright() as pw:
           }
           return out;
         }
-        function ring({first,n,rows},fraction) {
+        function ring({first,n,rows,digit},fraction) {
           const point=new T.Vector3(),start=first+n*Math.round(fraction*(rows-1));
-          for(let i=start;i<start+n;i++)point.add(v.fromArray(P,3*i));
+          for(let i=start;i<start+n;i++){
+            // The three welded side vertices reference the preceding ray.
+            const j=i-start;
+            const shared=digit>0&&digit<4&&!fraction&&j>0&&j<4;
+            point.add(v.fromArray(P,3*(shared?first-144+9-j:i)));
+          }
           return point.multiplyScalar(1/n);
         }
         const arms=utensils.map((obj,j)=>{
@@ -128,7 +138,7 @@ with sync_playwright() as pw:
           let gapX=0;
           for(const [j,{obj,hand,fore,pos,skin}] of arms.entries()) {
             inv.copy(obj.quaternion).invert();
-            const knuckle=ring(hand[0],.69).sub(obj.position).applyQuaternion(inv);
+            const knuckle=ring({first:hand[0].first+309,n:24,rows:1},0).sub(obj.position).applyQuaternion(inv);
             drift=max(drift,Math.abs(knuckle.z)/hypot(knuckle.x,knuckle.z));
             const elbow=ring(fore,3/11),wrist=ring(fore,9/11);
             const outward=Math.abs(elbow.x);

@@ -1,4 +1,4 @@
-"""Inspect the spoon and all five paddle grips across both campuses."""
+"""Inspect grips around the spoon, five paddles and nine paired sample sets."""
 import argparse
 import os
 
@@ -23,8 +23,8 @@ with sync_playwright() as pw:
         TourPeople[key]=(...args)=>rig=build(...args);
       }
       const {min,max,abs}=Math, vec=()=>new Vector3();
-      const report={actors:0,hands:0,poses:0,triangles:0,clearanceMM:1,gapMM:0,facetMM:0,thumbMM:0,seekMM:0};
-      const inverse=new Matrix4();
+      const summary=()=>({actors:0,hands:0,poses:0,triangles:0,clearanceMM:1,gapMM:0,facetMM:0,thumbMM:0,seekMM:0});
+      const reports={samples:summary(),utensils:summary()};
       function edge(a,b) {
         const x=b.x-a.x,z=b.z-a.z;
         const u=min(1,max(0,-(a.x*x+a.z*z)/(x*x+z*z||1)));
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
         if(min(u,v,w)>0||max(u,v,w)<0)return 0;
         return min(edge(a,b),edge(b,c),edge(c,a));
       }
-      function study(g,geo,name,tool,grip){
+      function study(g,geo,name,tool,grip,report){
         const check=(ok,why)=>{if(!ok)throw Error(name+' '+g.name+' '+why)};
         // The shaft is turned around local Y. Read the two rings
         // bracketing the whole grip, clear of the collars and tools.
@@ -49,7 +49,17 @@ with sync_playwright() as pw:
         // the inscribed polygon as well as the outer cylinder.
         const facets=tool.geometry.parameters.segments;
         const inset=r-min(...radii)*Math.cos(Math.PI/facets);
-        check(near<-.064&&far>.064&&r>0&&inset<.00008,'unexpected handle profile');
+        const stem=tool.getObjectByName('Crystal stem');
+        const band=tool.getObjectByName('Sample band');
+        const label=tool.getObjectByName('Sample code');
+        const low=stem?-.051:-.064;
+        const high=stem?.055:band?.044:label?.058:.064;
+        check(near<(stem?-.043:low)&&far>=high-1e-6&&r>0&&inset<.00008,'unexpected handle profile');
+        // The crystal coating adds 0.1 mm. The foot gains 1.4 mm of
+        // radius over the next 7 mm immediately below the straight stem.
+        const shell=stem?max(...stem.geometry.parameters.points.map(p=>p.x)):r;
+        if(stem)check(abs(r-.0056)<1e-7&&abs(near+.044)<1e-7&&shell>r,'unexpected stem');
+        const inverse=new Matrix4();
         const I=geo.index.array,P=geo.attributes.position.array,N=geo.attributes.normal.array;
         const offset=g.vert, stride=g.to/3-offset;
         const links=new Map(), edges=new Set(), used=new Set([0]);
@@ -82,6 +92,8 @@ with sync_playwright() as pw:
         const centres=Array.from({length:80},vec);
         report.hands++;
         return (t,replay)=>{
+          tool.updateMatrix();
+          inverse.copy(tool.matrix).invert();
           const gaps=[1,1,1,1,1,1];
           for(const i of used){
             const j=3*(offset+i);
@@ -90,7 +102,7 @@ with sync_playwright() as pw:
             if(!Number.isFinite(p.lengthSq())||!(abs(n.fromArray(N,j).length()-1)<.01))
               check(false,'invalid vertex '+i+' t='+t);
             p.y-=grip;
-            if(!(abs(p.y)<.064))check(false,'beyond straight handle '+i+' height '+p.y);
+            if(!(p.y>low&&p.y<high))check(false,'beyond straight handle '+i+' height '+p.y);
             // Require each opposing pad independently. Knuckles alone
             // can make a floating thumb pass a whole-digit gap check.
             if(i<437||(i-437)%144>=99) {
@@ -113,7 +125,8 @@ with sync_playwright() as pw:
             const A=v[u-offset],B=v[w-offset],C=v[z-offset];
             // Exact distance to the axial projection of the triangle.
             // A chord between clear vertices can cut into the cylinder.
-            const clear=radius(A,B,C)-r;
+            const outer=stem?max(shell,r+.2*(near-min(A.y,B.y,C.y))):r;
+            const clear=radius(A,B,C)-outer;
             if(!(clear>.000015))check(false,'shaft overlap '+[u-offset,w-offset,z-offset]+' at '+t+' by '+clear);
             report.clearanceMM=min(report.clearanceMM,1000*clear);
             n.fromArray(N,u*3).add(q.fromArray(N,w*3)).add(q.fromArray(N,z*3)).transformDirection(inverse);
@@ -134,29 +147,36 @@ with sync_playwright() as pw:
       const jobs=[
         [0,6.9,0], [2,10.77,.623,.37],
         [37,10.43,.682,.441], [47,10.43,.669,.428],
-        [54,10.43,.667,.425], [64,10.43,.674,.429]
+        [54,10.43,.667,.425], [64,10.43,.674,.429],
+        [1,2*Math.PI/.946],
+        ...[[40,.91],[43,.97],[45,1.04],[48,.88],[55,.94],[59,1.02],[63,.92],[65,1]]
+          .map(([id,tempo])=>[id,11.82/tempo])
       ];
       for(const base of [27,168])for(const [id,duration,right,left] of jobs){
         const row=cast[base+id],root=await revision(row,new AbortController().signal);
-        const tool=root.getObjectByName(id?'Paddle':'Beech spoon');
+        const sample=right===undefined,report=sample?reports.samples:reports.utensils;
+        const names=id===1?['Blue sample','Amber sample']:['Sample A','Sample B'];
         let geo;
         root.traverseVisible(n=>{if(n.geometry?.attributes.position?.array===rig.positions)geo=n.geometry});
         root.userData.animate(0);
-        const hands=(id?['R','L']:['R']).map(side=>study(rig.groups.find(g=>g.name==='Hand '+side),
-          geo,row.tab+' '+row.name,tool,side==='R'?right:left));
+        const hands=(id?['R','L']:['R']).map((side,i)=>{
+          const tool=root.getObjectByName(sample?names[i]:id?'Paddle':'Beech spoon');
+          return study(rig.groups.find(g=>g.name==='Hand '+side),geo,row.tab+' '+row.name,
+            tool,sample?0:i?left:right,report);
+        });
         for(let k=0;k<=48;k++){
           const t=k%48*duration/48;
           root.userData.animate(t);
-          tool.updateMatrix();
-          inverse.copy(tool.matrix).invert();
-          for(const sample of hands)sample(t,k===48);
+          for(const read of hands)read(t,k===48);
         }
         report.actors++;
         dispose(root);
       }
-      return report;
+      return reports;
     }""")
     browser.close()
     print(result)
-    assert result["actors"] == 12 and result["hands"] == 22
-    assert result["poses"] == 1056 and result["seekMM"] < .01
+    for kind, actors, hands in [("utensils", 12, 22), ("samples", 18, 36)]:
+        group = result[kind]
+        assert group["actors"] == actors and group["hands"] == hands
+        assert group["poses"] == 48 * hands and group["seekMM"] < .01
