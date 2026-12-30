@@ -84,6 +84,8 @@ The source figures are stylized. The checks below can catch jumps or a failed gr
 
 ## Checks
 
+Run `python tools/check-upgrade-reviews.py` to check cast links and local evidence files. Link coverage measures whether each appearance is referenced. Read the individual notes for what was inspected and what still needs work.
+
 Serve the site with `python -m http.server 9000 --directory docs`. With Python Playwright installed, run `python tools/check-upgrades.py http://localhost:9000`. Set `CHROME` to use an installed Chromium. The checks cover layout, reduced motion, playback, material isolation, persistence, export, shared portraits and returning to People.
 
 Run `python tools/check-upgrade-actors.py http://localhost:9000` to load both versions of every entry. It samples transforms and vertices, renders both actors under matching lights, and checks that the baseline stays intact. Pass zero-based cast indices after the URL to narrow the run.
@@ -101,6 +103,7 @@ python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-astra-hands.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
+python tools/check-upgrade-servo.py http://localhost:9000
 python tools/check-upgrade-hero-faces.py http://localhost:9000
 python tools/check-upgrade-hero-hands.py http://localhost:9000
 python tools/check-upgrade-hero-reach.py http://localhost:9000
@@ -113,7 +116,9 @@ python tools/check-upgrade-reflections.py http://localhost:9000
 python tools/check-upgrade-explorer-hair.py http://localhost:9000
 python tools/check-upgrade-guide-portrait.py http://localhost:9000
 python tools/check-upgrade-tour-features.py http://localhost:9000
+python tools/check-upgrade-tour-lids.py http://localhost:9000
 python tools/check-upgrade-equip-attention.py http://localhost:9000
+python tools/check-upgrade-equip-turn.py http://localhost:9000
 python tools/check-upgrade-shoulders.py http://localhost:9000
 python tools/check-upgrade-campus-walk-fit.py http://localhost:9000
 python tools/check-upgrade-village-oars.py http://localhost:9000
@@ -201,6 +206,7 @@ python tools/check-upgrade-campus-flight.py http://localhost:9000
 python tools/check-upgrade-campus-river.py http://localhost:9000
 python tools/check-upgrade-equip-wildlife.py http://localhost:9000
 python tools/check-upgrade-village-portrait.py http://localhost:9000
+python tools/check-upgrade-village-expression.py http://localhost:9000
 python tools/check-upgrade-village-fit.py http://localhost:9000
 python tools/check-upgrade-village-waistcoat.py http://localhost:9000
 python tools/check-upgrade-equip-contours.py http://localhost:9000
