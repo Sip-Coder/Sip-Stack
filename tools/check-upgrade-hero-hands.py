@@ -87,9 +87,17 @@ with sync_playwright() as pw:
           check(components(adj,new Set(adj.keys()))===1,'detached geometry');
           check(p.count-edges.size+a.length/3===1,'bridge between digits');
           check(components(adj,nails)===5,'nail bed count');
-          const weights=name==='Left hand'?[0,.16,.34,.5,.68,.9,1]:[0];
+          const left=name==='Left hand';
+          const weights=left?[0,.16,.34,.5,.68,.9,1]:
+            [0,.2,.4,.6,.8,1,[.27,.15,.1],[.4,.58,.53],[.76,.92,.83],[.89,.78,.67]];
           for(const w of weights) {
-            if(name==='Left hand')mesh.morphTargetInfluences[0]=w;
+            if(left) mesh.morphTargetInfluences[0]=w;
+            else {
+              // Probe the unequal curls as well as both endpoints.
+              const arc=u=>[4*u*(1-u),u*(2*u-1)];
+              const [inner,outer,thumb]=Array.isArray(w)?w:[w,w,w];
+              mesh.morphTargetInfluences.splice(0,5,...arc(inner),...arc(outer),thumb);
+            }
             check(!crossing(mesh),'self-intersection at '+w);
           }
           report[label]=weights.length;

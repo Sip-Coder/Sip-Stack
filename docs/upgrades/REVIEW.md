@@ -76,7 +76,7 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Hands at Villa Solara](review/astra-hands.md) shows how the two Astra guides open their palms and rest their other thumbs against their pockets.
 
-[Sippy and Roma’s hands](review/hero-hands.md) compares the finger gaps, thumb bend and nails during a watch check and a wave.
+[Sippy and Roma’s hands](review/hero-hands.md) shows how the hands swing past the clothing and how the fingers curl as each explorer breaks into a run.
 
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 

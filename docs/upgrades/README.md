@@ -103,6 +103,7 @@ python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
 python tools/check-upgrade-hero-faces.py http://localhost:9000
 python tools/check-upgrade-hero-hands.py http://localhost:9000
+python tools/check-upgrade-hero-reach.py http://localhost:9000
 python tools/check-upgrade-hero-life.py http://localhost:9000
 python tools/check-upgrade-hero-continuity.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000

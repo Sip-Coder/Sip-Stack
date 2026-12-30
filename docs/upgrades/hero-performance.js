@@ -83,8 +83,9 @@ export function openPalm(mesh) {
   g.setAttribute('normal',normal);
   g.setAttribute('position',position);
   mesh.updateMorphTargets();
-  return frame=>{
+  return (frame,grip)=>{
     const u=frame.emote;
-    mesh.morphTargetInfluences[0]=u<0?1:1-pulse(u,.11,.32,.679,.91)*(.91+.064*sin(PI*u*8.8));
+    const loose=.54+.46*grip;
+    mesh.morphTargetInfluences[0]=T.MathUtils.lerp(loose,.09-.064*sin(PI*u*8.8),pulse(u,.11,.32,.679,.91));
   };
 }

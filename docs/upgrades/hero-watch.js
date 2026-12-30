@@ -45,9 +45,10 @@ export function easeHand(hand) {
   g.morphAttributes.normal=[posed.attributes.normal];
   g.computeBoundingSphere();
   mesh.updateMorphTargets();
-  return frame=>{
+  return (frame,grip)=>{
     const u=frame.emote;
     const settle=ramp(u,.035,.31)*(1-ramp(u,.665,.925));
-    mesh.morphTargetInfluences[0]=.16+settle*(.45+.06*Math.sin(10*u));
+    const loose=.42-.36*grip;
+    mesh.morphTargetInfluences[0]=T.MathUtils.lerp(loose,.61+.06*Math.sin(10*u),settle);
   };
 }
