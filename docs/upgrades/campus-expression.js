@@ -11,6 +11,8 @@ import * as T from 'three';
 import {looseHair} from './campus-locks.js';
 import {contours,finish,filaments} from './campus-features.js';
 import {cup} from './campus-conversation.js';
+import {anatomy} from './campus-anatomy.js';
+import {blinkAmount,saccade} from './campus-life.js';
 
 const {abs,sin,cos,exp,min,max,PI}=Math;
 const bell=x=>exp(-x*x);
@@ -259,7 +261,7 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
   return basis;
 }
 
-function follow(actor,eyes,base,m,locks) {
+function follow(actor,eyes,base,m,locks,id) {
   const {stitch}=actor.body.geometry.attributes;
   stitch.setUsage(T.DynamicDrawUsage);
   const basis=hairAndEyes(m,actor,eyes,locks);
@@ -298,14 +300,14 @@ function follow(actor,eyes,base,m,locks) {
     stitch.clearUpdateRanges();
     const horizontal=view.dot(right), vertical=view.dot(up), depth=max(.12,view.dot(forward));
     // A pair of short gaze shifts, including the return to fixation.
-    const s=time%3.46;
-    const jump=ease((s-.23)/.084)-ease((s-.88)/.102);
-    const flick=fixation ? .006*sin(6.12*time) : paired ? .019*jump+.008*sin(4*time) : .058*jump+.016*sin(time*6.2)+scan;
+    const idle=saccade(time,id,paired?.028:.046);
+    const hold=fixation ? 1 : 0;
+    const flick=fixation ? .006*sin(6.12*time)+.35*idle.x : paired ? idle.x+.004*sin(4*time) : idle.x+scan*(1-hold);
     for(const [k,eye] of eyes.entries()) {
       const x=fixation ? clamp((fixation.x+(k?-span:span))/fixation.z,-.37,.37)+flick
         : clamp((horizontal+(k?-.031:.031))/depth,-.305,.305)+flick;
-      const y=fixation ? clamp(fixation.y/fixation.z,-.365,.29)+.004*sin(5.09*time)
-        : paired ? clamp(vertical/depth,-.374,.24)+.009*jump : clamp(vertical/depth,-.26,.23)+.026*jump;
+      const y=fixation ? clamp(fixation.y/fixation.z,-.365,.29)+.004*sin(5.09*time)+.3*idle.y
+        : paired ? clamp(vertical/depth,-.374,.24)+idle.y : clamp(vertical/depth,-.26,.23)+idle.y;
       const cx=.5*(actor.spec.man?3.1:2.99)*actor.spec.identity.eyeWidth;
       const first=eye.from;
       for(let i=first;i<eye.to;i+=3) {
@@ -350,6 +352,7 @@ export function expression(m,actor,id) {
   sculpt(m,actor,parts,indices);
   cartilage(m,parts.at(-1).to);
   profile(m,parts[0],parts.at(-1).to);
+  anatomy(m,parts);
   trimNape(m);
   const locks=patches(m,'Hair');
   const earpieces=ears(m,actor,parts,indices,locks);
@@ -367,7 +370,7 @@ export function expression(m,actor,id) {
   const lids=indices.map(i=>eyelids(parts,i,rest,V));
   // Disable the source's whole-eye scale blink on this copy alone.
   m.eyes=[[0,0],[0,0]];
-  const gaze=follow(actor,eyes,parts[0],m,locks);
+  const gaze=follow(actor,eyes,parts[0],m,locks,id);
   const tension=finish(actor,parts,indices);
   const fringe=filaments(actor,parts,indices);
   const strands=comb(actor,locks,m,cut);
@@ -430,10 +433,8 @@ export function expression(m,actor,id) {
     cupLook=cue.glance;
     pageScan=reading*(.17*sin(4.05*clock)-.08);
     const {voice,listen,emphasis}=cue;
-    const cycle=(time+blink+.73*id)%(10.18+.149*(id%9));
-    const at=t=>ease((t+.087)/.087)*ease((.172-t)/.151);
-    const blinkAmount=at(cycle-1.29)+at(cycle-4.18-.104*(id%12))+at(cycle-8.57);
-    const shut=blinkAmount+(1-blinkAmount)*(attention?.closeEyes??0);
+    const shutAmount=blinkAmount(time,id,blink);
+    const shut=shutAmount+(1-shutAmount)*(attention?.closeEyes??0);
     const fold=shut*shut;
     // The upper lids ease down with a lowered gaze. A listener's smile
     // tightens the eyes briefly at the crest of a nod.
