@@ -9,9 +9,19 @@ const bell=x=>exp(-x*x);
 // The pitched arm that carries a guide has its own rigid transform.
 export function armFit(mesh,id,walk,cycle,study) {
   const {spec,man}=mesh;
+  if (spec.apron && !spec.museum) {
+    // Empty hands pass the hem with a small arc on each stride. Ease
+    // the shoulder back in at the ends of the swing. The long service
+    // apron needs a little extra clearance just at the fingertips.
+    const pass = sin(2*PI*cycle-.48)**2;
+    const service = spec.role === 'pour' || spec.role === 'stir';
+    const flare = man ? .022+.008*walk*pass : .041+walk*(.013*pass-.005);
+    const returnAngle = man ? .02 : service ? .007 : .023;
+    return {flare,returnAngle};
+  }
   const clearance=spec.museum ?
     (id===4 ? .256 : (man ? [.147,.192,.153,.157,.142,.198] : [.21,.232,.186,.167,.198,.24])[spec.style]) :
-    (man ? .067 : spec.apron ? .132 : .092);
+    (man ? .067 : .092);
   const flare=clearance+.016*walk*cos(2*PI*cycle+.28)**2+.008*study;
   // On the work shirts the right arm advances past a pouch on the belt.
   // Ease the forearm back in as the hand swings behind the hip.
@@ -20,7 +30,7 @@ export function armFit(mesh,id,walk,cycle,study) {
     return {flare:{right:flare+around,left:flare},
       returnAngle:{right:flare+.052+.45*around,left:flare+.052}};
   }
-  return {flare,returnAngle:flare+(spec.apron&&!man ? .026 : .047)};
+  return {flare,returnAngle:flare+.047};
 }
 
 // In both campus exports, the right harness reverses winding under the
