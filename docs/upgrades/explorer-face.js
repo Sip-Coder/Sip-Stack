@@ -27,7 +27,7 @@ function romaEye(head,side) {
   margin(white,side,false,true);
   const material=white.material=white.material.clone();
   material.userData.blueprintId='sclera';
-  material.customProgramCacheKey=()=> 'explorer-cornea-v3';
+  material.customProgramCacheKey=()=> 'explorer-cornea-v4';
   // Group scale now carries both the canon shrink and the blink. The iris
   // shader still wants the blink aperture alone, otherwise an open eye
   // would squash the pupil with the smaller socket.
@@ -38,8 +38,9 @@ function romaEye(head,side) {
   const apertureUniform={get value(){
     const canon=eye.userData.canonScale||1;
     const applied=eye.userData.canonApplied;
+    const open=eye.userData.lidOpen||1;
     const blink=applied!=null && Math.abs(eye.scale.y-applied)<1e-4
-      ? eye.scale.y/canon : eye.scale.y;
+      ? eye.scale.y/canon/open : eye.scale.y;
     return aperture.set(1, blink, 1);
   }};
   material.onBeforeCompile=shader=>{
@@ -56,7 +57,7 @@ function romaEye(head,side) {
       if(orbital.z>.5) {
         vec2 eyeAt=orbital.xy*vec2(1.,apertureScale.y);
         // Keep the eye moving behind the lid as the upper margin descends.
-        vec2 p=refractIris((eyeAt-irisOffset.xy+vec2(.0007,-.00098))/.01085);
+        vec2 p=refractIris((eyeAt-irisOffset.xy+vec2(.0007,-.00098))/.01105);
         float r=length(p), a=atan(p.y,p.x);
         float aa=clamp(.54*fwidth(r),.008,.39);
         float band=.5+.5*sin(45.*a+3.*sin(9.*a)+7.*r)*sin(19.*a-4.*r);
@@ -67,10 +68,10 @@ function romaEye(head,side) {
         iris=mix(vec3(.009,.006,.004),iris,smoothstep(.555-aa,.555+aa,r));
         float inner=1.-smoothstep(-.0198,-.011,orbital.x);
         float lower=1.-smoothstep(.0,.0026,abs(orbital.y+.0087));
-        vec3 sclera=mix(diffuseColor.rgb*vec3(.98,.97,.95),vec3(.58,.36,.28),inner*.42);
-        diffuseColor.rgb=mix(iris,sclera,smoothstep(1.-aa,1.+aa,r))*(1.-.12*upper);
-        diffuseColor.rgb+=lower*.03*(1.-inner);
-        diffuseColor.rgb*=mix(.92,1.,smoothstep(-.004,.010,orbital.y));
+        vec3 sclera=mix(diffuseColor.rgb*vec3(1.,.995,.985),vec3(.62,.40,.32),inner*.32);
+        diffuseColor.rgb=mix(iris,sclera,smoothstep(1.-aa,1.+aa,r))*(1.-.06*upper);
+        diffuseColor.rgb+=lower*.02*(1.-inner);
+        diffuseColor.rgb*=mix(.97,1.,smoothstep(-.004,.010,orbital.y));
       }`);
     cornealLight(shader,{
       uniforms:'uniform vec3 apertureScale,irisOffset;',
@@ -84,8 +85,8 @@ function romaEye(head,side) {
         float catchD=max(0.,1.-dot(catchN,normalize(vec3(-.16,.26,1.))));
         // Keep the Face-framing catch on the iris. The pupil check
         // treats any channel at or above 42 as outside the pupil.
-        float catchIris=smoothstep(.40,.54,length(lensUV));
-        outgoingLight+=vec3(1.,.985,.95)*exp(-catchD/.0072)*.88*smoothstep(.2,.7,apertureScale.y)*catchIris;
+        float catchIris=smoothstep(.46,.58,length(lensUV));
+        outgoingLight+=vec3(1.,.99,.96)*exp(-catchD/.0084)*1.12*smoothstep(.2,.7,apertureScale.y)*catchIris;
       }
       #include <opaque_fragment>`);
   };

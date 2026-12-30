@@ -112,7 +112,9 @@ function holdCanonScale(node) {
     if (node.scale.y === node.userData.canonApplied) return;
     let aperture = node.scale.y;
     if (node.userData.canonApplied == null && Math.abs(aperture - canon) < 1e-5) aperture = 1;
-    node.scale.y = aperture * canon;
+    // Roma's rest lids can open a little past the posed aperture.
+    // Blink still drives the close, and the canon width stays put.
+    node.scale.y = aperture * canon * (node.userData.lidOpen || 1);
     node.userData.canonApplied = node.scale.y;
   };
 }
@@ -142,7 +144,11 @@ export function reshapeFace(rig) {
   if (roma) {
     for (const side of [-1, 1]) {
       const eye = rig.head.getObjectByName('eye ' + side);
-      if (eye) eye.userData.canonFlat = true;
+      if (eye) {
+        eye.userData.canonFlat = true;
+        // Youthful opening, still inside the authored lid range.
+        eye.userData.lidOpen = 1.08;
+      }
       placeFeature(eye, spec);
       holdCanonScale(eye);
       const closed = rig.head.getObjectByName('closed eyelid ' + side);
