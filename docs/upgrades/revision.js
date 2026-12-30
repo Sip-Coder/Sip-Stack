@@ -11,9 +11,10 @@ export async function revision(row, signal) {
     } else if (row.kind === 'Wildlife') {
       (await import('./wildlife.js')).naturalMotion(root, row);
     } else if (row.tab === 'Sip Equip') {
-      const [{upgradeStaff}, {tailorStaff}] = await Promise.all([
-        import('./equip-motion.js'), import('./equip-tailoring.js')
+      const [{upgradeStaff}, {tailorStaff}, {fitStaff}] = await Promise.all([
+        import('./equip-motion.js'), import('./equip-tailoring.js'), import('./equip-proportions.js')
       ]);
+      fitStaff(root, row);
       upgradeStaff(root, row);
       tailorStaff(root, row);
       if (/\/shots-3[45]\.webp$/.test(row.image)) {

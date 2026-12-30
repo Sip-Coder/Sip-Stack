@@ -2,6 +2,7 @@ import * as T from 'three';
 import {equipModel} from '../people/equip-live.js';
 import {dispose} from '../people/models.js';
 import {upgradeStaff} from './equip-motion.js';
+import {fitStaff} from './equip-proportions.js';
 import {tailorStaff} from './equip-tailoring.js';
 import {cafeTable} from './equip-props.js';
 
@@ -15,6 +16,7 @@ export async function seatGuests(first,row,signal) {
   const second=await equipModel(other,signal);
   try {
     signal.throwIfAborted();
+    fitStaff(second,other);
     upgradeStaff(second,other);
     tailorStaff(second,other);
     const side=a ? -1 : 1;
