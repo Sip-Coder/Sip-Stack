@@ -1,3 +1,4 @@
+import {fitHarness} from './equip-harness.js';
 import * as T from 'three';
 
 // The service towel used to share space with the front of the apron.
@@ -47,7 +48,7 @@ function towel(hips, trim) {
 // The Equip export preserves the order of the garment strips, but tools
 // precede them and vary in size. Locate the shirt's first two rings and
 // the start of the skirt by their bind pose, never by a character ID.
-export function fitApron(actor) {
+export function fitApron(actor,add,quad) {
   const {index,attributes:{position:p,color,skinIndex,skinWeight}}=actor.geometry;
   const waist=actor.userData.equipPanels.x;
   let shirt,skirt;
@@ -97,4 +98,5 @@ export function fitApron(actor) {
     }
     towel(actor.skeleton.bones[waist],new T.Color().fromBufferAttribute(color,belt));
   }
+  fitHarness(actor,shirt,add,quad);
 }
