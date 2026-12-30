@@ -23,7 +23,14 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Press operator](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra03) · Use **Hands** to follow the two grips through the bottom of the stroke.
 - [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-hummin) · Choose **Hands** and watch the fingers unfold into a wave. Pause and rotate to check the thumb hinge and palm pad in profile.
 - [Grape picker](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra01) · Slow the action to ¼× and follow the fruit from the trellis to the crate. Compare the knees and elbows at the lowest reach.
-- [Harvester](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-harvester) · Watch the return trip from the side. Check where the feet land as the worker backs up.
+- [Harvester](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-harvester) · Watch the return trip from the side. Check where the feet land as the worker backs up. From behind, the straw hat should sit on a continuous groom, with hair still visible at the nape.
+- [Grower · intake](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-0) · The straw boater. Orbit behind the head and check the hair under the brim, the nape, and the join where the neck meets the head.
+- [Packing operator](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-4) · Work cap. Check the hair at the temples and nape, and the neck join in profile.
+- [Cellar worker · processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-2) · Bare head. Orbit the nape and jaw and look for a hard ring where the neck meets the head.
+- [Visitor 04](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg04) · Turn to profile and check the neck under the jaw and behind the ear.
+- [Cellar worker](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cellar-worker) · Cap. Check the hair below the brim and the throat under the jaw.
+- [Oarsman](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-oarsman) · Cap. From behind, check the hair at the nape and the neck join.
+- [Pier hand](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-pier-hand) · Watch cap. Check the hair at the sides and the neck join.
 - [Cooper](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-6) · Step through the three strikes on the hoop driver. Watch the mallet head meet the tool.
 - [Sofia](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-89) · Follow the garnish as the tweezers pick it up and release it on the plate.
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Check the glass stem during the pour, then zoom in on the embroidered apron and sleeve braid.
@@ -120,6 +127,7 @@ python tools/check-upgrade-village-harbor.py http://localhost:9000
 python tools/check-upgrade-village-stem.py http://localhost:9000
 python tools/check-upgrade-collar.py http://localhost:9000
 python tools/check-upgrade-fine-hair.py http://localhost:9000
+python tools/check-upgrade-hat-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000
 python tools/check-upgrade-equip-shoulders.py http://localhost:9000
 python tools/check-upgrade-equip-wrap.py http://localhost:9000

@@ -186,8 +186,125 @@ function settleRestingCheeks(root, head, first, id) {
 // Keep the original differences in jaw breadth, cheek projection, nose and
 // colouring. Round the plane changes below the cheek and at the chin. The
 // speech and smile controls deform the new skin through GPU morph targets.
+// Loop subdivision shrinks the vault, occiput and nape. Hair, hats and the
+// neck were fitted to the authored 456-point shell, so restore that shell
+// everywhere except the reshaped face. Source vertex order stays unchanged.
+function junctionSeat(x,y,z) {
+  const face=smoothstep(z,.015,.05)*(1-smoothstep(y,.155,.185));
+  const jaw=smoothstep(z,.02,.05)*(1-smoothstep(y,.07,.09));
+  return 1-Math.max(face,jaw);
+}
+
+export function seatHeadJunction(root,first) {
+  const shell=root.getObjectByName('Facial contours');
+  const tris=root.userData.equipHeadTris;
+  if(!shell||!tris) return;
+  const source=root.geometry.attributes.position;
+  const g=shell.geometry, p=g.attributes.position, n=g.attributes.normal;
+  const tri=new T.Triangle(), hit=new T.Vector3(), best=new T.Vector3(), v=new T.Vector3();
+  const moved=new Uint8Array(p.count);
+  const old=n.array.slice();
+  for(let i=0;i<p.count;i++) {
+    v.fromBufferAttribute(p,i);
+    const seat=junctionSeat(v.x,v.y,v.z);
+    if(seat<.02) continue;
+    let nearest=Infinity;
+    for(let t=0;t<tris.length;t+=3) {
+      tri.a.fromBufferAttribute(source,first+tris[t]);
+      tri.b.fromBufferAttribute(source,first+tris[t+1]);
+      tri.c.fromBufferAttribute(source,first+tris[t+2]);
+      tri.closestPointToPoint(v,hit);
+      const d=hit.distanceToSquared(v);
+      if(d<nearest){nearest=d;best.copy(hit);}
+    }
+    if(!Number.isFinite(nearest)) continue;
+    p.setXYZ(i,v.x+(best.x-v.x)*seat,v.y+(best.y-v.y)*seat,v.z+(best.z-v.z)*seat);
+    moved[i]=1;
+  }
+  p.needsUpdate=true;
+  g.computeVertexNormals();
+  // Keep the authored face normals. Refresh only the seated junction and
+  // the vertices that share an edge with it.
+  const touch=moved.slice();
+  const index=g.index.array;
+  for(let j=0;j<index.length;j+=3) {
+    const a=index[j],b=index[j+1],c=index[j+2];
+    if(moved[a]||moved[b]||moved[c]) touch[a]=touch[b]=touch[c]=1;
+  }
+  for(let i=0;i<p.count;i++) {
+    if(touch[i]) continue;
+    n.setXYZ(i,old[3*i],old[3*i+1],old[3*i+2]);
+  }
+  n.needsUpdate=true;
+}
+
+// The Upgrade head replaces the authored shell, so the neck cylinder's
+// top ring reads as a hard lip. Tuck that ring under the skull, carry
+// the nape of the visible head down over it, and match the join colour.
+export function blendEquipNeck(root,headIndex,first) {
+  const {position:p,color:c,skinIndex:j,normal}=root.geometry.attributes;
+  // The neck column is the joint under the head. Its bind origin differs
+  // by rig, so take the upper rings from that column's own top.
+  const neck=headIndex-1;
+  const ids=[];
+  let yMax=-Infinity,cx=0,cz=0;
+  for(let i=0;i<p.count;i++) {
+    if(j.getX(i)!==neck && j.getY(i)!==neck) continue;
+    ids.push(i);
+    yMax=Math.max(yMax,p.getY(i));
+    cx+=p.getX(i); cz+=p.getZ(i);
+  }
+  if(ids.length<12) return;
+  cx/=ids.length; cz/=ids.length;
+  let hr=0,hg=0,hb=0;
+  for(let i=first;i<first+456;i++){hr+=c.getX(i);hg+=c.getY(i);hb+=c.getZ(i);}
+  hr/=456; hg/=456; hb/=456;
+  const rest=root.geometry.attributes.restPosition;
+  for(const i of ids) {
+    const t=smoothstep(p.getY(i),yMax-.11,yMax-.004);
+    if(t<=0) continue;
+    const x=p.getX(i)-cx, z=p.getZ(i)-cz;
+    const nx=cx+x*(1-.48*t), ny=p.getY(i)+.046*t, nz=cz+z*(1-.48*t);
+    p.setXYZ(i,nx,ny,nz);
+    rest?.setXYZ(i,nx,ny,nz);
+    c.setXYZ(i,
+      c.getX(i)+(hr-c.getX(i))*.85*t,
+      c.getY(i)+(hg-c.getY(i))*.85*t,
+      c.getZ(i)+(hb-c.getZ(i))*.85*t);
+  }
+  p.needsUpdate=c.needsUpdate=true;
+  if(rest) rest.needsUpdate=true;
+  normal.needsUpdate=true;
+  const shell=root.getObjectByName('Facial contours');
+  if(!shell) return;
+  const s=shell.geometry.attributes.position, sc=shell.geometry.attributes.color;
+  for(let i=0;i<s.count;i++) {
+    const y=s.getY(i), z=s.getZ(i);
+    // Carry the lower rim down over the neck, including the jaw sides.
+    // Keep the chin, which sits low and forward, on the settled face.
+    const chin=smoothstep(z,.07,.11)*(1-smoothstep(y,.02,.055));
+    const rim=(1-chin)*(1-smoothstep(y,.0,.07));
+    if(rim<=0) continue;
+    const nape=rim;
+    s.setY(i,y-.024*rim);
+    s.setZ(i,z-.004*rim*smoothstep(-z,-.02,.04));
+    sc.setXYZ(i,
+      sc.getX(i)+(hr-sc.getX(i))*.28*nape,
+      sc.getY(i)+(hg-sc.getY(i))*.28*nape,
+      sc.getZ(i)+(hb-sc.getZ(i))*.28*nape);
+  }
+  s.needsUpdate=sc.needsUpdate=true;
+  shell.geometry.computeVertexNormals();
+}
+
 export function portraitSkin(root,head,first,features) {
   const {index,attributes:{position,color,skinWeight,normal}}=root.geometry;
+  const sourceTris=[];
+  for(let j=0;j<index.count;j+=3) {
+    const a=index.getX(j)-first,b=index.getX(j+1)-first,c=index.getX(j+2)-first;
+    if(a>=0&&a<456&&b>=0&&b<456&&c>=0&&c<456) sourceTris.push(a,b,c);
+  }
+  root.userData.equipHeadTris=sourceTris;
   const points=Array.from({length:456},(_,i)=>new T.Vector3().fromBufferAttribute(position,first+i));
   let {weights,triangles}=refine(index,first,points);
   const jaw=clamp((points[57].x-.0525)/.0041,-1,1);

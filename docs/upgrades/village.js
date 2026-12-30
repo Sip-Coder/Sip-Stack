@@ -6,6 +6,7 @@ import { punchDown } from './village-vat.js';
 import { villageModel } from '../people/village-live.js';
 import { tailorVillage } from './village-tailoring.js';
 import { portrait, conversation } from './village-portrait.js';
+import { applyVillageHatHair } from './village-hat-hair.js';
 import { harvest, reach, levelWine, fitHandles } from './village-contact.js';
 
 // The watch and its winding crown follow the forearm, leaving the wrist
@@ -151,6 +152,7 @@ function performance(root,row,paired=false) {
   tailorVillage(worker,row);
   const settleHands=sculptHands(worker);
   const animateFace=portrait(worker,row,paired);
+  applyVillageHatHair(root);
   const animateWine=worker.wine && levelWine(worker.wine);
   // Set the sitting bones slightly aft of the thwart centre. At the end
   // of the pull the handles should finish just in front of the hips.
