@@ -6,11 +6,11 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 ## Restored portraits
 
-The studio uses the facial proportions, lip shapes, eyes and visor from [fe1bb64](https://github.com/Sip-Coder/Sip-Stack/commit/fe1bb6438cc67dbaba038744612e5477f821deba). The newer hair, clothing, lighting, contact and weight transfer remain. The Original pane and People use their existing models.
+The studio starts with the facial proportions, lip shapes, eyes and visor from [fe1bb64](https://github.com/Sip-Coder/Sip-Stack/commit/fe1bb6438cc67dbaba038744612e5477f821deba). The newer hair, clothing, lighting, contact and weight transfer remain. The Original pane and People use their existing models.
 
 Watch [Aline](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-47) in **Face**. She looks up briefly from the mash to acknowledge a visitor. Compare the same point in the stroke when checking the eyes and cheek line. The two panes use different performances. The light under a cap also changes with the viewing angle.
 
-[Cheek movement during speech](review/campus-cheeks.md) shows the current lower-cheek fit on Chef Leo and Jo. The same adjustment applies to all 210 Uni and Sip Academy appearances.
+[From cheekbone to chin](review/campus-jaw.md) follows Leo, Jo and Aline as they turn. The [six-second comparison](review/faces-and-hands.html#jaw) shows the lower jaw and the phone shadow filter. The [earlier study](review/campus-cheeks.md) isolates how the lower cheek follows a smile. Both adjustments apply to all 210 Uni and Sip Academy appearances.
 
 The campus articulation check measures the range of mouth opening and corner movement in six replies by Mira, Dante and Lina. The Equip checks cover lip and cheek position, chin height, beard fit and blinking. The Heroes checks cover eye spacing, the visor display, paused expressions and replay.
 
@@ -21,6 +21,8 @@ The campus articulation check measures the range of mouth opening and corner mov
 [Following one face in conversation](review/paired-portraits.md) shows how to inspect the selected speaker in 34 two-person scenes.
 
 [Paused faces and replay](review/hero-continuity.md) checks the same pose across a redraw. [Head turns during long visits](review/campus-continuity.md) follows the changing gaze of campus guests. [Blinking and listening](review/equip-continuity.md) tracks what happens between lines and after several minutes of playback.
+
+[The museum visitors](review/museum-grips.md) relax their hands as they stop. [Rafi and Ada](review/shelf-grips.md) close their grips before lifting each bottle. [Sippy and Roma’s tailoring](review/hero-threads.md) follows the fabric through a running stride.
 
 [Campus hand close-ups](review/campus-fingers.md) cover 120 free hands across 82 appearances, including a [six-second wave comparison](review/media/campus-fingers.mp4). The [Village gesture study](review/village-fingers.md) covers 11 hands on seven workers, including the two sides of a conversation. The [palm comparison](review/village-palms.md) shows how the skin joins the fingers in all 11 Village roles.
 

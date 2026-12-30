@@ -100,21 +100,32 @@ with sync_playwright() as pw:
                 }
               }
               if(estate){
-                // Shirt is capped 28 mm below and 22 mm above the first
-                // ring. Verify that both real cap centres still match.
+                // The fitted linen collar is an open loft. Check the centres
+                // of both sewn rims, 16 mm below and 25 mm above the skin
+                // anchor. Each of the 24 vertices is repeated by the two
+                // adjoining panels in the unindexed triangle stream.
                 const shirt=body.geometry.attributes.position, w=body.geometry.drawRange.count;
                 const axis=a.fromBufferAttribute(p,count/4).sub(b.fromBufferAttribute(p,3*count/4));
                 b.fromBufferAttribute(p,0).sub(c.fromBufferAttribute(p,count/2));
                 b.cross(axis).transformDirection(head.matrix);
                 const inverse=new T.Matrix4().copy(body.matrix).invert();
-                a.copy(rim).addScaledVector(b,.022).applyMatrix4(inverse);
-                c.copy(rim).addScaledVector(b,-.028).applyMatrix4(inverse);
-                let hi=1,lo=1;
-                for(let k=0;k<w;k++){
-                  pt.fromBufferAttribute(shirt,k);
-                  hi=min(hi,pt.distanceToSquared(a));lo=min(lo,pt.distanceToSquared(c));
+                b.transformDirection(inverse);
+                rim.applyMatrix4(inverse);
+                for(const [dy,inner,outer] of [[-.016,.070,.081],[.025,.063,.067]]){
+                  const points=[];
+                  c.copy(rim).addScaledVector(b,dy);
+                  for(let k=0;k<w;k++){
+                    pt.fromBufferAttribute(shirt,k).sub(c);
+                    if(abs(pt.dot(b))>1e-5)continue;
+                    const r=pt.length();
+                    if(r<inner||r>outer||points.some(v=>v.distanceToSquared(pt)<1e-10))continue;
+                    points.push(pt.clone());
+                  }
+                  if(points.length!==24)throw Error('Missing collar rim '+[i,t,dy,points.length]);
+                  a.set(0,0,0);
+                  for(const point of points)a.add(point);
+                  data.anchor=max(data.anchor,a.length()/points.length);
                 }
-                data.anchor=max(data.anchor,Math.sqrt(max(hi,lo)));
               }
             };
             for(const t of [0,.38,1.32,2.43,3.74,4.32,5.36,5.76,6.49,7.21,8.25,9.05]) {

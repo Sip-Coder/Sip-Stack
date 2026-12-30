@@ -144,7 +144,7 @@ export function mouth(actor,lower,upper) {
 // Join the moving aperture to the actual skin grid. Every column attaches
 // to its own edge and an interpolated point on the face. At full closure
 // both strips share one edge. No detached crease tubes or floating lids.
-export function lidSkin(m,actor,base,eyes,blend=false) {
+export function lidSkin(m,actor,base,eyes,blend=false,{socket=false}={}) {
   const {V,head,spec}=m,skin=new T.Color(spec.skin);
   const geo=new T.BufferGeometry(),cols=[],triangles=[],rgb=[];
   const source=actor.body.geometry.attributes.color;
@@ -168,13 +168,16 @@ export function lidSkin(m,actor,base,eyes,blend=false) {
       };
       const [i,a]=lateral(Math.floor(row)),[next,r]=lateral(Math.floor(row)+1),f=row%1;
       const tip=rgb.length/3;
-      cols.push({tip,k,i,a,next,r,f,w,high});
+      cols.push({tip,k,i,a,next,r,f,w,high,brow:tip+eye.width*bands+bands-2});
       tint.fromBufferAttribute(source,i/3).lerp(tmp.fromBufferAttribute(source,i/3+1),a);
       tint.lerp(tmp.fromBufferAttribute(source,next/3).lerp(new T.Color().fromBufferAttribute(source,next/3+1),r),f);
       for(let b=0;b<bands;b++) {
         const t=b/(bands-1);
         const wet=b===0;
-        const tone=(high?above:below)[b];
+        // The key light cannot see the entire upturned shelf under the
+        // eyelashes. Ease the occlusion out where the lid meets the cheek.
+        const shade=socket&&!high ? .45+.31*t*t : 1;
+        const tone=(high?above:below)[b]*shade;
         tmp.copy(tint).lerp(skin,.37*(1-t));
         rgb.push(tmp.r*tone*(wet?1.11:1),tmp.g*tone*(wet ? .71 : .94+.06*t),tmp.b*tone*(wet ? .79 : .96+.04*t));
         if(j&&b) {
@@ -223,6 +226,17 @@ export function lidSkin(m,actor,base,eyes,blend=false) {
         for(let b=0;b<bands;b++) {
           const amount=(high?.18:.43)+.56*gate(b,.15,4.57);
           v.fromBufferAttribute(n,tip+b).lerp(dir,amount).normalize();
+          n.setXYZ(tip+b,v.x,v.y,v.z);
+        }
+      }
+      // Each lower strip is followed by its matching upper strip.
+      // Blend the socket slopes across the opening, so the lower lid
+      // won't catch a second white highlight as the lashes meet.
+      if(socket) for(const {tip,high,brow} of cols) {
+        if(high) continue;
+        dir.fromBufferAttribute(n,brow);
+        for(let b=0;b<bands;b++) {
+          v.fromBufferAttribute(n,tip+b).lerp(dir,.36-.19*b/(bands-1)).normalize();
           n.setXYZ(tip+b,v.x,v.y,v.z);
         }
       }
