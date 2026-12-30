@@ -38,8 +38,8 @@ with sync_playwright() as pw:
         check(!!paper===spec.reader && fingers.length===2,'incorrect hand assignments');
         hands+=fingers.length;
         if(paper) readers++;
-        // The last five surfaces per hand are index through pinky, then
-        // thumb. Each digit has 33 rings of 16 vertices, in one draw.
+        // The pinch retains five 33 × 16 digit surfaces. Free hands
+        // use connected webs and rounded tips on the new control cage.
         const stride=33*16;
         const schedule=paper?[0,.86,walk,...[.16,.275,.44,.56,.72,.83,.95].map(u=>walk+u*pause)]:[0,.67,walk+.4*pause];
         for(const t of schedule){
@@ -49,7 +49,8 @@ with sync_playwright() as pw:
             const base=hand.to/3-5*stride;
             const tips=[];
             for(let j=0;j<5;j++){
-              const tip=point(base+(j+1)*stride-1);
+              const tip=hand.held?point(base+(j+1)*stride-1):
+                point(hand.vert+[297,393,489,585,673][j]);
               check(Number.isFinite(tip.length()),'invalid fingertip');
               for(const previous of tips)tipSpacing=Math.min(tipSpacing,tip.distanceTo(previous));
               tips.push(tip);
