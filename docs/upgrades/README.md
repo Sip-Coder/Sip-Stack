@@ -41,7 +41,7 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-hummin) · Confirm the helmet, visor and antenna are unchanged and that no hair fibres appear.
 - [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and compare the smaller, spaced eyes, the lid line and the lower brow. In Upgrade and Studio light, check the key on the left cheek, the cooler fill, and the soft shadow under the chin.
 - [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Face** and check that the brows stay on the forehead. Turn about 60 degrees for the side view; a full profile is mostly hair. The hair edge should separate from the backdrop without a hard white rim.
-- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the smaller visor eyes blink and glance. Turn to the side to see the visor curve. The visor should keep a shaped highlight, and the shell should stay the same character.
+- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Upgrade** and **Face**. The **Hummin expression** picker under Camera focus browses all 33 faces. **Live idle** keeps the previous visor. Named faces can differ left and right, and the ear rings follow the expression. Turn to the side to see the visor curve. The visor should keep a shaped highlight, and the shell should stay the same character.
 - [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Compare Split, then Upgrade. The left pane stays on People lighting.
 
 The link selects the actor only. Your lighting, colors and notes stay local.
@@ -94,6 +94,7 @@ python tools/check-upgrade-guides.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
 python tools/check-upgrade-hero-faces.py http://localhost:9000
+python tools/check-upgrade-hummin-expressions.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
 python tools/check-upgrade-explorer-face.py http://localhost:9000
 python tools/check-upgrade-reflections.py http://localhost:9000
@@ -184,7 +185,7 @@ python tools/check-upgrade-studio-lighting.py http://localhost:9000
 
 [Close-up portraits](review/portraits.md) covers facial movement, attachments and clothing studies.
 
-[Hero eyes and faces](review/hero-eyes-faces.md) compares Sippy, Roma and Hummin before and after the eye, lid and proportion pass.
+[Hero eyes and faces](review/hero-eyes-faces.md) compares Sippy, Roma and Hummin before and after the eye, lid and proportion pass. [Hummin expressions](review/hummin-expressions.md) covers the 33 studio faces, the picker, and the ear-ring lights.
 
 [Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
 

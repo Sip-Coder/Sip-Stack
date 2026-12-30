@@ -115,6 +115,11 @@ input[type=range]::-moz-range-thumb {background:var(--teal);width:.75rem;height:
 #focus legend {float:left;margin-bottom:.62rem}
 #focus .switch {clear:both}
 #focus button {padding-inline:.28rem}
+#hummin-expr {border-top:1px solid var(--line);padding:.95rem 0}
+#hummin-expr legend {margin-bottom:.55rem}
+.expr-row {display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.4rem}
+.expr-row select {flex:1;min-width:8rem}
+.expr-row button {flex:none}
 .status-line {gap:.5rem;padding:.45rem 0;border-top:1px solid var(--line);font-size:.75rem;color:var(--muted)}
 #help {font-size:.75rem;gap:.28rem}
 #help svg {width:1rem;height:1rem}

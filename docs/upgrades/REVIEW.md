@@ -36,7 +36,7 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Campus faces and idle life](review/campus-faces-life.md) follows Fern, Jo, Chef Leo and Pia through the readable anatomy reshape and the irregular blink, saccade, breath and weight-shift idle.
 
-[Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
+[Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra. [Hummin expressions](review/hummin-expressions.md) adds 20 studio faces to the existing 13, with per-eye lids and brows, ear-ring colour and pulse, and a picker on Heroes Hummin.
 
 [Open the Heroes and estate review](review/estate-and-heroes.md) for the three Heroes, three Villa Solara guides and ten estate workers.
 
