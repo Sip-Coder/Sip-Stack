@@ -5,6 +5,7 @@ import {gesture,openPalm} from './hero-performance.js';
 import {heroTailoring} from './hero-tailoring.js';
 import {makeBlinker, makeSaccades} from './hero-life.js';
 import {humminVisor} from './hero-visor.js';
+import {humminExpressions} from './hummin-face.js';
 
 // The controller rebuilds the joint rotations at each fixed tick. Add the
 // performance here, before cloth, hair, optical displays and face posing.
@@ -16,6 +17,7 @@ export function heroStudy(rig) {
   if (robot) {
     rig.gloveContact=servoHands(rig);
     humminVisor(rig);
+    humminExpressions(rig);
   }
   else {
     explorerFace(rig);
@@ -130,6 +132,10 @@ function attention(frame,t,roma,blinker,saccade) {
 function humminAttention(rig,frame,t,blinker,saccade) {
   const face=rig.humminFace;
   if(!face)return;
+  if (face.expressions) {
+    face.expressions.update(frame,t,blinker,saccade);
+    return;
+  }
   const look=saccade.step(t,.28);
   if(saccade.jumped) blinker.trigger(t);
   face.blink.value=blinker.value(t);

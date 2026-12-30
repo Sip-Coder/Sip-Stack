@@ -104,6 +104,18 @@
           <button data-do="hands" data-icon="hand">Hands</button>
         </div>
       </fieldset>
+      <fieldset id="hummin-expr" hidden>
+        <legend>Hummin expression</legend>
+        <div class="expr-row">
+          <button type="button" id="expr-prev" aria-label="Previous expression">Prev</button>
+          <select id="expr-pick" aria-label="Hummin expression"></select>
+          <button type="button" id="expr-next" aria-label="Next expression">Next</button>
+        </div>
+        <div class="expr-row">
+          <button type="button" id="expr-live">Live idle</button>
+          <button type="button" id="expr-cycle" aria-pressed="false">Cycle</button>
+        </div>
+      </fieldset>
       <div class="status-line">
         <span id="saved" role="status"></span>
         <button id="help" data-icon="info">Controls</button>
