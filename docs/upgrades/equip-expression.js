@@ -415,6 +415,9 @@ function oralCavity(head,cheeks,lips,p,w) {
 // as that hand rests. Gaps between short phrases leave room for a reaction.
 function dialogue(t,second) {
   const beat=(t+(second ? 0 : 5.9))%11.8;
+  // Level the head before speaking. Stay level through lip seals and
+  // short phrase breaks, then ease into the listening tilt at handoff.
+  const listening=1-wave(beat,3.47,4.04,8.61,9.23);
   if(!second) {
     // A listens, draws a breath and gives a measured answer. B answers
     // in three shorter phrases, smiling before the last one.
@@ -427,7 +430,7 @@ function dialogue(t,second) {
     const smile=.67*wave(beat,.82,1.29,2.31,2.98)+.43*wave(beat,6.76,7.48,8.16,9.24);
     const brow=.46*wave(beat,.29,.63,.91,1.36)+.64*wave(beat,5.38,5.82,6.02,6.46);
     const nod=.093*wave(beat,.54,.84,.97,1.36)-.029*wave(beat,3.68,3.94,4.18,4.43);
-    return {smile,brow,nod,opening,round:phrase*(.42+.58*lead**2)};
+    return {smile,brow,nod,opening,listening,round:phrase*(.42+.58*lead**2)};
   }
   const phrase=wave(beat,4.04,4.26,5.14,5.32)+wave(beat,5.48,5.65,7.07,7.23)
     +wave(beat,7.47,7.61,8.24,8.49);
@@ -438,7 +441,7 @@ function dialogue(t,second) {
   const smile=wave(beat,1.07,1.68,2.35,3.35)+.72*wave(beat,7.28,8.09,8.78,10.02);
   const brow=.79*wave(beat,3.49,4.07,4.48,5.05)+.4*wave(beat,10.9,11.13,11.34,11.75);
   const nod=.067*wave(beat,.43,.63,.71,.96)+.052*wave(beat,.92,1.09,1.14,1.42);
-  return {smile,brow,nod,opening,round:phrase*(.4+.6*lead**2)};
+  return {smile,brow,nod,opening,listening,round:phrase*(.4+.6*lead**2)};
 }
 
 // Attention travels with whichever hand is active. A periodic cubic spline
@@ -632,8 +635,7 @@ export function expressionStudy(root,face,sides,held,id,scent) {
       const angle=Math.atan2(-local.y,Math.max(.15,talking ? Math.hypot(local.x,local.z) : local.z));
       const limit=moving ? .12+.33*checking : angle<0 ? .112 : .205;
       const pitch=inspecting ? clamp((lamp ? .62 : .695)*angle,-.18,.49) : talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
-      // The listening guest tips the head a little. The speaker stays level.
-      const listen=talking && (phrase?.opening||0)<.08 ? .028*sin(t*.63+id) : 0;
+      const listen=talking ? .028*sin(t*.63+id)*phrase.listening : 0;
       const nod=talking ? dialogue(((t-.11)%duration+duration)%duration,id===35).nod : 0;
       q.setFromEuler(angles.set(pitch+nod,yaw,-.11*yaw+listen));
     }
