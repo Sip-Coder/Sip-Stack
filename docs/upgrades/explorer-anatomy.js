@@ -4,14 +4,12 @@ const {abs, exp, hypot, sign} = Math;
 const ramp = T.MathUtils.smoothstep;
 const bell = (v, w) => exp(-(v * v) / (w * w));
 
-// Loomis canon: the face is about five eye-widths across, with one
-// eye-width between the eyes. Current studio faces sit near 3.4.
-// Keep hair, colour and the rest of the skull; shrink the sockets to
-// that width and keep the authored spacing, which already sits near
-// one eye-width once the openings match canon.
+// Half-widths in the head frame. Leave room for the skin to cover the
+// socket edges. Evaluate the apparent opening with the lids, lashes and
+// iris in place, since the socket dimensions alone miss that occlusion.
 export const CANON = {
-  sippy: {oldX: 0.0244, oldY: 0.075, oldW: 0.0178, newX: 0.0224, newW: 0.0112, face: 0.056, browDrop: 0.0052},
-  roma: {oldX: 0.0274, oldY: 0.081, oldW: 0.0198, newX: 0.0272, newW: 0.0136, face: 0.068, browDrop: 0.0046},
+  sippy: {oldX: 0.0244, oldY: 0.075, oldW: 0.0178, newX: 0.0228, newW: 0.0121, face: 0.056, browDrop: 0.0052},
+  roma: {oldX: 0.0274, oldY: 0.081, oldW: 0.0198, newX: 0.0277, newW: 0.01435, face: 0.068, browDrop: 0.0046},
 };
 
 function remapOrbit(x, y, spec) {
@@ -104,8 +102,8 @@ export function reshapeFace(rig) {
       const eye = rig.head.getObjectByName('eye ' + side);
       if (eye) {
         eye.userData.canonFlat = true;
-        // Youthful opening, still inside the authored lid range.
-        eye.userData.lidOpen = 1.08;
+        // Keep the upper lid in contact with the iris after widening.
+        eye.userData.lidOpen = 1.045;
       }
       placeFeature(eye, spec);
       const closed = rig.head.getObjectByName('closed eyelid ' + side);
@@ -124,6 +122,9 @@ export function reshapeFace(rig) {
     for (const socket of face.children) {
       if (!socket.children.some(m => m.material?.userData.blueprintId === 'sclera')) continue;
       placeFeature(socket, spec);
+      // Move dome, rims and both moving lids together. The bridge
+      // previously hid more of the inner corner than the outer one.
+      socket.position.z += 0.00042;
     }
     for (const side of ['L', 'R']) {
       const brow = face.getObjectByName('sippy-brow-' + side);
