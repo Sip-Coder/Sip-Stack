@@ -20,6 +20,8 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Campus hand close-ups](review/campus-fingers.md) cover 120 free hands across 82 appearances, including a [six-second wave comparison](review/media/campus-fingers.mp4). The [Village gesture study](review/village-fingers.md) covers 11 hands on seven workers, including the two sides of a conversation. The [palm comparison](review/village-palms.md) shows how the skin joins the fingers in all 11 Village roles.
 
+[Jo and the café guests](review/campus-table-hands.md) rest their hands beside the saucer and turn their palms towards the listener as they speak.
+
 [Tess pays by phone](review/campus-mobile.md) follows her thumb on the glass, four fingers on the case and the [approach to the reader](review/media/campus-mobile.mp4).
 
 [Sofia’s plating tweezers](review/campus-pinch.md) shows her pinching and releasing the garnish with her thumb and index finger.

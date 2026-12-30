@@ -6,13 +6,14 @@ from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
 parser.add_argument("url")
+parser.add_argument("--seated", action="store_true", help="Check both hands of the paired café guests")
 args = parser.parse_args()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME"), args=["--enable-unsafe-swiftshader"])
     page = browser.new_page(reduced_motion="reduce")
     page.goto(args.url.rstrip("/") + "/people/")
     page.wait_for_selector("article")
-    result = page.evaluate("""async () => {
+    result = page.evaluate("""async seated => {
       const {revision}=await import('../upgrades/revision.js');
       const {dispose}=await import('./models.js');
       const {TourPeople}=await import('../campus/people.js?v=carry1');
@@ -27,16 +28,21 @@ with sync_playwright() as pw:
           return r;
         };
       }
-      // Explicitly exclude supports, pages, tablets, tools and seated hands.
+      // Keep the original free-hand sample separate from the seated pass.
       // Several of those share the same source vertex count as an idle hand.
       const jobs=new Map();
       for(const id of [3,11,14,15,17,19,20,21,23,24,25,26,27,28,29,30,31,32,79])jobs.set(id,'RL');
       for(const id of [4,5,7,8,9,10,16,18,22,71])jobs.set(id,'R');
       for(const id of [0,6,70,72,73,74,76,78,80,81,89,98])jobs.set(id,'L');
+      if(seated){
+        jobs.clear();
+        for(const id of [12,13,84,85,99,100,101,102])jobs.set(id,'RL');
+      }
       const report={actors:0,hands:0,poses:0,triangles:0,minFacing:1,normalError:0,driftMM:0,
         replayMM:0,minFingerMM:Infinity,minDifferenceMM:Infinity,gestures:[]};
       const {min,max,abs}=Math, vec=()=>new Vector3();
       const times=[0,.18,.55,1.03,1.82,2.36,2.65,3.79,4.1,5.41,6.15,7.41,8.03,9.85];
+      if(seated)times.push(3.15,8.76,10.4);
       const wave=Array.from({length:53},(_,k)=>k/8);
       function handStudy(g,geo,label){
         const check=(ok,why)=>{if(!ok)throw Error(label+' '+why)};
@@ -211,10 +217,14 @@ with sync_playwright() as pw:
         report.actors++;
       }
       return report;
-    }""")
+    }""", args.seated)
     browser.close()
     print(result)
-    assert result["actors"] == 82 and result["hands"] == 120
-    assert result["poses"] == 2200 and result["triangles"] == 2772000
-    assert len(result["gestures"]) == 8
+    if args.seated:
+        assert result["actors"] == 16 and result["hands"] == 32
+        assert result["poses"] == 544 and result["triangles"] == 685440
+    else:
+        assert result["actors"] == 82 and result["hands"] == 120
+        assert result["poses"] == 2200 and result["triangles"] == 2772000
+        assert len(result["gestures"]) == 8
     assert result["replayMM"] < .01

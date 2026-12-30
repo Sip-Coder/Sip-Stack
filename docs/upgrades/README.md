@@ -155,6 +155,7 @@ python tools/check-upgrade-campus-kitchen.py http://localhost:9000
 python tools/check-upgrade-campus-resting.py http://localhost:9000
 python tools/check-upgrade-campus-grasp.py http://localhost:9000
 python tools/check-upgrade-campus-fingers.py http://localhost:9000
+python tools/check-upgrade-campus-fingers.py http://localhost:9000 --seated
 python tools/check-upgrade-campus-welcome.py http://localhost:9000
 python tools/check-upgrade-campus-features.py http://localhost:9000
 python tools/check-upgrade-campus-continuity.py http://localhost:9000
