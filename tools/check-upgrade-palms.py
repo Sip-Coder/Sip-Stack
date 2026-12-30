@@ -16,7 +16,7 @@ with sync_playwright() as pw:
       const {dispose}=await import('./models.js');
       const T=await import('three');
       const staff=cast.filter(row=>row.tab==='Sip Equip' && row.kind==='Human');
-      let roots=0,gloved=0,plates=0,maxNailGap=0,minCover=Infinity;
+      let roots=0,webs=0,gloved=0,plates=0,maxNailGap=0,minCover=Infinity;
       const ray=new T.Ray(),point=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
       for(const row of staff) {
         const check=(ok,reason)=>{if(!ok) throw Error(row.image+' '+reason);};
@@ -33,15 +33,26 @@ with sync_playwright() as pw:
             check(glove ? !nails.length : nails.length===2,'wrong nail treatment');
             if(glove) gloved++;
             else plates+=5;
-            // A reader's fingers continue directly out of the palm.
-            // Include their first strip when casting through the shared
-            // boundary. Grasping hands still require buried roots.
+            // Follow the sewn boundary into the first strip of the
+            // fingers. Opposing thumbs must still be buried in the palm
+            // unless the reader's thumb is sewn into the opening.
             const reading=actor.userData.action==='Follow a line of text';
             const triangles=[];
             for(let i=0;i<index.count;i+=3) {
               const k=index.getX(i);
-              const rootStrip=reading && k>=start && k<start+720 && (k-start)%144<24;
+              const rootStrip=k>=start && k<start+(reading?720:576) && (k-start)%144<24;
               if((k>=head && k<head+84) || (k>=tail && k<end) || rootStrip) triangles.push(i);
+            }
+            if(!reading) {
+              // A capped palm with fingers poking out can pass both
+              // coverage rays. Require the connecting triangles as well.
+              const rim=new Set();
+              for(const i of triangles) {
+                const tri=[index.getX(i),index.getX(i+1),index.getX(i+2)];
+                if(!tri.some(k=>k>=end-28&&k<end))continue;
+                for(const k of tri)if(k>=start&&k<start+576&&(k-start)%144<12)rim.add(k);
+              }
+              check(rim.size===36,'unsewn knuckle rim');
             }
             const arm=actor.userData.equipPanels[s ? 'w' : 'z'];
             const hand=actor.skeleton.bones[arm+3];
@@ -50,6 +61,17 @@ with sync_playwright() as pw:
               for(let j=head;j<end;j++) {
                 if(j===head+84) j=tail;
                 check(Math.abs(a.fromBufferAttribute(normal,j).length()-1)<.001,'collapsed wrist normals');
+              }
+              if(!reading)for(let f=0;f<3;f++)for(let j=2;j<=4;j++){
+                const offset=s?j:12-j;
+                const x=start+144*f+offset,y=start+144*(f+1)+12-offset;
+                for(const attr of [position,normal]){
+                  a.fromBufferAttribute(attr,x);
+                  b.fromBufferAttribute(attr,y);
+                  check(a.distanceTo(b)<1e-6,'open finger web');
+                }
+                check(Math.abs(a.length()-1)<.001,'collapsed web normal');
+                webs++;
               }
               for(let f=0;f<5;f++) {
                 const first=start+144*f;
@@ -89,8 +111,8 @@ with sync_playwright() as pw:
           dispose(root);
         }
       }
-      if(staff.length!==125 || gloved!==132 || plates!==590 || minCover<.001)
+      if(staff.length!==125 || gloved!==132 || plates!==590 || webs!==17712 || minCover<.001)
         throw Error(JSON.stringify({staff:staff.length,gloved,plates,minCover}));
-      return {staff:staff.length,gloved,plates,roots,minCover,maxNailGap};
+      return {staff:staff.length,gloved,plates,roots,webs,minCover,maxNailGap};
     }"""))
     browser.close()
