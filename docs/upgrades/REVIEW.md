@@ -20,6 +20,8 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Campus hand close-ups](review/campus-fingers.md) cover 120 free hands across 82 appearances, including a [six-second wave comparison](review/media/campus-fingers.mp4). [Village gestures](review/village-fingers.md) covers 11 hands on seven workers, including the two sides of a conversation.
 
+[Tess pays by phone](review/campus-mobile.md) follows her thumb on the glass, four fingers on the case and the [approach to the reader](review/media/campus-mobile.mp4).
+
 [Equip hands](review/equip-hands.md) shows both readers before and after the open-hand fit, with earlier grip studies of the tasting host and espresso barista.
 
 [Equip faces and speech](review/equip-faces-speech.md) follows the coffee-room guests and tasting host. The [jaw study](review/equip-faces-anatomy.md) and [cheek study](review/equip-faces-cheeks.md) are archived.
