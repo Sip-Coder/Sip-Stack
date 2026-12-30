@@ -18,7 +18,7 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Wrapped uniforms](review/equip-wrap.md) follows the sash, bow and lapel through four serving and inspection loops.
 
-[Hero eyes and faces](review/hero-eyes-faces.md) compares Sippy, Roma and Hummin before and after the eye, lid and proportion pass. A later Roma still opens her lids and iris a little and brightens the sclera and catchlight. [Relaxed cheeks](review/relaxed-cheeks.md) pulls the lower cheek in on Sippy and Roma in Heroes and Astra, and leaves Hummin unchanged. [Light across the eye](review/corneal-light.md) follows five portrait rigs through a change of key light, gaze and expression. [Village clothing and profile](review/village-fit.md) covers the eleven fitted collars.
+[Hero eyes and faces](review/hero-eyes-faces.md) compares Sippy, Roma and Hummin before and after the eye, lid and proportion pass. A later Roma still opens her lids and iris a little and brightens the sclera and catchlight. [Relaxed cheeks](review/relaxed-cheeks.md) pulls the lower cheek in on Sippy and Roma in Heroes and Astra, keeps the jaw crisp in profile, and leaves Hummin unchanged. [Light across the eye](review/corneal-light.md) follows five portrait rigs through a change of key light, gaze and expression. [Village clothing and profile](review/village-fit.md) covers the eleven fitted collars.
 
 [Open the serving and conversation review](review/service-and-conversation.md) for timed observations, measurements and remaining limitations across 49 appearances. It covers 22 Sip Equip studies, all 11 Village workers and all 16 seated café appearances in Uni and Sip Academy.
 
