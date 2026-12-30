@@ -175,6 +175,7 @@ python tools/check-upgrade-tool-palms.py http://localhost:9000
 python tools/check-upgrade-campus-resting.py http://localhost:9000
 python tools/check-upgrade-grip-edge.py http://localhost:9000
 python tools/check-upgrade-campus-grip-material.py http://localhost:9000
+python tools/check-upgrade-neckwear.py http://localhost:9000
 python tools/check-upgrade-apron-ease.py http://localhost:9000
 python tools/check-upgrade-campus-grasp.py http://localhost:9000
 python tools/check-upgrade-campus-fingers.py http://localhost:9000

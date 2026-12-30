@@ -153,7 +153,10 @@ function tailoring(T,spec,tailor,material) {
     knot(...chain(1),.005,.005,.005,gold);
   }
   const divide=p.length;
-  if(neckwear==='tie'){
+  let finish;
+  if(spec.studioNeckwear){
+    finish=spec.studioNeckwear({panel,point,positions:p});
+  }else if(neckwear==='tie'){
     // Fold the white collar points around a tapered knot. The blade follows
     // the shirt front and slips under the waistcoat just above its top button.
     for(const side of [-1,1])panel(8,8,(u,v)=>{
@@ -207,6 +210,7 @@ function tailoring(T,spec,tailor,material) {
     {name:neckwear==='tie'?'Necktie':'Silk scarf',from:divide,to:p.length}]},
     {...spec,pattern:spec.vestPattern??spec.pattern});
   const mesh=new T.Mesh(geo,material);
+  if(finish)mesh.userData.drape=finish(geo);
   mesh.receiveShadow=true;
   mesh.matrixAutoUpdate=false;
   return mesh;
@@ -239,6 +243,7 @@ export function accessories(a,T,tailor) {
     right.normalize();
     up.crossVectors(front,right).normalize();
     front.crossVectors(right,up);
+    mesh.userData.drape?.(a);
     mesh.matrix.makeBasis(right,up,front).setPosition(anchor);
     mesh.matrixWorldNeedsUpdate=true;
   };

@@ -7,6 +7,7 @@ import {terrace} from './campus-terrace.js';
 import {vendor} from './campus-market.js';
 import {seat,conversation,respond,seatedSupport} from './campus-conversation.js';
 import {expression} from './campus-expression.js';
+import {neckwear} from './campus-neckwear.js';
 import {fitCostume} from './campus-tailoring.js';
 import {campusAttention} from './campus-attention.js';
 import {freeHands} from './campus-fingers.js';
@@ -55,6 +56,7 @@ function elbows(pose, load) {
 }
 
 export function campusStudy(id,member,spec) {
+  if (spec.neckwear==='bow' || spec.neckwear==='ribbon') spec.studioNeckwear=neckwear(spec,id);
   const job = member.job || spec.job;
   const loaded = job==='stir';
   const dining = [87,88,89,90,104].includes(id);
