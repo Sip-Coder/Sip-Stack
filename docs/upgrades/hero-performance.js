@@ -1,6 +1,4 @@
 import * as T from 'three';
-import {buildExplorerHands} from '../characters/human-hands.js';
-import {handProfiles} from '../characters/roma-hand-data.js';
 
 const {sin,cos,PI}=Math;
 const ramp=T.MathUtils.smoothstep;
@@ -64,34 +62,9 @@ export function gesture(rig,frame) {
   }
 }
 
-// Re-sample Roma's measured finger sections with a spread web. The source
-// grip has touching fingertips and can't open without stretching the skin.
-// Keep the nail beds, palm sections, skin colour and measured digit lengths.
-function waveSkin() {
-  const digits=handProfiles.L.digits.map((rows,digit)=>{
-    const center=new T.Vector3().fromArray(rows[0]);
-    let last=center.clone();
-    return rows.map((row,i)=>{
-      const next=new T.Vector3().fromArray(row);
-      const length=next.distanceTo(last);
-      last=next;
-      const direction=digit===0 ? new T.Vector3(-.55,-.64,.76-i*.036) :
-        new T.Vector3(-.04-.038*i,-1,.14*(2.5-digit));
-      center.addScaledVector(direction.normalize(),length);
-      return [...center.toArray(),row[3],row[4]];
-    });
-  });
-  const donor={name:'romaWave',handL:new T.Group(),handR:new T.Group()};
-  buildExplorerHands(donor,0xffffff,{...handProfiles,L:{...handProfiles.L,digits}});
-  return donor.handL.children[0].geometry;
-}
-
 // Curl towards the palm while at rest, then unfurl in the greeting.
 export function openPalm(mesh) {
-  const g=waveSkin();
-  mesh.geometry=g;
-  mesh.userData.highGeometry=g;
-  mesh.userData.mobileGeometry=g;
+  const g=mesh.geometry;
   const {position,normal}=g.attributes;
   const posed=position.clone();
   for(let k=0;k<position.count;k++) {

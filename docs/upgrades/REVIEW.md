@@ -72,6 +72,8 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Campus faces and idle life](review/campus-faces-life.md) documents the retired changes to facial proportions and the current work on breath and balance.
 
+[Sippy and Roma’s hands](review/hero-hands.md) compares the finger gaps, thumb bend and nails during a watch check and a wave.
+
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 
 [Open the Heroes and estate review](review/estate-and-heroes.md) for the three Heroes, three Villa Solara guides and ten estate workers.
