@@ -171,11 +171,18 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
   geometry.setAttribute('shaft',axis);
   const material=actor.body.material, source=material.onBeforeCompile;
   const original=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>original+'-portrait-4';
+  material.customProgramCacheKey=()=>original+'-portrait-5';
   material.onBeforeCompile=(shader,renderer)=>{
     source(shader,renderer);
+    // cloth.z selects skin (-1) or iris (-2). On a silhouette an MSAA
+    // pixel centre can lie outside the covered triangle, extrapolating
+    // a skin boundary into the iris shader. Sample inside the coverage.
+    for(const stage of ['vertexShader','fragmentShader']) {
+      shader[stage]=shader[stage].replace('varying vec4 cloth;', 'centroid varying vec4 cloth;')
+        .replace('varying vec3 trim;', 'centroid varying vec3 trim;');
+    }
     shader.uniforms.hairBasis={value:basis};
-    shader.vertexShader='attribute vec3 locks,shaft; varying vec3 campusLock,fiberAxis; uniform mat3 hairBasis;\n'+shader.vertexShader.replace(
+    shader.vertexShader='attribute vec3 locks,shaft; centroid varying vec3 campusLock,fiberAxis; uniform mat3 hairBasis;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>', `
         #include <begin_vertex>
         campusLock=locks;
@@ -189,7 +196,7 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
         fiberAxis=normalMatrix*hairBasis*localAxis;
       `
     );
-    shader.fragmentShader='#define LAB_CAMPUS_HAIR\nvarying vec3 campusLock,fiberAxis;\n'+shader.fragmentShader
+    shader.fragmentShader='#define LAB_CAMPUS_HAIR\ncentroid varying vec3 campusLock,fiberAxis;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
         if(campusLock.z<-.5) {
           // Curved limbus, radial striae and a warmer collarette
@@ -222,7 +229,9 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
           float thread=52.*x+3.*sin(13.*v+x)+1.1*cos(9.*x+12.*v);
           float fine=(.40*sin(thread)+.18*cos(1.67*thread+v))*(1.-smoothstep(.55,3.4,fwidth(thread)));
           float shaft=smoothstep(0.,.31,v)*smoothstep(0.,.17,1.-v);
-          diffuseColor.rgb*=.58+.46*shaft+wisps+ribbon+fine;
+          // The three strand bands can all reach their trough at once.
+          // Keep some pigment even in the darkest groove.
+          diffuseColor.rgb*=max(.09,.58+.46*shaft+wisps+ribbon+fine);
         }
         #include <alphatest_fragment>
       `)
