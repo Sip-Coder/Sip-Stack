@@ -34,7 +34,7 @@ export function comb({body},patches,m,cut) {
   mat.specular.set(0);
   fibreMaterial(mat,{gain:1.68,key:'swept'});
   const strands=new T.Mesh(geo,mat);
-  strands.name='Swept fibres';
+  strands.name=cut?.name??'Swept fibres';
   strands.frustumCulled=false;
   body.add(strands);
   const a=new T.Vector3(),b=new T.Vector3(),pt=new T.Vector3(),dir=new T.Vector3();

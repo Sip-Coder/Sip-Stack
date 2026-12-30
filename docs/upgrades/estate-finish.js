@@ -11,7 +11,7 @@ function pinnae(mesh,m,skin) {
   const ears=m.eyeRegions.map(({from})=>from/3);
   const span=9*7+6*5+4*11;
   const visible=[];
-  const I=m.indices;
+  const I=geometry.index.array;
   for(let k=0;k<I.length;k+=3) {
     if(ears.some(end=>I[k]>=end-span&&I[k]<end))continue;
     visible.push(I[k],I[k+1],I[k+2]);
@@ -95,19 +95,6 @@ export function estateFinish(mesh,m,role,tone) {
     g.set(x,y*.69,z+2.14).normalize();
     n.fromArray(m.N,j);
     if(n.dot(g)>-.31)n.lerp(g,.39).normalize().toArray(m.N,j);
-  }
-  if(['picker','hall','cellarWalk'].includes(role)) {
-    // Let the skin show through a short beard, especially on the high
-    // cheek where the painted boundary otherwise makes a hard dark band.
-    const ink=new T.Color();
-    for(let i=0;i<m.eyeRegions[0].from/3;i++) {
-      const j=3*i,x=m.V[j],y=m.V[j+1]-m.head;
-      const edge=-y+.053*x*x-6;
-      if(edge<-.12||m.V[j+2]<-.8||y>-2.3)continue;
-      const density=T.MathUtils.smoothstep(abs(x)/2.1+abs(y+6.2)/1.45,1.24,1.77);
-      ink.fromBufferAttribute(color,i).lerp(skin,density*(.245+.192*bell(edge/.77)));
-      color.setXYZ(i,ink.r,ink.g,ink.b);
-    }
   }
   const group=m.groups.find(g=>g.name==='Sun hat');
   if(!group)return;
