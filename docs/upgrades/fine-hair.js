@@ -84,6 +84,8 @@ export function sections(m,patches,locks,ink,tier='high') {
     // so a nod cannot drive new strands through the crown.
     let first=0,last=rows-1;
     if(hat&&!beard) {
+      // The studio groom is continuous under the hat. Keep fibres on the
+      // exposed nape, ears and sides, and leave the thin crown covered.
       const open=j=>{
         for(let i=from+j*stride;i<from+(j+1)*stride;i+=3)if(V[i+1]-head>1.65)return false;
         return true;

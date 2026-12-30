@@ -10,7 +10,10 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Compare a solo guest with a seated exchange. In **Face**, check Fern’s longer chin, nose and lips, and that both eyes stay open with visible sclera and catchlights. Play the idle loop and look for uneven blinks, held glances and a small breath.
 - [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · Face view of Jo at the café table. Check the longer nose and chin, the glasses on the same bridge, and the listening idle.
 - [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-0) · Face view of the stall chef. Check the longer chin and nose, and that the moustache stays on the upper lip while the eyes stay open.
-- [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Face view of Pia inspecting an apple. Check the longer chin, the closer eye spacing, and that the braid and hat brim stay clear of the ears.
+- [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Face view of Pia inspecting an apple. Check the longer chin, the closer eye spacing, and that the braid and hat brim stay clear of the ears. From behind, the hair should meet the brim with no bare band.
+- [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · Turn behind the toque. The hair should meet the band, and the crown under the hat stays covered.
+- [Ben](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-5) · From behind, the hair should meet the work cap.
+- [Sofia](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-89) · The academy toque should sit on the hair, with the braids still below the band.
 - [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade. The lower cheek should fall in toward the jaw, the lips should rest without pushing forward, and the eye should stay open with a visible catchlight.
 - [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch the listening tilt, then the reply. The beard stays on the cheek, the lower cheek is quieter, and the eye stays open. In **Face**, the dark hair should stay dark brown, with strand grooves and no blond streaks.
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · In **Face**, check that the glasses still sit on the bridge, the lower cheek falls in, and both eyes stay open behind the lenses.
@@ -25,7 +28,7 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Grape picker](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra01) · Slow the action to ¼× and follow the fruit from the trellis to the crate. Compare the knees and elbows at the lowest reach.
 - [Harvester](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-harvester) · Watch the return trip from the side. Check where the feet land as the worker backs up.
 - [Cooper](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-6) · Step through the three strikes on the hoop driver. Watch the mallet head meet the tool.
-- [Sofia](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-89) · Follow the garnish as the tweezers pick it up and release it on the plate.
+- [Sofia](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-89) · Follow the garnish as the tweezers pick it up and release it on the plate. From behind, the toque should meet the hair.
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Check the glass stem during the pour, then zoom in on the embroidered apron and sleeve braid.
 - [Terrace taster](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-terrace-taster) · Watch the Pier hand wait for the sip, then follow the taster’s reply.
 - [Cantina host](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) · Compare the shoulders, neckline and wrist as the glass rises.
@@ -147,6 +150,7 @@ python tools/check-upgrade-campus-features.py http://localhost:9000
 python tools/check-upgrade-campus-portrait.py http://localhost:9000
 python tools/check-upgrade-campus-locks.py http://localhost:9000
 python tools/check-upgrade-campus-groom.py http://localhost:9000
+python tools/check-upgrade-hat-hair.py http://localhost:9000
 python tools/check-upgrade-hair-fibre.py http://localhost:9000
 python tools/check-upgrade-campus-relief.py http://localhost:9000
 python tools/check-upgrade-campus-cellar.py http://localhost:9000
@@ -237,7 +241,7 @@ python tools/check-upgrade-studio-lighting.py http://localhost:9000
 
 [Campus portraits](review/campus-profile.md) shows how the ear, loose hair, eyelids and reflected light respond to a turn across 210 appearances in Uni and Sip Academy.
 
-[Strand shading and the hairline](review/hair-realism.md) compares studio hair before and after the fibre highlights, flyaways and softer forehead edge, including the Astra guides. [Hair contrast at portrait distance](review/hair-contrast.md) raises those strand grooves so they read farther from the face, and records why Hummin still grows no hair. [Hair tone](review/hair-tone.md) lowers the highlights and tints both lobes with each groom’s own colour, so dark hair stays dark.
+[Strand shading and the hairline](review/hair-realism.md) compares studio hair before and after the fibre highlights, flyaways and softer forehead edge, including the Astra guides. [Hair contrast at portrait distance](review/hair-contrast.md) raises those strand grooves so they read farther from the face, and records why Hummin still grows no hair. [Hair tone](review/hair-tone.md) lowers the highlights and tints both lobes with each groom’s own colour, so dark hair stays dark. [Hat hair](review/hat-hair.md) rebuilds one continuous groom under each campus hat and seats the hat on top.
 
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 
