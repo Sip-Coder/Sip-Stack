@@ -45,6 +45,8 @@ with sync_playwright() as pw:
       const jobs=[5,6,8,38,39,41,49,...grading,...pouring,...vendors];
       const poses=[0,.33,1.54,2.04,3.22,3.96,5.59,6.88,8.19,9.78];
       let roots=0,faces=0,hands=0,depth=1,worst=0,pad=0;
+      let palmFit=0,marketFit=0,palmDepth=0;
+      const arch=[];
       for(const base of [27,168])for(const id of jobs) {
         const actor=await revision(cast[base+id],new AbortController().signal);
         const {positions:P,indices:I}=rig;
@@ -57,7 +59,15 @@ with sync_playwright() as pw:
             grading.includes(id)?(right?'Right sample':'Left sample'):'Market pairing');
           const held=actor.getObjectByName(name);
           const round=[6,44,56,62,92].includes(id);
-          let closest=1;
+          let closest=1,closestPalm=1;
+          // Compare in the moving object's local frame. Round samples
+          // taper on both sides of the equator and the cup has a flare.
+          function clearance({x,y,z}){
+            const radius=round?.0408*Math.sqrt(max(0,1-(y/.0419)**2))*(1+.069*y/.0419):
+              id===5?.025:id===8?.0348+.0028*(y+.038)/.073:
+              cellar[id]?.[right?0:1]??(pouring.includes(id)&&right?.0385:.036);
+            return hypot(x,z)-radius;
+          }
           const inverse=new T.Matrix4();
           const centres=Array.from({length:16},()=>new T.Vector3());
           ++hands;
@@ -77,6 +87,25 @@ with sync_playwright() as pw:
             const dorsal=palm.first+10*palm.n;
             ray.direction.fromArray(P,3*dorsal)
               .sub(probe.fromArray(P,3*(dorsal+Math.floor(palm.n/2)))).normalize();
+            if(id===93&&t===2.04){
+              const vertex=(row,k)=>new T.Vector3().fromArray(P,3*(palm.first+row*palm.n+k));
+              const half=Math.floor(palm.n/2),quarter=Math.round(palm.n/4);
+              const across=row=>vertex(row,quarter).sub(vertex(row,palm.n-quarter));
+              const length=vertex(11,0).sub(vertex(6,0)).normalize();
+              const thickness=vertex(12,0).distanceTo(vertex(12,half).lerp(vertex(12,half+1),.5));
+              const rake=Math.abs(across(14).dot(length));
+              const width=across(12).length();
+              if(!(width>.065&&width<.078&&thickness>.019&&thickness<.027&&rake>.004))
+                fail('Unexpected metacarpal arch');
+              arch.push({i:base+id,width,thickness,rake});
+            }
+            let palmGap=1;
+            for(let i=palm.first;i<palm.first+palm.n*palm.rows;i++){
+              const d=clearance(p.fromArray(P,3*i).applyMatrix4(inverse));
+              palmDepth=max(palmDepth,-d);
+              palmGap=min(palmGap,Math.abs(d));
+            }
+            if(vendors.includes(id))marketFit=max(marketFit,palmGap);
             let gap=0;
             for(const {first,n,rows,start,end} of digits){
               // The boundary loop at the finger root is open. All of
@@ -110,11 +139,7 @@ with sync_playwright() as pw:
                 const c=centres[k].set(0,0,0);
                 for(let i=first+n*k;i<first+n*(k+1);i++){
                   c.add(p.fromArray(P,i*3));
-                  const {x,y,z}=p.applyMatrix4(inverse);
-                  const radius=round?.0408*Math.sqrt(max(0,1-(y/.0419)**2))*(1+.069*y/.0419):
-                    id===5?.025:id===8?.0348+.0028*(y+.038)/.073:
-                    cellar[id]?.[right?0:1]??(pouring.includes(id)&&right?.0385:.036);
-                  const d=hypot(x,z)-radius;
+                  const d=clearance(p.applyMatrix4(inverse));
                   worst=max(worst,-d);
                   if(k>=rows*.55)touch=min(touch,Math.abs(d));
                 }
@@ -133,15 +158,21 @@ with sync_playwright() as pw:
               }
             }
             closest=min(closest,gap);
+            closestPalm=min(closestPalm,max(gap,palmGap));
           }
+          palmFit=max(palmFit,closestPalm);
           pad=max(pad,closest);
         }
         dispose(actor);
       }
-      return {roots,faces,hands,depth,worst,pad};
+      return {roots,faces,hands,depth,worst,pad,palmDepth,palmFit,marketFit,arch};
     }""")
     browser.close()
     print(readings)
     assert readings["hands"] == 94
     assert readings["pad"] < .0011
     assert readings["worst"] < .0005
+    assert readings["palmDepth"] < .0005
+    assert readings["marketFit"] < .00055
+    assert readings["palmFit"] < .0012
+    assert len(readings["arch"]) == 2

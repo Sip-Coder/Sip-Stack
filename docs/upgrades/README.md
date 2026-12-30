@@ -123,6 +123,7 @@ python tools/check-upgrade-collar.py http://localhost:9000
 python tools/check-upgrade-fine-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000
 python tools/check-upgrade-equip-shoulders.py http://localhost:9000
+python tools/check-upgrade-equip-folds.py http://localhost:9000
 python tools/check-upgrade-equip-wrap.py http://localhost:9000
 python tools/check-upgrade-equip-service.py http://localhost:9000
 python tools/check-upgrade-equip-touch.py http://localhost:9000
@@ -130,6 +131,8 @@ python tools/check-upgrade-equip-wrists.py http://localhost:9000
 python tools/check-upgrade-village-hands.py http://localhost:9000
 python tools/check-upgrade-visitors.py http://localhost:9000
 python tools/check-upgrade-visitor-clearance.py http://localhost:9000
+python tools/check-upgrade-scarves.py http://localhost:9000
+python tools/check-upgrade-museum-pack.py http://localhost:9000
 python tools/check-upgrade-leaflet.py http://localhost:9000
 python tools/check-upgrade-museum-portraits.py http://localhost:9000
 python tools/check-upgrade-village.py http://localhost:9000
