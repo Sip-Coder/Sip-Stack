@@ -100,6 +100,12 @@ with sync_playwright() as pw:
         // thumb). Archived and current meshes can have different density.
         function strips(name) {
           const g=groups.find(gr=>gr.name===name),out=[];
+          // The peel grip shares vertices between the palm and digits.
+          // Wrist angles use ring seven of the palm. Clearance uses all ten.
+          if(role===92 && name==='Hand L') {
+            const digits=Array.from({length:5},(_,i)=>({first:g.vert+209+96*i,n:8,rows:i===4?11:12}));
+            return [{first:g.vert,n:1,rows:182,sewn:true},...digits];
+          }
           for(let j=g.start;j<g.end;) {
             const first=I[j],n=max(I[j+1],I[j+2])-first;
             if(n<=0)throw Error('Bad hand strip');
@@ -109,7 +115,8 @@ with sync_playwright() as pw:
           }
           return out;
         }
-        function ring({first,n,rows},fraction) {
+        function ring({first,n,rows,sewn},fraction) {
+          if(sewn){first+=122;n=20;rows=1;}
           const point=new T.Vector3(),start=first+n*Math.round(fraction*(rows-1));
           for(let i=start;i<start+n;i++)point.add(v.fromArray(P,3*i));
           return point.multiplyScalar(1/n);
