@@ -31,6 +31,7 @@ with sync_playwright() as pw:
           const lead=id===33?1:0;
           const ray=new T.Ray(),aim=new T.Vector3(),hit=new T.Vector3(),q=new T.Quaternion();
           const inverse=new T.Matrix4(),previous=new T.Vector3();
+          let span=0,clearance=Infinity,straightest=Infinity,peak=0;
           let resets=0,raised=false,offset=0;
           const frames=Math.round(duration*60);
           let rest;
@@ -104,6 +105,32 @@ with sync_playwright() as pw:
               const crest=v.fromBufferAttribute(p,start+36).sub(joint.position).applyQuaternion(inv).divide(joint.scale);
               heights[s].push(Math.abs(crest.x));
               let support=Infinity;
+              // Compare the actual free-finger silhouettes in the moving
+              // wrist frame, excluding the joined web and common thumb rim.
+              if(s===lead){
+                const local=i=>new T.Vector3().fromBufferAttribute(p,i)
+                  .sub(joint.position).applyQuaternion(inv).divide(joint.scale);
+                const tip=f=>local(start+144*f+132);
+                span=Math.max(span,tip(3).z-tip(0).z);
+                let previousEdge=-Infinity;
+                for(let f=0;f<4;f++){
+                  const at=k=>start+144*f+12*k;
+                  let lo=Infinity,hi=-Infinity;
+                  for(let i=at(2);i<at(11);i++){
+                    const x=local(i).z;
+                    lo=Math.min(lo,x);
+                    hi=Math.max(hi,x);
+                  }
+                  clearance=Math.min(clearance,lo-previousEdge);
+                  previousEdge=hi;
+                  if(f===3)continue;
+                  const center=k=>local(at(k)).lerp(local(at(k)+6),.5);
+                  const last=tip(f).sub(center(6)),mid=center(6).sub(center(3));
+                  const bend=(Math.atan2(mid.x,-mid.y)-Math.atan2(last.x,-last.y))*Math.sign(crest.x);
+                  straightest=Math.min(straightest,bend);
+                  peak=Math.max(peak,bend);
+                }
+              }
               const reach=[];
               for(let f=0;f<5;f++){
                 const first=start+144*f;
@@ -139,6 +166,9 @@ with sync_playwright() as pw:
               check(reach[2]>reach[1]&&reach[2]>reach[3]&&reach[1]>reach[0],'finger order');
             }
           }
+          check(clearance>.0006 && span<.063,'free fingers overlap or splay');
+          check(straightest>.025 && peak<.3,'tip bends backwards or hooks under');
+          stats[id]={span,clearance,straightest,peak};
           const travel=heights.map(h=>Math.max(...h)-Math.min(...h));
           stats.meanOffset=Math.max(stats.meanOffset,offset/(frames+1));
           check(travel.every(x=>x>.001&&x<.005)&&resets===4,'flex or line return');

@@ -143,13 +143,24 @@ export function nailStudy({start,skin,colors,faces,updates,reading,sign}) {
   const bed=skin.clone().lerp(new T.Color(0xd98d8c),.36);
   const edge=new T.Color(0xffe1c7);
   const rows=reading
-    ? [[7.28,.64],[7.44,1.23],[7.88,1.40],[8.5,1.46],[9.42,1.53],[9.74,1.29]]
+    ? [[7.2,.57],[7.31,.91],[7.45,1.17],[7.72,1.33],[8.46,1.43],[9.25,1.46],[9.39,1.4],[9.68,1.18]]
     : [[6.7,.25],[6.94,.89],[7.5,1.19],[8.5,1.22],[8.88,1.08],[9.11,.73]];
   const first=colors.length/3, columns=7;
   const grid=[];
   for(let f=0;f<5;f++) for(let i=0;i<rows.length;i++) for(let j=0;j<columns;j++) {
     const [height,width]=rows[i];
-    const tone=bed.clone().lerp(edge,i===5 ? .45 : i===4 ? .10 : .027);
+    // Readers expose the whole plate. A pale half-moon emerges from
+    // the proximal fold, with a separate narrow edge over the fingertip.
+    const x=j/3-1, s=x*width;
+    const moon=i===1||i===2 ? (1-x*x)*(f===4?.16:.092) : 0;
+    const free=i===7?.51:i===6?.24:i===5?.042:0;
+    const pale=reading ? moon+free : i===5 ? .45 : i===4 ? .10 : .027;
+    const tone=bed.clone().lerp(edge,pale);
+    if(reading && i<6) {
+      tone.g*=.98-.095*x*x;
+      tone.b*=.98-.076*x*x;
+      tone.multiplyScalar(.97+.038*Math.cos(f*4.3+j*2.9));
+    }
     if(!i || !j || j===columns-1)tone.multiplyScalar(.84);
     const k=colors.length/3;
     colors.push(tone.r,tone.g,tone.b);
@@ -157,14 +168,15 @@ export function nailStudy({start,skin,colors,faces,updates,reading,sign}) {
       if(reading && sign<0)faces.push(k-columns-1,k,k-columns,k,k-columns-1,k-1);
       else faces.push(k-columns-1,k-columns,k,k,k-1,k-columns-1);
     }
-    const x=j/3-1, s=x*width;
-    // Both cuticle rows follow the same arc so the inside of the
+    // The cuticle rows follow the same arc so the inside of the
     // narrower first row cannot fold over the next row on a turn.
-    const u=height+(i<2 ? .105*s*s : i>=4 ? -.36*x*x : 0);
+    const u=height+(reading
+      ? (i<4 ? .16*s*s : i>=5 ? -.31*x*x : 0)
+      : (i<2 ? .105*s*s : i>=4 ? -.36*x*x : 0));
     const ring=Math.floor(u), sector=Math.floor(s);
     const idx=o=>3*(start+f*144+12*ring+((sector+o+12)%12));
     grid.push([k*3,idx(0),idx(1),s-sector,u-ring,
-      .00039+.00035*(1-x*x)*(i===0 || i===5 ? 0 : 1)]);
+      .00039+.00035*(1-x*x)*(i===0 || i===rows.length-1 ? 0 : 1)]);
   }
   const sample=(buffer,k,l,t,u)=>a.fromArray(buffer,k).lerp(b.fromArray(buffer,l),t)
     .lerp(c.fromArray(buffer,k+36).lerp(d.fromArray(buffer,l+36),t),u);
