@@ -5,6 +5,8 @@ import {gesture,openPalm} from './hero-performance.js';
 import {heroTailoring} from './hero-tailoring.js';
 import {blinkAmount, saccadeAt, breath, followGaze, idleWeight, lifeGain, makeBlinker, makeSaccades} from './hero-life.js';
 import {humminVisor} from './hero-visor.js';
+import {applyHatHair} from './hat-hair.js';
+import {hairTier} from './hair-fibre.js';
 
 // The controller rebuilds the joint rotations at each fixed tick. Add the
 // performance here, before cloth, hair, optical displays and face posing.
@@ -19,6 +21,9 @@ export function heroStudy(rig) {
   }
   else {
     explorerFace(rig);
+    // Heroes do not wear hats. The helper returns immediately unless a
+    // hat is present, and Hummin never reaches this branch.
+    applyHatHair(rig,{hair:rig.groom?.group, tier:hairTier()});
     rig.head.position.y += roma ? .007 : .005;
     rig.root.userData.yoke = rig.chest.matrixWorld;
     rig.head.traverse(node => { node.userData.aboveCollar = true; });

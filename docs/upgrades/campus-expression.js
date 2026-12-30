@@ -13,6 +13,8 @@ import {contours,finish,filaments} from './campus-features.js';
 import {cup} from './campus-conversation.js';
 import {anatomy} from './campus-anatomy.js';
 import {blinkAmount,saccade} from './campus-life.js';
+import {applyHatHair} from './hat-hair.js';
+import {hairTier} from './hair-fibre.js';
 
 const {abs,sin,cos,exp,min,max,PI}=Math;
 const bell=x=>exp(-x*x);
@@ -364,6 +366,13 @@ export function expression(m,actor,id) {
   anatomy(m,parts);
   trimNape(m);
   const locks=patches(m,'Hair');
+  // Rebuild the hatted groom before fibres and ears read the hair.
+  // Uni and Sip Academy share this studio copy. The People factory stays untouched.
+  if(spec.hat){
+    const hairGroup=m.groups.find(g=>g.name==='Hair');
+    const hatGroup=m.groups.find(g=>/hat|cap/i.test(g.name));
+    applyHatHair(m,{hat:hatGroup||actor.hat, hair:hairGroup, tier:hairTier(), host:actor});
+  }
   const earpieces=ears(m,actor,parts,indices,locks);
   // Beard curls and moustaches are part of the portrait group. They use
   // the hair response and follow their own jaw rather than the static cap.
