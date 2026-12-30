@@ -1,4 +1,4 @@
-import {cornealLight} from './corneal-light.js';
+import {cornealLight, cornealSetup} from './corneal-light.js';
 import * as T from 'three';
 
 // Use eye-space centimetres on the existing moving opening. This keeps the
@@ -26,11 +26,16 @@ export function cornea(mesh,rest,head,irises,skullFrame) {
   };
   const gaze=new T.Vector3();
   const m=mesh.material;
-  m.customProgramCacheKey=()=> 'studio-cornea-v3';
+    m.customProgramCacheKey=()=> 'studio-cornea-v4';
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{irisInk:{value:irises[0].ink},eyeLook:{value:gaze}});
     shader.vertexShader='attribute vec3 eyeOpening,locks; varying vec3 vOpening,campusLock;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvOpening=eyeOpening;campusLock=locks;');
+    cornealSetup(shader,{
+      uniforms:'uniform vec3 eyeLook;',
+      xy:'(vec2(eyeOpening.x,mix(eyeOpening.y,eyeOpening.z,eyeLook.z))-.41*eyeLook.xy)/.78',
+      basis:skullFrame
+    });
     shader.fragmentShader='#define LAB_CAMPUS_HAIR\nvarying vec3 vOpening,campusLock; uniform vec3 irisInk, eyeLook;\n'+shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         if(campusLock.z>.5) {
@@ -54,24 +59,26 @@ export function cornea(mesh,rest,head,irises,skullFrame) {
         float moisture=0.;
         if (dot(abs(vOpening),vec3(1.))>0.) {
           float lid=eyeLook.z;
-          vec2 p=vec2(vOpening.x,mix(vOpening.y,vOpening.z,lid))-eyeLook.xy;
+          vec2 p=refractIris(vec2(vOpening.x,mix(vOpening.y,vOpening.z,lid))-eyeLook.xy);
           float d=length(p), a=atan(p.y,p.x+.00001);
           float aa=clamp(.62*fwidth(d),.009,.12);
           float pupil=smoothstep(.262-aa,.262+aa,d);
           float sclera=smoothstep(.594-aa,.603+aa,d);
-          float edge=smoothstep(.493,.589,d);
+          float edge=smoothstep(.46,.60,d);
           float fibre=sin(41.*a+2.3*sin(d*21.))+sin(73.*a+sin(a*31.)+4.*d);
           float rays=mix(.095,0.,smoothstep(.01,.045,aa))*fibre;
           float low=1.-smoothstep(-.4,.45,p.y);
-          vec3 colour=irisInk*(.62+.92*low+rays)*(1.-.79*edge);
+          vec3 colour=irisInk*(.62+.92*low+rays)*(1.-.88*edge);
           colour+=vec3(.034,.015,.003)*exp(-120.*(d-.33)*(d-.33));
+          colour=mix(colour,vec3(.028,.026,.032),smoothstep(.78,1.02,d)*.92);
           vec3 iris=mix(vec3(.004,.002,.003),colour,pupil);
           float corner=smoothstep(.76,1.54,abs(vOpening.x));
           vec3 white=mix(vec3(.55,.51,.465),vec3(.31,.18,.14),corner);
           float shade=1.-.38*smoothstep(.32,.94,campusLock.y);
-          diffuseColor.rgb=mix(iris,white,sclera)*shade*(1.-.97*lid);
+          float occlude=mix(.70,1.,smoothstep(.18,.62,campusLock.y));
+          diffuseColor.rgb=mix(iris,white,sclera)*shade*occlude*(1.-.97*lid);
           float film=1.-smoothstep(.015,.085+aa,abs(campusLock.y-.083));
-          moisture=low*pupil*.017*(1.-sclera)+film*.069*(1.-corner);
+          moisture=low*pupil*.017*(1.-sclera)+film*.078*(1.-corner);
           moisture*=1.-lid;
         }`)
       .replace('#include <opaque_fragment>', 'outgoingLight+=vec3(.93,.98,1.)*moisture;\n#include <opaque_fragment>');

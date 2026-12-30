@@ -1,10 +1,14 @@
 import * as T from 'three';
+import {CANON} from './explorer-anatomy.js';
 
 // Root each hair between two existing margin vertices. Sippy’s blink uses
 // three morph stops, Roma's lash line moves with the aperture transform.
 export function margin(parent,side,upper,roma=false) {
   const cols=roma?26:56, row=roma&&upper?11*27:0;
   const count=upper?(roma?86:68):34;
+  // The socket shrinks with the anatomical reshape. Keep the drawn
+  // lash thick enough to read at portrait distance after that scale.
+  const canon=roma?CANON.roma.newW/CANON.roma.oldW:CANON.sippy.newW/CANON.sippy.oldW;
   const {geometry:g}=parent;
   const ids=[],colors=[];
   const a=new T.Vector3(),b=a.clone();
@@ -18,10 +22,10 @@ export function margin(parent,side,upper,roma=false) {
       const x=cols*t,k=Math.floor(x);
       a.fromBufferAttribute(edge,row+k).lerp(b.fromBufferAttribute(edge,row+k+1),x-k);
       const envelope=sin(PI*u)**.55;
-      const long=upper?(roma?.0061:.0049):.0029;
+      const long=upper?(roma?.0068:.0066):.0033;
       const len=long*(.33+.67*envelope)*(.91+.12*sin(phase*1.91)+.06*cos(phase*.45));
       const fan=(u-.38)*.88+.144*sin(phase*.71)+.09*sin(phase);
-      const radius=(upper?.000153:.000111)*(.65+.35*envelope);
+      const radius=(upper?(roma?.00020:.00022):.00014)/canon*(.65+.35*envelope);
       const base=xyz.length/3;
       for(let j=0;j<=4;j++) {
         const v=j/4,d=len*v;
@@ -49,7 +53,7 @@ export function margin(parent,side,upper,roma=false) {
   geo.setIndex(ids);
   geo.computeVertexNormals();
   if(!roma)geo.morphAttributes.position=g.morphAttributes.position.map((p,i)=>pose(p,(i+1)/3));
-  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.71,side:T.DoubleSide});
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.04,side:T.DoubleSide});
   mat.userData.surfaceDetail={kind:'hair'};
   const lashes=new T.Mesh(geo,mat);
   lashes.name=upper?'Upper eyelashes':'Lower eyelashes';
@@ -90,8 +94,8 @@ export function browHair(head,roma,side) {
     }
     if(!Number.isFinite(z))continue;
     const base=xyz.length/3,spread=.5+.49*cos(phase);
-    const dx=side*(.0024+.0035*spread)*(.53+.47*sin(PI*u))*(1-.52*(1-u)**5);
-    const dy=.00175-.0029*u+.0013*sin(phase*1.38)+.001*(1-v);
+    const dx=side*(.0026+.0038*spread)*(.53+.47*sin(PI*u))*(1-.52*(1-u)**5);
+    const dy=.00195-.0031*u+.0014*sin(phase*1.38)+.0011*(1-v);
     const value=.52+.51*spread+.45*sin(phase*.21)**2;
     for(let j=0;j<=4;j++){
       const t=j/4;
