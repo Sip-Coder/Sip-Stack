@@ -11,9 +11,9 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · Face view of Jo at the café table. Check the lifted nose, glasses and listening idle.
 - [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-0) · Face view of the stall chef. Check that the moustache stays on the upper lip after the chin and mouth reshape.
 - [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Face view of Pia inspecting an apple. Check the braid, hat brim and idle blink.
-- [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade. The lower face is longer, and the eye should stay open with a visible catchlight.
-- [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch the listening tilt, then the reply. The beard follows the longer chin, and the eye stays open.
-- [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · In **Face**, check that the glasses still sit on the bridge and that both eyes stay open behind the lenses.
+- [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade. The lower cheek should fall in toward the jaw, the lips should rest without pushing forward, and the eye should stay open with a visible catchlight.
+- [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch the listening tilt, then the reply. The beard stays on the cheek, the lower cheek is quieter, and the eye stays open.
+- [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · In **Face**, check that the glasses still sit on the bridge, the lower cheek falls in, and both eyes stay open behind the lenses.
 - [Coffee processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) · Choose **Hands**, then orbit above the cup to follow the stir. Check the grip and watch the paddle straighten before it lifts.
 - [Coffee quality](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-32) · In **Face**, follow the eyes from the sample to the operator lamp. The display on the other side shows immersion depth.
 - [Village Cooper](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cooper) · Follow the middle fingers over the oak and the metal bands.
