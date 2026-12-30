@@ -140,7 +140,7 @@ export function groomHair(actor) {
       #include <opaque_fragment>
     `);
   };
-  fibreMaterial(mat,{gain:1.28,key:'equip'});
+  fibreMaterial(mat,{gain:1.58,key:'equip'});
   const hair=new T.Mesh(g,mat);
   hair.name='Combed strands';
   head.add(hair);

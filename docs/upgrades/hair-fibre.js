@@ -44,7 +44,7 @@ export function fibreLight({tangent, along, mask = '1.', tint = 'diffuseColor.rg
           // Darker, cooler roots and warmer, lighter tips. The ramp is
           // strong enough to read at portrait distance without recolouring
           // the groom.
-          diffuseColor.rgb*=mix(vec3(.76,.73,.71),vec3(1.07,1.035,1.005),smoothstep(0.,.7,hairU));
+          diffuseColor.rgb*=mix(vec3(.7,.67,.65),vec3(1.1,1.05,1.01),smoothstep(0.,.68,hairU));
           vec3 fibreLight=vec3(0.);
           #if NUM_DIR_LIGHTS > 0
           for(int li=0;li<NUM_DIR_LIGHTS;li++) {
@@ -63,8 +63,8 @@ export function fibreLight({tangent, along, mask = '1.', tint = 'diffuseColor.rg
             // A white primary on near-black hair reads as silver. Dark
             // grooms keep a tinted band, lifted enough to show at portrait
             // distance. Lighter hair can carry a paler one.
-            vec3 primaryTint=mix(hairTint*2.15+vec3(.045,.032,.022),vec3(.96,.94,.9),smoothstep(.03,.22,hairLuma));
-            float primaryLift=mix(.5,.82,smoothstep(.025,.24,hairLuma));
+            vec3 primaryTint=mix(hairTint*2.55+vec3(.06,.042,.028),vec3(.98,.96,.92),smoothstep(.03,.22,hairLuma));
+            float primaryLift=mix(.74,1.02,smoothstep(.025,.24,hairLuma));
             fibreLight+=lamp*(primaryTint*primary*primaryLift*facing
               +hairTint*secondary*.92*(.4+.6*facing)
               +hairTint*behind*.46);

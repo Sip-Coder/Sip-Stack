@@ -17,7 +17,7 @@ export function comb({body},patches,m,cut) {
   geo.setIndex(indices);
   ribbonTangents(geo);
   const mat=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,
-    opacity:.67,depthWrite:false,specular:0x271f17,shininess:24});
+    opacity:.84,depthWrite:false,specular:0x271f17,shininess:24});
   mat.forceSinglePass=true;
   mat.userData.surfaceDetail={kind:'hair'};
   mat.customProgramCacheKey=()=> 'swept-locks-v2';
@@ -32,7 +32,7 @@ export function comb({body},patches,m,cut) {
   };
   // Phong's own highlight is a round spot. The fibre lobes replace it.
   mat.specular.set(0);
-  fibreMaterial(mat,{gain:1.38,key:'swept'});
+  fibreMaterial(mat,{gain:1.68,key:'swept'});
   const strands=new T.Mesh(geo,mat);
   strands.name='Swept fibres';
   strands.frustumCulled=false;

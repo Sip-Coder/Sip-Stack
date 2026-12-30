@@ -228,15 +228,17 @@ function coiffure({hair,female,variant,skin},parent,section) {
       float t=6.283185*sweep.x;
       float v=sweep.y;
       float flow=t+.005*sin(12.*t+9.*v)+.003*sin(26.*t-6.*v);
+      float bands=.54*cos(28.*flow+3.*v)+.30*cos(56.*flow+5.*v);
       float lines=.15*cos(163.*flow+9.*v)+.19*sin(287.*flow-13.*v);
       float fine=.21*sin(532.*flow+sin(173.*t));
       float w=fwidth(flow);
-      diffuseColor.rgb*=1.+lines*1.35*(1.-smoothstep(.008,.02,w))+
-         fine*1.2*(1.-smoothstep(.0016,.008,w));
+      diffuseColor.rgb*=1.+bands*(1.-smoothstep(.018,.044,w))+
+         lines*1.85*(1.-smoothstep(.012,.028,w))+
+         fine*1.4*(1.-smoothstep(.0025,.01,w));
       `);
   };
   mesh.material.customProgramCacheKey=()=> 'village-coiffure-fibre';
-  fibreMaterial(mesh.material,{gain:1.08,key:'village-shell'});
+  fibreMaterial(mesh.material,{gain:1.5,key:'village-shell'});
   // A fringe of tapered ribbons breaks the perfectly even hairline.
   const pos=[],tint=[],indices=[];
   const wisps=hairTier()==='low'?148:296;

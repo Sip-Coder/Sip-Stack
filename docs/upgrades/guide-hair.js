@@ -69,14 +69,16 @@ function shadeShell(mesh) {
         `#include <normal_fragment_begin>
         vec3 laneT=normalize(vStrandTangent);
         vec3 laneAcross=cross(normalize(normal), laneT);
-        float lane=dot(vGuideHair, laneAcross)*780.;
+        // Coarser lanes survive portrait distance. The finer cut fades
+        // first, so a close view still breaks the mass into fibres.
+        float lane=dot(vGuideHair, laneAcross)*210.;
         float laneW=fwidth(lane);
-        float groove=sin(lane)*(1.-smoothstep(1.1,3.4,laneW));
-        float fine=sin(lane*2.15+1.7)*(1.-smoothstep(.7,2.2,laneW*2.15));
-        diffuseColor.rgb*=1.+.2*groove+.1*fine;`
+        float groove=sin(lane)*(1.-smoothstep(1.6,4.8,laneW));
+        float fine=sin(lane*2.3+1.7)*(1.-smoothstep(.9,2.9,laneW*2.3));
+        diffuseColor.rgb*=1.+.52*groove+.18*fine;`
       );
     };
-    fibreMaterial(copy, {gain: .74, key: 'guide-shell'});
+    fibreMaterial(copy, {gain: 1.02, key: 'guide-shell'});
     return copy;
   });
   mesh.material = Array.isArray(mesh.material) ? shaded : shaded[0];
