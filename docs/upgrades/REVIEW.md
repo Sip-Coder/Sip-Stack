@@ -32,6 +32,8 @@ The campus articulation check measures the range of mouth opening and corner mov
 
 [Sleeves under load](review/equip-folds.md) follows 170 long sleeves around the elbow and down to the cuff. [Museum scarves](review/museum-scarf.md) tracks a walking stop from the shoulder to the fringe. [Backpack fit](review/museum-pack.md) covers straps, body contact and balance for 13 visitors.
 
+[Holding maps and ledgers](review/ledger-hands.md) follows both hands of five readers on each campus.
+
 [Palm and finger contact](review/campus-grasp.md) follows 94 fitted hands through the grip and release.
 
 [Skin in motion](review/campus-relief.md) follows light across the cheeks during a reply. [Village waistcoats](review/village-waistcoat.md) covers four garment cuts, including a work vest with a pencil and a guest’s linen pocket square.
