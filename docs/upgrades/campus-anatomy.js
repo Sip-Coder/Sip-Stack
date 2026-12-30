@@ -37,7 +37,7 @@ export function anatomy(m,parts) {
 
     // Facial thirds: keep the eye line, give the lower third a chin and
     // a mouth that sits nearer one third of the way down from the nose.
-    const lower=fade(-y,4.0,6.0)*fade(-y,11.4,8.2);
+    const lower=fade(-y,4.0,6.0)*fade(-y,8.2,11.4);
     V[i+1]-=live*.58*lower*length;
 
     // Brow ridge as a plane change above the sockets. Leave the lids alone.
