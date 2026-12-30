@@ -1,4 +1,4 @@
-import {microSurface, grainUniform, relief, scatter} from './micro-surface.js';
+import {microSurface, skinLUT, skinFine, grainUniform, relief, scatter} from './micro-surface.js';
 import * as T from 'three';
 
 const palettes = {
@@ -26,7 +26,7 @@ function profile(row, node, mat) {
   if (['pupil','sclera'].includes(sketch)) return 'eye';
   if (/iris|eye\b/i.test(label)) return 'eye';
   if (/hair|brow/i.test(label)) return 'hair';
-  if (/skin|hand|smile|face|sippy-head/i.test(label)) return 'skin';
+  if (/nasal|auricle|eyelid|closed lid|skin|hand|smile|face|sippy-head/i.test(label)) return 'skin';
   if (/boot|shoe|backpack|pouch|satchel/i.test(label)) return 'leather';
   if (row.tab === 'Heroes' || /fabric|cloth/i.test(label)) return 'cloth';
   return 'mixed';
@@ -213,7 +213,7 @@ const reflectance = /* glsl */`
 float labRim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
 vec3 labEdge=labKind<.5?vec3(1.,.51,.29):vec3(.85,.93,1.);
 float labBand=smoothstep(.47,.89,labRim);
-float labStrength=labKind<.5?.092:labSatin;
+float labStrength=labKind<.5?.038:labSatin;
 vec3 labBounce=sqrt(max(outgoingLight,vec3(0.)))*labEdge;
 outgoingLight+=labBounce*labGloss*labStrength*(.14+.78*labBand);
 `;
@@ -240,6 +240,31 @@ function shoulderFit(shader,yoke) {
   );
 }
 
+function bakeSkinMap(node, actor) {
+  const geometry = node.geometry;
+  if (geometry.attributes.labSkin) return;
+  const pos = geometry.attributes.labRest || geometry.attributes.position;
+  const n = pos.count, data = new Float32Array(n * 4);
+  const v = new T.Vector3(), size = actor.getSize(new T.Vector3()), c = actor.getCenter(new T.Vector3());
+  node.updateWorldMatrix(true, false);
+  const invH = 1 / Math.max(size.y, 1e-4), invW = 1 / Math.max(size.x * .5, 1e-4), invD = 1 / Math.max(size.z * .5, 1e-4);
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(node.matrixWorld);
+    const hx = (v.x - c.x) * invW, hy = (v.y - actor.min.y) * invH, hz = (v.z - c.z) * invD;
+    const head = T.MathUtils.smoothstep(hy, .76, .84);
+    const ear = head * T.MathUtils.smoothstep(Math.abs(hx), .42, .72) * (1 - T.MathUtils.smoothstep(hy, .92, 1));
+    const nose = head * (1 - T.MathUtils.smoothstep(Math.abs(hx), .06, .16)) * T.MathUtils.smoothstep(hz, .12, .42)
+      * (1 - Math.min(1, Math.abs(hy - .86) / .07));
+    const cheek = head * T.MathUtils.smoothstep(Math.abs(hx), .12, .26) * (1 - T.MathUtils.smoothstep(Math.abs(hx), .38, .55))
+      * T.MathUtils.smoothstep(hz, .04, .32) * (1 - Math.min(1, Math.abs(hy - .84) / .08));
+    data[i * 4] = cheek;
+    data[i * 4 + 1] = nose;
+    data[i * 4 + 2] = ear;
+    data[i * 4 + 3] = Math.max(ear, nose * .7);
+  }
+  geometry.setAttribute('labSkin', new T.BufferAttribute(data, 4));
+}
+
 function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
   // The campus swallows and pond fish have painted faces without normals.
   // Derive the face normals in the fragment shader for animated geometry.
@@ -251,10 +276,11 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
     })
     : source.clone();
   const marker = geometry.attributes.astraSurface ? 'LAB_LABELED' : geometry.attributes.stitch ? 'LAB_CAMPUS' : geometry.attributes.tissue ? 'LAB_VILLAGE' : '';
+  const mapped = !!geometry.attributes.labSkin;
   const position = fixed ? 'labRest' : 'position';
   const original = source.customProgramCacheKey();
   const grain=relief('labUV','labDetail','float(labKind<.5)','float(labKind==1.)','float(labKind==2.)');
-  base.customProgramCacheKey = () => [original, 'lab-3', marker, position, source.userData.cut != null,!!yoke].join('|');
+  base.customProgramCacheKey = () => [original, 'lab-4', marker, position, source.userData.cut != null,!!yoke,mapped].join('|');
   base.onBeforeCompile = (shader, renderer) => {
     source.onBeforeCompile(shader, renderer);
     if (yoke) shoulderFit(shader,yoke);
@@ -273,10 +299,13 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
       labType:{value:surfaces.indexOf(kind)}, labCut:{value:source.userData.cut ?? 0}, labScale:{value:scale}
     });
     shader.vertexShader = (fixed ? 'attribute vec3 labRest;\n' : '') +
+      (mapped ? 'attribute vec4 labSkin; varying vec4 vLabSkin;\n' : '') +
       'varying vec3 labPoint; uniform float labScale;\n' + shader.vertexShader.replace(
-        '#include <begin_vertex>', `#include <begin_vertex>\nlabPoint=${position}*labScale;`
+        '#include <begin_vertex>', `#include <begin_vertex>\nlabPoint=${position}*labScale;` +
+          (mapped ? '\nvLabSkin=labSkin;' : '')
       );
     shader.fragmentShader = (source.userData.cut != null ? '#define LAB_MUSEUM\n' : '') + (marker ? '#define '+marker+'\n' : '') +
+      (mapped ? '#define LAB_SKINMAP\nvarying vec4 vLabSkin;\n' : '') +
       grainUniform + finish + shader.fragmentShader
         .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n'+pattern)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -295,7 +324,8 @@ export async function createSurface(root, row, signal) {
     return createEquipFinish(root,row,signal);
   }
   const uniforms = {
-    studioTile:{value:microSurface()}, labResponse:{value:new T.Vector2(1,1)}, labDye:{value:new T.Color()}
+    studioTile:{value:microSurface()}, skinLUT:{value:skinLUT()}, studioSkinFine:{value:skinFine()},
+    labResponse:{value:new T.Vector2(1,1)}, labDye:{value:new T.Color()}
   };
   function villageShirt(image) {
     const cloth = new T.Vector4(0,0,0,0);
@@ -312,6 +342,11 @@ export async function createSurface(root, row, signal) {
     shoulderDepth.onBeforeCompile=shader=>shoulderFit(shader,chest);
   }
   const bounds = new T.Box3(), size = new T.Vector3();
+  const actorBox = new T.Box3();
+  if (row.kind === 'Human') {
+    root.updateMatrixWorld(true);
+    actorBox.setFromObject(root);
+  }
   function prepare(node) {
     if (!node.isMesh) return;
     const geometry = node.geometry;
@@ -322,6 +357,7 @@ export async function createSurface(root, row, signal) {
     // Position is a live stream on CPU-posed visitor, campus and tour rigs.
     // Keep a separate surface coordinate across pose updates.
     if (fixed && !geometry.attributes.labRest) geometry.setAttribute('labRest',new T.BufferAttribute(pos.array.slice(),3));
+    if (row.kind === 'Human' && !actorBox.isEmpty()) bakeSkinMap(node, actorBox);
     let scale = 1;
     if (row.kind === 'Sculpture' || row.kind === 'Wildlife') {
       // Astra reserves a larger CPU stream than the active triangle list.

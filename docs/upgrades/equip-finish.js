@@ -1,5 +1,5 @@
 import {groomHair} from './equip-hair.js';
-import {microSurface, grainUniform, relief, scatter} from './micro-surface.js';
+import {microSurface, skinLUT, skinFine, grainUniform, relief, scatter} from './micro-surface.js';
 import * as T from 'three';
 
 const dyes = {
@@ -270,7 +270,8 @@ export async function createEquipFinish(root, row, signal) {
   geometry.setAttribute('fabricMask', new T.InterleavedBufferAttribute(mask, 2, 4, true));
   const uniforms = {
     uPanels:{value:root.userData.equipPanels ?? new T.Vector4(-4,-4,-4,-4)},
-    studioTile:{value:microSurface()}, uDye:{value:new T.Vector4()},
+    studioTile:{value:microSurface()}, skinLUT:{value:skinLUT()}, studioSkinFine:{value:skinFine()},
+    uDye:{value:new T.Vector4()},
     uDetail:{value:1},
     uSheen:{value:1}
   };
