@@ -1,4 +1,5 @@
 import {terraceMotion,harborPose} from './village-harbor.js';
+import {fitVillageProportions} from './village-proportions.js';
 import * as T from 'three';
 import { sculptHands, wrapHandle, railSlide } from './village-hands.js';
 import { feelStaves, rowBoat } from './village-craft.js';
@@ -326,6 +327,7 @@ function performance(root,row,paired=false) {
 export function villageStudy(root,row) {
   const harbor=/cast-(pier-hand|terrace-taster)\./.test(row.image);
   const paired=harbor||/cast-(cantina-guest|talk)\./.test(row.image);
+  if (root.userData.worker) fitVillageProportions(root.userData.worker);
   const subject=performance(root,row,paired);
   if(!paired) return;
   const guest=/cantina-guest|terrace-taster/.test(row.image);
@@ -338,6 +340,7 @@ export function villageStudy(root,row) {
     image:'portraits/cast-'+(guest?'talk':'cantina-guest')+'.webp'
   };
   const opposite=villageModel(otherRow,true);
+  if (opposite.userData.worker) fitVillageProportions(opposite.userData.worker);
   const partner=performance(opposite,otherRow,true);
   const primary=new T.Group();
   primary.add(...root.children);

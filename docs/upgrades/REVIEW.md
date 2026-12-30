@@ -38,6 +38,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Campus faces and idle life](review/campus-faces-life.md) follows Fern, Jo, Chef Leo and Pia through the readable anatomy reshape and the irregular blink, saccade, breath and weight-shift idle.
 
+[Body proportions](review/body-proportions.md) lengthens the campus and village necks, sets shoulder breadth against hip breadth, and moves the village limb ratios toward the ANSUR II canon. The shared module is `body-proportions.js`.
+
 [Hummin’s gloves](review/hummin-gloves.md) follows the wave, thumb movement and glove contact with the embroidered pocket in Heroes and the separate guide greeting in Astra.
 
 [Open the Heroes and estate review](review/estate-and-heroes.md) for the three Heroes, three Villa Solara guides and ten estate workers.

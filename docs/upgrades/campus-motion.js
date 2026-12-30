@@ -13,6 +13,7 @@ import {walkingHands} from './campus-hands.js';
 import {fitPage} from './campus-page.js';
 import {walkingFit} from './campus-walk-fit.js';
 import {armFit} from './campus-walkwear.js';
+import {fitCampusBind} from './campus-proportions.js';
 import {groundedSteps} from './visitor-stride.js';
 import {delivery} from './campus-crates.js';
 import {cupping} from './campus-cupping.js';
@@ -104,6 +105,7 @@ export function campusStudy(id,member,spec) {
       if (pedestrian) hands=walkingHands(mesh,actor,id);
     }
     if (!face) {
+      fitCampusBind(mesh);
       face=expression(mesh,actor,id);
       if(strolling) {
         const fit=walkingFit(mesh,actor);
@@ -117,6 +119,8 @@ export function campusStudy(id,member,spec) {
         actor.poseLegs=contact.settle;
       }
     }
+    // Wrist contacts stay on the shared pose solver. Arm-length edits after
+    // that solve pinched the seated grips, so campus limbs keep those lengths.
     if (guides || desk || id===98) {
       guide ??= (id===98 ? reception : desk ? records : guidePerformance)(mesh,actor,id);
       tailoring(time,0,action,0);
