@@ -48,6 +48,30 @@ function refine(index,first,points) {
   return {weights,triangles};
 }
 
+// Three reviewed faces sit a little short below the nose. Lengthen only
+// that lower third, and only on those appearances, so the glasses bridge,
+// the eye line and every other staff face keep their authored spacing.
+// The chin drops a few millimetres. The mouth follows part of the way,
+// which puts it nearer a third of the distance from the nose base to the
+// chin. Eyes, brows and the nose bridge stay where they were.
+const LOWER = {1:.0054, 34:.0048, 35:.0051};
+
+export function settleLowerFace(root, head, first, id) {
+  const drop = LOWER[id];
+  if (!drop) return;
+  const {position:p, skinIndex:j} = root.geometry.attributes;
+  const pivot = .086;
+  for (let i=0; i<p.count; i++) {
+    const joint = j.getX(i);
+    if (joint < head || joint > head+3) continue;
+    const y = p.getY(i);
+    if (y >= pivot || p.getZ(i) < -.02) continue;
+    const w = 1 - smoothstep(y, .048, pivot);
+    p.setY(i, y - drop * w);
+  }
+  p.needsUpdate = true;
+}
+
 // Keep the original differences in jaw breadth, cheek projection, nose and
 // colouring. Round the plane changes below the cheek and at the chin. The
 // speech and smile controls deform the new skin through GPU morph targets.

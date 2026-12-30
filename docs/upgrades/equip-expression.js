@@ -2,7 +2,7 @@ import {fitHeadwear} from './equip-visor.js';
 import {fitLips} from './equip-lips.js';
 import {socketSkin} from './equip-lids.js';
 import * as T from 'three';
-import {portraitSkin} from './equip-portrait.js';
+import {portraitSkin, settleLowerFace} from './equip-portrait.js';
 import {workFocus,fixate,breathing,closure} from './equip-attention.js';
 import {earContours} from './equip-ears.js';
 import {groomJaw} from './equip-beard.js';
@@ -235,12 +235,13 @@ function eyesOf(root, head, eye, eyeBone) {
 
 // The jaw, lip contour and brows share the skin's bind coordinates. Move
 // adjacent flesh along with each feature to keep expression changes subtle.
-function expressions(root,headIndex,head,cheeks,speaking) {
+function expressions(root,headIndex,head,cheeks,speaking,id) {
   const {position:p,skinIndex:j,skinWeight:w,color}=root.geometry.attributes;
   let first=0;
   while(first<p.count && j.getX(first)!==headIndex) first++;
   // In the assembled head a 456 point facial shell precedes 13 lip sections,
   // then the two ears, nostrils and brows. Joint IDs vary with the tools.
+  settleLowerFace(root,headIndex,first,id);
   fitHeadwear(root,headIndex,first);
   const fitBeard=groomJaw(root,headIndex,first);
   earContours(root,head,first);
@@ -291,10 +292,10 @@ function expressions(root,headIndex,head,cheeks,speaking) {
   const contour=portraitSkin(root,headIndex,first,vertices);
   const shapeLips=fitLips(root,head,cheeks,lips,speaking);
   const speak=speaking && oralCavity(head,cheeks,lips,p,w);
-  return (smile,brow,open,round,breath,effort)=>{
+  return (smile,brow,open,round,breath,effort,cheekSmile=smile)=>{
     for (const {i,x,y,z,lip,u,browLift,cheek,jaw} of vertices) {
-      let dy=.0042*browLift*brow+.0025*cheek*smile-.0065*open*jaw;
-      let dz=.0018*cheek*smile-.0016*open*jaw;
+      let dy=.0042*browLift*brow+.0025*cheek*cheekSmile-.0065*open*jaw;
+      let dz=.0018*cheek*cheekSmile-.0016*open*jaw;
       let dx=0;
       if (lip) {
         const section=order.get(i);
@@ -325,7 +326,7 @@ function expressions(root,headIndex,head,cheeks,speaking) {
       p.setXYZ(i,x+dx,y+dy,z+dz);
     }
     const flare=breath+.69*effort;
-    contour(smile,brow,open,flare);
+    contour(cheekSmile,brow,open,flare);
     shapeLips(open);
     if (speak) speak(open,round);
     fitBeard?.();
@@ -409,22 +410,25 @@ function dialogue(t,second) {
     // in three shorter phrases, smiling before the last one.
     const phrase=wave(beat,4.16,4.34,5.52,5.77)+wave(beat,6.12,6.27,8.35,8.61);
     const syllable=sin(beat*10.4+.53*sin(beat*6.7)-.42*sin(beat*3.91));
+    // Lips round a moment before the jaw opens, then the jaw catches up.
+    const lead=sin((beat+.045)*10.4+.53*sin((beat+.045)*6.7)-.42*sin((beat+.045)*3.91));
     const seal=wave(beat,4.65,4.73,4.79,4.89)+wave(beat,7.45,7.56,7.62,7.7);
     const opening=phrase*(.09+.79*syllable**2)*(.8+.19*sin(beat*5.87))*(1-seal);
     const smile=.67*wave(beat,.82,1.29,2.31,2.98)+.43*wave(beat,6.76,7.48,8.16,9.24);
     const brow=.46*wave(beat,.29,.63,.91,1.36)+.64*wave(beat,5.38,5.82,6.02,6.46);
     const nod=.093*wave(beat,.54,.84,.97,1.36)-.029*wave(beat,3.68,3.94,4.18,4.43);
-    return {smile,brow,nod,opening,round:phrase*(.48+.48*sin(beat*13.22))};
+    return {smile,brow,nod,opening,round:phrase*(.42+.58*lead**2)};
   }
   const phrase=wave(beat,4.04,4.26,5.14,5.32)+wave(beat,5.48,5.65,7.07,7.23)
     +wave(beat,7.47,7.61,8.24,8.49);
   const syllable=sin(beat*12.36+.86*sin(beat*4.81)+.41*sin(beat*7.25));
+  const lead=sin((beat+.038)*12.36+.86*sin((beat+.038)*4.81)+.41*sin((beat+.038)*7.25));
   const seal=wave(beat,4.42,4.51,4.57,4.65)+wave(beat,6.13,6.22,6.28,6.39);
   const opening=phrase*(.12+.78*syllable**2)*(.85+.14*cos(beat*8.8))*(1-seal);
   const smile=wave(beat,1.07,1.68,2.35,3.35)+.72*wave(beat,7.28,8.09,8.78,10.02);
   const brow=.79*wave(beat,3.49,4.07,4.48,5.05)+.4*wave(beat,10.9,11.13,11.34,11.75);
   const nod=.067*wave(beat,.43,.63,.71,.96)+.052*wave(beat,.92,1.09,1.14,1.42);
-  return {smile,brow,nod,opening,round:phrase*(.5+.5*cos(beat*16.71))};
+  return {smile,brow,nod,opening,round:phrase*(.4+.6*lead**2)};
 }
 
 // Attention travels with whichever hand is active. A periodic cubic spline
@@ -473,7 +477,7 @@ export function expressionStudy(root,face,sides,held,id,scent) {
   const service=!moving && !reading && !talking && !inspect;
   const task=(service||reading) && workFocus(root,id,reading);
   const serve=service && !task && serviceGaze(root.userData,left,right,head);
-  const animateFace=expressions(root,equipPanels.y,head,cheeks,talking);
+  const animateFace=expressions(root,equipPanels.y,head,cheeks,talking,id);
   const lids=eyesOf(root,head,eye,equipPanels.y+3);
   const target=new T.Vector3(), local=new T.Vector3(), focus=new T.Vector3();
   const d=new T.Vector3(), inv=new T.Quaternion(), q=new T.Quaternion(), angles=new T.Euler();
@@ -596,6 +600,19 @@ export function expressionStudy(root,face,sides,held,id,scent) {
       brow+=.23*welcome-.24*(1-acknowledgement);
     }
     frame();
+    // Eyes take the current look. The neck follows a fraction of a second
+    // later, which keeps a turn from starting in the same frame as the eyes.
+    if (talking) {
+      const held=target.clone();
+      const late=((t-.16)%duration+duration)%duration;
+      const lookDown=wave((late/duration+(id===35 ? 0 : .5))%1*duration,2.63,3.27,3.67,4.36);
+      const side=id===35 ? -1 : 1;
+      target.set(.541*side,id===35 ? 1.19 : 1.24,1.028);
+      cup.set(-.217*side,.873,.587);
+      target.lerp(cup,lookDown);
+      frame();
+      target.copy(held);
+    }
     // Rotate all facial attachments about the neck. The movement stays
     // independent of sleeve, hand and tool transforms.
     if(task)task.align(head,local,q);
@@ -605,7 +622,10 @@ export function expressionStudy(root,face,sides,held,id,scent) {
       const angle=Math.atan2(-local.y,Math.max(.15,talking ? Math.hypot(local.x,local.z) : local.z));
       const limit=moving ? .12+.33*checking : angle<0 ? .112 : .205;
       const pitch=inspecting ? clamp((lamp ? .62 : .695)*angle,-.18,.49) : talking ? .71*angle : limit*Math.tanh(.42*angle/limit);
-      q.setFromEuler(angles.set(pitch+(phrase?.nod||0),yaw,-.11*yaw));
+      // The listening guest tips the head a little. The speaker stays level.
+      const listen=talking && (phrase?.opening||0)<.08 ? .028*sin(t*.63+id) : 0;
+      const nod=talking ? dialogue(((t-.11)%duration+duration)%duration,id===35).nod : 0;
+      q.setFromEuler(angles.set(pitch+nod,yaw,-.11*yaw+listen));
     }
     for (const part of face) {
       if (part!==head) part.position.sub(head.position).applyQuaternion(q).add(head.position);
@@ -640,6 +660,7 @@ export function expressionStudy(root,face,sides,held,id,scent) {
       expression=ease;
     } else lids(blink,ease,focus,task && range);
     const tension=effort+(moving && held ? .24+.48*checking : 0);
-    animateFace(smile,brow+.06*breath,phrase?.opening||0,phrase?.round||0,breath,tension);
+    const cheek=talking ? dialogue(((t-.09)%duration+duration)%duration,id===35).smile : smile;
+    animateFace(smile,brow+.06*breath,phrase?.opening||0,phrase?.round||0,breath,tension,cheek);
   };
 }
