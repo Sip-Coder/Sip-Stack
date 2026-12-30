@@ -45,9 +45,12 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Sippy idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Idle** and **Upgrade**. Watch the chest and shoulders breathe, the irregular blinks, and the small weight shift with the feet still planted.
 - [Roma idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Idle**. The head should follow the gaze after a short lag, and a blink can land on a larger glance.
 - [Hummin idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Idle**. Look for a slow robot sway. The visor blink stays on its existing path.
-- [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Compare Split, then Upgrade. The left pane stays on People lighting. Choose **Hands** and look down on the pitcher grip. The middle finger should read longest, and the little finger should end sooner.
+- [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Compare Split, then Upgrade. The left pane stays on People lighting. Choose **Hands** and look down on the pitcher grip. The middle finger should read longest, and the little finger should end sooner. In the body view, the studio shoulders and torso should sit a little closer to adult breadth, and the pitcher should stay in both hands.
 - [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · Choose **Hands** and look down on the page. The four fingers should differ in length, the knuckle line should arc, and the curled tips should land at different depths. [Equip hands](review/equip-hands.md) compares this reader with the tasting host and the barista.
-- [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Choose **Hands** and check the stem grip. The little finger stays shorter than the ring finger while the pads remain on the glass.
+- [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Choose **Hands** and check the stem grip. The little finger stays shorter than the ring finger while the pads remain on the glass. In the body view, check the shoulder span and that the People actor on the left keeps the older silhouette.
+- [Grower · receiving](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-3) · Front and side body views. The crate stays between the palms, and the straw hat stays on the same head.
+- [Coffee barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-28) · Watch the pour from the front, then orbit to the side and check the knee against the thigh.
+- [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Both seated guests keep their feet under the chairs after the studio body fit.
 
 The link selects the actor only. Your lighting, colors and notes stay local.
 
@@ -179,6 +182,7 @@ python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-equip-lids.py http://localhost:9000
 python tools/check-upgrade-equip-mouth.py http://localhost:9000
 python tools/check-upgrade-equip-faces.py http://localhost:9000
+python tools/check-upgrade-equip-proportions.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
 python tools/check-upgrade-carry.py http://localhost:9000
 python tools/check-upgrade-cups.py http://localhost:9000
@@ -186,6 +190,8 @@ python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
 python tools/check-upgrade-studio-lighting.py http://localhost:9000
 ```
+
+[Equip body proportions](review/equip-proportions.md) covers the Sip Equip studio thigh, shank, torso and shoulder fit.
 
 [Campus faces and idle life](review/campus-faces-life.md) covers the Uni and Sip Academy anatomy reshape, including the readable face proportions, and idle motion.
 

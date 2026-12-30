@@ -2,6 +2,7 @@ import * as T from 'three';
 import {equipModel} from '../people/equip-live.js';
 import {dispose} from '../people/models.js';
 import {upgradeStaff} from './equip-motion.js';
+import {fitStaff} from './equip-proportions.js';
 import {tailorStaff} from './equip-tailoring.js';
 import {cafeTable} from './equip-props.js';
 
@@ -11,10 +12,17 @@ export async function seatGuests(first,row,signal) {
   const a=row.image.endsWith('shots-34.webp');
   // Both are uncoated visitors. Only the clip, role and service area are
   // needed to build the partner. Keep the selected guest's notes separate.
-  const other={image:'portraits/shots-'+(a ? 35 : 34)+'.webp',role:row.role,location:'Coffee',look:''};
+  const other={
+    image:'portraits/shots-'+(a ? 35 : 34)+'.webp',
+    role:row.role,
+    location:'Coffee',
+    name:a ? 'Conversation guest B' : 'Conversation guest A',
+    look:a ? 'Cream linen shirt, dark beard and watch.' : 'Rust scarf, muted green pullover and rolled hems.'
+  };
   const second=await equipModel(other,signal);
   try {
     signal.throwIfAborted();
+    fitStaff(second,other);
     upgradeStaff(second,other);
     tailorStaff(second,other);
     const side=a ? -1 : 1;
