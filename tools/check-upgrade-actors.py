@@ -116,6 +116,7 @@ with sync_playwright() as pw:
           if(b)dispose(b);
         }
       }
+      if(!ids.length && checked!==576) throw Error('Incomplete cast '+checked);
       console.log('Checked '+checked+' pairs in total');
       renderer.dispose();
     }""", args.ids)

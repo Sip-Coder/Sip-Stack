@@ -32,7 +32,9 @@ export function wristBlend(groups,geometry){
       const r=v.length();
       if(r<.011||r>.042)continue;
       // A slight waist, with a longer roll towards the heel of the palm.
-      const weight=1-MathUtils.smoothstep(Math.abs(t),.011,t<0?.033:.036);
+      // Fade across the radial limits too, so moving vertices cannot pop in and out.
+      const radial=MathUtils.smoothstep(r,.011,.015)*(1-MathUtils.smoothstep(r,.038,.042));
+      const weight=radial*(1-MathUtils.smoothstep(Math.abs(t),.011,t<0?.033:.036));
       v.divideScalar(r).addScaledVector(axis,-.19*Math.tanh(t/.012)).normalize();
       n.fromBufferAttribute(normal,i).lerp(v,weight).normalize();
       normal.setXYZ(i,n.x,n.y,n.z);

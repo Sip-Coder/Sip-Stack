@@ -24,6 +24,26 @@ with sync_playwright() as pw:
     print(page.evaluate(r"""async()=>{
       const {revision}=await import('../upgrades/revision.js'),{dispose}=await import('./models.js');
       const {Vector3}=await import('three');
+      // Move one surface sample across each old hard cutoff by 20 micrometres.
+      const {wristBlend}=await import('../upgrades/joint-blend.js?implementation');
+      const {Float32BufferAttribute}=await import('three');
+      function probe(radius){
+        const position=new Float32BufferAttribute(new Float32Array(13*3),3);
+        const normal=position.clone();
+        for(let i=0;i<12;i++)position.setXYZ(i,0,Math.floor(i/3)*.01,0);
+        position.setXYZ(12,radius,.02,0);
+        normal.setXYZ(12,0,0,1);
+        const array=new Uint16Array(54);
+        array[2]=3;array[18]=3;array[36]=6;
+        wristBlend([{name:'Forearm R',vert:0,start:0,end:54},
+                    {name:'Hand R',vert:12,from:36,to:39}],
+                   {attributes:{position,normal},index:{array}})();
+        return new Vector3().fromBufferAttribute(normal,12);
+      }
+      for(const edge of [.011,.042]){
+        const jump=probe(edge-.00001).angleTo(probe(edge+.00001));
+        if(!(jump<.001))throw Error('Wrist shading jump at '+edge+' m: '+jump+' radians');
+      }
       const v=new Vector3(),w=v.clone(),u=v.clone();
       let rows=0,poses=0,changed=0,before=0,after=0,pairs=0,leo=false;
       window.inspectWrist=(groups,geometry,apply)=>{
