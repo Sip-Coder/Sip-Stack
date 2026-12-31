@@ -1,3 +1,4 @@
+import {wristBlend} from './joint-blend.js';
 import {scarfMotion} from './museum-scarf.js';
 import {museumPack} from './museum-pack.js';
 import {museumPace} from './museum-pace.js';
@@ -123,7 +124,7 @@ export function museumStudy(mesh) {
     wide ? 'Follow the artwork across the wall' : 'Pause for a closer look';
   const ray=new T.Vector3(), page=new T.Vector3(), direction=new T.Vector3();
   const xAxis=new T.Vector3(1,0,0), yAxis=new T.Vector3(0,1,0), zAxis=new T.Vector3(0,0,1);
-  let hands, handPhase, emote, guide, fit, scarf, pack, carryPhase;
+  let blend, hands, handPhase, emote, guide, fit, scarf, pack, carryPhase;
   spec.studioPose=(m,t,walk,cycle,action)=>{
     if(!emote) {
       tailor(mesh,m);
@@ -132,6 +133,7 @@ export function museumStudy(mesh) {
       if(reader)fit=collar(m);
       emote=expression(mesh,m,id);
       hands=museumHands(mesh,m);
+      blend=wristBlend(m.groups,mesh.geometry);
       if(reader) guide=leaflet(m);
     }
     const stride=2*PI*cycle, u=action.progress, look=action.studyArt;
@@ -259,6 +261,7 @@ export function museumStudy(mesh) {
     emote.afterPose();
     pack?.(carryPhase);
     hands(...handPhase);
+    blend();
   };
   mesh.userData.animate(0);
 }
