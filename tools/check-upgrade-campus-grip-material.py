@@ -94,6 +94,7 @@ with sync_playwright() as pw:
         }
       }
       renderer.dispose();
+      if(views!==10)throw Error("Incomplete material views "+views);
       return {views,skin,changes,other};
     }"""))
     browser.close()
