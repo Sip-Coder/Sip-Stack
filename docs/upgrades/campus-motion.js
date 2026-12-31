@@ -1,3 +1,4 @@
+import {wristBlend} from './joint-blend.js';
 // Second performances for the campus cast. The original tool paths and
 // recordings are the constraints: move the shoulders first, then solve both
 // elbows against the same contacts. Units are metres here, cm in the rig.
@@ -57,6 +58,7 @@ function elbows(pose, load) {
 
 export function campusStudy(id,member,spec) {
   if (spec.neckwear==='bow' || spec.neckwear==='ribbon') spec.studioNeckwear=neckwear(spec,id);
+  spec.studioBlend=wristBlend;
   const job = member.job || spec.job;
   const loaded = job==='stir';
   const dining = [87,88,89,90,104].includes(id);

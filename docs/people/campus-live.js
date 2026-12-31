@@ -132,6 +132,7 @@ function portrait(id, member, spec, studio) {
     return actor;
   }
   const pose = people(kit, () => 0, assemble, studio);
+  let blend;
   root.add(actor.obj);
   root.userData.action = studio.label || describe(id,member);
   root.userData.animate = time => {
@@ -146,6 +147,10 @@ function portrait(id, member, spec, studio) {
     pose(time);
     actor.poseLegs?.();
     actor.afterPose?.();
+    if(spec.studioBlend){
+      blend ??= spec.studioBlend(actor.rig.groups,actor.body.geometry);
+      blend();
+    }
     if (id === 74 || id === 76) actor.obj.rotation.y += Math.PI/2;
   };
   root.userData.animate(0);
