@@ -12,7 +12,7 @@ from performance import make
 HERE = Path(__file__).resolve().parent
 
 
-def run(url, out):
+def run(url, out, export=False):
     out.mkdir(parents=True, exist_ok=False)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROME"),
@@ -23,6 +23,8 @@ def run(url, out):
         page.set_default_timeout(180000)
         for js, name in (("preview", "facePreview"), ("seal", "sealStudy")):
             page.evaluate("() => {window."+name+" = "+(HERE/(js+".js")).read_text()+"\n}")
+        if export:
+            page.evaluate("() => {window.lipData = "+(HERE/"lip-data.js").read_text()+"\n}")
         for i, name in enumerate(("Sippy", "Roma")):
             folder = out/name
             folder.mkdir()
@@ -38,5 +40,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
     parser.add_argument("out", type=Path)
+    parser.add_argument("--exterior", action="store_true", help="Include local exterior morph data for Blender")
     args = parser.parse_args()
-    run(args.url, args.out)
+    run(args.url, args.out, args.exterior)
