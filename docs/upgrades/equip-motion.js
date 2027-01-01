@@ -193,6 +193,9 @@ export function upgradeStaff(root, row) {
   }
   const cup=sample && !cooper ? sampleCup(root,held,sides,!useTool) : null;
   const twoHands=cup && !useTool;
+  const inspection=sample && !cooper;
+  const stir=useTool && row.location.endsWith('Process');
+  const localReach=new T.Vector3(), chestInverse=new T.Quaternion();
   const scent=twoHands && aroma;
   const expression = expressionStudy(root,face,sides,held,id,scent);
   const fingers=fingerMotion(root,sides,id,cup);
@@ -293,6 +296,10 @@ export function upgradeStaff(root, row) {
       hem.position.add(shift);
       if (coat) hem.scale.z *= 1.10;
     }
+    // Load the working side just ahead of the lift. The probe needs a
+    // quiet reading interval while the stirrer follows the tool's path.
+    const prepare=.5+.5*Math.sin(samplePhase+.24);
+    if(inspection)chestInverse.copy(chest.quaternion).invert();
     if (moving) across.set(1,0,0).applyQuaternion(chest.quaternion);
     neck.copy(head.position).sub(pivot).applyQuaternion(q).add(pivot).add(shift);
     for (const {sign,leg,arm,grip} of sides) {
@@ -319,6 +326,18 @@ export function upgradeStaff(root, row) {
       }
       const hand = grip[0];
       wrist.set(0,.056 * hand.scale.y,0).applyQuaternion(hand.quaternion).add(hand.position);
+      if(inspection) {
+        // Slide the scapula around the ribs as the hand reaches forward.
+        // Rest the unloaded shoulder lower and closer to the shirt seam.
+        localReach.subVectors(wrist,shoulder).applyQuaternion(chestInverse).divide(chest.scale);
+        const extension=T.MathUtils.smoothstep(localReach.z,.16,.48);
+        const active=useTool && sign>0;
+        const load=active ? (stir ? .75 : .42) : prepare;
+        const elevation=T.MathUtils.smoothstep(localReach.y,-.26,.06);
+        delta.set(-sign*(.009-.004*load),.009*elevation+.004*load-.007,
+          .016*extension+.005*load);
+        shoulder.add(delta.multiply(chest.scale).applyQuaternion(chest.quaternion));
+      }
       // Guide the elbow before solving the two arm segments. Let the
       // supporting elbow turn in with the palm, and keep the mallet
       // well outside the line of the shaft during the striking arc.
@@ -374,6 +393,13 @@ export function upgradeStaff(root, row) {
           wrist.copy(hand.position).addScaledVector(across,-.056*hand.scale.y);
           solve(arm,shoulder,wrist,sign,hand,arm[1].position);
         }
+      }
+      if(inspection) {
+        // Axial rotation carries the sleeve crease toward the working
+        // hand without displacing either end of the solved upper arm.
+        const inward=T.MathUtils.clamp(-sign*localReach.x/.32,-1,1);
+        arm[0].rotateY(-sign*.12*inward);
+        arm[2].quaternion.slerpQuaternions(arm[0].quaternion,arm[1].quaternion,.5);
       }
       // Ease the sleeve over the deltoid and into the inner elbow.
       // The long axis is reserved for reach, so grips stay registered.
