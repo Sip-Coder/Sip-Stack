@@ -22,7 +22,7 @@ with sync_playwright() as pw:
       // Inspect the actual skinned wine vertices, not the splash marker.
       const host=await revision(cast.find(r=>r.image.endsWith('/shots-1.webp')),new AbortController().signal);
       try {
-        const [,,glass,,stream,splash]=host.skeleton.bones;
+        const [,,glass,wine,stream,splash]=host.skeleton.bones;
         const {animate}=host.userData;
         // Exercise the liquid solver directly until serviceSetting routes the winery.
         const {tastingLevel}=await import('../upgrades/equip-service-liquid.js');
@@ -37,7 +37,8 @@ with sync_playwright() as pw:
           animate(t);
           fill(t);
           host.updateMatrixWorld(true);
-          let level=0;
+          if(wine.scale.x<.001)return [.096,stream.scale.y,splash.position.y-glass.position.y];
+          let level=0, radius=0;
           for(const k of wineVertices){
             host.getVertexPosition(k,v).sub(glass.position);
             const r=Math.hypot(v.x,v.z),h=v.y;
@@ -45,6 +46,12 @@ with sync_playwright() as pw:
               h<.126 ? .032+(h-.107)*10/19 : .042-(h-.126)/27;
             check(h>=.09599 && r<wall-.001,t,'outside bowl');
             level=Math.max(level,h);
+            radius=Math.max(radius,r);
+          }
+          if(t<.9)check(radius<.00001,t,'wine visible before impact');
+          if(t>.9 && stream.scale.x>.001){
+            const offset=Math.hypot(stream.position.x-glass.position.x,stream.position.z-glass.position.z);
+            check(offset+.0038*stream.scale.x<radius,t,'stream outside wine');
           }
           return [level,stream.scale.y,splash.position.y-glass.position.y];
         }
