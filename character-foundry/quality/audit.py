@@ -81,12 +81,20 @@ def verify_observations(artifact, category, sample, i, row, revision):
         raise ValueError("Mobile certification needs a physical target")
 
 
-def assess(i, row, revision, scan=None, evidence=None, gallery=None, profile=None, log=""):
+def assess(i, row, revision, scan=None, evidence=None, gallery=None, profile=None, log="", lineage=None):
     status = dict.fromkeys(POLICY, "untested")
     findings, traces = [], {}
     portrait = ROOT / "docs/people" / row["image"]
     if not portrait.is_file() or not portrait.stat().st_size:
         findings.append(("reject", "identity", "missing catalog portrait", row["image"]))
+    if lineage:
+        link = lineage["appearances"][i]
+        traces["lineage"] = {k: dict(path=link[k], **lineage["assets"][link[k]])
+                             for k in ("portrait", "primary")}
+        if i in lineage["identity_review"]:
+            peers = lineage["identity_review"][i]
+            findings.append(("review", "identity", "shared mesh and portrait with different title",
+                             ", ".join(f"#{x}" for x in peers)))
     if scan and (path := scan / f"{i}.json").exists():
         record = json.loads(path.read_text())
         if "error" in record:
@@ -151,8 +159,13 @@ def priority(card):
             list(card["status"].values()).count("pass"), card["id"])
 
 
-def build(revision, scan=None, evidence=None, gate=None, gallery=None, profile=None):
+def build(revision, scan=None, evidence=None, gate=None, gallery=None, profile=None, source_map=False):
     rows = inventory()
+    lineage = None
+    if source_map:
+        from lineage import index_files, identity_flags
+        lineage = index_files(rows, revision)
+        lineage["identity_review"] = identity_flags(lineage)
     log = ""
     production = gate_results(checks(), "", None)
     if gate:
@@ -162,10 +175,12 @@ def build(revision, scan=None, evidence=None, gate=None, gallery=None, profile=N
         log = (gate / "gate.log").read_text()
         production = gate_results(checks(), log,
                                   int(exit_path.read_text()) if exit_path.exists() else None)
-    cards = sorted((assess(i, r, revision, scan, evidence, gallery, profile, log) for i, r in enumerate(rows)),
+    cards = sorted((assess(i, r, revision, scan, evidence, gallery, profile, log, lineage) for i, r in enumerate(rows)),
                    key=priority)
     return dict(schema=1, revision=revision, qa_revision=source_revision(),
                 production=production, categories=POLICY,
+                provenance={k: lineage[k] for k in ("portrait_hashes", "types", "notices",
+                                                   "identity_review")} if lineage else None,
                 kinds=Counter(r["kind"] for r in rows),
                 coverage={k: Counter(c["status"][k] for c in cards) for k in POLICY},
                 decisions=Counter(c["decision"] for c in cards), cards=cards)
@@ -192,7 +207,8 @@ if __name__ == "__main__":
     parser.add_argument("--evidence", action="append", type=Path)
     for option in ("scan", "gate", "gallery", "profile"):
         parser.add_argument("--" + option, type=Path)
+    parser.add_argument("--lineage", action="store_true")
     parser.add_argument("--revision")
     args = parser.parse_args()
     sha = source_revision(args.revision)
-    write_report(build(sha, args.scan, args.evidence, args.gate, args.gallery, args.profile), args.out)
+    write_report(build(sha, args.scan, args.evidence, args.gate, args.gallery, args.profile, args.lineage), args.out)

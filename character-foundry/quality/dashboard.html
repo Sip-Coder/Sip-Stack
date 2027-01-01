@@ -49,6 +49,8 @@ function select(c,button){
   for(const [level,k,label,value] of c.findings)add(host,'p',k+' · '+label+' · '+value,level);
   if(c.findings.some(f=>f[2]==='triangles'))
     add(host,'p','Profile this appearance on target hardware. Separate props and grouped actors before proposing a lower-detail mesh.');
+  if(c.findings.some(f=>f[1]==='identity'))
+    add(host,'p','Confirm the model, portrait and title against the collection record. Document intentional reuse or request a distinct representation.');
   if(c.evidence.oar_contact)
     add(host,'p','Inspect the grip under load and during recovery. Confirm whether pad compression is intentional before changing the contact surface.');
   if(c.findings.some(f=>f[1]==='views'))
@@ -66,6 +68,7 @@ function select(c,button){
   for(const [k,v] of Object.entries(c.status)){
     const row=add(table,'tr');add(row,'td',k);add(row,'td',v,v);
   }
+  if(c.evidence.lineage)add(host,'small','File hashes identify gallery inputs. Commercial permission requires a separate review.');
   const extra=add(host,'details');add(extra,'summary','Measurements and evidence');
   add(extra,'pre',JSON.stringify(c.evidence,(k,v)=>k==='png'?undefined:v,2));
   const limits=add(host,'details');add(limits,'summary','Minimum samples and limits [warning, rejection]');
