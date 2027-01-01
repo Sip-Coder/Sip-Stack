@@ -54,3 +54,22 @@ Both experiments use the Hummin-inspired skirt block, 13 × 15 vertices, Y up, m
 - **Clipping gate** measures closest points on triangles, edges and corners. For each linear interval the maximum relative vertex travel bounds the travel of every barycentric point. Certify spans with adequate endpoint clearance, recursively bisect uncertain spans and fail on unresolved cases. A fractional time index identifies between-frame contact. The minimum reported sample is an observation. Only the requested margin is certified. The test covers the supplied spheres, not arbitrary mesh self-intersections, nonlinear skinning, or every possible combination of poses. Use a full mesh narrow phase before character sign-off.
 
 For this swatch target less than 4% peak positive edge extension, 15 mm peak step, 4 mm difference in one-frame displacements across the wrap, submicron pin drift and at least 1 mm certified gap. Recheck reduced clips and quantized geometry. Never ship an NPZ or a solver to the client.
+
+## Mobile bake
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 mobile.py out/apron.npz out/apron.glb
+OPENBLAS_NUM_THREADS=1 python3 mobile.py out/native.npz out/native.glb
+```
+
+The exporter fits up to eight signed principal components to the positions, then fits normal deltas to the same weights. A single standard glTF `weights` channel controls the mesh. Use a Three.js `GLTFLoader` and `AnimationMixer` with the first clip. Leave morph weights signed. A nonnegative clamp changes the fit. Advance the mixer with elapsed seconds or use `setTime` to scrub. No frame textures, per-frame allocations in client code or secondary physics are required. Keep the UVs for dressing later. The default export has only a color factor and roughness.
+
+The reduction gate runs the swept sphere check on reconstructed float32 keyframes, checks a 4 mm maximum vertex error and an 8° 95th percentile normal error. It assumes linear interpolation between the same sample times for cloth and proxies. Check the original cache too. These budgets apply to the demonstration panel, not a fitted garment.
+
+**Optional renderer test.** Provide a local Three.js r170 vendor directory with `three.module.min.js`, `utils/BufferGeometryUtils.js` and `loaders/GLTFLoader.js`. The first two files are in `docs/people/vendor`. Stage copies outside the repository alongside the [matching official loader](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/loaders/GLTFLoader.js) under its MIT terms. With Python Playwright installed, run the following for each exported apron.
+
+```sh
+CHROME=/usr/bin/chromium python3 check_three.py /path/to/vendor out/apron.glb
+```
+
+The check intercepts all requests locally and compares actual WebGL pixels for different poses, a reverse seek and the loop boundary. Budget is one draw, 336 triangles, 195 vertices, 8 morph targets. Reprofile on physical iOS and Android devices before signing off. GLB byte size does not include decoded GPU morph textures or texture mipmaps.
