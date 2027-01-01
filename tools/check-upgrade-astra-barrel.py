@@ -23,6 +23,7 @@ with sync_playwright() as pw:
       const vec=a=>new T.Vector3().fromArray(a),p=new T.Vector3();
       const fps=50,period=5.3,frames=fps*period;
       const start={},previous={},seam={},peak={},contact={};
+      let rateError=0,outletError=0,surfaceError=0,lastTurn=0;
       let stretch=0,step=0,fill=0,first,opening,inspect;
       for(let i=0;i<=frames;i++){
         const arms=[],t=i/fps;
@@ -34,9 +35,14 @@ with sync_playwright() as pw:
         // Recover the wood knob and narrow crystal stem from the emitted
         // vertices independently of the targets used to solve the arms.
         const bytes=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+        const stream=new T.Box3();
         const knob=new T.Box3(),stem=new T.Box3();
         for(let k=0;k<v.length;k+=7){
           const material=bytes[4*k+27],y=v[k+1];
+          if(material===12&&y>.969&&y<1.112){
+            const r=Math.hypot(v[k],v[k+2]-5.6);
+            if(r>.00001&&r<.005)stream.expandByPoint(p.fromArray(v,k));
+          }
           if(material===4&&y>1.35&&y<1.46&&v[k]>-.02&&v[k+2]>5.35&&v[k+2]<5.51)
             knob.expandByPoint(p.fromArray(v,k));
           if(material===21&&y>.874&&y<.964)stem.expandByPoint(p.fromArray(v,k));
@@ -49,6 +55,15 @@ with sync_playwright() as pw:
         if(i<frames&&valve.fill<fill || i===frames&&valve.fill!==0 ||
            t>=1.45&&t<=3.34&&valve.turn<.499 || t>=4.3&&i<frames&&valve.fill<.999)
           throw Error('Valve timing changed at '+t);
+        // The two 0.95 s ramps together deliver one ramp of full flow.
+        if(i<frames)rateError=Math.max(rateError,
+          Math.abs((valve.fill-fill)*fps*2.85-(lastTurn+valve.turn)));
+        if(valve.turn>.001){
+          outletError=Math.max(outletError,Math.abs(stream.max.y-1.11));
+          const level=.859+1.03*(valve.fill>.001?.113+.054*valve.fill+.00086:.107);
+          surfaceError=Math.max(surfaceError,Math.abs(stream.min.y-level));
+        }
+        lastTurn=valve.turn;
         fill=valve.fill;
         for(const {s,shoulder,elbow,wrist,hand} of arms){
           const name=s>0?'knob':'stem';
@@ -68,9 +83,10 @@ with sync_playwright() as pw:
           previous[name]=joints;
         }
       }
-      const stats={poses:frames+1,peak,contact,stretch,step,seam};
+      const stats={poses:frames+1,rateError,outletError,surfaceError,peak,contact,stretch,step,seam};
       // Before the fix the stem-side elbow jumped 23.5 mm on replay.
-      if(!(Math.max(contact.stem,contact.knob)<.0001 && stretch<.0001 &&
+      if(!(rateError<.001 && outletError<.00001 && surfaceError<.00001 &&
+           Math.max(contact.stem,contact.knob)<.0001 && stretch<.0001 &&
            Math.max(peak.stem,peak.knob)<.96 && step<.01 &&
            Math.max(...seam.stem,...seam.knob)<.0001))throw Error(JSON.stringify(stats));
       function same(a,b){
