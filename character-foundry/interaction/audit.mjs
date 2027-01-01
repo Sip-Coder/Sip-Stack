@@ -59,7 +59,7 @@ export function audit(spec,frames) {
       const dt = f.t-launch.t;
       const expected = launch.position.map((x,k) =>
         x+dt*launch.velocity[k]-(k===1?4.905*dt*dt:0));
-      if (distance(expected,f.position)>.003) fail('ballistic path');
+      if (distance(expected,f.position)>.003) fail('ballistic path',distance(expected,f.position));
       if (!state.flight) launch = null;
     }
     previous = f;

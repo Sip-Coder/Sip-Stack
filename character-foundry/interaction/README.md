@@ -29,3 +29,54 @@ capsule and capped-cylinder distances, an apple profile, oriented boxes, box pai
 a two-link reach bound and a ballistic rim-plane query. The scalar box kernels assume
 prevalidated finite inputs and positive half-extents. A negative reach residual only
 rules out length violations. It does not establish joint feasibility, friction or balance.
+
+## Capture and reject
+
+Install Python Playwright and Chromium in your development environment. Set CHROME
+to a system Chromium executable if needed. The Python script serves docs on an ephemeral
+loopback port and injects only the named offline modules in a fresh page per scene.
+
+```sh
+python capture.py picker
+node check.mjs picker
+```
+
+The checker exits 1 for rejected scenes. This is independent of the unit tests of
+the checker itself. On b434cb8, the picker is **rejected** under a strict free-drop
+and inventory-continuity policy. The 531 samples and reverse seeks agree. Stem
+residual stays below 0.001 mm through 2.65 s. Minimum wall and bunch clearances
+are 6.16 and 7.79 mm. But at 2.66 s the other bunch slot moves 848 mm from the
+lug to the vine. The loop replenishes stock without an exit path. The released
+bunch eases through 12.22 mm over 90 ms. If unsupported from rest at 2.65 s,
+it would hit in about 50 ms. The measured center deviates 5.14 mm from free fall
+at 2.70 s. Confirm whether the fingers guide the stem before changing the drop.
+The check matches the two slots across the loop. It cannot infer persistent
+identity from vertex colors alone.
+
+## Optional Rapier comparison
+
+```sh
+npm install --prefix .bench --ignore-scripts --no-audit --no-fund --save-exact @dimforge/rapier3d-compat@0.19.3
+node benchmark.mjs
+```
+
+Reproduces the [picker experiment](../../characters-review/realism-review/README.md)
+on current geometry. Only the benchmark imports Rapier. Shapes and transforms
+are prebuilt. Each timed pass repeats the same 531 pairs 20 times, alternates
+engine order and checks counts. Four warmup passes precede 15 timed passes.
+Times below are median / worst pass in ns per pair on one Xeon Platinum 8573C
+cloud instance, Node v24.22.1. These are direct CPU shape calls including JS/WASM
+boundary costs. They exclude mesh extraction, broad phase, dynamics and rendering.
+
+| Workload | Contacts | Analytical | Rapier | Disagreements |
+|---|---:|---:|---:|---:|
+| Actual picker AABBs | 0 / 531 | 76 / 421 | 7,578 / 14,141 | 0 |
+| Synthetic rotating handle vs sphere | 152 / 531 | 1,727 / 2,740 | 5,626 / 10,095 | 0 |
+
+Both methods also identified 531 deliberately overlapped picker pairs. Axis-aligned
+broad-phase boxes alone produced 266 false positives on the rotating control.
+Rapier's compatibility module measured 2,238,719 bytes on disk and took 276 ms
+to import and initialize in this run. Keep the analytical checks for these shapes.
+The controlled handle does not measure production hand penetration. A dynamics
+solver is useful when the outcome of contact is unknown, not for replaying this
+fixed animation. Repeat measurements on target devices before shipping anything.
