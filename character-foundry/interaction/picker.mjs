@@ -19,7 +19,7 @@ export async function capture() {
     const vertices = frame.contentWindow.astraPose('picker',1,t,true,null,(side,a,b,c,d)=>{
       if (side>0) {
         hand = new T.Vector3().fromArray(d);
-        arm = {root:Array.from(a),wrist:Array.from(c),upper:.316,fore:.282};
+        arm = {root:Array.from(a),pole:Array.from(b),wrist:Array.from(c),upper:.316,fore:.282};
       }
     },()=>{})[0].mesh.v;
     const bytes = new Uint8Array(vertices.buffer,vertices.byteOffset,vertices.byteLength);

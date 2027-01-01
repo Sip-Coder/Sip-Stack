@@ -133,3 +133,33 @@ presses reach 85 mm depth, with 850 surface samples each. Tests pass under
 0.5 mm contact and fragment tolerances. Palm socket fit is not a pad-pressure
 measurement. See tools/check-upgrade-village-vat.py for independent heel,
 body transfer, recoil and lag checks.
+
+## What-if trials
+
+Read [the research notes](RESEARCH.md) before choosing a solver. Run
+`node trials.mjs` after capturing picker and host on this revision.
+This prints measurements only. It cannot approve a replacement.
+
+- **Grip fitting.** `fitGrip` solves a bounded, fixed-orientation translation
+  for candidate pad sites. A low weighted mean error never excuses a missed
+  individual pad. `fitArm` solves an arm triangle with a supplied elbow pole
+  and optional bend limits in radians. The live picker uses its observed elbow
+  as the pole. Reconstructing it from the observed shoulder, wrist and fixed
+  lengths agrees within 0.001 mm. This is a consistency check, not proof
+  of a biologically correct range or obstacle-free motion.
+- **Picker.** On a deep copy, replace only the first 90 ms of post-release
+  vertical translation with an unpowered drop and an inelastic landing.
+  At 100 Hz the first supported frame moves from 2.74 to 2.70 s. The
+  inventory jump still rejects the trial. The original wall observation
+  is not a recomputed triangle test of the replacement. Re-render the
+  candidate, recheck finger contact and model an explicit removal or
+  finite-stock end before proposing any runtime change.
+- **Wine.** Emit a vertical parcel at each active frame with zero initial
+  velocity. Weight it by squared stream scale times elapsed time. Intersect
+  the moving rim and splash planes separately under 9.81 m/s², interpolating
+  between adjacent receiver samples. This prototype predicts first impact
+  at 0.841 s and last at 3.230 s. No parcels miss the rim. The sum of source,
+  in-flight, spilled and received fractions stays within 2e-15 of one for
+  this capture. The last parcel arrives after the source stops. The receiving
+  plane is observed, not recomputed from a solved vessel volume. Do not fit
+  this model to viscous fluids or an inclined glass without new validation.
