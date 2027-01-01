@@ -188,9 +188,9 @@ export function scull(worker) {
   const boat=g.parent;
   const stroke=worker.stroke={};
   hardware(boat,targets);
-  // The original model has already planted at t=0. Reset both feet to the
-  // new stretcher, then leave pitch and planted-leg IK to the foot solver.
-  for(const f of worker.feet) f.hold.x=toeStop-(f.toe.z+.004)*g.scale.y;
+  // Match the first full sole placement found by the rowing foot solver
+  // on seek (725 mm reach, five 26 mm steps back from the toe board).
+  for(const f of worker.feet) f.hold.x=g.position.x+.595*g.scale.y;
   const {uniforms,wakes}=river(boat);
   const varnish=targets.map(wetWood);
   const origin=new T.Vector3(),direction=new T.Vector3();

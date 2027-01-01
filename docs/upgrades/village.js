@@ -168,8 +168,11 @@ function performance(root,row,paired=false) {
     terraceMotion(worker,root.userData.animate) : root.userData.animate;
   if(worker.rake) root.userData.upgradeAction='Punch down the floating grape skins';
   root.userData.animate=t=>{
-    motion(t);
-    if(inspect) inspect(t);
+    // Linger at either end of the stave sweep. Move the sockets, wrists
+    // and pads on the same clock, leaving breathing and blinks independent.
+    const sweep=inspect ? t+.42*Math.sin(2*(1.34*t+.35))/2.68 : t;
+    motion(sweep);
+    if(inspect) inspect(sweep);
     if(carrier) {
       const load=rig.studioWalk.lift*Math.sin(rig.studioWalk.cycle*2*Math.PI);
       wrapHandle(rig,0,!!worker.harvest,.5+.5*load);
@@ -225,12 +228,16 @@ function performance(root,row,paired=false) {
     if(rowing) {
       // The lock sends the handle aft during the drive. Lead it with
       // the back, keep the hips on the seat and let the eyes stay level.
-      const stroke=worker.stroke.phase, pull=Math.sin(stroke+.22);
+      const stroke=worker.stroke.phase;
+      // Send the hands away before folding forward. Both oars load
+      // together, so only a small steering turn remains under pressure.
+      const recovery=T.MathUtils.smoothstep(-Math.cos(stroke),0,.7);
+      const pull=Math.sin(stroke+.22-.31*recovery);
       const pitch=-.07-.245*pull;
       bones[hip].position.set(.004*glance,.873,0);
       bones[hip].rotation.set(.23*pitch,.013*glance,.012*sway);
       bones[spine].rotation.x=.59*pitch;
-      bones[chest].rotation.set(.18*pitch+.022*Math.cos(stroke),-.02*glance,-.012*sway);
+      bones[chest].rotation.set(.18*pitch+.022*Math.cos(stroke),-(.012+.022*recovery)*glance,-.012*sway);
       bones[head].rotation.x=.055-.75*pitch;
       // Look across the water on alternate sides during recovery.
       // The eyes lead the neck into the turn and return to the horizon.
@@ -308,7 +315,7 @@ function performance(root,row,paired=false) {
       }
     }
   };
-  if(paired) {
+  if(paired || name==='oarsman') {
     // Keep cloth simulation running, but leave the directed weight shift
     // intact. Rewinding clears the crowd balance spring mid-gesture.
     const simulate=worker.dynamics.pose;
