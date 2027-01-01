@@ -225,3 +225,35 @@ is schematic. No rendered clothing or anatomical surface is implied.
 The test writes a PNG beside the page and requires Python Playwright.
 
 [Run the build and frame-rate stress matrix](BENCHMARKS.md#stress-the-transfer-across-builds-and-capture-rates).
+
+## Bake a reusable FK guide
+
+Begin with a clip from transfer.py. Use Blender 4.3.x from the command
+line. This creates a **new**, body-only Blender file in a factory scene.
+It will not overwrite an existing file or load a production scene.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  -P blender_bake.py -- out/shorter.json out/porter-guide.blend
+blender -b --disable-autoexec out/porter-guide.blend --python-exit-code 1 \
+  -P check_bake.py -- out/shorter.json
+```
+
+Select the armature in Blender. Frame 1 is the first input sample.
+The pelvis travels in world space. The trunk reaches the shoulder
+midpoint and follows the shoulder axis. Two clavicle guides, upper
+arms and forearms end at the wrists. Half-pelvis bones connect to
+thighs, shins and separate sole markers. The rig has 17 bones and
+no other body regions. It is a measurement and transfer guide, with
+no mesh, facial controls, fingers or source character materials.
+
+Only the trunk translates. Bone rotations are parent-relative quaternion
+keys at the input sample rate. A transported basis avoids arbitrary
+roll flips between samples. On a closed clip the baker distributes
+residual roll around each longitudinal axis. The landmarks cannot
+identify actual muscle or forearm twist. Inspect orientation before
+attaching a skin or mapping to character controls. The check evaluates
+every stored frame in both directions with a 0.1 mm position limit.
+It also checks the closing orientation when all points return within
+0.01 mm. Between-key interpolation and deformation weights need separate
+review. This exporter uses the Blender 4.3 Action API.
