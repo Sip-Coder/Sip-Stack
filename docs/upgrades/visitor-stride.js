@@ -16,6 +16,19 @@ export function travel(t,total) {
   return t-.25;
 }
 
+// Ease acceleration into and out of the first half-stride. Integrate
+// a trapezoid with short linear ramps. Its area is one (cruise speed)
+// and symmetry preserves the quarter-stride distance at first contact.
+// Mirror it on the final step so the gallery and both soles stop together.
+function galleryTravel(c,total) {
+  const edge=max(0,min(c,total-c));
+  if(edge>=.5)return c-.25;
+  const ramp=.04;
+  const d=(edge**3-max(0,edge-ramp)**3-max(0,edge-.5+ramp)**3)/
+    (6*ramp*(.5-ramp));
+  return c<.5 ? d : total-.5-d;
+}
+
 // Measure each visitor's sole in its own bind frame. The toe-out angle
 // and shoe size change where the flat outsole ends. Reuse the two
 // extremes if both support the shoe throughout its range of rotation.
@@ -54,7 +67,8 @@ function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total,first,ga
   const ahead=(gallery ? .225 : .272)*stride;
   // The last two feet share the same final travel distance. The
   // penultimate foot stays there while the other catches up.
-  const anchor=t=>t<=0?z0:t>=last?last*stride+z0:travel(t,total)*stride+ahead;
+  const distance=gallery ? galleryTravel : travel;
+  const anchor=t=>t<=0?z0:t>=last?last*stride+z0:distance(t,total)*stride+ahead;
   const start=anchor(contact),end=anchor(contact+1);
   // Bring the foot up with a softer acceleration through toe-off.
   const rise=gallery ? sin(PI*blend(t,smooth(t),.15))**2 : sin(PI*air);
@@ -72,7 +86,7 @@ function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total,first,ga
   const pivot=profile ? (sn<0?profile.heel:profile.toe) : (sn<0?-6.37:18.31);
   const width=s*track;
   const x=blend(fromRest||contact>=last?x0:width,toRest?x0:width,air)+s*1.27*rise;
-  const z=blend(start,end,air)-travel(c,total)*stride+pivot*(1-cs);
+  const z=blend(start,end,air)-distance(c,total)*stride+pivot*(1-cs);
   // Find the lowest vertex after pitch. Trainers, boots and loafers have
   // different heel thicknesses and curved toe boxes.
   let y=profile ? sn*pivot : -Infinity;
@@ -143,7 +157,18 @@ export function visitorStride(m,c,walk,lateral,bank,twist,study,lean) {
     ? [.043,.036,.051,.073,.038,.052][cut]+(cut===2?.018*study:0)
     : (satchel?.063:[.057,.048,.051,.088,.038,.052][cut])
       +[.045,.045,.018,.045,0,.018][cut]*study;
-  return {...support,flare:flare-tuck,returnAngle:flare+.047-2*tuck};
+  // The pack already adds space at the shoulder. Ease the elbow in
+  // equally at shoulder and forearm to preserve the hanging wrist angle.
+  // The cuff passes closest to the hip in mid-swing. Allow more return
+  // at the ends of the arc, following the lag of the arm behind the leg.
+  const ease=pack ? [.012,.032,.008,.014,.010,.016][cut] : 0;
+  const arc=walk*cos(2*PI*c-.4)**2;
+  // On wider short jackets and shirts the upper sleeve runs under
+  // the strap. Keep the shoulder angle there and relax only the wrist.
+  const underStrap=man && (cut===2 || cut===3);
+  const relax=pack && !underStrap ? ease+.009*arc : 0;
+  const wrist=pack ? (cut===1 ? .026 : .015)*arc : 0;
+  return {...support,flare:flare-tuck-relax,returnAngle:flare+.047-2*tuck-relax+wrist};
 }
 
 // The contact solver is shared. Each cast supplies its own step length,
@@ -171,6 +196,6 @@ export function groundedSteps(m,c,walk,sway,bank,twist,study,lean,total,length,t
   }
   knee(feet[1],down);
   knee(feet[-1],down);
-  m.spec.inspectStride?.(feet,travel(c,total)*length);
+  m.spec.inspectStride?.(feet,(gallery ? galleryTravel : travel)(c,total)*length);
   return {down,feet,lateral:sway};
 }
