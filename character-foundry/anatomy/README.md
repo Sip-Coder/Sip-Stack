@@ -140,3 +140,30 @@ the supplied compact example. All eight reported less than 0.001 mm peak
 IK miss, sole penetration and stance drift at the sampled times. Peak knee
 speed was 371.30°/s on the Harvester. The measured contact is at landmarks,
 not the entire rendered shoe.
+
+## Experimental team handoff
+
+Use a new directory for each attempt. Keep the character and rig slug
+stable and increment the version when bytes change. Provide the source
+run record and actual rights information. For example, given environment
+variables referring to your records, run
+
+```sh
+python handoff.py out/Astra.json out/review --character astra-picker-01 \
+  --version v001 --source "$RUN_URI" --license "$TERMS" --loop
+python ../motion/analyze.py out/review/*-tracks-v001.json
+```
+
+The source record should retain the checkout revision, exact input
+hashes, permissions, tool versions, graph and model hashes, seed and
+receipt where applicable. The bundle includes a body clip, metrics and
+a constant-rate Motion take with separate heel and toe masks. Only set
+`--loop` for a closed clip including the duplicated endpoint. Do not
+use it for unrolled travel. Contact masks inherit the audit's source
+labels or floor-height assumptions. Check inferred contacts manually.
+
+Each file has an adjacent [v1 manifest](../contracts/asset.schema.json)
+with SHA-256. The manifests deliberately mark all certification checks
+untested and stage experiment. The [core gate](../core/gate.py) should
+return “Experiment only”. A local audit never grants production approval.
+See [independent review](../quality/HANDOFF.md).
