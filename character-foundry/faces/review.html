@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Sip Character Foundry · Face review</title>
+<style>
+*{box-sizing:border-box}
+body{background:#102726;color:#fff3e1;font:16px/1.5 system-ui,sans-serif;margin:0}
+main{max-width:1030px;margin:auto;padding:clamp(14px,3vw,38px)}
+header,nav,.bar{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+header,small{color:#a4d5c5;letter-spacing:.12em;font:bold 12px/1.6 system-ui,sans-serif;text-transform:uppercase}
+h1{font:normal clamp(33px,5vw,50px)/1.1 Georgia,serif;margin:.5em 0}
+nav{justify-content:flex-start}
+button,select{font:inherit;cursor:pointer;border:1px solid #55766e;color:#f8eddf;background:#173531;border-radius:7px;min-height:44px;padding:7px 14px}
+button[aria-pressed=true]{background:#ffcd87;color:#1a3030;border-color:#ffcd87}
+button:hover{border-color:#ffe2b7}
+section{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;margin:24px 0}
+article{min-width:0}
+img{width:100%;height:auto;display:block;border-radius:12px;margin:12px auto;background:#596978}
+p{color:#cadbd2;font-size:.94rem}
+h2{font-size:1.1rem;margin:0}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:.8em 0;font-size:.94rem}
+dd{margin:0;color:#ffd091;font-variant-numeric:tabular-nums}
+details{border-top:1px solid #4b6d65;padding:1em 0}
+summary{cursor:pointer;color:#ffcd87}
+#notice{padding:12px;border-left:3px solid #ffcd87;background:#1d3a36}
+@media(max-width:740px){section{display:block}article+article{margin-top:25px}nav button{flex:1 0 auto;padding:6px 8px;font-size:14px}img{max-width:450px}}
+</style>
+<main>
+<header><span>Sip Character Foundry &nbsp; / &nbsp; Faces</span><span>Internal experiment</span></header>
+<h1 id="title">Character review</h1>
+<nav aria-label="Character"></nav>
+<noscript>Open this file in a browser with JavaScript enabled to inspect the views.</noscript>
+<section>
+<article>
+<div class="bar"><h2>Reference</h2><select id="angle" aria-label="Reference angle"></select></div>
+<img id="base" width="640" height="640" alt="">
+<p>Authored pose at 0.2 seconds. Inspect both profiles by eye. Extreme angles can defeat the landmark detector.</p>
+</article>
+<article>
+<div class="bar"><select id="cue" aria-label="Rehearsal cue"></select><select id="view" aria-label="Rehearsal angle"></select></div>
+<img id="take" width="720" height="560" alt="">
+<small>Eight-second rehearsal</small>
+<dl id="numbers"></dl>
+<p id="notice" aria-live="polite"></p>
+</article>
+</section>
+<details><summary>How to inspect the face</summary>
+<p>Start at rest. Toggle welcome and concern at the same angle. Look for cheek lift under the eyes, a relaxed midface and both corners moving. At 55° and 90° compare surprise to rest. Check chin travel, tooth visibility and lip attachment. The rehearsal uses a tighter crop than the reference. Compare within a panel.</p>
+<p>Review the separate slow-motion blink and lip-contact studies before giving feedback. Neither correction is installed in this rehearsal. Record the character, view, cue and concern. These are JPEG previews. Use the PNG captures for measurement. This offline viewer stores no decisions.</p>
+</details>
+<details><summary>Measurement limits</summary>
+<p>Cheek and jaw widths use fixed skin points relative to opening rest. Mouth excursion uses the separation of center lip edges. Landmark and surface values are independent peak displacements in percent of initial iris spacing. A blink can move the detector estimate even when the corresponding surface stays still. Neither measurement establishes identity or commercial clearance.</p>
+</details>
+</main>
+<script>
+const cast=/*DATA*/;
+const get=id=>document.getElementById(id);
+let nameKey='Sippy';
+const angle=get('angle'),cue=get('cue'),view=get('view');
+for(const el of [angle,view]){
+  for(const y of el===angle?[-70,-35,0,35,70]:[0,55,90])el.add(new Option(y===0?'Front':y+'°',y));
+  el.value=0;
+  el.onchange=render;
+}
+for(const s of ['Rest','Welcome','Concern','Surprise','Settle'])cue.add(new Option(s,s.toLowerCase()));
+cue.onchange=render;
+for(const name of Object.keys(cast)){
+  const b=document.createElement('button');
+  b.textContent=name.replace('-',' ');
+  b.dataset.name=name;
+  b.onclick=()=>{nameKey=name;render()};
+  document.querySelector('nav').append(b);
+}
+function render(){
+  const a=cast[nameKey],name=nameKey.replace('-',' ');
+  get('title').textContent=name+'  ·  '+String(a.index).padStart(3,'0');
+  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.name===nameKey));
+  get('base').src=a.photos[angle.value];
+  get('base').alt=name+' reference '+angle.value+' degrees';
+  get('take').src=a.photos[view.value+'_'+cue.value];
+  get('take').alt=name+' '+cue.value+' at '+view.value+' degrees';
+  const table=get('numbers');
+  table.replaceChildren();
+  for(const [label,v,unit] of [['Cheek widening',a.cheek,'%'],['Jaw width change',a.jaw,'%'],
+    ['Mouth excursion',a.lip,' mm'],['Landmark drift',a.detector,'%'],['Surface drift',a.native,'%']]){
+    const dt=document.createElement('dt'),dd=document.createElement('dd');
+    dt.textContent=label;
+    dd.textContent=v.toFixed(2)+unit;
+    table.append(dt,dd);
+  }
+  get('notice').textContent=(a.holds?a.holds+' motion holds. ':'')+
+    (a.review?'Review the landmark discrepancy during blinking. ':'')+'Independent identity and art review required.';
+}
+render();
+</script>
+</html>
