@@ -71,7 +71,7 @@ class Glb:
                         scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[],
                         accessors=[], bufferViews=[], materials=[])
 
-    def data(self, values, kind, indexed=False, bounds=False):
+    def data(self, values, kind, indexed=False, bounds=False, animation=False):
         dtype = '<u2' if indexed else '<f4'
         a = np.asarray(values, dtype=dtype)
         if not a.size or not np.isfinite(a).all():
@@ -81,7 +81,7 @@ class Glb:
         self.body.extend(bytes(-len(self.body) % 4))
         views = self.doc["bufferViews"]
         views.append(dict(buffer=0, byteOffset=len(self.body), byteLength=a.nbytes))
-        if indexed or kind != "SCALAR":
+        if not animation and (indexed or kind != "SCALAR"):
             views[-1]["target"] = 34963 if indexed else 34962
         self.body.extend(a.tobytes())
         slot = dict(bufferView=len(views)-1, componentType=5123 if indexed else 5126,
@@ -139,7 +139,7 @@ def pack(cache, count=8, decorate=None):
     glb.mesh("Apron", pos, n, uv, cache["faces"], catalog()["fabrics"]["denim"],
              (dp, dn, weights, int(cache["fps"])))
     if decorate is not None:
-        decorate(glb, pos, n, uv, cache["faces"])
+        decorate(glb, pos, n, uv, cache["faces"], dp, weights)
     result = glb.encode()
     report["bytes"] = len(result)
     return result, report

@@ -164,7 +164,7 @@ if __name__ == "__main__":
     args = cli.parse_args()
     maps = bake_maps(args.tiles)
     with np.load(args.cache, allow_pickle=False) as cache:
-        payload, report = pack(cache, decorate=lambda g, *mesh: bind(g, maps, *mesh))
+        payload, report = pack(cache, decorate=lambda g, *mesh: bind(g, maps, *mesh[:4]))
     args.output.mkdir(exist_ok=False, parents=True)
     for key, array in maps.items():
         (args.output/(key+".png")).write_bytes(png(array))
