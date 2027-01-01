@@ -27,10 +27,13 @@ export function delivery(actor,id,task=goods[id]) {
     walk=sin(PI*c);
     shift=lead*sin(2*PI*c);
     sideStep=4.68*shift+.44*sin(1.19*t);
-    const settle=hold(u,.292,.389,.603,.704);
+    const land=.389, lift=.603, ready=lift-.008;
+    const settle=hold(u,.292,land,lift,.704);
     const reach=hold(u,.264,.362,.632,.708);
-    load=1-hold(u,.369,.413,.576,.619);
-    const brace=hold(u,.306,.373,.397,.441)+hold(u,.549,.607,.629,.69);
+    // Relax only on the stand. Finish bracing and squeezing both handles
+    // together just before lift-off. The presentation trays stay in hand.
+    load=1-(task.present ? hold(u,.369,.413,.576,.619) : hold(u,land,land+.044,ready-.043,ready));
+    const brace=hold(u,.306,.373,.397,.441)+hold(u,.549,task.present?.607:ready,.629,.69);
     // Steady the sealed churns with almost no roll. Dante and Tomas
     // draw the wooden box inward and turn the near corner to the bench.
     const steady=task.steady ?? (id===42?.28:1);
