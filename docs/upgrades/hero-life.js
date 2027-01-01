@@ -28,17 +28,44 @@ function ease(x) {
   return a * a * (3 - 2 * a);
 }
 
+const CACHE_CAP = 8;
 const saccadeTracks = new Map();
+const CHUNK = 256;
+
+function chunkPush(chunks, item) {
+  const index = chunks.count || 0;
+  const slot = index >> 8;
+  if (!chunks[slot]) chunks[slot] = [];
+  chunks[slot].push(item);
+  chunks.count = index + 1;
+}
+
+function chunkAt(chunks, index) {
+  return chunks[index >> 8][index & 255];
+}
+
+function remember(map, key, make) {
+  let value = map.get(key);
+  if (value) return value;
+  value = make();
+  map.set(key, value);
+  while (map.size > CACHE_CAP) map.delete(map.keys().next().value);
+  return value;
+}
+
+export function idleCacheStats() {
+  return {saccades: saccadeTracks.size, springs: springTracks.size, cap: CACHE_CAP};
+}
 
 // The saccade schedule is a pure function of salt and range. Cache each
 // event so a later sample does not rebuild the history from time zero.
 function saccadeTrack(time, salt, range) {
   const key = salt + ':' + range;
-  let track = saccadeTracks.get(key);
-  if (!track) {
-    track = {t: 0, n: 0, toX: 0, toY: 0, jumpAt: -1, events: []};
-    saccadeTracks.set(key, track);
-  }
+  const track = remember(saccadeTracks, key, () => {
+    const events = [];
+    events.count = 0;
+    return {t: 0, n: 0, toX: 0, toY: 0, jumpAt: -1, events};
+  });
   while (track.t <= time) {
     track.n++;
     const fromX = track.toX, fromY = track.toY;
@@ -48,7 +75,7 @@ function saccadeTrack(time, salt, range) {
     const dur = 0.028 + 0.055 * Math.min(1, amp / Math.max(range, 1e-4));
     const jumped = amp > range * 0.58;
     if (jumped) track.jumpAt = track.t;
-    track.events.push({
+    chunkPush(track.events, {
       start: track.t, fromX, fromY, toX: track.toX, toY: track.toY,
       dur, jumped, jumpAt: track.jumpAt,
     });
@@ -59,18 +86,20 @@ function saccadeTrack(time, salt, range) {
 
 function saccadeEvent(time, salt, range) {
   const events = saccadeTrack(time, salt, range);
-  let lo = 0, hi = events.length - 1, found = -1;
+  let lo = 0, hi = events.count - 1, found = -1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (events[mid].start <= time) {
+    if (chunkAt(events, mid).start <= time) {
       found = mid;
       lo = mid + 1;
     } else hi = mid - 1;
   }
-  return found < 0 ? null : events[found];
+  return found < 0 ? null : chunkAt(events, found);
 }
 
-export function saccadeAt(time, salt = 0, range = 0.34) {
+const gazeScratch = {x: 0, y: 0, jumped: false, jumpAt: -1};
+
+function gazeAt(time, salt, range, gain, out = null) {
   const event = saccadeEvent(time, salt, range);
   const start = event ? event.start : -1;
   const dur = event ? event.dur : 0.05;
@@ -80,13 +109,17 @@ export function saccadeAt(time, salt = 0, range = 0.34) {
   const jumpAt = event ? event.jumpAt : -1;
   const u = start < 0 ? 1 : Math.min(1, (time - start) / dur);
   const k = ease(u);
-  const g = lifeGain();
-  return {
-    x: (fromX + (toX - fromX) * k + 0.007 * drift(time * 3.1, 2 + salt)) * g,
-    y: (fromY + (toY - fromY) * k + 0.004 * drift(time * 2.7, 4 + salt)) * g,
-    jumped: jumped && time - start < 0.04,
-    jumpAt,
-  };
+  const gaze = out || {x: 0, y: 0, jumped: false, jumpAt: -1};
+  gaze.x = (fromX + (toX - fromX) * k + 0.007 * drift(time * 3.1, 2 + salt)) * gain;
+  gaze.y = (fromY + (toY - fromY) * k + 0.004 * drift(time * 2.7, 4 + salt)) * gain;
+  gaze.jumped = jumped && time - start < 0.04;
+  gaze.jumpAt = jumpAt;
+  return gaze;
+}
+
+export function saccadeAt(time, salt = 0, range = 0.34) {
+  const gaze = gazeAt(time, salt, range, lifeGain());
+  return {x: gaze.x, y: gaze.y, jumped: gaze.jumped, jumpAt: gaze.jumpAt};
 }
 
 export function breath(time, id = 0) {
@@ -117,8 +150,8 @@ export function weightShift(time, id = 0, robot = false) {
 const SPRING_MARK = 30;
 const springTracks = new Map();
 
-function springStep(state, step, salt, robot, w) {
-  const gaze = saccadeAt(step * DT, salt, robot ? 0.28 : 0.32);
+function springStep(state, step, salt, robot, w, gain) {
+  const gaze = gazeAt(step * DT, salt, robot ? 0.28 : 0.32, gain, gazeScratch);
   const wantYaw = Math.abs(gaze.x) > 0.04 ? (robot ? 0.22 : 0.38) * gaze.x : 0;
   const wantPitch = (robot ? 0.12 : 0.24) * gaze.y;
   state.vy += (w * w * (wantYaw - state.yaw) - 2 * w * state.vy) * DT;
@@ -127,34 +160,43 @@ function springStep(state, step, salt, robot, w) {
   state.pitch += state.vp * DT;
 }
 
+function freshMarks() {
+  const chunks = [];
+  chunks.count = 0;
+  const track = {chunks, count: 0};
+  chunkPush(track.chunks, {step: 0, yaw: 0, pitch: 0, vy: 0, vp: 0});
+  track.count = track.chunks.count;
+  return track;
+}
+
 // Eyes lead. The head follows on a spring sampled from the nearest
 // checkpoint on the same 60 Hz clock, so a reverse seek lands on the
-// same pose without rebuilding the whole history.
-function springAt(steps, salt, robot) {
-  const gain = lifeGain();
-  const key = salt + ':' + (robot ? 1 : 0) + ':' + gain;
-  let track = springTracks.get(key);
-  if (!track) {
-    track = {marks: [{step: 0, yaw: 0, pitch: 0, vy: 0, vp: 0}]};
-    springTracks.set(key, track);
-  }
-  let mark = track.marks[0];
-  for (let i = track.marks.length - 1; i >= 0; i--) {
-    if (track.marks[i].step <= steps) {
-      mark = track.marks[i];
-      break;
-    }
-  }
+// same pose without rebuilding the whole history. Each motion preference
+// keeps its own marks, and both stay current so a toggle does not replay
+// from step 0.
+function advanceSpring(track, steps, salt, robot, gain) {
+  const index = Math.min(track.count - 1, Math.floor(steps / SPRING_MARK));
+  const mark = chunkAt(track.chunks, index);
   const state = {yaw: mark.yaw, pitch: mark.pitch, vy: mark.vy, vp: mark.vp};
   const w = robot ? 4.2 : 5.6;
-  const known = track.marks[track.marks.length - 1].step;
+  const known = chunkAt(track.chunks, track.count - 1).step;
   for (let step = mark.step + 1; step <= steps; step++) {
-    springStep(state, step, salt, robot, w);
+    springStep(state, step, salt, robot, w, gain);
     if (step > known && step % SPRING_MARK === 0) {
-      track.marks.push({step, yaw: state.yaw, pitch: state.pitch, vy: state.vy, vp: state.vp});
+      chunkPush(track.chunks, {step, yaw: state.yaw, pitch: state.pitch, vy: state.vy, vp: state.vp});
+      track.count = track.chunks.count;
     }
   }
   return state;
+}
+
+function springAt(steps, salt, robot) {
+  const gain = lifeGain();
+  const other = gain === 1 ? 0.16 : 1;
+  const key = salt + ':' + (robot ? 1 : 0);
+  const track = remember(springTracks, key, () => ({gains: {1: freshMarks(), 0.16: freshMarks()}}));
+  advanceSpring(track.gains[other], steps, salt, robot, other);
+  return advanceSpring(track.gains[gain], steps, salt, robot, gain);
 }
 
 export function followGaze(time, salt = 3, robot = false) {

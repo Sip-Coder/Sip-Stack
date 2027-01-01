@@ -99,7 +99,7 @@ def run(page, reduced):
       report.breath = breath(1.2, 1);
       report.weight = weightShift(2.4, 1, false);
 
-      const {followGaze, saccadeAt} = await import('../upgrades/hero-life.js');
+      const {followGaze, saccadeAt, idleCacheStats} = await import('../upgrades/hero-life.js');
       const lifeGain = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.16 : 1);
       const ease = x => { const a = Math.min(1, Math.max(0, x)); return a * a * (3 - 2 * a); };
       const drift = (t, seed = 0) => 0.55 * Math.sin(t * 0.73 + seed) + 0.30 * Math.sin(t * 0.73 * 1.6180339887 + seed * 2.3) + 0.15 * Math.sin(t * 0.73 * 1.4142135624 * 1.7 + seed * 4.1);
@@ -183,7 +183,89 @@ def run(page, reduced):
       const limit = Math.max(cost8 * 8, 2);
       if (cost300 > limit || cost3600 > limit) throw Error('followGaze cost grew ' + JSON.stringify({cost8, cost300, cost3600, limit}));
       if (cost300 > 4 || cost3600 > 4) throw Error('followGaze cost unbounded ' + JSON.stringify({cost8, cost300, cost3600}));
-      report.follow = {poseErr, cost8, cost300, cost3600, limit, reduced};
+      for (let i = 0; i < 20; i++) saccadeAt(4, 3, 0.2 + i * 0.01);
+      followGaze(12, 3, false);
+      followGaze(12, 7, false);
+      followGaze(12, 3, true);
+      const cache = idleCacheStats();
+      if (cache.saccades > cache.cap || cache.springs > cache.cap) throw Error('idle cache grew past its cap ' + JSON.stringify(cache));
+
+      // Time the studio idle overlay on the same loop the site runs:
+      // ctrl.step, heroStudy, pose (which calls studioIdle), finishPose.
+      const live = [];
+      for (const [i, name] of [[0, 'sippy'], [1, 'roma'], [2, 'hummin']]) {
+        const rig = createActor(name, [1.78, 1.68, 1.85][i]);
+        const build = await loadAvatar(name, 'high');
+        rig.studio = true;
+        const pose = build(rig);
+        setModelDetail(rig.root, 'high');
+        const ctrl = createController(rig);
+        await rig.loadSecondary();
+        const enhance = heroStudy(rig);
+        const idle = rig.studioIdle;
+        const hero = {rig, ctrl, pose, enhance, ticks: 0, idleMs: 0};
+        rig.studioIdle = (frame, sway, restHips) => {
+          const a = performance.now();
+          idle(frame, sway, restHips);
+          hero.idleMs += performance.now() - a;
+        };
+        live.push(hero);
+      }
+      const input = {x: 0, z: 0, emote: false, run: false, roll: false, jump: false};
+      const liveCost = () => {
+        let cost = 0;
+        for (const hero of live) {
+          hero.idleMs = 0;
+          const frame = hero.ctrl.step(dt, input);
+          const a = performance.now();
+          hero.enhance(frame, hero.ticks * dt);
+          const enhanceMs = performance.now() - a;
+          hero.pose(frame);
+          hero.ctrl.finishPose();
+          hero.ticks++;
+          cost += enhanceMs + hero.idleMs;
+        }
+        return cost;
+      };
+      const median = values => {
+        const sorted = values.slice().sort((a, b) => a - b);
+        return sorted[Math.floor(sorted.length / 2)];
+      };
+      const playTo = tick => {
+        while (live[0].ticks < tick) liveCost();
+      };
+      const windowMedian = () => {
+        const worsts = [];
+        for (let run = 0; run < 5; run++) {
+          let worst = 0;
+          for (let f = 0; f < 120; f++) worst = Math.max(worst, liveCost());
+          worsts.push(worst);
+        }
+        return median(worsts);
+      };
+      for (const hero of live) hero.ctrl.reset(0, 0);
+      playTo(Math.round(8 * 60));
+      const worst = {8: windowMedian()};
+      playTo(Math.round(300 * 60));
+      worst[300] = windowMedian();
+      playTo(Math.round(3595 * 60));
+      const nativeMedia = window.matchMedia.bind(window);
+      let forceReduced = reduced;
+      window.matchMedia = query => query.includes('prefers-reduced-motion') ? {matches: forceReduced} : nativeMedia(query);
+      const toggles = [];
+      for (let k = 0; k < 5; k++) {
+        forceReduced = !forceReduced;
+        toggles.push(liveCost());
+      }
+      window.matchMedia = nativeMedia;
+      const toggle = median(toggles);
+      playTo(Math.round(3600 * 60));
+      worst[3600] = windowMedian();
+      const frameLimit = 2;
+      if (worst[8] > frameLimit || worst[300] > frameLimit || worst[3600] > frameLimit || toggle > frameLimit) {
+        throw Error('idle worst frame grew ' + JSON.stringify({worst, toggle, frameLimit}));
+      }
+      report.follow = {poseErr, cost8, cost300, cost3600, limit, cache, worst, toggle, frameLimit, reduced};
       return report;
     }""", reduced)
 
