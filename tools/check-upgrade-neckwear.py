@@ -28,7 +28,7 @@ with sync_playwright() as pw:
         for(let i=0;i<a.length;i++)d=Math.max(d,Math.abs(a[i]-b[i]));
         return a.length===b.length?d:Infinity;
       }
-      const report={bow:0,ribbon:0,tie:0,kerchief:0,poses:0,anchorMM:0,replay:0,travelMM:0};
+      const report={bow:0,ribbon:0,tie:0,kerchief:0,poses:0,anchorMM:0,replay:0,travelMM:0,stretchMM:0,clasps:0};
       for(const edition of ['uni','pedia_uni'])for(const [id,m] of members.entries()){
         const kind={...m.spec,...(edition==='pedia_uni'&&m.changes)}.neckwear;
         if(!kind)continue;
@@ -71,6 +71,32 @@ with sync_playwright() as pw:
           check(first>=0&&min.z>0&&-min.x>.6*half&&max.x>.6*half&&max.y>0,'missing or misplaced wings');
           check(kind!=='ribbon'||min.y<0,'missing ribbon tails');
         }
+        const {stitch}=geo.attributes;
+        const edges=[];
+        if(target){
+          let clasp=0,silk=0;
+          for(let j=0;j<position.count;j++){
+            if(stitch.getW(j)===-32){
+              clasp++;
+              check(stitch.getZ(j)===0,'brass dyed as fabric');
+            }
+            if(stitch.getW(j)===-31)silk++;
+          }
+          check(silk>2000,'missing silk');
+          check(clasp===(id===33&&kind==='ribbon'?225:0),'wrong clasp');
+          if(clasp)report.clasps++;
+          if(kind==='ribbon'){
+            // Two panel grids, each with 19 columns and 25 rows. Their
+            // stitch v is the unrolled length and u stays fixed per column.
+            for(let j=19;j<position.count;j++){
+              if(stitch.getW(j)!==-31||stitch.getX(j)!==stitch.getX(j-19))continue;
+              const step=stitch.getY(j)-stitch.getY(j-19);
+              if(step>110&&step<165)edges.push(j*3);
+            }
+            check(edges.length===2*19*24,'missing vertical strips '+edges.length);
+          }
+        }
+        const length=(a,i)=>Math.hypot(a[i]-a[i-57],a[i+1]-a[i-56],a[i+2]-a[i-55]);
         let saved,travel=0;
         for(const t of [0,.18,.42,.68,1.21,2.64,4.81,5.33,8.02,.42]){
           root.userData.animate(t,1/60);
@@ -95,6 +121,9 @@ with sync_playwright() as pw:
             if(d>1e-6)check(kind==='ribbon'&&i>=first&&base[i+1]<box.max.y*.5,'moving sewn area');
             travel=Math.max(travel,1000*d);
           }
+          for(const i of edges)
+            report.stretchMM=Math.max(report.stretchMM,1000*Math.abs(length(P,i)-length(base,i)));
+          check(report.stretchMM<.001,'tail stretch mm '+report.stretchMM);
           if(t===.42){
             const buffers=[P,N,mesh.matrixWorld.elements];
             if(!saved)saved=buffers.map(b=>b.slice());
@@ -112,4 +141,5 @@ with sync_playwright() as pw:
     }""")
     browser.close()
     print(result)
+    assert result["clasps"] == 2
     assert [result[k] for k in ("bow", "ribbon", "tie", "kerchief")] == [26, 6, 2, 9]
