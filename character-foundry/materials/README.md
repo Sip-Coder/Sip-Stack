@@ -16,7 +16,7 @@ Use identical pose, exposure, camera and neutral environment for the baseline an
 | Sippy | Burgundy cotton body, smoother pads, metal watch case under a separate crystal | Soft folds break up the body highlight while the case keeps a sharp reflection. Check the raised wrist. |
 | Roma | Matte gold fabric, directional silk, grain on leather, conductive hoops | Satchel grain follows the cut. The strap stays distinct from the jacket through a wave. |
 | Hummin | Dielectric enamel over metal, bare pins, woven scarf and denim | Keep visor emission independent. A moving highlight should separate shell, pins and cloth without losing the thumb socket. |
-| Chef Leo | Off-white cotton coat, slub linen toque, silk neckerchief and brushed spoon | Keep detail in white folds. Compare the spoon to a glazed plate swatch, a separate service study. |
+| Chef Leo | Off-white cotton coat, slub linen toque, silk neckerchief and brushed spoon fittings | Keep detail in white folds. Keep the beech spoon and compare its trim to a glazed plate swatch, a separate service study. |
 | Winery tasting host | Cream linen, wine cotton, brass trim and glass | At pour angle keep eyes visible and separate glass rim, liquid and bottle. Test transmission against light and dark backgrounds. |
 
 ## Contract
@@ -38,3 +38,5 @@ See [research and rights](SOURCES.md) before importing any asset.
 See [reproducible generation](WORKFLOW.md) for the offline exporter and ComfyUI graph.
 
 See [KTX2 selection study](COMPRESSION.md) for encoded sizes, quality limits and PNG fallbacks.
+
+Use the [swatch studio and read-only UV audit](STUDIES.md) to evaluate character integration.
