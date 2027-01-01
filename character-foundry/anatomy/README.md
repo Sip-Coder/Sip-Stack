@@ -50,3 +50,55 @@ to hide the residual. An ankle pin alone allows the sole to rotate.
 
 See [evidence and licensing](RESEARCH.md) for calibration, rigging and
 source selection.
+
+## Analyze a world-space clip
+
+```sh
+mkdir -p out
+python - <<'PY'
+from body import Build
+import json
+p = Build().rest()
+frames = [{"t": i/30, "pose": p} for i in range(31)]
+with open("out/neutral.json", "w") as f:
+    json.dump({"schema": "sip-body/1", "task": "stand", "frames": frames}, f)
+PY
+python audit.py out/neutral.json --strict
+```
+
+Use `walk`, `carry`, `stand` or `work`. Supply strictly increasing frame
+times in seconds and an optional top-level `reference` pose. By default
+the first sample supplies limb lengths, which hides constant calibration
+errors. For each frame optionally provide these fields.
+
+- `contacts` is the list of loaded markers such as `["left_heel","left_toe"]`.
+  An empty list means no support. Without labels the lab infers contact
+  from marker height within 4 mm of `floor_m` (default zero). The floor
+  is flat and stationary. Transform a moving support into its own frame
+  first. Height alone cannot distinguish a low swing from stance.
+- `load` accepts e.g. `{"mass_ratio":0.12,"point":[0,1.1,0.25]}`.
+  Point is the cargo centre. Ratio is cargo mass divided by body mass.
+
+`--samples` includes the body centre estimate and active contacts for each
+frame. `--limits path.json` overrides individual Limits fields. `--strict`
+exits 1 on findings. Inspect flags with their worst sample times and
+individual joint ranges. Zero findings cannot certify a rig.
+
+- Length change is absolute fractional departure from calibration.
+  Slide is horizontal displacement from the first point of each continuous
+  heel or toe contact. Separate anchors allow rocker motion.
+- Elbow and knee use zero at extension. Hip angle is thigh departure from
+  the descending torso axis in 3D. Positive ankle angle means the shin
+  approaches the toe direction. A high loaded knee angle during a walk
+  merits review together with peak angular speed and pelvis height.
+- Flare measures lateral upper-arm angle relative to the shoulder axis.
+  It screens hanging arms during walking and standing. It cannot measure
+  skin, jacket or satchel thickness. Shoulder counter-turn is relative to
+  pelvis heading. Low excursion after four strikes flags a possible rigid
+  walk. Cadence includes work stops between the first and last strike.
+- The centre proxy places 60% of mass 62% up the torso. On each side,
+  thigh, shin, foot, upper arm and forearm midpoints carry 10%, 5%, 1%,
+  2.5% and 1.5%. These illustrative weights absorb untracked parts.
+  The convex support hull is padded by 40 mm for shoe breadth. Distance
+  beyond it is a static warning only in standing. This ignores inertial
+  forces, extra contact with furniture and person-specific mass distribution.
