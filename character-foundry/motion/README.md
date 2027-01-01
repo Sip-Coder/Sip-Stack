@@ -109,3 +109,5 @@ For the seven-second tracked pour, add `--acting welcome` or `--acting weary` to
 - Use a critically damped chest turn to trail the intention. The head tracks lateral wrist position with bounded gain. The pitch, blink schedule and breathing are authored. This is approximate gaze and an upper-body lean. The lower body remains fixed.
 - The weary take eases the shoulders more slowly, increases flexion, lengthens the breath and delays the return to the guest by 260 ms. Test whether the hesitation reads in silhouette before adding facial detail. These are direction choices, not diagnostic rules about people.
 - For a production pour, lock the glass and bottle to their sockets. Solve the hands after the body layer, check joint limits, measure support-foot drift and preview the garment pass. Transfer of the arm directions alone does not guarantee a stationary grip. Bake the whole cue sequence before seeking so pause and reverse playback have no live spring state.
+
+See the [production and rights guide](PRODUCTION.md) for the actor briefs, licensing decisions and runtime handoff.
