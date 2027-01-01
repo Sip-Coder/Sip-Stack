@@ -54,6 +54,10 @@ async ([index, expected, duration=0, take=null, stride=4, anchors=null]) => {
     const shell=()=>hero ? (index===0 ? root.getObjectByName('sippy-face-sculpt') :
       root.getObjectsByProperty('name','Roma face and band').find(n=>n.material.metalness<.1))
       : lids.parent;
+    if (window.detailStudy) {
+      const report=window.detailStudy({root,camera,renderer,scene,center,up,normal,span,take});
+      return {index,name:row.name,tab:row.tab,eyeSpan:span,...report};
+    }
     if (window.skinStudy) {
       const report=window.skinStudy({T,skin:shell(),hero,center,up,normal,right,scene,renderer,camera,sun});
       return {index,name:row.name,tab:row.tab,seconds:.2,eyeSpan:span,...report};

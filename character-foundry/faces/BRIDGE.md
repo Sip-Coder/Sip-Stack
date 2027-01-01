@@ -129,3 +129,14 @@ for m in "$RUN"/delivery/*.manifest.json; do python ../core/gate.py "$m"; done
 ```
 
 Expect **Experiment only** for each gate invocation. A different failure or acceptance needs investigation. Use a new version and directory for changed bytes. Each submitted asset is a control JSON file with an adjacent v1 manifest. Its source points to a content-addressed evidence record. The script verifies the actual control bytes and reconstructed API graph against the receipt, recalculates metrics from local capture logs and compares shared renders. It cannot authenticate the operator, worker, model execution or supplied provenance. Keep the full run and reproduction instructions alongside the delivery. Never upgrade a status solely from bench results. The rights, physical-device, expression and identity decisions remain open.
+
+## Eye and jaw detail
+
+```sh
+python capture.py "$URL" "$RUN/detail" --takes "$RUN/takes" --detail
+python blink.py "$RUN/poses" "$RUN/detail" > "$RUN/blinks.json"
+```
+
+This second camera pass records both blink windows at 60 Hz and checks one exact reverse seek per window. Compare the 768 × 288 eye crops with the corresponding held-camera trace. The measurements come from the trace. A frame file alone cannot prove contact. Contact means under 8% of the local open span. Count the steps from 90% to contact, consecutive samples in contact, then steps back to 90%. The limits apply only to the two intended bilateral blinks. Recheck any bounce, one-sided closure, fastest step above 42% of open span or reopening faster than closing. Roma’s aperture scale is a proxy. In particular inspect her first reopening at ticks 70–72 for overlap between the separate crescent and opening eye, even if timing passes.
+
+Use the five cue stills at 0°, 55° and 90° to inspect the chin and the junctions between lips, teeth and facial shell. Check whether an open mouth is accompanied by a downward jaw arc. Compare each actor only to their own rest pose. Check profile clearance visually, including moustache and hair occlusion. A width check cannot prove that the jaw rotates correctly.
