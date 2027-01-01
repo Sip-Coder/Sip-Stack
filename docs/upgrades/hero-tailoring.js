@@ -3,6 +3,7 @@ import {embroider} from './hero-shoulder.js';
 import {collar} from './hero-collar.js';
 import {exteriorPoint, exteriorSkinWeights} from '../characters/human-exterior.js';
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const {sin,cos,PI,exp} = Math;
 const bell = x => exp(-x*x);
@@ -92,12 +93,31 @@ function facing(mesh, color, apron=false) {
   mesh.material = mat;
 }
 
+function waveBracelet(beads) {
+  // Follow the eleven bead centres from Roma's field kit, using the
+  // first bead's plum colour. Leave the cached source batch untouched.
+  const cord=new T.TorusGeometry(.023,.0007,6,44);
+  cord.scale(1,.018/.023,1).rotateX(PI/2).translate(0,-.002,0);
+  cord.deleteAttribute('uv');
+  const color=cord.attributes.position.clone();
+  for(let i=0;i<color.count;i++)color.copyAt(i,beads.geometry.attributes.color,0);
+  cord.setAttribute('color',color);
+  beads.geometry=mergeGeometries([beads.geometry,cord]);
+
+  // The waving wrist is wider along the thumb axis (+Z). Turn the
+  // oval and seat it just below the cuff through both beats.
+  beads.rotation.set(0,PI/2,-.18,'ZYX');
+  beads.scale.set(1.02,1,1.06);
+  beads.position.set(-.001,-.0029,.0021);
+}
+
 export function heroTailoring(rig) {
   if (rig.name!=='hummin') {
     lineShoulders(rig);
     collar(rig);
   }
   if (rig.name==='roma') {
+    waveBracelet(rig.handL.getObjectByName('Roma handL'));
     const clothes=rig.root.getObjectByName('Roma tailored explorer clothes');
     // The shoulder fit already isolated the studio garment from the cached pattern.
     gather(clothes,true);

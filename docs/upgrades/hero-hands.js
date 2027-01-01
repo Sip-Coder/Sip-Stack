@@ -218,6 +218,40 @@ function finish(shader) {
       '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.38,nailMask);');
 }
 
+// On both left hands +Z runs from the little finger towards the thumb.
+// A second target weights the same arc across the palm. Only the timing
+// differs, so the relaxed hand and the held gesture retain their shape.
+export function staggerFingers(mesh,posed,start,open,hold,end) {
+  const g=mesh.geometry,p=g.attributes.position,lead=p.clone();
+  const a=new T.Vector3(),b=new T.Vector3();
+  for(let i=0;i<p.count;i++) {
+    a.fromBufferAttribute(p,i);
+    b.fromBufferAttribute(posed,i);
+    a.lerp(b,T.MathUtils.smoothstep(a.z,-.026,.015));
+    lead.setXYZ(i,a.x,a.y,a.z);
+  }
+  const shape=new T.BufferGeometry().setIndex(g.index);
+  g.morphAttributes.position=[posed,lead];
+  g.morphAttributes.normal=g.morphAttributes.position.map(target=>{
+    shape.setAttribute('position',target);
+    shape.deleteAttribute('normal');
+    shape.computeVertexNormals();
+    return shape.attributes.normal;
+  });
+  g.computeBoundingSphere();
+  mesh.updateMorphTargets();
+  const ramp=T.MathUtils.smoothstep;
+  // The index opens first. Reverse the order as the hand relaxes.
+  function reach(u,delay) {
+    return ramp(u,start+delay,open+delay)*(1-ramp(u,hold-delay,end-delay));
+  }
+  return (u,rest,target)=>{
+    const first=reach(u,-.018),last=reach(u,.018);
+    mesh.morphTargetInfluences[0]=T.MathUtils.lerp(rest,target,last);
+    mesh.morphTargetInfluences[1]=(target-rest)*(first-last);
+  };
+}
+
 export function explorerHands(rig) {
   const profile=rig.name==='roma'?roma:sippy;
   const hands={L:sections(profile.L,profile===roma),R:sections(profile.R,false,true)};
