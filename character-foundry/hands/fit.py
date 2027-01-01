@@ -27,7 +27,7 @@ def fit(pose, prop, side="R"):
                 for j in range(13):
                     t = j/12
                     p = add(a, mul(diff(b, a), t))
-                    if side == "L":
+                    if side == "R":
                         p = (-p[0], p[1], p[2])
                     gap = sdf(p) - r0 - (r1-r0)*t
                     loss += 3*min(0, gap+.25)**2
