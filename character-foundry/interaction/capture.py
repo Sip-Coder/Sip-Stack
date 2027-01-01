@@ -61,7 +61,7 @@ def capture(scenes):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('scenes', nargs='*', metavar='scene')
-    scenes = parser.parse_args().scenes or ['picker','campus','porter']
-    if set(scenes) - {'picker','campus','porter'}:
+    scenes = parser.parse_args().scenes or ['picker','campus','porter','host','vat']
+    if set(scenes) - {'picker','campus','porter','host','vat'}:
         parser.error('Unknown scene')
     capture(scenes)
