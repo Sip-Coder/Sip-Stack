@@ -37,6 +37,17 @@ for doc in [*sorted(review.glob('*.md')), upgrades / 'README.md', upgrades / 'RE
         if not (doc.parent / url.split('#')[0]).is_file():
             errors.append(f'{doc.name} has a missing attachment {url}')
 
+# The studio's Review button opens this page. Verify its evidence as
+# well as the per-appearance notes.
+gallery = review / 'faces-and-hands.html'
+html = gallery.read_text(encoding='utf8')
+for key in set(re.findall(r'#upgrades/([a-z0-9/_-]+)', html)) - paths:
+    errors.append(f'{gallery.name} links to an unknown appearance {key}')
+for url in set(re.findall(r'(?:src|href|poster)="(media/[^"]+)"', html)):
+    references += 1
+    if not (review / url).is_file():
+        errors.append(f'{gallery.name} has a missing attachment {url}')
+
 for key in sorted(paths - linked):
     errors.append(f'No dedicated review note links to {key}')
 if errors:

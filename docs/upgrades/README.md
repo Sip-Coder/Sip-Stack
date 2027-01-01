@@ -6,7 +6,7 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 
 ## Anatomy lab
 
-Open [Chef Leo](?study=uni/uni-0) and expand **Anatomy lab** under Camera focus.
+Open [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) and expand **Anatomy lab** under Camera focus.
 Choose an angle to freeze the action. Use **Next frame** to advance both
 performances by 1/60 second. Try **Face** and **¾ view** for the jawline.
 For Uni, Sip Academy and ISG human rigs, choose a wrist to switch to
