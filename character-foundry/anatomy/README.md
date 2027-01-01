@@ -102,3 +102,5 @@ individual joint ranges. Zero findings cannot certify a rig.
   The convex support hull is padded by 40 mm for shoe breadth. Distance
   beyond it is a static warning only in standing. This ignores inertial
   forces, extra contact with furniture and person-specific mass distribution.
+
+[Capture and verify the four benchmarks](BENCHMARKS.md)
