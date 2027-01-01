@@ -54,15 +54,18 @@ with sync_playwright() as pw:
             if(i>=panel&&i<panel+308)core.push(t);
           }else body.push(t);
         }
-        const {walk,pause}=root.userData.studioTiming;
+        const {walk,pause,ramp}=root.userData.studioTiming;
         const x=[],rise=[],gap=[],seats=[];
         const back=[...new Set(core.map(t=>t.index).filter(i=>p.getZ(i)>-.18))];
         const lengths=[[],[]];
         const at=(attr,i)=>new T.Vector3().fromBufferAttribute(attr,i);
         let drift=0,hits=0,sockets=0;
         const samples=[...Array.from({length:25},(_,i)=>walk*i/25),walk,walk+.12,walk+.4,walk+pause*.19,walk+pause*.52,walk+pause*.84];
+        const poses=new Map();
         for(const time of samples) {
           root.userData.animate(time);
+          if(time===samples[9]||time===walk+.12||time===samples.at(-1))
+            poses.set(time,q.array.slice(3*bag,3*arm));
           for(const [i,v] of pts)v.fromBufferAttribute(q,i);
           const grid=new Map();
           for(const a of body) {
@@ -117,13 +120,31 @@ with sync_playwright() as pw:
           x.push(1000*load.dot(right));
           rise.push(1000*load.dot(up));
         }
-        const offset=at(q,panel);
-        root.userData.animate(.283);
-        root.userData.animate(samples.at(-1));
+        // Seek from rest back into stride, then braking and study. Check
+        // both straps, the whole load and its fittings on each replay.
+        let replay=0;
+        for(const [time,pose] of poses) {
+          root.userData.animate(time);
+          for(let i=0;i<pose.length;i++)
+            replay=Math.max(replay,Math.abs(pose[i]-q.array[3*bag+i]));
+        }
+        // Sample one full stride at cruising speed. Project both heights
+        // onto the two beats per stride to reject the slower shoulder roll.
+        const period=(walk-ramp)/4, count=24;
+        const shoulders=new T.Vector2(),bottom=new T.Vector2(),beat=new T.Vector2();
+        for(let i=0;i<count;i++) {
+          root.userData.animate(ramp/2+period*(1+i/count));
+          const angle=4*Math.PI*i/count;
+          beat.set(Math.cos(angle),Math.sin(angle));
+          shoulders.addScaledVector(beat,(q.getY(shoulder+14)+q.getY(shoulder+42))/2);
+          bottom.addScaledVector(beat,q.getY(panel));
+        }
+        const lag=Math.atan2(shoulders.cross(bottom),shoulders.dot(bottom));
         const span=arr=>+(Math.max(...arr)-Math.min(...arr)).toFixed(2);
         return {hits,sockets,frames:samples.length,seatLow:+Math.min(...seats).toFixed(2),seatHigh:+Math.max(...seats).toFixed(2),
+          lagMs:+(1000*period*lag/(4*Math.PI)).toFixed(2),
           gapMin:+Math.min(...gap).toFixed(2),gapMax:+Math.max(...gap).toFixed(2),travel:span(x),rise:span(rise),
-          webTravel:Math.max(...lengths.map(span)),rebound:span(rise.slice(25,28)),rest:span(x.slice(-2)),replay:offset.distanceTo(at(q,panel)),drift:+drift.toFixed(6)};
+          webTravel:Math.max(...lengths.map(span)),rebound:span(rise.slice(25,28)),rest:span(x.slice(-2)),replay,drift:+drift.toFixed(6)};
       }
       const roster=cast.filter(row=>row.tab==='ISG'&&/leather backpack/i.test(row.look));
       if(roster.length!==13)throw Error('Pack roster changed');
@@ -137,6 +158,7 @@ with sync_playwright() as pw:
           require(m.sockets===m.frames*4&&m.drift<.002,'moving strap socket');
           require(m.gapMax<8&&m.seatHigh<5,'floating pack or strap');
           require(m.travel>22&&m.travel<56&&m.rise>7&&m.rise<16,'excessive or absent motion');
+          require(m.lagMs>0&&m.lagMs<80,'pack must trail the shoulder rise by less than 80 ms');
           require(m.rebound>.6&&m.rebound<5&&m.rest<5,'damping');
           require(m.webTravel<28,'strap extension');
           require(m.replay<1e-6,'non-repeatable pose');
