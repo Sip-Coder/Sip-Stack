@@ -86,3 +86,34 @@ python3 -m unittest test_folds
 The two loops each follow a 166 × 54 mm cut strip out over the front, around an uncapped return, and behind the pinch. Alternating gathers compress the projected width. An iterative correction fits the integrated length of each warp and weft line. This preserves overall line lengths, not local strain or shear. A biased knot strip wraps the roots. The long variant has forked, staggered tails. The formal tie has a split UV closure behind the knot. Measure the neck before fitting this band.
 
 Export screens static, non-neighboring triangles using bounding boxes and separating axes, including in-plane axes for coplanar triangles. Shared-index pairs are excluded. The neckband UV cut is identified as sewn for this check. Open hems and hidden strip ends are intentional. Thickness, neighboring folds, moving self-contact and actual neck clearance need separate inspection. Keep the garment as a study until those checks and the Foundry handoff pass.
+
+## ComfyUI garment conditioning
+
+Use the [Foundry worker setup](../README.md) with custom nodes disabled. Runs stay on a trusted local worker. Install Pillow for PNG staging. The first path is a deterministic no-weights test of the exact garment mask, protected areas, composite and return receipt.
+
+```sh
+worker=http://127.0.0.1:8188
+inputs=/path/to/ComfyUI/input
+mkdir -p out
+python3 condition.py "$inputs" out/chart.api.json
+python3 ../core/comfy.py out/chart.api.json out/chart-run --url "$worker"
+python3 check_condition.py "$inputs" out/chart.api.json out/chart-run --url "$worker"
+```
+
+Use fresh paths per run. The last step verifies input, graph and output hashes, exact protected pixels and the synthetic patch. It also checks the **separate** ten-node inpainting graph's ports against the server. On ComfyUI 0.50.0 the chart changed 29,935 pixels and preserved all 35,601 protected pixels. The node signature test cannot verify inference or model suitability.
+
+### Licensed inpaint review
+
+1. Render a fixed camera from a duplicate garment, ideally an unlit UV crop with no face. Export an 8-bit RGB PNG and matching 8-bit grayscale PNGs for `edit` and `protect`. Use multiples of eight and equal dimensions. Use 255 to request edits and 255 in the protection image to override them. Protect outlines, skin, hair, fingers, logos, fasteners, signature embroidery, seams and all identity-bearing details. Allow a guard band for the model's latent downsampling.
+2. Require reviewed rights and a recorded SHA-256 for the checkpoint, text encoder, VAE and any references. Use a compatible, self-contained inpainting checkpoint installed locally. Stage an API graph with the command below. It does not submit a job.
+
+```sh
+python3 condition.py "$inputs" out/repair.api.json --source crop.png --edit edit.png \
+  --protect keep.png --checkpoint "$APPROVED_INPAINT" \
+  --description "muted indigo twill, vertical warp, seam under light tension"
+```
+
+3. Inspect the graph. The positive prompt describes only the cloth. Both text branches feed `InpaintModelConditioning` along with the source and red-channel binary mask. The same effective mask gates the final composite after VAE decoding. Euler, 24 steps, seed 1701, CFG 5 and denoise 0.55 are review starting points. Check that the model supports them. Run the same core client and checker using the new graph and a new run directory.
+4. Compare the source, result and difference overlay. Reject changed protected pixels, invented fasteners, altered garment boundaries, cross-view inconsistency or baked-in highlights. Use results as reference. Transfer vetted features in UV space and render all poses again. Avoid generating frames independently. Apply physical wrinkles through geometry and normals. Never use this step to replace an authored character.
+
+Only the synthetic composite and live signature checks were exercised here. No trained checkpoint is bundled or cleared.
