@@ -74,3 +74,16 @@ At b7cb8d9, all 604 animation plates returned a single detection. The numbers be
 Aline's current action barely opens her mouth. Use this as a quiet-work example, not as speech calibration. For all four prefer the native mouth controls. A projected gap can offer a secondary cue after calibration. Require manual review of any automatic reconstruction. At 60 Hz the campus eyelid margins came within 0.5 mm bilaterally for 3–4 consecutive samples per closure on Leo and 3 on Aline. Those are near-contact intervals only, not total blink durations. The Hero cheek spans varied by 1.10 and 1.65 mm respectively while their lateral jaw markers stayed within 0.002 mm of their original width. These results describe the source rigs. They do not establish medical limits.
 
 See [the expression and rig bridge](BRIDGE.md) for the ComfyUI rehearsal, Blender shape keys and Three.js round trip.
+
+## Controlled skin comparison
+
+Use the same checkout, browser and GPU as the five reference views. Run after landmarks.py with a fresh output folder.
+
+```sh
+python capture.py http://127.0.0.1:8291 "$OUT/light" --skin
+python skin.py "$OUT/light" "$OUT" > "$OUT/skin.json"
+```
+
+The 64 renders cover four actors, two cameras (0° and +35°), two key positions (studio and grazing from camera right at frontal pose) and four shaders per combination. The authored shader is rendered again after each restoration and compared pixel for pixel. The three probes retain vertex colors, normals and base color on a stock metallic-zero MeshStandardMaterial with roughness 0.42, 0.52 and 0.62. The Uni head uses a separate index group on cloned geometry. Custom shader details, including freckles, can be lost. Compare **between probes** to isolate roughness. Comparing against the source also changes the shader implementation. Never promote these probes as skin replacements.
+
+The checker requires identical studio source PNGs. It reuses the studio landmark coordinates for every lighting pass at that angle. Inspect the reported pixel circles before trusting results, particularly around Chef Leo’s moustache. Omit the far cheek at +35° because the nose can occlude it. Each patch reports mean and 95th percentile relative luminance after decoding sRGB and the percentage with at least one channel at 255. A saturated red channel warrants inspection even when luminance is low. These are display measurements, not radiometry or evidence of subsurface scattering. For backlighting and texture review follow [the material notes](RESEARCH.md).

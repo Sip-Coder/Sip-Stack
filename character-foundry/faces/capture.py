@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 CAST = {0: "Sippy", 1: "Roma", 27: "Chef Leo", 74: "Aline"}
 
 
-def capture(url, out, duration=0, takes=None, stride=4, markers=None):
+def capture(url, out, duration=0, takes=None, stride=4, markers=None, skin=False):
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROME"),
@@ -20,6 +20,10 @@ def capture(url, out, duration=0, takes=None, stride=4, markers=None):
         page.goto(url.rstrip("/") + "/people/")
         page.wait_for_selector("article")
         page.set_default_timeout(180000)
+        if skin:
+            if takes or markers or duration:
+                raise ValueError("Run lighting separately from motion")
+            page.evaluate("() => {window.skinStudy = " + (HERE/"skin.js").read_text() + "\n}")
         if takes:
             from performance import validate
             page.evaluate("() => {window.facePreview = " + (HERE/"preview.js").read_text() + "\n}")
@@ -59,5 +63,6 @@ if __name__ == "__main__":
     parser.add_argument("--takes", type=Path, help="Preview independently authored rehearsal controls")
     parser.add_argument("--stride", type=int, choices=(1, 2, 3, 4, 6, 12, 30), default=4)
     parser.add_argument("--markers", type=Path, help="Prior held-camera stability run")
+    parser.add_argument("--skin", action="store_true", help="Locked face lighting comparison")
     args = parser.parse_args()
-    capture(args.url, args.out, args.motion, args.takes, args.stride, args.markers)
+    capture(args.url, args.out, args.motion, args.takes, args.stride, args.markers, args.skin)

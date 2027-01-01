@@ -51,6 +51,13 @@ async ([index, expected, duration=0, take=null, stride=4, anchors=null]) => {
     sun.target.position.copy(center);
     sun.position.copy(center).add(normal).add(up).addScaledVector(right,-.6);
     const images={}, cameras={};
+    const shell=()=>hero ? (index===0 ? root.getObjectByName('sippy-face-sculpt') :
+      root.getObjectsByProperty('name','Roma face and band').find(n=>n.material.metalness<.1))
+      : lids.parent;
+    if (window.skinStudy) {
+      const report=window.skinStudy({T,skin:shell(),hero,center,up,normal,right,scene,renderer,camera,sun});
+      return {index,name:row.name,tab:row.tab,seconds:.2,eyeSpan:span,...report};
+    }
     if (duration) {
       // The Heroes controller advances by fixed delta. Uni actors use
       // absolute time. Advance both in the same order at exactly 60 Hz.
@@ -61,9 +68,7 @@ async ([index, expected, duration=0, take=null, stride=4, anchors=null]) => {
       // the mouth moves or use projected detector depth to measure puff.
       let probe;
       if(take){
-        const skin=hero ? (index===0 ? root.getObjectByName('sippy-face-sculpt') :
-          root.getObjectsByProperty('name','Roma face and band').find(n=>n.material.metalness<.1))
-          : lids.parent;
+        const skin=shell();
         let motion;
         if(anchors){
           camera.position.copy(center).addScaledVector(normal,1.2);
