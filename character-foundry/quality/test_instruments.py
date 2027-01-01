@@ -76,3 +76,15 @@ class InstrumentTests(unittest.TestCase):
         self.assertEqual(oar_contact(text.replace("-1.58", "-2.30"), row)["status"], "reject")
         self.assertIsNone(oar_contact(text, dict(row, tab="Uni")))
         self.assertIsNone(oar_contact(text.replace("village-oars", "other"), row))
+
+    @unittest.skipUnless(importlib.util.find_spec("cv2"), "OpenCV unavailable")
+    def test_camera_pin(self):
+        from visual import run
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second = Path(tmp)/"one", Path(tmp)/"two"
+            for folder, pin in ((first, "0"*64), (second, "1"*64)):
+                folder.mkdir()
+                data = dict(id=5, name="fixture", tab="example", revision="abc", probe=pin)
+                (folder/"5.json").write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "Camera"):
+                run(first, second, Path(tmp), 5)

@@ -12,6 +12,12 @@ python smoke.py /tmp/report/index.html
 
 The gate wrapper propagates failure. Still run the report after a failed gate. It reads the actual CHECKS tuple and individual terminal results. Missing checks, timeouts or a missing zero exit leave the gate incomplete. The existing gate and its CI remain mandatory. A report command succeeding only means a report was written. For a quality-only commit after a run, supply the original full --revision to audit and capture. The production tree must match. Use --views before the output path to capture four 128 px views. Optional integer arguments after the output select zero-based cast IDs.
 
+## Running an end-to-end audit
+
+Use `python run.py /tmp/qa-run --strict` on an isolated checkout. Install Pillow, NumPy and OpenCV as described in [the instruments guide](INSTRUMENTS.md). The command runs the unchanged gate, captures all actors, compares against a fresh control run or --baseline DIR, measures receiving actions, samples three emulated workloads and writes an asset index. A full sequential run can take over an hour. Each run requires a new folder. Keep the checkout stable and restrict viewing of raw artifacts to authorized reviewers.
+
+A zero exit without --strict means execution succeeded without mandatory rejections. It cannot certify or publish. Exit 1 indicates failed execution or rejection. Strict mode also returns 2 for outstanding coverage or review holds. Use --inventory-only --strict to exercise reporting without any rendering. Check stages.json for diagnostic logs. The independent review of incoming manifests and the separate physical-device and legal reviews remain external requirements.
+
 ## Cloud 01 handoff
 
 The interface targets Cloud 01's character-foundry/contracts/asset.schema.json v1 and core/gate.py. Keep department evidence adjacent to immutable versioned artifacts. Submit the manifest, source run receipt, independent observations and rights documentation for the same revision. Never treat the declaration checks as independent passes. Appearance IDs here refer to array position in docs/people/cast.js at a specific commit, including paired and duplicate appearances. Bind the slug to this ID in the review record.
