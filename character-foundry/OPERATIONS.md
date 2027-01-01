@@ -33,3 +33,9 @@ Estimate billed cost per accepted asset as total spend divided by outputs surviv
 Using the code at 259a78c, copied the reviewed materials and faces directories to custom_nodes/sip_materials and custom_nodes/sip_faces in a disposable CPU worker. Added `--whitelist-custom-nodes sip_materials sip_faces` to the offline command. Both extensions registered. Face inference additionally requires the pinned MediaPipe setup and model. Registration alone does not qualify it.
 
 Running `python materials/check_comfy.py all` matched four previews per mobile surface across 11 surfaces. The motion/workflows/reference.json pass used 12 frames from characters-review/roma.mp4 as a transport fixture under the expected input name host-pass.mp4. The shared client saved both the PNG slate and MP4. ffprobe confirmed 12 frames at 256 × 256. Use the receipt node ID to identify outputs, since history order can vary. This is a codec check only.
+
+## Read-only graph inventory
+
+Run `python core/inventory.py --port 8188` before queueing jobs. Supply individual graph paths after the port to check just those workflows. This uses Cloud 08's motion validator with per-node resolution of nested V3 format and codec choices. It requests system stats and individual node descriptions only. A missing model, missing file, unavailable extension or unsupported graph returns nonzero. Templates with placeholder filenames should block until a prepared copy points to reviewed inputs. The reference runner creates such a copy for each input hash.
+
+An empty error list indicates static compatibility only. It cannot check imports deferred until execution, available VRAM, licensing, or visual quality. Cloud 10's replay check handles still images. For mixed MP4 and image receipts keep independent video evidence and withhold certification until a video-aware validator accepts it.
