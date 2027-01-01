@@ -1,4 +1,4 @@
-async ({take, target, cues, sockets, closeLoop}) => {
+async ({take, target, cues, sockets, closeLoop, balance}) => {
   const T = await import('three');
   const {createActor} = await import('../characters/rig.js');
   const {loadAvatar} = await import('../characters/avatar-builder.js');
@@ -19,7 +19,8 @@ async ({take, target, cues, sockets, closeLoop}) => {
   const offsets = rig.joints.map((j,k) =>
     new T.Vector3(j.rotation.x,j.rotation.y,j.rotation.z).sub(idle[k]));
   root.updateMatrixWorld(true);
-  const fit = sockets && window.fitSockets(T, rig, take, sockets === 'solve');
+  const stance = balance && window.balanceStudy(T,rig,take);
+  const fit = sockets && window.fitSockets(T, rig, take, sockets === 'solve', stance);
   const {points, fps} = take;
   const times = points.armL.map((_, i) => i/fps);
   const chains = [];
@@ -45,6 +46,7 @@ async ({take, target, cues, sockets, closeLoop}) => {
   // Solve in parent order. Continuously transport each joint's orientation
   // to avoid choosing a new roll axis on every frame.
   for (let i=0; i<times.length; i++) {
+    stance?.at(i);
     for (const {key,pivot,base,values} of body) {
       const offset = new T.Quaternion().setFromEuler(new T.Euler(...cues[i][key]));
       pivot.quaternion.copy(base).multiply(offset);
@@ -87,6 +89,7 @@ async ({take, target, cues, sockets, closeLoop}) => {
   }
   const tracks = [...body,...chains].map(({pivot,values}) =>
     new T.QuaternionKeyframeTrack(pivot.name+'.quaternion', times, values));
+  if (stance) tracks.push(...stance.tracks(times));
   const clip = new T.AnimationClip(target+'-arm-study', -1, tracks);
   const json = T.AnimationClip.toJSON(clip);
   // Exercise the serialized result and actual runtime bindings.
@@ -106,6 +109,7 @@ async ({take, target, cues, sockets, closeLoop}) => {
   for (let i=0; i<times.length; i++) {
     at(i);
     fit?.check(i);
+    stance?.check();
     poses.push(chains.map(({pivot,end,direction}, k) => {
       const arm = position(end).sub(position(pivot));
       maxAngle = Math.max(maxAngle, arm.angleTo(direction(i))*180/Math.PI);
@@ -115,6 +119,7 @@ async ({take, target, cues, sockets, closeLoop}) => {
   }
   for (let i=times.length-1; i>=0; i--) {
     at(i);
+    stance?.check();
     chains.forEach(({pivot,end}, k) => {
       maxReplay = Math.max(maxReplay, position(end).sub(position(pivot)).distanceTo(poses[i][k]));
     });
@@ -153,5 +158,5 @@ async ({take, target, cues, sockets, closeLoop}) => {
     renderer.render(scene,camera);
     return renderer.domElement.toDataURL('image/jpeg',.97).split(',')[1];
   };
-  return {clip:json, fit:fit?.report(), maxAngle, maxReplay, maxStretch, frames:times.length};
+  return {clip:json, stance:stance?.report(), fit:fit?.report(), maxAngle, maxReplay, maxStretch, frames:times.length};
 }

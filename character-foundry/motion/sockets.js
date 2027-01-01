@@ -1,5 +1,5 @@
 // Both grip paths share one similarity transform. No per-frame rescaling.
-function fitSockets(T, rig, take, solve) {
+function fitSockets(T, rig, take, solve, stance) {
   const v = () => new T.Vector3();
   const at = (key,i) => v().fromArray(take.points[key][i]);
   const pos = key => rig[key].getWorldPosition(v());
@@ -10,6 +10,12 @@ function fitSockets(T, rig, take, solve) {
     for (const s of sides) source.addScaledVector(at('arm'+s,i),.5/n);
   }
   const target = pos('upperArmL').lerp(pos('upperArmR'),.5);
+  if (stance) {
+    target.set(0,0,0);
+    for (const s of sides) {
+      for (const p of stance.anchors[s]) target.addScaledVector(p,.5/n);
+    }
+  }
   const arms = sides.map(s => {
     const anchor = pos('upperArm'+s);
     const a = anchor.distanceTo(pos('forearm'+s));
@@ -20,10 +26,10 @@ function fitSockets(T, rig, take, solve) {
   // extension in reserve. Never move either shoulder to rescue a miss.
   let scale = 1;
   for (const {s,anchor,a,b} of arms) {
-    const offset = target.clone().sub(anchor);
     const radius = a+b-.005;
-    if (radius <= offset.length()) throw Error('Shoulder layout exceeds reach');
     for (let i=0; i<n; i++) {
+      const offset = target.clone().sub(stance ? stance.anchors[s][i] : anchor);
+      if (radius <= offset.length()) throw Error('Shoulder layout exceeds reach');
       const ray = at('hand'+s,i).sub(source);
       const dot = offset.dot(ray);
       const size = ray.lengthSq();
@@ -35,10 +41,11 @@ function fitSockets(T, rig, take, solve) {
   if (!(scale >= .6)) throw Error('Grip path requires major restaging');
   for (const {s,anchor,a,b,goals} of arms) {
     for (let i=0; i<n; i++) {
+      const base = stance ? stance.anchors[s][i] : anchor;
       const goal = at('hand'+s,i).sub(source).multiplyScalar(scale).add(target);
       goals.push(goal);
       if (!solve) continue;
-      const axis = goal.clone().sub(anchor);
+      const axis = goal.clone().sub(base);
       const d = axis.length();
       if (d <= Math.abs(a-b)+.001 || d >= a+b) throw Error('Unreachable grip '+s+' '+i);
       axis.normalize();
@@ -46,9 +53,9 @@ function fitSockets(T, rig, take, solve) {
       pole.addScaledVector(axis,-pole.dot(axis));
       if (pole.length() < .001) throw Error('Ambiguous bend '+s+' '+i);
       const along = (d*d+a*a-b*b)/(2*d);
-      const elbow = anchor.clone().addScaledVector(axis,along)
+      const elbow = base.clone().addScaledVector(axis,along)
         .addScaledVector(pole.normalize(),Math.sqrt(Math.max(0,a*a-along*along)));
-      take.points['arm'+s][i] = anchor.toArray();
+      take.points['arm'+s][i] = base.toArray();
       take.points['elbow'+s][i] = elbow.toArray();
       take.points['hand'+s][i] = goal.toArray();
     }
