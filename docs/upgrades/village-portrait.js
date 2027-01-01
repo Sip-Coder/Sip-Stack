@@ -747,6 +747,11 @@ export function portrait(worker,row,paired=false) {
       const look=1-.8*after;
       sight.x=look*3.55*Math.tanh(4.6*sight.x);
       sight.y=look*3.16*Math.tanh(5.6*(sight.y-.113))+.48*after;
+    } else if(worker.harvest) {
+      // Acquire the actual bunch just ahead of the head turn. Follow
+      // the pinch, then release the gaze as the fruit falls out of sight.
+      worker.harvest.berry.localToWorld(sight.set(0,-.027,0));
+      head.worldToLocal(sight);
     } else if(worker.vat||worker.staveFocus) {
       if(worker.vat) worker.rake.localToWorld(sight.set(0,-.46,0));
       else sight.copy(worker.staveFocus);
@@ -806,13 +811,24 @@ export function portrait(worker,row,paired=false) {
         eyes[i](blink,dx,dy,(lift+listening)*(1+.15*side.s)+respond,happy+.27*reflect);
         continue;
       }
+      if(worker.harvest) {
+        const {trackBunch,reach,drop}=rig.studioWalk;
+        const weight=worker.harvest.berry.visible ? trackBunch : 0;
+        const x=sight.x-side.s*.033,z=sight.z-.083;
+        const pitch=Math.atan2(sight.y-.113,Math.hypot(x,z));
+        const yaw=Math.atan2(x,z);
+        const dy=mix(-1.3-1.8*reach,12*T.MathUtils.clamp(pitch,-.40,.16),weight);
+        const dx=mix((2.1-4.2*drop)*reach-side.s*.18,12*T.MathUtils.clamp(yaw,-.3,.3),weight);
+        eyes[i](blink,dx,dy,lift*(1+.15*side.s),happy+.51*exertion+.27*reflect);
+        continue;
+      }
       const directed=tasting||worker.vat||worker.staveFocus;
       const dx=directed ? sight.x : rowing ? 2.65*worker.courseGlance+.31*sin(1.8*t) : talk ? (guest?1.8:-1.8)+sin(t*2.9+phase)*.69
         : worker.motion?.tread ? 1.1*sin(t*1.5)
-        : worker.harvest ? (2.1-4.2*rig.studioWalk.drop)*rig.studioWalk.reach : track.y*12;
+        : track.y*12;
       const dy=directed ? sight.y : rowing ? .23-.55*sin(t*2) : talk ? -.25+.44*cos(t*2+phase)
         : worker.motion?.tread ? -3.2*worker.motion.contact
-        : worker.harvest ? -1.3-1.8*rig.studioWalk.reach : -track.x*9;
+        : -track.x*9;
       eyes[i](blink,dx-side.s*.18,dy,lift*(1+.15*side.s),happy+.51*exertion+.27*reflect);
     }
   };

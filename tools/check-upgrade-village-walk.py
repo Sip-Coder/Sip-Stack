@@ -41,7 +41,7 @@ with sync_playwright() as pw:
           const hz=30,frames=hz*(worker.harvest?18:36);
           let grip=0,length=0,drift=0,floor=0,hold=0,reverse=0,knee=0,bend=0,stance=0;
           let seek=0,replay=0,cargo=0,stopped=0,unsupported=0,low=1,advance=0;
-          let transfer=0,regrown=0;
+          let fixation=0,watching=0,transfer=0,regrown=0,lean=-Infinity,rest=-Infinity;
           const lifts=[0,0],weighted=[0,0],anchors=[{},{}];
           function sample(j) {
             root.userData.animate(j/hz);
@@ -53,8 +53,16 @@ with sync_playwright() as pw:
               return {ankle,knee,flex:T.MathUtils.radToDeg(upper.angleTo(lower)),
                 palm:local(palms[i]),heel:local(f.ankle,f.heel),toe:local(f.ankle,f.toe)};
             });
-            return {legs,load:local(load),hip:local(hip),z:g.position.z/g.scale.y};
+            return {legs,load:local(load),hip:local(hip),z:g.position.z/g.scale.y,
+              head:local(bones[rig.head],new T.Vector3(0,.12,.1)),
+              pitch:bones[rig.chest].rotation.x};
           }
+          const head=bones[rig.head];
+          const pupils=head.children.filter(n=>n.name==='Cornea and iris').map(eye=>{
+            const shader={uniforms:{},vertexShader:'',fragmentShader:''};
+            eye.material.onBeforeCompile(shader);
+            return shader.uniforms.fixation.value;
+          });
           const track=[];
           for(let j=0;j<=frames;j++) {
             const now=sample(j),prev=track.at(-1);
@@ -62,8 +70,10 @@ with sync_playwright() as pw:
             body.onBeforeRender();
             const dz=prev?now.z-prev.z:0;
             advance+=dz;
+            if(dz>0)lean=Math.max(lean,now.pitch);
             low=Math.min(low,now.hip.y);
             if(prev && dz===0) {
+              rest=Math.max(rest,now.pitch);
               stopped++;
               if(!feet.every(f=>f.planted))unsupported++;
             } else if(!feet.some(f=>f.planted))unsupported++;
@@ -72,6 +82,18 @@ with sync_playwright() as pw:
               grip=Math.max(grip,local(handle).distanceTo(now.legs[i].palm));
             if(worker.harvest) {
               const {berry}=worker.harvest,{reach,drop}=rig.studioWalk;
+              // Check both eyes against the fruit centre at the cane
+              // and during the first part of each transfer.
+              if(berry.visible && reach>.1 && drop<.4) {
+                const target=head.worldToLocal(berry.localToWorld(point.set(0,-.027,0)));
+                pupils.forEach((p,i)=>{
+                  const sign=2*i-1,x=target.x-.033*sign,z=target.z-.083;
+                  const yaw=(p.x-33*sign)/12-Math.atan2(x,z);
+                  const pitch=(p.y-113.8)/12-Math.atan2(target.y-.113,Math.hypot(x,z));
+                  fixation=Math.max(fixation,T.MathUtils.radToDeg(Math.hypot(yaw,pitch)));
+                  watching++;
+                });
+              }
               if(reach===1 && drop>.1 && drop<.9 && berry.visible) {
                 transfer++;
                 grip=Math.max(grip,local(berry).distanceTo(now.legs[1].palm));
@@ -116,6 +138,7 @@ with sync_playwright() as pw:
           // (right). Rewind through every swing, then replay the opening.
           for(let j=frames;j>=0;j--) {
             const actual=sample(j),expected=track[j];
+            seek=Math.max(seek,actual.head.distanceTo(expected.head));
             cargo=Math.max(cargo,actual.load.distanceTo(expected.load));
             for(const i of [0,1]) for(const key of ['ankle','knee','palm','heel','toe'])
               seek=Math.max(seek,actual.legs[i][key].distanceTo(expected.legs[i][key]));
@@ -126,7 +149,7 @@ with sync_playwright() as pw:
             for(const i of [0,1]) replay=Math.max(replay,actual.legs[i].ankle.distanceTo(expected.legs[i].ankle));
           }
           dispose(root);
-          return {grip,length,drift,floor,hold,reverse,knee,bend,stance,seek,replay,cargo,
+          return {watching,fixation,lean,rest,grip,length,drift,floor,hold,reverse,knee,bend,stance,seek,replay,cargo,
             stopped,unsupported,low,advance,lifts,weighted,transfer,regrown};
         }""", name)
         results[name] = result
@@ -134,6 +157,7 @@ with sync_playwright() as pw:
     browser.close()
 
     for name, result in results.items():
+        assert .025 < result['lean'] - result['rest'] < .075, 'Missing or excessive load recovery'
         assert result['seek'] < .0001 and result['replay'] < .0001, 'Pose depends on frame history'
         assert result['cargo'] < .0001 and result['grip'] < .0005, 'Load or hand slipped'
         assert result['knee'] < .08 and result['bend'] < 18, 'Knee jump at 30 Hz'
@@ -145,4 +169,5 @@ with sync_playwright() as pw:
         assert min(result['lifts']) > 50 and not result['unsupported'], 'Missing swing or support'
         assert min(result['weighted']) > 50, 'Missing weight transfer'
         if name == 'Harvester':
+            assert result['watching'] > 100 and result['fixation'] < 2, 'Lost sight of the bunch'
             assert result['transfer'] > 10 and not result['regrown'], 'Bunch vanished or reappeared'

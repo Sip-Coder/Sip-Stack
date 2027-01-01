@@ -225,6 +225,11 @@ export function harvest(worker) {
     const p=phase.pause;
     const lift=ease(p,.018,.209)*(1-ease(p,.76,.986));
     const drop=ease(p,.285,.634)*(1-ease(p,.762,1));
+    // Acquire the cane as it comes into view. Hold through the stop
+    // until the picking gesture takes over, then look into the basket.
+    const toCane=(1+Math.floor(phase.distance/3.72+1e-9))*3.72-phase.distance;
+    studioWalk.preview=phase.moving ? 1-ease(toCane,0,.42) : 1-ease(p,.018,.209);
+    studioWalk.trackBunch=phase.moving ? 1-ease(toCane,.16,.43) : 1-ease(p,.65,.779);
     studioWalk.reach=lift;
     studioWalk.drop=drop;
     worker.dynamics.load(2.4,-.2,1,.29);
