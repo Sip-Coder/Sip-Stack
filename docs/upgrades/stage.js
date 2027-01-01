@@ -175,6 +175,10 @@ export function createStage(host, onState) {
     following.updateWorldMatrix(true,false);
     if (wristMesh && following===wristMesh)
       return out.copy(wristMesh.geometry.userData.studioWrists[preset.at(-1)]).applyMatrix4(wristMesh.matrixWorld);
+    if (following.name==='Orchard apple' && settings.mode==='split') {
+      // Share one centre with the reference, whose arms start at rest.
+      return out.setFromMatrixPosition(following.matrixWorld).lerp(center,.54);
+    }
     if (following.userData.eyeLine) return following.userData.eyeLine(out);
     return out.setFromMatrixPosition(following.matrixWorld);
   }
@@ -573,6 +577,15 @@ export function createStage(host, onState) {
           const close=Math.min(camera.top/head,camera.right/(head*.95));
           camera.zoom=T.MathUtils.clamp(close,1.3,6.8);
         }
+        if (campus && !portrait) {
+          const fruit=second.getObjectByName('Orchard apple');
+          if (fruit) {
+            following=fruit;
+            target.copy(anchor(anchorPosition));
+            const radius=settings.mode==='split' ? .43 : .172;
+            camera.zoom=T.MathUtils.clamp(Math.min(camera.right,camera.top)/(radius*pivot.scale.x),1,12);
+          }
+        }
         if (cellar && !portrait) camera.zoom*=.94;
         if (!portrait && row.tab==='Sip Equip' && action==='Follow a line of text') {
           // Look down at both pages and leave room for the sweep across
@@ -844,7 +857,7 @@ export function createStage(host, onState) {
         }
         const cellar=row?.tab==='Village' && row.name==='Cellar worker';
         if ((row?.kind==='Human' && preset==='portrait' && (following || row.tab==='Heroes')) ||
-            (second?.userData.carvingFocus && preset === 'hands') ||
+            (preset==='hands' && (second?.userData.carvingFocus || second?.getObjectByName('Orchard apple'))) ||
             (second?.userData.duetSide && (preset === 'portrait' || preset === 'hands')) ||
             (cellar && (preset==='body' || preset==='reset'))) {
           // Frame the additional table guest or fermenter while keeping
