@@ -57,7 +57,7 @@ with sync_playwright() as pw:
         const box=root.getObjectByName('Delivery case'),bench=root.getObjectByName('Receiving stand');
         check(box&&bench&&root.userData.upgradeAction,'missing case or action');
         check(indices.length===2,'missing eyes');
-        const {period,offset:delay,width,marks,track}=goods[id];
+        const {period,offset:delay,width,marks,track,rake}=goods[id];
         const shoes=groups.filter(g=>g.shoe);
         check(legs&&shoes.length===2,'missing planted stride');
         const arms=['R','L'].map(k=>({hand:group('Hand '+k),fore:group('Forearm '+k)}));
@@ -70,11 +70,13 @@ with sync_playwright() as pw:
         let wrist=0,speed=0,rise=0,head=0,low=2,separation=1,gap=0,overlap=0,miss=0;
         let sole=0,slip=0,foot=0,drift=0,error=0,peak=0,travel=0,legSpeed=0;
         let clear=1,space=1,previous,through=0,rest=0;
+        let airborne=0,prelift=-1,release=1;
         const light=bench.getObjectByName('Dispatch indicator');
         const scan=bench.getObjectByName('Scan line');
         check((id===66)===!!light,'scanner on wrong job');
         let sweeps=0,ok=0;
-        const axis=v=>Math.hypot(Math.abs(v.x)-width,v.z*Math.cos(goods[id].rake)-v.y*Math.sin(goods[id].rake));
+        const shaft=V().set(0,Math.cos(rake),Math.sin(rake));
+        const axis=v=>Math.hypot(Math.abs(v.x)-width,v.z*shaft.y-v.y*shaft.z);
         const fps=18,count=Math.ceil(period*fps),inverse=new T.Matrix4();
         const save=[],readings=marks.map(()=>0),swings={'1':0,'-1':0};
         const prev={}, base=-delay+period;
@@ -128,8 +130,21 @@ with sync_playwright() as pw:
             clear=Math.min(clear,Math.hypot(Math.max(0,Math.abs(a.x)-.255),
               Math.max(0,Math.abs(a.y+.019)-.088),Math.max(0,Math.abs(a.z)-.147)));
           }
+          const supported=box.position.y-.107<=bench.position.y+.000001;
           for(const [index,arm] of arms.entries()) {
             const {fore,hand}=arm,side=index?1:-1;
+            // The distal thumb ring slides up the handle as pressure eases.
+            // Check both the unsupported case and the last frame on the stand.
+            const along=average(hand.vert+1013+13*9,9).applyMatrix4(inverse).dot(shaft);
+            if(!j)arm.loaded=along;
+            const relief=along-arm.loaded;
+            if(!supported) {
+              airborne=Math.max(airborne,Math.abs(relief));
+              if(arm.supported)prelift=Math.max(prelift,Math.abs(arm.relief));
+            }
+            if(u>.45&&u<.54)release=Math.min(release,relief);
+            arm.supported=supported;
+            arm.relief=relief;
             const foreBase=average(fore.vert+10*15,15);
             const joint=average(fore.vert+14*15,15).lerp(average(fore.vert+15*15,15),.71);
             const palm=average(hand.vert+23*14,23);
@@ -197,6 +212,7 @@ with sync_playwright() as pw:
         check(!source.userData.upgradeAction&&!source.getObjectByName('Delivery case'),'source modified');
         check(before.every((v,i)=>v===original.geometry.attributes.position.array[i]),'source positions changed');
         report.push({index:id+offset,wrist,speed,rise:rise-low,head,peak,separation,gap,overlap,channels,
+          airborne,prelift,release,
           through,rest,miss,readings,clear,space,sole,drift,slip,sweeps,ok,swings,error,travel,legSpeed,foot,poses:count+1});
         dispose(source);
         dispose(root);
@@ -215,6 +231,7 @@ with sync_playwright() as pw:
         assert r['separation']>.016 and r['rise']>.07 and r['space']>.001
         assert min(r['readings'])>=5 and r['miss']<3
         assert r['clear']>.02 and r['gap']<.0004 and r['overlap']<.0001
+        assert r['airborne']<.00001 and 0<=r['prelift']<.00001 and .0014<r['release']<.0016
         assert r['through']<.0001 and r['rest']<.0001
         if r['index'] in (93,234):
             assert r['sweeps']>9 and r['ok']>5
