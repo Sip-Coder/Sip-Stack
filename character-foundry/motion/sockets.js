@@ -1,5 +1,5 @@
 // Both grip paths share one similarity transform. No per-frame rescaling.
-function fitSockets(T, rig, take, solve, stance) {
+function fitSockets(T, rig, take, solve, stance, release) {
   const v = () => new T.Vector3();
   const at = (key,i) => v().fromArray(take.points[key][i]);
   const pos = key => rig[key].getWorldPosition(v());
@@ -43,6 +43,26 @@ function fitSockets(T, rig, take, solve, stance) {
     for (let i=0; i<n; i++) {
       const base = stance ? stance.anchors[s][i] : anchor;
       const goal = at('hand'+s,i).sub(source).multiplyScalar(scale).add(target);
+      if (release) {
+        // Source-specific contact beats, in seconds. First let the bottle
+        // hand go, then the glass. Reacquire before touching either prop.
+        const t = i/take.fps;
+        const [off, free, reach, on] = s === 'L' ? [5.52,6.35,9.63,10.47] : [7.72,8.48,9.95,10.78];
+        const fade = T.MathUtils.smootherstep(t,off,free)*(1-T.MathUtils.smootherstep(t,reach,on));
+        if (fade > 0) {
+          const forward = (u,w) => at(w+s,i).sub(at(u+s,i)).normalize();
+          const rest = base.clone().addScaledVector(forward('arm','elbow'),a)
+            .addScaledVector(forward('elbow','hand'),b);
+          // Allow room beside the hip on the way down. Limit extension
+          // from the shoulder rather than letting the forearm stretch.
+          const low = 1-T.MathUtils.smootherstep(rest.y/rig.height,.54,.68);
+          const sign = s === 'L' ? 1 : -1;
+          const gap = .15*rig.height-sign*rest.x;
+          rest.x += sign*low*.5*(gap+Math.hypot(gap,.012));
+          rest.sub(base).clampLength(0,a+b-.005).add(base);
+          goal.lerp(rest,fade);
+        }
+      }
       goals.push(goal);
       if (!solve) continue;
       const axis = goal.clone().sub(base);

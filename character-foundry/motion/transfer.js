@@ -1,4 +1,4 @@
-async ({take, target, cues, sockets, closeLoop, balance}) => {
+async ({take, target, cues, sockets, closeLoop, balance, release}) => {
   const T = await import('three');
   const {createActor} = await import('../characters/rig.js');
   const {loadAvatar} = await import('../characters/avatar-builder.js');
@@ -20,7 +20,7 @@ async ({take, target, cues, sockets, closeLoop, balance}) => {
     new T.Vector3(j.rotation.x,j.rotation.y,j.rotation.z).sub(idle[k]));
   root.updateMatrixWorld(true);
   const stance = balance ? window.balanceStudy(T,rig,take) : null;
-  const fit = sockets && window.fitSockets(T, rig, take, sockets === 'solve', stance);
+  const fit = sockets && window.fitSockets(T, rig, take, sockets === 'solve', stance, release);
   const {points, fps} = take;
   const times = points.armL.map((_, i) => i/fps);
   const chains = [];
