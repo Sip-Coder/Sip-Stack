@@ -67,8 +67,17 @@ class Client:
     def retrieve(self, outputs, directory):
         images = [(key, img) for key, node in outputs.items() for img in node.get("images", [])
                   if img.get("type") == "output"]
-        if not images:
-            raise ComfyError("No saved media")
+        reports = []
+        for key, node in outputs.items():
+            for raw in node.get("text", []):
+                try:
+                    value = json.loads(raw)
+                    if isinstance(value, (dict, list)):
+                        reports.append((key, json.dumps(value, allow_nan=False).encode()))
+                except (TypeError, ValueError) as exc:
+                    raise ComfyError(f"Expected JSON report at node {key}") from exc
+        if not images and not reports:
+            raise ComfyError("No saved media or JSON reports")
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=False)
         receipt = []
@@ -87,6 +96,10 @@ class Client:
             if not valid.get(suffix, valid[".jpg"]):
                 raise ComfyError("Media signature mismatch")
             target = directory / f"asset-{i:03}{suffix}"
+            target.write_bytes(data)
+            receipt.append(dict(node=node_id, file=target.name, sha256=hashlib.sha256(data).hexdigest()))
+        for i, (node_id, data) in enumerate(reports):
+            target = directory / f"report-{i:03}.json"
             target.write_bytes(data)
             receipt.append(dict(node=node_id, file=target.name, sha256=hashlib.sha256(data).hexdigest()))
         return receipt
