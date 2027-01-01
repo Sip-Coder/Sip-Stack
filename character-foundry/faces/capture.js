@@ -1,4 +1,4 @@
-async ([index, expected]) => {
+async ([index, expected, duration=0]) => {
   const T = await import('three');
   const {revision} = await import('../upgrades/revision.js');
   const {dispose} = await import('./models.js');
@@ -10,7 +10,8 @@ async ([index, expected]) => {
   const sun = new T.DirectionalLight(0xfff5e7, 1.85);
   scene.add(root, sun, sun.target, new T.HemisphereLight(0xfffaff,0xffe7da,1.75));
   scene.background = new T.Color(0x586978);
-  renderer.setSize(640,640);
+  const resolution = duration ? 384 : 640;
+  renderer.setSize(resolution,resolution);
   const V = T.Vector3;
   const mean = n => new T.Box3().setFromObject(n,true).getCenter(new V());
   const at = (mesh,i) => mesh.localToWorld(new V().fromBufferAttribute(mesh.geometry.attributes.position,i));
@@ -41,7 +42,7 @@ async ([index, expected]) => {
     return {span,center,right,up,normal};
   }
   try {
-    root.userData.selectAction?.('Idle');
+    root.userData.selectAction?.(duration ? 'Emote' : 'Idle');
     for(let j=1;j<=12;j++) root.userData.animate(j/60,1/60);
     const {span,center,right,up,normal} = frame();
     const radius = 2.7*span, camera = new T.OrthographicCamera(-radius,radius,radius,-radius,1.2-1.8*span,5);
@@ -49,6 +50,37 @@ async ([index, expected]) => {
     sun.target.position.copy(center);
     sun.position.copy(center).add(normal).add(up).addScaledVector(right,-.6);
     const images={}, cameras={};
+    if (duration) {
+      // The Heroes controller advances by fixed delta. Uni actors use
+      // absolute time. Advance both in the same order at exactly 60 Hz.
+      const samples = [];
+      const lining = root.getObjectByName('Mouth lining');
+      const mm = (n,i,j)=>at(n,i).distanceTo(at(n,j))*1000;
+      for (let k=0;k<=duration*60;k++) {
+        if(k) root.userData.animate(.2+k/60,1/60);
+        root.updateMatrixWorld(true);
+        const sample = {t:.2+k/60};
+        if (!hero) {
+          sample.lidMm=[mm(lids,96,296),mm(lids,496,696)];
+          sample.lipMm=mm(lining,20,184);
+          sample.mouthMm=mm(lining,0,40);
+        }
+        if (k%4===0) {
+          const shot=frame();
+          camera.up.copy(shot.up);
+          camera.position.copy(shot.center).addScaledVector(shot.normal,1.2);
+          camera.lookAt(shot.center);
+          sun.target.position.copy(shot.center);
+          sun.position.copy(shot.center).add(shot.normal).add(shot.up).addScaledVector(shot.right,-.6);
+          renderer.render(scene,camera);
+          const key='frame_'+String(k).padStart(4,'0');
+          images[key]=renderer.domElement.toDataURL('image/png').split(',')[1];
+          sample.image=key+'.png';
+        }
+        samples.push(sample);
+      }
+      return {index,name:row.name,tab:row.tab,eyeSpan:span,images,samples};
+    }
     for (const angle of [-70,-35,0,35,70]) {
       const direction=normal.clone().applyAxisAngle(up,angle*Math.PI/180);
       camera.position.copy(center).addScaledVector(direction,1.2);

@@ -41,3 +41,34 @@ Validated against ComfyUI 0.50.0 (0aa03ca6f28b8002ead556df2a00683e9ee023c3), fro
 5. Keep this service local. ComfyUI may store inputs, cached results, previews, prompt metadata and job history. Clear these according to the job's retention policy. ComfyUI custom nodes execute Python. Review other extensions before installation.
 
 Detector yaw beyond 12° or pitch beyond 20° routes the plate to review. These limits are for the four authored camera fixtures. Hair, asymmetry and closed eyes require an artist even if the numeric result is within limits. A correctly framed alternative rig may still shift the landmarks.
+
+## Calibrate the rig before retargeting
+
+Run from faces with OUT still pointing to the five-view capture and matching detector. Use a new folder for motion. These commands exercise the existing rigs, with no change to character art.
+
+```sh
+python multiview.py "$OUT"
+python capture.py http://127.0.0.1:8291 "$OUT/motion" --motion 10
+python native.py http://127.0.0.1:8291 "$OUT/native"
+python observe.py "$OUT/motion" "$OUT/face.task"
+python calibrate.py "$OUT/motion" "$OUT/native"
+```
+
+The multiview experiment uses the two ±35° view matrices only. It solves a least-squares 3D point per landmark, then projects through the unused frontal camera. Reject ill-conditioned pairs. Do not use profile contour landmarks as permanent vertex correspondences. The visible surface changes with view. The reported errors are in percent of the projected frontal iris separation and include detector error. This tests agreement across views of one asset, not identity preservation across two revisions.
+
+For animation, track 0.2–10.2 seconds inclusive. The Heroes are in Emote. Uni roles retain their existing work. Each 60 Hz sample advances the controller once. Every fourth pose yields a 384 px plate, so the image cadence can miss brief closures. Hero mouth probes use the center rows of the authored oral opening via Mesh.getVertexPosition including current morph weights. The campus probes use the middle lining column and lid-strip margins. Distances are between rendered endpoints in world space, reported in millimetres assuming one world unit per metre. They do not measure skeletal hinge excursion. Hero socket scale is unitless and must not be reported as actual lid clearance. The jaw and cheek probes are repeatable skin markers. Do not compare absolute sizes across different character styles.
+
+`calibrate.py` reports within-character Pearson correlation between the native aperture and two estimators on matching timestamps. A constant input yields no correlation. Small native ranges, insufficient samples and mismatched clocks must not be taken as evidence of a good fit. The image estimates are observations only. Do not send jawOpen directly to a jaw bone without an actor-specific calibration and an independent motion test.
+
+### Local benchmark observations
+
+At b7cb8d9, all 604 animation plates returned a single detection. The numbers below use 151 paired measurements per actor. A detector response does not guarantee a good estimate. The columns show Pearson r against the authored central mouth opening and the largest error across five frontal contour landmarks in the separate held-out view experiment.
+
+| Reference | Motion span at 15 Hz | jawOpen r | Projected lip gap r | Contour error |
+|---|---:|---:|---:|---:|
+| Sippy | 12.98 mm | 0.23 | 0.79 | 10.27% |
+| Roma | 16.16 mm | −0.08 | 0.91 | 23.11% |
+| Chef Leo | 8.11 mm | −0.49 | 0.95 | 7.66% |
+| Aline | 0.51 mm | −0.17 | 0.32 | 11.72% |
+
+Aline's current action barely opens her mouth. Use this as a quiet-work example, not as speech calibration. For all four prefer the native mouth controls. A projected gap can offer a secondary cue after calibration. Require manual review of any automatic reconstruction. At 60 Hz the campus eyelid margins came within 0.5 mm bilaterally for 3–4 consecutive samples per closure on Leo and 3 on Aline. Those are near-contact intervals only, not total blink durations. The Hero cheek spans varied by 1.10 and 1.65 mm respectively while their lateral jaw markers stayed within 0.002 mm of their original width. These results describe the source rigs. They do not establish medical limits.
