@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { skinPoint } from '../life/deformation.js';
 import { scull } from './village-stroke.js';
 
 // The staves are flat, tapered facets separated by narrow grooves. Use
@@ -216,7 +217,42 @@ export function rowBoat(worker) {
     // Keep the opposing thumb on the grip even when the four fingers
     // release some pressure to roll the shaft on the return stroke.
     closeGrip(rig,.17+.54*load);
-    for(const {fingers,s} of sides) bones[fingers[4][0]].rotation.z+=s*.047;
+    // Bring the thumb pad around the loom. At full pressure the old
+    // opposition buried the web in the wood on the high-detail skin.
+    for(const {fingers,s} of sides) {
+      const thumb=bones[fingers[4][0]].rotation;
+      thumb.x=0;
+      thumb.y+=s*.08;
+      thumb.z+=s*.017;
+    }
     rig.update();
   };
+}
+
+// Fit the trousers once in the seated pose. Blending the pelvis and
+// thigh rotations preserves volume in the high-detail skin, but pushes
+// the underside through the thwart. Compress just the contact patch and
+// carry it with the adjacent thigh as the back swings over the hips.
+export function fitSeat({g,rig,tiers}) {
+  const body=tiers[0][0],geometry=body.geometry;
+  const {position,skinIndex,skinWeight,tissue}=geometry.attributes;
+  const seat=(.3075-g.position.y)/g.scale.y;
+  const point=new T.Vector3();
+  g.updateWorldMatrix(true,true);
+  rig.palette();
+  for(let i=0;i<position.count;i++) {
+    if(tissue.getX(i)!==1 || position.getY(i)<.68 || position.getY(i)>.95)continue;
+    skinPoint(body,i,point);
+    const height=point.y-seat;
+    if(height>.012)continue;
+    // Spread the load over a rounded patch. Leave a millimetre under
+    // the sitting bones for the small roll from one side to the other.
+    point.y=seat+.001+.011*T.MathUtils.smoothstep(height,-.030,.012);
+    const {thigh}=rig.sides[Number(point.x>0)];
+    rig.bones[thigh].worldToLocal(body.localToWorld(point)).add(rig.bind[thigh]);
+    position.setXYZ(i,point.x,point.y,point.z);
+    skinIndex.setXYZW(i,thigh,0,0,0);
+    skinWeight.setXYZW(i,1,0,0,0);
+    for(const shape of geometry.morphAttributes.position) shape.setXYZ(i,0,0,0);
+  }
 }

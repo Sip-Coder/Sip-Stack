@@ -248,7 +248,9 @@ export function harvest(worker) {
     // Keep the hand open as the berries finish falling and the arm
     // withdraws. The next reach starts from a relaxed hand.
     if(lift) worker.rig.curl(1,.15+.63*ease(p,.133,.218)*(1-ease(p,.63,.717)));
-    berry.visible=station.visible && release<1;
+    // The pause resets on departure while the picked cane is still
+    // in view. Only the next approaching cane has a fresh bunch.
+    berry.visible=station.visible && release<1 && (!phase.moving || travel<0);
     berry.children[0].material.opacity=visibility;
     if(!berry.visible) return;
     bunch.copy(cluster).add(station.position);

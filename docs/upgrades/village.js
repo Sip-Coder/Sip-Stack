@@ -1,8 +1,9 @@
+import {carryWalk} from './village-walk.js';
 import {terraceMotion,harborPose} from './village-harbor.js';
 import * as T from 'three';
 import {freeFingers} from './village-fingers.js';
 import { sculptHands, wrapHandle, railSlide } from './village-hands.js';
-import { feelStaves, rowBoat } from './village-craft.js';
+import { feelStaves, rowBoat, fitSeat } from './village-craft.js';
 import { punchDown } from './village-vat.js';
 import { villageModel } from '../people/village-live.js';
 import { tailorVillage } from './village-tailoring.js';
@@ -141,6 +142,7 @@ function performance(root,row,paired=false) {
   const phase = row.name.length*1.236;
   const name=row.image.split('cast-')[1].split('.')[0];
   const guest=rig.style==='scarf';
+  const carrier=name==='porter'||worker.harvest;
   hands(worker,name);
   fitHandles(worker,name);
   reach(worker);
@@ -168,8 +170,8 @@ function performance(root,row,paired=false) {
   root.userData.animate=t=>{
     motion(t);
     if(inspect) inspect(t);
-    if(name==='porter' || worker.harvest) {
-      const load=Math.sin(worker.rig.studioWalk.cycle*2*Math.PI);
+    if(carrier) {
+      const load=rig.studioWalk.lift*Math.sin(rig.studioWalk.cycle*2*Math.PI);
       wrapHandle(rig,0,!!worker.harvest,.5+.5*load);
       if(!worker.harvest) wrapHandle(rig,1,false,.5-.5*load);
     }
@@ -306,7 +308,9 @@ function performance(root,row,paired=false) {
       }
     }
   };
+  if(carrier) carryWalk(worker);
   root.userData.animate(0);
+  if(name==='oarsman') fitSeat(worker);
   return {animateFace,head:bones[head],gesture:worker.wine?.liquid.parent??bones[sides[guest?0:1].fingers[0][0]]};
 }
 

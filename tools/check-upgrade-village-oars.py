@@ -15,6 +15,7 @@ with sync_playwright() as pw:
     page.wait_for_selector('article')
     page.evaluate("""async () => {
       const T=await import('three');
+      const {skinPoint}=await import('../life/deformation.js');
       const {villageModel}=await import('./village-live.js');
       const {villageStudy}=await import('../upgrades/village.js');
       const row=cast.find(r=>r.name==='Oarsman' && r.tab==='Village');
@@ -38,12 +39,14 @@ with sync_playwright() as pw:
       const support=boat.getObjectsByProperty('name','Heel pad')[0];
       const heel=support.position.x+support.geometry.parameters.width/2;
       const shoulder=new T.Vector3(),elbow=new T.Vector3();
+      let renderedSeat=0,renderedMin=Infinity,renderedMax=-Infinity;
       let worst=0,digitMin=Infinity,digitMax=-Infinity,foot=0,seat=0,brace=0;
       let shallow=0,depth=0,press=0,clear=0,minFlex=180,maxFlex=0,previous=0;
       const check=(ok,label)=>{if(!ok)throw Error(label)};
       for(let j=0;j<=210;j++){
         root.userData.animate(j/30);
         root.updateMatrixWorld(true);
+        body.onBeforeRender();
         rig.copy(boat.matrixWorld).invert().multiply(body.matrixWorld);
         if(!j)for(let k=0;k<attr.position.count;k++){
           body.getVertexPosition(k,v).applyMatrix4(rig);
@@ -61,13 +64,19 @@ with sync_playwright() as pw:
           foot=Math.max(foot,Math.abs(low-floor)*mm);
           brace=Math.max(brace,Math.abs(stop-fore)*mm,Math.abs(aft-heel)*mm);
         }
-        const contact=[1,1];
+        // Keep the linear skinning checks and test the dual-quaternion
+        // palette used in the actual high-detail colour and depth passes.
+        const contact=[1,1],rendered=[1,1];
         for(const k of bench){
           body.getVertexPosition(k,v).applyMatrix4(rig);
           const side=Number(v.z>0);
           if(v.x<0 && v.x>-.16)contact[side]=Math.min(contact[side],v.y);
+          skinPoint(body,k,v).applyMatrix4(rig);
+          const index=Number(v.z>0);
+          if(v.x<0 && v.x>-.16)rendered[index]=Math.min(rendered[index],v.y);
         }
         for(const h of contact)seat=Math.max(seat,mm*Math.abs(.3075-h));
+        for(const h of rendered)renderedSeat=Math.max(renderedSeat,mm*Math.abs(.3075-h));
         const {load}=worker.stroke;
         check(!j || Math.abs(load-previous)<.29,'Jolt on water entry');
         previous=load;
@@ -105,12 +114,17 @@ with sync_playwright() as pw:
             // thumb, to the 38 mm grip rather than using only a wrist socket.
             frame.copy(lock.matrixWorld).invert().multiply(body.matrixWorld);
             for(const chain of pads[i]) {
-              let gap=Infinity;
+              let gap=Infinity,skinGap=Infinity;
               for(const k of chain){
                 body.getVertexPosition(k,v).applyMatrix4(frame);
                 if(Math.abs(v.z)>.196 && Math.abs(v.z)<.285)
                   gap=Math.min(gap,mm*Math.hypot(v.x,v.y)-19);
+                skinPoint(body,k,v).applyMatrix4(frame);
+                if(Math.abs(v.z)>.196 && Math.abs(v.z)<.285)
+                  skinGap=Math.min(skinGap,mm*Math.hypot(v.x,v.y)-19);
               }
+              renderedMin=Math.min(renderedMin,skinGap);
+              renderedMax=Math.max(renderedMax,skinGap);
               digitMin=Math.min(digitMin,gap); digitMax=Math.max(digitMax,gap);
             }
           }
@@ -123,6 +137,10 @@ with sync_playwright() as pw:
           worst.toFixed(3)+' mm, elbow flex '+minFlex.toFixed(1)+'–'+maxFlex.toFixed(1)+'°');
       console.log('  signed pad gap '+digitMin.toFixed(2)+' to '+digitMax.toFixed(2)+
           ' mm, seat offset '+seat.toFixed(2)+' mm, soles '+foot.toFixed(3)+' mm, brace '+brace.toFixed(2)+' mm');
+      console.log('  rendered pad gap '+renderedMin.toFixed(2)+' to '+renderedMax.toFixed(2)+
+          ' mm, rendered seat offset '+renderedSeat.toFixed(2)+' mm');
+      check(renderedSeat<2.7,'Rendered trousers lose contact with the thwart');
+      check(renderedMin>-2 && renderedMax<.5,'Rendered pad misses or sinks into grip');
       check(foot<.2 && brace<1.25 && seat<2.7,'Losing seat or sole contact');
       check(digitMin>-2 && digitMax<.5,'Finger loses shaft contact');
       check(worst<.01 && depth>150 && shallow>120 && press>70 && clear>70,'Missing catch or feather');
