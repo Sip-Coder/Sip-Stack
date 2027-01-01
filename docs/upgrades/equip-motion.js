@@ -196,6 +196,7 @@ export function upgradeStaff(root, row) {
   const scent=twoHands && aroma;
   const expression = expressionStudy(root,face,sides,held,id,scent);
   const fingers=fingerMotion(root,sides,id,cup);
+  const tap=action==='Work the flight taps';
   const fineService=id===18 || id===25 || id===38;
   const digits=handStudy(root,sides,fingers,grower || fineService);
   const seat = seated && tableContact(root,sides,id,digits);
@@ -357,7 +358,19 @@ export function upgradeStaff(root, row) {
           for(const part of grip)part.position.add(delta);
         }
       }
-      solve(arm,shoulder,wrist,sign,hand,moving && pole);
+      if(tap) {
+        // Reach across the counter with the shoulder before the arm
+        // straightens. Keep the elbow tracking a point beside the ribs
+        // as the palm turns from the lever back to the glass.
+        const extension=T.MathUtils.smoothstep(wrist.distanceTo(shoulder)/arm[0].scale.y,.36,.57);
+        shoulder.add(delta.set(-.005*sign,.006*extension,.022*extension)
+          .multiply(chest.scale).applyQuaternion(chest.quaternion));
+        pole.set(.315*sign,.155,.04).multiply(chest.scale)
+          .applyQuaternion(chest.quaternion).add(chest.position);
+        pole.lerp(arm[1].position,.5);
+        pole.addScaledVector(ray.copy(down).applyQuaternion(hand.quaternion),-.158*arm[0].scale.y);
+      }
+      solve(arm,shoulder,wrist,sign,hand,(moving || tap) && pole);
       if(fineService) {
         // Roll the palm about the knuckles rather than levering it away
         // from the handle. Preserve the recorded digit bones and solve
