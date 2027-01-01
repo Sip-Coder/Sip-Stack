@@ -56,6 +56,29 @@ with sync_playwright() as pw:
           }
         } finally { dispose(actor); }
       }
+      // Pouring and serving have faster transitions than inspection.
+      // Check both arms, including the hand returning to the counter.
+      stats.counterBend=stats.elbowStep=0;
+      for(const id of [10,28,54,62,70,78,86,94,102,110,118]){
+        const row=cast.find(r=>r.image.endsWith('/shots-'+id+'.webp'));
+        const actor=await revision(row,new AbortController().signal);
+        try {
+          const {animate,duration,equipPanels:{z,w}}=actor.userData;
+          const last=[v.clone(),v.clone()],down=new T.Vector3(0,-1,0);
+          for(let i=0;i<=Math.ceil(duration*60);i++){
+            animate(i/60);
+            for(const [side,j] of [z,w].entries()){
+              const b=actor.skeleton.bones,fore=b[j+1],hand=b[j+3];
+              if(i)stats.elbowStep=Math.max(stats.elbowStep,last[side].distanceTo(fore.position));
+              last[side].copy(fore.position);
+              v.copy(down).applyQuaternion(fore.quaternion);
+              palm.copy(down).applyQuaternion(hand.quaternion);
+              stats.counterBend=Math.max(stats.counterBend,deg*v.angleTo(palm));
+              stats.segmentError=Math.max(stats.segmentError,miss(b[j],.311,fore),miss(fore,.261,hand,.056));
+            }
+          }
+        } finally {dispose(actor);}
+      }
       return stats;
     }""")
     print(result)
@@ -63,4 +86,5 @@ with sync_playwright() as pw:
     assert result["bend"] < 37 and result["lateral"] < 35
     assert result["elbowRoom"] > .23 and result["segmentError"] < 1e-6
     assert result["rate"] < 10
+    assert result["counterBend"] < 36 and result["elbowStep"] < .035
     browser.close()

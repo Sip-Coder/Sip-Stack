@@ -155,6 +155,11 @@ export function upgradeStaff(root, row) {
   const carry = action.startsWith('Carry');
   const walking = action === 'Walk the aisle';
   const stride = walking && aisleWalk(root,hips,chest,face,sides);
+  const counterPour=[
+    'Pour a cup','Pour from a can','Pour horchata','Pour milk','Pour mineral water',
+    'Pull a pint','Serve cultured milk','Serve juice','Shake and pour','Steep and pour',
+    'Work the soda tap'
+  ].includes(action);
   const satchel = walking && fitSatchel(root);
   const seated = action === 'Talk and listen' || action === 'Follow a line of text';
   const lab = sample && /technician|dairy specialist/i.test(row.role);
@@ -325,6 +330,14 @@ export function upgradeStaff(root, row) {
       if(twoHands) {
         arm[1].position.z-=(sign<0 ? .108 : .019)*(.25+.75*inspect)*scale;
         if(sign>0) arm[1].position.x-=(scent ? .052 : .028)*scale*inspect;
+      }
+      if(counterPour) {
+        // Estimate where the elbow would sit with a neutral wrist.
+        // Let the clavicle take a small share of the reach error.
+        delta.copy(down).applyQuaternion(hand.quaternion)
+          .multiplyScalar(-.261*arm[1].scale.y).add(wrist).sub(shoulder);
+        const error=delta.length()/arm[0].scale.y-.311;
+        shoulder.addScaledVector(delta.normalize(),.022*scale*Math.tanh(error/.08));
       }
       if(sign>0 && useTool) arm[1].position.x+=.018*scale;
       if(cooper) arm[1].position.x+=(sign<0 ? -.093 : -.032)*scale;
