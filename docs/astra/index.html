@@ -2312,6 +2312,7 @@ function fermentSurface(time,paddle){
 // The studio creates a separate builder for each comparison side.
 let solo=null,anchor,refined=false,portraitSocket,inspectArm,inspectLeg;
 const rackLift=.168;
+const pressGrip=s=>s<0?.54:.81;
 function drawSample(time){
  // A quarter turn opens the valve. Close it as the sample reaches the fill line.
  const v=clamp((time%5.3-.5)/3.8);
@@ -3011,11 +3012,11 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   // the grip with its fixed transverse axis to avoid a half-turn there.
   const away=bottle?[.848,0,.53]:[1,0,0];
   const radial=unit(add(away,axis,-dot(away,axis)));
-  const around=unit(cross(axis,radial)),r=bottle?.043:.024;
+  const around=unit(cross(axis,radial)),r=bottle?.043:lerp(.022,.024,pressGrip(s));
   // Opposing palms counter-rotate as the shaft pitches. Place the
   // outer hand farther along the shaft to keep the carpus in line with
   // its forearm instead of forcing the wrist through the handle.
-  const turn=bottle?2.15+1.77*lift:s<0?-.14-.89*axis[1]:-3.23+1.78*axis[1];
+  const turn=bottle?2.15+1.77*lift:s<0?-.14-.89*axis[1]:-3.33+1.6*axis[1];
   const wrap=(u,a,radius)=>add(add(add(hand,axis,u),radial,radius*cos(a+turn)),around,radius*sin(a+turn));
   const carpus=bottle?wrap(-.049-.009*lift,0,.091):s<0?wrap(.018,0,.077):wrap(.049,.12,.079);
   cylinder={wrap,r,side:bottle?-1:s,carpus,bottle,lift};
@@ -3025,6 +3026,9 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const flare=pressing?(s<0?.96:1.9):s<0?.86:.35;
  const pole=cylinder?.bottle?[s*C*1.18,-.965-.215*cylinder.lift,-s*S*1.18-1.5*cylinder.lift]:
     [s*C*flare,-1.18,-s*S*flare+(pressing?.1*s:0)];
+ // Bring the outer elbow forward behind the palm as it bears down.
+ // Keep the wrist on its socket and the inner arm clear of the shaft.
+ if(pressing&&s>0){pole[0]+=1.8*S;pole[2]+=1.8*C}
  const elbow=(stirring||cylinder)?joint(shoulder,gripWrist,pole,.305,.279)
   :sampling&&s>0?joint(shoulder,hand,[C-.28*S,-.32,-S-.28*C],.316,.343)
   :refined?joint(shoulder,hand,target?[.69*s*C-.56*S,-.88,-.69*s*S-.56*C]:[.28*s*C-S,-.35,-.28*s*S-C],.316,.343)
@@ -3102,12 +3106,14 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
    const a=q*.51,b=a+q*.026*span/(r+.01),c=b+q*.022*span/(r+.01),d=c+q*.017*span/(r+.01);
    const base=wrap(u,a,r+.013),pad=wrap(u,-.18*q,r+.019);
    A(pad,base,.014,skin,9,.011);A(heel,pad,.016,skin,9,.014);
-   digit([base,wrap(u,b,r+w+.003),wrap(u,c,r+w+.002),wrap(u,d,r+w+.001)],w);
-   const nailRoot=wrap(u,lerp(c,d,.52),r+1.64*w);
-   A(nailRoot,wrap(u,lerp(c,d,.89),r+1.63*w),.0038,nail,7,.0031)
+   // Seat the tapered pads on the steel. Keep the nail on the same arc.
+   const seat=pressing?r-.00265:r;
+   digit([base,wrap(u,b,seat+w+.003),wrap(u,c,seat+w+.002),wrap(u,d,seat+w+.001)],w);
+   const nailRoot=wrap(u,lerp(c,d,.52),seat+1.64*w);
+   A(nailRoot,wrap(u,lerp(c,d,.89),seat+1.63*w),.0038,nail,7,.0031)
   }
   digit([heel,wrap(-q*.027,-q*.44,r+.017),wrap(-q*.039,-q*.95,r+.014),
-    wrap(-q*.034,-q*1.51,r+.011)],.0135);
+    wrap(-q*.034,-q*1.51,r+(pressing?.0104:.011))],.0135);
   continue
  }
  if(refined&&solo==='carrier'){
@@ -3373,14 +3379,18 @@ function hands(idx,time,p,pourHand,press,paddle){
  }
  if(include("press")){
  // Rotate both grips about the fulcrum on one rigid lever.
- const stroke=.204+.378*sin(2.38*t-.27*cos(1.19*t));
+ const cycle=tau*(t%5.3)/5.3;
+ const stroke=.204+.378*sin(2*cycle-.27*cos(cycle));
  const lever=refined?1.17+.55*sin(stroke):1.31+.21*sin(1.91*t+press*tau*3);
  const tipZ=refined?7.51+.55*cos(stroke):8.06;
- tube([-13.05,1.17,7.51],[-12.97,lever,tipZ],.022,.024,mat(22,'#383633'),8);
+ tube([-13.05,1.17,7.51],[-12.97,lever,tipZ],.022,.024,mat(22,'#383633'),refined?24:8);
  ball(-12.97,lever,tipZ,.046,.046,.046,mat(11,'#b58d4d'));
  const shaft=u=>[-13.05+.08*u,lerp(1.17,lever,u),lerp(7.51,tipZ,u)];
- const steady=refined?shaft(.54):[-13.05,1.158,7.879];
- staff("press",-12.567,.012,8.474,-2.29,3,t,0,.227+.087*b,steady,refined?shaft(.81):[-12.97,lever,tipZ]);
+ const steady=refined?shaft(pressGrip(-1)):[-13.05,1.158,7.879];
+ // Two strokes per work cycle. Follow the height of the lever into
+ // each push and unwind on recovery, breathing once across both.
+ const lean=refined?.226+.4*(1.29-lever):.227+.087*b;
+ staff("press",-12.567,.012,8.474,-2.29,3,refined?sin(cycle):t,0,lean,steady,refined?shaft(pressGrip(1)):[-12.97,lever,tipZ]);
  }
  for(let k=0;k<2;k++){
  // The guides welcome visitors near z=16.35. Leave this aisle clear.
