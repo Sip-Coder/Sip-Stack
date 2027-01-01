@@ -75,3 +75,20 @@ The preview builds independent instances using the gallery's own imports. It hol
 The check measures width between fixed jaw and cheek vertices, forward cheek displacement along the camera axis, central mouth-lining travel, corner span and exact replay of rendered PNGs on the same device. The measurements depend on the bind-marker choices. They do not measure tissue volume or bite force. The Sippy lash-margin and campus lid gaps use mesh points. Roma has a separate closed-eye surface, so the check uses her underlying aperture scale. Thresholds apply only to this rehearsal. More than 3.5% cheek widening, 4.5% jaw-width drift, 3 mm cheek advance, a lip step above 1 mm per tick, or a lip second difference above 0.22 mm per tick squared triggers review. The checker also holds rigid corners, fewer or more than two closures, missing reverse samples, or a loop seam. Never relax the gate to approve a take. Change the acting or investigate the instrument.
 
 In the first Sippy preview, applying the full round-vowel target produced a 1.385 mm lip step. Lowering the Hero smile and vowel gain brought it to 0.840 mm. The four calibrated previews returned to the same first-frame pixels. This test does not establish correct speech timing or an absence of intraoral collisions.
+
+### Debug identity drift at eyelid closure
+
+Run the following after the full default-stride rehearsal. Use the same renderer, resolution, versions and files.
+
+```sh
+python stability.py "$OUT/study" "$OUT/face.task"
+python capture.py http://127.0.0.1:8291 "$OUT/anchors" --takes "$OUT/takes" --markers "$OUT/study" --stride 30
+python check_take.py "$OUT/anchors"
+python compare_surface.py "$OUT/study" "$OUT/anchors"
+```
+
+The first pass aligns six eye-corner and bridge points to the initial image using translation, positive scale and rotation. It checks 14 *different* central-face points and reports the largest residual as a percentage of the initial projected iris separation. It is a stability check within a take, not a cross-character match. A hold is appropriate if the reference is missing. A closed eye can disturb the anchor fit even when the nose has barely moved.
+
+The second pass casts rays from the reference pixels onto the posed skin and stores triangle indices and barycentric weights in memory. Those fixed surface points are evaluated through all 481 ticks. Their displacements use the locked camera, with no per-frame image alignment. The comparison requires matching image pixels at shared sample times. Verify apparent drift above 3% manually even if the skin is stable. A missing detection also warrants review. The detector can project an anatomical label on a different part of the face. Neither method guarantees that label is correct.
+
+In the local four-person study, all 484 images returned face estimates. The worst apparent shifts on Sippy and Roma were 5.13% and 7.44% during closure. The corresponding projected surface shifts at those instants were both under 0.001%. Across the 14 tested skin anchors and all four characters, the largest displacement was 0.443% or less. Retain the warnings. Avoid refitting a character's nose or jaw to compensate for the detector. All 36 shared camera samples matched on replay.
