@@ -1,5 +1,7 @@
 # Character Foundry · Independent QA
 
+[First independent audit and ranked scorecards](reports/b434cb8/README.md)
+
 This directory is offline tooling. It reads production files and never patches either viewer. Use an isolated checkout with Python 3.11+, Playwright and Chromium. Set CHROME to the browser executable or install Playwright Chromium. From this directory run the following in order, using fresh output directories outside the source tree.
 
 ```sh

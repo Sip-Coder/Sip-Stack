@@ -1,0 +1,44 @@
+[
+  {
+    "id": 13,
+    "view": "rear",
+    "pixels": 1,
+    "peak": 1,
+    "loss": 6.556510925292969e-07
+  },
+  {
+    "id": 12,
+    "view": "rear",
+    "pixels": 1,
+    "peak": 1,
+    "loss": 6.556510925292969e-07
+  },
+  {
+    "id": 12,
+    "view": "overhead",
+    "pixels": 1,
+    "peak": 3,
+    "loss": 6.4373016357421875e-06
+  },
+  {
+    "id": 15,
+    "view": "front",
+    "pixels": 2,
+    "peak": 1,
+    "loss": 1.0132789611816406e-06
+  },
+  {
+    "id": 8,
+    "view": "rear",
+    "pixels": 1,
+    "peak": 1,
+    "loss": 5.960464477539063e-08
+  },
+  {
+    "id": 8,
+    "view": "overhead",
+    "pixels": 1,
+    "peak": 3,
+    "loss": 3.5762786865234375e-06
+  }
+]
