@@ -54,11 +54,15 @@ function vessel(actor,cup) {
     loop.add(new T.LineCurve3(p(-.068,.04),p(.002-radius,.04)));
     attach('Ceramic handle',new T.TubeGeometry(loop,52,.007,16,false),glaze);
   }
-  return lab;
+  return {lab,wide:radius>.045};
 }
 
 export function sampleCup(actor,cup,sides,supported) {
-  const lab=vessel(actor,cup);
+  const {lab,wide}=vessel(actor,cup);
+  // Flexion in radians, little finger through thumb. The wider bowl
+  // meets the thumb sooner, and each foot has a different bearing radius.
+  const cradle=[.02,.50,lab ? .437 : wide ? .497 : .514,.1,lab ? -.26 : wide ? -.10 : -.145];
+  const up=new T.Vector3();
   const offset=new T.Vector3(), origin=new T.Vector3(), spin=new T.Quaternion();
   // A cup lifted to the face needs a steeper grip than one held beneath
   // a probe. Turn about the grip centre, leaving the contact pads and
@@ -84,12 +88,25 @@ export function sampleCup(actor,cup,sides,supported) {
         offset.set(0,-.0014*cup.scale.y,0).applyQuaternion(cup.quaternion);
         // Under the round base the supporting hand can swivel inwards
         // on the lift without ever opening a gap underneath.
-        origin.set(0,1,0).applyQuaternion(cup.quaternion);
-        spin.setFromAxisAngle(origin,-.194*inspect);
+        up.set(0,1,0).applyQuaternion(cup.quaternion);
+        spin.setFromAxisAngle(up,-.194*inspect);
         for(const part of sides[1].grip) {
           part.position.sub(cup.position).applyQuaternion(spin).add(cup.position).add(offset);
           part.quaternion.premultiply(spin);
         }
+      }
+    },
+    // Cradle the foot on the ring and middle fingers. Oppose the thumb
+    // against the side wall while the palm swivels under the cup.
+    support(f,p,pulse) {
+      const axis=f===4 ? up : offset.subVectors(p[2],p[0]).cross(up).normalize();
+      const angle=cradle[f]+.003*pulse;
+      spin.setFromAxisAngle(axis,angle);
+      for(const i of [2,6,9])p[i].sub(p[0]).applyQuaternion(spin).add(p[0]);
+      if(f===1 || f===2) {
+        // Flatten the next segment under load, clear of the handle return.
+        spin.setFromAxisAngle(axis,-angle-.05);
+        for(const i of [6,9])p[i].sub(p[2]).applyQuaternion(spin).add(p[2]);
       }
     },
     fit(f,p,pulse) {

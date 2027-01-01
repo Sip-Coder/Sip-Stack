@@ -197,6 +197,7 @@ export function fingerMotion(actor,sides,id,cup) {
       if(load) return wrapHandle(load,sign,f,p,pulse);
       if(cup && sign<0) return cup.fit(f,p,pulse);
       if(tool && (sign>0 || id===6)) return tool(hand,sign,f,p,pad,pulse);
+      if(cup) return cup.support(f,p,pulse);
       const free=walking ? 1 : service ? 1-smooth(hand.position.y,.92,1.17) : 0;
       const lift=table ? smooth(hand.position.y,.85,.96) : 0;
       // Held grips keep the previous curl. The reading rest rises from the
@@ -204,7 +205,7 @@ export function fingerMotion(actor,sides,id,cup) {
       const cascade=table && f<4 ? [1.22,1.10,1.00,.88][f] : f===4 ? .55 : 1;
       const linked=table && f===1 ? .06 : table && f===0 ? .03 : 0;
       const rest=table ? .11*(1-.35*lift) : 0;
-      const amplitude=table ? rest+.16*lift : cup && f===0 ? -.052 : .069+.141*free;
+      const amplitude=table ? rest+.16*lift : .069+.141*free;
       // A seated curl stays still. The table contact is set from one pose,
       // and a curl pulse would push a fingertip through the page or table.
       const wave=table && lift<.2 ? 0 : pulse;
