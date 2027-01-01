@@ -59,3 +59,7 @@ Omit CHROME for Playwright-managed Chromium. Use a new folder. For one character
 ## Groom attachment
 
 Use the [Blender Hair Curves and card workflow](hair.md) for independent skin attachment checks, including a blink and separate left and right growth regions. The procedural patches and presets are lab fixtures. Review the five live actors separately.
+
+## ComfyUI
+
+Follow the [registered hair conditioning workflow](conditioning.md). The weight-free overlay verifies placement before any optional model run. The graph builder never submits jobs or downloads models.

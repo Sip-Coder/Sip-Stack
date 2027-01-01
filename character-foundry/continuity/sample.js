@@ -128,6 +128,27 @@ async ({index, name, tab, size}) => {
     scene.add(root,sun,sun.target,rim,rim.target,new T.HemisphereLight(0xffffff,0xe3ccd0,1.6));
     const camera = new T.OrthographicCamera(-.36,.36,.36,-.36,1.4,2.6);
     const depth = new T.MeshDepthMaterial({side:T.DoubleSide});
+    // On the merged campus/museum mesh only, render visible Hair triangles.
+    // All other surfaces still write depth, including hats and raised hands.
+    const hair = rows?.find(g=>g.name==='Hair');
+    let mask;
+    if (hair) {
+      const tag = new Float32Array(3*skin.geometry.attributes.position.count);
+      tag.fill(1,hair.from,hair.to);
+      skin.geometry.setAttribute('growthRegion',new T.BufferAttribute(tag,3));
+      mask = new T.ShaderMaterial({
+        side:T.DoubleSide,
+        vertexShader:`attribute vec3 growthRegion;
+          varying vec3 region;
+          void main(){
+            region = growthRegion;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+          }`,
+        fragmentShader:`varying vec3 region;
+          void main(){gl_FragColor = vec4(region,1.);}`
+      });
+      mask.defaultAttributeValues.growthRegion = [0,0,0];
+    }
     const views = {front:[0,0,1], rear:[0,0,-1], profile:[1,0,0],
       elevated:[.35,1,.75], underside:[.45,-.78,1]};
     const images = {}, cameras = {};
@@ -162,6 +183,11 @@ async ({index, name, tab, size}) => {
         scene.background.set(0);
         renderer.render(scene,camera);
         images[id+'-depth'] = renderer.domElement.toDataURL().split(',')[1];
+        if (mask) {
+          scene.overrideMaterial = mask;
+          renderer.render(scene,camera);
+          images[id+'-hair'] = renderer.domElement.toDataURL().split(',')[1];
+        }
         scene.overrideMaterial = null;
         scene.background.set(0x344252);
         const landmark = new V().fromArray(again.head).project(camera);
@@ -170,6 +196,7 @@ async ({index, name, tab, size}) => {
       }
     }
     depth.dispose();
+    mask?.dispose();
     return {index,name,tab,action:hero?'Emote':root.userData.action,peak,
       excursion:T.MathUtils.radToDeg(excursion),frames,images,cameras,replay};
   } finally {
