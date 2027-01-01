@@ -113,3 +113,14 @@ CHROME=/usr/bin/chromium python check_review.py output/review.html
 ```
 
 Add `--proofs batch` for a full set of 20 verified human proofs made with `--take batch`. Use `--proofs` alone for unnamed takes. Add `--studies output` to include the seven right-hand rows after rendering to `output/clay` with the corresponding audits under `output/rigs`. Use a new HTML filename for each review. Measurements are static, in the same order as the digits on the rig. A positive margin is a gap. Review the actual grips even where the minimal contact rule passes.
+
+### Held contact through a cycle
+
+```sh
+CHROME=/usr/bin/chromium python capture.py http://127.0.0.1:8383 output/cycle --sweep 60
+python check_capture.py output/cycle
+```
+
+Use 24, 30 or 60 fps. The still must be in a held pose. The additional numeric sweep samples through the wrap and revisits the quarter mark. Pia (6.58 s) and Leo (6.90 s) keep the prop. The tasting host deliberately sets down each vessel. The release and close times follow the wine action in `equip-grips.js`. Contact is required under full pressure. With every finger released the hand must clear the proxy. The intervening ramps and all other frames retain the penetration limit. A change over 0.05 mm on backward seek rejects the loop. Update the timings with authored changes to the actions, independently of measured gaps.
+
+`heldMinMM` and `heldMaxMM` are per-digit ranges while holding. `stepMM` is the largest one-frame change in **margin** over the whole loop including withdrawal. It cannot detect tangential slip. Inspect the raw `cycle.rows` in measurements.json before diagnosing a large step. These distances are to the chosen contact section, so they cannot rule out collision with the bowl or neck.

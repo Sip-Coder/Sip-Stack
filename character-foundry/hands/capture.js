@@ -1,5 +1,5 @@
 // Executed by capture.py on the local /people/ page. No runtime changes.
-async ({size, times}) => {
+async ({size, times, fps}) => {
   const T = await import('three');
   const {revision} = await import('../upgrades/revision.js');
   const {dispose} = await import('./models.js');
@@ -110,6 +110,21 @@ async ({size, times}) => {
                    object.clone().sub(base),span,mask).finally(()=>mask.dispose());
   }
 
+  // Evaluate a full cycle and revisit the quarter mark after the wrap.
+  // Keep this after the still capture so stateful controllers cannot bias it.
+  function sweep(root, duration, measure) {
+    const frames=Math.ceil(duration*fps);
+    if(!Number.isFinite(frames)||frames<1||frames>3600)throw Error('invalid duration');
+    const sample = t => {
+      root.userData.animate(t);
+      root.updateMatrixWorld(true);
+      return measure();
+    };
+    const rows=Array.from({length:frames+2}, (_,i)=>sample(i/fps));
+    const revisit=Math.floor(frames/4);
+    return {fps,duration,rows,revisit,seek:sample(revisit/fps)};
+  }
+
   for (const [name,image] of [['pia','uni-6'],['leo','uni-0']]) {
     const apple=name==='pia';
     const root=await getRoot(image);
@@ -133,21 +148,25 @@ async ({size, times}) => {
         radius=Math.hypot(handle.getX(i),handle.getZ(i));
       }
     }
-    const gaps=[];
-    for(let f=0;f<5;f++){
-      let closest=Infinity;
-      const end=first+(f+1)*stride-(apple&&f===4?8:0);
-      for(let i=first+f*stride+(apple?56:99);i<end;i++){
-        const {x,y,z}=prop.worldToLocal(point(mesh,i));
-        const r=apple ? .0408*Math.sqrt(Math.max(0,1-(y/.0419)**2))*(1+.069*y/.0419):radius;
-        closest=Math.min(closest, Math.hypot(x,z)-r);
+    function measurePads() {
+      const gaps=[];
+      for(let f=0;f<5;f++){
+        let closest=Infinity;
+        const end=first+(f+1)*stride-(apple&&f===4?8:0);
+        for(let i=first+f*stride+(apple?56:99);i<end;i++){
+          const {x,y,z}=prop.worldToLocal(point(mesh,i));
+          const r=apple ? .0408*Math.sqrt(Math.max(0,1-(y/.0419)**2))*(1+.069*y/.0419):radius;
+          closest=Math.min(closest, Math.hypot(x,z)-r);
+        }
+        gaps.push(1000*closest);
       }
-      gaps.push(1000*closest);
+      return gaps;
     }
     const indices=mesh.geometry.index.array.slice(g.start,g.end);
-    log[name]={image,time:times[name],padMarginsMM:gaps,connectedVertices:checkSkin(indices)};
+    log[name]={image,time:times[name],padMarginsMM:measurePads(),connectedVertices:checkSkin(indices)};
     await handView(name,mesh,first,stride,ring,mean(mesh,g.vert,apple?10:22),
                    prop.getWorldPosition(V()),.245,indices);
+    if(fps)log[name].cycle=sweep(root,apple?6.58:6.90,measurePads);
     scene.remove(root);
     dispose(root);
   }
@@ -167,6 +186,7 @@ async ({size, times}) => {
   index.needsUpdate=true;
   root.updateMatrixWorld(true);
   const hands=root.getObjectByName('Fingertips'), bones=root.skeleton.bones;
+  const grips=[];
   for(const side of [0,1]){
     const name=side?'host-bottle':'host-glass';
     const first=hands.userData.digits[side][0], arm=root.userData.equipPanels[side?'w':'z'];
@@ -176,17 +196,21 @@ async ({size, times}) => {
     const grip=mean(hands,first+144+60,12);
     const p=prop.worldToLocal(grip);
     p.x=p.z=0;
-    const margins=[];
-    for(let f=0;f<5;f++){
-      let gap=Infinity;
-      for(let i=first+144*f;i<first+144*(f+1);i++){
-        const {x,y,z}=prop.worldToLocal(point(hands,i));
-        gap=Math.min(gap,Math.max(Math.hypot(x,z)-(side ? .0378:.004),
-                    (side ? .009:.011)-y,y-(side ? .185:.089)));
+    function measureDigits() {
+      const margins=[];
+      for(let f=0;f<5;f++){
+        let gap=Infinity;
+        for(let i=first+144*f;i<first+144*(f+1);i++){
+          const {x,y,z}=prop.worldToLocal(point(hands,i));
+          gap=Math.min(gap,Math.max(Math.hypot(x,z)-(side ? .0378:.004),
+                      (side ? .009:.011)-y,y-(side ? .185:.089)));
+        }
+        margins.push(1000*gap);
       }
-      margins.push(1000*gap);
+      return margins;
     }
-    log[name]={image:'shots-1',time:times.host,digitMarginsMM:margins};
+    log[name]={image:'shots-1',time:times.host,digitMarginsMM:measureDigits()};
+    grips.push({name,measureDigits});
     const shell=hands.userData.palms[side];
     const bands=[hands.userData.digits[side],hands.userData.nails[side],[shell.tail,shell.end]];
     const ids=hands.geometry.index.array, selection=[];
@@ -195,6 +219,12 @@ async ({size, times}) => {
       if(tri.some(k=>bands.some(([lo,hi])=>k>=lo && k<hi)))selection.push(...tri);
     }
     await handView(name,hands,first,144,12,origin,prop.localToWorld(p),.26,selection);
+  }
+  if(fps){
+    const cycle=sweep(root,root.userData.duration,()=>grips.map(g=>g.measureDigits()));
+    grips.forEach(({name},side)=>{
+      log[name].cycle={...cycle,rows:cycle.rows.map(row=>row[side]),seek:cycle.seek[side]};
+    });
   }
   scene.remove(root);
   dispose(root);
