@@ -44,6 +44,9 @@ export function scarfMotion({groups,V,N,spec}){
   const hem=V[g.from+1],end=V[g.from+24*3+1];
   const length=V[g.from+400*3+1]-hem-8.6;
   const trace=motion(spec.studioTiming,length);
+  // On the narrow trench the raised belt catches the tips as they settle.
+  // Allow 2.7 mm at the fringe, fading to zero at the sewn hem via b².
+  const belt=!spec.man&&groups.some(group=>group.name==='Trench coat') ? .27 : 0;
   const points=[];
   const dx=(end-hem)/(V[g.from+24*3]-V[g.from]);
   for(let i=g.from;i<g.to;i+=3){
@@ -58,7 +61,9 @@ export function scarfMotion({groups,V,N,spec}){
   return time=>{
     const sample=time*rate,k=Math.floor(sample),f=sample-k;
     const at=j=>trace[4*k+j]*(1-f)+trace[4*k+j+4]*f;
-    const x=at(0),z=at(1),u=at(2),w=at(3);
+    const x=at(0),z=at(1),u=at(2);
+    // Release the bend smoothly as the panel lifts a centimetre clear.
+    const w=at(3)+belt*max(0,1-z*z)**2;
     const lift=.60*(x*x+z*z)/length;
     for(const p of points){
       const i=p.i;
