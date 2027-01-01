@@ -142,9 +142,10 @@ export function flexNape(mesh,m,skullFrame) {
     skullFrame?.setFromMatrix4(frame);
     // Transfer pitch and torsion gradually. The upper seam sits well
     // inside the head. The throat stays behind the angle of the jaw.
-    // Shape the midsection with both spinal tangents. A nod bows the
-    // nape while the base stays planted. A pure glance adds no bend.
-    const lever=Math.min(.017,base.distanceTo(skull)*.13);
+    // Both spinal tangents act on a single free ring. Limit their
+    // leverage so a deep nod doesn't leave a kink under the jaw.
+    // A pure glance adds no bend.
+    const lever=Math.min(.011,base.distanceTo(skull)*.13);
     mid.lerpVectors(base,skull,.488).addScaledVector(front,-.002)
       .addScaledVector(temp.set(0,1,0).applyQuaternion(low),lever)
       .addScaledVector(up,-lever);
