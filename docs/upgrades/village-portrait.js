@@ -659,10 +659,13 @@ export function conversation(time,guest) {
   const follow=beat(t,guest?7.39:8.62,.223,.21,.34);
   const acknowledge=beat(t,guest?8.01:9.24,.32,.21,.49);
   const inhale=beat((t+.5)%12,guest?.065:.11,.38,.18,.29);
+  // Answer the end of the partner’s phrase with a silent nod before
+  // inhaling. The guest answers promptly, the neighbour weighs the reply.
+  const receive=beat(t,guest?10.25:10.67,guest?.18:.25,.04,.36);
   const nod=(guest?.81:.56)*beat(t,guest?6.78:7.15,.21,.04,.25)
       + (guest?.59:.9)*beat(t,guest?8.04:9.31,.19,.047,.28);
   const smile=.83*beat(t,3.24,.6,1.25,1.17)+.63*beat(t,7.09,.67,2.37,1.14);
-  return {speak,point,nod,smile,emphasize,breakPhrase,glance,listen,reflect,follow,acknowledge,inhale};
+  return {speak,point,nod,smile,emphasize,breakPhrase,glance,listen,reflect,follow,acknowledge,inhale,receive};
 }
 
 // Use the 12 s dialogue clock for both views of a pair. The inherited
