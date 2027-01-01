@@ -95,6 +95,7 @@ with sync_playwright() as pw:
       let roots=0,faces=0,hands=0,depth=1,worst=0,pad=0;
       let palmFit=0,marketFit=0,palmDepth=0;
       const arch=[];
+      const fruit={hands:0,heel:1,taper:0,pinky:0,opposition:1,padGap:0,facetDepth:0};
       for(const base of [27,168])for(const id of jobs) {
         const actor=await revision(cast[base+id],new AbortController().signal);
         const {positions:P,indices:I}=rig;
@@ -214,6 +215,39 @@ with sync_playwright() as pw:
                 faces++;
               }
             }
+            if(round){
+              // Inspect the posed skin in fruit coordinates. Check the
+              // ulnar heel relative to the wrist-to-pinky chord.
+              const point=i=>new T.Vector3().fromArray(P,3*(hand.vert+i)).applyMatrix4(inverse);
+              if(t===0){
+                fruit.hands++;
+                const chord=point(42).lerp(point(162),.5);
+                const outward=point(102).sub(point(112)).normalize();
+                fruit.heel=min(fruit.heel,point(102).sub(chord).dot(outward));
+                const width=(f,k)=>point(209+96*f+k*8+2).distanceTo(point(209+96*f+k*8+6));
+                for(let f=0;f<4;f++)
+                  fruit.taper=max(fruit.taper,width(f,5)/width(f,3));
+                fruit.pinky=max(fruit.pinky,width(3,8)/width(1,8));
+              }
+              if(id===6){
+                // Pia keeps all five pads on the apple throughout the turn.
+                fruit.padGap=max(fruit.padGap,gap);
+                const radial=f=>{
+                  const c=new T.Vector3();
+                  for(let j=0;j<8;j++)c.add(point(209+96*f+8*8+j));
+                  c.y=0;
+                  return c.normalize();
+                };
+                fruit.opposition=min(fruit.opposition,-radial(4).dot(radial(0)));
+                // A triangle can cut into the curved peel even when all
+                // three vertices clear it. Sample the actual face centres.
+                for(let j=hand.start;j<hand.end;j+=3){
+                  const c=point(I[j]-hand.vert).add(point(I[j+1]-hand.vert))
+                    .add(point(I[j+2]-hand.vert)).divideScalar(3);
+                  fruit.facetDepth=max(fruit.facetDepth,-clearance(c));
+                }
+              }
+            }
             closest=min(closest,gap);
             closestPalm=min(closestPalm,max(gap,palmGap));
           }
@@ -222,7 +256,7 @@ with sync_playwright() as pw:
         }
         dispose(actor);
       }
-      return {roots,faces,hands,depth,worst,pad,palmDepth,palmFit,marketFit,arch};
+      return {roots,faces,hands,depth,worst,pad,palmDepth,palmFit,marketFit,arch,fruit};
     }""")
     browser.close()
     print(readings)
@@ -233,3 +267,9 @@ with sync_playwright() as pw:
     assert readings["marketFit"] < .00055
     assert readings["palmFit"] < .0012
     assert len(readings["arch"]) == 2
+    fruit = readings["fruit"]
+    assert fruit["hands"] == 16
+    assert .0045 < fruit["heel"] < .008
+    assert .79 < fruit["taper"] < .85 and .70 < fruit["pinky"] < .76
+    assert fruit["opposition"] > .94
+    assert fruit["padGap"] < .00032 and fruit["facetDepth"] < .00035
