@@ -72,7 +72,7 @@ The reduction gate runs the swept sphere check on reconstructed float32 keyframe
 CHROME=/usr/bin/chromium python3 check_three.py /path/to/vendor out/apron.glb
 ```
 
-The check intercepts all requests locally and compares actual WebGL pixels for different poses, a reverse seek and the loop boundary. Budget is one draw, 336 triangles, 195 vertices, 8 morph targets. Reprofile on physical iOS and Android devices before signing off. GLB byte size does not include decoded GPU morph textures or texture mipmaps.
+The check intercepts all requests locally and compares actual WebGL pixels for different poses, a reverse seek and the loop boundary. Budget for the plain panel is one draw, 336 triangles, 195 vertices and eight morph targets. Reprofile on physical iOS and Android devices before signing off. GLB byte size does not include decoded GPU morph textures or texture mipmaps.
 
 ## Folded accessories
 
@@ -187,7 +187,7 @@ Use a Git checkout. Run the following inside wardrobe, using a **new** destinati
 OPENBLAS_NUM_THREADS=1 python3 build.py out/first --version v001
 ```
 
-For all six GLBs, add the Blender executable, a validated mobile denim recipe from the materials team and the local renderer module directory described above. Chromium playback runs for all four animated variants. The optional browser check uses Python Playwright. No ComfyUI checkpoint is needed to build the garments.
+For all seven GLBs, add the Blender executable, a validated mobile denim recipe from the materials team and the local renderer module directory described above. Chromium playback runs for all five animated variants. The optional browser check uses Python Playwright. No ComfyUI checkpoint is needed to build the garments.
 
 ```sh
 CHROME=/usr/bin/chromium OPENBLAS_NUM_THREADS=1 python3 build.py out/all --version v001 \
@@ -198,3 +198,39 @@ CHROME=/usr/bin/chromium OPENBLAS_NUM_THREADS=1 python3 build.py out/all --versi
 Keep only runs with a complete `receipt.json` and verify its hashes before transfer. Each GLB has an adjacent [v1 manifest](../contracts/asset.schema.json) and a run record with generator hashes, versions and lab measurements. The identifiers refer to studies, never a live character revision. Change the version when bytes change. Keep raw caches and generated assets out of Git. Check the GLBs independently with Khronos glTF Validator. The Foundry gate must reject these handoffs as `Experiment only`. A successful lab run cannot approve identity, rights, mobile performance, geometry, motion, materials or human review. Follow the [production handoff](../OPERATIONS.md) for any candidate.
 
 Verify a trusted local run with `python3 verify_run.py out/all` using the core team's `jsonschema` dependency. The checker compares the entire file tree to the receipt, matches each GLB with its manifest and run record, checks the schema and requires the core gate's experiment rejection. Receipts are integrity records, not authenticated permission to publish.
+
+## Selecting a mobile treatment
+
+Start with **apron-compact** for a dressed mobile preview. It uses the same XPBD cache as the detailed versions. The garment UV color is reduced in linear light, with scalar roughness and no normal or ORM textures. Keep the full normal bake for a close shot and the rigid fasteners for detail work. One instance of each treatment was checked independently. Mixing two versions on the same body or switching targets midstroke needs its own transition test.
+
+| XPBD panel | Morph modes | Maps | GLB bytes | Maximum deviation | Minimum sampled gap |
+|---|---:|---|---:|---:|---:|
+| Plain | 8 | none | 52,692 | 1.54 mm | 3.44 mm |
+| Compact | 5 | 128² base | 52,588 | 2.64 mm | 3.24 mm |
+| Denim | 8 | 3 × 256² | 315,768 | 1.54 mm | 3.44 mm |
+| Rivets | 8 | 3 × 256² | 325,340 | 1.54 mm | 3.44 mm |
+
+Numbers refer to the base moving panel. PNG encoder and numerical library versions can change byte counts. The compact map costs about 85 KiB decoded at RGBA8 with a full mip chain, compared with 1 MiB for the three larger maps. Both exclude morph storage. Four modes missed the 4 mm maximum deviation budget at 4.36 mm. Five passed at 2.64 mm with 1.23° normal error at the 95th percentile, and the continuous 1 mm proxy gate passed again. The plain variant uses eight modes for a cleaner shape comparison.
+
+### Convergence study
+
+The 40-iteration, three-substep default balances fit and offline solve time for this grid. Doubling substeps improves peak strain, but changed the five-mode approximation from 2.64 to 3.54 mm. Raising mesh resolution alone made stretch worse with the unchanged iteration budget. Retune compliance and convergence at each resolution.
+
+| Grid | Iterations × substeps | Peak positive edge extension | Eight-mode maximum error |
+|---|---|---:|---:|
+| 13 × 15 | 6 × 3 | 11.54% | 1.36 mm |
+| 13 × 15 | 24 × 3 | 4.23% | 1.55 mm |
+| 13 × 15 | 40 × 3 | 3.08% | 1.54 mm |
+| 13 × 15 | 40 × 6 | 1.67% | 1.27 mm |
+| 25 × 29 | 40 × 3 | 9.75% | 2.08 mm |
+
+Reproduce individual rows from this directory. Geometry gates and fit error are independent. A small reduction error can faithfully preserve a bad simulation.
+
+```python
+from cloth import bake, metrics
+from mobile import reduce_clip
+trial = bake(nx=13, ny=15, iterations=40, substeps=3)
+print(metrics(trial))
+for count in (4, 5, 8):
+    print(reduce_clip(trial, count)[-1])
+```

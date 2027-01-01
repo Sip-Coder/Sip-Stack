@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 from cloth import grid
-from dress import bake_maps, field, sample_tile, tangent, tangents
+from dress import bake_maps, field, half_color, sample_tile, tangent, tangents
 
 
 class Construction(unittest.TestCase):
@@ -23,6 +23,11 @@ class Construction(unittest.TestCase):
         self.assertLess(abs(vec-[1, 0, 0, -1]).max(), 1e-9)
         with self.assertRaises(ValueError):
             tangents(pos, pos, uv*0, faces)
+
+    def test_linear_color_filter(self):
+        base = np.zeros((2, 2, 3))
+        base[0] = 1
+        np.testing.assert_allclose(half_color(base), .735356983, atol=1e-6)
 
     def test_wrapped_bilinear(self):
         a = np.arange(9).reshape(3, 3)
