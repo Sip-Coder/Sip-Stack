@@ -171,3 +171,11 @@ These are review candidates. A held grip or a parent joint pivot can be stationa
 ### Integration smoke test
 
 After capturing the full host JSON and the seven-second tracked take, run `python smoke_transfer.py http://127.0.0.1:8758 /tmp/takes/host.json /tmp/pour/tracked.json`. This exercises the plain arm, acting, wrist-only and planted-stance paths on real browser rigs. The script uses temporary outputs. Run it alongside the standard-library unit tests when changing any optional layer.
+
+## Release the grip when the action ends
+
+For the original 13.6794-second pour, add --release to --sockets solve. Run the original and revised versions into separate folders for both actors. Run `python verify_release.py /tmp/solve /tmp/released` on the results. Match the balance and loop options between passes.
+
+The bottle is down before the glass. Fade the left grip out over 5.52–6.35 seconds and back over 9.63–10.47 seconds. Fade the right grip out over 7.72–8.48 seconds and back over 9.95–10.78 seconds. These are hand-authored windows on the full source clock. Retime them if editing the source. During release, blend toward the direction transfer using the target bone lengths. Allow extra room near the hips at low hand height. Keep 5 mm in reserve at full extension.
+
+The overlay tracks the active goal, which changes during release. The verifier compares held targets and checks lateral wrist offsets during the shared 8.9–9.4 second rest. Inspect the fingers, hips and sleeves independently. Wrist distance from the centreline cannot certify a collision-free hand.

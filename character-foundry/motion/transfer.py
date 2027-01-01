@@ -23,6 +23,8 @@ def main():
                         help="Distribute axial roll on a closed arm take")
     parser.add_argument("--balance", action="store_true",
                         help="Transfer pelvis motion with planted ankle transforms")
+    parser.add_argument("--release", action="store_true",
+                        help="Ease off prop constraints when the host puts the objects down")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--sockets", choices=["measure", "solve"],
                       help="Compare fixed-shoulder wrist positions to the studio grips")
@@ -31,6 +33,9 @@ def main():
     args = parser.parse_args()
     take = json.loads(args.take.read_text())
     analyze(take)
+    if args.release and (args.sockets != "solve" or not take.get("loop")
+                         or abs((len(take["points"]["hips"])-1)/take["fps"]-13.6794) > .001):
+        parser.error("Release requires the complete host pour and --sockets solve")
     if args.balance and args.sockets != "solve":
         parser.error("Balance requires --sockets solve")
     if args.close_loop and (not take.get("loop") or args.acting):
@@ -54,7 +59,7 @@ def main():
         result = page.evaluate(Path(__file__).with_suffix(".js").read_text(),
                                dict(take=take, target=args.target, cues=cues,
                                     sockets=args.sockets, closeLoop=args.close_loop,
-                                    balance=args.balance))
+                                    balance=args.balance, release=args.release))
         stem.with_suffix(".clip.json").write_text(json.dumps(result.pop("clip"), allow_nan=False))
         if result.get("fit"):
             goals = {hand["side"]: hand.pop("goals") for hand in result["fit"]["hands"]}
