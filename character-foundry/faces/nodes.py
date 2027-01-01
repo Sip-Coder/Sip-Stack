@@ -80,3 +80,21 @@ class FaceReview:
 
     def show(self, report):
         return {"ui": {"text": [report]}, "result": ()}
+
+
+class FaceRehearsal:
+    """Deterministic art direction. Never infer an emotion from the subject's appearance."""
+    CATEGORY = FacePlate.CATEGORY
+    FUNCTION = "compose"
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("controls_json",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"subject": (list(SUBJECTS),)}}
+
+    def compose(self, subject):
+        from .performance import make, validate
+        clip = make(subject)
+        validate(clip)
+        return (json.dumps(clip, allow_nan=False),)
