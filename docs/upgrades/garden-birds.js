@@ -176,7 +176,9 @@ const press=(t,start,peak,end)=>ease(t,start,peak)*(1-ease(t,peak,end));
 // rows of three vertices. Rotate around each shaft's own insertion.
 // Bake the chord first so turning a narrow swallow fan preserves length.
 function primaryFan(fan,side) {
-  const g=fan.geometry;
+  // Village clones share geometry with Original. Detach before any writes.
+  const g=fan.geometry.clone();
+  fan.geometry=g;
   g.scale(1,1,fan.scale.z);
   fan.scale.z=1;
   const {position,normal}=g.attributes;

@@ -11,10 +11,16 @@ with sync_playwright() as pw:
     page.wait_for_selector('article')
     results = page.evaluate("""async()=>{
       const T=await import('three'),{revision}=await import('../upgrades/revision.js');
+      const {model,dispose}=await import('./models.js');
       const out=[];
       for(const id of [398,399,400,401,407]){
-        const r=await revision(cast[id],new AbortController().signal);
+        const signal=new AbortController().signal;
+        const original=await model(cast[id],signal);
+        const r=await revision(cast[id],signal);
         const fans=[1,-1].map(s=>r.getObjectByName('wrist'+s).children[1]);
+        original.traverse(n=>{
+          if(n.isMesh&&fans.some(f=>f.geometry===n.geometry))throw Error('Shared fan '+id);
+        });
         function points(t){
           r.userData.animate(t,0);
           return fans.map(f=>{
@@ -40,6 +46,7 @@ with sync_playwright() as pw:
         }
         if(JSON.stringify(points(0))!==JSON.stringify(start))throw Error('Seek '+id);
         out.push({id,drift,stretch,mirror,spread});
+        dispose(original);dispose(r);
       }
       return out;
     }""")
