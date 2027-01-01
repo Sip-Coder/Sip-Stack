@@ -163,3 +163,12 @@ This prints measurements only. It cannot approve a replacement.
   this capture. The last parcel arrives after the source stops. The receiving
   plane is observed, not recomputed from a solved vessel volume. Do not fit
   this model to viscous fluids or an inclined glass without new validation.
+
+## Evidence identity
+
+Use a clean, tracked docs checkout for capture. Each trace gets a sibling
+`.receipt.json` with the Git revision, docs tree ID, Chromium version and
+SHA-256 hashes of the raw bytes and probe inputs. The checker, benchmark and
+trials refuse stale inputs. Recapture after a production or probe change.
+Foundry-only commits can reuse observations on the same docs tree. These
+hashes detect accidental mixing and corruption. They do not authenticate a sender.

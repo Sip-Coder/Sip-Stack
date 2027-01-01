@@ -1,5 +1,6 @@
 // Opt-in offline microbenchmark. Production never imports the WASM bindings.
-import {readFileSync,statSync} from 'node:fs';
+import {evidence} from './evidence.mjs';
+import {statSync} from 'node:fs';
 import {performance} from 'node:perf_hooks';
 import {cpus} from 'node:os';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ const {default:R} = await import(source);
 await R.init();
 const initMs = performance.now()-start;
 assert.equal(R.version(),'0.19.3');
-const rows = JSON.parse(readFileSync(new URL('./.bench/picker.json',import.meta.url)));
+const rows = evidence(['picker']).picker.data;
 assert.equal(rows.length,531);
 const vector = ([x,y,z]) => ({x,y,z});
 const identity = {x:0,y:0,z:0,w:1};
