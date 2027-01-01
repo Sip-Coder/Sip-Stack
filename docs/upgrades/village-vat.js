@@ -6,7 +6,7 @@ import { seed } from '../life/forms.js';
 
 const ease=T.MathUtils.smoothstep;
 const up=new T.Vector3(0,1,0);
-const period=3.85;
+const period=3.85,stroke=.195;
 
 // Sip Village's red lane has an open 1 m tall, 1.5 m wide fermenter.
 // Build in the actor's frame so the posed feet and vat share a floor.
@@ -70,7 +70,7 @@ function cooperage(parent,radius,height) {
   for(const g of bands)g.dispose();
 }
 
-function cap(worker,unit) {
+function cap(worker,unit,plate) {
   const vat=new T.Group();
   const radius=.75*unit,height=.936*unit,level=.885*unit;
   vat.name='Red wine fermenter';
@@ -131,6 +131,10 @@ function cap(worker,unit) {
   fragments.name='Marc';
   fragments.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const frame=new T.Object3D(),tint=new T.Color();
+  // A tilted fragment can stand well above its centre. Cache its crown
+  // once, since the stroke translates the pieces without rotating them.
+  const crowns=new Float32Array(count),vertex=new T.Vector3();
+  const points=fragments.geometry.attributes.position;
   for(let i=0;i<count;i++) {
     const a=i*2.399963+.023*random(),r=(width-.021)*Math.sqrt((i+.1)/count);
     const pip=random()<.025;
@@ -139,6 +143,10 @@ function cap(worker,unit) {
     frame.rotation.set(random()-.5,a,random()-.5);
     frame.scale.set(1.39*s,.67*s,s);
     frame.updateMatrix();
+    for(let j=0;j<points.count;j++) {
+      vertex.fromBufferAttribute(points,j).applyMatrix4(frame.matrix);
+      crowns[i]=Math.max(crowns[i],vertex.y);
+    }
     fragments.setMatrixAt(i,frame.matrix);
     tint.set(pip?0xc29147:random()<.22?0x942641:random()<.5?0x541636:0x3f162d);
     fragments.setColorAt(i,tint.multiplyScalar(.58+.7*random()));
@@ -147,29 +155,33 @@ function cap(worker,unit) {
   const home=fragments.instanceMatrix.array.slice();
   const active=fragments.instanceMatrix.array;
   const state=worker.vat={vat,level,juice,fruit,fragments,radius,height};
-  return (time,toe)=>{
+  return (time,toe,lag)=>{
     const x=toe.x-vat.position.x,z=toe.z-vat.position.z;
-    // Sustain the hollow briefly after withdrawal while the skins float
-    // up again. The same pressure field moves the fruit and its surface.
-    const depth=Math.max(0,level+.044-toe.y);
-    const deep=depth/.110;
-    const pulse=ease((time/period)%1,.61,.77)*(1-ease((time/period)%1,.81,.99));
-    const down=depth+.036*pulse;
-    state.depth=depth;
+    // Leave the worker's effort cue alone. The level rake compresses
+    // each part of the cap only once the teeth reach its own height.
+    state.depth=Math.max(0,level+.044-toe.y);
+    const ceiling=toe.y+plate.min.y-lag;
+    const down=Math.max(0,level+.025-ceiling);
     waves.value.set(x,z,time*14,Math.min(1,down/.085));
-    function offset(dx,dz) {
-      const d=dx*dx/.0231+dz*dz/.009;
-      if(d>7) return 0;
-      const around=Math.exp(-4*(d-2.66)**2);
-      return -down*(1-ease(d,.98,2.32))+.021*deep*around;
+    function offset(dx,dz,top) {
+      // Cover one mesh cell beyond the corners so a sloping triangle
+      // cannot cross the teeth. Roll the displaced skins up at the edge.
+      const a=Math.max(0,Math.abs(dx)-plate.max.x);
+      const b=Math.max(0,Math.abs(dz)-plate.max.z);
+      const d=a*a+b*b;
+      if(d>.020) return 0;
+      const push=Math.min(0,ceiling-top);
+      if(d<=.025**2) return push;
+      const rim=.021*down/.110*Math.exp(-(((d-.009)/.003)**2));
+      return T.MathUtils.lerp(push,rim,ease(d,.025**2,.09**2));
     }
     for(let i=0;i<positions.count;i++) {
       const dx=positions.getX(i)-x,dz=positions.getZ(i)-z;
-      positions.setY(i,rest[i]+offset(dx,dz));
+      positions.setY(i,rest[i]+offset(dx,dz,rest[i]));
     }
     for(let i=0;i<active.length;i+=16) {
       const dx=home[i+12]-x,dz=home[i+14]-z;
-      const delta=offset(dx,dz);
+      const delta=offset(dx,dz,crowns[i/16]);
       active[i+13]=home[i+13]+delta;
       active[i+12]=home[i+12]-1.5*dx*delta;
       active[i+14]=home[i+14]-2.7*dz*delta;
@@ -200,8 +212,10 @@ export function punchDown(worker) {
   const {bones,hip,spine,chest,head}=worker.rig;
   const grips=worker.targets.slice();
   const unit=SCENE_M.village/worker.g.scale.y;
-  const displace=cap(worker,unit);
   const plate=implement(shaft);
+  const iron=plate.children[0].geometry;
+  iron.computeBoundingBox();
+  const displace=cap(worker,unit,iron.boundingBox);
   const toe=new T.Vector3(),axis=new T.Vector3();
   const {position:body}=bones[hip];
   let load=0,reach=0,cross=0;
@@ -212,7 +226,11 @@ export function punchDown(worker) {
     grip.userData.orientPalm=true;
     worker.palms[i].position.set(i?-.036:.036,-.078,.007);
   }
-  worker.rig.studioPose=t=>{
+  // Run the secondary motion, then set this worker's braced pose before
+  // the feet and hands solve. A rewind clears the free balance spring.
+  const simulate=worker.dynamics.pose;
+  worker.dynamics.pose=(t,action)=>{
+    simulate(t,action);
     body.x=-.008+.036*cross-.018*load;
     body.y=.856-.061*load-.013*reach;
     body.z=-.026+.026*load-.018*reach;
@@ -224,11 +242,12 @@ export function punchDown(worker) {
   return t=>{
     const p=(t/period)%1;
     const swing=Math.cos(Math.PI*t/period);
-    const press=ease(p,.09,.44)*(1-ease(p,.59,.88));
+    const rise=ease(p,.59,.88);
+    const press=ease(p,.09,.44)*(1-rise);
     load=ease(p,.059,.398)*(1-ease(p,.559,.83));
     reach=ease(p,.03,.30)*(1-ease(p,.422,.805));
     cross=-swing;
-    toe.set(-.154+.037*cross,unit*.885+.129-.195*press,.565+.052*reach);
+    toe.set(-.154+.037*cross,unit*.885+.129-stroke*press,.565+.052*reach);
     axis.set(.287,1,-.338-.122*reach).normalize();
     stand.position.copy(toe);
     stand.quaternion.setFromUnitVectors(up,axis);
@@ -238,6 +257,8 @@ export function punchDown(worker) {
     worker.grasp(grips);
     closeGrip(worker.rig,load);
     worker.dynamics.finish();
-    displace(t,toe);
+    // Float back on a slower version of the upstroke. Both curves start
+    // at bottom dead centre and their difference vanishes before the seam.
+    displace(t,toe,stroke*(rise-ease(p,.59,.96)));
   };
 }
