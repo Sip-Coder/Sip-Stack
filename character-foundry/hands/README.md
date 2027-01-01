@@ -137,3 +137,15 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P posed.py
 Omit `--frames` for the saved frame. The read-only inspector evaluates constraints at each requested frame. It transforms bones, the subdivided skin and the rigid contact proxy back into palm space, then checks current flexion, joint connections, self-overlap, pad contact and penetration. Moving the entire study rigidly preserves contact. A mismatched bind pose, detached metacarpal or unsupported transform stops the command. Failed geometric checks produce a nonzero exit with details in a new JSON file.
 
 Use this on trusted generated studies with unchanged topology, names, neutral axes, radii, modifier setup and proxy geometry. Keep unit scale. It checks sampled frames and cannot certify intermediate motion, custom meshes or a wrist graft onto a different character.
+
+### Measure a human wrist graft
+
+On a disposable Blender working copy, keep hand and forearm as separate objects until the join passes. Mark both objects with the string custom property `hand_kind` set to `human`. Give each mesh a vertex group named `Wrist seam` with weight 1 on its open edge ring only. Match vertex counts and keep evaluation order stable. With Blender scene units set correctly, run:
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P wrist_export.py -- \
+  work.blend Hand Forearm R output/join.json --frames 1 8 16 24
+python wrist.py output/join.json
+```
+
+The exporter reads evaluated world positions in mm and geometric vertex normals. The first frame establishes the closest cyclic pairing in either winding direction. Subsequent frames must maintain it. Review at rest and maximum twist. A point mismatch over 0.25 mm or a normal mismatch over 15° rejects the join. These are adjustable production review tolerances, separate from the 1 mm wrist centre limit. Error indices are zero-based sample and hand-loop positions. This test cannot assess UVs, material seams or custom split shading. Do not use it on Hummin's independent plates.
