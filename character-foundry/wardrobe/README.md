@@ -73,3 +73,16 @@ CHROME=/usr/bin/chromium python3 check_three.py /path/to/vendor out/apron.glb
 ```
 
 The check intercepts all requests locally and compares actual WebGL pixels for different poses, a reverse seek and the loop boundary. Budget is one draw, 336 triangles, 195 vertices, 8 morph targets. Reprofile on physical iOS and Android devices before signing off. GLB byte size does not include decoded GPU morph textures or texture mipmaps.
+
+## Folded accessories
+
+```sh
+python3 folds.py out
+python3 -m unittest test_folds
+```
+
+`ribbon.glb` and `bow-tie.glb` are independent accessory studies, each one double-sided mesh. Use them as alternatives. X goes across the wearer, Y up and Z forward. The origin is inside the knot. U runs along each strip. V crosses the width, including both open selvedges. Orient the fabric accordingly. No body attachment or collision approval is implied.
+
+The two loops each follow a 166 × 54 mm cut strip out over the front, around an uncapped return, and behind the pinch. Alternating gathers compress the projected width. An iterative correction fits the integrated length of each warp and weft line. This preserves overall line lengths, not local strain or shear. A biased knot strip wraps the roots. The long variant has forked, staggered tails. The formal tie has a split UV closure behind the knot. Measure the neck before fitting this band.
+
+Export screens static, non-neighboring triangles using bounding boxes and separating axes, including in-plane axes for coplanar triangles. Shared-index pairs are excluded. The neckband UV cut is identified as sewn for this check. Open hems and hidden strip ends are intentional. Thickness, neighboring folds, moving self-contact and actual neck clearance need separate inspection. Keep the garment as a study until those checks and the Foundry handoff pass.
