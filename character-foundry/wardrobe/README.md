@@ -131,3 +131,39 @@ python3 check_three.py /path/to/vendor out/dressed/apron.glb
 Use a fresh output directory. The dresser checks the input map hashes against the recipe, wraps the original physical tile in rest-panel millimetres, then adds a turned hem, recessed seam, interrupted topstitch and directional tension around pocket corners. The pocket is relief for distance viewing. Give a usable opening its own panel and anchors at close range. Wrinkles are locked to rest UVs and should be replaced by pose-dependent shapes for moving compression zones.
 
 Generate the joint height field before differentiating. The swatch derivative accounts for changing panel width. Positive V in this GLB points down the PNG. Its tangent handedness is −1. This differs from a standalone flipped texture, so rebuild slopes from physical height to avoid an accidental second green inversion. Tangents use the mean pose. Check rotating highlights in large deformations. Keep base color in sRGB and perform thread blending in linear light. ORM shares occlusion R, roughness G and metal B. Each output contains three 256² PNGs embedded in the GLB. Budget about 1 MiB for decoded RGBA8 including mips when shared, plus geometry and morph storage. Validate residency on target hardware.
+
+## Existing hero diagnostic
+
+Use a full checkout with the existing `tools/characters-surfaces.mjs` helper. Serve `docs/` locally. Run from wardrobe with Playwright. These are **read-only baseline diagnostics**, separate from the synthetic apron release tests. Each returns nonzero on contact findings, missing selected pairs, unavailable surfaces or harness errors. Preserve the output and exit status. Do not treat a missing report as a pass.
+
+```sh
+CHROME=/usr/bin/chromium python3 audit_pose.py http://127.0.0.1:8000 hummin --stride 1
+CHROME=/usr/bin/chromium python3 audit_pose.py http://127.0.0.1:8000 sippy --stride 1
+CHROME=/usr/bin/chromium python3 audit_pose.py http://127.0.0.1:8000 roma --stride 1
+```
+
+The harness steps the 810-tick studio sequence in the same order as `docs/people/models.js`. Stride controls measurement frequency only. The default of 15 measures 54 poses. Use 1 for every fixed-step pose. This uses the studio's high-detail tier. The loader selects real skinned surfaces and applies the Upgrade II pose before comparison. The scene is private to the browser process.
+
+- Hummin uses registered skirt, scarf and pouch pairs.
+- Sippy uses registered hoodie, quilted vest and zipper-placket layer pairs.
+- Roma's skinned outfit is batched. Compare the mounted pouch with that mesh. The test cannot independently isolate Roma's embroidery contacts.
+
+Counts are triangle-pair intersections or enclosed vertices, **not penetration depth**. The helper uses containment only for suitable closed volumes. A concealed sewn junction can register a crossing. Inspect the indicated frame, surfaces and local sample in the original camera before making a fit judgment. These counts must not be reported as the quality department's exposed penetration in mm. Recheck in motion and at each supported tier before publishing any replacement.
+
+Add `--project` to inspect frame zero in three orthographic views. The depth screen renders all visible opaque proxies, then isolates each layer. A near pixel indicates an inner surface within 0.003 mm of the nearest camera hit and 0.05–10 mm in front of the paired outer surface on that ray. The window is a diagnostic filter to avoid distant back surfaces. It excludes deeper overlaps. Report `nearPixels` alongside `commonPixels`, the number of rays hitting both layers. Zero common pixels means no coverage. Pixel coordinates start in the upper left. Double-sided, opaque geometry, projection, grazing angles and openings affect counts. They guide visual inspection only and do not override the triangle checks.
+
+### Studio baseline at 3391ee5
+
+Checked current scripted motion with `--stride 1` and separately `--stride 30 --project` on Chromium with software WebGL. Existing models were unchanged. No exclusions were added to make findings pass.
+
+| Selected pair | Frames reporting contact / 810 | Frame zero near pixels, front / left / right camera positions |
+|---|---:|---|
+| Sippy hoodie vs shirt | 810 | 0 / 0 / 0 |
+| Sippy quilted vest vs hoodie | 810 | 207 / 135 / 146 |
+| Sippy quilted vest vs shirt | 810 | 0 / 0 / 0 |
+| Sippy zipper plackets vs vest | 810 | 0 / 0 / 0 |
+| Sippy zipper plackets vs hoodie | 810 | 59 / 45 / 33 |
+| Roma pouch vs batched outfit | 794 | 5 / 0 / 4 |
+| Hummin ten selected pairs | 0 | No flags where covered. Several rear pouch pairs lack front coverage. |
+
+Sippy and Roma return exit code 1 on this baseline. Check the vest hem and front opening, then the pouch attachment behind Roma's strap. Some crossings may be internal construction. A garment change requires its own matched comparison. Hummin's selected surfaces returning zero does not certify untested layers or between-frame motion.
