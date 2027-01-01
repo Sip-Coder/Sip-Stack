@@ -1,0 +1,138 @@
+"""Build an offline, revision-bound inventory and evidence report."""
+import argparse
+import ast
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+from source import revision as source_revision
+
+from policy import POLICY, ORDER, evaluate, screen
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def inventory():
+    raw = (ROOT / "docs/people/cast.js").read_text()
+    rows = json.loads(raw.split("=", 1)[1].strip().removesuffix(";"))
+    if len(rows) != 576:
+        raise ValueError("Reconcile the new library size before certification")
+    return rows
+
+
+def checks():
+    tree = ast.parse((ROOT / "tools/character-gate.py").read_text())
+    names = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                 and any(getattr(t, "id", "") == "CHECKS" for t in n.targets))
+    if len(set(names)) != len(names) or len(names) < 35:
+        raise ValueError("Incomplete or duplicate production check inventory")
+    for name in names:
+        if not (ROOT / f"tools/check-upgrade-{name}.py").is_file():
+            raise ValueError(f"Missing production check {name}")
+    return names
+
+
+def gate_results(names, log, code):
+    result = dict.fromkeys(names, "untested")
+    seen = set()
+    for line in log.splitlines():
+        name, _, value = line.partition(" ")
+        if name in result and value.startswith("{'status':"):
+            if name in seen:
+                raise ValueError("Duplicate production check")
+            seen.add(name)
+            item = ast.literal_eval(value)
+            result[name] = item
+    return {"checks": result, "exit": code, "complete": code == 0 and
+            all(isinstance(v, dict) and v["status"] == "pass" for v in result.values())}
+
+
+def match(record, i, row, revision):
+    if (record["revision"], record["id"], record["name"], record["tab"]) != (
+            revision, i, row["name"], row["tab"]):
+        raise ValueError(f"Stale or misattributed evidence for {i}")
+
+
+def assess(i, row, revision, scan=None, evidence=None):
+    status = dict.fromkeys(POLICY, "untested")
+    findings, traces = [], {}
+    portrait = ROOT / "docs/people" / row["image"]
+    if not portrait.is_file() or not portrait.stat().st_size:
+        findings.append(("reject", "identity", "missing catalog portrait", row["image"]))
+    if scan and (path := scan / f"{i}.json").exists():
+        record = json.loads(path.read_text())
+        if "error" in record:
+            findings.append(("review", "mesh", "probe failed", record["error"]))
+        else:
+            match(record, i, row, revision)
+            traces["screen"] = record
+            findings.extend(screen(record["metrics"]))
+            for key in ("mesh", "materials", "gpu"):
+                status[key] = "partial"
+    if evidence and (path := evidence / f"{i}.json").exists():
+        bundle = json.loads(path.read_text())
+        match(bundle, i, row, revision)
+        for category, sample in bundle["observations"].items():
+            artifact = (evidence / sample["artifact"]).resolve()
+            if not artifact.is_relative_to(evidence.resolve()) or not artifact.is_file() or (
+                not artifact.stat().st_size or digest(artifact) != sample["sha256"]
+            ):
+                raise ValueError(f"Invalid evidence for {i}/{category}")
+            status[category], issues = evaluate(category, sample)
+            findings.extend((level, category, key, value) for level, key, value in issues)
+            traces[category] = sample
+    for level, key, *_ in findings:
+        status[key] = min(level, status[key], key=ORDER.index)
+    return dict(id=i, name=row["name"], tab=row["tab"], kind=row["kind"],
+                image=row["image"], status=status, findings=findings, evidence=traces,
+                verified=list(status.values()).count("pass"),
+                decision="reject" if "reject" in status.values() else "hold")
+
+
+def priority(card):
+    count = Counter(f[0] for f in card["findings"])
+    return (-count["reject"], -count["warning"], -count["review"],
+            list(card["status"].values()).count("pass"), card["id"])
+
+
+def build(revision, scan=None, evidence=None, gate=None):
+    rows = inventory()
+    cards = sorted((assess(i, r, revision, scan, evidence) for i, r in enumerate(rows)),
+                   key=priority)
+    production = gate_results(checks(), "", None)
+    if gate:
+        if (gate / "revision").read_text().strip() != revision:
+            raise ValueError("Production gate revision mismatch")
+        exit_path = gate / "gate.exit"
+        production = gate_results(checks(), (gate / "gate.log").read_text(),
+                                  int(exit_path.read_text()) if exit_path.exists() else None)
+    return dict(schema=1, revision=revision, production=production, categories=POLICY,
+                kinds=Counter(r["kind"] for r in rows),
+                coverage={k: Counter(c["status"][k] for c in cards) for k in POLICY},
+                decisions=Counter(c["decision"] for c in cards), cards=cards)
+
+
+def write_report(data, out):
+    out.mkdir(parents=True, exist_ok=True)
+    raw = json.dumps(data, ensure_ascii=False, allow_nan=False)
+    (out / "report.json").write_text(raw)
+    html = (HERE / "dashboard.html").read_text().replace("/*REPORT*/", raw.replace("<", r"\u003c"))
+    (out / "index.html").write_text(html)
+    print(data["decisions"], "production complete", data["production"]["complete"])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("out", type=Path)
+    for option in ("scan", "evidence", "gate"):
+        parser.add_argument("--" + option, type=Path)
+    parser.add_argument("--revision")
+    args = parser.parse_args()
+    sha = source_revision(args.revision)
+    write_report(build(sha, args.scan, args.evidence, args.gate), args.out)
