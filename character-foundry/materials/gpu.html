@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Sip · KTX2 readback</title>
+<link rel="icon" href="data:,">
+<script type="importmap">
+{"imports":{"three":"../../docs/people/vendor/three.module.min.js"}}
+</script>
+<main>Local KTX2 readback harness for gpu.py</main>
+<script type="module">
+import * as T from 'three';
+import {KTX2Loader} from './.lab/package/examples/jsm/loaders/KTX2Loader.js';
+const renderer = new T.WebGLRenderer({preserveDrawingBuffer:true});
+const loader = new KTX2Loader().setTranscoderPath('./.lab/package/examples/jsm/libs/basis/')
+  .setWorkerLimit(1).detectSupport(renderer);
+// Restrict the worker to a supported alternative. Never invent capabilities.
+const target = new URLSearchParams(location.search).get('target');
+if (target && target !== 'auto') {
+  const key = target + 'Supported';
+  if (!loader.workerConfig[key]) throw Error('Unsupported GPU target ' + target);
+  for (const option in loader.workerConfig) {
+    if (option !== key) loader.workerConfig[option] = false;
+  }
+}
+const scene = new T.Scene();
+const camera = new T.OrthographicCamera(-1,1,1,-1,0.01,2);
+camera.position.z = 1;
+const material = new T.MeshBasicMaterial({toneMapped:false});
+const plane = new T.PlaneGeometry(2,2);
+// KTX2 rows arrive top first. Sample V=0 at the top of the output.
+const uv = plane.attributes.uv;
+for (let i=0; i<uv.count; i++) uv.setY(i,1-uv.getY(i));
+scene.add(new T.Mesh(plane, material));
+window.readMap = async (path, base) => {
+  const texture = await loader.loadAsync(path);
+  const {width,height} = texture.image;
+  if (base !== (texture.colorSpace === T.SRGBColorSpace)) throw Error('KTX2 transfer ' + path);
+  if (!base) texture.colorSpace = T.NoColorSpace;
+  renderer.outputColorSpace = base ? T.SRGBColorSpace : T.LinearSRGBColorSpace;
+  renderer.setSize(width,height);
+  material.map = texture;
+  material.needsUpdate = true;
+  renderer.render(scene,camera);
+  const png = renderer.domElement.toDataURL().split(',')[1];
+  const bytes = texture.mipmaps.reduce((sum,m)=>sum+m.data.byteLength,0);
+  const format = Object.keys(T).find(k => k.endsWith('Format') && T[k] === texture.format);
+  const error = renderer.getContext().getError();
+  texture.dispose();
+  if (error || !format || !bytes) throw Error('KTX2 upload failed ' + path);
+  return {format,bytes,png};
+};
+window.finish = () => {
+  loader.dispose();
+  material.dispose();
+  plane.dispose();
+  renderer.dispose();
+};
+</script>
+</html>
