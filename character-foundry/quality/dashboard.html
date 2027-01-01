@@ -8,7 +8,12 @@
 @media(max-width:740px){aside{max-height:240px}h1{font-size:30px}}
 </style>
 <header><small>SIP CHARACTER FOUNDRY &nbsp; / &nbsp; QUALITY</small><h1>Remediation queue</h1><span id="revision"></span></header>
-<main>
+<section id="open" hidden style="padding:24px 5%">
+<h2>Open an independent report</h2>
+<p>Select report.json from a quality audit. Data stays on this device. Open the generated index.html instead to inspect the camera views.</p>
+<input id="report" type="file" accept=".json" aria-label="Local report">
+<p id="problem" role="alert"></p></section>
+<main hidden>
 <div id="stats"></div>
 <p>Each point requires a complete measured category. Partial screens, warnings, pending reviews and untested areas earn no credit. Release requires independent sign-off.</p>
 <details><summary id="gate"></summary><div id="checks"></div></details>
@@ -18,7 +23,22 @@
 <div class="grid"><aside id="list" aria-label="Ranked appearances"></aside><article id="card" aria-live="polite"></article></div>
 </main>
 <script>
-const data=/*REPORT*/;
+const embedded=/*REPORT*/null;
+if(embedded) render(embedded);
+else {
+  document.querySelector('#open').hidden=false;
+  document.querySelector('#report').onchange=async event=>{
+    const file=event.target.files[0];
+    if(!file)return;
+    try{
+      const report=JSON.parse(await file.text());
+      if(report.schema!==1 || !Array.isArray(report.cards) || report.cards.length!==576)
+        throw Error('Select a Foundry v1 report covering all 576 appearances.');
+      render(report);
+    }catch(error){document.querySelector('#problem').textContent=error.message;}
+  };
+}
+function render(data){
 const $=id=>document.getElementById(id);
 function add(parent,tag,text='',cls=''){
   const el=document.createElement(tag); el.textContent=text; el.className=cls;
@@ -55,7 +75,7 @@ function select(c,button){
     add(host,'p','Inspect the grip under load and during recovery. Confirm whether pad compression is intentional before changing the contact surface.');
   if(c.findings.some(f=>f[1]==='views'))
     add(host,'p','Check camera framing and visible geometry before escalating the render.');
-  if(c.evidence.frames){
+  if(c.evidence.frames?.front?.png){
     const frames=add(host,'section','','views');
     for(const [view,f] of Object.entries(c.evidence.frames)){
       const item=add(frames,'div');
@@ -90,4 +110,7 @@ function filter(){
   if(!rows.length)add($('card'),'p','No matching appearances.');
 }
 document.querySelector('nav').oninput=filter;filter();
+document.querySelector('#open').hidden=true;
+document.querySelector('main').hidden=false;
+}
 </script></html>

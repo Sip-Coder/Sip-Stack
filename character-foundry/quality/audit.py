@@ -213,7 +213,7 @@ def write_report(data, out):
         for frame in card["evidence"].get("frames", {}).values():
             frame.pop("png")
     (out / "report.json").write_text(json.dumps(compact, ensure_ascii=False))
-    html = (HERE / "dashboard.html").read_text().replace("/*REPORT*/", raw.replace("<", r"\u003c"))
+    html = (HERE / "dashboard.html").read_text().replace("/*REPORT*/null", raw.replace("<", r"\u003c"))
     (out / "index.html").write_text(html)
     print(data["decisions"], "production complete", data["production"]["complete"])
 

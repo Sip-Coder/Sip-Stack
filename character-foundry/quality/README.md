@@ -1,5 +1,7 @@
 # Character Foundry · Independent QA
 
+[First independent audit and ranked scorecards](reports/b434cb8/README.md)
+
 This directory is offline tooling. It reads production files and never patches either viewer. Use an isolated checkout with Python 3.11+, Playwright and Chromium. Set CHROME to the browser executable or install Playwright Chromium. From this directory run the following in order, using fresh output directories outside the source tree.
 
 ```sh
@@ -48,3 +50,9 @@ The contact adapter samples four receiving jobs in two editions at 121 equally s
 Supply --gallery DIR from capture.py --views and optionally --profile DIR from a separate emulation run. The standalone index.html embeds available frames. report.json includes their hashes, foreground counts and bounds. summary.md is suitable for diff review. Keep large reports outside the repository. Search by #ID or name, filter by kind, then choose category and status. Inspect the evidence and policy cutoffs in the selected card. Retain raw inputs alongside a release decision.
 
 A missing or failed capture is held for review. A wholly blank or saturated view rejects the submitted render. Foreground under 16 pixels requires investigation, as do pixels touching the image boundary. Verify framing before assigning an authoring defect. Unindexed pooled vertices can inflate the camera volume, so rigid meshes with more than twice the active extent use the indexed extent. The Village Oarsman adapter reads the rendered pad range from its named production section only. This can expose a stricter QA warning despite a passing production tolerance. It never assigns automatic contact credit.
+
+## Diffable snapshots
+
+Run `python snapshot.py /tmp/report/report.json /tmp/snapshot` to freeze summary.md and scorecards.csv. The CSV includes rank, source cast ID, decision, all category states, measured geometry, estimated texture memory, worst visual losses and findings. Empty quantities mean absent measurements. The summary binds both the QA implementation and production source commits. Archive the full JSON, reports, logs and captures separately. Never reuse a snapshot as a control capture.
+
+You can also open dashboard.html directly and choose a local report.json. This mode reads metrics on your device. The generated index.html includes the four camera views when available.

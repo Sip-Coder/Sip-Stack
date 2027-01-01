@@ -105,3 +105,21 @@ class ProductionMappingTests(unittest.TestCase):
         self.assertEqual(scoped_results(rows, log, {"visitors": {"status": "fail"}}), {})
         with self.assertRaises(ValueError):
             scoped_results(rows, log.replace('"id":1', '"id":0'), {"visitors": {"status": "pass"}})
+
+
+class SnapshotTests(unittest.TestCase):
+    def test_snapshot(self):
+        import csv
+        from snapshot import freeze, field
+        report = audit.build("fixture")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/"run"
+            freeze(report, folder)
+            with (folder/"scorecards.csv").open(newline="") as stream:
+                cards = list(csv.DictReader(stream))
+            self.assertEqual(len(cards), 576)
+            self.assertTrue(all(c["verified"] == "0" and not c["triangles"] for c in cards))
+            self.assertEqual(field("=1"), "'=1")
+            report["cards"].pop()
+            with self.assertRaises(ValueError):
+                freeze(report, folder)
