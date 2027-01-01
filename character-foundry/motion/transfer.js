@@ -1,4 +1,4 @@
-async ({take, target, cues, sockets}) => {
+async ({take, target, cues, sockets, closeLoop, balance, release}) => {
   const T = await import('three');
   const {createActor} = await import('../characters/rig.js');
   const {loadAvatar} = await import('../characters/avatar-builder.js');
@@ -19,7 +19,8 @@ async ({take, target, cues, sockets}) => {
   const offsets = rig.joints.map((j,k) =>
     new T.Vector3(j.rotation.x,j.rotation.y,j.rotation.z).sub(idle[k]));
   root.updateMatrixWorld(true);
-  const fit = sockets && window.fitSockets(T, rig, take, sockets === 'solve');
+  const stance = balance ? window.balanceStudy(T,rig,take) : null;
+  const fit = sockets && window.fitSockets(T, rig, take, sockets === 'solve', stance, release);
   const {points, fps} = take;
   const times = points.armL.map((_, i) => i/fps);
   const chains = [];
@@ -45,6 +46,7 @@ async ({take, target, cues, sockets}) => {
   // Solve in parent order. Continuously transport each joint's orientation
   // to avoid choosing a new roll axis on every frame.
   for (let i=0; i<times.length; i++) {
+    stance?.at(i);
     for (const {key,pivot,base,values} of body) {
       const offset = new T.Quaternion().setFromEuler(new T.Euler(...cues[i][key]));
       pivot.quaternion.copy(base).multiply(offset);
@@ -59,8 +61,35 @@ async ({take, target, cues, sockets}) => {
       values.push(...pivot.quaternion.toArray());
     }
   }
+  // Parallel transport around a closed path can leave a roll about the
+  // segment axis. Spread that residual over time, counter-rotating each
+  // child so its world direction stays fixed. Process parents first.
+  if (closeLoop) {
+    if (!take.loop || body.length) throw Error('Need a closed arm take');
+    const last = times.length-1;
+    for (const {pivot,end,axis,values,direction} of chains) {
+      if (direction(0).distanceTo(direction(last)) > 1e-6) {
+        throw Error('Open direction at '+pivot.name);
+      }
+      const read = (array,i) => new T.Quaternion().fromArray(array,4*i).normalize();
+      const residual = read(values,last).invert().multiply(read(values,0));
+      if (axis.clone().applyQuaternion(residual).distanceTo(axis) > 1e-6) {
+        throw Error('Non-axial residual at '+pivot.name);
+      }
+      const child = chains.find(other => other.pivot === end);
+      for (let i=1; i<=last; i++) {
+        const correction = new T.Quaternion().slerp(residual,i/last);
+        read(values,i).multiply(correction).normalize().toArray(values,4*i);
+        if (child) {
+          read(child.values,i).premultiply(correction.invert()).normalize().toArray(child.values,4*i);
+        }
+      }
+      if (read(values,last).angleTo(read(values,0)) > 1e-6) throw Error('Loop did not close');
+    }
+  }
   const tracks = [...body,...chains].map(({pivot,values}) =>
     new T.QuaternionKeyframeTrack(pivot.name+'.quaternion', times, values));
+  if (stance) tracks.push(...stance.tracks(times));
   const clip = new T.AnimationClip(target+'-arm-study', -1, tracks);
   const json = T.AnimationClip.toJSON(clip);
   // Exercise the serialized result and actual runtime bindings.
@@ -80,6 +109,7 @@ async ({take, target, cues, sockets}) => {
   for (let i=0; i<times.length; i++) {
     at(i);
     fit?.check(i);
+    stance?.check();
     poses.push(chains.map(({pivot,end,direction}, k) => {
       const arm = position(end).sub(position(pivot));
       maxAngle = Math.max(maxAngle, arm.angleTo(direction(i))*180/Math.PI);
@@ -89,6 +119,7 @@ async ({take, target, cues, sockets}) => {
   }
   for (let i=times.length-1; i>=0; i--) {
     at(i);
+    stance?.check();
     chains.forEach(({pivot,end}, k) => {
       maxReplay = Math.max(maxReplay, position(end).sub(position(pivot)).distanceTo(poses[i][k]));
     });
@@ -127,5 +158,5 @@ async ({take, target, cues, sockets}) => {
     renderer.render(scene,camera);
     return renderer.domElement.toDataURL('image/jpeg',.97).split(',')[1];
   };
-  return {clip:json, fit:fit?.report(), maxAngle, maxReplay, maxStretch, frames:times.length};
+  return {clip:json, stance:stance?.report(), fit:fit?.report(), maxAngle, maxReplay, maxStretch, frames:times.length};
 }

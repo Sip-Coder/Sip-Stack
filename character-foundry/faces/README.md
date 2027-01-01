@@ -1,6 +1,6 @@
 # Sip Character Foundry | Faces
 
-This directory is an offline authoring and inspection kit. It does not patch the runtime, change the head or neck skeleton, or replace character identities. Read [the sourcing decisions](RESEARCH.md) before selecting a model.
+This directory is an offline authoring and inspection kit. It does not patch the runtime, change the head or neck skeleton, or replace character identities. Read [the sourcing decisions](RESEARCH.md) before selecting a model. See [the four-character evidence](BENCHMARKS.md) for measured failures and review priorities.
 
 ## Reproduce the four reference sets
 
@@ -74,3 +74,33 @@ At b7cb8d9, all 604 animation plates returned a single detection. The numbers be
 Aline's current action barely opens her mouth. Use this as a quiet-work example, not as speech calibration. For all four prefer the native mouth controls. A projected gap can offer a secondary cue after calibration. Require manual review of any automatic reconstruction. At 60 Hz the campus eyelid margins came within 0.5 mm bilaterally for 3–4 consecutive samples per closure on Leo and 3 on Aline. Those are near-contact intervals only, not total blink durations. The Hero cheek spans varied by 1.10 and 1.65 mm respectively while their lateral jaw markers stayed within 0.002 mm of their original width. These results describe the source rigs. They do not establish medical limits.
 
 See [the expression and rig bridge](BRIDGE.md) for the ComfyUI rehearsal, Blender shape keys and Three.js round trip.
+
+## Controlled skin comparison
+
+Use the same checkout, browser and GPU as the five reference views. Run after landmarks.py with a fresh output folder.
+
+```sh
+python capture.py http://127.0.0.1:8291 "$OUT/light" --skin
+python skin.py "$OUT/light" "$OUT" > "$OUT/skin.json"
+```
+
+The 64 renders cover four actors, two cameras (0° and +35°), two key positions (studio and grazing from camera right at frontal pose) and four shaders per combination. The authored shader is rendered again after each restoration and compared pixel for pixel. The three probes retain vertex colors, normals and base color on a stock metallic-zero MeshStandardMaterial with roughness 0.42, 0.52 and 0.62. The Uni head uses a separate index group on cloned geometry. Custom shader details, including freckles, can be lost. Compare **between probes** to isolate roughness. Comparing against the source also changes the shader implementation. Never promote these probes as skin replacements.
+
+The checker requires identical studio source PNGs. It reuses the studio landmark coordinates for every lighting pass at that angle. Inspect the reported pixel circles before trusting results, particularly around Chef Leo’s moustache. Omit the far cheek at +35° because the nose can occlude it. Each patch reports mean and 95th percentile relative luminance after decoding sRGB and the percentage with at least one channel at 255. A saturated red channel warrants inspection even when luminance is low. These are display measurements, not radiometry or evidence of subsurface scattering. For backlighting and texture review follow [the material notes](RESEARCH.md).
+
+## Run the combined desktop bench
+
+Prepare the local worker and gallery first using the steps above. Also copy Roma/yaw_35.png into ComfyUI/input as angled.png and Sippy/yaw_70.png as profile.png for the expected holds. Verify those filenames and the four front plates before starting. The worker reads these preloaded tests. It does not upload or replace its inputs from the new captures.
+
+```sh
+RUN="$OUT/bench"
+python -B bench.py "$RUN" "$OUT/face.task" --port 8188 --live
+```
+
+The destination must be new and outside the repository. Run from this directory using a fixed checkout. Use --detector-python with an absolute interpreter path if MediaPipe lives in a different environment. Configure CHROME as above. Include --live for the additional ten-second authored-action calibration pass. Omit it to run only the other checks. Expect several minutes of WebGL rendering on CPU. The runner uses the local studio and submits seven inspection jobs and four animation jobs. There are no paid inference calls.
+
+A failing command stops the run and leaves its log. The steps.jsonl file records the commands, timings and exit codes. Only completed runs have completed.json. These logs include local paths. Keep them internal. Inspect screen.log, multiview.log, patches.log, tracked/comparison.json, poses/audit.json and the jaw, blink, lash and seal logs. A completed run can contain expected negative controls, missed profile detections and unresolved landmark warnings. Use [the bridge instructions](BRIDGE.md) for Blender export and quarantined handoff. Neither is performed by the runner.
+
+## Offline review
+
+After a full bench run, use `python review.py "$RUN" "$RUN/review.html"`. This writes a single internal HTML file with 20 reference angles and 60 expression stills. No network sources or external scripts are embedded. Open in a JavaScript-capable browser. Where local HTML is restricted, serve a folder containing only the review file on the loopback interface. The report includes character imagery. Treat it as private. Images are high-quality JPEG previews for visual review. Use the source PNGs for measurements. The viewer records no approval and makes no runtime changes.

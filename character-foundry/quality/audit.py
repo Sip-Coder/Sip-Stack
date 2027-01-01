@@ -9,7 +9,7 @@ from source import revision as source_revision
 
 from gallery import gallery_entry
 from summary import markdown
-from production import oar_contact
+from production import oar_contact, scoped_results
 from policy import POLICY, ORDER, evaluate, number, screen
 
 HERE = Path(__file__).resolve().parent
@@ -166,6 +166,10 @@ def build(revision, scan=None, evidence=None, gate=None, gallery=None, profile=N
         from lineage import index_files, identity_flags
         lineage = index_files(rows, revision)
         lineage["identity_review"] = identity_flags(lineage)
+    errors = {}
+    for folder in evidence if isinstance(evidence, list) else [evidence]:
+        if folder and (path := folder/"errors.json").is_file():
+            errors.update(json.loads(path.read_text()))
     log = ""
     production = gate_results(checks(), "", None)
     if gate:
@@ -175,8 +179,21 @@ def build(revision, scan=None, evidence=None, gate=None, gallery=None, profile=N
         log = (gate / "gate.log").read_text()
         production = gate_results(checks(), log,
                                   int(exit_path.read_text()) if exit_path.exists() else None)
-    cards = sorted((assess(i, r, revision, scan, evidence, gallery, profile, log, lineage) for i, r in enumerate(rows)),
-                   key=priority)
+    supporting = scoped_results(rows, log, production['checks'])
+    cards = []
+    for i, row in enumerate(rows):
+        card = assess(i, row, revision, scan, evidence, gallery, profile, log, lineage)
+        if i in supporting:
+            card["evidence"]["production"] = supporting[i]
+            for item in supporting[i]:
+                for category in item["categories"]:
+                    if card["status"][category] == "untested":
+                        card["status"][category] = "partial"
+        if str(i) in errors:
+            card["findings"].append(("review", "views", "comparison incomplete", errors[str(i)]))
+            card["status"]["views"] = min(card["status"]["views"], "review", key=ORDER.index)
+        cards.append(card)
+    cards.sort(key=priority)
     return dict(schema=1, revision=revision, qa_revision=source_revision(),
                 production=production, categories=POLICY,
                 provenance={k: lineage[k] for k in ("portrait_hashes", "types", "notices",
@@ -196,7 +213,7 @@ def write_report(data, out):
         for frame in card["evidence"].get("frames", {}).values():
             frame.pop("png")
     (out / "report.json").write_text(json.dumps(compact, ensure_ascii=False))
-    html = (HERE / "dashboard.html").read_text().replace("/*REPORT*/", raw.replace("<", r"\u003c"))
+    html = (HERE / "dashboard.html").read_text().replace("/*REPORT*/null", raw.replace("<", r"\u003c"))
     (out / "index.html").write_text(html)
     print(data["decisions"], "production complete", data["production"]["complete"])
 

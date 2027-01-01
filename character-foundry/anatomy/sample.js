@@ -1,6 +1,6 @@
 // Executed by Playwright inside the local people catalogue. All hooks are
 // scoped to a disposable study. No asset or module is patched on disk.
-async ({name, hz, sections=false}) => {
+async ({name, hz, sections=false, pivot=false, patchSize=96}) => {
   const T = await import('three');
   const {model} = await import('./models.js');
   const side = s => s > 0 ? 'left_' : 'right_';
@@ -101,11 +101,15 @@ async ({name, hz, sections=false}) => {
         wrist:held ? [mesh.man ? 17.31 : 15.66,116.58+dy,mesh.man ? 25.79 : 25.22]
           : [s*(mesh.man ? 25 : 23.7),80.9+dy,1.44]
       };
+      // tour-people.js uses E0 to shape the sleeve, but the walking
+      // rotation acts about (axial height - 25.1, -1.68 + .21) cm.
+      // Probe this alternative without changing any actor data.
+      if (pivot) points.elbow = [points.elbow[0],107.2+dy,-1.47];
       for (const [key, xyz] of Object.entries(points)) {
         const indices = [];
         for (const g of sleeve) for (let i=g.from; i<g.to; i+=3) indices.push(i);
         const distance = i => Math.hypot(...xyz.map((x, j) => V[i+j]-x));
-        const patch = indices.sort((a,b) => distance(a)-distance(b)).slice(0,96);
+        const patch = indices.sort((a,b) => distance(a)-distance(b)).slice(0,patchSize);
         if (!patch.length || distance(patch[0]) > 10) throw Error('Missing sleeve '+k+key);
         // Minimum-norm affine coordinates reproduce bind centres exactly
         // under rigid rotation, even on one-sided patches at a cuff.
@@ -167,6 +171,8 @@ async ({name, hz, sections=false}) => {
     duration = spec.studioTiming.walk + spec.studioTiming.pause;
     task = 'walk';
     provenance = 'ISG Visitor 03 stride joints and outsole vertices. Arm centres estimated from sleeve deformation';
+    if (pivot || patchSize !== 96)
+      provenance += '. '+(pivot ? 'Rotation pivot' : 'Construction guide')+', '+patchSize+' vertices';
     sample = t => {
       actor.userData.animate(t);
       const pose = {};

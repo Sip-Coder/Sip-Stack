@@ -138,11 +138,9 @@ def tangents(pos, n, uv, faces):
     return np.column_stack((t, -np.ones(len(t))))
 
 
-def bind(glb, maps, pos, n, uv, faces):
-    prim = glb.doc["meshes"][0]["primitives"][0]
-    prim["attributes"]["TANGENT"] = glb.data(tangents(pos, n, uv, faces), "VEC4")
+def embed(glb, maps, names):
     glb.doc.update(images=[], textures=[], samplers=[dict(wrapS=33071, wrapT=33071)])
-    for index, name in enumerate(("base", "normal", "orm")):
+    for index, name in enumerate(names):
         data = png(maps[name])
         glb.body.extend(bytes(-len(glb.body) % 4))
         views = glb.doc["bufferViews"]
@@ -150,10 +148,34 @@ def bind(glb, maps, pos, n, uv, faces):
         glb.body.extend(data)
         glb.doc["images"].append(dict(bufferView=len(views)-1, mimeType="image/png"))
         glb.doc["textures"].append(dict(source=index, sampler=0))
+
+
+def bind(glb, maps, pos, n, uv, faces):
+    prim = glb.doc["meshes"][0]["primitives"][0]
+    prim["attributes"]["TANGENT"] = glb.data(tangents(pos, n, uv, faces), "VEC4")
+    embed(glb, maps, ("base", "normal", "orm"))
     mat = glb.doc["materials"][0]
     mat["pbrMetallicRoughness"] = dict(baseColorTexture=dict(index=0),
                                        metallicRoughnessTexture=dict(index=2))
     mat.update(normalTexture=dict(index=1), occlusionTexture=dict(index=2))
+
+
+def half_color(base):
+    """Filter in linear light to avoid artificially darkening fine stitches."""
+    h, w, _ = base.shape
+    linear = np.where(base <= .04045, base/12.92, ((base+.055)/1.055)**2.4)
+    c = linear.reshape(h//2, 2, w//2, 2, 3).mean((1, 3))
+    return np.where(c <= .0031308, 12.92*c, 1.055*c**(1/2.4)-.055)
+
+
+def compact(cache, maps):
+    """Measured five-mode distance treatment for the XPBD apron."""
+    def decorate(glb, *_):
+        embed(glb, {"base": half_color(maps["base"])}, ("base",))
+        mat = glb.doc["materials"][0]["pbrMetallicRoughness"]
+        mat.pop("baseColorFactor")
+        mat.update(baseColorTexture=dict(index=0), roughnessFactor=float(maps["orm"][:, :, 1].mean()))
+    return pack(cache, count=5, decorate=decorate)
 
 
 if __name__ == "__main__":
@@ -164,7 +186,7 @@ if __name__ == "__main__":
     args = cli.parse_args()
     maps = bake_maps(args.tiles)
     with np.load(args.cache, allow_pickle=False) as cache:
-        payload, report = pack(cache, decorate=lambda g, *mesh: bind(g, maps, *mesh))
+        payload, report = pack(cache, decorate=lambda g, *mesh: bind(g, maps, *mesh[:4]))
     args.output.mkdir(exist_ok=False, parents=True)
     for key, array in maps.items():
         (args.output/(key+".png")).write_bytes(png(array))

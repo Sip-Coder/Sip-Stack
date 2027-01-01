@@ -41,6 +41,18 @@ def blend(points, rotations, offsets, weights, method):
     return rotate(real) + 2 * product(dual, real * [1, -1, -1, -1])[1:]
 
 
+def twist_scale(weight, degrees):
+    """Pre-skin radial scale for a two-bone, coaxial linear twist only."""
+    w = np.asarray(weight, float)
+    if (not np.isfinite(w).all() or (w < 0).any() or (w > 1).any()
+            or not np.isfinite(degrees) or abs(degrees) >= 180):
+        raise ValueError("expected normalized weights and twist below 180 degrees")
+    squared = 1 - 2*w*(1-w)*(1-np.cos(np.deg2rad(degrees)))
+    if np.any(squared < 1e-8):
+        raise ValueError("near-singular blend")
+    return 1 / np.sqrt(squared)
+
+
 def example(method="dual", turn=80):
     """A pure twist isolates radial collapse from anatomical motion."""
     angle = np.arange(24) * (2 * np.pi / 24)

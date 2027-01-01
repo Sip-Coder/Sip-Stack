@@ -1,0 +1,18 @@
+{
+  "checkpoint": {
+    "repository": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+    "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+    "file": "v1-5-pruned-emaonly.safetensors",
+    "card_license": "creativeml-openrail-m",
+    "bytes": 4265146304,
+    "sha256": "6ce0161689b3853acaa03779ec93eafe75a02f4ced659bee03f50797806fa2fa"
+  },
+  "depth": {
+    "repository": "lllyasviel/control_v11f1p_sd15_depth",
+    "revision": "539f99181d33db39cf1af2e517cd8056785f0a87",
+    "file": "diffusion_pytorch_model.fp16.safetensors",
+    "card_license": "openrail",
+    "bytes": 722598642,
+    "sha256": "838f3e848cb93231d41084d858d117416ab32907a5c8c80c421a131d101ba1ef"
+  }
+}

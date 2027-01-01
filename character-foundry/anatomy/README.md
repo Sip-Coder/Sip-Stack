@@ -8,6 +8,39 @@ python -m unittest discover -v
 python -c 'import json, body; print(json.dumps(body.Build().rest(), indent=2))'
 ```
 
+## Build one review package
+
+After [capturing the references](BENCHMARKS.md), install Pillow for the
+control map. For a complete example, put Blender 4.3.2 on PATH and run
+
+```sh
+python pipeline.py out/Porter.json compact-build.json out/porter-v001 \
+  --character village-porter-compact --version v001 \
+  --source "Sip-Stack $(git rev-parse HEAD) Porter 30 Hz local capture" \
+  --license "Internal experiment only. Rights review required." \
+  --frame 110 --yaw 30 --blender
+```
+
+Drop `--blender` for a package without the FK rig. Supply a fresh folder
+and a new version for changed bytes. Use a reviewed, uniformly sampled
+input at 24 Hz or above for walking. Select the zero-based frame and
+camera yaw for the **transferred** pose. Open the review HTML locally,
+select the original and transferred takes and inspect the same time.
+The body JSON, Motion tracks, audit, walking report where applicable,
+PNG control, OpenPose points and run record each have a Foundry manifest.
+The run record hashes the inputs and local tools. Keep the original take
+and build so their hashes can be verified. Pass the PNG to the
+[ComfyUI preview](CONDITIONING.md) separately. No worker is started.
+
+For slow playback use the [strict Blender sole check](BENCHMARKS.md#evaluate-soles-between-blender-keys).
+The default records between-key drift in the run JSON for review.
+The command stops on a target audit finding or an unreachable target
+over 0.1 mm. Use `transfer.py` separately to diagnose. Source warnings
+remain visible in the viewer. A requested Blender bake must reopen and
+pass the motion check before the package appears. All artifacts remain
+experiments pending independent review. The package excludes wardrobe,
+cargo and production meshes. It cannot certify a carried load or grip.
+
 ## Coordinate contract
 
 A pose is a dictionary of 16 joint centres and sole markers. Keys are
@@ -138,7 +171,7 @@ including rate changes and the loop seam.
 The four full benchmark clips were each transferred to Build defaults and
 the supplied compact example. All eight reported less than 0.001 mm peak
 IK miss, sole penetration and stance drift at the sampled times. Peak knee
-speed was 371.30°/s on the Harvester. The measured contact is at landmarks,
+speed was 374.02°/s on the default Harvester at 30 Hz. The measured contact is at landmarks,
 not the entire rendered shoe.
 
 ## Experimental team handoff
@@ -223,3 +256,88 @@ together to inspect a knee or shoulder. Gold shows the coarse mass
 estimate. Feet and knee angles use anatomical left and right. Geometry
 is schematic. No rendered clothing or anatomical surface is implied.
 The test writes a PNG beside the page and requires Python Playwright.
+
+[Run the build and frame-rate stress matrix](BENCHMARKS.md#stress-the-transfer-across-builds-and-capture-rates).
+
+## Bake a reusable FK guide
+
+Begin with a clip from transfer.py. Use Blender 4.3.x from the command
+line. This creates a **new**, body-only Blender file in a factory scene.
+It will not overwrite an existing file or load a production scene.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  -P blender_bake.py -- out/shorter.json out/porter-guide.blend
+blender -b --disable-autoexec out/porter-guide.blend --python-exit-code 1 \
+  -P check_bake.py -- out/shorter.json
+```
+
+Select the armature in Blender. Frame 1 is the first input sample.
+The pelvis travels in world space. The trunk reaches the shoulder
+midpoint and follows the shoulder axis. Two clavicle guides, upper
+arms and forearms end at the wrists. Half-pelvis bones connect to
+thighs, shins and separate sole markers. The rig has 17 bones and
+no other body regions. It is a measurement and transfer guide, with
+no mesh, facial controls, fingers or source character materials.
+
+Only the trunk translates. Bone rotations are parent-relative quaternion
+keys at the input sample rate. A transported basis avoids arbitrary
+roll flips between samples. On a closed clip the baker distributes
+residual roll around each longitudinal axis. The landmarks cannot
+identify actual muscle or forearm twist. Inspect orientation before
+attaching a skin or mapping to character controls. The check evaluates
+every stored frame in both directions with a 0.1 mm position limit.
+It also checks the closing orientation when all points return within
+0.01 mm. Between-key interpolation and deformation weights need separate
+review. This exporter uses the Blender 4.3 Action API.
+
+For cadence, signed knee bend, arm phase and swing clearance see
+[walking benchmarks](BENCHMARKS.md#distinguish-travel-from-a-working-hold).
+
+## Review moving balance
+
+```sh
+python balance.py out/Porter.json
+python balance.py out/Porter.json --case-ratio .15 --samples
+```
+
+[Hof, Gazendam and Sinke (2005)](https://doi.org/10.1016/j.jbiomech.2004.03.025)
+describe an extrapolated centre of mass for an inverted pendulum. The
+lab approximates its length with median centre height above the floor.
+Add horizontal velocity times `sqrt(height / 9.80665)` to the centre.
+Use world travel, a level floor and at least 20 Hz. Velocity uses a
+100 ms centred difference with linear sampling and shorter endpoint
+windows. Do not differentiate a wrapped gallery reset. Vertical motion
+and strong trunk rotation violate the approximation, especially when
+picking. Use this to choose frames for inspection.
+
+Measure horizontal distance outside the same padded support hull as
+the static screen. The default padding is 40 mm. Set `--radius` in
+metres for sensitivity. The time-weighted mean uses trapezoids over
+adjacent supported samples. The median summarizes individual samples.
+A missing contact gives no margin. In the sample output, positive
+fore-aft and lateral margins indicate room inside those projected limits.
+Both projections can be positive outside a diagonal hull. Inspect the
+full hull distance as well. Moving beyond the current stance routinely
+precedes the next foot strike. There is no automatic fall verdict.
+
+For real load data, use each frame's measured load field. The case
+scenario is a **hypothesis** for the Porter with no load data. It adds
+a fraction of body mass at the wrist midpoint without changing poses.
+It cannot infer the actual centre of the case or model compensatory lean.
+The captured 120 Hz Porter gives these horizontal distances in mm.
+
+| Case / body mass | Median centre shift | Mean static outside | Mean extrapolated outside |
+| --- | ---: | ---: | ---: |
+| 0% | 0 | 19.51 | 186.23 |
+| 5% | 11.78 | 18.56 | 197.17 |
+| 15% | 32.27 | 18.20 | 216.81 |
+| 30% | 57.09 | 19.95 | 240.98 |
+
+At 30 Hz the 15% scenario gave 18.31 and 217.12 mm respectively.
+The opposite changes from the unloaded readings illustrate why a static
+projection alone is insufficient. The long Visitor 03 pause makes its
+sample median particularly sensitive to contact timing. Mean static
+distance changed from 30.80 to 32.29 mm between 30 and 120 Hz, while
+the sample median moved from 13.88 to 46.93 mm. Review travel and holds
+separately before changing a rig.

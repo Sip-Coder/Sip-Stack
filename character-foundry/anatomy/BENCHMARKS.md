@@ -96,3 +96,165 @@ the backpack strap. The strap can occupy part of the apparent space.
 Negative values indicate overlapping projections near the sewn shoulder,
 not proven cloth penetration. Do not globally narrow the shoulders based
 on the distal gap. Review the upper arm, elbow, clothing and bag separately.
+
+## Stress the transfer across builds and capture rates
+
+```sh
+CHROME=/usr/bin/chromium python capture.py --hz 60 --out out/hz60
+CHROME=/usr/bin/chromium python capture.py --hz 120 --out out/hz120
+python stress.py out/hz60
+python stress.py out/hz120
+python stress.py out --against out/hz120
+```
+
+The matrix in stress.py varies shoulder and hip width, torso length,
+stature, thigh-to-shin ratio and shoe length. These are synthetic probes.
+They have no demographic or medical labels. Each line gives one result
+and the exit code fails on a flagged transfer. The screens apply only
+to these four upright studies, where the source knees remain slightly
+flexed. A subject standing at full extension would need a different
+review criterion. Compare measured motions at matching capture rates.
+
+### Terminal swing
+
+Transferring the foot after rotating new limb lengths originally let
+the first stance sample determine its world anchor. On a long-thigh
+build this almost straightened the Harvester's right knee immediately
+before heel strike. The updated solver first maps the measured shoe
+path with sole-length and hip-width offsets. It reserves up to 16° of
+the source bend, limited to 92% of measured flexion. The shared pelvis
+correction uses a short time envelope so its descent starts before
+the reach limit. The foot lock and calibrated bone lengths remain hard
+constraints when feasible. Inspect the reported miss otherwise.
+
+| Long-thigh test | Earlier | Updated |
+|---|---:|---:|
+| Harvester right knee at 13.711 s, 60 Hz | 6.03° | 14.36° |
+| Harvester peak flexion rate, 60 Hz | 490.70°/s | 404.75°/s |
+| Harvester right knee position difference, 30 vs 120 Hz | 7.67 mm | 1.02 mm |
+| Porter right knee position difference, 30 vs 120 Hz | 7.77 mm | 0.75 mm |
+
+At 30 and 120 Hz, 507 Harvester, 1,052 Porter and 160 Astra timestamps
+align per build. Both knees across the eight builds differed by at most
+1.54 mm. The gallery period yields different frame grids, so its test
+uses independent runs at each rate. Do not interpolate over a contact
+change to manufacture an aligned sample.
+
+All 96 transfers passed independently. The smallest knee angle was
+14.21° and the largest added pelvis correction was 0.336 mm rounded up.
+Peak knee speed reached 405.71°/s at 120 Hz. These are sampled extremal
+values for this matrix and should not be generalized as anatomical limits.
+
+## Distinguish travel from a working hold
+
+Run `python gait.py out/Harvester.json` after capture. Use uniform samples
+at 24 Hz or higher. This is a forward, level walk screen. It counts a
+strike when either sole marker first supports weight after swing. Count
+only complete same-side strike pairs containing one opposite strike.
+Set aside strides with at least 120 ms under 0.08 m/s horizontal hip
+speed. This heuristic can miss a short pause or exclude slow travel.
+A missing median means insufficient evidence. Astra works in place.
+
+At 30 Hz the **left-side medians** are below. The first two columns
+count both sides. Clearance uses the lower sole marker over the middle
+half of swing. Correlations pair shoulder-relative wrist and hip-relative
+ankle travel along the pelvis forward axis on the same side.
+
+| Actor | Strides | Set aside | Steps/min | Stance | Double support | Clearance | Wrist vs ankle L / R |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Visitor 03 | 5 | 1 | 100.4 | 58.3% | 16.7% | 15.1 mm | −.93 / −.92 |
+| Harvester | 22 | 2 | 138.5 | 57.7% | 14.2% | 27.0 mm | −.96 / +.37 |
+| Porter | 72 | 4 | 133.4 | 55.6% | 11.5% | 30.6 mm | +.93 / +.84 |
+
+[Pirker and Katzenschlager](https://pmc.ncbi.nlm.nih.gov/articles/PMC5318488/)
+describe typical adult stance around 60% and reciprocal free arm swing.
+The loaded case and asymmetric harvest pose constrain those arms.
+Do not force them into free swing. Visitor arm landmarks are estimates.
+Higher rates reproduced all stride counts and correlation signs. Contact
+times are quantized by a frame. At 120 Hz Visitor stance reads 56.8%.
+
+No retained stride at 30, 60 or 120 Hz triggered the review cues of
+nonpositive travel, ground contact at mid-swing, more than 15 mm ankle
+reversal per sample or more than 5° knee hyperextension in sagittal
+projection. These are editorial cues. Ankle reversal depends on sample
+rate. A rotated hip axis can distort sagittal measurements. Inspect
+excluded starts and stops separately and keep the whole-clip audit.
+
+## Visitor 03 elbow sensitivity
+
+The sleeve construction point E0 in `docs/tour-people.js` is not the
+walking rotation pivot. In the free arm, the construction point is at
+107.3 cm plus the height adjustment, −3.81 cm in depth. The walking
+transform uses 132.3 − 25.1 cm plus that adjustment and −1.68 + 0.21 cm.
+This gives 23.42 mm of bind-space separation. Both estimates below use
+the same affine sleeve sampling method. The guide remains the default
+so earlier captures and the regression gate are reproducible.
+
+```sh
+export CHROME=/usr/bin/chromium
+python capture.py --actor Visitor03 --out out/guide
+python capture.py --actor Visitor03 --pivot --out out/pivot
+python sensitivity.py out/guide/Visitor03.json out/pivot/Visitor03.json
+cp out/guide/Visitor03.json out/guide.json
+cp out/pivot/Visitor03.json out/pivot.json
+python review.py out/elbow.html out/guide.json out/pivot.json
+```
+
+Choose **Keep time and orbit** and switch takes at 7.07 s. Switching
+pauses on the nearest elapsed sample, clamping at the destination end.
+For repeated trials set `--patch-size 48` or `--patch-size 192` on
+both capture commands. This changes all sleeve neighbourhoods together.
+Within each pair, only the elbow probes may differ.
+
+| Vertices | Peak guide length change | Peak pivot length change | Guide flare | Pivot flare |
+| ---: | ---: | ---: | ---: | ---: |
+| 48 | 3.326% | 1.892% | 22.014° | 22.232° |
+| 96 | 3.205% | 1.856% | 21.911° | 22.116° |
+| 192 | 2.455% | 1.800% | 21.776° | 21.969° |
+
+Each row covers 259 frames, both sides and both arm segments. At 96
+vertices the two elbow estimates diverged by up to 23.96 mm in motion.
+The 60 and 120 Hz trials agreed within 0.002 percentage points on peak
+length change. The 22° flare review depends on probe selection. Record
+the uncertainty instead of picking a patch that clears both screens.
+Neither estimate proves that the skeleton stretches. For certification,
+use the evaluated rig's joint matrices before clothing deformation.
+
+## Evaluate soles between Blender keys
+
+The saved FK controls interpolate rotations. A foot pinned on adjacent
+keys can still dip between them. The disk check evaluates the actual
+world transform at ¼, ½ and ¾ of every key interval. Check both sole
+markers against the floor even in swing. Measure horizontal drift from
+the beginning of each uninterrupted contact. Check height only on
+contacts shared by both endpoints. Use the floor in the take, including
+the elevated Astra station. Frame numbers in the report start at one.
+
+| Compact rig | 30 Hz drift / depth (mm) | 60 Hz | 120 Hz |
+| --- | ---: | ---: | ---: |
+| Visitor 03 | 0.064 / 0.185 | 0.049 / 0.097 | 0.053 / 0.076 |
+| Porter | 0.151 / 0.419 | 0.043 / 0.148 | 0.015 / 0.046 |
+| Harvester | 0.191 / 0.639 | 0.049 / 0.225 | 0.013 / 0.069 |
+| Astra | 0.012 / 0.019 | 0.005 / 0.005 | 0.005 / 0.001 |
+
+Each column uses a fresh procedural capture at the requested rate,
+followed by transfer, bake and reload in Blender 4.3.2. Subdividing an
+existing action does not recover missing source detail. Use 30 Hz for
+the benchmark gate and 120 Hz when preparing these four compact rigs
+for slow playback. The optional strict check rejects drift above 0.1 mm,
+absolute planted height above 0.2 mm or penetration above 0.2 mm.
+At 120 Hz all four passed over 53,601 continuous marker samples. This
+covers discrete samples, without a continuous guarantee or shoe meshes.
+
+```sh
+CHROME=/usr/bin/chromium python capture.py --actor Harvester --hz 120 --out out/dense-input
+python pipeline.py out/dense-input/Harvester.json compact-build.json out/harvester-v002 \
+  --character village-harvester-compact --version v002 \
+  --source "Sip-Stack $(git rev-parse HEAD) Harvester 120 Hz local capture" \
+  --license "Internal experiment only. Rights review required." \
+  --frame 980 --yaw 25 --blender --strict-plants
+```
+
+Use `--strict-plants` after the clip argument of `check_bake.py` to
+reject a previously saved bake. Without the switch, inspect the
+`Subframes` JSON separately from keyed pose agreement.

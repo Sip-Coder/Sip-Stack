@@ -1,4 +1,4 @@
-async ([index, expected, duration=0, take=null, stride=4]) => {
+async ([index, expected, duration=0, take=null, stride=4, anchors=null, correctLid=false]) => {
   const T = await import('three');
   const {revision} = await import('../upgrades/revision.js');
   const {dispose} = await import('./models.js');
@@ -6,6 +6,7 @@ async ([index, expected, duration=0, take=null, stride=4]) => {
   if (row.name !== expected || row.tab !== (index < 2 ? 'Heroes' : 'Uni'))
     throw Error('Review changed cast index ' + index);
   const root = take ? await window.facePreview(index,take) : await revision(row, new AbortController().signal);
+  if (correctLid) window.lidStudy(root);
   const scene = new T.Scene(), renderer = new T.WebGLRenderer({antialias:true});
   const sun = new T.DirectionalLight(0xfff5e7, 1.85);
   scene.add(root, sun, sun.target, new T.HemisphereLight(0xfffaff,0xffe7da,1.75));
@@ -51,6 +52,19 @@ async ([index, expected, duration=0, take=null, stride=4]) => {
     sun.target.position.copy(center);
     sun.position.copy(center).add(normal).add(up).addScaledVector(right,-.6);
     const images={}, cameras={};
+    const shell=()=>hero ? (index===0 ? root.getObjectByName('sippy-face-sculpt') :
+      root.getObjectsByProperty('name','Roma face and band').find(n=>n.material.metalness<.1))
+      : lids.parent;
+    if (window.sealStudy) return window.sealStudy({T,root,skin:shell(),index,renderer,scene,
+      camera,center,up,normal,span});
+    if (window.detailStudy) {
+      const report=window.detailStudy({root,camera,renderer,scene,center,up,normal,span,take,pair:!!window.lidStudy});
+      return {index,name:row.name,tab:row.tab,eyeSpan:span,...report};
+    }
+    if (window.skinStudy) {
+      const report=window.skinStudy({T,skin:shell(),hero,center,up,normal,right,scene,renderer,camera,sun});
+      return {index,name:row.name,tab:row.tab,seconds:.2,eyeSpan:span,...report};
+    }
     if (duration) {
       // The Heroes controller advances by fixed delta. Uni actors use
       // absolute time. Advance both in the same order at exactly 60 Hz.
@@ -61,9 +75,14 @@ async ([index, expected, duration=0, take=null, stride=4]) => {
       // the mouth moves or use projected detector depth to measure puff.
       let probe;
       if(take){
-        const skin=hero ? (index===0 ? root.getObjectByName('sippy-face-sculpt') :
-          root.getObjectsByProperty('name','Roma face and band').find(n=>n.material.metalness<.1))
-          : lids.parent;
+        const skin=shell();
+        let motion;
+        if(anchors){
+          camera.position.copy(center).addScaledVector(normal,1.2);
+          camera.lookAt(center);
+          camera.updateMatrixWorld(true);
+          motion=window.surfaceProbe(T,skin,camera,anchors);
+        }
         const vertex=(n,i)=>n.localToWorld(n.getVertexPosition(i,new V()));
         const closest=(x,y,z)=>{
           const target=center.clone().addScaledVector(right,span*x)
@@ -86,7 +105,26 @@ async ([index, expected, duration=0, take=null, stride=4]) => {
         let oral;
         root.traverse(n=>{if(n.geometry?.attributes.oral?.getZ(0)===0)oral=n;});
         const width=ids=>1000*vertex(skin,ids[0]).distanceTo(vertex(skin,ids[1]));
+        // Follow one bind point just below the lower lip. Do not reselect
+        // on moving frames or use the deforming lips as the reference.
+        const lipCenter=lower=>{
+          const mid=index===0?16:17, edge=index===0?66:175;
+          return hero ? vertex(oral,lower ? mid : mid+edge) : vertex(lining,lower ? 184 : 20);
+        };
+        const local=v=>[v.dot(right),v.dot(up),v.dot(normal)].map(x=>x*1000);
+        const lipRest=lipCenter(true), upperRest=lipCenter(false);
+        const target=local(lipRest.clone().sub(center)).map(x=>x/(1000*span));
+        const chin=closest(0,target[1]-.30,target[2]-.11);
+        const chinRest=vertex(skin,chin);
         probe=sample=>{
+          sample.chinDelta=local(vertex(skin,chin).sub(chinRest));
+          const bottom=lipCenter(true), top=lipCenter(false);
+          sample.signedGapMm=1000*top.clone().sub(bottom).dot(up);
+          sample.lowerDelta=local(bottom.sub(lipRest));
+          sample.upperDelta=local(top.sub(upperRest));
+          if(!sample.t)sample.bind={chin,chinMm:local(chinRest.clone().sub(center)),
+            lipMm:local(lipRest.clone().sub(center))};
+          if(motion)sample.surfacePct=motion();
           sample.cheekMm=width(cheek);
           sample.jawMm=width(jaw);
           sample.forwardMm=cheek.map((i,j)=>1000*vertex(skin,i).sub(rest[j]).dot(normal));

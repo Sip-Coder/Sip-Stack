@@ -28,3 +28,40 @@ Validate transfer metadata, codec and complete mip count. Sample edges with wrap
 * Only select smaller passing files. PNG has a single level and KTX2 carries mips. These are actual encoded file sizes for this study, excluding decoders and HTTP overhead. An installed decoder and device support are prerequisites. A device with no tested transcoder should use the original PNG and observe the RGBA8 limits.
 
 The readback tests do not predict every GPU transcode target. Before shipping, inspect oblique angles, block seams, lower mips and motion on actual devices. Verify orientation against PNG using an asymmetric calibration tile. KTX2 compressed uploads cannot rely on Texture.flipY. Bake matching orientation or supply the correct UV transform and tangent basis. Do not ship both paths eagerly.
+
+## Three.js browser readback
+
+Use the same repository server as [the swatch studio](STUDIES.md). The optional harness needs the Three.js 0.170.0 example loader and its Basis transcoder on the test machine only. The server uses the application's own Three.js module. No decoder is installed into production. Use a local copy of the [official package](https://registry.npmjs.org/three/0.170.0) and verify the published integrity before extraction. From the materials directory with the study already generated, the following POSIX shell steps reproduce the test.
+
+```sh
+(
+  set -eu
+  cd .lab
+  test ! -e package
+  curl -fsSL https://registry.npmjs.org/three/-/three-0.170.0.tgz -o three-0.170.0.tgz
+  test "$(openssl dgst -sha512 -binary three-0.170.0.tgz | openssl base64 -A)" = 'FQK+LEpYc0fBD+J8g6oSEyyNzjp+Q7Ks1C568WWaoMRLW+TkNNWmenWeGgJjV105Gd+p/2ql1ZcjYvNiPZBhuQ=='
+  tar xzf three-0.170.0.tgz package/LICENSE package/examples/jsm/loaders/KTX2Loader.js \
+    package/examples/jsm/libs package/examples/jsm/utils/WorkerPool.js package/examples/jsm/math/ColorSpaces.js
+)
+export CHROME=/usr/bin/chromium
+mkdir .lab/readbacks
+python gpu.py http://127.0.0.1:8925 > .lab/readbacks/auto.jsonl
+python delivery.py .lab/readbacks/auto.jsonl
+```
+
+The [Three.js license](https://github.com/mrdoob/three.js/blob/r170/LICENSE) is MIT. The [Basis transcoder](https://github.com/mrdoob/three.js/tree/r170/examples/jsm/libs/basis) carries Apache 2.0 terms. Keep notices and review the additional bundled libraries before any redistribution. This repository does not redistribute them.
+
+Use --target with dxt, etc2, bptc or astc to **restrict** detected support for a stress test. Only run those available on the machine. Save each completed run as its own JSONL. Pass all applicable files together to delivery.py for the intersection. No profiles selects all PNGs. The selector expects the full seed sweep and checks both file hashes. Keep receipts local to the browser and hardware tested. Missing decoder, changed hardware or an untested target means use source PNG until revalidated.
+
+In Chromium software WebGL, 99 top-mip readbacks per profile used the same limits as the CLI. The harness flips the sampling coordinate for compressed rows, checks transfer type, disables tone mapping and samples at native dimensions. The reported bytes per texture represent the transcoded mip payload, excluding driver overhead.
+
+| Loader constraint | Actual target | Quality passes | KTX2 selected | Selected file bytes |
+| --- | --- | ---: | ---: | ---: |
+| Automatic | BPTC color, ASTC 4×4 data | 89 | 42 | 14,284,201 |
+| BPTC only | BPTC | 89 | 42 | 14,284,201 |
+| ASTC only | RGBA fallback color, ASTC data | 89 | 42 | 14,284,201 |
+| DXT only | DXT1 | 76 | 30 | 15,357,937 |
+| ETC2 only | RGB ETC2 | 27 | 25 | 15,609,076 |
+| All five required | Intersection | — | 21 | 15,752,711 |
+
+On the ETC2 path all 33 ORM maps failed channel limits and 10 normal maps had damaged lengths. Do not generalize the CLI RGB8 results to a phone. The conservative intersection saves 18.64% against 19,360,923 PNG bytes before decoder costs. The automatic mobile-size compressed payload was 87,408 bytes per map with mips. That is a software test of 256² inputs, not physical phone telemetry. Verify mobile sorting, texture allocation, shader cost and animation on the intended hardware before changing the budget.

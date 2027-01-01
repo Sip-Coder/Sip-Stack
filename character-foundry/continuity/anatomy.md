@@ -32,3 +32,37 @@ The atlanto-occipital articulation contributes to nodding. The atlas and axis pe
 ## Existing production controls
 
 The Upgrade II neck work in [#264](https://github.com/Sip-Coder/Sip-Stack/pull/264), [#282](https://github.com/Sip-Coder/Sip-Stack/pull/282) and [#313](https://github.com/Sip-Coder/Sip-Stack/pull/313) distinguishes centreline leverage, museum jaw shading and the separate Astra bridge. Retain those checks. The Foundry fixture has different topology and independent limits. Never transfer its width or bend budget directly to a production rig.
+
+## Interpreting the landmark fixture
+
+The [reference chain](cervical.py) uses seven 20 mm links to illustrate distributed rotation. Each row of FRACTIONS describes the cumulative fraction of nod, turn and roll at a level. Rotations use fixed axes in Z, X, Y order. Each link follows the normalized sum of adjacent up axes. This preserves the segment lengths and reaches the specified final orientation. The skull base translates freely in this illustration. Do not drive an existing anchored rig from those coordinates. For observed motion, the checker reads the supplied points directly. Fit any anchored inverse solution with the body owner.
+
+The two schematic SCM paths start at the upper sternum and 20% along the clavicle chord. The trapezius drawing reaches 86% along that chord and the acromion. The broad overlay represents a region for review. Chords omit wrapping, fascial sliding, insertion width and muscle recruitment. The jaw distance is measured to the inner clavicle. It does not measure under-chin contact. These fractions, angles and limits are synthetic controls. Calibrate them against approved surfaces before drawing anatomical conclusions.
+
+In the fixture a 50° left turn lengthens the left sternal span by 6.7% and shortens the right by 8.2%. Raising only the left shoulder by 15° shortens the upper left trapezius span by 11.9%, with zero change on the right or in either sternal span. A common rigid transform must leave all lengths and bends unchanged. Check for this invariance before interpreting artist data. Use the combined last second to review how separate channels interact.
+
+## Blender control for corrective shape keys
+
+From this directory run the test with Blender 4.3.2 on factory startup and a fresh path.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P blender_twist.py -- /tmp/twist.blend
+```
+
+The **Twist control** scene puts linear skinning on the left, Preserve Volume in the middle and driven corrective keys on the right. All three use the same mesh, rest profile and smooth normalized weights. Open at frame 81 to see the 80° positive twist. Scrub through 161 (rest), 241 (opposite twist) and 321 (return). Compare the wire strips as well as the widths. The script samples every frame, repeats a pose and seeks backward.
+
+For this isolated two-bone twist, a point in the cross section transforms by the weighted sum of the identity and a planar rotation. Its radius scales by
+
+```text
+sqrt(1 − 2 w (1 − w) (1 − cos θ))
+```
+
+Use the reciprocal to construct pre-armature radial keys at 20°, 40°, 60° and 80°. The value is one at both rigid attachments, so their positions are preserved. Piecewise linear weights interpolate by absolute twist only because this synthetic fixture has bilateral and rotational symmetry. The controller saturates the shape-key weights at the edge of the study. It never clamps the skull rotation. Avoid singular blends. These keys cannot be transferred to bends, sliding joints or nonuniform transforms.
+
+| 321 frames | Minimum width mm | Largest equivalent width mm | Width at 80° mm |
+|---|---:|---:|---:|
+| Linear | 75.949 | 99.144 | 75.949 |
+| Preserve Volume | 99.144 | 99.145 | 99.144 |
+| Four radial correctives | 99.144 | 99.898 | 99.144 |
+
+The minimum uses polygon calipers. The upper bound converts the maximum radius to a caliper width using the regular 24-sided section. All endpoint errors were below 0.000013 mm. Repeated frames matched exactly. The corrective restores the sampled extrema but overshoots by about 0.754 mm between keys. Inspect intermediate poses and silhouette before increasing shape count. For a real neck, first measure the residual on the posed mesh, preserve asymmetry and author separate controls for muscle and jaw regions. A volume-preserving method can still produce the wrong shape.

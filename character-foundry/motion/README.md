@@ -55,6 +55,12 @@ Use `--actor host` for a single take. The browser loads the same upgraded actors
 | Village Porter | Remove the opposing camera translation and convert village units to metres. Inspect the ankles against the case and the wrist holds. |
 | Heroes Roma and Sippy | Run the full test-floor sequence in 60 Hz controller ticks, sampled at 30 Hz with camera follow removed. Review walk, run, jump, roll, expression and rest separately. Foot joint origins do not identify the loaded sole. |
 
+### Paired camera review
+
+Use `python capture.py http://127.0.0.1:8758 /tmp/reels --views` and then `python verify_views.py /tmp/reels` with FFmpeg and ffprobe on PATH. Use a fresh output folder. --views records all five performers by default. Use --actor to isolate one and run the verifier once all five are present. --film remains the separate full-rate host reference for tracking.
+
+The front and side cameras render in one browser pass with identical controller history. They face the initial forward and lateral axes. They follow forward travel on the Porter and heroes. Visitor 03 stays in the portrait frame while the numerical data adds gallery travel for plant tests. The films show every other sample at half the take rate. Frame k corresponds to sample 2k. The final duplicated loop endpoint is excluded. Keep the full JSON clock for derivatives. Compare measurements to another unfilmed capture on the same revision to check repeatability. Software WebGL can take several minutes per actor.
+
 ### First review
 
 At the initial benchmark, the host's raised hand peaked around 3.07 s on one side and 5.97 s on the other. Scrub each alongside its own elbow and shoulder, then compare the settling beats. Carry that ordering into a new action only when the supporting hand and task warrant it. Preserve the prop contact over any expressive overlay.
@@ -133,3 +139,49 @@ The green rings mark desired positions. Red dots mark wrist origins. Use --film 
 | Roma | 0.8189 | 65.42 mm | 70.40 mm | <0.001 mm |
 
 This measures a mathematical wrist proxy across 411 samples. Scaling the entire path changes reach and separation. A physical prop needs the palm-to-wrist offset, orientation, thumb and finger contacts, collision tests and constraints for objects of fixed size. Use a different staging if those constraints make a pose unreachable. The two acting variations move the chest, so they are excluded from this fixed-shoulder experiment.
+
+## Close and audit rotational loops
+
+A closed wrist path can still return with a different forearm roll. For a direct take with duplicated endpoints, add --close-loop to transfer.py. The tool verifies the source segment directions close and checks that the accumulated residual is axial. It spreads this roll around each segment and counter-rotates the child before processing the next joint. Open takes and the acting layer are excluded. Use the last key for interpolation and omit its duplicate from a repeating film.
+
+```sh
+python transfer.py http://127.0.0.1:8758 /tmp/takes/host.json /tmp/closed --target Sippy --sockets solve --close-loop
+python rotations.py /tmp/closed/Sippy.clip.json --loop --strict
+```
+
+The audit uses the shortest relative rotation in parent space, allowing opposite quaternion signs. The default review limits are 0.1° of pose mismatch and 15°/s difference between the last and first interval velocities. Set --seam and --velocity to adjust. Use these for uniformly sampled or linear/spherical interpolated keys. For spline animation first sample the evaluated curve.
+
+On the host study, ordinary direction transfer accumulated 22.53° on the right forearm. The two-bone solves accumulated up to 12.83° on Sippy and 12.05° on Roma. With closure enabled all 16 tested tracks had equal endpoint orientations. Maximum velocity mismatch was 13.39°/s or less. Wrist error in both solved clips stayed under 0.001 mm. This controls roll drift, without inferring the original wrist orientation from a line segment.
+
+## Transfer weight shift while holding the feet
+
+For a separate direct-pour experiment, apply --balance with --sockets solve. Use the same input for each actor. This study covers standing only.
+
+```sh
+for actor in Sippy Roma; do
+  python transfer.py http://127.0.0.1:8758 /tmp/takes/host.json /tmp/stance --target "$actor" --sockets solve --balance --close-loop
+done
+python verify_balance.py /tmp/takes/host.json /tmp/stance
+```
+
+Copy the host's relative pelvis displacement in metres. Leave 8 mm of flexion at maximum height. Use the line between shoulders for turn and roll, and the sagittal offset above the pelvis for chest pitch. Solve both knees toward forward poles and restore each foot's world orientation. Fit the two wrist trajectories to the moving shoulders with one scale for the whole performance. This changes the staging from the fixed-shoulder test. Compare each result to its own goals.
+
+Both actors reproduced the 93 mm lateral shift over 411 keys with ankle translation drift below 0.001 mm in the forward and reverse checks. The solved wrist paths also stayed within 0.001 mm of their proxies. This is a kinematic constraint check. The study does not measure ground forces, physical balance, finger closure or mesh contact. Inspect the path beside the hips during the return. The twelve channels include the pelvis position, chest, four arm and six leg rotations. The hands and head inherit their parent motion.
+
+## Find holds and repeats inside a take
+
+Run `python intervals.py /tmp/takes/visitor.json` to review every part of a take without trimming to the end of the action. Start is inclusive, stop exclusive. Divide each index by the reported fps for seconds. The --hold option defaults to 0.5 seconds. A hold stays within the freeze radius of its first sample. Fully planted windows are labelled when contact masks are present. A repeat needs three copies with at least 1 cm RMS motion about their mean. The score uses RMS differences between adjacent copies divided by that motion. Use --limits to set the freeze and repeat thresholds.
+
+These are review candidates. A held grip or a parent joint pivot can be stationary by design. Parent subtraction removes translation only. Pair the position analysis with rotation and video review. The first five-performer scan found holds in four takes and no qualifying repeated sequence at the default tolerance. A synthetic test puts a repeated gesture between two unrelated movements to verify detection away from the endpoint.
+
+### Integration smoke test
+
+After capturing the full host JSON and the seven-second tracked take, run `python smoke_transfer.py http://127.0.0.1:8758 /tmp/takes/host.json /tmp/pour/tracked.json`. This exercises the plain arm, acting, wrist-only and planted-stance paths on real browser rigs. The script uses temporary outputs. Run it alongside the standard-library unit tests when changing any optional layer.
+
+## Release the grip when the action ends
+
+For the original 13.6794-second pour, add --release to --sockets solve. Run the original and revised versions into separate folders for both actors. Run `python verify_release.py /tmp/solve /tmp/released` on the results. Match the balance and loop options between passes.
+
+The bottle is down before the glass. Fade the left grip out over 5.52–6.35 seconds and back over 9.63–10.47 seconds. Fade the right grip out over 7.72–8.48 seconds and back over 9.95–10.78 seconds. These are hand-authored windows on the full source clock. Retime them if editing the source. During release, blend toward the direction transfer using the target bone lengths. Allow extra room near the hips at low hand height. Keep 5 mm in reserve at full extension.
+
+The overlay tracks the active goal, which changes during release. The verifier compares held targets and checks lateral wrist offsets during the shared 8.9–9.4 second rest. Inspect the fingers, hips and sleeves independently. Wrist distance from the centreline cannot certify a collision-free hand.

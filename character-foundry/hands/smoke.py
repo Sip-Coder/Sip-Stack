@@ -18,6 +18,7 @@ def main():
     blender = [args.blender, "-b", "--factory-startup", "--disable-autoexec",
                "--python-exit-code", "1", "-P"]
     subprocess.run([sys.executable, "-m", "unittest"], cwd=ROOT, check=True)
+    subprocess.run([*blender, "check_wrist.py"], cwd=ROOT, check=True)
     with TemporaryDirectory() as folder:
         work = Path(folder)
         frames = work/"frames"
@@ -29,6 +30,8 @@ def main():
         if len(files) != 14:
             raise ValueError("incomplete study set")
         subprocess.run([*blender, "verify_rig.py", "--", *files], cwd=ROOT, check=True)
+
+        subprocess.run([*blender, "check_posed.py", "--", frames, studies], cwd=ROOT, check=True)
 
         # This thumb passes angular limits but crosses the middle finger.
         # A successful test must reject it specifically at the surface gate.

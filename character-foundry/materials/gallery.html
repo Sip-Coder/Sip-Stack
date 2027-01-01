@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Sip · Surface studies</title>
+<style>
+*{box-sizing:border-box}
+body{background:#112126;color:#edf4ee;font:15px/1.45 system-ui;margin:0}
+main{max-width:1380px;margin:auto;padding:28px 40px}
+header,nav,figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:normal 42px Georgia,serif;margin:0}
+small{color:#a4cfbe;font:12px monospace;letter-spacing:.07em}
+p{color:#bdd1d1;margin:8px 0 20px}
+select,button{border:1px solid #496366;border-radius:4px;background:#1d3439;color:inherit;padding:9px;font:inherit}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+figure{background:#1b3136;border-radius:8px;overflow:hidden;margin:0}
+img{display:block;width:100%}
+figcaption{padding:10px 14px;color:#fbf1da}
+figcaption b{text-transform:capitalize}
+figcaption span{color:#b9d4d0;font:13px monospace}
+footer{margin-top:17px;color:#a3bfbd}
+</style>
+<main>
+<header><div><small>SIP STACK &nbsp; / &nbsp; CHARACTER FOUNDRY</small><h1>Surface studies</h1></div>
+<nav>
+<select aria-label="Study" id="actor"><option value="">All surfaces</option></select>
+<select aria-label="Resolution" id="tier"><option>desktop</option><option>portrait</option><option>mobile</option></select>
+<select aria-label="Light" id="light"><option>studio</option><option>grazing</option><option>rim</option></select>
+<select aria-label="Maps" id="mode"><option value="mapped">PBR tiles</option><option value="flat">Scalar only</option><option value="pair">Scalar / tiles</option></select>
+</nav></header>
+<p id="status" role="status">Preparing studio…</p>
+<section></section>
+<footer>Seed 06 &nbsp; · &nbsp; Physical tile width in mm &nbsp; · &nbsp; Editable color studies &nbsp; · &nbsp; No production assets replaced</footer>
+</main>
+<script type="module" src="gallery.js"></script>
+</html>

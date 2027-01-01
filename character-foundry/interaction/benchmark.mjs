@@ -1,8 +1,10 @@
 // Opt-in offline microbenchmark. Production never imports the WASM bindings.
-import {readFileSync,statSync} from 'node:fs';
+import {evidence} from './evidence.mjs';
+import {statSync} from 'node:fs';
 import {performance} from 'node:perf_hooks';
 import {cpus} from 'node:os';
 import assert from 'node:assert/strict';
+import {sweep} from './sweep.mjs';
 import {separation,orientedBox} from './geometry.mjs';
 
 const source = new URL('./.bench/node_modules/@dimforge/rapier3d-compat/rapier.mjs',import.meta.url);
@@ -11,7 +13,7 @@ const {default:R} = await import(source);
 await R.init();
 const initMs = performance.now()-start;
 assert.equal(R.version(),'0.19.3');
-const rows = JSON.parse(readFileSync(new URL('./.bench/picker.json',import.meta.url)));
+const rows = evidence(['picker']).picker.data;
 assert.equal(rows.length,531);
 const vector = ([x,y,z]) => ({x,y,z});
 const identity = {x:0,y:0,z:0,w:1};
@@ -45,6 +47,24 @@ function rotated(k) {
     broad:()=>separation(aabb,[...world,radius,radius,radius])<=0
   };
 }
+// Fixed-size tools sweep past a moving support. All endpoints are clear.
+// Alternate crossings and near misses. The velocity unit is metres/step.
+function crossing(i) {
+  const y=i%2?.024:.008, shift=.002*(i%9);
+  const a=[-.07,y,0,.008,.006,.01], b=[shift,0,0,.01,.01,.03];
+  const c=[.07,y,0,...a.slice(3)], d=[shift-.01,0,0,...b.slice(3)];
+  const tool=new R.Cuboid(...a.slice(3)), support=new R.Cuboid(...b.slice(3));
+  const from=vector(a), base=vector(b), va=vector([.14,0,0]), vb=vector([-.01,0,0]);
+  const cast=()=>tool.castShape(from,identity,va,support,base,identity,vb,0,1,true);
+  assert.ok(separation(a,b)>0 && separation(c,d)>0);
+  const t=sweep(a,b,c,d)?.enter;
+  const rapier=cast()?.time_of_impact;
+  assert.equal(t!==undefined,i%2===0);
+  assert.equal(t!==undefined,rapier!==undefined);
+  return {analytic:()=>sweep(a,b,c,d)!==null,rapier:()=>cast()!=null,
+    error:t===undefined?0:Math.abs(t-rapier)};
+}
+
 function measure(cases) {
   const truth = cases.map(c=>c.rapier());
   assert.deepEqual(cases.map(c=>c.analytic()),truth);
@@ -67,6 +87,7 @@ function measure(cases) {
   }
   return {samples:cases.length,hits,disagreements:0,...times};
 }
+const crossings=rows.map((_,i)=>crossing(i));
 const actual = rows.map(({boxes})=>pair(...boxes));
 const synthetic = rows.map((_,i)=>rotated(i));
 const control = rows.map(({boxes:[a,b]})=>pair(a,[...a.slice(0,3),...b.slice(3)]));
@@ -75,4 +96,5 @@ assert.ok(synthetic.some(c=>c.analytic()) && synthetic.some(c=>!c.analytic()));
 console.log(JSON.stringify({node:process.version,cpu:cpus()[0].model,rapier:R.version(),
   moduleBytes:statSync(source).size,initMs:+initMs.toFixed(2),positiveControls:control.length,
   picker:measure(actual),rotating:measure(synthetic),
+  crossing:{...measure(crossings),maxStepError:Math.max(...crossings.map(c=>c.error))},
   broadFalsePositives:synthetic.filter(c=>c.broad()&&!c.rapier()).length},null,2));

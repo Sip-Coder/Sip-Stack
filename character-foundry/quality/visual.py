@@ -36,7 +36,8 @@ def compare(a, b):
     covariance = average(x*y)-u*v
     c1, c2 = (255*.01)**2, (255*.03)**2
     score = ((2*u*v+c1)*(2*covariance+c2))/((u*u+v*v+c1)*(vx+vy+c2))
-    return dict(ssim_loss=max(0., 1-float(score[union].mean())),
+    loss = 0. if np.array_equal(a, b) else max(0., 1-float(score[union].mean()))
+    return dict(ssim_loss=loss,
                 silhouette_loss=float(1-overlap), foreground=int(masks[1].sum()),
                 border_pixels=int(union.sum()-union[1:-1, 1:-1].sum()))
 
@@ -48,7 +49,12 @@ def run(reference, current, output, i):
         raise ValueError("Use independent captures")
     meta = json.loads((current / f"{i}.json").read_text())
     base = json.loads((reference / f"{i}.json").read_text())
+    if "error" in meta or "error" in base:
+        raise ValueError("Capture failed")
     match(base, i, meta, base["revision"])
+    probe = meta.get("probe")
+    if not isinstance(probe, str) or len(probe) != 64 or probe != base.get("probe"):
+        raise ValueError("Camera or probe version changed. Recapture controls.")
     if meta["id"] != i or any(meta[k] != base[k] for k in ("three", "chromium")):
         raise ValueError("Unmatched appearance or renderer")
     frames = {}
@@ -73,8 +79,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     for name in ("reference", "current", "output"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("ids", type=int, nargs="+")
+    parser.add_argument("ids", type=int, nargs="*")
     args = parser.parse_args()
     args.output.mkdir(parents=True)
-    for index in args.ids:
-        run(args.reference, args.current, args.output, index)
+    failures = {}
+    for index in args.ids or range(576):
+        try:
+            run(args.reference, args.current, args.output, index)
+        except (ValueError, KeyError, OSError) as exc:
+            failures[index] = str(exc)
+    if failures:
+        (args.output / "errors.json").write_text(json.dumps(failures, indent=2))
+        raise SystemExit(f"{len(failures)} visual comparisons incomplete")

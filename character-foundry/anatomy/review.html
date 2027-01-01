@@ -11,7 +11,9 @@ header,.row,nav{display:flex;align-items:center;justify-content:space-between;ga
 header{padding-bottom:16px;border-bottom:1px solid #b9c9c1}
 h1{font:38px Georgia,serif;margin:4px 0}
 small,.cap{font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase}
-label{display:flex;align-items:center;gap:8px}
+label{display:flex;align-items:center;gap:8px;max-width:100%}
+#take{min-width:0;max-width:min(63vw,380px)}
+#notes button,#source{overflow-wrap:anywhere}
 button,select{background:#fffef8;border:1px solid #a8bdb7;padding:8px 12px;color:inherit;font:inherit;border-radius:5px;cursor:pointer}
 button:hover,button:focus,select:focus{border-color:#086e67}
 #play{background:#174944;color:white;min-width:93px}
@@ -37,7 +39,8 @@ footer{padding:14px 0;border-top:1px solid #c0c9c1;margin-top:16px}
 </style>
 <main>
 <header><div><small>Sip Character Foundry &nbsp; / &nbsp; Anatomy</small><h1>Body review</h1></div>
-<label>Take <select id="take"></select></label></header>
+<div class="row"><label>Take <select id="take"></select></label>
+<label><input type="checkbox" id="match">Keep time and orbit</label></div></header>
 <div class="views">
 <figure><div class="cap">Front · <span id="turn"></span></div><canvas id="front" aria-label="Rotatable projection"></canvas></figure>
 <figure><div class="cap">Profile · +90°</div><canvas id="side" aria-label="Orthogonal projection"></canvas></figure>
@@ -136,8 +139,10 @@ function seek(i){
   index=Math.max(0,Math.min(frames.length-1,i));clock=frames[index].t;refresh();
 }
 function select(){
+  const target=clip && $('match').checked ? frames[index].t-frames[0].t : null;
   clip=clips[$('take').selectedIndex];frames=clip.frames;
-  $('timeline').max=frames.length-1;$('yaw').value=0;
+  $('timeline').max=frames.length-1;
+  if(target===null)$('yaw').value=0;
   $('source').textContent=clip.source;
   const peak=clip.peaks;
   $('metrics').textContent='Slide '+(peak.slide_mm?.toFixed(3)??'—')+' mm · length Δ '+peak.length_change_pct.toFixed(2)+'%';
@@ -148,7 +153,13 @@ function select(){
     b.onclick=()=>seek(flag.t==null?0:frames.findIndex(f=>f.t>=flag.t-1e-6));$('notes').append(b);
   }
   if(!$('notes').children.length)$('notes').textContent='No review flags at the selected thresholds.';
-  seek(0);
+  let nearest=0;
+  if(target!==null){
+    const time=frames[0].t+target;
+    for(let i=1;i<frames.length;i++)
+      if(Math.abs(frames[i].t-time)<Math.abs(frames[nearest].t-time))nearest=i;
+  }
+  seek(nearest);
 }
 $('take').onchange=select;
 $('timeline').oninput=e=>seek(+e.target.value);
@@ -160,7 +171,7 @@ function play(d){
 }
 $('play').onclick=()=>play(direction?0:1);$('reverse').onclick=()=>play(direction===-1?0:-1);
 function tick(now){
-  if(direction){
+  if(direction && now>=previous){
     clock+=direction*(now-previous)*.001*Number($('rate').value);previous=now;
     if(clock>frames.at(-1).t)clock=frames[0].t;
     if(clock<frames[0].t)clock=frames.at(-1).t;

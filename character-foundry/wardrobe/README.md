@@ -72,7 +72,7 @@ The reduction gate runs the swept sphere check on reconstructed float32 keyframe
 CHROME=/usr/bin/chromium python3 check_three.py /path/to/vendor out/apron.glb
 ```
 
-The check intercepts all requests locally and compares actual WebGL pixels for different poses, a reverse seek and the loop boundary. Budget is one draw, 336 triangles, 195 vertices, 8 morph targets. Reprofile on physical iOS and Android devices before signing off. GLB byte size does not include decoded GPU morph textures or texture mipmaps.
+The check intercepts all requests locally and compares actual WebGL pixels for different poses, a reverse seek and the loop boundary. Budget for the plain panel is one draw, 336 triangles, 195 vertices and eight morph targets. Reprofile on physical iOS and Android devices before signing off. GLB byte size does not include decoded GPU morph textures or texture mipmaps.
 
 ## Folded accessories
 
@@ -131,3 +131,149 @@ python3 check_three.py /path/to/vendor out/dressed/apron.glb
 Use a fresh output directory. The dresser checks the input map hashes against the recipe, wraps the original physical tile in rest-panel millimetres, then adds a turned hem, recessed seam, interrupted topstitch and directional tension around pocket corners. The pocket is relief for distance viewing. Give a usable opening its own panel and anchors at close range. Wrinkles are locked to rest UVs and should be replaced by pose-dependent shapes for moving compression zones.
 
 Generate the joint height field before differentiating. The swatch derivative accounts for changing panel width. Positive V in this GLB points down the PNG. Its tangent handedness is −1. This differs from a standalone flipped texture, so rebuild slopes from physical height to avoid an accidental second green inversion. Tangents use the mean pose. Check rotating highlights in large deformations. Keep base color in sRGB and perform thread blending in linear light. ORM shares occlusion R, roughness G and metal B. Each output contains three 256² PNGs embedded in the GLB. Budget about 1 MiB for decoded RGBA8 including mips when shared, plus geometry and morph storage. Validate residency on target hardware.
+
+## Existing hero diagnostic
+
+Use a full checkout with the existing `tools/characters-surfaces.mjs` helper. Serve `docs/` locally. Run from wardrobe with Playwright. These are **read-only baseline diagnostics**, separate from the synthetic apron release tests. Each returns nonzero on contact findings, missing selected pairs, unavailable surfaces or harness errors. Preserve the output and exit status. Do not treat a missing report as a pass.
+
+```sh
+CHROME=/usr/bin/chromium python3 audit_pose.py http://127.0.0.1:8000 hummin --stride 1
+CHROME=/usr/bin/chromium python3 audit_pose.py http://127.0.0.1:8000 sippy --stride 1
+CHROME=/usr/bin/chromium python3 audit_pose.py http://127.0.0.1:8000 roma --stride 1
+```
+
+The harness steps the 810-tick studio sequence in the same order as `docs/people/models.js`. Stride controls measurement frequency only. The default of 15 measures 54 poses. Use 1 for every fixed-step pose. This uses the studio's high-detail tier. The loader selects real skinned surfaces and applies the Upgrade II pose before comparison. The scene is private to the browser process.
+
+- Hummin uses registered skirt, scarf and pouch pairs.
+- Sippy uses registered hoodie, quilted vest and zipper-placket layer pairs.
+- Roma's skinned outfit is batched. Compare the mounted pouch with that mesh. The test cannot independently isolate Roma's embroidery contacts.
+
+Counts are triangle-pair intersections or enclosed vertices, **not penetration depth**. The helper uses containment only for suitable closed volumes. A concealed sewn junction can register a crossing. Inspect the indicated frame, surfaces and local sample in the original camera before making a fit judgment. These counts must not be reported as the quality department's exposed penetration in mm. Recheck in motion and at each supported tier before publishing any replacement.
+
+Add `--project` to inspect frame zero in three orthographic views. The depth screen renders all visible opaque proxies, then isolates each layer. A near pixel indicates an inner surface within 0.003 mm of the nearest camera hit and 0.05–10 mm in front of the paired outer surface on that ray. The window is a diagnostic filter to avoid distant back surfaces. It excludes deeper overlaps. Report `nearPixels` alongside `commonPixels`, the number of rays hitting both layers. Zero common pixels means no coverage. Pixel coordinates start in the upper left. Double-sided, opaque geometry, projection, grazing angles and openings affect counts. They guide visual inspection only and do not override the triangle checks.
+
+### Studio baseline at 3391ee5
+
+Checked current scripted motion with `--stride 1` and separately `--stride 30 --project` on Chromium with software WebGL. Existing models were unchanged. No exclusions were added to make findings pass.
+
+| Selected pair | Frames reporting contact / 810 | Frame zero near pixels, front / left / right camera positions |
+|---|---:|---|
+| Sippy hoodie vs shirt | 810 | 0 / 0 / 0 |
+| Sippy quilted vest vs hoodie | 810 | 207 / 135 / 146 |
+| Sippy quilted vest vs shirt | 810 | 0 / 0 / 0 |
+| Sippy zipper plackets vs vest | 810 | 0 / 0 / 0 |
+| Sippy zipper plackets vs hoodie | 810 | 59 / 45 / 33 |
+| Roma pouch vs batched outfit | 794 | 5 / 0 / 4 |
+| Hummin ten selected pairs | 0 | No flags where covered. Several rear pouch pairs lack front coverage. |
+
+Sippy and Roma return exit code 1 on this baseline. Check the vest hem and front opening, then the pouch attachment behind Roma's strap. Some crossings may be internal construction. A garment change requires its own matched comparison. Hummin's selected surfaces returning zero does not certify untested layers or between-frame motion.
+
+## Rigid hardware on moving cloth
+
+```sh
+python3 fastener.py "$tiles" out/apron.npz out/rivets.glb
+CHROME=/usr/bin/chromium python3 check_three.py /path/to/vendor out/rivets.glb --studs
+```
+
+This optional close-up version uses three draws, 816 triangles and two nodes sharing one 240-triangle brass cap mesh. Keep the one-draw version for distance. Each marker resolves once in the apron UV island. Its translation follows the same barycentric weights on the **reduced** panel motion. Build an orthonormal basis from the posed triangle and use hemisphere-continuous quaternions to avoid a half-turn jump. Do not inherit cloth shear or nonuniform scale on metal. Seat data in node extras lets the renderer check the result.
+
+The Chromium check samples 192 poses, including three subframes between consecutive animation keys. It compares both node origins to their cloth anchors and all 16 rim samples to nearby morphed triangles. A test mounting 10 mm inward and 12 mm below the pocket lip straddled a fold, with a −0.122 mm minimum signed gap despite negligible center drift. Moving the mounts to 8.5 mm inward and 21.5 mm below the lip gave +0.1199 to +0.1201 mm on the XPBD study. This narrow stand-off is intentional. It is measured against the actual mesh, not the baked normal. Recheck after any pattern, tier or timing change. The caps have open hidden backs and no simulated shank.
+
+## Build and hand off an experiment
+
+Use a Git checkout. Run the following inside wardrobe, using a **new** destination per job. Python 3.12, NumPy 2.3.5 and Pillow are sufficient for the default CPU path. It produces the seven SVG studies, the two folded accessories and the reduced XPBD panel.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 build.py out/first --version v001
+```
+
+For all seven GLBs, add the Blender executable, a validated mobile denim recipe from the materials team and the local renderer module directory described above. Chromium playback runs for all five animated variants. The optional browser check uses Python Playwright. No ComfyUI checkpoint is needed to build the garments.
+
+```sh
+CHROME=/usr/bin/chromium OPENBLAS_NUM_THREADS=1 python3 build.py out/all --version v001 \
+  --blender /usr/bin/blender --tiles ../materials/.lab/tiles/denim-mobile-6 \
+  --vendor /path/to/vendor
+```
+
+Keep only runs with a complete `receipt.json` and verify its hashes before transfer. Each GLB has an adjacent [v1 manifest](../contracts/asset.schema.json) and a run record with generator hashes, versions and lab measurements. The identifiers refer to studies, never a live character revision. Change the version when bytes change. Keep raw caches and generated assets out of Git. Check the GLBs independently with Khronos glTF Validator. The Foundry gate must reject these handoffs as `Experiment only`. A successful lab run cannot approve identity, rights, mobile performance, geometry, motion, materials or human review. Follow the [production handoff](../OPERATIONS.md) for any candidate.
+
+Verify a trusted local run with `python3 verify_run.py out/all` using the core team's `jsonschema` dependency. The checker compares the entire file tree to the receipt, matches each GLB with its manifest and run record, checks the schema and requires the core gate's experiment rejection. Receipts are integrity records, not authenticated permission to publish.
+
+## Selecting a mobile treatment
+
+Start with **apron-compact** for a dressed mobile preview. It uses the same XPBD cache as the detailed versions. The garment UV color is reduced in linear light, with scalar roughness and no normal or ORM textures. Keep the full normal bake for a close shot and the rigid fasteners for detail work. One instance of each treatment was checked independently. Mixing two versions on the same body or switching targets midstroke needs its own transition test.
+
+| XPBD panel | Morph modes | Maps | GLB bytes | Maximum deviation | Minimum sampled gap |
+|---|---:|---|---:|---:|---:|
+| Plain | 8 | none | 52,692 | 1.54 mm | 3.44 mm |
+| Compact | 5 | 128² base | 52,588 | 2.64 mm | 3.24 mm |
+| Denim | 8 | 3 × 256² | 315,768 | 1.54 mm | 3.44 mm |
+| Rivets | 8 | 3 × 256² | 325,340 | 1.54 mm | 3.44 mm |
+
+Numbers refer to the base moving panel. PNG encoder and numerical library versions can change byte counts. The compact map costs about 85 KiB decoded at RGBA8 with a full mip chain, compared with 1 MiB for the three larger maps. Both exclude morph storage. Four modes missed the 4 mm maximum deviation budget at 4.36 mm. Five passed at 2.64 mm with 1.23° normal error at the 95th percentile, and the continuous 1 mm proxy gate passed again. The plain variant uses eight modes for a cleaner shape comparison.
+
+### Convergence study
+
+The 40-iteration, three-substep default balances fit and offline solve time for this grid. Doubling substeps improves peak strain, but changed the five-mode approximation from 2.64 to 3.54 mm. Raising mesh resolution alone made stretch worse with the unchanged iteration budget. Retune compliance and convergence at each resolution.
+
+| Grid | Iterations × substeps | Peak positive edge extension | Eight-mode maximum error |
+|---|---|---:|---:|
+| 13 × 15 | 6 × 3 | 11.54% | 1.36 mm |
+| 13 × 15 | 24 × 3 | 4.23% | 1.55 mm |
+| 13 × 15 | 40 × 3 | 3.08% | 1.54 mm |
+| 13 × 15 | 40 × 6 | 1.67% | 1.27 mm |
+| 25 × 29 | 40 × 3 | 9.75% | 2.08 mm |
+
+Reproduce individual rows from this directory. Geometry gates and fit error are independent. A small reduction error can faithfully preserve a bad simulation.
+
+```python
+from cloth import bake, metrics
+from mobile import reduce_clip
+trial = bake(nx=13, ny=15, iterations=40, substeps=3)
+print(metrics(trial))
+for count in (4, 5, 8):
+    print(reduce_clip(trial, count)[-1])
+```
+
+## Review an apron bake in Blender
+
+Blender 4.3.2 can clamp signed morph weights on import. The compact study lost
+14.43 mm of motion at the worst vertex with the default importer. Three.js plays
+the original signed data. Use a fresh background process to create an editable
+review copy from one of the five generated apron GLBs.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P blender_review.py -- \
+  out/apron.glb --save out/review.blend
+```
+
+Omit `--save` for a regression check alone. The script restores the signed range
+on the imported shape keys and checks evaluated apron positions against the GLB
+at 193 instants, including both endpoints. It rejects errors over 0.001 mm.
+The scene plays frames 0–47 at 24 fps. Frame 48 repeats frame 0. The review
+copy holds baked keys, with no live solver. This comparison covers the panel
+positions only. Use the Three.js check for hardware and renderer behavior.
+
+### Reproduce a camera finding
+
+Use a fresh directory per capture. The pose uses original materials with
+diagnostic lighting. Cyan marks the union of near pixels across selected
+pairs. Check the JSON for the contributing surfaces. The tick is independent
+of the triangle sampling stride. The commands still exit nonzero on geometry
+findings.
+
+```sh
+CHROME=/usr/bin/chromium python3 audit_pose.py http://127.0.0.1:8000 sippy \
+  --stride 30 --project-frame 180 --view back-right --capture out/vest
+CHROME=/usr/bin/chromium python3 audit_pose.py http://127.0.0.1:8000 roma \
+  --stride 30 --project-frame 330 --view left --capture out/strap
+```
+
+In a six-direction survey of 27 high-detail poses at 3391ee5, the back-right
+view at tick 180 showed red hoodie fabric through the quilted vest beside
+Sippy's backpack. The pair flagged 3,142 of 130,298 shared pixels. Check
+waist ease and layer separation before changing the vest outline.
+Roma's pouch flagged 230 of 1,469 shared pixels in the left view at tick 330.
+The cluster sits at the strap junction, where sewn overlap is plausible.
+The counts are camera-specific observations. Keep the two cases distinct
+when triaging potential defects.

@@ -74,3 +74,12 @@ class Foundry(unittest.TestCase):
             path.write_text(json.dumps({**data, **change}))
             with self.assertRaises((ValueError, ValidationError)):
                 validate(path)
+
+    def test_reports(self):
+        out = self.root / "reports"
+        receipt = self.client.retrieve({"2": {"text": ['{"subject":"Roma"}']}}, out)
+        self.assertEqual(json.loads((out / receipt[0]["file"]).read_text()), {"subject":"Roma"})
+        self.assertEqual(receipt[0]["node"], "2")
+        for bad in ["{", '{"x":NaN}', "3"]:
+            with self.assertRaises(ComfyError):
+                self.client.retrieve({"2": {"text": [bad]}}, self.root / "invalid")

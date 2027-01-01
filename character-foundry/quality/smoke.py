@@ -21,4 +21,11 @@ with sync_playwright() as pw:
         assert page.locator("aside button").count() == 0
         assert not errors and page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.close()
+    page = browser.new_page()
+    page.set_content(Path(__file__).with_name("dashboard.html").read_text())
+    page.set_input_files("#report", Path(sys.argv[1]).with_name("report.json"))
+    page.wait_for_selector("aside button")
+    assert page.locator("aside button").count() == 576
+    page.fill("#query", "#11")
+    assert page.locator("aside button").count() == 1
     browser.close()

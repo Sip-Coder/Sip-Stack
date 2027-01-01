@@ -79,3 +79,47 @@ class ProvenanceTests(unittest.TestCase):
         self.assertEqual(identity_flags(index), {0: [1], 1: [0]})
         index["appearances"][1]["name"] = "A"
         self.assertEqual(identity_flags(index), {})
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_unmeasured_catalog_never_clears(self):
+        from run import release_blockers
+        report = audit.build("fixture")
+        self.assertEqual(len(release_blockers(report)), 2)
+        report["production"]["complete"] = True
+        self.assertEqual(release_blockers(report), ["Unverified categories or unresolved reviews"])
+        report["cards"].pop()
+        self.assertIn("Catalog coverage incomplete", release_blockers(report))
+
+
+class ProductionMappingTests(unittest.TestCase):
+    def test_individual_binding(self):
+        from production import scoped_results
+        rows = audit.inventory()
+        log = ('Checking visitors\n{"id":1,"frames":232,"gap":0}\n'
+               "visitors {'status': 'pass', 'seconds': 1}\n")
+        evidence = scoped_results(rows, log, {"visitors": {"status": "pass"}})
+        self.assertEqual(list(evidence), [132])
+        self.assertEqual(evidence[132][0]["readings"]["frames"], 232)
+        self.assertEqual(scoped_results(rows, log, {"visitors": "untested"}), {})
+        self.assertEqual(scoped_results(rows, log, {"visitors": {"status": "fail"}}), {})
+        with self.assertRaises(ValueError):
+            scoped_results(rows, log.replace('"id":1', '"id":0'), {"visitors": {"status": "pass"}})
+
+
+class SnapshotTests(unittest.TestCase):
+    def test_snapshot(self):
+        import csv
+        from snapshot import freeze, field
+        report = audit.build("fixture")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/"run"
+            freeze(report, folder)
+            with (folder/"scorecards.csv").open(newline="") as stream:
+                cards = list(csv.DictReader(stream))
+            self.assertEqual(len(cards), 576)
+            self.assertTrue(all(c["verified"] == "0" and not c["triangles"] for c in cards))
+            self.assertEqual(field("=1"), "'=1")
+            report["cards"].pop()
+            with self.assertRaises(ValueError):
+                freeze(report, folder)

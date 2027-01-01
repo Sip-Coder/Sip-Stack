@@ -19,12 +19,14 @@ ACTIONS = {
 }
 
 
-def workflow(subject, prefix, model=None, control=None, seed=307):
+def workflow(subject, prefix, model=None, control=None, seed=307, denoise=.32):
     """Make an API prompt, not a frontend canvas serialization."""
     if subject not in HUMANS:
         raise ValueError("human benchmark required")
     if bool(model) != bool(control):
         raise ValueError("checkpoint and matching depth ControlNet must be supplied together")
+    if not 0 < denoise <= 1:
+        raise ValueError("denoise must be in (0, 1]")
     graph = {}
 
     def node(i, op, **inputs):
@@ -57,7 +59,7 @@ def workflow(subject, prefix, model=None, control=None, seed=307):
         latent = node(12, "SetLatentNoiseMask", samples=encoded, mask=mask)
         sample = node(13, "KSampler", model=checkpoint, seed=seed, steps=24, cfg=5.,
                       sampler_name="euler", scheduler="normal", positive=cond, negative=["10", 1],
-                      latent_image=latent, denoise=.32)
+                      latent_image=latent, denoise=denoise)
         source = node(14, "VAEDecode", samples=sample, vae=vae)
     result = node(15, "ImageCompositeMasked", destination=rgb, source=source,
                   mask=mask, x=0, y=0, resize_source=False)
@@ -98,7 +100,7 @@ class LocalOnly(HTTPRedirectHandler):
         raise ValueError("ComfyUI should not redirect")
 
 
-def run(graph, port, target):
+def run(graph, port, target, resume=None):
     client = build_opener(ProxyHandler({}), LocalOnly())
 
     def api(path, body=None):
@@ -108,18 +110,32 @@ def run(graph, port, target):
         with client.open(req, timeout=45) as response:
             return response.read()
 
-    info = json.loads(api("object_info"))
-    preflight(graph, info)
-    job = json.loads(api("prompt", {"prompt": graph}))["prompt_id"]
-    for _ in range(600):
+    if resume is None:
+        info = json.loads(api("object_info"))
+        preflight(graph, info)
+        job = json.loads(api("prompt", {"prompt": graph}))["prompt_id"]
+    else:
+        job = resume
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", job):
+        raise ValueError("invalid job ID")
+    print(f"Waiting for {job}. To recover, replace --queue with --resume {job}", flush=True)
+    return collect(api, graph, job, target)
+
+
+def collect(api, graph, job, target):
+    deadline = time.monotonic()+3600
+    while time.monotonic() < deadline:
         record = json.loads(api("history/"+job)).get(job)
         if record:
+            prompt = record["prompt"]
+            if prompt[1] != job or prompt[2] != graph:
+                raise ValueError("server job does not match saved graph")
             if record["status"]["status_str"] != "success":
                 raise RuntimeError(f"ComfyUI job {job} failed")
             image = record["outputs"]["16"]["images"][0]
             target.write_bytes(api("view?"+urlencode(image)))
             return job
-        time.sleep(1)
+        time.sleep(2)
     raise TimeoutError(f"job {job} is still pending, check the server before retrying")
 
 
@@ -147,13 +163,13 @@ def check_output(directory, prefix, output):
     return {"outsideMax": outside_max, "changedPixels": changed.histogram()[255]}
 
 
-def publish(folder, prefix, stem, graph, port):
+def publish(folder, prefix, stem, graph, port, resume=None):
     output = folder/(stem+".png")
     receipt = folder/(stem+".receipt.json")
     inputs = sources(folder, prefix, stem)
     with TemporaryDirectory(dir=folder) as temp:
         candidate = Path(temp)/"candidate.png"
-        job = run(graph, port, candidate)
+        job = run(graph, port, candidate, resume)
         metrics = check_output(folder, prefix, candidate)
         if sources(folder, prefix, stem) != inputs:
             raise ValueError("source changed during sampling")
@@ -175,7 +191,10 @@ def main():
     parser.add_argument("--checkpoint", help="approved SD 1.5 checkpoint")
     parser.add_argument("--depth", help="matching SD 1.5 depth ControlNet")
     parser.add_argument("--seed", type=int, default=307)
-    parser.add_argument("--queue", action="store_true", help="submit to local ComfyUI")
+    parser.add_argument("--denoise", type=float, help="study strength, default 0.32")
+    execution = parser.add_mutually_exclusive_group()
+    execution.add_argument("--resume", help="collect a prior job ID without submitting a prompt")
+    execution.add_argument("--queue", action="store_true", help="submit to local ComfyUI")
     parser.add_argument("--port", type=int, default=8188)
     args = parser.parse_args()
     summary = check(args.capture)
@@ -187,7 +206,10 @@ def main():
     if args.take and not re.fullmatch("[a-zA-Z0-9_-]{1,40}", args.take):
         parser.error("use a short alphanumeric take label")
     staged = args.take+"-"+prefix if args.take else prefix
-    graph = workflow(args.subject, staged, args.checkpoint, args.depth, args.seed)
+    if args.denoise is not None and not args.checkpoint:
+        parser.error("--denoise requires a study model pair")
+    graph = workflow(args.subject, staged, args.checkpoint, args.depth, args.seed,
+                     .32 if args.denoise is None else args.denoise)
     for layer in ("rgb", "depth", "mask"):
         filename = f"{prefix}-{layer}.png"
         data = (args.capture/filename).read_bytes()
@@ -195,6 +217,8 @@ def main():
         if dst.exists():
             if dst.read_bytes() != data:
                 raise FileExistsError(f"choose a different --take label: {dst}")
+        elif args.resume:
+            parser.error("resume requires original staged inputs")
         else:
             with dst.open("xb") as handle:
                 handle.write(data)
@@ -204,12 +228,14 @@ def main():
         parser.error("output exists, supply a unique --take label")
     if path.exists() and json.loads(path.read_text()) != graph:
         parser.error("different graph exists, supply a unique --take label")
+    if args.resume and not path.exists():
+        parser.error("resume requires existing API graph")
     if not path.exists():
         with path.open("x") as handle:
             handle.write(json.dumps(graph, indent=2)+"\n")
     print(path)
-    if args.queue:
-        job = publish(args.capture, prefix, stem, graph, args.port)
+    if args.queue or args.resume:
+        job = publish(args.capture, prefix, stem, graph, args.port, args.resume)
         print(f"verified {job}: {stem}.png")
 
 

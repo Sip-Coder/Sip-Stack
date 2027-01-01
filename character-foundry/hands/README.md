@@ -63,20 +63,24 @@ The signed measurements are in prop-local millimetres. Pia uses the analytic pee
 python comfy.py output/benchmark pia dorsal --input "$COMFY/input" --port 8189 --queue
 ```
 
-4. After human approval of the model pair, place an SD 1.5 checkpoint in `models/checkpoints` and its matching SD 1.5 depth ControlNet in `models/controlnet`. Record source, revision, hashes, license and reviewer for both in your job record. The script neither downloads models nor verifies their family from names. Use their actual ComfyUI names.
+4. For production use, review the model rights first. Place an SD 1.5 checkpoint in `models/checkpoints` and its matching SD 1.5 depth ControlNet in `models/controlnet`. Record source, revision, hashes, license and reviewer for both in your job record. The script neither downloads models nor verifies their family from names. Use their actual ComfyUI names. To reproduce the local research setup, [check both file hashes](SOURCES.md#reproducing-the-local-depth-experiment) before starting.
 
 ```sh
 python comfy.py output/benchmark leo perspective --input "$COMFY/input" --port 8189 \
   --checkpoint "$SD15_CHECKPOINT" --depth "$SD15_DEPTH" --seed 307 --take spoon01
 ```
 
-This stages the inputs and exports the prompt. Add `--queue` to execute locally. Choose `pia`, `leo`, `host-glass` or `host-bottle`. The stock-node [proof](workflows/proof.api.json) and [study](workflows/study.api.json) files are ComfyUI **API** prompts for the Pia example, not canvas serializations. The study file contains placeholders. Generate a prompt with the CLI instead of sending the placeholders. A full study uses VAE encoding, a one-pixel inward mask, depth conditioning, 24 Euler steps, CFG 5 and 0.32 denoise. Both noise and final compositing are masked. The output check rejects an unchanged edit or changes above one RGB code value on fully black mask pixels.
+This stages the inputs and exports the prompt. Add `--queue` to execute locally. Choose `pia`, `leo`, `host-glass` or `host-bottle`. The stock-node [proof](workflows/proof.api.json) and [study](workflows/study.api.json) files are ComfyUI **API** prompts for the Pia example, not canvas serializations. The study file contains placeholders. Generate a prompt with the CLI instead of sending the placeholders. The default study uses VAE encoding, a one-pixel inward mask, depth conditioning, 24 Euler steps, CFG 5 and 0.32 denoise. Both noise and final compositing are masked. The output check rejects an unchanged edit or changes above one RGB code value on fully black mask pixels.
+
+For a controlled repeat, keep the camera, seed and model pair fixed. Use another take label and vary only the study strength, for example `--take spoon02 --denoise 0.15`. Review small nails, the base of the thumb and skin color against the original. Lower denoise still involves a VAE round trip and may blur details.
 
 Use multiple camera views with the same seed for comparison. They are independent images and do not guarantee multi-view consistency. Do not apply generated textures, replace faces or publish these studies automatically. Compare against the source prop silhouette, checks and contact evidence. Repair the 3D rig before accepting a new binding. Hummin is blocked from this path.
 
 ### Optional landmark overlay
 
 Install MediaPipe and Pillow in their own environment and supply a reviewed task file locally. Run `python landmarks.py output/benchmark /path/to/hand_landmarker.task`. The overlays and `landmarks/detections.json` include candidates and explicit manual-review statuses. They do not modify masks, change grips or override rejection. A missed detection behind the apple is not a missing-digit diagnosis.
+
+New captures include projected terminal ring centres for all five digits. The overlay marks these in cyan and detector joints in white. The JSON lists image-space differences in pixels, including hidden digits. Any difference above 5% of the image width sends that view to manual review. This threshold is a triage heuristic. Foreshortening, occlusion and the difference between the ring centre and the anatomical tip all affect it. Legacy captures without projected tips cannot perform this comparison.
 
 ## Blender rig and retopology studies
 
@@ -102,3 +106,70 @@ For a reproducible temporary build use `python smoke.py`. It runs the unit suite
 ### Rechecking a take
 
 Capture into an empty directory. Each queued result gets a local receipt binding the three input layers, measurements, API graph and output by SHA-256. Run `python receipt.py output/benchmark/*.receipt.json` after moving a batch or before review. A changed file fails verification. These are integrity checks, not signatures. The graph identifies weights by filename only. Record the model digests and runtime separately. The pixel count measures changes exceeding one code value in any channel. Failed mask checks discard the local candidate. The separate ComfyUI server may retain its own copy. Supply a different `--take` for a new graph or render.
+
+### Offline visual review
+
+Build a self-contained HTML file from the 70 checked images. Select a layer to compare all five angles in one row. Choose any frame to enlarge it. Esc returns to the row. The mechanical row has only RGB and depth.
+
+```sh
+python review.py output/benchmark output/review.html
+CHROME=/usr/bin/chromium python check_review.py output/review.html
+```
+
+To build the complete model-free set on a running loopback instance:
+
+```sh
+for subject in pia leo host-glass host-bottle; do
+  for angle in dorsal palm lateral underside perspective; do
+    python comfy.py output/benchmark "$subject" "$angle" --take batch \
+      --input "$COMFY/input" --port 8189 --queue || break 2
+  done
+done
+python review.py output/benchmark output/proofs.html --proofs batch
+```
+
+Add `--proofs batch` for a full set of 20 verified human proofs made with `--take batch`. Use `--proofs` alone for unnamed takes. Add `--studies output` to include the seven right-hand rows after rendering to `output/clay` with the corresponding audits under `output/rigs`. Use a new HTML filename for each review. Measurements are static, in the same order as the digits on the rig. A positive margin is a gap. Review the actual grips even where the minimal contact rule passes.
+
+### Held contact through a cycle
+
+```sh
+CHROME=/usr/bin/chromium python capture.py http://127.0.0.1:8383 output/cycle --sweep 60
+python check_capture.py output/cycle
+```
+
+Use 24, 30 or 60 fps. The still must be in a held pose. The additional numeric sweep samples through the wrap and revisits the quarter mark. Pia (6.58 s) and Leo (6.90 s) keep the prop. The tasting host deliberately sets down each vessel. The release and close times follow the wine action in `equip-grips.js`. Contact is required under full pressure. With every finger released the hand must clear the proxy. The intervening ramps and all other frames retain the penetration limit. A change over 0.05 mm on backward seek rejects the loop. Update the timings with authored changes to the actions, independently of measured gaps.
+
+`heldMinMM` and `heldMaxMM` are per-digit ranges while holding. `stepMM` is the largest one-frame change in **margin** over the whole loop including withdrawal. It cannot detect tangential slip. Inspect the raw `cycle.rows` in measurements.json before diagnosing a large step. These distances are to the chosen contact section, so they cannot rule out collision with the bowl or neck.
+
+### Check an edited Blender study
+
+Keep the matching source frame. After moving a pad target or posing a joint, save a working copy and run the following from this directory.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P posed.py -- \
+  output/rigs/fruit-R.blend output/frames/fruit-R.json output/posed-fruit.json --frames 1 12 24
+```
+
+Omit `--frames` for the saved frame. The read-only inspector evaluates constraints at each requested frame. It transforms bones, the subdivided skin and the rigid contact proxy back into palm space, then checks current flexion, joint connections, self-overlap, pad contact and penetration. Moving the entire study rigidly preserves contact. A mismatched bind pose, detached metacarpal or unsupported transform stops the command. Failed geometric checks produce a nonzero exit with details in a new JSON file.
+
+Use this on trusted generated studies with unchanged topology, names, neutral axes, radii, modifier setup and proxy geometry. Keep unit scale. It checks sampled frames and cannot certify intermediate motion, custom meshes or a wrist graft onto a different character.
+
+### Measure a human wrist graft
+
+On a disposable Blender working copy, keep hand and forearm as separate objects until the join passes. Mark both objects with the string custom property `hand_kind` set to `human`. Give each mesh a vertex group named `Wrist seam` with weight 1 on its open edge ring only. Match vertex counts and keep evaluation order stable. With Blender scene units set correctly, run:
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P wrist_export.py -- \
+  work.blend Hand Forearm R output/join.json --frames 1 8 16 24
+python wrist.py output/join.json
+```
+
+The exporter reads evaluated world positions in mm and geometric vertex normals. The first frame establishes the closest cyclic pairing in either winding direction. Subsequent frames must maintain it. Review at rest and maximum twist. A point mismatch over 0.25 mm or a normal mismatch over 15° rejects the join. These are adjustable production review tolerances, separate from the 1 mm wrist centre limit. Error indices are zero-based sample and hand-loop positions. This test cannot assess UVs, material seams or custom split shading. Do not use it on Hummin's independent plates.
+
+### Slow CPU jobs and interrupted clients
+
+The local client prints the ComfyUI job ID and waits up to one hour. If interrupted, repeat the exact command with `--resume JOB_ID` in place of `--queue`. Keep the same running server, source directory, staged layers, take label, seed and model names. Recovery reads history and the saved image without submitting another prompt. The returned job ID and API graph must match. The same mask check and local receipt apply. A cleared server history cannot be reconstructed. A matching filename does not prove the model or staged bytes remained unchanged during an interruption.
+
+### Compare generated candidates
+
+Run `python compare.py output/comparison.html output/benchmark/*-study.receipt.json` after sampling. You can supply receipts from multiple folders. This rechecks the hashes, reruns the outside-mask test and embeds the source, study, mask and depth for offline inspection. Move the split across each finger and switch between complete views to check the wrist transition. Reject an edit that loses a tendon, creates a crease across the wrong joint or hides the contact edge. Return to the posed mesh for any anatomical or contact repair.
