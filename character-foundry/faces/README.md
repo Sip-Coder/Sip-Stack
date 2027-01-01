@@ -72,3 +72,5 @@ At b7cb8d9, all 604 animation plates returned a single detection. The numbers be
 | Aline | 0.51 mm | −0.17 | 0.32 | 11.72% |
 
 Aline's current action barely opens her mouth. Use this as a quiet-work example, not as speech calibration. For all four prefer the native mouth controls. A projected gap can offer a secondary cue after calibration. Require manual review of any automatic reconstruction. At 60 Hz the campus eyelid margins came within 0.5 mm bilaterally for 3–4 consecutive samples per closure on Leo and 3 on Aline. Those are near-contact intervals only, not total blink durations. The Hero cheek spans varied by 1.10 and 1.65 mm respectively while their lateral jaw markers stayed within 0.002 mm of their original width. These results describe the source rigs. They do not establish medical limits.
+
+See [the expression and rig bridge](BRIDGE.md) for the ComfyUI rehearsal, Blender shape keys and Three.js round trip.
