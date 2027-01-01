@@ -34,3 +34,23 @@ Use the repository's [Sippy](../../characters-review/sippy-detail-fabric.jpg), [
 Use [embroidery.js](../../docs/characters/embroidery.js), [hummin-scarf.js](../../docs/characters/hummin-scarf.js), [hummin-cloth.js](../../docs/characters/hummin-cloth.js) and [hummin-pouches.js](../../docs/characters/hummin-pouches.js) as placement references. For close-ups use a turned edge and a recessed seam channel with offset topstitching. At distance bake thread relief into a normal map and keep only boundary-changing folds and hardware. A thin opaque back face can represent the lining on mobile. Avoid stacked coplanar decals.
 
 [Research and commercial use](RESEARCH.md)
+
+## Offline cloth lab
+
+Python with NumPy (tested 2.3.5) or Blender 4.3.2 with bundled NumPy. No GPU, model downloads or network needed.
+
+```sh
+python3 cloth.py out/apron.npz
+blender --background --factory-startup -t 2 --python-exit-code 1 -P blender_bake.py -- out/native.npz
+python3 clearance.py out/apron.npz --margin-mm 1
+python3 clearance.py out/native.npz --margin-mm 1
+```
+
+Both experiments use the Hummin-inspired skirt block, 13 × 15 vertices, Y up, metres, two seconds at 24 fps. A 112 mm sphere moves into a pinned panel to represent a moving knee. The top row stays fixed. A one-cycle pre-roll allows the sphere to enter gradually. Capture two more cycles, blend equivalent phases with smoothstep so the endpoints are the same sample, then check again. Native Blender uses two circular three-tap smoothing passes after the blend. Raw cloth is history-dependent. Export the processed cache for seeking.
+
+- **CPU XPBD** uses area-weighted vertex mass, warp/weft structural springs, shear diagonals, two-edge distance bending proxies, three substeps and 40 iterations per substep. Each constraint solves Δλ = (−C − αλ)/(Σw + α), with α = compliance / Δt². Multipliers persist within a substep. The 5 mm collision allowance plus half thickness protects triangle interiors when projecting vertices. Treat these coefficients as illustrative. There is no friction or self-contact in this CPU study.
+- **Blender** runs a fresh native point-cache bake with quad cloth, a pin group, self collision and an animated icosphere. The script converts Blender coordinates back to Y-up on extraction. The file saved is evaluated geometry. Blender modifier settings and intermediate caches stay offline.
+- **Cache contract** is an NPZ with numeric arrays only. `frames[F,V,3]` includes the closing sample. `faces[T,3]` contains zero-based indices. `centers[F,K,3]` and `radii[K]` describe moving sphere proxies with fixed radii. For export keep `fps`, `rest[V,3]`, `uv[V,2]`, `pinned[P]`. Use the supplied grid ordering for structural metrics. Replace the synthetic sphere track with approved overlapping proxies fit to evaluated joints for another garment.
+- **Clipping gate** measures closest points on triangles, edges and corners. For each linear interval the maximum relative vertex travel bounds the travel of every barycentric point. Certify spans with adequate endpoint clearance, recursively bisect uncertain spans and fail on unresolved cases. A fractional time index identifies between-frame contact. The minimum reported sample is an observation. Only the requested margin is certified. The test covers the supplied spheres, not arbitrary mesh self-intersections, nonlinear skinning, or every possible combination of poses. Use a full mesh narrow phase before character sign-off.
+
+For this swatch target less than 4% peak positive edge extension, 15 mm peak step, 4 mm difference in one-frame displacements across the wrap, submicron pin drift and at least 1 mm certified gap. Recheck reduced clips and quantized geometry. Never ship an NPZ or a solver to the client.
