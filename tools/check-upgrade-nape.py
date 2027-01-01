@@ -50,7 +50,7 @@ with sync_playwright() as pw:
             };
           }
           root.userData.animate(0);
-          const data=summary[row.tab]??={count:0,frames:0,margin:1,thickness:1,alignment:1,step:0,anchor:0,replay:0};
+          const data=summary[row.tab]??={count:0,frames:0,margin:1,thickness:1,alignment:1,step:0,anchor:0,replay:0,normalReplay:0};
           const report=()=>i+' '+row.name+' '+JSON.stringify(data);
           const heads=[];
           root.traverse(obj=>{if(obj.geometry?.attributes.locks)heads.push(obj)});
@@ -78,6 +78,7 @@ with sync_playwright() as pw:
               else radius=min(radius,a.distanceTo(top),b.distanceTo(top),c.distanceTo(top));
             }
             const size=3*(end+count-start), rest=p.array.slice(3*start,3*start+size);
+            const restNormals=n.array.slice(3*start,3*start+size);
             const prev=rest.slice();
             const sample=(t,checkStep)=>{
               root.userData.animate(t);
@@ -133,8 +134,11 @@ with sync_playwright() as pw:
               if(t===1.32||t===5.36||t===7.21)sample(t+1/60,true);
             }
             sample(0,false);
-            for(let k=0;k<size;k++)data.replay=max(data.replay,abs(rest[k]-p.array[k+3*start]));
-            if(!(data.margin>.01&&data.thickness>.035&&data.alignment>.34&&data.anchor<.00001&&data.replay<1e-6))
+            for(let k=0;k<size;k++){
+              data.replay=max(data.replay,abs(rest[k]-p.array[k+3*start]));
+              data.normalReplay=max(data.normalReplay,abs(restNormals[k]-n.array[k+3*start]));
+            }
+            if(!(data.margin>.01&&data.thickness>.035&&data.alignment>.34&&data.anchor<.00001&&data.replay<1e-6&&data.normalReplay<1e-6))
               throw Error(report());
           }
           data.count++;
