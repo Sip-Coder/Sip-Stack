@@ -2400,17 +2400,18 @@ function motion(idx,time,progress){
  if(!lit&&include("picker")){
    const p=at(1),snap=sin(pi*p);
    const x=-3.33+p*.16,y=1.18-.66*p+.33*snap,z=20.5-.04*p+.16*snap;
+   // The lowest berry is 194 mm below the stem. Rest it on the lug floor.
+   const settled=.3155+.194;
    if(refined&&time%5.3>2.65){
-    // The cut bunch stays in the lug as the hand returns to the vine.
     const returning=time%5.3-2.65;
-    bunch(-3.17,.52-.074*ease(clamp(returning/.31)),20.46,1.28);
+    bunch(-3.17,lerp(.52,settled,ease(clamp(returning/.31))),20.46,1.28);
     seed=554; // Keep the new cluster’s color layout through the loop.
     // Swing the next stem into place from behind the leaves.
     const sprig=1-ease(clamp(returning/.96));
     bunch(-3.33-.063*sprig,1.18+.102*sprig,20.5-.112*sprig,1.28)
    }else{
     bunch(x,y,z,1.28);
-    if(refined)bunch(-3.17,.446,20.46,1.28)
+    if(refined)bunch(-3.17,settled,20.46,1.28)
    }
  }
  if(!lit&&!solo){
@@ -3156,7 +3157,7 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   // release above the box and unfold each pad before reaching back.
   const shaft=unit([-.032,.076,0]),across=unit(cross(shaft,d)),toward=cross(across,shaft);
   const at=(u,v,w)=>add(add(add(hand,toward,u),shaft,v),across,w);
-  const open=beatAt(phase%5.3,2.65,.25,1.58,.58);
+  const open=grip.open;
   E(wrist,.029,.028,.028,skin,12,8);
   contour(wrist,at(-.022,-.013,.009),[[-.2,.024,.026],[.29,.031,.023],[.86,.034,.018],[1,.029,.014]],skin);
   for(let j=0;j<4;j++){
@@ -3303,7 +3304,7 @@ function hands(idx,time,p,pourHand,press,paddle){
  const x=-3.33+p*.16,y=1.18-.66*p+.33*s,z=20.5-.04*p+.16*s;
  if(refined&&include("picker")){
   // The clippers close on the stem, then return to the free side.
-  const release=ease(clamp(p/.36)),cut=.016+.049*release;
+  const release=ease(clamp(p/.36)),cut=lerp(.0084,.065,release);
   const hold=[lerp(-3.209,-3.115,release),lerp(1.268,.906,release)+.042*s,lerp(20.334,20.073,release)];
   const axis=[-.153,-.026,.166],jaw=hold.map((v,i)=>v+axis[i]*.52);
   const end=(f,a)=>[hold[0]+axis[0]*f-.74*a,hold[1]+axis[1]*f,hold[2]+axis[2]*f-.67*a];
@@ -3313,7 +3314,15 @@ function hands(idx,time,p,pourHand,press,paddle){
    tube(jaw,end(1.12,sign*cut),.009,.003,iron,9)
   }
   ball(...jaw,.012,.009,.012,gold,10,6);
-  staff("picker",-2.655,.004,20.26,-1.36,0,t,0,.327+.592*p+.035*b,hold,[x-.024,y+.042,z])
+  // Keep the knees soft at the vine. Fold the hips and shoulder with
+  // the fruit, then retrace the reach without a jump at the next grasp.
+  const sec=t%5.3,breath=sin(tau*sec/5.3);
+  // Pinch on the sloping cane until the fingers open. Lift the empty
+  // hand clear rather than relying on the grapes falling through the lug.
+  const withdraw=beatAt(sec,2.74,.42,.1,.68);
+  const pinch=[x-.032*(.042+.014)/.076+.056*withdraw,y+.042+.044*withdraw,z];
+  staff("picker",-2.655,.004,20.26,-1.36,0,breath,0,.405+.535*p,hold,pinch,
+    {open:beatAt(sec,2.65,.25,1.58,.58)})
  }else staff("picker",-2.655,.004,20.26,-1.36,0,t,0,.327+.592*p+.035*b,[-3.138,1.206+.026*b-.355*p,20.156+.061*p],[x,y+.042,z]);
  if(include("carrier")){
  // Carry a shallow lug by its end handles, just above belt height.
