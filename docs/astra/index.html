@@ -2393,6 +2393,33 @@ function estateStation(time,p,paddle){
   }
  }
 }
+// Only the studio picker uses the slatted lug. Once released, the
+// bunch tips onto its side along the back slat, leaving the landing
+// spot clear for the next cut. Rotate the cane and all berries together.
+function settleGrapes(elapsed){
+ const start=ptr;
+ seed=554;
+ bunch(0,0,0,1.28);
+ const roll=ease(clamp((elapsed-.09)/.53)),angle=roll*pi/2,c=cos(angle),s=sin(angle);
+ const x=-3.17+.067*s,z=20.46-.101*roll;
+ let bottom=Infinity;
+ for(let i=start;i<ptr;i+=7){
+  const dx=data[i],dy=data[i+1];
+  data[i]=x+c*dx+s*dy;
+  data[i+1]=c*dy-s*dx;
+  data[i+2]+=z;
+  bottom=min(bottom,data[i+1]);
+  if(gl||baking){
+   const nx=data[i+3],ny=data[i+4];
+   data[i+3]=c*nx+s*ny;
+   data[i+4]=c*ny-s*nx
+  }
+ }
+ // Use the lowest rendered point, since the supporting berry changes
+ // during the roll. The lug floor is 303 mm high with a 25 mm board.
+ const y=lerp(.52,.3155-bottom,ease(clamp(elapsed/.09)));
+ for(let i=start+1;i<ptr;i+=7)data[i]+=y
+}
 function motion(idx,time,progress){
  seed=554;
  const p=ease(clamp(progress)),snap=sin(pi*p);
@@ -2400,18 +2427,16 @@ function motion(idx,time,progress){
  if(!lit&&include("picker")){
    const p=at(1),snap=sin(pi*p);
    const x=-3.33+p*.16,y=1.18-.66*p+.33*snap,z=20.5-.04*p+.16*snap;
-   // The lowest berry is 194 mm below the stem. Rest it on the lug floor.
-   const settled=.3155+.194;
    if(refined&&time%5.3>2.65){
     const returning=time%5.3-2.65;
-    bunch(-3.17,lerp(.52,settled,ease(clamp(returning/.31))),20.46,1.28);
+    settleGrapes(returning);
     seed=554; // Keep the new cluster’s color layout through the loop.
     // Swing the next stem into place from behind the leaves.
     const sprig=1-ease(clamp(returning/.96));
     bunch(-3.33-.063*sprig,1.18+.102*sprig,20.5-.112*sprig,1.28)
    }else{
     bunch(x,y,z,1.28);
-    if(refined)bunch(-3.17,settled,20.46,1.28)
+    if(refined)settleGrapes(2.65)
    }
  }
  if(!lit&&!solo){
