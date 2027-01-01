@@ -103,7 +103,25 @@ async ([index, expected, duration=0, take=null, stride=4, anchors=null, correctL
         let oral;
         root.traverse(n=>{if(n.geometry?.attributes.oral?.getZ(0)===0)oral=n;});
         const width=ids=>1000*vertex(skin,ids[0]).distanceTo(vertex(skin,ids[1]));
+        // Follow one bind point just below the lower lip. Do not reselect
+        // on moving frames or use the deforming lips as the reference.
+        const lipCenter=lower=>{
+          const mid=index===0?16:17, edge=index===0?66:175;
+          return hero ? vertex(oral,lower ? mid : mid+edge) : vertex(lining,lower ? 184 : 20);
+        };
+        const local=v=>[v.dot(right),v.dot(up),v.dot(normal)].map(x=>x*1000);
+        const lipRest=lipCenter(true), upperRest=lipCenter(false);
+        const target=local(lipRest.clone().sub(center)).map(x=>x/(1000*span));
+        const chin=closest(0,target[1]-.30,target[2]-.11);
+        const chinRest=vertex(skin,chin);
         probe=sample=>{
+          sample.chinDelta=local(vertex(skin,chin).sub(chinRest));
+          const bottom=lipCenter(true), top=lipCenter(false);
+          sample.signedGapMm=1000*top.clone().sub(bottom).dot(up);
+          sample.lowerDelta=local(bottom.sub(lipRest));
+          sample.upperDelta=local(top.sub(upperRest));
+          if(!sample.t)sample.bind={chin,chinMm:local(chinRest.clone().sub(center)),
+            lipMm:local(lipRest.clone().sub(center))};
           if(motion)sample.surfacePct=motion();
           sample.cheekMm=width(cheek);
           sample.jawMm=width(jaw);
