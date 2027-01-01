@@ -146,3 +146,18 @@ python rotations.py /tmp/closed/Sippy.clip.json --loop --strict
 The audit uses the shortest relative rotation in parent space, allowing opposite quaternion signs. The default review limits are 0.1° of pose mismatch and 15°/s difference between the last and first interval velocities. Set --seam and --velocity to adjust. Use these for uniformly sampled or linear/spherical interpolated keys. For spline animation first sample the evaluated curve.
 
 On the host study, ordinary direction transfer accumulated 22.53° on the right forearm. The two-bone solves accumulated up to 12.83° on Sippy and 12.05° on Roma. With closure enabled all 16 tested tracks had equal endpoint orientations. Maximum velocity mismatch was 13.39°/s or less. Wrist error in both solved clips stayed under 0.001 mm. This controls roll drift, without inferring the original wrist orientation from a line segment.
+
+## Transfer weight shift while holding the feet
+
+For a separate direct-pour experiment, apply --balance with --sockets solve. Use the same input for each actor. This study covers standing only.
+
+```sh
+for actor in Sippy Roma; do
+  python transfer.py http://127.0.0.1:8758 /tmp/takes/host.json /tmp/stance --target "$actor" --sockets solve --balance --close-loop
+done
+python verify_balance.py /tmp/takes/host.json /tmp/stance
+```
+
+Copy the host's relative pelvis displacement in metres. Leave 8 mm of flexion at maximum height. Use the line between shoulders for turn and roll, and the sagittal offset above the pelvis for chest pitch. Solve both knees toward forward poles and restore each foot's world orientation. Fit the two wrist trajectories to the moving shoulders with one scale for the whole performance. This changes the staging from the fixed-shoulder test. Compare each result to its own goals.
+
+Both actors reproduced the 93 mm lateral shift over 411 keys with ankle translation drift below 0.001 mm in the forward and reverse checks. The solved wrist paths also stayed within 0.001 mm of their proxies. This is a kinematic constraint check. The study does not measure ground forces, physical balance, finger closure or mesh contact. Inspect the path beside the hips during the return. The twelve channels include the pelvis position, chest, four arm and six leg rotations. The hands and head inherit their parent motion.
