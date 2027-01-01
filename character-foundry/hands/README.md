@@ -98,3 +98,7 @@ A JSON audit is written for every evaluated study. A rejected frame emits no new
 * The smoke test opens each exported rig, verifies weights, joint count, targets and bone lengths, moves the index pad about 1 mm, and checks that the MCP remains seated. It never saves edits. Rebuild and repeat the actual surface audit for new poses. Never apply this retopology to Hummin.
 
 For a reproducible temporary build use `python smoke.py`. It runs the unit suite, exports all 14 studies, reopens and exercises the IK bindings, then checks that an intersecting thumb fails without writing a blend file. This gate is local because the repository character workflow filters out the foundry path.
+
+### Rechecking a take
+
+Capture into an empty directory. Each queued result gets a local receipt binding the three input layers, measurements, API graph and output by SHA-256. Run `python receipt.py output/benchmark/*.receipt.json` after moving a batch or before review. A changed file fails verification. These are integrity checks, not signatures. The graph identifies weights by filename only. Record the model digests and runtime separately. The pixel count measures changes exceeding one code value in any channel. Failed mask checks discard the local candidate. The separate ComfyUI server may retain its own copy. Supply a different `--take` for a new graph or render.

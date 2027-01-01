@@ -3,10 +3,12 @@ import argparse
 import json
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 import time
 from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
+from receipt import digest, sources
 from check_capture import HUMANS, VIEWS, check
 
 ACTIONS = {
@@ -136,8 +138,31 @@ def check_output(directory, prefix, output):
     if max(hi for lo, hi in delta.getextrema()) < 2:
         raise ValueError("empty edit")
     background = ImageChops.multiply(delta, outside.convert("RGB"))
-    if max(hi for lo, hi in background.getextrema()) > 1:
+    outside_max = max(hi for lo, hi in background.getextrema())
+    if outside_max > 1:
         raise ValueError("unexpected change outside hand")
+    # One code value of rounding is allowed by the stock image conversion.
+    channels = [band.point(lambda v: 255 if v > 1 else 0) for band in delta.split()]
+    changed = ImageChops.lighter(ImageChops.lighter(*channels[:2]), channels[2])
+    return {"outsideMax": outside_max, "changedPixels": changed.histogram()[255]}
+
+
+def publish(folder, prefix, stem, graph, port):
+    output = folder/(stem+".png")
+    receipt = folder/(stem+".receipt.json")
+    inputs = sources(folder, prefix, stem)
+    with TemporaryDirectory(dir=folder) as temp:
+        candidate = Path(temp)/"candidate.png"
+        job = run(graph, port, candidate)
+        metrics = check_output(folder, prefix, candidate)
+        if sources(folder, prefix, stem) != inputs:
+            raise ValueError("source changed during sampling")
+        record = dict(view=prefix, job=job, inputs=inputs, output=digest(candidate), **metrics)
+        with output.open("xb") as dest:
+            dest.write(candidate.read_bytes())
+        with receipt.open("x") as dest:
+            json.dump(record, dest, indent=2)
+    return job
 
 
 def main():
@@ -175,15 +200,17 @@ def main():
                 handle.write(data)
     stem = staged + ("-study" if args.checkpoint else "-proof")
     path = args.capture / f"{stem}.api.json"
-    path.write_text(json.dumps(graph, indent=2)+"\n")
+    if any((args.capture/(stem+ext)).exists() for ext in (".png", ".receipt.json")):
+        parser.error("output exists, supply a unique --take label")
+    if path.exists() and json.loads(path.read_text()) != graph:
+        parser.error("different graph exists, supply a unique --take label")
+    if not path.exists():
+        with path.open("x") as handle:
+            handle.write(json.dumps(graph, indent=2)+"\n")
     print(path)
     if args.queue:
-        output = args.capture / (stem+".png")
-        if output.exists():
-            parser.error("output exists, supply a unique --take label")
-        job = run(graph, args.port, output)
-        check_output(args.capture, prefix, output)
-        print(f"verified {job}: {output}")
+        job = publish(args.capture, prefix, stem, graph, args.port)
+        print(f"verified {job}: {stem}.png")
 
 
 if __name__ == "__main__":

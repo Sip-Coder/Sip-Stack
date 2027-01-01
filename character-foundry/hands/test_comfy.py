@@ -58,3 +58,38 @@ class Graph(unittest.TestCase):
             im.save(result)
             with self.assertRaisesRegex(ValueError, "outside hand"):
                 check_output(path, "leo", result)
+
+    @unittest.skipUnless(Image, "Pillow needed for compositing tests")
+    def test_receipts_and_rejection(self):
+        from unittest.mock import patch
+        from comfy import publish
+        from receipt import verify
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            prefix = "pia-palm"
+            stem = prefix+"-proof"
+            im = Image.new("RGB", (8, 8))
+            im.save(path/(prefix+"-rgb.png"))
+            im.putpixel((1, 1), (255,)*3)
+            for layer in ["mask", "depth"]:
+                im.save(path/f"{prefix}-{layer}.png")
+            for file in ["measurements.json", stem+".api.json"]:
+                (path/file).write_text("{}")
+
+            def fake(graph, port, target):
+                im.save(target)
+                return "fixture"
+
+            with patch("comfy.run", fake):
+                publish(path, prefix, stem, {}, 8188)
+                record = path/(stem+".receipt.json")
+                self.assertEqual(verify(record)["changedPixels"], 1)
+                im.putpixel((3, 3), (255,)*3)
+                im.save(path/(prefix+"-depth.png"))
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    verify(record)
+                (path/"bad.api.json").write_text("{}")
+                with self.assertRaisesRegex(ValueError, "outside"):
+                    publish(path, prefix, "bad", {}, 8188)
+                self.assertFalse((path/"bad.png").exists())

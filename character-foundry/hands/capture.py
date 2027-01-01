@@ -25,6 +25,8 @@ def main():
     times = {k: getattr(args, k) for k in ("pia", "leo", "host", "hummin")}
     if any(not 0 <= t <= 60 for t in times.values()) or not 128 <= args.size <= 2048:
         parser.error("use 0–60 seconds and 128–2048 pixels")
+    if args.out.exists() and any(args.out.iterdir()):
+        parser.error("capture needs an empty output directory to avoid mixing takes")
     args.out.mkdir(parents=True, exist_ok=True)
 
     def write(name, view, layer, data):
