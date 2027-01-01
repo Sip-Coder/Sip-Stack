@@ -55,3 +55,28 @@ The lab presets demonstrate seeded variation. They are guide starters, with no a
 Choose representative guide clumps for distance views. Offset paired rails along a transported width axis. `ribbon` uses arc-length V, tapered width and minimum rotation between samples. It rejects a parallel initial width and reversals. Preserve the centre at the root, blend nearby card normals toward the scalp near the base and keep split UVs where required. Check both roots of the first edge against the skin on curved areas. Pin separate corners if needed. Bake deformed rails per pose or skin their roots to the same material coordinates. The provided strips are static scalp construction examples only.
 
 Build a padded atlas with alpha, root-to-tip coordinate and variation. Inspect mipmaps, anisotropic highlights, backfaces, cutout edges, alpha overdraw and transitions at the intended viewport size. Stagger the ends, break evenly spaced rows and check the crown in silhouette. Preserve character-specific parting and density across LODs. [Epic's card and mesh reference](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-cards-and-meshes-for-grooms-in-unreal-engine) describes texture layouts and representation tradeoffs. Benchmark on target hardware before setting a budget.
+
+## Live Hero locks
+
+With the local docs server and Chromium from the [capture setup](README.md#benchmark-the-gallery), run the following commands. Omit CHROME for Playwright-managed Chromium.
+
+```sh
+export CHROME=/usr/bin/chromium
+python lock_study.py http://127.0.0.1:8767 /tmp/hero-locks
+python benchmark.py http://127.0.0.1:8767 /tmp/hero-roll --sequence --actor roma-001 --detail-tick 522
+python benchmark.py http://127.0.0.1:8767 /tmp/hero-roll --sequence --actor sippy-000 --detail-tick 519
+python review.py /tmp/hero-roll
+```
+
+The lock study evaluates each skinned lock vertex in the live head frame at 60 Hz. It compares positions in millimetres at the current head scale. Track the first skeleton joint in every lock. Count vertices with all their weight on that joint separately. For other vertices measure distance from the initial sample and steps between successive samples. The largest displacement can come from the free end. It does not represent root drift. Check the published geometry for intersections independently.
+
+The default Sequence covers ticks 0 through 810 inclusive. Each run pauses with a zero delta and compares reset-and-forward replay at four times. Use `--ticks 8100` to stress ten cycles. Fail for more than 0.001 mm movement of a pinned joint or fully pinned vertex, or more than 0.001 mm replay or pause error. A missing fully pinned subset produces no such vertex measurement. Run the existing production explorer hair check separately for static fibres.
+
+| One cycle | Moving mesh vertices | Fully pinned | Normal motion peak | Reduced motion peak |
+|---|---:|---:|---:|---:|
+| Sippy | 855 | 0 | 17.06 mm at 8.650 s | <0.001 mm |
+| Roma | 3,064 | 108 | 136.73 mm at 8.700 s | 34.85 mm at 11.383 s |
+
+Roma's left wave 11 lifts away from the shoulders in the roll. The rear view exposes the nape above the backpack. The scarf still hides the underside. Sippy's forelock crest moves much less and the rear hairline stays visible. In both five-view captures the largest head rotation relative to the chest occurs at 8.750 s. The extra detail frame targets the hair maximum instead. The sequence option enables normal motion. The default Emote study uses the reduced preference for both Heroes. Residual displacement in reduced mode deserves separate contact review, since collision response can still affect the groom.
+
+In the ten-cycle stress run, all four actor and preference combinations passed over 8,101 ticks each. Replay error was zero at the four probes. Root joint, fully pinned and pause drift were below 0.000001 mm. The largest per-tick motion was 31.46 mm on Roma with secondary motion enabled. Review fast tips at playback speed before changing damping.

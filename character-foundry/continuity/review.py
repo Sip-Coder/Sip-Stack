@@ -68,7 +68,13 @@ def inspect(folder):
     html = [f'<section><h2>{title}</h2>', ' · '.join(
         f'{k} {v:.2f}' for k, v in metrics.items() if not k.endswith(("_mm_s", "_deg_s")))]
     size = None
-    for pose in ("start", "peak"):
+    captures = data.get("captures", {"start": 0, "peak": data["peak"]})
+    if captures.get("start") != 0 or captures.get("peak") != data["peak"]:
+        raise ValueError("missing benchmark poses")
+    for pose, sample in captures.items():
+        if pose not in ("start", "peak", "detail") or not 0 <= sample < len(data["frames"]):
+            raise ValueError("unknown pose")
+        when = data["frames"][sample]["t"]
         for kind in ("", "-depth"):
             html.append(f'<div class="{"depth" if kind else "rgb"}">')
             for view in VIEWS:
@@ -88,11 +94,11 @@ def inspect(folder):
                         raise ValueError(f"expected grayscale {path}")
                 src = b64encode(path.read_bytes()).decode()
                 html.append(f'<figure><img src="data:image/png;base64,{src}" alt="{key}{kind}">'
-                            f'<figcaption>{pose} · {view}</figcaption></figure>')
+                            f'<figcaption>{pose} {when:.3f}s · {view}</figcaption></figure>')
             html.append("</div>")
         pixels = {v: data["cameras"][pose + "-" + v]["headPixel"] for v in VIEWS}
         measured = reconstruct(data, pose, {"head": pixels}, size[0])["head"]
-        expected = data["frames"][0 if pose == "start" else data["peak"]]["head"]
+        expected = data["frames"][sample]["head"]
         if np.linalg.norm(np.subtract(expected, measured["xyz"])) > 1e-6:
             raise ValueError("camera mismatch on head landmark")
     return metrics, "".join(html) + "</section>"
