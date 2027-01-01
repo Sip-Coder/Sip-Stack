@@ -65,7 +65,7 @@ def main():
             page.close()
         browser.close()
         server.shutdown()
-    revision(sha)
+    source_revision(sha)
     if failed:
         raise SystemExit(f"Capture incomplete for {failed}")
 
