@@ -90,3 +90,18 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(release_blockers(report), ["Unverified categories or unresolved reviews"])
         report["cards"].pop()
         self.assertIn("Catalog coverage incomplete", release_blockers(report))
+
+
+class ProductionMappingTests(unittest.TestCase):
+    def test_individual_binding(self):
+        from production import scoped_results
+        rows = audit.inventory()
+        log = ('Checking visitors\n{"id":1,"frames":232,"gap":0}\n'
+               "visitors {'status': 'pass', 'seconds': 1}\n")
+        evidence = scoped_results(rows, log, {"visitors": {"status": "pass"}})
+        self.assertEqual(list(evidence), [132])
+        self.assertEqual(evidence[132][0]["readings"]["frames"], 232)
+        self.assertEqual(scoped_results(rows, log, {"visitors": "untested"}), {})
+        self.assertEqual(scoped_results(rows, log, {"visitors": {"status": "fail"}}), {})
+        with self.assertRaises(ValueError):
+            scoped_results(rows, log.replace('"id":1', '"id":0'), {"visitors": {"status": "pass"}})
