@@ -3031,7 +3031,12 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   const carpus=bottle?wrap(-.049-.009*lift,0,.091):s<0?wrap(.018,0,.077):wrap(.049,.12,.079);
   cylinder={wrap,r,side:bottle?-1:s,carpus,bottle,lift};
  }
- const gripWrist=cylinder?cylinder.carpus:stirring?add(add(add(hand,grip.side,-s*.064),grip.axis,-.031),grip.up,-.038):null;
+ // Roll the whole grasp around the shaft. The upper hand needs more
+ // rotation to follow its bent elbow without changing either grip station.
+ const roll=refined&&stirring?(s<0?.415:.263):0;
+ const gripSide=roll?add(add([0,0,0],grip.side,cos(roll)),grip.up,s*sin(roll)):grip?.side;
+ const gripUp=roll?add(add([0,0,0],grip.up,cos(roll)),grip.side,-s*sin(roll)):grip?.up;
+ const gripWrist=cylinder?cylinder.carpus:stirring?add(add(add(hand,gripSide,-s*.064),grip.axis,-.031),gripUp,-.038):null;
  const pressing=cylinder&&!cylinder.bottle;
  const flare=pressing?(s<0?.96:1.9):s<0?.86:.35;
  const pole=cylinder?.bottle?[s*C*1.18,-.965-.215*cylinder.lift,-s*S*1.18-1.5*cylinder.lift]:
@@ -3206,10 +3211,14 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  if(stirring){
   // Each palm lies beside the wood. Fingers curl under the handle,
   // opposed by the thumb wrapping over it towards the index finger.
-  const wrap=(u,angle,r)=>add(add(add(hand,grip.axis,u),grip.side,-s*r*cos(angle)),grip.up,-r*sin(angle));
-  const heel=wrap(-.023,.34,.039),knuckle=wrap(.023,.38,.036);
+  const wrap=(u,angle,r)=>add(add(add(hand,grip.axis,u),gripSide,-s*r*cos(angle)),gripUp,-r*sin(angle));
+  const heel=wrap(-.023,.34,refined?.044:.039),knuckle=wrap(.023,.38,refined?.041:.036);
   E(wrist,.029,.029,.029,skin,8,5);
   A(wrist,heel,.029,skin,8,.025);A(heel,knuckle,.024,skin,8,.021);
+  if(refined){
+   E(heel,.024,.024,.024,skin,10,7);
+   E(knuckle,.021,.021,.021,skin,10,7)
+  }
   for(let k=0;k<4;k++){
    const u=(k-1.5)*.018,r=.0092-.0004*(3-k);
    if(refined){
