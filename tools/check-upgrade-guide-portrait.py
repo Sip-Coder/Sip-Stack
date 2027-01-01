@@ -30,7 +30,8 @@ with sync_playwright() as pw:
           (v,i)=>i%3===2&&v===id);
         const tooth=(first(face,5)-2)/3,tongue=(first(face,7)-2)/3;
         const rim=(first(eye,2)-2)/3+4*26*6;
-        const stride=eye.geometry.drawRange.count/2;
+        const stride=eye.geometry.userData.eyeStride;
+        check(stride===(name==='Roma'?6078:5958),'eye packet stride');
         const shader={uniforms:{},vertexShader:'',fragmentShader:''};
         eye.material[0].onBeforeCompile(shader);
         const gaze=shader.uniforms.guideLook.value;
@@ -44,6 +45,7 @@ with sync_playwright() as pw:
         }
         for(let f=0;f<=frames;f++){
           root.userData.animate(f/30);
+          check(eye.geometry.drawRange.count===eye.geometry.index.count && eye.geometry.groups[0].count===eye.geometry.index.count,'indexed eye range');
           const middle=20*6;
           const height=p.getY(tooth+middle)-p.getY(tongue+middle+1);
           mouthMin=Math.min(mouthMin,height);
