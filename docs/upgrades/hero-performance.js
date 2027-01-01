@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {staggerFingers} from './hero-hands.js';
 
 const {sin,cos,PI}=Math;
 const ramp=T.MathUtils.smoothstep;
@@ -64,8 +65,7 @@ export function gesture(rig,frame) {
 
 // Curl towards the palm while at rest, then unfurl in the greeting.
 export function openPalm(mesh) {
-  const g=mesh.geometry;
-  const {position,normal}=g.attributes;
+  const {position}=mesh.geometry.attributes;
   const posed=position.clone();
   for(let k=0;k<position.count;k++) {
     const x=position.getX(k),y=position.getY(k),z=position.getZ(k);
@@ -75,17 +75,9 @@ export function openPalm(mesh) {
     posed.setXYZ(k,x+dx*(cos(flex)-1)-dy*sin(flex)-thumb*.009,
       y+dx*sin(flex)+dy*(cos(flex)-1)-thumb*.008,z-thumb*.014);
   }
-  g.setAttribute('position',posed);
-  g.deleteAttribute('normal');
-  g.computeVertexNormals();
-  g.morphAttributes.normal=[g.attributes.normal];
-  g.morphAttributes.position=[posed];
-  g.setAttribute('normal',normal);
-  g.setAttribute('position',position);
-  mesh.updateMorphTargets();
+  const pose=staggerFingers(mesh,posed,.11,.32,.679,.91);
   return (frame,grip)=>{
     const u=frame.emote;
-    const loose=.54+.46*grip;
-    mesh.morphTargetInfluences[0]=T.MathUtils.lerp(loose,.09-.064*sin(PI*u*8.8),pulse(u,.11,.32,.679,.91));
+    pose(u,.54+.46*grip,.09-.064*sin(PI*u*8.8));
   };
 }

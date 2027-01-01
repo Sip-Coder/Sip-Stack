@@ -1,4 +1,4 @@
-"""Check both explorers' hand connectivity and finger clearance through the morph."""
+"""Check both explorers' hand connectivity, finger clearance and gesture timing."""
 import argparse
 import os
 from playwright.sync_api import sync_playwright
@@ -19,16 +19,19 @@ with sync_playwright() as pw:
       const report={};
 
       function components(edges,indices) {
-        let count=0;
+        const groups=[];
         while(indices.size) {
-          count++;
+          const group=[];
           const stack=[indices.values().next().value];
           while(stack.length) {
             const i=stack.pop();
-            if(indices.delete(i))stack.push(...edges[i]);
+            if(!indices.delete(i))continue;
+            group.push(i);
+            stack.push(...edges[i]);
           }
+          groups.push(group);
         }
-        return count;
+        return groups;
       }
 
       // Test edge/triangle crossings in hand space. The grid avoids testing
@@ -66,6 +69,61 @@ with sync_playwright() as pw:
         return false;
       }
 
+      // Project the actual beads and skinned sleeve onto the forearm
+      // axis. A positive separation keeps the cuff clear as the hand turns.
+      function braceletGap(actor) {
+        const beads=actor.getObjectByName('Roma handL'),arm=actor.getObjectByName('forearmL');
+        const shirt=actor.getObjectByName('Roma tailored explorer clothes');
+        const {skinIndex}=shirt.geometry.attributes;
+        const sleeve=Array.from({length:skinIndex.count},(_,i)=>i)
+          .filter(i=>shirt.skeleton.bones[skinIndex.getX(i)].name===arm.name);
+        const v=new T.Vector3(),matrix=new T.Matrix4();
+        return ()=>{
+          actor.updateMatrixWorld(true);
+          matrix.copy(arm.matrixWorld).invert().multiply(shirt.matrixWorld);
+          let edge=Infinity,top=-Infinity;
+          for(const i of sleeve)edge=Math.min(edge,shirt.getVertexPosition(i,v).applyMatrix4(matrix).y);
+          matrix.copy(arm.matrixWorld).invert().multiply(beads.matrixWorld);
+          for(let i=0;i<beads.geometry.attributes.position.count;i++)
+            top=Math.max(top,beads.getVertexPosition(i,v).applyMatrix4(matrix).y);
+          return (edge-top)*arm.getWorldScale(v).y*1000;
+        };
+      }
+
+      function gesture(actor,mesh,beds,check,roma) {
+        // In wrist space the nails run from little finger to thumb along +Z.
+        // Follow a distal vertex on each nail, independent of the morph layout.
+        const p=mesh.geometry.attributes.position;
+        const tips=beds.map(bed=>bed.reduce((a,b)=>p.getY(a)<p.getY(b)?a:b))
+          .sort((a,b)=>p.getZ(a)-p.getZ(b));
+        const paths=[tips[3],tips[0]].map(i=>({i,points:[]}));
+        const gap=roma && braceletGap(actor);
+        let clearance=Infinity;
+        actor.userData.selectAction('Emote');
+        for(let f=0;f<150;f++) {
+          if(f)actor.userData.animate(f/60,1/60);
+          if(gap)clearance=Math.min(clearance,gap());
+          for(const {i,points} of paths)points.push(mesh.getVertexPosition(i,new T.Vector3()));
+          if(f===30 || f===103)check(!crossing(mesh),'gesture crossing at tick '+f);
+        }
+        // Normalise each tip to its own excursion. A shorter arc alone
+        // must not count as a delay in opening or settling.
+        const [index,little]=paths.map(({points})=>{
+          const travel=points.map(v=>v.distanceTo(points[0]));
+          const peak=Math.max(...travel),at=travel.indexOf(peak);
+          check(peak>.001 && at>10 && at<95,'missing gesture motion');
+          const open=travel.findIndex(x=>x>=peak/2);
+          const settle=travel.findIndex((x,f)=>f>at && x<=(peak+travel.at(-1))/2);
+          check(settle>open,'finger did not relax');
+          return {open,settle};
+        });
+        const lead=little.open-index.open,trail=index.settle-little.settle;
+        check(lead>=2 && lead<=8 && trail>=2 && trail<=8,
+          'finger timing '+JSON.stringify({index,little}));
+        if(gap)check(clearance>0 && clearance<6,'bracelet to cuff gap (mm) '+clearance);
+        return gap?{index,little,clearance}:{index,little};
+      }
+
       for(const row of cast.filter(r=>r.tab==='Heroes'&&['Sippy','Roma'].includes(r.name))) {
         const actor=await revision(row,new AbortController().signal);
         for(const name of ['Left hand','Right hand']) {
@@ -84,15 +142,18 @@ with sync_playwright() as pw:
             if(count===1)check(Math.abs(p.getY(key%p.count)-.008)<1e-7,'opening outside wrist');
             else check(count===2,'non-manifold edge');
           }
-          check(components(adj,new Set(adj.keys()))===1,'detached geometry');
+          check(components(adj,new Set(adj.keys())).length===1,'detached geometry');
           check(p.count-edges.size+a.length/3===1,'bridge between digits');
-          check(components(adj,nails)===5,'nail bed count');
+          const beds=components(adj,nails);
+          check(beds.length===5,'nail bed count');
           const left=name==='Left hand';
           const weights=left?[0,.16,.34,.5,.68,.9,1]:
             [0,.2,.4,.6,.8,1,[.27,.15,.1],[.4,.58,.53],[.76,.92,.83],[.89,.78,.67]];
           for(const w of weights) {
-            if(left) mesh.morphTargetInfluences[0]=w;
-            else {
+            if(left) {
+              mesh.morphTargetInfluences.fill(0);
+              mesh.morphTargetInfluences[0]=w;
+            } else {
               // Probe the unequal curls as well as both endpoints.
               const arc=u=>[4*u*(1-u),u*(2*u-1)];
               const [inner,outer,thumb]=Array.isArray(w)?w:[w,w,w];
@@ -100,7 +161,8 @@ with sync_playwright() as pw:
             }
             check(!crossing(mesh),'self-intersection at '+w);
           }
-          report[label]=weights.length;
+          report[label]={shapes:weights.length};
+          if(left)report[label].gesture=gesture(actor,mesh,beds,check,row.name==='Roma');
         }
         dispose(actor);
       }

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {staggerFingers} from './hero-hands.js';
 import {explorerLimb} from '../characters/human-exterior.js';
 import {shell} from '../characters/sippy-tailoring.js';
 
@@ -25,8 +26,7 @@ export function fitWatch(rig) {
 // nail beds on the same surface.
 export function easeHand(hand) {
   const mesh=hand.getObjectByName('Left hand');
-  const g=mesh.geometry, posed=g.clone();
-  const p=posed.attributes.position;
+  const p=mesh.geometry.attributes.position.clone();
   const ramp=T.MathUtils.smoothstep;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
@@ -40,15 +40,9 @@ export function easeHand(hand) {
       y+dy*(Math.cos(angle)-1)+dx*Math.sin(angle),
       z+.0021*opening+.07*w*z);
   }
-  posed.computeVertexNormals();
-  g.morphAttributes.position=[p];
-  g.morphAttributes.normal=[posed.attributes.normal];
-  g.computeBoundingSphere();
-  mesh.updateMorphTargets();
+  const pose=staggerFingers(mesh,p,.035,.31,.665,.925);
   return (frame,grip)=>{
     const u=frame.emote;
-    const settle=ramp(u,.035,.31)*(1-ramp(u,.665,.925));
-    const loose=.42-.36*grip;
-    mesh.morphTargetInfluences[0]=T.MathUtils.lerp(loose,.61+.06*Math.sin(10*u),settle);
+    pose(u,.42-.36*grip,.61+.06*Math.sin(10*u));
   };
 }

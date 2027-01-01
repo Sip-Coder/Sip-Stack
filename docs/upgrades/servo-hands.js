@@ -63,10 +63,11 @@ function hinges(rig,side) {
       pivot(2*k,-idle+.085*open+.031*settle-.025*bow,0,spread);
       pivot(2*k+1,-1.45*idle+.23*open+.07*settle,0,0);
     }
-    // The thumb swings from the palm and folds once at the dark cuff.
-    pivot(8,.029*release,sign*.116*release,-sign*.281*release);
+    // Keep the pad facing the fingers as the socket opens. Ease the
+    // supporting thumb back towards the palm as it meets the bib.
+    pivot(8,(left?.029:.186)*release,sign*.062*release,-sign*.16*release);
     const unfold=left?pulse(u,.082,.231,.315,.47):release;
-    pivot(9,.044*unfold,0,-sign*.125*unfold);
+    pivot(9,.044*unfold,0,-sign*.147*unfold);
     for(const {position,normal,ranges,rest,directions} of parts) {
       for(const {start,end,matrix} of ranges)for(let i=start;i<end;i++) {
         p.fromBufferAttribute(rest,i).applyMatrix4(matrix);

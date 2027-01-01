@@ -76,15 +76,24 @@ export function castGlove(rig,side) {
     digit=null;
   }
 
-  const base=[-s*.017,-.021,.010],bend=[-s*.0243,-.032,.015],end=[-s*.0235,-.044,.019];
-  pad('pearl',[-s*.013,-.021,.009],.010,.013,.008);
+  // Seat the thumb on the palm face, below the index socket. The first
+  // link lifts away from the palm, the second turns back towards the grip.
+  const base=[-s*.018,-.0165,.010],bend=[-s*.0265,-.031,.0185],end=[-s*.0209,-.0425,.0229];
+  pad('pearl',[-s*.0135,-.018,.0075],.010,.012,.008);
+  pad('darkMetal',base,.00635);
   digit={finger:4,joint:0,pivot:base};
-  plate('pearl',base,bend,[[0,5],[.14,6.85],[.3,7.2],[.54,6.85],[.78,6.02],[.817,5.78],[.838,5.16],[.862,4.15],[1,3.8]]);
+  plate('pearl',base,bend,[[0,4],[.22,4.7],[.26,5.7],[.31,6.16],[.39,6.24],[.69,5.87],[.77,5.52],[.81,4.87],[.84,4],[1,3.8]]);
+  plate('inlay',base,bend,[[.39,6.15],[.4,6.32],[.437,6.29],[.45,6.1]]);
   digit={finger:4,joint:1,pivot:bend};
   pad('darkMetal',bend,.00533,.00524,.00532);
   plate('pearl',bend,end,[[0,3.7],[.145,4.23],[.189,4.81],[.21,5.1],[.245,5.33],[.45,5.4],[.88,4.88],[1,4.62],
     [1.08,4.3],[1.16,3.85],[1.23,3.1],[1.28,2.25],[1.312,1.31],[1.327,.64],[1.332,0]]);
-  pad('rubber',[-s*.01975,-.0426,.019],.0021,.00385,.00325);
+  // Seat the rubber grip on the inside of the distal shell.
+  const axis=V(...end).sub(V(...bend));
+  const seat=V(...bend).addScaledVector(axis,.84);
+  const turn=new T.Quaternion().setFromUnitVectors(V(0,-1,0),axis.normalize());
+  add('rubber',new T.SphereGeometry(1,16,10).scale(.002,.00385,.00325)
+    .translate(s*.0043,0,0).applyQuaternion(turn).translate(...seat));
 
   for(const mesh of meshes) {
     const shapes=batches.get(key(mesh));

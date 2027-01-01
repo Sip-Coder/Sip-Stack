@@ -54,6 +54,9 @@ with sync_playwright() as pw:
         const {stats,track}=report('Heroes '+side);
         const prev=[];
         stats.pinSpacing=1;
+        stats.minInward=1;
+        stats.minLift=1;
+        stats.maxJointGap=0;
         stats.rollFloor=1;
         stats.fingerStep=0;
         const root=part=>pose(part.p,part.offset+part.count-1);
@@ -81,6 +84,14 @@ with sync_playwright() as pw:
           };
           const [base,hinge,tip]=[middle(a,a.count/17-1),middle(a,0),middle(b,0)];
           const [i,j]=rings[side==='L'?0:3];
+          // A thumb can clear the index yet point away from it. Measure
+          // the distal link towards the fingers, mirrored in wrist space.
+          const inward=(side==='L'?1:-1)*(tip.x-hinge.x);
+          stats.minInward=Math.min(stats.minInward,inward);
+          if(mode==='Emote' && reset)stats.restInward=inward;
+          stats.minLift=Math.min(stats.minLift,hinge.z-base.z);
+          const socket=middle(b,b.count/17-1);
+          stats.maxJointGap=Math.max(stats.maxJointGap,hinge.distanceTo(socket));
           track(base,hinge,tip,[root(i),end(i),end(j)],reset);
           const pins=[];
           for(let k=0;k<4;k++){
@@ -109,6 +120,8 @@ with sync_playwright() as pw:
         check(s.rollFloor>0,'roll clearance '+JSON.stringify(s));
         check(s.minBend>12&&s.maxBend<42&&s.maxBend-s.minBend>5,'thumb bend '+JSON.stringify(s));
         check(s.opposition>.014&&s.step<.0012,'thumb glide '+JSON.stringify(s));
+        check(s.restInward>.004 && s.minInward>0,'thumb points away from grip '+JSON.stringify(s));
+        check(s.minLift>.004 && s.maxJointGap<.0002,'thumb base or hinge '+JSON.stringify(s));
         check(s.pinSpacing>.008&&s.fingerStep<.003&&s.rollStep<.0022,'finger spacing or snap '+JSON.stringify(s));
       }
       dispose(hero);
