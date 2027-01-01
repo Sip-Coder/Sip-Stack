@@ -15,6 +15,19 @@ def distinct_hand(points):
                for a, b in zip([0, first, first+1, first+2], range(first, first+4)))
 
 
+def tip_errors(xyz, projected, size):
+    """Distance to terminal ring centres, including occluded tips."""
+    if len(projected) != 5 or any(len(p) != 2 or not all(map(math.isfinite, p)) for p in projected):
+        raise ValueError("expected five projected tips")
+    # Rig order is index through little, then thumb. MediaPipe starts with thumb.
+    errors = {}
+    for name, point, i in zip(("index", "middle", "ring", "little", "thumb"),
+                              projected, (8, 12, 16, 20, 4), strict=True):
+        dx, dy = (a-b for a, b in zip(point, xyz[i][:2], strict=True))
+        errors[name] = math.hypot(dx*size[0], dy*size[1])
+    return errors
+
+
 def main():
     import mediapipe as mp
     from PIL import Image, ImageDraw
@@ -33,6 +46,7 @@ def main():
         running_mode=vision.RunningMode.IMAGE, num_hands=1,
         min_hand_detection_confidence=args.confidence,
         min_hand_presence_confidence=args.confidence)
+    readings = json.loads((args.capture/"measurements.json").read_text())
     report = {}
     with vision.HandLandmarker.create_from_options(options) as detector:
         for name in HUMANS:
@@ -59,6 +73,16 @@ def main():
                         draw.line([xy[0]]+xy[first:first+4], fill=color, width=3)
                     for x, y in xy:
                         draw.ellipse((x-3, y-3, x+3, y+3), fill="white", outline="black")
+                    projected = readings[name].get("tipProjections", {}).get(view)
+                    if projected is not None:
+                        errors = tip_errors(xyz, projected, img.size)
+                        report[key]["tipErrorPx"] = errors
+                        if max(errors.values()) > .05*img.width:
+                            report[key].update(status="manual_review", reason="tip_disagreement")
+                        for x, y in projected:
+                            x, y = x*img.width, y*img.height
+                            draw.ellipse((x-6, y-6, x+6, y+6), outline="black", width=4)
+                            draw.ellipse((x-5, y-5, x+5, y+5), outline="#42ffe5", width=2)
                     img.save(out/(key+".png"))
     (out/"detections.json").write_text(json.dumps(report, indent=2, allow_nan=False))
     print(sum(r["status"] == "candidate" for r in report.values()), "candidates of", len(report))

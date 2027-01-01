@@ -78,6 +78,8 @@ Use multiple camera views with the same seed for comparison. They are independen
 
 Install MediaPipe and Pillow in their own environment and supply a reviewed task file locally. Run `python landmarks.py output/benchmark /path/to/hand_landmarker.task`. The overlays and `landmarks/detections.json` include candidates and explicit manual-review statuses. They do not modify masks, change grips or override rejection. A missed detection behind the apple is not a missing-digit diagnosis.
 
+New captures include projected terminal ring centres for all five digits. The overlay marks these in cyan and detector joints in white. The JSON lists image-space differences in pixels, including hidden digits. Any difference above 5% of the image width sends that view to manual review. This threshold is a triage heuristic. Foreshortening, occlusion and the difference between the ring centre and the anatomical tip all affect it. Legacy captures without projected tips cannot perform this comparison.
+
 ## Blender rig and retopology studies
 
 Use Blender 4.3.2 in a **fresh background process**. These tools refuse an open file. Give each build a new destination. The generator only accepts human study proportions from `poses.py` or a fitted grasp from `fit.py`. Keep artist files and downloaded meshes out of the study directory.
