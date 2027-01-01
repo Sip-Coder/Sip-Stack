@@ -80,3 +80,24 @@ to import and initialize in this run. Keep the analytical checks for these shape
 The controlled handle does not measure production hand penetration. A dynamics
 solver is useful when the outcome of contact is unknown, not for replaying this
 fixed animation. Repeat measurements on target devices before shipping anything.
+
+## Carried loads and rigid grips
+
+Run `python capture.py campus porter` and `node check.mjs campus porter`.
+Contacts use each model's authoring metres. For Village the stage scale cancels
+when transforming skinned vertices into handle space. The camera-centered gait
+unfolds its route. Reconstruct its two legs before checking for a return.
+Do not feed decreasing times to the stateful walking solver.
+
+| Asset | Affordance and visibility check | Observed baseline |
+|---|---|---|
+| Village Porter | Ten finger patches inside the finite spans of two handle cylinders. Require crate boards and both handles drawn, the 8.4 kg dynamics input every frame and the case midpoint between the supports. | 1,081 poses at 30 Hz over 36 s including both stops. Pad compression 0.402–0.826 mm. |
+| Pia | Five distal pads against the apple profile. Check that the same object stays visible and moves through an inspection. | 396 poses per edition at 60 Hz. Largest gap 0.261 mm rounded up. |
+| Chef Leo | Five digits in the straight 30 mm diameter region of the beech handle. Require the spoon cup, movement and rotation. | 415 poses per edition at 60 Hz. Largest gap 0.259 mm. |
+
+Campus traces include Uni and Sip Academy, then repeat the samples in reverse.
+The grip checks supplement the mesh-specific tests in tools. They measure the
+nearest vertex on each patch. They cannot prove clearance between vertices.
+The Porter test verifies the authored load signal and lateral bracketing under
+a centered-load assumption. It does not weigh individual bottles or solve torques.
+Visibility checks cover scene graph and draw ranges, not occlusion or fragment discard.
