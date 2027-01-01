@@ -44,3 +44,14 @@ The first four limits are mandatory. Optional limits require matching evidence. 
 ## Review and handoff
 
 See [anatomy and deformation](anatomy.md). Include the source revision, actor and cast, action, timestamp, camera, light, units, before and after metrics, and whether a surface was occluded. Attach the smallest failing clip. Send anchor or shoulder-path findings to the rig owner and facial surface findings to the face owner. Keep corrective shapes out of both production systems until those owners review the result.
+
+## Benchmark the gallery
+
+See [capture protocol and observations](benchmarks.md). Serve the same checkout from the repository root with `python -m http.server 8767 --bind 127.0.0.1 --directory docs`. In a second shell from this directory, with NumPy, Pillow, Playwright and Chromium installed, run
+
+```sh
+CHROME=/usr/bin/chromium python benchmark.py http://127.0.0.1:8767 /tmp/neck-take
+python review.py /tmp/neck-take
+```
+
+Omit CHROME for Playwright-managed Chromium. Use a new folder. For one character append e.g. `--actor aline-074`. Open the local `review.html` for matched start and peak views. Switch to depth to check registration. Check `summary.json` for extrema and timestamps. The reviewer checks all captures present in the folder, so verify the five actor keys for a full run. Keep working captures outside Git.

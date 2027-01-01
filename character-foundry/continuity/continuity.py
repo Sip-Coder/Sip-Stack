@@ -25,13 +25,10 @@ def degrees(a, b):
     return np.degrees(np.arccos(np.clip((unit(a) * unit(b)).sum(-1), -1, 1)))
 
 
-def measure(frame):
-    rings = vectors(frame["rings"], 3)
+def section_metrics(rings):
+    rings = vectors(rings, 3)
     if len(rings) < 3 or rings.shape[1] < 6:
         raise ValueError("need three rings and at least six columns")
-    end = vectors(frame["anchors"], 2)
-    if end.shape != (2, 3):
-        raise ValueError("need two independent anchor targets")
     centres = rings.mean(axis=1)
     axis = unit(np.gradient(centres, axis=0))
     edges = np.diff(rings, axis=0)
@@ -43,12 +40,20 @@ def measure(frame):
     widths = np.ptp(projections, axis=1).min(axis=1)
     if np.any(widths < 1e-9):
         raise ValueError("collapsed section")
-    metrics = {
-        "anchor_mm": 1000 * np.linalg.norm(centres[[0, -1]] - end, axis=1).max(),
+    return {
         "width_mm": 1000 * widths.min(),
         "bend_deg": degrees(edges[:-1], edges[1:]).max(),
         "advance_mm": 1000 * (edges * unit(np.diff(centres, axis=0))[:, None]).sum(-1).min(),
     }
+
+
+def measure(frame):
+    rings = vectors(frame["rings"], 3)
+    metrics = section_metrics(rings)
+    end = vectors(frame["anchors"], 2)
+    if end.shape != (2, 3):
+        raise ValueError("need two independent anchor targets")
+    metrics["anchor_mm"] = 1000 * np.linalg.norm(rings[[0, -1]].mean(axis=1) - end, axis=1).max()
     if "seam" in frame:
         pairs = vectors(frame["seam"], 3)
         if pairs.shape[1] != 2:
