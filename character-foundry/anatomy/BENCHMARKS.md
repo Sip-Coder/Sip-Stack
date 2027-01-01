@@ -96,3 +96,51 @@ the backpack strap. The strap can occupy part of the apparent space.
 Negative values indicate overlapping projections near the sewn shoulder,
 not proven cloth penetration. Do not globally narrow the shoulders based
 on the distal gap. Review the upper arm, elbow, clothing and bag separately.
+
+## Stress the transfer across builds and capture rates
+
+```sh
+CHROME=/usr/bin/chromium python capture.py --hz 60 --out out/hz60
+CHROME=/usr/bin/chromium python capture.py --hz 120 --out out/hz120
+python stress.py out/hz60
+python stress.py out/hz120
+python stress.py out --against out/hz120
+```
+
+The matrix in stress.py varies shoulder and hip width, torso length,
+stature, thigh-to-shin ratio and shoe length. These are synthetic probes.
+They have no demographic or medical labels. Each line gives one result
+and the exit code fails on a flagged transfer. The screens apply only
+to these four upright studies, where the source knees remain slightly
+flexed. A subject standing at full extension would need a different
+review criterion. Compare measured motions at matching capture rates.
+
+### Terminal swing
+
+Transferring the foot after rotating new limb lengths originally let
+the first stance sample determine its world anchor. On a long-thigh
+build this almost straightened the Harvester's right knee immediately
+before heel strike. The updated solver first maps the measured shoe
+path with sole-length and hip-width offsets. It reserves up to 16° of
+the source bend, limited to 92% of measured flexion. The shared pelvis
+correction uses a short time envelope so its descent starts before
+the reach limit. The foot lock and calibrated bone lengths remain hard
+constraints when feasible. Inspect the reported miss otherwise.
+
+| Long-thigh test | Earlier | Updated |
+|---|---:|---:|
+| Harvester right knee at 13.711 s, 60 Hz | 6.03° | 14.36° |
+| Harvester peak flexion rate, 60 Hz | 490.70°/s | 404.75°/s |
+| Harvester right knee position difference, 30 vs 120 Hz | 7.67 mm | 1.02 mm |
+| Porter right knee position difference, 30 vs 120 Hz | 7.77 mm | 0.75 mm |
+
+At 30 and 120 Hz, 507 Harvester, 1,052 Porter and 160 Astra timestamps
+align per build. Both knees across the eight builds differed by at most
+1.54 mm. The gallery period yields different frame grids, so its test
+uses independent runs at each rate. Do not interpolate over a contact
+change to manufacture an aligned sample.
+
+All 96 transfers passed independently. The smallest knee angle was
+14.21° and the largest added pelvis correction was 0.336 mm rounded up.
+Peak knee speed reached 405.71°/s at 120 Hz. These are sampled extremal
+values for this matrix and should not be generalized as anatomical limits.

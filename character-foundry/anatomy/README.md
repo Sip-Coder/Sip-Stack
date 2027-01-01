@@ -138,7 +138,7 @@ including rate changes and the loop seam.
 The four full benchmark clips were each transferred to Build defaults and
 the supplied compact example. All eight reported less than 0.001 mm peak
 IK miss, sole penetration and stance drift at the sampled times. Peak knee
-speed was 371.30°/s on the Harvester. The measured contact is at landmarks,
+speed was 374.02°/s on the default Harvester at 30 Hz. The measured contact is at landmarks,
 not the entire rendered shoe.
 
 ## Experimental team handoff
@@ -223,3 +223,5 @@ together to inspect a knee or shoulder. Gold shows the coarse mass
 estimate. Feet and knee angles use anatomical left and right. Geometry
 is schematic. No rendered clothing or anatomical surface is implied.
 The test writes a PNG beside the page and requires Python Playwright.
+
+[Run the build and frame-rate stress matrix](BENCHMARKS.md#stress-the-transfer-across-builds-and-capture-rates).

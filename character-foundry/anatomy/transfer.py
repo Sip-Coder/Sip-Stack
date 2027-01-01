@@ -2,11 +2,11 @@
 import argparse
 import json
 from dataclasses import asdict
-from math import dist, sqrt
+from math import cos, dist, exp, radians, sqrt
 from pathlib import Path
 from statistics import median
 
-from audit import audit, contacts
+from audit import angles, audit, contacts
 from body import Build, SIDES, add, dot, length, midpoint, mul, retarget, solve, sub, unit
 
 UP = (0., 1., 0.)
@@ -47,6 +47,36 @@ def faded_offsets(times, values, blend_s):
                 offset = add(offset, mul(values[neighbor], w))
             result[j] = mul(offset, 1/max(1., total))
     return result
+
+
+def map_shoes(p, pose, build, origin, scale, floor):
+    """Carry the measured footprint through swing before assigning locks."""
+    pelvis = midpoint(p["left_hip"], p["right_hip"])
+    for side in SIDES:
+        k = side+"_"
+        hip = sub(p[k+"hip"], pelvis)
+        width = build.hip_width/2 - scale*length(hip)
+        centre = add(origin, mul(unit(horizontal(hip)), width))
+        axis = unit(sub(p[k+"toe"], p[k+"heel"]))
+        heading = unit(horizontal(axis))
+        # Correct for different sole lengths around the ankle. This keeps
+        # the projected pivot stationary through a heel or toe roll.
+        corrections = []
+        for mark, offset in (("heel", -build.heel), ("toe", build.toe)):
+            foot = p[k+mark]
+            mapped = add(centre, mul(sub(horizontal(foot), origin), scale))
+            source_offset = dot(sub(foot, p[k+"ankle"]), axis)
+            goal = add(mapped, mul(heading, offset-scale*source_offset))
+            corrections.append(sub(goal, horizontal(pose[k+mark])))
+        # Use the lower pivot, crossing smoothly through a flat shoe.
+        u = min(1., max(0., .5-axis[1]/.10))
+        u = u*u*(3-2*u)
+        shift = add(mul(corrections[0], 1-u), mul(corrections[1], u))
+        def bottom(frame):
+            return min(frame[k+"toe"][1], frame[k+"heel"][1])-floor
+        shift = add(shift, mul(UP, scale*bottom(p)-bottom(pose)))
+        for joint in ("ankle", "heel", "toe"):
+            pose[k+joint] = add(pose[k+joint], shift)
 
 
 def stance_offsets(times, poses, active, side, floor):
@@ -109,24 +139,39 @@ def transfer(clip, build):
         shift_y = build.ankle_height + scale*(hip[1]-floor-median(heights)) + floor-hip[1]
         shift = add(shift, mul(UP, shift_y))
         pose, _ = retarget(p, build)
-        poses.append({key: add(value, shift) for key, value in pose.items()})
+        pose = {key: add(value, shift) for key, value in pose.items()}
+        map_shoes(p, pose, build, origin, scale, floor)
+        poses.append(pose)
 
     offsets = {side: stance_offsets(times, poses, active, side, floor) for side in SIDES}
-    output = []
-    peak_miss = peak_lower = 0.
-    for i, (pose, t) in enumerate(zip(poses, times)):
-        # Solve a common vertical pelvis correction before either leg. Cap
-        # it to avoid hiding a bad step length by collapsing the stance.
+    # As a leg approaches full extension, millimetres of reach error
+    # become a large change in knee angle. Reserve part of the source
+    # bend during terminal swing as well as stance. Let both legs
+    # influence the same pelvis, including during double support.
+    required = []
+    for i, pose in enumerate(poses):
         lower = 0.
         for side in SIDES:
             k = side+"_"
-            delta = offsets[side][i]
-            if active[i].isdisjoint({k+"toe", k+"heel"}):
-                continue
-            relative = sub(pose[k+"hip"], add(pose[k+"ankle"], delta))
+            bend = min(16., .92*angles(source[i], side)["knee"])
+            reach2 = build.thigh**2+build.shin**2+2*build.thigh*build.shin*cos(radians(bend))
+            relative = sub(pose[k+"hip"], add(pose[k+"ankle"], offsets[side][i]))
             horizontal_sq = dot(horizontal(relative), horizontal(relative))
-            allowed = sqrt(max(0., (build.thigh+build.shin)**2-horizontal_sq))
+            allowed = sqrt(max(0., reach2-horizontal_sq))
             lower = max(lower, min(.06, relative[1]-allowed))
+        required.append(lower)
+
+    output = []
+    peak_miss = peak_lower = 0.
+    for i, (pose, t) in enumerate(zip(poses, times)):
+        # Spread the descent and release over adjacent samples. The
+        # envelope never erases the correction needed at the peak.
+        lower = required[i]
+        for step in (-1, 1):
+            j = i+step
+            while 0 <= j < len(times) and abs(t-times[j]) < .24:
+                lower = max(lower, required[j]*exp(-((t-times[j])/.065)**2))
+                j += step
         peak_lower = max(peak_lower, lower)
         drop = mul(UP, -lower)
         result = {key: add(value, drop) for key, value in pose.items()}
@@ -134,10 +179,13 @@ def transfer(clip, build):
             k = side+"_"
             hip = result[k+"hip"]
             ankle = add(pose[k+"ankle"], offsets[side][i])
-            axis = unit(sub(pose[k+"ankle"], pose[k+"hip"]))
-            pole = perpendicular(sub(pose[k+"knee"], pose[k+"hip"]), axis)
+            # Retain the measured bend plane even if the footprint moved.
+            # The remapped ankle could move across a nearly straight knee.
+            src = source[i]
+            axis = unit(sub(src[k+"ankle"], src[k+"hip"]))
+            pole = perpendicular(sub(src[k+"knee"], src[k+"hip"]), axis)
             if length(pole) < 1e-5:
-                pole = sub(pose[k+"toe"], pose[k+"heel"])
+                pole = sub(src[k+"toe"], src[k+"heel"])
             knee, end, miss = solve(hip, ankle, add(hip, pole), build.thigh, build.shin)
             peak_miss = max(peak_miss, miss)
             result[k+"knee"] = knee
