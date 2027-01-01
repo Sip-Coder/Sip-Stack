@@ -2316,8 +2316,11 @@ const pressGrip=s=>s<0?.54:.81;
 function drawSample(time){
  // A quarter turn opens the valve. Close it as the sample reaches the fill line.
  const v=clamp((time%5.3-.5)/3.8);
- const turn=.5*ease(clamp(min(v,1-v)*4));
- return {turn,fill:ease(v),hub:1.11+rackLift,handle:[.112*cos(pi*turn),1.236+rackLift,5.49-.112*sin(pi*turn)]}
+ const u=clamp(min(v,1-v)*4),turn=.5*ease(u);
+ // Integrate the opening through both quarter-cycle ramps and the full-flow hold.
+ const ramp=.25*u*u*u*(1-.5*u);
+ const fill=(v<.25?ramp:v>.75?.75-ramp:v-.125)/.75;
+ return {turn,fill,hub:1.11+rackLift,handle:[.112*cos(pi*turn),1.236+rackLift,5.49-.112*sin(pi*turn)]}
 }
 const include=name=>!solo||solo===name;
 // Studio workstations use the same world-space sockets as the crew. Only
@@ -2436,7 +2439,7 @@ function motion(idx,time,progress){
  if(idx===4&&include("sampler")){
    const dy=refined?rackLift:0,raise=refined?.087:0;
    const {turn,fill,handle,hub}=refined?drawSample(time):{turn:p,fill:p};
-   const flow=refined?sin(pi*turn):snap;
+   const flow=refined?sqrt(2*turn):snap;
    glass(0,.604+dy+raise,5.6,fill,1.03);
    if(refined){
     // Keep the spigot connected to the handle in the isolated studio.
@@ -2450,8 +2453,10 @@ function motion(idx,time,progress){
     cyl(x,hub,z,.008,y-hub+.059,gold,12);
     cyl(x,y-.049,z,.0155,.097,mat(4,'#7d492f'),18);
     for(const end of [-1,1])cyl(x,y+end*.049-.004,z,.018,.008,gold,18);
-   }
-   if(flow>.006)cyl(0,.715+dy+raise+fill*.054,5.6,.0042*flow,.222-raise-fill*.054+(refined?.006:0),vino,8);
+    // Match the scaled bowl floor or the top of the wine meniscus in glass().
+    const level=.604+dy+raise+1.03*(fill>.001?.113+.054*fill+.00086:.107);
+    if(flow>.006)cyl(0,level,5.6,.0042*flow,.942+dy-level,vino,8);
+   }else if(flow>.006)cyl(0,.715+dy+raise+fill*.054,5.6,.0042*flow,.222-raise-fill*.054,vino,8);
    if(!refined){
     box(0,1.16,5.49,.237,.028,.031,gold,pi*p);
     for(let s of [-1,1])ball(s*.112*cos(pi*p),1.16,5.49-s*.112*sin(pi*p),.023,.023,.023,gold,6,4)
