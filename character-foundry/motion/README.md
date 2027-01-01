@@ -64,3 +64,21 @@ The host's endpoint position error was below 0.01 mm and its largest endpoint ve
 ## Reference preparation
 
 See [ComfyUI recipes](workflows/README.md) for the CPU video pass and the separate Wan and AnimateDiff lanes.
+
+## From reference to moving bones
+
+Run the capture above and put the **full** silent host film through the CPU graph at 384×576. Keep the original frame rate and frame zero. Use the resulting video path below. Use a separate Python environment for the legacy MediaPipe Solutions API (tested with mediapipe==0.10.21). Use the capture environment for Playwright.
+
+```sh
+/path/to/pose/bin/python track.py "$VIDEO" /tmp/pour --frames 30 240
+python compare.py /tmp/takes/host.json /tmp/pour/tracked.json
+for name in Sippy Roma; do
+  python transfer.py http://127.0.0.1:8758 /tmp/pour/tracked.json /tmp/review --target "$name" --film
+done
+```
+
+Use fresh output paths. Omit --film for a still. For other sources, use a single unmirrored performer facing the camera, constant frame rate, stationary camera and visible wrists. The tracker saves raw estimates before trimming. Review visibility and the repair list alongside the video. It rejects boundary gaps and gaps longer than two frames at the default 0.7 threshold. The symmetric filter needs future samples. Hip-centred monocular estimates cannot establish world translation or ground contact.
+
+The 410-frame CPU reference lost a wrist near frame 13. The interval [30,240) passed with zero interpolations. Against the studio transforms, median direction error across the four segments ranged from 12.8° to 17.7°. Left upper arm error reached 54.6° at source frame 186. Check depth and occlusion there. The tracker estimates a wrist while the source uses a grip transform. For an owned rig, pass its capture JSON directly to transfer.py to avoid this estimation loss.
+
+The experiment keeps shoulder anchors and bone lengths, transports swing in parent order and exports four local quaternion tracks. Each clip is target-specific. Replay through Three.AnimationClip.parse and AnimationMixer on a fresh matching skeleton, using LoopOnce. Run the avatar dressing callback for the sleeves as in transfer.js. The measured limits are 0.01° segment error and 0.01 mm each for length change and reverse seek mismatch. These compare the target to the input track. Passing them does not clear a performance for release. Review elbow limits, axial twist, hand contacts and intersections. The clip excludes prop constraints, fingers, lower body and loop closure.

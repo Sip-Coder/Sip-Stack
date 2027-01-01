@@ -1,0 +1,52 @@
+"""Bake and replay a four-joint arm study on a copy of a Heroes actor."""
+import argparse
+import base64
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from playwright.sync_api import sync_playwright
+
+from analyze import analyze
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("url")
+    parser.add_argument("take", type=Path)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--target", choices=["Sippy", "Roma"], default="Sippy")
+    parser.add_argument("--film", action="store_true")
+    args = parser.parse_args()
+    take = json.loads(args.take.read_text())
+    analyze(take)
+    args.out.mkdir(parents=True, exist_ok=True)
+    stem = args.out / args.target
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROME"), args=["--enable-unsafe-swiftshader"])
+        page = browser.new_page(reduced_motion="reduce")
+        page.goto(args.url.rstrip("/")+"/people/")
+        page.wait_for_selector("article")
+        result = page.evaluate(Path(__file__).with_suffix(".js").read_text(),
+                               dict(take=take, target=args.target))
+        stem.with_suffix(".clip.json").write_text(json.dumps(result.pop("clip"), allow_nan=False))
+        stem.with_suffix(".metrics.json").write_text(json.dumps(result, allow_nan=False))
+        print(result, flush=True)
+        if args.film:
+            with subprocess.Popen(["ffmpeg", "-v", "error", "-f", "image2pipe", "-framerate",
+                                   str(take["fps"]), "-i", "-", "-pix_fmt", "yuv420p",
+                                   "-crf", "16", "-movflags", "+faststart", "-n",
+                                   str(stem.with_suffix(".mp4"))], stdin=subprocess.PIPE) as proc:
+                for i in range(result["frames"]):
+                    proc.stdin.write(base64.b64decode(page.evaluate("i=>reviewFrame(i)", i)))
+            if proc.returncode:
+                raise RuntimeError("Render encoding failed")
+        else:
+            i = result["frames"]//4
+            stem.with_suffix(".jpg").write_bytes(base64.b64decode(page.evaluate("i=>reviewFrame(i)", i)))
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()
