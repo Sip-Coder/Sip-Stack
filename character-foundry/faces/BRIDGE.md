@@ -159,3 +159,16 @@ In the initial run the worst wrong-way step across the four eye tracks fell from
 On a new rehearsal capture run `python jaw.py "$RUN/poses"`. The two rig families number the upper and lower opening edges in opposite order. Project their signed difference along the initial eye-based up axis to catch crossing that a plain distance misses. Record one central skin vertex about 0.30 eye spans below the lower lip, its bind coordinates and its displacement in the fixed view basis. Review the chosen point against profile stills if the topology changes.
 
 Measure opening from tick 300 to peak gap during the directed surprise through tick 414. Positive chin drop means down, positive retreat means away from the camera. Limits detect a missing performance, frozen chin or reversed lips on these takes only. A chin surface point includes soft tissue. This cannot recover skeletal hinge position or prove mouth closure. A near-perfect correlation is expected when one shape driver controls both aperture and jaw. It does not prove an independent lip seal. Check the minimum gap separately and request a dedicated closure test for speech.
+
+## Separate bilabial contact fixture
+
+```sh
+python seal.py "$URL" "$RUN/contact"
+python check_seal.py "$RUN/contact"
+```
+
+This one-second silent test uses the focus mouth target on each Hero, independently from the eight-second performance. It asks whether the lip margins can make an /m/ contact. For each disposable actor the source and corrective use the same skin weights at every tick. The extra oral shape moves the lower inner edge 60% of the way up and the upper edge 40% down to a common three-dimensional point per column. The outer lip borders stay fixed. The shallow cavity and tooth **display strips** collapse behind the seal. A local material term darkens the contact crease. These are stage-specific oral patches, not a solution for articulated teeth or tongue geometry. Do not export the degenerate interior triangles as production topology.
+
+Compare all 33 Sippy or 35 Roma columns at 60 Hz. Check signed vertical crossing, 3D separation through ticks 24–36 inclusive, maximum per-frame change, symmetric return and identical neutral images. Sample every 31st face vertex to catch accidental changes to the underlying shell. Inspect the front sequence and 55° and 85° stills for a fused lip, exposed teeth or corner clipping. Reverse seeks redraw four study frames per character. The default gallery, rehearsal and production blendshape sets are unchanged.
+
+On the test rigs the largest contact separation fell from 3.245 mm and 0.956 mm respectively to zero at sampled margins. The fastest vertical step increased to 0.454 and 0.173 mm per tick, below this one-second fixture's 0.55 mm limit. This demonstrates contact in isolation. The motion still needs transitions into vowels, lip release under speech and independent art review. A relaxed smile need not seal.
