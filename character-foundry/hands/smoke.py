@@ -18,6 +18,7 @@ def main():
     blender = [args.blender, "-b", "--factory-startup", "--disable-autoexec",
                "--python-exit-code", "1", "-P"]
     subprocess.run([sys.executable, "-m", "unittest"], cwd=ROOT, check=True)
+    subprocess.run([*blender, "check_wrist.py"], cwd=ROOT, check=True)
     with TemporaryDirectory() as folder:
         work = Path(folder)
         frames = work/"frames"
