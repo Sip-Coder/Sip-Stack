@@ -166,6 +166,10 @@ def build(revision, scan=None, evidence=None, gate=None, gallery=None, profile=N
         from lineage import index_files, identity_flags
         lineage = index_files(rows, revision)
         lineage["identity_review"] = identity_flags(lineage)
+    errors = {}
+    for folder in evidence if isinstance(evidence, list) else [evidence]:
+        if folder and (path := folder/"errors.json").is_file():
+            errors.update(json.loads(path.read_text()))
     log = ""
     production = gate_results(checks(), "", None)
     if gate:
@@ -175,8 +179,14 @@ def build(revision, scan=None, evidence=None, gate=None, gallery=None, profile=N
         log = (gate / "gate.log").read_text()
         production = gate_results(checks(), log,
                                   int(exit_path.read_text()) if exit_path.exists() else None)
-    cards = sorted((assess(i, r, revision, scan, evidence, gallery, profile, log, lineage) for i, r in enumerate(rows)),
-                   key=priority)
+    cards = []
+    for i, row in enumerate(rows):
+        card = assess(i, row, revision, scan, evidence, gallery, profile, log, lineage)
+        if str(i) in errors:
+            card["findings"].append(("review", "views", "comparison incomplete", errors[str(i)]))
+            card["status"]["views"] = min(card["status"]["views"], "review", key=ORDER.index)
+        cards.append(card)
+    cards.sort(key=priority)
     return dict(schema=1, revision=revision, qa_revision=source_revision(),
                 production=production, categories=POLICY,
                 provenance={k: lineage[k] for k in ("portrait_hashes", "types", "notices",

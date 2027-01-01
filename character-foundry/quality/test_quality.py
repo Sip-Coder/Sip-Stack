@@ -79,3 +79,14 @@ class ProvenanceTests(unittest.TestCase):
         self.assertEqual(identity_flags(index), {0: [1], 1: [0]})
         index["appearances"][1]["name"] = "A"
         self.assertEqual(identity_flags(index), {})
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_unmeasured_catalog_never_clears(self):
+        from run import release_blockers
+        report = audit.build("fixture")
+        self.assertEqual(len(release_blockers(report)), 2)
+        report["production"]["complete"] = True
+        self.assertEqual(release_blockers(report), ["Unverified categories or unresolved reviews"])
+        report["cards"].pop()
+        self.assertIn("Catalog coverage incomplete", release_blockers(report))
