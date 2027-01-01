@@ -114,6 +114,9 @@ with sync_playwright() as pw:
           let height=Infinity,gap=0,closest=1,miss=0,bend=0,headSpeed=0,velocity=0,speed=0,last=0;
           let support=0,release=Infinity,drift=0,slip=0,pads=0,separation=Infinity;
           const count=Math.ceil(cycle*fps)+3;
+          // Save only visible geometry. A hidden mesh can retain its last buffers.
+          const liquids=[jet,pool],frames=[];
+          let reverseError=0;
           for(let j=0;j<count;j++){
             const t=j/fps;
             root.userData.animate(t);
@@ -188,6 +191,10 @@ with sync_playwright() as pw:
             if(cup.position.x>.31&&cup.position.x<.457) hatch=Math.min(hatch,gate-cup.position.y-rim);
             const level=pool.visible?pool.geometry.attributes.position.getY(29*16):f.getY(bottom);
             const amount=volume(level);
+            if(t<=3.08)check(!jet.visible&&!pool.visible,'liquid before release at '+t);
+            if(t>=3 && t<=duration+3.5){
+              frames.push({t,meshes:liquids.map(m=>m.visible?m.geometry.attributes.position.array.slice():null)});
+            }
             if(cup.position.x>.47&&gate<.931)covered++;
             if(amount<poured-.0001){
               check(gate<.931&&cup.position.x>.47,'visible reset');
@@ -228,13 +235,25 @@ with sync_playwright() as pw:
               }
             }
           }
+          for(const {t,meshes} of frames.reverse()){
+            root.userData.animate(t);
+            liquids.forEach((m,i)=>{
+              const expected=meshes[i];
+              check(m.visible===!!expected,m.name+' visibility on reverse seek at '+t);
+              if(!expected)return;
+              const actual=m.geometry.attributes.position.array;
+              for(let k=0;k<expected.length;k++)
+                reverseError=Math.max(reverseError,Math.abs(actual[k]-expected[k]));
+            });
+          }
+          check(reverseError<1e-6,'liquid moved on reverse seek '+reverseError);
           root.userData.animate(0);
           for(const a of arms){
             check(a.start.distanceTo(a.obj.position)<1e-6&&initial.distanceTo(point(eyes[0]))<1e-6,'non-repeatable seek');
             check(a.holds>=24&&a.rest>2&&a.maxY-a.minY>.1,'missing arm phase');
           }
 
-          const metrics={cast:base+id,count,passage,door,pads,support,miss,bend,last,speed,velocity,headSpeed,height,gap,closest,release,drift,slip,separation,covered,hatch,measured,drip,impact,lipRoom,maxVolume,jetCount,tracking};
+          const metrics={cast:base+id,count,reverseFrames:frames.length,reverseError,passage,door,pads,support,miss,bend,last,speed,velocity,headSpeed,height,gap,closest,release,drift,slip,separation,covered,hatch,measured,drip,impact,lipRoom,maxVolume,jetCount,tracking};
           const detail=JSON.stringify(metrics);
           check(pads<.001&&gap<.001&&slip<.00002&&closest>-.0004&&release>.018,'grip '+detail);
           check(height>0&&separation>.194&&support<.0001&&drift<.0001,'station '+detail);
