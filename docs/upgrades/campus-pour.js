@@ -90,7 +90,7 @@ export function pourService(actor,id,kit){
     // Roll with the forearm on the way up. This leaves the wrist
     // behind the bottle even at full tilt and keeps the pads fixed.
     decanter.rotation.set(0,-.84*pour,-theta,'ZXY');
-    const surface=flow(t-start-(late>8.72?cycle:0),mouth,late>3.612&&late<=8.72);
+    const surface=flow(t-start-(late>8.72?cycle:0),late>3.612&&late<=8.72);
     p.grip={};p.pole={};
     const rest=hold(late,6.572,7.044,10.581,11.161);
     // Once the glass is clear, take the weight off the wrists. The lab

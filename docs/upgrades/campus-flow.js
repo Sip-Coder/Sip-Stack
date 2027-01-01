@@ -1,7 +1,7 @@
 // A finite pour. Parcels leave a moving spout at a known rate, accelerate
 // under gravity, and add their volume only on reaching the new fill line.
 import * as T from 'three';
-const {PI,cos,sin,sqrt,max,min,hypot}=Math;
+const {PI,cos,sin,sqrt,max,min}=Math;
 const g=9.81, edges=28;
 function surface(parent,name,n,color) {
   const geometry=new T.PlaneGeometry(1,1,edges,n-1);
@@ -48,44 +48,63 @@ function bowl(inside) {
 }
 
 export function pourLiquid(parent,service,job){
-  const {cup,inside}=service;
-  const {ml,duration,liquid,angle,velocity}=job;
+  const {decanter,bore,cup,inside}=service;
+  const {ml,duration,liquid,angle,velocity,lip}=job;
   const pool=surface(cup,'Measured pour',17,liquid);
   const jet=surface(parent,'Airborne pour',25,liquid);
   const {smoothstep}=T.MathUtils;
   const fill=bowl(inside);
-  const vx=velocity*sin(angle),vy=velocity*cos(angle);
+  const mouth=new T.Vector3();
+  const dx=sin(angle),dy=cos(angle),vx=velocity*dx,vy=velocity*dy;
   const volume=ml*1e-6;
   const level=t=>fill(volume*smoothstep(t,0,duration));
-  // The spout is stationary while product is leaving it. The last
-  // tail keeps falling from that point as the pour finishes.
-  return (elapsed,mouth,served)=>{
-    const fall=y=>(vy+sqrt(vy*vy+2*g*max(0,mouth.y-cup.position.y-y)))/g;
+  function flux(release){
+    const u=release/duration;
+    return volume*6*max(0,u*(1-u))/duration;
+  }
+  // Each parcel touches the low side of the bore at release. Round off the
+  // last 0.15 mm so its origin has finite speed as the jet pinches shut.
+  const offset=rate=>bore-.00005-sqrt(.00015**2+rate/(PI*velocity));
+  // Turn sections over the time it takes to fall one bore diameter.
+  // An instant turn with the tangent folds thick jets back into the neck.
+  const turn=sqrt(4*bore/g);
+  function fall(release){
+    const drop=mouth.y-dx*offset(flux(release))-cup.position.y-level(release).y;
+    return (vy+sqrt(vy*vy+2*g*max(0,drop)))/g;
+  }
+  return (elapsed,served)=>{
+    // The decanter holds its tilt until even the last parcel has landed.
+    mouth.set(0,lip,0).applyQuaternion(decanter.quaternion).add(decanter.position);
     const t=served?duration+1:elapsed;
-    let arrived=t-fall(inside[0][1]);
-    for(let i=0;i<5;i++)arrived=t-fall(level(arrived).y);
-    const height=level(arrived).y;
+    // Solve for the release time now reaching the rising surface. Sampling
+    // that same release time on the jet keeps forward and reverse seeks equal.
+    let arrived=t-fall(0);
+    for(let i=0;i<8&&arrived>0;i++)arrived=t-fall(arrived);
+    const {y:height,r}=level(arrived);
     pool.mesh.visible=arrived>0;
     if(pool.mesh.visible) {
-      for(let i=0;i<15;i++){
-        const p=level(min(arrived,duration)*(i/14));
+      for(let i=0;i<14;i++){
+        const p=level(min(arrived,duration)*(i/13));
         pool.ring(i,0,p.y,0,p.r-.00017);
       }
+      // Keep the ripple outside the flat patch where the stream lands.
       const pulse=.00059*sin(t*22)*smoothstep(arrived,0,.23)*(1-smoothstep(arrived,duration,duration+.44));
-      pool.ring(15,0,height+pulse,0,level(arrived).r*.72);
+      pool.ring(14,0,height+max(pulse,inside[0][1]-height),0,r*.72);
+      pool.ring(15,0,height,0,r*.5);
       pool.ring(16,0,height,0,0);
       pool.finish();
     }
-    const first=max(0,t-duration),last=min(t,fall(height));
+    const first=max(0,t-duration),last=t-max(0,arrived);
     jet.mesh.visible=first<last;
     if(jet.mesh.visible){
       for(let i=0;i<=24;i++){
-        const age=first+(last-first)*i/24,u=(t-age)/duration;
-        const x=mouth.x+vx*age,y=mouth.y+vy*age-.5*g*age*age;
-        const flux=volume*6*max(0,u*(1-u))/duration;
-        const speed=hypot(vx,vy-g*age);
-        // Conserve flow as the falling stream thins.
-        jet.ring(i,x,y,mouth.z,sqrt(flux/(PI*speed)),vx/speed,(vy-g*age)/speed);
+        const age=first+(last-first)*i/24,rate=flux(t-age),d=offset(rate);
+        const x=mouth.x+dy*d+vx*age,y=mouth.y-dx*d+vy*age-.5*g*age*age;
+        const section=angle+(PI-angle)*smoothstep(age,0,turn);
+        const nx=sin(section),ny=cos(section);
+        // Conserve flow through the oblique section, horizontal at impact.
+        const speed=vx*nx+(vy-g*age)*ny;
+        jet.ring(i,x,y,mouth.z,sqrt(rate/(PI*speed)),nx,ny);
       }
       jet.finish();
     }
