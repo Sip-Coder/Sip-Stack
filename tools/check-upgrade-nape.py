@@ -1,4 +1,4 @@
-"""Measure shirt attachment, upper seam burial and neck volume on the posed rigs."""
+"""Measure shirt attachment, under-jaw bend, upper seam burial and neck volume on the posed rigs."""
 import argparse
 import os
 from playwright.sync_api import sync_playwright
@@ -50,7 +50,9 @@ with sync_playwright() as pw:
             };
           }
           root.userData.animate(0);
-          const data=summary[row.tab]??={count:0,frames:0,margin:1,thickness:1,alignment:1,step:0,anchor:0,replay:0,normalReplay:0};
+          const data=summary[row.tab]??={
+            count:0,frames:0,margin:1,thickness:1,alignment:1,step:0,anchor:0,replay:0,normalReplay:0
+          };
           const report=()=>i+' '+row.name+' '+JSON.stringify(data);
           const heads=[];
           root.traverse(obj=>{if(obj.geometry?.attributes.locks)heads.push(obj)});
@@ -94,6 +96,18 @@ with sync_playwright() as pw:
                   if(j===end)data.margin=min(data.margin,radius-top.distanceTo(pt));
                   a.subVectors(pt,center);
                   data.thickness=min(data.thickness,a.length());
+                  if(!estate&&j===end-count){
+                    // Follow each longitudinal edge through the only free ring.
+                    // Smoothed normals can hide a crease in the actual silhouette.
+                    b.subVectors(pt,q.fromBufferAttribute(p,j+k-count));
+                    c.fromBufferAttribute(p,j+k+count).sub(pt);
+                    data.bendDeg=max(data.bendDeg??0,T.MathUtils.radToDeg(b.angleTo(c)));
+                    data.midRadius=min(data.midRadius??1,a.length());
+                    // Deep nods used to exceed 24 degrees in both casts.
+                    // Keep the bend smooth without narrowing the ring.
+                    if(!(data.bendDeg<21&&data.midRadius>.042))
+                      throw Error(report()+' at '+t+' s, column '+k);
+                  }
                   if(j>=start+count||estate)data.alignment=min(data.alignment,a.normalize().dot(b.fromBufferAttribute(n,j+k)));
                   const l=3*(j+k-start);
                   if(checkStep)data.step=max(data.step,pt.distanceTo(q.fromArray(prev,l)));
@@ -133,12 +147,19 @@ with sync_playwright() as pw:
               sample(t,false);
               if(t===1.32||t===5.36||t===7.21)sample(t+1/60,true);
             }
+            if(tour){
+              // Include both page holds and the turn to the wall on each
+              // visitor's own clock, even when the fixed times miss them.
+              const {walk,pause}=root.userData.studioTiming;
+              for(const u of [.23,.52,.78])sample(walk+u*pause,false);
+            }
             sample(0,false);
             for(let k=0;k<size;k++){
               data.replay=max(data.replay,abs(rest[k]-p.array[k+3*start]));
               data.normalReplay=max(data.normalReplay,abs(restNormals[k]-n.array[k+3*start]));
             }
-            if(!(data.margin>.01&&data.thickness>.035&&data.alignment>.34&&data.anchor<.00001&&data.replay<1e-6&&data.normalReplay<1e-6))
+            if(!(data.margin>.01&&data.thickness>.035&&data.alignment>.34&&data.anchor<.00001
+              &&data.replay<1e-6&&data.normalReplay<1e-6))
               throw Error(report());
           }
           data.count++;
