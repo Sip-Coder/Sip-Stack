@@ -46,4 +46,4 @@ No external mesh, texture or library was added. The motion helpers are original 
 
 ## Checks
 
-`tools/check-upgrade-hero-life.py` plants both feet through four seconds of Idle, replays the same pose, and checks that reduced motion shrinks the hip and breath amplitudes. It also checks that `followGaze` at 300 s and 3600 s stays close to the cost at 8 s, and that the pose matches the previous head-follow result. `tools/check-upgrade-heroes.py`, `tools/check-upgrade-hummin.py` and `tools/check-upgrade-hero-faces.py` still cover gait, Hummin’s bow contact and the face canon.
+`tools/check-upgrade-hero-life.py` plants both feet through four seconds of Idle, replays the same pose, and checks that reduced motion shrinks the hip and breath amplitudes. It also checks that `followGaze` at 300 s and 3600 s stays close to the cost at 8 s, that the pose matches the previous head-follow result, and that the studio idle overlay on the site loop stays under 2 ms at 8 s, 300 s and 3600 s. `tools/check-upgrade-heroes.py`, `tools/check-upgrade-hummin.py` and `tools/check-upgrade-hero-faces.py` still cover gait, Hummin’s bow contact and the face canon.

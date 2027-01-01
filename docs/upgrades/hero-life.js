@@ -28,14 +28,6 @@ function ease(x) {
   return a * a * (3 - 2 * a);
 }
 
-// Fast close, brief hold, slower reopen. Times in seconds.
-export function blinkShape(u) {
-  if (u < 0 || u > 0.24) return 0;
-  if (u < 0.07) return ease(u / 0.07);
-  if (u < 0.09) return 1;
-  return 1 - ease((u - 0.09) / 0.15);
-}
-
 const CACHE_CAP = 8;
 const saccadeTracks = new Map();
 const CHUNK = 256;
@@ -62,7 +54,7 @@ function remember(map, key, make) {
 }
 
 export function idleCacheStats() {
-  return {saccades: saccadeTracks.size, springs: springTracks.size, blinks: blinkTracks.size, cap: CACHE_CAP};
+  return {saccades: saccadeTracks.size, springs: springTracks.size, cap: CACHE_CAP};
 }
 
 // The saccade schedule is a pure function of salt and range. Cache each
@@ -128,180 +120,6 @@ function gazeAt(time, salt, range, gain, out = null) {
 export function saccadeAt(time, salt = 0, range = 0.34) {
   const gaze = gazeAt(time, salt, range, lifeGain());
   return {x: gaze.x, y: gaze.y, jumped: gaze.jumped, jumpAt: gaze.jumpAt};
-}
-
-const blinkTracks = new Map();
-
-function freshBlink(salt, gazeSalt, gain) {
-  return {
-    salt, gazeSalt, gain,
-    base: [0.82 + 0.18 * hash01(1, salt)],
-    saccT: 0, saccN: 0, saccToX: 0,
-    step: 0, yaw: 0, vy: 0,
-    extras: [],
-    sorted: [],
-    unique: [],
-    builtUntil: -1,
-  };
-}
-
-function insertStart(sorted, start) {
-  if (!sorted.length || start >= sorted[sorted.length - 1]) {
-    sorted.push(start);
-    return;
-  }
-  let lo = 0, hi = sorted.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (sorted[mid] <= start) lo = mid + 1;
-    else hi = mid;
-  }
-  sorted.splice(lo, 0, start);
-}
-
-// Blink starts stay a pure function of time and gain. Each track extends
-// forward from its last sample, so a later frame does not rescan from zero.
-// The other motion preference is kept warm so a toggle does not rebuild.
-function extendBlink(track, until) {
-  if (track.builtUntil >= until) return track.unique;
-  let added = false;
-  if (!track.sorted.length) {
-    insertStart(track.sorted, track.base[0]);
-    added = true;
-  }
-  while (track.base[track.base.length - 1] < until) {
-    const i = track.base.length, last = track.base[i - 1];
-    const gap = 2.45 + 3.9 * hash01(i, track.salt);
-    const start = last + gap;
-    track.base.push(start);
-    insertStart(track.sorted, start);
-    added = true;
-    if (hash01(i, track.salt + 7) < 0.16) {
-      const twice = last + gap + 0.27;
-      track.base.push(twice);
-      insertStart(track.sorted, twice);
-    }
-  }
-  while (track.saccT <= until) {
-    track.saccN++;
-    const fromX = track.saccToX;
-    track.saccToX = (hash01(track.saccN, track.gazeSalt) * 2 - 1) * 0.32;
-    const amp = Math.abs(track.saccToX - fromX);
-    if (amp > 0.22) {
-      const start = track.saccT + 0.03;
-      track.extras.push(start);
-      insertStart(track.sorted, start);
-      added = true;
-    }
-    track.saccT += 0.38 + 2.35 * hash01(track.saccN, track.gazeSalt + 11);
-  }
-  const lastStep = Math.max(0, Math.round(until * 60));
-  const w = 5.6;
-  while (track.step < lastStep) {
-    track.step++;
-    const gaze = gazeAt(track.step * DT, track.gazeSalt, 0.32, track.gain, gazeScratch);
-    const want = Math.abs(gaze.x) > 0.04 ? 0.38 * gaze.x : 0;
-    const prev = track.yaw;
-    track.vy += (w * w * (want - track.yaw) - 2 * w * track.vy) * DT;
-    track.yaw += track.vy * DT;
-    if (Math.abs(track.yaw - prev) > 0.018) {
-      const start = track.step * DT + 0.02;
-      track.extras.push(start);
-      insertStart(track.sorted, start);
-      added = true;
-    }
-  }
-  if (!added && track.unique.length) {
-    track.builtUntil = until;
-    return track.unique;
-  }
-  const unique = track.unique;
-  unique.length = 0;
-  for (const s of track.sorted) {
-    if (!unique.length) unique.push(s);
-    else {
-      const gap = s - unique[unique.length - 1];
-      if ((gap >= 0.22 && gap <= 0.34) || gap >= 1.85) unique.push(s);
-    }
-  }
-  track.builtUntil = until;
-  return unique;
-}
-
-function blinkStarts(time, salt, gazeSalt) {
-  const gain = lifeGain();
-  const other = gain === 1 ? 0.16 : 1;
-  extendBlink(remember(blinkTracks, salt + ':' + gazeSalt + ':' + other, () => freshBlink(salt, gazeSalt, other)), time);
-  return extendBlink(remember(blinkTracks, salt + ':' + gazeSalt + ':' + gain, () => freshBlink(salt, gazeSalt, gain)), time);
-}
-
-// Kept for Hummin's existing visor blink path. Sippy and Roma use blinkAmount.
-export function makeBlinker(salt = 0) {
-  const starts = [0.82];
-  function ensure(t) {
-    while (starts[starts.length - 1] < t + 1) {
-      const i = starts.length, last = starts[i - 1];
-      const gap = 2.05 + 4.35 * hash01(i, salt);
-      starts.push(last + gap);
-      if (hash01(i, salt + 7) < 0.16) starts.push(last + gap + 0.27);
-    }
-  }
-  return {
-    value(t) {
-      ensure(t);
-      let v = 0;
-      for (let k = starts.length - 1; k >= 0 && starts[k] > t - 0.3; k--)
-        v = Math.max(v, blinkShape(t - starts[k]));
-      return v;
-    },
-    trigger(t) {
-      ensure(t);
-      if (!starts.some(s => Math.abs(s - t) < 0.55)) {
-        starts.push(t + 0.03);
-        starts.sort((a, b) => a - b);
-      }
-    },
-  };
-}
-
-export function makeSaccades(salt = 0) {
-  let nextAt = 0.42, from = {x: 0, y: 0}, to = {x: 0, y: 0};
-  let start = -1, dur = 0.05, n = 0;
-  return {
-    jumped: false,
-    current: {x: 0, y: 0},
-    step(t, range = 0.34) {
-      this.jumped = false;
-      if (t >= nextAt) {
-        from = this.current;
-        n++;
-        to = {
-          x: (hash01(n, salt) * 2 - 1) * range,
-          y: (hash01(n, salt + 3) * 2 - 1) * range * 0.42,
-        };
-        const amp = Math.hypot(to.x - from.x, to.y - from.y);
-        dur = 0.028 + 0.055 * Math.min(1, amp / range);
-        start = t;
-        nextAt = t + 0.38 + 2.35 * hash01(n, salt + 11);
-        this.jumped = amp > range * 0.58;
-      }
-      const u = start < 0 ? 1 : Math.min(1, (t - start) / dur);
-      const k = ease(u);
-      this.current = {
-        x: from.x + (to.x - from.x) * k + 0.007 * drift(t * 3.1, 2 + salt),
-        y: from.y + (to.y - from.y) * k + 0.004 * drift(t * 2.7, 4 + salt),
-      };
-      return this.current;
-    },
-  };
-}
-
-export function blinkAmount(time, salt = 0, gazeSalt = 3) {
-  const starts = blinkStarts(time, salt, gazeSalt);
-  let v = 0;
-  for (let k = starts.length - 1; k >= 0 && starts[k] > time - 0.3; k--)
-    v = Math.max(v, blinkShape(time - starts[k]));
-  return v;
 }
 
 export function breath(time, id = 0) {
