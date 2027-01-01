@@ -134,7 +134,14 @@ $('export').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href),1000);
 };
 
-function report({playing,moving,action,actions,zoom,tool}) {
+function report({playing,moving,action,actions,zoom,tool,angle,elapsed,wrists,preset}) {
+  $('wrists').hidden=!wrists;
+  for(const button of all('#wrists button'))
+    button.setAttribute('aria-pressed',String(button.dataset.do===preset));
+  for(const button of all('.angles [data-do^="angle:"]'))
+    button.setAttribute('aria-pressed',String(button.dataset.do==='angle:'+angle));
+  $('pose-time').value=playing?'Playing':('Paused at '+elapsed.toFixed(3)+' s');
+  one('[data-do=advance]').disabled=!moving;
   $('motion').hidden = !moving;
   $('static').hidden = moving;
   const button = one('[data-do=toggle]');
@@ -150,7 +157,13 @@ function report({playing,moving,action,actions,zoom,tool}) {
   $('zoom').textContent = Number(zoom.toFixed(1)) + '×';
   for (const name of ['pan','rotate']) one('[data-do='+name+']').setAttribute('aria-pressed', String(tool === name));
 }
-for (const button of all('[data-do]')) button.onclick = () => stage?.command(button.dataset.do);
+for (const button of all('[data-do]')) button.onclick = () => {
+  if(button.dataset.do.startsWith('wrist:') && view.mode!=='upgrade'){
+    view.mode='upgrade';
+    configure();
+  }
+  stage?.command(button.dataset.do);
+};
 function expand() {
   const wide = $('viewer').classList.toggle('expanded');
   icon($('expand'),wide ? 'collapse' : 'expand');
@@ -164,6 +177,7 @@ document.addEventListener('keydown', e => {
 });
 function title(row) {
   const person = ['Human','Robot'].includes(row.kind);
+  $('anatomy').hidden=!person;
   $('source').textContent = row.tab + '  /  ' + (row.location || row.role).split(' · ')[0];
   $('name').textContent = row.name;
   $('palette-title').textContent = row.kind === 'Human' ? 'Wardrobe' : 'Color treatment';

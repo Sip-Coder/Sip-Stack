@@ -6,7 +6,7 @@ import {Vector3,MathUtils} from 'three';
 export function wristBlend(groups,geometry){
   const {position,normal}=geometry.attributes;
   const index=geometry.index.array;
-  const wrists=[];
+  const wrists=[], anchors={};
   for(const side of [' L',' R']){
     const arm=groups.find(g=>g.name==='Forearm'+side);
     const hand=groups.find(g=>g.name==='Hand'+side);
@@ -29,8 +29,11 @@ export function wristBlend(groups,geometry){
         }
       }
     }
-    wrists.push({arm,hand,width,rows,heel:[...heel]});
+    const anchor=new Vector3();
+    anchors[side.trim()]=anchor;
+    wrists.push({arm,hand,width,rows,heel:[...heel],anchor});
   }
+  if(geometry.userData && wrists.length===2)geometry.userData.studioWrists=anchors;
   const v=new Vector3(),axis=v.clone(),origin=v.clone(),tip=v.clone(),n=v.clone();
   function centre(out,start,count){
     out.setScalar(0);
@@ -92,7 +95,7 @@ export function wristBlend(groups,geometry){
     }
   }
   return ()=>{
-    for(const {arm,hand,width,rows,heel} of wrists){
+    for(const {arm,hand,width,rows,heel,anchor} of wrists){
       const last=arm.vert+width*rows;
       const pivot=rows===19?15:Math.round((rows-1)*.81);
       centre(origin,arm.vert+pivot*width,width);
@@ -100,6 +103,8 @@ export function wristBlend(groups,geometry){
       axis.subVectors(origin,axis).normalize();
       centre(tip,hand.vert,Math.min(90,(hand.to-hand.from)/3)).sub(origin);
       if(tip.lengthSq()>.0001&&tip.dot(axis)>0)axis.lerp(tip.normalize(),.36).normalize();
+      // Frame the seam and the start of the palm in the same posed space.
+      anchor.copy(origin).addScaledVector(axis,.026);
       if(heel.length)fitHeel(arm.vert+pivot*width,width,heel);
       shade(arm.vert,last);
       shade(hand.vert,Math.min(hand.vert+437,hand.to/3));
