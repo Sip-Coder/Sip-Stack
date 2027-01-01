@@ -1,0 +1,7 @@
+{
+  "1": {"class_type":"SipMaterial","inputs":{"surface":"denim","tier":"mobile","seed":6}},
+  "2": {"class_type":"SaveImage","inputs":{"images":["1",0],"filename_prefix":"sip-study/base"}},
+  "3": {"class_type":"SaveImage","inputs":{"images":["1",1],"filename_prefix":"sip-study/normal"}},
+  "4": {"class_type":"SaveImage","inputs":{"images":["1",2],"filename_prefix":"sip-study/orm"}},
+  "5": {"class_type":"SaveImage","inputs":{"images":["1",3],"filename_prefix":"sip-study/height"}}
+}

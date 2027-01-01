@@ -34,3 +34,5 @@ At real mesh scale unwrap in rest pose. Follow warp along seams, align brushed g
 Freeze triangulation and transforms. Bake high to low with matched tangent basis, isolated neighboring pieces and a cage just beyond detail. Check rays at fingers and cuffs. Bake color without lights, tangent normal, and occlusion separately. Dilate by 16 pixels at 1024, scale with resolution and inspect small mips. Test a mirrored seam in a moving key. Invert DirectX green once on import. Displace only sufficiently subdivided offline meshes by (height − 0.5) × reliefMm / 1000 meters. Bake down for runtime.
 
 See [research and rights](SOURCES.md) before importing any asset.
+
+See [reproducible generation](WORKFLOW.md) for the offline exporter and ComfyUI graph.
