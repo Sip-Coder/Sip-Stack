@@ -90,7 +90,9 @@ export function museumPack(mesh,{spec,groups,V,N,man}) {
     const t=progress*spec.studioTiming.pause;
     const settle=sin(11*t)*exp(-4*t)*ease(t,0,.103)*(1-ease(t,.44,1.24));
     const swing=moving*sin(step-.36-delay)+.19*settle;
-    const bounce=moving*cos(2*step-1.14-delay)+.66*settle;
+    // The gallery torso dips at each footfall (two per stride). Let the
+    // load reach its low point just after contact, then follow the rise.
+    const bounce=-moving*cos(2*step-delay)+.66*settle;
     const D=position.array,J=normal.array;
     pivot.fromBufferAttribute(position,at+14);
     q.fromBufferAttribute(position,at+42);
