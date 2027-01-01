@@ -1,4 +1,5 @@
 """Reopen a baked armature with Blender and check the stored, evaluated motion."""
+import argparse
 import json
 import math
 import sys
@@ -7,12 +8,17 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from subframes import evaluate
 from blender_bake import check, closed, landmarks, topology
 
 if not bpy.data.filepath or not bpy.app.background:
     raise RuntimeError("Use Blender background mode with a saved armature")
-path = Path(sys.argv[sys.argv.index("--")+1])
-frames = json.loads(path.read_text())["frames"]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("clip", type=Path)
+parser.add_argument("--strict-plants", action="store_true")
+args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
+clip = json.loads(args.clip.read_text())
+frames = clip["frames"]
 poses = [landmarks(f["pose"]) for f in frames]
 obj = bpy.data.objects["Foundry body"]
 scene = bpy.context.scene
@@ -39,6 +45,10 @@ if closed(poses):
         seam = max(seam, min(angle, 360-angle))
     if seam > .06:
         raise ValueError(f"Loop seam {seam:.4f} degrees")
+contacts = evaluate(scene, obj, clip)
+print("Subframes "+json.dumps(contacts, allow_nan=False), flush=True)
+if not contacts["passed"] and args.strict_plants:
+    raise ValueError("Between-key sole error. Recapture at a higher rate")
 print(f"PASS {len(poses)} frames, peak {peak:.6f} mm, largest orientation step {step:.3f} degrees")
 if closed(poses):
     print(f"Closed take residual {seam:.5f} degrees")
