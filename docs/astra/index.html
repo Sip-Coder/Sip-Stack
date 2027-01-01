@@ -2393,6 +2393,9 @@ function estateStation(time,p,paddle){
  }
 }
 function motion(idx,time,progress){
+ // Give the sampler and its valve the same local clock. Round off the
+ // remainder noise that otherwise changes mesh normals on later loops.
+ if(refined&&solo==='sampler')time=Math.round((time%5.3)*1e6)/1e6;
  seed=554;
  const p=ease(clamp(progress)),snap=sin(pi*p);
  const at=station=>idx===station?p:(done.has(station)?1:0);
@@ -2515,6 +2518,15 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  // Adult proportions in metres. Hands use world-space targets, feet alternate stance/swing.
  const dist=cam?hypot(x-cam[0],y+1.15-cam[1],z-cam[2]):3;
  const stirring=!!grip?.axis;
+ const sampling=refined&&solo==="sampler",sampleTime=phase;
+ if(sampling){
+  // Lean in to inspect the pour, then settle back before the next draw.
+  // The torso's different sine rates need a periodic input. Keep elapsed
+  // seconds for the valve and the glance from the handle to the stream.
+  const cycle=tau*(sampleTime%5.3)/5.3;
+  phase=sin(cycle);
+  bend=.534+.021*(1-cos(cycle))
+ }
  const near=dist<(quality||stirring?6.8:4.3),detailed=near&&quality>0,ultra=detailed&&quality===2&&dist<4;
  const far=dist>12,n=refined?16:far?5:near?quality?10:7:6,side=[-1,1];
  const C=cos(yaw),S=sin(yaw),sn=sin(phase),cs=cos(phase),worker=style===2;
@@ -2568,7 +2580,6 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const picking=refined&&solo==="picker",serving=refined&&solo==="pour";
  const lower=picking?ease(clamp((bend-.33)/.57)):0;
  const effort=refined&&solo==="press"?clamp((1.5-right[1])/.4):0;
- const sampling=refined&&solo==="sampler";
  let h=.925+half-.110*bend-.017*walk*(1+cos(phase*2))+(stirring?.022:0)
    -.084*lower-.029*effort;
  const hipW=worker?.092:.098,chest=worker?.168:.188;
@@ -2806,7 +2817,7 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   if(serving||solo==='sampler'){
    // Find the handle first, follow the flow, then look back before
    // returning the bottle upright or shutting the barrel valve.
-   const sec=phase%5.3;
+   const sec=(sampling?sampleTime:phase)%5.3;
    const watch=serving?ease(clamp((sec-.37)/.81))*ease(clamp((4.59-sec)/.81)):
      ease(clamp((sec-.73)/.82))*ease(clamp((3.98-sec)/.84));
    const stream=serving?add(right,[0,.108,0]):add(left,[0,.158,0]);
@@ -3032,7 +3043,7 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const d=unit(minus(hand,elbow)),wrist=gripWrist||add(hand,d,-.061);
  if(refined){
   // Optional read-only measurements in metres for the studio checks.
-  if(inspectArm)inspectArm(s,shoulder,elbow,wrist,hand,sampling?drawSample(phase):null);
+  if(inspectArm)inspectArm(s,shoulder,elbow,wrist,hand,sampling?drawSample(sampleTime):null);
   // A fitted sleeve cap, deltoid, soft roll and contrasting turned cuff.
   E(L(shoulder,T(s*.129,py-.05),.45),.079,.074,.08,shirt,n,9);
   contour(shoulder,elbow,[[-.19,.014,.014],[-.16,.041,.044],[-.105,.061,.064],
