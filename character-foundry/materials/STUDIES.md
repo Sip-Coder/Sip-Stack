@@ -49,3 +49,15 @@ A nonzero UV area alone never clears an asset. Check overlap, scale, seams, draw
 * The winery host's only nondegenerate UV binding is tracking irises. Leave them alone. Separate the glass, brass and textiles before unwrapping. Verify the visitor sightline during the pour.
 
 Production review still requires author approval, lighting and motion checks on the actual binding and target-device memory and frame measurements.
+
+## CPU reference bake
+
+Generate and validate the mobile seed 6 tiles first. Use a new background process. The script resets its own empty scene for each material and never saves a blend file.
+
+```sh
+blender -b -t 2 -noaudio --factory-startup --python-exit-code 1 --python bake.py -- skin leather cotton linen denim silk wool ceramic metal robot glass
+```
+
+Tested with Blender 4.3.2 Cycles CPU. The high mesh uses the 16-bit relief in meters and a one-sample wrap border. A flat UV0 receiver uses a 2 mm extrusion and 4 mm projection range. The single island fills the tile so no gutter is needed for this test. On a multi-island asset follow the padding rules in the README. Bake a positive-green tangent normal, check positive Z at every sample and compare to the independently generated normal map at the same texel centers. The 95th percentile directional error must stay under 3° and beat a flipped-green control.
+
+The first wool bake with diagonal triangulation measured 3.41°. Splitting every relief quad around its mean center reduced directional bias. The final wool result was 1.77° versus 37.19° with reversed green. Denim measured 0.84° and linen 0.40°. All eleven passed. Glass has almost no relief, so use wool or denim to diagnose tangent handedness. This reference tests the uncompressed source, independently of the KTX2 fallback decisions.
