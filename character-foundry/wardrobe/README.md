@@ -167,3 +167,14 @@ Checked current scripted motion with `--stride 1` and separately `--stride 30 --
 | Hummin ten selected pairs | 0 | No flags where covered. Several rear pouch pairs lack front coverage. |
 
 Sippy and Roma return exit code 1 on this baseline. Check the vest hem and front opening, then the pouch attachment behind Roma's strap. Some crossings may be internal construction. A garment change requires its own matched comparison. Hummin's selected surfaces returning zero does not certify untested layers or between-frame motion.
+
+## Rigid hardware on moving cloth
+
+```sh
+python3 fastener.py "$tiles" out/apron.npz out/rivets.glb
+CHROME=/usr/bin/chromium python3 check_three.py /path/to/vendor out/rivets.glb --studs
+```
+
+This optional close-up version uses three draws, 816 triangles and two nodes sharing one 240-triangle brass cap mesh. Keep the one-draw version for distance. Each marker resolves once in the apron UV island. Its translation follows the same barycentric weights on the **reduced** panel motion. Build an orthonormal basis from the posed triangle and use hemisphere-continuous quaternions to avoid a half-turn jump. Do not inherit cloth shear or nonuniform scale on metal. Seat data in node extras lets the renderer check the result.
+
+The Chromium check samples 192 poses, including three subframes between consecutive animation keys. It compares both node origins to their cloth anchors and all 16 rim samples to nearby morphed triangles. A test mounting 10 mm inward and 12 mm below the pocket lip straddled a fold, with a −0.122 mm minimum signed gap despite negligible center drift. Moving the mounts to 8.5 mm inward and 21.5 mm below the lip gave +0.1199 to +0.1201 mm on the XPBD study. This narrow stand-off is intentional. It is measured against the actual mesh, not the baked normal. Recheck after any pattern, tier or timing change. The caps have open hidden backs and no simulated shank.
