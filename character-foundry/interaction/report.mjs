@@ -14,6 +14,7 @@ const all=evidence();
 const docs=all.picker.receipt.docs;
 const cases=[];
 function photos(view) {
+  if (process.argv.includes('--data-only')) return [];
   const base='.bench/stills/'+view;
   if (!existsSync(local(base+'.json'))) return [];
   const meta=JSON.parse(read(base+'.json'));
