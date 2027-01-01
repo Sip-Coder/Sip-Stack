@@ -47,7 +47,7 @@ def profile(rgb, depth, point, tangent, px_per_mm):
     return dict(valid=len(strips), delta=float(abs(y[2]-y[4])), luma=y.tolist())
 
 
-def inspect(folder):
+def inspect(folder, suffix=""):
     data = json.loads((folder / "motion.json").read_text())
     f = data["frames"][data["captures"]["seam"]]
     points = [c["jaw"] for c in f["contact"]]
@@ -56,7 +56,7 @@ def inspect(folder):
     for view in points[k]["views"]:
         key = "seam-"+view
         camera = data["cameras"][key]
-        with Image.open(folder / (key+".png")) as image:
+        with Image.open(folder / (key+suffix+".png")) as image:
             rgb = np.asarray(image.convert("RGB"))
         with Image.open(folder / (key+"-depth.png")) as image:
             depth = np.asarray(image.convert("L"))
