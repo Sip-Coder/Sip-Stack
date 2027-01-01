@@ -81,3 +81,7 @@ Calibrate maximum limits per clip. `link_error_mm` measures absolute drift of an
 ## Jaw and collar surface checks
 
 For the three benchmark rigs with a labeled loft, run the [contact sweep](crossings.md). It reports whole-clip intersections, normal changes, any clear sight lines to the lower edge and measured lighting over the projected jaw.
+
+## Native skinning comparison
+
+The [Blender twist control](anatomy.md#blender-control-for-corrective-shape-keys) compares linear blending, Preserve Volume and four driven pre-skin corrective keys at every degree through a signed twist and return.
