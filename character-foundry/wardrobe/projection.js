@@ -1,7 +1,7 @@
 // Isolated studio diagnostic. Camera-ray separation is not shell penetration.
 import * as T from 'three';
 
-export function screenLayers(rig, surfaces, pairs) {
+export function screenLayers(rig, surfaces, pairs, viewName, capture) {
   const scene = new T.Scene();
   if (rig.root.parent) throw Error('Use a detached diagnostic rig');
   scene.add(rig.root);
@@ -44,9 +44,15 @@ export function screenLayers(rig, surfaces, pairs) {
       return q === 16777215 ? Infinity : q*scale;
     });
   }
+  const directions = {
+    front: [0,.08,1], left: [-.78,.1,1], right: [.68,.12,1],
+    back: [0,.08,-1], 'back-left': [-1,.1,-.4], 'back-right': [1,.1,-.4],
+  };
   const views = [];
   try {
-    for (const direction of [[0,.08,1], [-.78,.1,1], [.68,.12,1]]) {
+    for (const name of viewName ? [viewName] : ['front', 'left', 'right']) {
+      const direction = directions[name];
+      const flagged = capture ? new Set() : null;
       camera.position.set(...direction).normalize().multiplyScalar(2).add(focus);
       camera.lookAt(focus);
       const full = depthPass();
@@ -64,12 +70,33 @@ export function screenLayers(rig, surfaces, pairs) {
           const d = a[i]-b[i];
           if (d > .05 && d < 10 && Math.abs(full[i]-b[i]) < .003) {
             row.nearPixels++;
+            flagged?.add(i);
             row.firstPixel ??= [i%size, size-1-Math.floor(i/size)];
           }
         }
         view.pairs[outer+'/'+inner] = row;
       }
       if (!Object.values(view.pairs).some(row => row.commonPixels)) throw Error('Empty depth pass');
+      if (capture) {
+        // Restore real materials and occluders before drawing the union mask.
+        for (const [m, mask] of meshes) m.layers.mask = mask;
+        scene.overrideMaterial = null;
+        const key = new T.DirectionalLight(0xfff5e3, 2.1);
+        key.position.set(...direction).add(new T.Vector3(.2,.6,.1));
+        scene.add(key, new T.HemisphereLight(0xfafaff, 0xd1baab, 1.64));
+        scene.background = new T.Color(0xf4eee4);
+        renderer.setRenderTarget(null);
+        renderer.setSize(size, size);
+        renderer.render(scene, camera);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(renderer.domElement, 0, 0);
+        const pose = canvas.toDataURL().split(',')[1];
+        ctx.fillStyle = '#00ffff';
+        for (const i of flagged) ctx.fillRect(i%size, size-1-Math.floor(i/size), 1, 1);
+        view.images = { pose, mask: canvas.toDataURL().split(',')[1] };
+      }
       views.push(view);
     }
   } finally {

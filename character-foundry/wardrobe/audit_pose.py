@@ -1,5 +1,6 @@
 """Read-only clipping diagnostics on registered hero meshes in the existing viewer."""
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
@@ -12,10 +13,20 @@ parser.add_argument("character", choices=["sippy", "hummin", "roma"])
 parser.add_argument("--surface", type=Path,
                     default=Path(__file__).resolve().parents[2]/"tools/characters-surfaces.mjs")
 parser.add_argument("--project", action="store_true", help="also screen three views of frame 0")
+parser.add_argument("--project-frame", type=int, help="screen a studio tick, independently of stride")
+parser.add_argument("--capture", type=Path, help="new directory for a matched view and mask")
+parser.add_argument("--view", choices=["front", "left", "right", "back", "back-left", "back-right"])
 parser.add_argument("--stride", type=int, default=15)
 args = parser.parse_args()
 if not 1 <= args.stride <= 30:
     parser.error("sample stride must be 1–30")
+if args.project_frame is not None and not 0 <= args.project_frame < 810:
+    parser.error("project frame must be 0–809")
+if args.capture and (not args.view or args.capture.exists()):
+    parser.error("capture requires --view and a new directory")
+project = args.project_frame
+if project is None and (args.project or args.view):
+    project = 0
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME"),
                                  args=["--enable-unsafe-swiftshader"])
@@ -29,7 +40,7 @@ with sync_playwright() as pw:
     page.route("**/people/projection.js", lambda r: r.fulfill(
         content_type="text/javascript", path=Path(__file__).with_name("projection.js")))
     page.goto(args.url.rstrip("/")+"/people/wardrobe.html")
-    result = page.evaluate("""async ([name,stride,project])=>{
+    result = page.evaluate("""async ([name,stride,project,view,capture])=>{
       const {loadAvatar}=await import('../characters/avatar-builder.js');
       const {createActor}=await import('../characters/rig.js');
       const {createController,FIXED_DT:dt}=await import('../characters/motion.js');
@@ -68,12 +79,13 @@ with sync_playwright() as pw:
         const input={x:0,z:+(i<360),run:i>=210&&i<360,jump:i===390,roll:i===506,emote:i===635};
         const frame=ctrl.step(dt,input);
         enhance(frame,i*dt);pose(frame);ctrl.finishPose();
-        if(i%stride)continue;
+        if(i%stride && i!==project)continue;
         rig.root.updateMatrixWorld(true);
-        if(i===0&&project){
+        if(i===project){
           const {screenLayers}=await import('./projection.js');
-          report.projection=screenLayers(rig,surfaces,tests);
+          report.projection={frame:i,...screenLayers(rig,surfaces,tests,view,capture)};
         }
+        if(i%stride)continue;
         report.frames++;
         const cache=new Map();
         function get(key){
@@ -99,7 +111,12 @@ with sync_playwright() as pw:
         }
       }
       return report;
-    }""", [args.character, args.stride, args.project])
+    }""", [args.character, args.stride, project, args.view, bool(args.capture)])
+    if args.capture:
+        images = result["projection"]["views"][0].pop("images")
+        args.capture.mkdir(parents=True)
+        for key in ("pose", "mask"):
+            (args.capture/f"{key}.png").write_bytes(base64.b64decode(images[key], validate=True))
     print(json.dumps(result, indent=2))
     browser.close()
     raise SystemExit(0 if result["ok"] else 1)

@@ -253,3 +253,27 @@ at 193 instants, including both endpoints. It rejects errors over 0.001 mm.
 The scene plays frames 0–47 at 24 fps. Frame 48 repeats frame 0. The review
 copy holds baked keys, with no live solver. This comparison covers the panel
 positions only. Use the Three.js check for hardware and renderer behavior.
+
+### Reproduce a camera finding
+
+Use a fresh directory per capture. The pose uses original materials with
+diagnostic lighting. Cyan marks the union of near pixels across selected
+pairs. Check the JSON for the contributing surfaces. The tick is independent
+of the triangle sampling stride. The commands still exit nonzero on geometry
+findings.
+
+```sh
+CHROME=/usr/bin/chromium python3 audit_pose.py http://127.0.0.1:8000 sippy \
+  --stride 30 --project-frame 180 --view back-right --capture out/vest
+CHROME=/usr/bin/chromium python3 audit_pose.py http://127.0.0.1:8000 roma \
+  --stride 30 --project-frame 330 --view left --capture out/strap
+```
+
+In a six-direction survey of 27 high-detail poses at 3391ee5, the back-right
+view at tick 180 showed red hoodie fabric through the quilted vest beside
+Sippy's backpack. The pair flagged 3,142 of 130,298 shared pixels. Check
+waist ease and layer separation before changing the vest outline.
+Roma's pouch flagged 230 of 1,469 shared pixels in the left view at tick 330.
+The cluster sits at the strap junction, where sewn overlap is plausible.
+The counts are camera-specific observations. Keep the two cases distinct
+when triaging potential defects.
