@@ -165,7 +165,7 @@ export function tailorStaff(root,row) {
     return project;
   }
   const apron = /apron/.test(row.look), coat = /coat/.test(row.look), tea = /wrap/.test(row.look);
-  if (apron) fitApron(root,addPoint,(a,b,c,d)=>indices.push(a,b,c,a,c,d));
+  if (apron) fitApron(root,addPoint,(a,b,c,d)=>indices.push(a,b,c,a,c,d),row.role==='Tasting host');
   if (tea) fitWrap(root,addPoint,(a,b,c,d)=>indices.push(a,b,c,a,c,d));
   const theme=row.location.split(' · ')[0];
   const dark = new T.Color(tea ? 0x392f52 : theme==='Winery' ? 0x4d1f39 : 0x103d3e);
