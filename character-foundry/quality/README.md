@@ -52,3 +52,5 @@ A missing or failed capture is held for review. A wholly blank or saturated view
 ## Diffable snapshots
 
 Run `python snapshot.py /tmp/report/report.json /tmp/snapshot` to freeze summary.md and scorecards.csv. The CSV includes rank, source cast ID, decision, all category states, measured geometry, estimated texture memory, worst visual losses and findings. Empty quantities mean absent measurements. The summary binds both the QA implementation and production source commits. Archive the full JSON, reports, logs and captures separately. Never reuse a snapshot as a control capture.
+
+You can also open dashboard.html directly and choose a local report.json. This mode reads metrics on your device. The generated index.html includes the four camera views when available.
