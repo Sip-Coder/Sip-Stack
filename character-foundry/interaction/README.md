@@ -172,3 +172,20 @@ SHA-256 hashes of the raw bytes and probe inputs. The checker, benchmark and
 trials refuse stale inputs. Recapture after a production or probe change.
 Foundry-only commits can reuse observations on the same docs tree. These
 hashes detect accidental mixing and corruption. They do not authenticate a sender.
+
+## Frame review
+
+After capturing all scenes, run `node report.mjs` to build the standalone
+`.bench/review.html`. Optional `python stills.py` **before** that command adds
+14 matched studio stills. Use the same Chromium setup as for capture. The
+render step is slower on software WebGL. Use `python check-review.py` to
+exercise both layouts with Playwright and check the issue jumps against
+their measured times.
+
+Open the generated file offline. Choose a trace, metric and frame. Red lines
+mark the first observation of each failure type. The black cursor follows the
+slider, arrow keys and frame selections. Values are signed and the scale runs
+from the displayed minimum to maximum. Images stay at their labeled times.
+Campus stills show Uni. The two Academy traces have independent measurements.
+A successful page build is independent of whether an interaction passes.
+Run `node check.mjs` for the rejection status.
