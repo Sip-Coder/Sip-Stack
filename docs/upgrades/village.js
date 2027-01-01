@@ -281,7 +281,8 @@ function performance(root,row,paired=false) {
       bones[head].rotation.z+=toward*(.041*line.acknowledge-.023*line.follow);
       bones[hip].position.y+=.0031*line.inhale;
       bones[chest].rotation.x-=.021*line.inhale;
-      bones[spine].rotation.x+=.033*line.follow;
+      bones[spine].rotation.x+=.033*line.follow+.032*line.receive;
+      bones[head].rotation.x+=.084*line.receive;
     } else if (!worker.motion?.tread && !stairs) {
       bones[head].rotation.y += .05*glance;
       bones[head].rotation.x += tasting ? .15*Math.cos(time*1.23)

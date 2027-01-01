@@ -19,7 +19,11 @@ with sync_playwright() as pw:
       const T=await import('three');
       const row=cast.find(r=>r.tab==='Village' && r.name==='Cantina guest');
       const root=villageModel(row,true);
+      const tails=root.userData.worker.dynamics.panels.filter(p=>p.kind==='scarf');
       villageStudy(root,row);
+      const positions=tails.map(p=>p.mesh.geometry.attributes.position);
+      const tips=()=>positions.map(p=>new T.Vector3().fromBufferAttribute(p,p.count-4));
+      const cloth=[],pitch=[];
       const pair=root.children.map((person,i)=>{
         const head=person.getObjectByName('Face skin').parent;
         const eyes=head.children.filter(n=>n.name==='Cornea and iris');
@@ -37,6 +41,8 @@ with sync_playwright() as pw:
       for(let j=0;j<12*24;j++){
         const t=j/24;
         root.userData.animate(t);
+        cloth.push(tips());
+        pitch.push(pair.map(p=>p.head.rotation.x));
         let speaking=0;
         for(const [i,item]of pair.entries()){
           const {head,mouth,pupils}=item,other=pair[1-i];
@@ -67,7 +73,22 @@ with sync_playwright() as pw:
         }
         check(speaking<2,'Interrupted reply at '+t);
       }
+      let drift=0,swing=0;
+      for(let j=cloth.length-1;j>=0;j--){
+        root.userData.animate(j/24);
+        tips().forEach((v,k)=>{
+          drift=Math.max(drift,v.distanceTo(cloth[j][k]));
+          swing=Math.max(swing,v.distanceTo(cloth[0][k]));
+        });
+      }
+      console.log('Scarf travel '+(1000*swing).toFixed(2)+' mm, reverse error '+(1000*drift).toFixed(4)+' mm');
+      check(positions.length===2 && swing>.004 && drift<.00001,'Scarf frozen or moved on rewind');
       for(const [i,p] of pair.entries()){
+        const at=t=>pitch[Math.round(24*t)][i];
+        const onset=i?10.67:4.35,peak=onset+(i?.25:.18);
+        const nod=at(peak)-Math.max(at(onset),at(peak+.42));
+        console.log('Silent response '+T.MathUtils.radToDeg(nod).toFixed(2)+' degrees');
+        check(nod>.05 && nod<.15,'Missing acknowledgment after the phrase');
         const name=i?'Neighbor':'Guest';
         console.log(name+' · '+p.track+' gaze samples, '+p.miss.toFixed(2)+'° peak hand error, '+
           p.returns+' returns to face, '+p.breaths+' inhalation frames, '+p.seals+
