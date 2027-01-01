@@ -50,3 +50,30 @@ Use `--pia`, `--leo`, `--host` or `--hummin` in seconds to sample additional pos
 The RGB, depth and white-on-black visible-hand masks share projection and framing. The depth pass is relative and near-white, with black background. Do not use it to estimate metric clearance. Occluding props remain outside the masks. Check masks near webs, wrist edges and thin glass before use. A hand disappearing behind an opaque prop is expected in some views.
 
 The signed measurements are in prop-local millimetres. Pia uses the analytic peel profile, Leo the turned handle radius and the host the production stem and bottle contact cylinders (4 and 37.8 mm). These are vertex-to-proxy checks, not exact triangle intersection. Reports order digits from index to little, then thumb. Pia and Leo require five distal contacts and a connected indexed hand. The host uses the closest point on each digit and requires the thumb plus two fingers. Review remaining gaps individually. The Hummin record samples two endpoints on each material plate across the controller sequence.
+
+## ComfyUI hand-only studies
+
+[Compatibility and rights review](SOURCES.md) covers tested versions, research-only dependencies, datasets and the model-family boundary. Keep ComfyUI and optional MediaPipe in separate environments. Neither is needed for the core geometry tests.
+
+1. Start a trusted local ComfyUI instance. The tested command from its installation was `python main.py --cpu --listen 127.0.0.1 --port 8189 --disable-all-custom-nodes --disable-auto-launch`. Set the shell variable `COMFY` to the installation directory. Use a clean input folder or a unique `--take`.
+2. Run the benchmark capture above with a square resolution divisible by 8. Inspect RGB, relative depth and white hand masks. Reject occluders painted white, cropped fingers or a bad grip before any synthesis.
+3. Run the model-free proof first. It replaces the visible hand interior with depth so registration errors stand out. The companion API prompt is saved alongside the output.
+
+```sh
+python comfy.py output/benchmark pia dorsal --input "$COMFY/input" --port 8189 --queue
+```
+
+4. After human approval of the model pair, place an SD 1.5 checkpoint in `models/checkpoints` and its matching SD 1.5 depth ControlNet in `models/controlnet`. Record source, revision, hashes, license and reviewer for both in your job record. The script neither downloads models nor verifies their family from names. Use their actual ComfyUI names.
+
+```sh
+python comfy.py output/benchmark leo perspective --input "$COMFY/input" --port 8189 \
+  --checkpoint "$SD15_CHECKPOINT" --depth "$SD15_DEPTH" --seed 307 --take spoon01
+```
+
+This stages the inputs and exports the prompt. Add `--queue` to execute locally. Choose `pia`, `leo`, `host-glass` or `host-bottle`. The stock-node [proof](workflows/proof.api.json) and [study](workflows/study.api.json) files are ComfyUI **API** prompts for the Pia example, not canvas serializations. The study file contains placeholders. Generate a prompt with the CLI instead of sending the placeholders. A full study uses VAE encoding, a one-pixel inward mask, depth conditioning, 24 Euler steps, CFG 5 and 0.32 denoise. Both noise and final compositing are masked. The output check rejects an unchanged edit or changes above one RGB code value on fully black mask pixels.
+
+Use multiple camera views with the same seed for comparison. They are independent images and do not guarantee multi-view consistency. Do not apply generated textures, replace faces or publish these studies automatically. Compare against the source prop silhouette, checks and contact evidence. Repair the 3D rig before accepting a new binding. Hummin is blocked from this path.
+
+### Optional landmark overlay
+
+Install MediaPipe and Pillow in their own environment and supply a reviewed task file locally. Run `python landmarks.py output/benchmark /path/to/hand_landmarker.task`. The overlays and `landmarks/detections.json` include candidates and explicit manual-review statuses. They do not modify masks, change grips or override rejection. A missed detection behind the apple is not a missing-digit diagnosis.
