@@ -30,6 +30,8 @@ def main():
             raise ValueError("incomplete study set")
         subprocess.run([*blender, "verify_rig.py", "--", *files], cwd=ROOT, check=True)
 
+        subprocess.run([*blender, "check_posed.py", "--", frames, studies], cwd=ROOT, check=True)
+
         # This thumb passes angular limits but crosses the middle finger.
         # A successful test must reject it specifically at the surface gate.
         bad = pose_frame("fist", controls=[[36, 9, 61, 57], *ANGLES["fist"][1:]])

@@ -124,3 +124,16 @@ python check_capture.py output/cycle
 Use 24, 30 or 60 fps. The still must be in a held pose. The additional numeric sweep samples through the wrap and revisits the quarter mark. Pia (6.58 s) and Leo (6.90 s) keep the prop. The tasting host deliberately sets down each vessel. The release and close times follow the wine action in `equip-grips.js`. Contact is required under full pressure. With every finger released the hand must clear the proxy. The intervening ramps and all other frames retain the penetration limit. A change over 0.05 mm on backward seek rejects the loop. Update the timings with authored changes to the actions, independently of measured gaps.
 
 `heldMinMM` and `heldMaxMM` are per-digit ranges while holding. `stepMM` is the largest one-frame change in **margin** over the whole loop including withdrawal. It cannot detect tangential slip. Inspect the raw `cycle.rows` in measurements.json before diagnosing a large step. These distances are to the chosen contact section, so they cannot rule out collision with the bowl or neck.
+
+### Check an edited Blender study
+
+Keep the matching source frame. After moving a pad target or posing a joint, save a working copy and run the following from this directory.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P posed.py -- \
+  output/rigs/fruit-R.blend output/frames/fruit-R.json output/posed-fruit.json --frames 1 12 24
+```
+
+Omit `--frames` for the saved frame. The read-only inspector evaluates constraints at each requested frame. It transforms bones, the subdivided skin and the rigid contact proxy back into palm space, then checks current flexion, joint connections, self-overlap, pad contact and penetration. Moving the entire study rigidly preserves contact. A mismatched bind pose, detached metacarpal or unsupported transform stops the command. Failed geometric checks produce a nonzero exit with details in a new JSON file.
+
+Use this on trusted generated studies with unchanged topology, names, neutral axes, radii, modifier setup and proxy geometry. Keep unit scale. It checks sampled frames and cannot certify intermediate motion, custom meshes or a wrist graft onto a different character.

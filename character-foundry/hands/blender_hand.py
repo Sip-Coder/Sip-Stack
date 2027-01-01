@@ -155,16 +155,23 @@ def prop(frame):
     obj.show_wire = False
 
 
-def audit(obj, frame):
+def audit(obj, frame, transform=None):
     evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
     geo = evaluated.to_mesh()
     try:
         verts = [v.co.copy() for v in geo.vertices]
+        if transform is not None:
+            verts = [transform @ p for p in verts]
         faces = [tuple(p.vertices) for p in geo.polygons]
         bvh = BVHTree.FromPolygons(verts, faces)
         pairs = [(a,b) for a,b in bvh.overlap(bvh)
                  if a < b and set(faces[a]).isdisjoint(faces[b])]
         mm = [tuple(p*1000) for p in verts]
+        if transform is not None and "object" in frame:
+            idx = obj.vertex_groups[bone_id("palm", frame["side"])].index
+            surface = [mm[v.index] for v in geo.vertices
+                       if any(g.group == idx and g.weight > .5 for g in v.groups)]
+            frame = {**frame, "palm": {**frame["palm"], "surface": surface}}
         verdict = validate({**frame, "skin": {"vertices": mm, "faces": faces}})
         if "object" in frame:
             sdf = distance_to(frame["object"])
