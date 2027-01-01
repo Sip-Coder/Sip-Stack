@@ -128,19 +128,24 @@ with sync_playwright() as pw:
                 b.transformDirection(inverse);
                 rim.applyMatrix4(inverse);
                 for(const [dy,inner,outer] of [[-.016,.070,.081],[.025,.063,.067]]){
-                  const points=[];
+                  const points=[],uses=[];
                   c.copy(rim).addScaledVector(b,dy);
                   for(let k=0;k<w;k++){
                     pt.fromBufferAttribute(shirt,k).sub(c);
                     if(abs(pt.dot(b))>1e-5)continue;
                     const r=pt.length();
-                    if(r<inner||r>outer||points.some(v=>v.distanceToSquared(pt)<1e-10))continue;
-                    points.push(pt.clone());
+                    if(r<inner||r>outer)continue;
+                    const index=points.findIndex(v=>v.distanceToSquared(pt)<1e-10);
+                    if(index<0){points.push(pt.clone());uses.push(1);}
+                    else uses[index]++;
                   }
-                  if(points.length!==24)throw Error('Missing collar rim '+[i,t,dy,points.length]);
+                  // Boundary vertices occur in three triangles. A nearby
+                  // interior shirt vertex can share this plane but occurs in six.
+                  const boundary=points.filter((_,k)=>uses[k]===3);
+                  if(boundary.length!==24)throw Error('Missing collar rim '+[i,t,dy,boundary.length]);
                   a.set(0,0,0);
-                  for(const point of points)a.add(point);
-                  data.anchor=max(data.anchor,a.length()/points.length);
+                  for(const point of boundary)a.add(point);
+                  data.anchor=max(data.anchor,a.length()/boundary.length);
                 }
               }
             };
@@ -154,14 +159,16 @@ with sync_playwright() as pw:
               const {walk,pause}=root.userData.studioTiming;
               for(const u of [.23,.52,.78])sample(walk+u*pause,false);
             }
+            // A shirt panel crosses the picker's lower rim plane here.
+            if(i===17)sample(127/15,false);
             // Peak combined nod and turn in Uni, Academy, ISG and Astra.
-            const peak=({61:5.775,202:5.776,138:6.679,22:1/3})[i];
+            const peak=({61:5.775,202:5.776,138:6.679,147:9.05,22:1/3})[i];
             if(peak!==undefined){
               sample(peak,false);
-              // The shared loft can be fully buried and still have a lighting
+              // A neck can be fully buried and still have a lighting
               // seam. Compare interpolated normals where each column enters
               // the skull, including crossings below the free ring.
-              if(!estate){
+              {
                 const ray=new T.Ray(),hit=pt.clone(),weights=pt.clone();
                 const normals=head.geometry.attributes.normal;
                 const seamAngle=k=>{
@@ -187,10 +194,66 @@ with sync_playwright() as pw:
                   }
                   throw Error('Open jaw seam '+[i,peak,k]);
                 };
-                for(let k=0;k<count;k++)data.seamDeg=max(data.seamDeg??0,seamAngle(k));
-                if(!(data.seamDeg<(tour?40:70)))throw Error(report()+' at '+peak+' s');
+                for(let k=0;k<count;k++){
+                  const angle=seamAngle(k);
+                  // Astra's anterior columns enter the chin inside the collar.
+                  // Require contact there, score the exposed half ear to ear.
+                  if(!estate||k>=count/4&&k<=3*count/4)data.seamDeg=max(data.seamDeg??0,angle);
+                }
+                if(!(data.seamDeg<(tour||estate?40:70)))throw Error(report()+' at '+peak+' s');
               }
-              sample(peak+1/60,true);
+              // Replay the same nonzero pose while paused and after a
+              // backwards seek, including a full walk/read loop for Visitor 16.
+              const snapshot=attr=>attr.array.slice(3*start,3*start+size);
+              const pose=snapshot(p),shade=snapshot(n);
+              const checkSeek=()=>{
+                sample(peak,false);
+                for(let k=0;k<size;k++){
+                  data.replay=max(data.replay,abs(pose[k]-p.array[3*start+k]));
+                  data.normalReplay=max(data.normalReplay,abs(shade[k]-n.array[3*start+k]));
+                }
+              };
+              checkSeek();
+              if(i===147){
+                // Visitor 16 has the sharpest bend and a close-fitting knit.
+                // Trace radial cover from the lowest skin ring to the sweater.
+                const shirt=rigs.get(p.array).find(g=>g.name==='Jacquard sweater');
+                center.set(0,0,0);
+                for(let k=0;k<count;k++)center.add(pt.fromBufferAttribute(p,start+k));
+                center.divideScalar(count);
+                for(let k=0;k<count;k++){
+                  const ray=new T.Ray(center,pt.fromBufferAttribute(p,start+k).sub(center));
+                  const radius=pt.length();
+                  pt.normalize();
+                  let reach=Infinity;
+                  for(let l=shirt.start;l<shirt.end;l+=3){
+                    a.fromBufferAttribute(p,idx[l]);
+                    b.fromBufferAttribute(p,idx[l+1]);
+                    c.fromBufferAttribute(p,idx[l+2]);
+                    if(ray.intersectTriangle(a,b,c,false,q))reach=min(reach,center.distanceTo(q));
+                  }
+                  if(!Number.isFinite(reach)||reach-radius<.010)throw Error('Missing sweater cover '+[i,k,reach-radius]);
+                  data.cover=min(data.cover??1,reach-radius);
+                }
+                sample(peak+1/60,true);
+                const {walk,pause}=root.userData.studioTiming,period=walk+pause;
+                sample(0,false);
+                const last=snapshot(n);
+                for(let frame=1;frame<=Math.ceil(period*60);frame++){
+                  const t=min(period,frame/60);
+                  sample(t,true);
+                  for(let k=0;k<size;k+=3){
+                    a.fromArray(last,k);
+                    b.fromArray(n.array,3*start+k);
+                    data.normalStepDeg=max(data.normalStepDeg??0,T.MathUtils.radToDeg(a.angleTo(b)));
+                    b.toArray(last,k);
+                  }
+                  if(!(data.step<.003&&data.normalStepDeg<1.2))throw Error(report()+' at '+t+' s');
+                }
+              }else{
+                sample(peak+1/60,true);
+              }
+              checkSeek();
             }
             sample(0,false);
             for(let k=0;k<size;k++){
