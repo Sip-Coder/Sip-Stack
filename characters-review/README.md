@@ -1,5 +1,7 @@
 # Heros
 
+[Upgrade II field review and visual comparisons](realism-review/)
+
 Sippy, Roma and Hummin stand beside a three-foot ruler in their explorer outfits. The films below use the same Three.js models as the Heros tab. [Lineup](lineup.jpg)
 
 | Hero | Movement film | Garment turnaround |
