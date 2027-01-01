@@ -178,3 +178,23 @@ CHROME=/usr/bin/chromium python3 check_three.py /path/to/vendor out/rivets.glb -
 This optional close-up version uses three draws, 816 triangles and two nodes sharing one 240-triangle brass cap mesh. Keep the one-draw version for distance. Each marker resolves once in the apron UV island. Its translation follows the same barycentric weights on the **reduced** panel motion. Build an orthonormal basis from the posed triangle and use hemisphere-continuous quaternions to avoid a half-turn jump. Do not inherit cloth shear or nonuniform scale on metal. Seat data in node extras lets the renderer check the result.
 
 The Chromium check samples 192 poses, including three subframes between consecutive animation keys. It compares both node origins to their cloth anchors and all 16 rim samples to nearby morphed triangles. A test mounting 10 mm inward and 12 mm below the pocket lip straddled a fold, with a −0.122 mm minimum signed gap despite negligible center drift. Moving the mounts to 8.5 mm inward and 21.5 mm below the lip gave +0.1199 to +0.1201 mm on the XPBD study. This narrow stand-off is intentional. It is measured against the actual mesh, not the baked normal. Recheck after any pattern, tier or timing change. The caps have open hidden backs and no simulated shank.
+
+## Build and hand off an experiment
+
+Use a Git checkout. Run the following inside wardrobe, using a **new** destination per job. Python 3.12, NumPy 2.3.5 and Pillow are sufficient for the default CPU path. It produces the seven SVG studies, the two folded accessories and the reduced XPBD panel.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 build.py out/first --version v001
+```
+
+For all six GLBs, add the Blender executable, a validated mobile denim recipe from the materials team and the local renderer module directory described above. Chromium playback runs for all four animated variants. The optional browser check uses Python Playwright. No ComfyUI checkpoint is needed to build the garments.
+
+```sh
+CHROME=/usr/bin/chromium OPENBLAS_NUM_THREADS=1 python3 build.py out/all --version v001 \
+  --blender /usr/bin/blender --tiles ../materials/.lab/tiles/denim-mobile-6 \
+  --vendor /path/to/vendor
+```
+
+Keep only runs with a complete `receipt.json` and verify its hashes before transfer. Each GLB has an adjacent [v1 manifest](../contracts/asset.schema.json) and a run record with generator hashes, versions and lab measurements. The identifiers refer to studies, never a live character revision. Change the version when bytes change. Keep raw caches and generated assets out of Git. Check the GLBs independently with Khronos glTF Validator. The Foundry gate must reject these handoffs as `Experiment only`. A successful lab run cannot approve identity, rights, mobile performance, geometry, motion, materials or human review. Follow the [production handoff](../OPERATIONS.md) for any candidate.
+
+Verify a trusted local run with `python3 verify_run.py out/all` using the core team's `jsonschema` dependency. The checker compares the entire file tree to the receipt, matches each GLB with its manifest and run record, checks the schema and requires the core gate's experiment rejection. Receipts are integrity records, not authenticated permission to publish.
