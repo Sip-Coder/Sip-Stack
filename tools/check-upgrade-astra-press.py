@@ -22,7 +22,7 @@ with sync_playwright() as pw:
       const vec=a=>new T.Vector3().fromArray(a);
       const hinge=vec([-13.05,1.17,7.51]), p=new T.Vector3(), radial=new T.Vector3();
       const feet={},last={},peak={'-1':0,1:0},strokes=[[],[]];
-      let drift=0,slip=0,stretch=0,step=0,closest=Infinity,widest=0;
+      let loadError=0,drift=0,slip=0,stretch=0,step=0,closest=Infinity,widest=0;
       const fps=50,frames=5.3*fps;
       let start,loaded;
       const contact=Math.round(1.92*fps);
@@ -45,6 +45,14 @@ with sync_playwright() as pw:
           tip.add(p.fromArray(v,k));count++;
         }
         tip.divideScalar(count);
+        // Recover the moving wooden follower, excluding the basket wall.
+        let plate=-Infinity;
+        for(let k=0;k<v.length;k+=7){
+          if(bytes[4*k+27]===4&&v[k+1]>.82&&v[k+1]<.89&&
+             Math.hypot(v[k]+13.05,v[k+2]-7.34)<.24)plate=Math.max(plate,v[k+1]);
+        }
+        const travel=(1.17+.55*Math.sin(.582)-tip.y)/(.55*(Math.sin(.582)-Math.sin(-.174)));
+        loadError=Math.max(loadError,Math.abs(.879-plate-.012*travel));
         const axis=tip.clone().sub(hinge),length=axis.length();
         if(!(arms.length===2 && arms[0][0]===-arms[1][0] && feet[-1] && feet[1] &&
              Number.isFinite(hip) && Math.abs(length-Math.hypot(.55,.08))<.0001))
@@ -91,10 +99,10 @@ with sync_playwright() as pw:
         drop.push(high.hip-low.hip);
         approach.push(high.setback-low.setback);
       }
-      const stats={poses:frames+1,peak,drop,approach,stretch,slip,drift,step,closest,widest};
+      const stats={poses:frames+1,peak,drop,approach,loadError,stretch,slip,drift,step,closest,widest};
       // A free-running bend previously pushed the outer wrist to 38°
       // and the first downstroke lowered the hips by only 16 mm.
-      if(!(Math.max(...Object.values(peak))<25 && Math.min(...drop)>.03 &&
+      if(!(loadError<.0001 && Math.max(...Object.values(peak))<25 && Math.min(...drop)>.03 &&
            Math.min(...approach)>.015 && stretch<.0001 && slip<.0001 && drift<.0001 && step<.01 &&
            closest>-.0001 && widest<.0009))throw Error(JSON.stringify(stats));
       function same(a,b,label){
