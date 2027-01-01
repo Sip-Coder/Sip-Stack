@@ -1,4 +1,4 @@
-async ({take, target, cues, sockets}) => {
+async ({take, target, cues, sockets, closeLoop}) => {
   const T = await import('three');
   const {createActor} = await import('../characters/rig.js');
   const {loadAvatar} = await import('../characters/avatar-builder.js');
@@ -57,6 +57,32 @@ async ({take, target, cues, sockets}) => {
       const swing = new T.Quaternion().setFromUnitVectors(current,goal);
       pivot.quaternion.premultiply(swing).normalize();
       values.push(...pivot.quaternion.toArray());
+    }
+  }
+  // Parallel transport around a closed path can leave a roll about the
+  // segment axis. Spread that residual over time, counter-rotating each
+  // child so its world direction stays fixed. Process parents first.
+  if (closeLoop) {
+    if (!take.loop || body.length) throw Error('Need a closed arm take');
+    const last = times.length-1;
+    for (const {pivot,end,axis,values,direction} of chains) {
+      if (direction(0).distanceTo(direction(last)) > 1e-6) {
+        throw Error('Open direction at '+pivot.name);
+      }
+      const read = (array,i) => new T.Quaternion().fromArray(array,4*i).normalize();
+      const residual = read(values,last).invert().multiply(read(values,0));
+      if (axis.clone().applyQuaternion(residual).distanceTo(axis) > 1e-6) {
+        throw Error('Non-axial residual at '+pivot.name);
+      }
+      const child = chains.find(other => other.pivot === end);
+      for (let i=1; i<=last; i++) {
+        const correction = new T.Quaternion().slerp(residual,i/last);
+        read(values,i).multiply(correction).normalize().toArray(values,4*i);
+        if (child) {
+          read(child.values,i).premultiply(correction.invert()).normalize().toArray(child.values,4*i);
+        }
+      }
+      if (read(values,last).angleTo(read(values,0)) > 1e-6) throw Error('Loop did not close');
     }
   }
   const tracks = [...body,...chains].map(({pivot,values}) =>
