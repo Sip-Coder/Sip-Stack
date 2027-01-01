@@ -712,7 +712,7 @@ export function portrait(worker,row,paired=false) {
       : worker.staveFocus ? .48+.36*cos(1.34*t+.35)
       : worker.harvest ? rig.studioWalk.reach : 0;
     const focus=['inspect','pick','row'].includes(worker.action);
-    const {speak,smile,breakPhrase,glance,listen,reflect,inhale,acknowledge}=conversation(t,guest);
+    const {speak,smile,breakPhrase,glance,listen,follow,reflect,inhale,acknowledge}=conversation(t,guest);
     // Follow the bowl into the sip. The pier hand looks back up first
     // to see the taster's reaction, then she turns to him to answer.
     const watch=terrace ? beat(t%12,2.33,.23,2.64,.26)
@@ -761,7 +761,10 @@ export function portrait(worker,row,paired=false) {
     // Press the lips briefly after the glass drops. One taster considers
     // the sip for longer while the host signals approval sooner.
     const swallow=tasting?beat(cycle,2.91,.14,.11,.23):0;
-    const intake=partner?(1-sip)*(1-voice)*(.097*inhale+.044*listen+.059*breakPhrase):0;
+    // Keep the listener's lips together through the glance. Let the brows
+    // follow the eyes, leaving the breath before a reply on its own cue.
+    const intake=partner?(1-sip)*(1-voice)*(.097*inhale+.059*breakPhrase):0;
+    const listening=terrace ? .92*follow : 1.1*listen+.6*follow;
     const open=talk||terrace ? voice*opening+intake+.089*sip
       : tasting ? .045+.069*sip-.037*swallow : .017+(.04+.092*exertion)*breath;
     const happy=terrace?.11+.58*after+.53*smile:talk?.11+.97*smile-.06*reflect:tasting?.11+(guest?.46:.63)*after:
@@ -778,7 +781,7 @@ export function portrait(worker,row,paired=false) {
       const close=paired ? responseBlink(t,events,i) : ramp(-eye.position.z+.077,0,.0024);
       const blink=Math.max(close,.21*sip,savor,.16*strain);
       const track=eye.rotation;
-      const lift=terrace?1.58*after-.61*sip+voice*(.88+2.6*accent)+.73*smile:talk?voice*(.88+2.64*accent)+.95*smile+1.86*listen-.72*reflect:
+      const lift=terrace?1.58*after-.61*sip+voice*(.88+2.6*accent)+.73*smile:talk?voice*(.88+2.64*accent)+.95*smile-.72*reflect:
         tasting?1.68*after-.61*sip:focus?-1.27-.86*strain:.56*cos(1.8*t+phase)-.88*exertion;
       if(partner) {
         // Each eye turns from its own centre. The hands often pass
@@ -797,7 +800,7 @@ export function portrait(worker,row,paired=false) {
           dy=mix(dy,12*T.MathUtils.clamp(pitch,terrace?-.251:-.54,.31),watch);
         }
         const respond=.85*inhale+.73*acknowledge*side.s*(guest?-1:1);
-        eyes[i](blink,dx,dy,lift*(1+.15*side.s)+respond,happy+.27*reflect);
+        eyes[i](blink,dx,dy,(lift+listening)*(1+.15*side.s)+respond,happy+.27*reflect);
         continue;
       }
       const directed=tasting||worker.vat||worker.staveFocus;
