@@ -172,3 +172,17 @@ This one-second silent test uses the focus mouth target on each Hero, independen
 Compare all 33 Sippy or 35 Roma columns at 60 Hz. Check signed vertical crossing, 3D separation through ticks 24–36 inclusive, maximum per-frame change, symmetric return and identical neutral images. Sample every 31st face vertex to catch accidental changes to the underlying shell. Inspect the front sequence and 55° and 85° stills for a fused lip, exposed teeth or corner clipping. Reverse seeks redraw four study frames per character. The default gallery, rehearsal and production blendshape sets are unchanged.
 
 On the test rigs the largest contact separation fell from 3.245 mm and 0.956 mm respectively to zero at sampled margins. The fastest vertical step increased to 0.454 and 0.173 mm per tick, below this one-second fixture's 0.55 mm limit. This demonstrates contact in isolation. The motion still needs transitions into vowels, lip release under speech and independent art review. A relaxed smile need not seal.
+
+## Check the exterior contact shape in Blender and Three.js
+
+These commands transfer the actual two lip patches from each disposable Hero. They use the same Blender and Three.js versions and dependencies as the control ruler.
+
+```sh
+python seal.py "$URL" "$RUN/exterior" --exterior
+python check_seal.py "$RUN/exterior"
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  -P blender_contact.py -- "$RUN/exterior"
+node check_contact.mjs "$RUN/exterior" "$OUT/deps/node_modules/three"
+```
+
+The exporter maps Y-up coordinates to Blender Z-up in metres. A throwaway UV encodes vertex correspondence through mesh reindexing. The loader seeks backward through every sample and compares every decoded position to the source interpolation. It independently checks all opposing edge pairs at the hold. Both tolerances are 0.001 mm. Keep the geometry and GLB private. No face shell, teeth, texture, production UV or other body parts are exported. This is a geometric transport test, not an installable mouth.

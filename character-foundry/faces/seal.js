@@ -143,6 +143,6 @@
     if(images.repeat!==images['study_'+i])throw Error('Failed contact replay');
     delete images.repeat;
   }
-  return {images,samples,cols,index,sourceGap:samples[30].source[middle][0],
+  return {images,samples,cols,index,exterior:window.lipData?.(root,index),sourceGap:samples[30].source[middle][0],
     studyGap:samples[30].study[middle][0]};
 }
