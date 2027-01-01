@@ -167,3 +167,41 @@ with SHA-256. The manifests deliberately mark all certification checks
 untested and stage experiment. The [core gate](../core/gate.py) should
 return “Experiment only”. A local audit never grants production approval.
 See [independent review](../quality/HANDOFF.md).
+
+## Blender and Rigify
+
+`blender_capture.py` reads an existing generated Basic Human Rigify rig.
+Use a disposable copy of a trusted scene. The exporter evaluates each
+frame without adding keys or saving the .blend. It restores the scene
+time even if a marker is missing. Blender frame-change handlers can
+still run. Verify any drivers before using their evaluated motion.
+
+Create a JSON calibration with `floor_m` in world metres plus `left_heel`,
+`left_toe`, `right_heel`, `right_toe` as three-number arrays. Use the
+actual shoe surface at a flat reference pose. Heel points are local to
+DEF-foot.L/R and toe points local to DEF-toe.L/R. Given a measured
+world point in Blender units and the evaluated armature object, compute
+each array in Blender's Python console using this expression.
+
+```python
+list((armature.matrix_world @ armature.pose.bones[bone_name].matrix).inverted() @ world_point)
+```
+
+The pose bones use the rig's actual axes. Convert to metres only once
+during export. The exporter expects Blender +X anatomical left, +Z up,
+−Y forward at neutral. It includes object transforms, scene unit scale
+and fractional fps. Use a fresh output file. Apply mirrored scales and
+resolve nonuniform animated scale before judging limb lengths.
+
+```sh
+blender -b --disable-autoexec study.blend --python-exit-code 1 \
+  -P blender_capture.py -- rig shoes.json out/rig.json --first 1 --last 121 --task walk
+python audit.py out/rig.json
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P check_rigify.py
+```
+
+The final command independently generates a Basic Human rig in a factory
+scene. It tests calibration, split forearm endpoints, frame restoration
+and a deliberate 100 mm root slide. Blender 4.3.2 measured 100.00002 mm on
+21 samples at 30/1.001 fps. Custom DEF naming schemes need an explicit
+adapter. Rigify-generated scripts or rigs are not included in this lab.
