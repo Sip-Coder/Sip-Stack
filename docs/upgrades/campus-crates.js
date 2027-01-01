@@ -28,7 +28,10 @@ export function delivery(actor,id,task=goods[id]) {
     shift=lead*sin(2*PI*c);
     sideStep=4.68*shift+.44*sin(1.19*t);
     const land=.389, lift=.603, ready=lift-.008;
-    const settle=hold(u,.292,land,lift,.704);
+    // Ease acceleration to zero at contact. Leave the tray presentation alone.
+    const smooth=T.MathUtils.smootherstep;
+    const settle=task.present ? hold(u,.292,land,lift,.704)
+      : smooth(u,.282,land)-smooth(u,lift,.714);
     const reach=hold(u,.264,.362,.632,.708);
     // Relax only on the stand. Finish bracing and squeezing both handles
     // together just before lift-off. The presentation trays stay in hand.
@@ -40,13 +43,19 @@ export function delivery(actor,id,task=goods[id]) {
     const turn=id===36?.083:id===46?-.044:.019*lead;
     const weight=shift*.042+.007*sin(1.33*t+id)+.005*lead*settle;
     drop=.67+.25*walk+2.87*settle+1.62*brace;
+    // Sit into the load before tightening the grip. Start extending the
+    // knees as the case clears the stand, before drawing it back in.
+    const drive=task.present ? 0 : hold(u,.526,.586,.598,.679);
+    drop+=1.55*drive;
     pose.sway=.007*shift;
-    bend=pose.bend=.044+.137*reach+.037*brace+.012*sin(1.01*t);
+    bend=pose.bend=.044+.137*reach+.037*brace+.019*drive+.012*sin(1.01*t);
     pose.grip={};pose.pole={};
     const carry=1-settle;
     const base=height+.107;
+    // Keep the load closer while walking. Both grips follow the case.
+    const tuck=task.present ? 0 : .016*(1-reach);
     const rise=task.lift+.004*sin(1.34*t)+.008*shift*shift;
-    tool.position.set(weight*carry,base+rise*carry,.425-task.pull*(1-reach));
+    tool.position.set(weight*carry,base+rise*carry,.425-task.pull*(1-reach)-tuck);
     tool.rotation.set(.009*steady*carry*cos(t),carry*(.047*shift+turn),
       steady*carry*(.018*shift+.007*sin(t*1.34)));
     tool.updateMatrix();
@@ -81,8 +90,8 @@ export function delivery(actor,id,task=goods[id]) {
       : hold(u,.745,.796,.879,.931);
     const nod=task.present ? hold(u,.584,.617,.629,.677) : id===66 ? hold(u,.549,.572,.585,.625)
       : id===46 ? hold(u,.407,.462,.551,.615) : hold(u,.487,.51,.518,.547);
-    const shoulder=.056*shift+lead*(.093*across-.044)*view+.024*sin(time*.91);
-    const bank=-.038*shift+.012*sin(time*1.3);
+    const shoulder=(task.present?.056:.043)*shift+lead*(.093*across-.044)*view+.024*sin(time*.91);
+    const bank=-(task.present?.038:.029)*shift+.012*sin(time*1.3);
     // Three closed churns are checked separately. The shipping clerk
     // follows the bottle seal, then waits on the stationary scan light.
     const [a,b,last]=marks;
