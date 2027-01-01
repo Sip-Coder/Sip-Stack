@@ -61,8 +61,11 @@ with sync_playwright() as pw:
         const at=(attr,i)=>new T.Vector3().fromBufferAttribute(attr,i);
         let drift=0,hits=0,sockets=0;
         const samples=[...Array.from({length:25},(_,i)=>walk*i/25),walk,walk+.12,walk+.4,walk+pause*.19,walk+pause*.52,walk+pause*.84];
+        const poses=new Map();
         for(const time of samples) {
           root.userData.animate(time);
+          if(time===samples[9]||time===walk+.12||time===samples.at(-1))
+            poses.set(time,q.array.slice(3*bag,3*arm));
           for(const [i,v] of pts)v.fromBufferAttribute(q,i);
           const grid=new Map();
           for(const a of body) {
@@ -117,13 +120,18 @@ with sync_playwright() as pw:
           x.push(1000*load.dot(right));
           rise.push(1000*load.dot(up));
         }
-        const offset=at(q,panel);
-        root.userData.animate(.283);
-        root.userData.animate(samples.at(-1));
+        // Seek from rest back into stride, then braking and study. Check
+        // both straps, the whole load and its fittings on each replay.
+        let replay=0;
+        for(const [time,pose] of poses) {
+          root.userData.animate(time);
+          for(let i=0;i<pose.length;i++)
+            replay=Math.max(replay,Math.abs(pose[i]-q.array[3*bag+i]));
+        }
         const span=arr=>+(Math.max(...arr)-Math.min(...arr)).toFixed(2);
         return {hits,sockets,frames:samples.length,seatLow:+Math.min(...seats).toFixed(2),seatHigh:+Math.max(...seats).toFixed(2),
           gapMin:+Math.min(...gap).toFixed(2),gapMax:+Math.max(...gap).toFixed(2),travel:span(x),rise:span(rise),
-          webTravel:Math.max(...lengths.map(span)),rebound:span(rise.slice(25,28)),rest:span(x.slice(-2)),replay:offset.distanceTo(at(q,panel)),drift:+drift.toFixed(6)};
+          webTravel:Math.max(...lengths.map(span)),rebound:span(rise.slice(25,28)),rest:span(x.slice(-2)),replay,drift:+drift.toFixed(6)};
       }
       const roster=cast.filter(row=>row.tab==='ISG'&&/leather backpack/i.test(row.look));
       if(roster.length!==13)throw Error('Pack roster changed');
