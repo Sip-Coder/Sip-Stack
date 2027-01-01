@@ -149,3 +149,7 @@ python wrist.py output/join.json
 ```
 
 The exporter reads evaluated world positions in mm and geometric vertex normals. The first frame establishes the closest cyclic pairing in either winding direction. Subsequent frames must maintain it. Review at rest and maximum twist. A point mismatch over 0.25 mm or a normal mismatch over 15° rejects the join. These are adjustable production review tolerances, separate from the 1 mm wrist centre limit. Error indices are zero-based sample and hand-loop positions. This test cannot assess UVs, material seams or custom split shading. Do not use it on Hummin's independent plates.
+
+### Slow CPU jobs and interrupted clients
+
+The local client prints the ComfyUI job ID and waits up to one hour. If interrupted, repeat the exact command with `--resume JOB_ID` in place of `--queue`. Keep the same running server, source directory, staged layers, take label, seed and model names. Recovery reads history and the saved image without submitting another prompt. The returned job ID and API graph must match. The same mask check and local receipt apply. A cleared server history cannot be reconstructed. A matching filename does not prove the model or staged bytes remained unchanged during an interruption.
