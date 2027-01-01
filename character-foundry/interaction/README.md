@@ -101,3 +101,35 @@ nearest vertex on each patch. They cannot prove clearance between vertices.
 The Porter test verifies the authored load signal and lateral bracketing under
 a centered-load assumption. It does not weigh individual bottles or solve torques.
 Visibility checks cover scene graph and draw ranges, not occlusion or fragment discard.
+
+## Tasting service and vat work
+
+`python capture.py host vat` samples the Winery tasting host (shots-1) and the
+Village cellar worker. `node check.mjs host vat` emits one JSON object per scene,
+including failures and times. Running both commands without names covers all six
+scenarios (campus contains two). Do not reuse captures after changing the checkout.
+
+**Winery** — At 60 Hz over 821 poses, both the bottle and glass move through
+held, simultaneous support, parked and pickup phases. The counter alone is
+16 mm below the bases. Five downward rays per base also test horizontal tray
+triangles. The radial thumb check passes. The glass pinky moves beyond 1.5 mm
+at 7.517 and 7.533 s while the thumb remains engaged. This is an advisory on
+release. Test the device's actual mesh if substituting a different glass.
+
+The stream anchor stays within 0.006 mm of its initial bottle-local socket.
+All 146 active samples point downhill. Minimum projected clearance to the
+outer rim is 25.50 mm. The measured stream reaches the splash plane on 121
+frames from 0.9 to 2.9 s. **Rejected** on two independent cues. Splash height
+rises by over 40 micrometres without contact on 17 frames starting at 0.767 s.
+At 8.75 s the wine disk starts shrinking while the glass is parked, with no
+observed consumer or drain. These are animation signals, not measured volume.
+The test uses the existing vertical stream convention and a level receiver.
+It cannot detect a stream hidden by opaque scenery.
+
+**Cellar** — Two 3.85 s strokes at 60 Hz give 463 poses. Each palm is checked
+in shaft space and nine separate tooth strips exclude the slots. Check the
+deformed surface, fragment intrusion and recovery after withdrawal. Both
+presses reach 85 mm depth, with 850 surface samples each. Tests pass under
+0.5 mm contact and fragment tolerances. Palm socket fit is not a pad-pressure
+measurement. See tools/check-upgrade-village-vat.py for independent heel,
+body transfer, recoil and lag checks.
