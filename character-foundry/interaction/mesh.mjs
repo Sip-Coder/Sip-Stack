@@ -2,6 +2,7 @@
 // Use parity inside the shell. A vertex normal can be ambiguous at an edge.
 import * as T from 'three';
 import {MeshBVH} from './bvh.mjs';
+import {appleTrial} from './pad-fit.mjs';
 import {capture} from './campus.mjs';
 
 function query(geometry) {
@@ -24,7 +25,7 @@ function query(geometry) {
   return {signed,tree};
 }
 
-export async function compare() {
+export async function compare(fit=false) {
   const results=[];
   const traces=await capture(({prop,fruit,row,body})=>{
     const surface=fruit?prop.getObjectByName('Apple peel'):prop;
@@ -36,6 +37,22 @@ export async function compare() {
     const {signed,tree}=query(shape);
     const report={scale:surface.scale.toArray(),edition:row.tab,actor:row.name,triangles:shape.index.count/3,
       buildMs:performance.now()-start,queries:0,totalMs:0,rows:[],reverse:0};
+    const trial=fruit && fit?appleTrial({signed,tree,body,vector:()=>new T.Vector3(),
+      patch:indices=>{
+        const g=new T.BufferGeometry();
+        g.setIndex(indices);
+        const v=new T.BufferAttribute(new Float32Array(681*3),3);
+        g.setAttribute('position',v);
+        const id=new T.Matrix4();
+        return points=>{
+          for(let j=0;j<681;j++) points[j].toArray(v.array,3*j);
+          g.computeBoundingBox();
+          if (g.boundsTree) g.boundsTree.refit();
+          else g.boundsTree=new MeshBVH(g);
+          return tree.intersectsGeometry(g,id);
+        };
+      }}):null;
+    if (trial) report.trial=trial.report;
     results.push(report);
     const v=new T.Vector3();
     return ({k,local,positions,ranges})=>{
@@ -85,6 +102,7 @@ export async function compare() {
         }
       }
       report.totalMs+=performance.now()-before;
+      trial?.sample({k,local,positions,ranges},points,gaps);
       if (report.rows[k]) {
         const prev=report.rows[k];
         for (const key in gaps) {

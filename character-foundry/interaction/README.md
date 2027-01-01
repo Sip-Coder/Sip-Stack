@@ -245,3 +245,23 @@ closest distance, two rays, contact accumulation and four face spot checks
 amortized over both directions. This is offline work. The Rapier box
 microbenchmark performs a different query and is not a speed comparison
 with these measurements.
+
+## Bounded apple fit on copies
+
+Run `python mesh.py --fit` and then `node check-fit.mjs`. The ordinary
+`node check.mjs --mesh` still evaluates the unmodified poses. The candidate
+keeps the wrist, palm, first two finger rings and prop fixed. Project the
+first unsupported pad vertex of minimum gap towards its closest peel
+triangle, targeting 0.20 mm clearance. Limit each shift to 1.25 mm.
+Blend the displacement into the digit over six rings. Reuse the resulting
+prop-space offset at every pose without accumulating it.
+
+In both editions the index, pinky and thumb shifts were 0.179, 0.987 and
+0.265 mm. The other two digits needed no change. Across 396 frames each
+way, the 482 affected triangles did not intersect the peel. Maximum edge
+length change was 2.52% for edges longer than 0.1 mm. The trial screen uses
+a provisional 5% strain ceiling and rejects short edges opening by more
+than 0.01 mm. These are engineering bounds for the experiment.
+A passing trial still needs a rig-level implementation, release and
+regrasp tests, hand self-collision checks and visual review of skin and
+nail deformation. No geometry is returned to the renderer.
