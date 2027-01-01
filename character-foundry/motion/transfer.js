@@ -1,4 +1,4 @@
-async ({take, target, cues}) => {
+async ({take, target, cues, sockets}) => {
   const T = await import('three');
   const {createActor} = await import('../characters/rig.js');
   const {loadAvatar} = await import('../characters/avatar-builder.js');
@@ -19,6 +19,7 @@ async ({take, target, cues}) => {
   const offsets = rig.joints.map((j,k) =>
     new T.Vector3(j.rotation.x,j.rotation.y,j.rotation.z).sub(idle[k]));
   root.updateMatrixWorld(true);
+  const fit = sockets && window.fitSockets(T, rig, take, sockets === 'solve');
   const {points, fps} = take;
   const times = points.armL.map((_, i) => i/fps);
   const chains = [];
@@ -78,6 +79,7 @@ async ({take, target, cues}) => {
   const poses = [];
   for (let i=0; i<times.length; i++) {
     at(i);
+    fit?.check(i);
     poses.push(chains.map(({pivot,end,direction}, k) => {
       const arm = position(end).sub(position(pivot));
       maxAngle = Math.max(maxAngle, arm.angleTo(direction(i))*180/Math.PI);
@@ -102,6 +104,7 @@ async ({take, target, cues}) => {
   const camera = new T.OrthographicCamera(-.71,.71,1.065,-1.065,.01,50);
   camera.position.set(.85,1.14,6);
   camera.lookAt(0,.92,0);
+  const markers = fit?.overlay(scene);
   let renderer;
   window.reviewFrame = i => {
     if (!renderer) {
@@ -120,8 +123,9 @@ async ({take, target, cues}) => {
     rig.joints.forEach((j,k) => {
       if (j.quaternion.clone().normalize().angleTo(solved[k].normalize()) > .0001) throw Error('Unexpected idle correction '+j.name);
     });
+    markers?.(i);
     renderer.render(scene,camera);
     return renderer.domElement.toDataURL('image/jpeg',.97).split(',')[1];
   };
-  return {clip:json, maxAngle, maxReplay, maxStretch, frames:times.length};
+  return {clip:json, fit:fit?.report(), maxAngle, maxReplay, maxStretch, frames:times.length};
 }

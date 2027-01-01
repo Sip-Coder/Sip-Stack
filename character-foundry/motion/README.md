@@ -111,3 +111,25 @@ For the seven-second tracked pour, add `--acting welcome` or `--acting weary` to
 - For a production pour, lock the glass and bottle to their sockets. Solve the hands after the body layer, check joint limits, measure support-foot drift and preview the garment pass. Transfer of the arm directions alone does not guarantee a stationary grip. Bake the whole cue sequence before seeking so pause and reverse playback have no live spring state.
 
 See the [production and rights guide](PRODUCTION.md) for the actor briefs, licensing decisions and runtime handoff.
+
+## Shared grip targets
+
+Use the direct host capture. The default direction transfer reproduces the source segment directions but can miss a grip because the actors have different proportions. To compare both methods on identical targets, run the following with the capture server still running.
+
+```sh
+for actor in Roma Sippy; do
+  for mode in measure solve; do
+    python transfer.py http://127.0.0.1:8758 /tmp/takes/host.json "/tmp/$mode" --target "$actor" --sockets "$mode"
+  done
+done
+python verify_sockets.py /tmp/measure /tmp/solve
+```
+
+The green rings mark desired positions. Red dots mark wrist origins. Use --film for the complete review. For each actor, centre the source on the mean shoulder midpoint, then fit both paths with one constant uniform scale and translation. Reserve 5 mm before extension. Reject major rescaling, ambiguous elbow planes and unreachable poses. The solve preserves fixed upper and lower arm lengths and uses the source elbow as the bend guide. Replay checks world-space wrist centres through the mixer. In solve mode maxAngle measures playback of the corrected directions.
+
+| Study | Path scale | Peak left miss | Peak right miss | Peak after solve |
+|---|---:|---:|---:|---:|
+| Sippy | 0.9046 | 64.12 mm | 77.38 mm | <0.001 mm |
+| Roma | 0.8189 | 65.42 mm | 70.40 mm | <0.001 mm |
+
+This measures a mathematical wrist proxy across 411 samples. Scaling the entire path changes reach and separation. A physical prop needs the palm-to-wrist offset, orientation, thumb and finger contacts, collision tests and constraints for objects of fixed size. Use a different staging if those constraints make a pose unreachable. The two acting variations move the chest, so they are excluded from this fixed-shoulder experiment.

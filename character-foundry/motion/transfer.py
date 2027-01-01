@@ -19,11 +19,16 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--target", choices=["Sippy", "Roma"], default="Sippy")
     parser.add_argument("--film", action="store_true")
-    parser.add_argument("--acting", choices=["welcome", "weary"],
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sockets", choices=["measure", "solve"],
+                      help="Compare fixed-shoulder wrist positions to the studio grips")
+    mode.add_argument("--acting", choices=["welcome", "weary"],
                         help="Optional direction for the seven-second pour")
     args = parser.parse_args()
     take = json.loads(args.take.read_text())
     analyze(take)
+    if args.sockets and take.get("source") != "portraits/shots-1.webp":
+        parser.error("Socket study expects the direct host capture")
     args.out.mkdir(parents=True, exist_ok=True)
     stem = args.out / args.target
     cues = direct(take, args.acting) if args.acting else None
@@ -34,9 +39,14 @@ def main():
         page = browser.new_page(reduced_motion="reduce")
         page.goto(args.url.rstrip("/")+"/people/")
         page.wait_for_selector("article")
+        if args.sockets:
+            page.add_script_tag(path=str(Path(__file__).with_name("sockets.js")))
         result = page.evaluate(Path(__file__).with_suffix(".js").read_text(),
-                               dict(take=take, target=args.target, cues=cues))
+                               dict(take=take, target=args.target, cues=cues, sockets=args.sockets))
         stem.with_suffix(".clip.json").write_text(json.dumps(result.pop("clip"), allow_nan=False))
+        if result.get("fit"):
+            goals = {hand["side"]: hand.pop("goals") for hand in result["fit"]["hands"]}
+            stem.with_suffix(".goals.json").write_text(json.dumps(goals, allow_nan=False))
         stem.with_suffix(".metrics.json").write_text(json.dumps(result, allow_nan=False))
         print(result, flush=True)
         if args.film:
