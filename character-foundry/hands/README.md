@@ -102,3 +102,14 @@ For a reproducible temporary build use `python smoke.py`. It runs the unit suite
 ### Rechecking a take
 
 Capture into an empty directory. Each queued result gets a local receipt binding the three input layers, measurements, API graph and output by SHA-256. Run `python receipt.py output/benchmark/*.receipt.json` after moving a batch or before review. A changed file fails verification. These are integrity checks, not signatures. The graph identifies weights by filename only. Record the model digests and runtime separately. The pixel count measures changes exceeding one code value in any channel. Failed mask checks discard the local candidate. The separate ComfyUI server may retain its own copy. Supply a different `--take` for a new graph or render.
+
+### Offline visual review
+
+Build a self-contained HTML file from the 70 checked images. Select a layer to compare all five angles in one row. Choose any frame to enlarge it. Esc returns to the row. The mechanical row has only RGB and depth.
+
+```sh
+python review.py output/benchmark output/review.html
+CHROME=/usr/bin/chromium python check_review.py output/review.html
+```
+
+Add `--proofs batch` for a full set of 20 verified human proofs made with `--take batch`. Use `--proofs` alone for unnamed takes. Add `--studies output` to include the seven right-hand rows after rendering to `output/clay` with the corresponding audits under `output/rigs`. Use a new HTML filename for each review. Measurements are static, in the same order as the digits on the rig. A positive margin is a gap. Review the actual grips even where the minimal contact rule passes.
