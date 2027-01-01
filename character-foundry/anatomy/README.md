@@ -106,3 +106,37 @@ individual joint ranges. Zero findings cannot certify a rig.
 [Capture and verify the four benchmarks](BENCHMARKS.md)
 
 [Project or import a body pose for ComfyUI](CONDITIONING.md). Pillow is required for raster tests.
+
+## Retarget a complete take
+
+```sh
+python transfer.py out/Porter.json compact-build.json out/shorter.json
+python audit.py out/shorter.json --strict
+python conditioning.py out/shorter.json out/shorter-pose --frame 110 --yaw 30
+```
+
+Use a fresh output path. `compact-build.json` is an example with shorter
+legs and wider hip spacing, without assigned age or sex. For each subject
+replace its dimensions from a measured rig. Transfer scales horizontal
+travel around the initial pelvis centre and scales pelvis height above the
+ankle line. It preserves the source torso and limb directions before
+applying explicit foot constraints. Each foot can progress from heel to
+flat to toe. A double contact holds heading. A single contact pivots.
+Position corrections fade into swing over 160 ms. A below-floor swing
+is lifted as a rigid shoe. The algorithm assumes a stationary flat floor,
+forward-bending knees and correctly labelled contact. Pivots with a
+sliding or deliberately turning sole require adjusted labels.
+
+Both planted legs share a vertical root correction capped at 60 mm.
+Inspect the peak IK miss, contact report and pose before using the result.
+Bad step length or incompatible targets remain visible. This is a body
+guide, with no retargeting of cargo, prop sockets, gaze, fingers, axial
+twist or skin weights. Load metadata is omitted because a new prop pose
+must be calibrated separately. Review the whole take around any transfer,
+including rate changes and the loop seam.
+
+The four full benchmark clips were each transferred to Build defaults and
+the supplied compact example. All eight reported less than 0.001 mm peak
+IK miss, sole penetration and stance drift at the sampled times. Peak knee
+speed was 371.30°/s on the Harvester. The measured contact is at landmarks,
+not the entire rendered shoe.

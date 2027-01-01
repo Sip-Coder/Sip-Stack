@@ -1,0 +1,12 @@
+{
+  "shoulder_width": 0.39,
+  "hip_width": 0.222,
+  "torso": 0.50,
+  "upper_arm": 0.30,
+  "forearm": 0.25,
+  "thigh": 0.38,
+  "shin": 0.37,
+  "ankle_height": 0.075,
+  "heel": 0.065,
+  "toe": 0.175
+}
