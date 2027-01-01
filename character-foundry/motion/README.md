@@ -133,3 +133,16 @@ The green rings mark desired positions. Red dots mark wrist origins. Use --film 
 | Roma | 0.8189 | 65.42 mm | 70.40 mm | <0.001 mm |
 
 This measures a mathematical wrist proxy across 411 samples. Scaling the entire path changes reach and separation. A physical prop needs the palm-to-wrist offset, orientation, thumb and finger contacts, collision tests and constraints for objects of fixed size. Use a different staging if those constraints make a pose unreachable. The two acting variations move the chest, so they are excluded from this fixed-shoulder experiment.
+
+## Close and audit rotational loops
+
+A closed wrist path can still return with a different forearm roll. For a direct take with duplicated endpoints, add --close-loop to transfer.py. The tool verifies the source segment directions close and checks that the accumulated residual is axial. It spreads this roll around each segment and counter-rotates the child before processing the next joint. Open takes and the acting layer are excluded. Use the last key for interpolation and omit its duplicate from a repeating film.
+
+```sh
+python transfer.py http://127.0.0.1:8758 /tmp/takes/host.json /tmp/closed --target Sippy --sockets solve --close-loop
+python rotations.py /tmp/closed/Sippy.clip.json --loop --strict
+```
+
+The audit uses the shortest relative rotation in parent space, allowing opposite quaternion signs. The default review limits are 0.1° of pose mismatch and 15°/s difference between the last and first interval velocities. Set --seam and --velocity to adjust. Use these for uniformly sampled or linear/spherical interpolated keys. For spline animation first sample the evaluated curve.
+
+On the host study, ordinary direction transfer accumulated 22.53° on the right forearm. The two-bone solves accumulated up to 12.83° on Sippy and 12.05° on Roma. With closure enabled all 16 tested tracks had equal endpoint orientations. Maximum velocity mismatch was 13.39°/s or less. Wrist error in both solved clips stayed under 0.001 mm. This controls roll drift, without inferring the original wrist orientation from a line segment.
