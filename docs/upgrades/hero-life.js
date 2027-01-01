@@ -184,6 +184,15 @@ export function idleWeight(frame, sway, restHips, rig, id, robot) {
   const old = 0.002 * (1 - sway) * Math.sin(frame.time * 1.07);
   if (held <= 0) {
     rig.hips.rotation.z = 0;
+    // Transfer weight before the leg solver. Blend back into the moving
+    // idle pose at release so the pelvis never switches supports in a tick.
+    if(frame.emote>=0 && frame.speed<.08){
+      const u=frame.emote,w=weightShift(frame.time,id,robot);
+      const load=Math.sin(Math.PI*u)**2;
+      const shift=robot?.003:id===2?.009:-.006;
+      rig.hips.position.x+=(w.x-old)*(1-load)+shift*load;
+      rig.hips.rotation.z=w.tilt*(1-load)-shift*load;
+    }
     return;
   }
   const w = weightShift(frame.time, id, robot);

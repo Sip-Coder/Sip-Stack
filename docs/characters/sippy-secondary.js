@@ -11,7 +11,10 @@ export function createSecondary(rig, { groom, tails, pack, drawcord }) {
     const { dt, time } = f;
     if (time <= lastTime) lag = lagV = 0;
     lastTime = time;
-    const target =
+    // The watched wrist lifts the coat before the cord and hem settle.
+    const u=f.emote;
+    const check=rig.studioIdle && u>=0 ? .047*Math.sin(2*Math.PI*u)*Math.sin(Math.PI*u)**2 : 0;
+    const target = check +
       Math.min(0.35, f.speed * 0.035 + Math.abs(f.vy) * 0.026) +
       0.025 * Math.sin(f.phase * 2) * Math.min(1, f.speed);
     lagV += dt * (65 * (target - lag) - 10 * lagV);
