@@ -46,3 +46,33 @@ class InstrumentTests(unittest.TestCase):
             self.assertEqual(results["cloth"]["status"], "review")
             for name in ("missing-face", "bad-index", "flat"):
                 self.assertEqual(results[name]["status"], "reject")
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Pillow unavailable")
+    def test_capture_health(self):
+        from gallery import gallery_entry, ANGLES
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            row = dict(id=12, revision="demo", name="fixture", tab="sample")
+            (folder/"12.json").write_text(json.dumps(row))
+            for view in ANGLES:
+                image = Image.new("RGBA", (128, 128))
+                if view != "front":
+                    image.paste("white", (0 if view == "side" else 4, 4, 40, 40))
+                image.save(folder/f"12-{view}.png")
+            frames, flags = gallery_entry(folder, 12, "demo", row)
+            self.assertEqual(len(frames), 4)
+            self.assertEqual([f[0] for f in flags], ["reject", "warning"])
+            with self.assertRaises(ValueError):
+                gallery_entry(folder, 12, "other", row)
+
+    def test_scoped_oar_warning(self):
+        from production import oar_contact
+        text = ("Checking village-oars\n"
+                "  rendered pad gap -1.58 to -0.14 mm, rendered seat offset 1.63 mm\n"
+                "Checking another\n")
+        row = dict(name="Oarsman", tab="Village")
+        self.assertEqual(oar_contact(text, row)["status"], "warning")
+        self.assertEqual(oar_contact(text.replace("-1.58", "-2.30"), row)["status"], "reject")
+        self.assertIsNone(oar_contact(text, dict(row, tab="Uni")))
+        self.assertIsNone(oar_contact(text.replace("village-oars", "other"), row))

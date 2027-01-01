@@ -2,6 +2,7 @@
 import argparse
 import base64
 import functools
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -33,7 +34,10 @@ def main():
     out = args.output
     out.mkdir(parents=True)
     sha = source_revision(args.revision)
+    script = (HERE / "probe.js").read_text()
+    probe = hashlib.sha256(script.encode()).hexdigest()
     handler = functools.partial(Silent, directory=str(ROOT / "docs"))
+    failed = []
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.getenv("CHROME"),
@@ -45,21 +49,25 @@ def main():
             page = browser.new_page(reduced_motion="reduce", **mobile)
             page.goto(f"http://127.0.0.1:{server.server_port}/people/")
             page.wait_for_selector("article")
-            three = page.evaluate((HERE / "probe.js").read_text())
+            three = page.evaluate(script)
             for i in ids[start:start+24]:
-                record = dict(id=i, revision=sha, three=three, chromium=browser.version)
+                record = dict(id=i, revision=sha, three=three, chromium=browser.version, probe=probe)
                 try:
                     result = page.evaluate("o=>inspectCharacter(o)", dict(id=i, views=args.views, profile=args.profile))
                     for angle, data in result.pop("images").items():
                         (out / f"{i}-{angle}.png").write_bytes(base64.b64decode(data))
                     record.update(result)
                 except Exception as exc:
+                    failed.append(i)
                     record["error"] = str(exc)[:500]
                 (out / f"{i}.json").write_text(json.dumps(record, allow_nan=False))
                 print(i, record.get("error", record.get("name")), flush=True)
             page.close()
         browser.close()
         server.shutdown()
+    revision(sha)
+    if failed:
+        raise SystemExit(f"Capture incomplete for {failed}")
 
 
 if __name__ == "__main__":

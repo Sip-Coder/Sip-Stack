@@ -14,7 +14,8 @@ async () => {
 
   function inspect(root) {
     const buffers = new Set(), textures = new Set(), materials = new Set();
-    const bounds = new T.Box3();
+    const bounds = new T.Box3(), active = new T.Box3(), point = new T.Vector3();
+    let reframed=0;
     let meshes=0, triangles=0, invalid=0, badMaterials=0, maxTexture=0;
     let textureBytes=0, unknownTextures=0, geometryBytes=0;
     function buffer(attribute) {
@@ -38,10 +39,13 @@ async () => {
       if (g.index) buffer(g.index);
       Object.values(g.attributes).forEach(buffer);
       if (n.instanceMatrix) buffer(n.instanceMatrix);
+      active.makeEmpty();
+      const rigid=!n.isSkinnedMesh && !n.isInstancedMesh && !n.morphTargetInfluences;
       for (let i=start;i<end;i++) {
         const k=g.index?g.index.getX(i):i;
         if (!Number.isInteger(k) || k<0 || k>=p.count || !Number.isFinite(p.getX(k)) ||
             !Number.isFinite(p.getY(k)) || !Number.isFinite(p.getZ(k))) invalid++;
+        else if (rigid) active.expandByPoint(point.fromBufferAttribute(p,k));
       }
       for (const m of [n.material].flat()) {
         if (!m) { badMaterials++; continue; }
@@ -61,11 +65,18 @@ async () => {
       if (n.material?.isShaderMaterial) return;
       const source=n.isSkinnedMesh||n.isInstancedMesh?n:g;
       source.computeBoundingBox();
-      bounds.union(source.boundingBox.clone().applyMatrix4(n.matrixWorld));
+      // Some pooled meshes retain distant positions that are never indexed.
+      // Keep routine framing stable unless unused storage dominates the box.
+      const extent=source.boundingBox;
+      if (rigid && !active.isEmpty() &&
+          extent.getSize(point).length() > 2*active.getSize(point).length()) {
+        bounds.union(active.applyMatrix4(n.matrixWorld));
+        reframed++;
+      } else bounds.union(extent.clone().applyMatrix4(n.matrixWorld));
     });
     const size=bounds.getSize(new T.Vector3());
     if (bounds.isEmpty() || !Number.isFinite(size.length()) || !size.length()) invalid++;
-    return {bounds, metrics:{meshes,triangles,invalid,badMaterials,materials:materials.size,
+    return {bounds, metrics:{reframed,meshes,triangles,invalid,badMaterials,materials:materials.size,
       geometryBytes,textureBytes,unknownTextures,maxTexture,textures:textures.size,size:size.toArray()}};
   }
 
