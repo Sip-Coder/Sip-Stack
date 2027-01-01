@@ -1,0 +1,46 @@
+# Character Foundry · Continuity
+
+Offline diagnostics for artists and rig reviewers. Nothing here loads into the shipped character viewer. Keep the source mesh, bone hierarchy, motion clocks, hair and cloth under their existing owners. Work on a copy and return measured frames to the owner.
+
+## Quick check
+
+Run in this directory with Python 3.10+ and NumPy. Write generated files outside the checkout.
+
+```sh
+python -m unittest discover -v
+python reference.py /tmp/dual.json
+python continuity.py /tmp/dual.json
+python reference.py /tmp/linear.json --method linear
+python continuity.py /tmp/linear.json
+```
+
+The last command **should exit 1**. At the 80° endpoint of this deliberately severe rigid twist, the 50/50 linear blend contracts a 24-sided midsection to cos(40°) of its initial width, 99.14 → 75.95 mm. The normalized dual quaternion blend keeps 99.14 mm. These are controlled fixtures, not measurements of people or limits for production actors.
+
+## Posed mesh interchange
+
+Use the JSON emitted by `reference.py` as an editable example. A clip has `actor`, `units` equal to `m`, `limits` and ordered `frames`. Each frame supplies:
+
+- `t` in seconds. Repeat a timestamp to test pause or reverse seek. Mark an ordinary forward interval with `step: true`. Keep the same time origin and sample order across passes.
+- `rings` as [row][column][XYZ] positions from shoulder to skull. Use at least three rows and six columns. Order each approximately convex section around its perimeter, with no duplicate closing vertex. Corresponding columns must follow the same skin strip. Keep the vertex ordering stable. Export after deformation in one coordinate system.
+- `anchors` as two XYZ targets in that system, for the mean of the first and last rows respectively. Obtain targets independently from the collar and skull frames with calibrated rest offsets. Reusing measured centres as targets hides drift.
+- Optional `cover` as two rows of signed distances in metres, lower then upper, one per column. Measure actual boundary intersections independently. Positive means buried. A missing intersection needs investigation. Never encode it as an arbitrary large number.
+- Optional `seam` as pairs of nonzero normals in the same space at the same physical crossing. Interpolate triangle normals by barycentric coordinates. Annotate which angles were screened for deliberate hard edges.
+
+### Interpreting limits
+
+| Key | Direction | What the check sees |
+| --- | --- | --- |
+| anchor_mm | maximum | End centre displacement from its moving target |
+| width_mm | minimum | Smallest projected caliper width across the rings |
+| advance_mm | minimum | Signed longitudinal progress of a column along the local centreline |
+| bend_deg | maximum | Turn between adjacent longitudinal edges |
+| lower_mm, upper_mm | minimum | Supplied signed cover samples |
+| seam_deg | maximum | Angle between paired normals |
+| speed_m_s | maximum | Peak point speed across marked forward steps, including any root travel |
+| replay_mm | maximum | Largest per-vertex drift on repeated times, including nonzero times |
+
+The first four limits are mandatory. Optional limits require matching evidence. Exit codes are 0 for pass, 1 for a threshold failure and 2 for invalid input. Results identify the sample and timestamp. Calibrate limits per asset, pose set and sampling frequency using the approved neutral, extreme and return poses. A negative advance is a local reversal. The caliper can miss an inward dent, so inspect the row edges and silhouettes as well. Use a common body frame to exclude travel. Verify normals separately for playback.
+
+## Review and handoff
+
+See [anatomy and deformation](anatomy.md). Include the source revision, actor and cast, action, timestamp, camera, light, units, before and after metrics, and whether a surface was occluded. Attach the smallest failing clip. Send anchor or shoulder-path findings to the rig owner and facial surface findings to the face owner. Keep corrective shapes out of both production systems until those owners review the result.
