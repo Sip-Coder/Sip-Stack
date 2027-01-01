@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 CAST = {0: "Sippy", 1: "Roma", 27: "Chef Leo", 74: "Aline"}
 
 
-def capture(url, out, duration=0, takes=None, stride=4):
+def capture(url, out, duration=0, takes=None, stride=4, markers=None):
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROME"),
@@ -23,7 +23,12 @@ def capture(url, out, duration=0, takes=None, stride=4):
         if takes:
             from performance import validate
             page.evaluate("() => {window.facePreview = " + (HERE/"preview.js").read_text() + "\n}")
+        if markers:
+            if not takes:
+                raise ValueError("Surface anchors require a rehearsal")
+            page.evaluate("() => {window.surfaceProbe = " + (HERE/"anchors.js").read_text() + "\n}")
         for index, name in CAST.items():
+            anchors = None
             clip = None
             if takes:
                 key = name.replace(" ", "-")
@@ -32,7 +37,11 @@ def capture(url, out, duration=0, takes=None, stride=4):
                     raise ValueError("Mismatched character")
                 validate(clip)
                 duration = clip["duration"]
-            record = page.evaluate((HERE / "capture.js").read_text(), [index, name, duration, clip, stride])
+                if markers:
+                    anchors = json.loads((markers/key/"stability.json").read_text())
+                    if anchors["subject"] != key or anchors["index"] != index:
+                        raise ValueError("Wrong surface anchors")
+            record = page.evaluate((HERE / "capture.js").read_text(), [index, name, duration, clip, stride, anchors])
             folder = out / name.replace(" ", "-")
             folder.mkdir(exist_ok=True)
             for key, data in record.pop("images").items():
@@ -49,5 +58,6 @@ if __name__ == "__main__":
     parser.add_argument("--motion", type=int, choices=range(1, 13), default=0, help="Seconds of animation")
     parser.add_argument("--takes", type=Path, help="Preview independently authored rehearsal controls")
     parser.add_argument("--stride", type=int, choices=(1, 2, 3, 4, 6, 12, 30), default=4)
+    parser.add_argument("--markers", type=Path, help="Prior held-camera stability run")
     args = parser.parse_args()
-    capture(args.url, args.out, args.motion, args.takes, args.stride)
+    capture(args.url, args.out, args.motion, args.takes, args.stride, args.markers)

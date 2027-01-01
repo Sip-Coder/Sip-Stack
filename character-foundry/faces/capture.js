@@ -1,4 +1,4 @@
-async ([index, expected, duration=0, take=null, stride=4]) => {
+async ([index, expected, duration=0, take=null, stride=4, anchors=null]) => {
   const T = await import('three');
   const {revision} = await import('../upgrades/revision.js');
   const {dispose} = await import('./models.js');
@@ -64,6 +64,13 @@ async ([index, expected, duration=0, take=null, stride=4]) => {
         const skin=hero ? (index===0 ? root.getObjectByName('sippy-face-sculpt') :
           root.getObjectsByProperty('name','Roma face and band').find(n=>n.material.metalness<.1))
           : lids.parent;
+        let motion;
+        if(anchors){
+          camera.position.copy(center).addScaledVector(normal,1.2);
+          camera.lookAt(center);
+          camera.updateMatrixWorld(true);
+          motion=window.surfaceProbe(T,skin,camera,anchors);
+        }
         const vertex=(n,i)=>n.localToWorld(n.getVertexPosition(i,new V()));
         const closest=(x,y,z)=>{
           const target=center.clone().addScaledVector(right,span*x)
@@ -87,6 +94,7 @@ async ([index, expected, duration=0, take=null, stride=4]) => {
         root.traverse(n=>{if(n.geometry?.attributes.oral?.getZ(0)===0)oral=n;});
         const width=ids=>1000*vertex(skin,ids[0]).distanceTo(vertex(skin,ids[1]));
         probe=sample=>{
+          if(motion)sample.surfacePct=motion();
           sample.cheekMm=width(cheek);
           sample.jawMm=width(jaw);
           sample.forwardMm=cheek.map((i,j)=>1000*vertex(skin,i).sub(rest[j]).dot(normal));
