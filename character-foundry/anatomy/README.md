@@ -257,3 +257,6 @@ every stored frame in both directions with a 0.1 mm position limit.
 It also checks the closing orientation when all points return within
 0.01 mm. Between-key interpolation and deformation weights need separate
 review. This exporter uses the Blender 4.3 Action API.
+
+For cadence, signed knee bend, arm phase and swing clearance see
+[walking benchmarks](BENCHMARKS.md#distinguish-travel-from-a-working-hold).

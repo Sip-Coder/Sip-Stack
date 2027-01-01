@@ -144,3 +144,38 @@ All 96 transfers passed independently. The smallest knee angle was
 14.21° and the largest added pelvis correction was 0.336 mm rounded up.
 Peak knee speed reached 405.71°/s at 120 Hz. These are sampled extremal
 values for this matrix and should not be generalized as anatomical limits.
+
+## Distinguish travel from a working hold
+
+Run `python gait.py out/Harvester.json` after capture. Use uniform samples
+at 24 Hz or higher. This is a forward, level walk screen. It counts a
+strike when either sole marker first supports weight after swing. Count
+only complete same-side strike pairs containing one opposite strike.
+Set aside strides with at least 120 ms under 0.08 m/s horizontal hip
+speed. This heuristic can miss a short pause or exclude slow travel.
+A missing median means insufficient evidence. Astra works in place.
+
+At 30 Hz the **left-side medians** are below. The first two columns
+count both sides. Clearance uses the lower sole marker over the middle
+half of swing. Correlations pair shoulder-relative wrist and hip-relative
+ankle travel along the pelvis forward axis on the same side.
+
+| Actor | Strides | Set aside | Steps/min | Stance | Double support | Clearance | Wrist vs ankle L / R |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Visitor 03 | 5 | 1 | 100.4 | 58.3% | 16.7% | 15.1 mm | −.93 / −.92 |
+| Harvester | 22 | 2 | 138.5 | 57.7% | 14.2% | 27.0 mm | −.96 / +.37 |
+| Porter | 72 | 4 | 133.4 | 55.6% | 11.5% | 30.6 mm | +.93 / +.84 |
+
+[Pirker and Katzenschlager](https://pmc.ncbi.nlm.nih.gov/articles/PMC5318488/)
+describe typical adult stance around 60% and reciprocal free arm swing.
+The loaded case and asymmetric harvest pose constrain those arms.
+Do not force them into free swing. Visitor arm landmarks are estimates.
+Higher rates reproduced all stride counts and correlation signs. Contact
+times are quantized by a frame. At 120 Hz Visitor stance reads 56.8%.
+
+No retained stride at 30, 60 or 120 Hz triggered the review cues of
+nonpositive travel, ground contact at mid-swing, more than 15 mm ankle
+reversal per sample or more than 5° knee hyperextension in sagittal
+projection. These are editorial cues. Ankle reversal depends on sample
+rate. A rotated hip axis can distort sagittal measurements. Inspect
+excluded starts and stops separately and keep the whole-clip audit.
