@@ -140,3 +140,16 @@ python blink.py "$RUN/poses" "$RUN/detail" > "$RUN/blinks.json"
 This second camera pass records both blink windows at 60 Hz and checks one exact reverse seek per window. Compare the 768 × 288 eye crops with the corresponding held-camera trace. The measurements come from the trace. A frame file alone cannot prove contact. Contact means under 8% of the local open span. Count the steps from 90% to contact, consecutive samples in contact, then steps back to 90%. The limits apply only to the two intended bilateral blinks. Recheck any bounce, one-sided closure, fastest step above 42% of open span or reopening faster than closing. Roma’s aperture scale is a proxy. In particular inspect her first reopening at ticks 70–72 for overlap between the separate crescent and opening eye, even if timing passes.
 
 Use the five cue stills at 0°, 55° and 90° to inspect the chin and the junctions between lips, teeth and facial shell. Check whether an open mouth is accompanied by a downward jaw arc. Compare each actor only to their own rest pose. Check profile clearance visually, including moustache and hair occlusion. A width check cannot prove that the jaw rotates correctly.
+
+## Roma’s reopening study
+
+```sh
+python capture.py "$URL" "$RUN/pair" --takes "$RUN/takes" --detail --lid-pair
+python lash.py "$RUN/pair" > "$RUN/lash.json"
+```
+
+The opt-in pair builds two disposable copies of Roma from one take. The first uses her authored controls. The second brings the existing curved closed lash onto the upper contour, delays eye recession and hides the remaining thin eye strip at contact. It never changes the face shell, gaze target or original runtime. This is a specific fitting for Roma’s current socket and lash geometry. Refit if buildEye changes. The channel trace alone did not catch the two visible edges.
+
+The 768 × 288 front crop fixes exposure and pose. In each eye take the median first dark row over 88 central columns. A single blink should follow one downward motion and one return. For each possible turning frame measure the largest step in the wrong direction before or after it, then report the smallest such error. This conservative pixel metric cannot distinguish pupil from lash or diagnose actual lid collision. Review the fitted edges and the oblique stills. The front metric does not certify profile views or every intermediate pose.
+
+In the initial run the worst wrong-way step across the four eye tracks fell from 8 px to 0.5 px, with identical open endpoints. Keep this fitting in the study until an artist accepts the lower closed line and the transitions at both corners. The eye visibility threshold and changing depth still need subframe testing on a live rig.
