@@ -43,6 +43,6 @@ export function easeHand(hand) {
   const pose=staggerFingers(mesh,p,.035,.31,.665,.925);
   return (frame,grip)=>{
     const u=frame.emote;
-    pose(u,.42-.36*grip,.61+.06*Math.sin(10*u));
+    pose(u,.42-.36*grip,.61+.055*ramp(u,.22,.36)-.09*ramp(u,.45,.63));
   };
 }

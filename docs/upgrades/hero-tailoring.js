@@ -25,7 +25,10 @@ function gather(mesh, roma) {
     const angle = Math.atan2(x-cx,z+.014);
     // Compressed cloth above the ribbing, with a second fan at each joint.
     const cuff = bell((u-.148)/.091), bend = bell((u-.455)/.126);
-    const wrinkle = .5+.5*cos(57*u+1.42*sin(angle*2)+side);
+    // Rake the elbow folds diagonally towards the inside of the bend.
+    // Skinning compresses these with the forearm while the cuff stays put.
+    const bias=coat ? .93*bend*sin(angle+side*.72) : 0;
+    const wrinkle = .5+.5*cos(57*u+1.42*sin(angle*2)+side+bias);
     const lift = (cuff+.67*bend)*(.003+.006*wrinkle)
       * T.MathUtils.smoothstep(u,.034,.1)*(1-T.MathUtils.smoothstep(u,.57,.67));
     const lateral = sin(angle);

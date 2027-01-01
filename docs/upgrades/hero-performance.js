@@ -15,7 +15,7 @@ function place(node,amount,x,y,z,dx=0,dy=0,dz=0) {
 export function gesture(rig,frame) {
   const u=frame.emote;
   // Acquire the dial during the lift. Release the gaze before the wrist.
-  rig.watchFocus?.(pulse(u,.162,.318,.65,.785));
+  rig.watchFocus?.(pulse(u,.139,.302,.658,.778));
   if(u<0)rig.settleCollar?.(rig.head.rotation.x);
   if(u<0) return;
   const wave=sin(PI*u);
@@ -26,26 +26,32 @@ export function gesture(rig,frame) {
     // Check the watch. The upper arm swings clear before the forearm
     // turns the dial toward the eyes. Release the elbow last.
     const lift=wave**.8,turn=pulse(u,.115,.32,.66,.89);
-    place(arm,reach,-.625,-.67,.562,-.47*lift,0,.092*lift);
+    // Ease the shoulder down once the eyes acquire the dial.
+    const settle=pulse(u,.26,.41,.59,.76);
+    place(arm,reach,-.625,-.67,.562-.022*settle,-.47*lift,0,.092*lift);
     place(fore,pulse(u,.06,.32,.67,.935),-1.725,-1.13*turn,0,-1.30*lift);
-    place(wrist,turn,.18,-.115,.10);
+    place(wrist,turn,.18-.026*settle,-.115,.10);
     place(rig.head,focus,.364,.268,-.035,.18*lift,.32*lift);
     rig.settleCollar(rig.head.rotation.x+.18*lift);
     frame.faceCue.gazeX=.14*focus+.35*(1-focus)*wave;
     frame.faceCue.gazeY=-.94*pulse(u,0,.24,.63,.82);
     frame.faceCue.smile*=1-.57*focus;
+    frame.faceCue.smile+=.09*pulse(u,.68,.79,.82,.97);
   } else if(rig.name==='roma') {
     // Spread the fingers and show the palm. Let the wrist lead on the
     // outward beat, then follow the decelerating elbow on the return.
     const greet=pulse(u,.112,.33,.655,.943);
-    const beat=(u-.305)*PI*8.8;
+    // A broad hello followed by a smaller answer. Carry the wrist
+    // through the turn, then let the forearm bring it home.
+    const beat=(u-.305)*PI*8.8-.42*pulse(u,.39,.51,.55,.68);
+    const amplitude=1-.34*ramp(u,.42,.69);
     place(arm,reach,-1.018,.393,.807+.067*cos(beat-.56)*greet,-1.18*wave,0,.28*wave);
-    place(fore,greet,-1.927+.094*sin(beat),-.49,0,-.83*wave);
-    place(wrist,greet,-.072,-.094,.219+.22*cos(beat),0,0,wave*(.19+.27*sin(27*u)));
-    place(rig.head,focus,.005,.093,-.112,0,.32*wave,-.07*wave);
+    place(fore,greet,-1.927+.094*amplitude*sin(beat-.15),-.49,0,-.83*wave);
+    place(wrist,greet,-.072,-.094,.219+.22*amplitude*cos(beat)+.04*pulse(u,.7,.78,.8,.93),0,0,wave*(.19+.27*sin(27*u)));
+    place(rig.head,focus,.005+.034*pulse(u,.42,.535,.56,.7),.093,-.112,0,.32*wave,-.07*wave);
     frame.faceCue.gazeY=-.104*wave;
     frame.faceCue.gazeX*=1-.81*focus;
-    frame.faceCue.smile=Math.max(frame.faceCue.smile,.94*pulse(u,.186,.38,.694,.96));
+    frame.faceCue.smile=Math.max(frame.faceCue.smile,.94*pulse(u,.142,.34,.728,.98));
   } else {
     // Hummin acknowledges the visitor before his service bow. Settle
     // the right palm on the front bib as the old display turns to hearts.
@@ -75,9 +81,9 @@ export function openPalm(mesh) {
     posed.setXYZ(k,x+dx*(cos(flex)-1)-dy*sin(flex)-thumb*.009,
       y+dx*sin(flex)+dy*(cos(flex)-1)-thumb*.008,z-thumb*.014);
   }
-  const pose=staggerFingers(mesh,posed,.11,.32,.679,.91);
+  const pose=staggerFingers(mesh,posed,.102,.313,.697,.927);
   return (frame,grip)=>{
     const u=frame.emote;
-    pose(u,.54+.46*grip,.09-.064*sin(PI*u*8.8));
+    pose(u,.54+.46*grip,.09-.055*sin(PI*u*8.8-.45)*(1-.4*ramp(u,.43,.7)));
   };
 }

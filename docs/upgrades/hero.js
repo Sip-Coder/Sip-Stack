@@ -23,14 +23,20 @@ export function heroStudy(rig) {
     rig.head.traverse(node => { node.userData.aboveCollar = true; });
   }
   const fingers=roma ? openPalm(rig.handL.getObjectByName('Left hand')) : !robot && easeHand(rig.handL);
+  const beads=roma && rig.handL.getObjectByName('Roma handL');
   const handedness = roma ? -1 : 1;
-  const {sin,cos} = Math;
+  const {sin,cos,PI} = Math;
   const lifeId=robot?3:roma?2:1;
   rig.studioIdle=(frame,sway)=>idleWeight(frame,sway,null,rig,lifeId,robot);
   return (frame,t) => {
     if (rest) {
       const grip=rest(frame,t);
       fingers(frame,grip);
+      if(beads){
+        // A little axial play at the turn, bounded by the cuff clearance.
+        const u=frame.emote;
+        beads.position.y=-.0029+(u<0?0:.00042*sin(PI*u)**2*sin(27*u-.74));
+      }
       // Leave space at the belt and cargo pockets as the arms swing.
       const walk=Math.min(1,frame.speed/1.35);
       rig.upperArmR.rotation.z-=roma ? .106+.018*walk : .081;
