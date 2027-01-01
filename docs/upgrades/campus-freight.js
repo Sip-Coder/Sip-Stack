@@ -77,18 +77,20 @@ function cases(parent,i) {
 }
 
 function wheels(item,spacing,axles) {
-  const hubs=[];
+  // At 59 mm radius, 96 sides keep the floor gap below 0.032 mm
+  // even when the middle of a tread facet is pointing straight down.
+  const hubs=[],radius=.059;
   for(const d of axles)for(const s of [-1,1]) {
     const wheel=group(item,'Caster');
-    wheel.position.set(s*spacing,.059,d);
+    wheel.position.set(s*spacing,radius,d);
     const kit=makeKit(wheel);
-    for(const [r,h,c] of [[.059,.045,dark],[.036,.047,steel],[.014,.05,gold]])
-      kit.cyl(0,0,0,r,r,h,c,32,0,0,PI/2);
+    for(const [r,h,c] of [[radius,.045,dark],[.036,.047,steel],[.014,.05,gold]])
+      kit.cyl(0,0,0,r,r,h,c,96,0,0,PI/2);
     kit.box(.024*s,.022,0,.004,.018,.007,dark);
     kit.flush();
     hubs.push(wheel);
   }
-  return z=>{for(const wheel of hubs)wheel.rotation.x=z/.059;};
+  return z=>{for(const wheel of hubs)wheel.rotation.x=z/radius;};
 }
 
 export function freight(actor,id) {
