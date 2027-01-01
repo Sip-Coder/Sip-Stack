@@ -58,8 +58,8 @@ with sync_playwright() as pw:
           }
           const report=JSON.stringify(stats,(k,v)=>typeof v==='number'?+v.toFixed(5):v)
           console.log(report)
-          if(!(stats.hip<1.1 && stats.knee<5 && stats.ankle<5.3 &&
-            stats.hipThird<.8 && stats.kneeThird<5.4)) throw Error('Abrupt visitor step '+report)
+          if(!(stats.hip<1.1 && stats.knee<4 && stats.ankle<5.3 &&
+            stats.hipThird<.8 && stats.kneeThird<4.3)) throw Error('Abrupt visitor step '+report)
         }finally{dispose(actor)}
       }
     }""", args.ids or list(range(1, 37)))
