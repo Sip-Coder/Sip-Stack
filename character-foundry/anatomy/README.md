@@ -104,3 +104,5 @@ individual joint ranges. Zero findings cannot certify a rig.
   forces, extra contact with furniture and person-specific mass distribution.
 
 [Capture and verify the four benchmarks](BENCHMARKS.md)
+
+[Project or import a body pose for ComfyUI](CONDITIONING.md). Pillow is required for raster tests.
