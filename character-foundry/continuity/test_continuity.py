@@ -3,10 +3,23 @@ import unittest
 import numpy as np
 
 from continuity import audit, measure
-from reference import blend, example
+from reference import blend, example, twist_scale
 
 
 class SkinningTests(unittest.TestCase):
+    def test_radial_shape_keys(self):
+        weights = np.linspace(0, 1, 21)
+        for a in (-80, -40, 0, 20, 60, 80):
+            values = twist_scale(weights, a)
+            self.assertEqual(values[0], 1)
+            self.assertEqual(values[-1], 1)
+            x = 1 - weights + weights * np.cos(np.deg2rad(a))
+            y = weights * np.sin(np.deg2rad(a))
+            np.testing.assert_allclose(np.hypot(x, y)*values, 1, atol=1e-12)
+        for weight, angle in ((-.1, 50), (.5, 180), (1.01, 10), (.4, np.nan)):
+            with self.assertRaises(ValueError):
+                twist_scale(weight, angle)
+
     def test_twist_control(self):
         linear, dual = (audit(example(m)) for m in ("linear", "dual"))
         self.assertEqual(linear["failed"], ["width_mm"])
