@@ -1,0 +1,27 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Foundry handoff v1",
+  "type":"object","additionalProperties":false,
+  "required":["schema","character","department","kind","version","file","sha256","source","license","checks","stage"],
+  "properties":{
+    "schema":{"const":1,"type":"integer"},
+    "character":{"$ref":"#/$defs/slug"},
+    "department":{"enum":["faces","hands","anatomy","wardrobe","materials","continuity","motion","interaction","quality"]},
+    "kind":{"$ref":"#/$defs/slug"},
+    "version":{"type":"string","pattern":"^v[0-9]{3}$"},
+    "file":{"type":"string","pattern":"^[a-z0-9-]+[.][a-z0-9]+$"},
+    "sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "source":{"type":"string","pattern":"\\S"},
+    "license":{"type":"string","pattern":"\\S"},
+    "stage":{"enum":["experiment","candidate"]},
+    "checks":{"type":"object","required":["identity","geometry","motion","materials","mobile","rights","human"],
+      "propertyNames":{"$ref":"#/$defs/slug"},
+      "additionalProperties":{"type":"object","additionalProperties":false,
+        "required":["result","evidence"],"properties":{
+          "result":{"enum":["pass","fail","untested"]},
+          "evidence":{"type":"string","pattern":"\\S"}
+        }}
+    }
+  },
+  "$defs":{"slug":{"type":"string","pattern":"^[a-z0-9]+(-[a-z0-9]+)*$"}}
+}
