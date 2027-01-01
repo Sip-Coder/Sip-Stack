@@ -38,14 +38,23 @@ export function blinkShape(u) {
 
 const CACHE_CAP = 8;
 const saccadeTracks = new Map();
+const CHUNK = 256;
+
+function chunkPush(chunks, item) {
+  const index = chunks.count || 0;
+  const slot = index >> 8;
+  if (!chunks[slot]) chunks[slot] = [];
+  chunks[slot].push(item);
+  chunks.count = index + 1;
+}
+
+function chunkAt(chunks, index) {
+  return chunks[index >> 8][index & 255];
+}
 
 function remember(map, key, make) {
   let value = map.get(key);
-  if (value) {
-    map.delete(key);
-    map.set(key, value);
-    return value;
-  }
+  if (value) return value;
   value = make();
   map.set(key, value);
   while (map.size > CACHE_CAP) map.delete(map.keys().next().value);
@@ -53,14 +62,18 @@ function remember(map, key, make) {
 }
 
 export function idleCacheStats() {
-  return {saccades: saccadeTracks.size, springs: springTracks.size, cap: CACHE_CAP};
+  return {saccades: saccadeTracks.size, springs: springTracks.size, blinks: blinkTracks.size, cap: CACHE_CAP};
 }
 
 // The saccade schedule is a pure function of salt and range. Cache each
 // event so a later sample does not rebuild the history from time zero.
 function saccadeTrack(time, salt, range) {
   const key = salt + ':' + range;
-  const track = remember(saccadeTracks, key, () => ({t: 0, n: 0, toX: 0, toY: 0, jumpAt: -1, events: []}));
+  const track = remember(saccadeTracks, key, () => {
+    const events = [];
+    events.count = 0;
+    return {t: 0, n: 0, toX: 0, toY: 0, jumpAt: -1, events};
+  });
   while (track.t <= time) {
     track.n++;
     const fromX = track.toX, fromY = track.toY;
@@ -70,7 +83,7 @@ function saccadeTrack(time, salt, range) {
     const dur = 0.028 + 0.055 * Math.min(1, amp / Math.max(range, 1e-4));
     const jumped = amp > range * 0.58;
     if (jumped) track.jumpAt = track.t;
-    track.events.push({
+    chunkPush(track.events, {
       start: track.t, fromX, fromY, toX: track.toX, toY: track.toY,
       dur, jumped, jumpAt: track.jumpAt,
     });
@@ -81,18 +94,20 @@ function saccadeTrack(time, salt, range) {
 
 function saccadeEvent(time, salt, range) {
   const events = saccadeTrack(time, salt, range);
-  let lo = 0, hi = events.length - 1, found = -1;
+  let lo = 0, hi = events.count - 1, found = -1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (events[mid].start <= time) {
+    if (chunkAt(events, mid).start <= time) {
       found = mid;
       lo = mid + 1;
     } else hi = mid - 1;
   }
-  return found < 0 ? null : events[found];
+  return found < 0 ? null : chunkAt(events, found);
 }
 
-export function saccadeAt(time, salt = 0, range = 0.34) {
+const gazeScratch = {x: 0, y: 0, jumped: false, jumpAt: -1};
+
+function gazeAt(time, salt, range, gain, out = null) {
   const event = saccadeEvent(time, salt, range);
   const start = event ? event.start : -1;
   const dur = event ? event.dur : 0.05;
@@ -102,59 +117,122 @@ export function saccadeAt(time, salt = 0, range = 0.34) {
   const jumpAt = event ? event.jumpAt : -1;
   const u = start < 0 ? 1 : Math.min(1, (time - start) / dur);
   const k = ease(u);
-  const g = lifeGain();
+  const gaze = out || {x: 0, y: 0, jumped: false, jumpAt: -1};
+  gaze.x = (fromX + (toX - fromX) * k + 0.007 * drift(time * 3.1, 2 + salt)) * gain;
+  gaze.y = (fromY + (toY - fromY) * k + 0.004 * drift(time * 2.7, 4 + salt)) * gain;
+  gaze.jumped = jumped && time - start < 0.04;
+  gaze.jumpAt = jumpAt;
+  return gaze;
+}
+
+export function saccadeAt(time, salt = 0, range = 0.34) {
+  const gaze = gazeAt(time, salt, range, lifeGain());
+  return {x: gaze.x, y: gaze.y, jumped: gaze.jumped, jumpAt: gaze.jumpAt};
+}
+
+const blinkTracks = new Map();
+
+function freshBlink(salt, gazeSalt, gain) {
   return {
-    x: (fromX + (toX - fromX) * k + 0.007 * drift(time * 3.1, 2 + salt)) * g,
-    y: (fromY + (toY - fromY) * k + 0.004 * drift(time * 2.7, 4 + salt)) * g,
-    jumped: jumped && time - start < 0.04,
-    jumpAt,
+    salt, gazeSalt, gain,
+    base: [0.82 + 0.18 * hash01(1, salt)],
+    saccT: 0, saccN: 0, saccToX: 0,
+    step: 0, yaw: 0, vy: 0,
+    extras: [],
+    sorted: [],
+    unique: [],
+    builtUntil: -1,
   };
 }
 
-const blinkCache = new Map();
+function insertStart(sorted, start) {
+  if (!sorted.length || start >= sorted[sorted.length - 1]) {
+    sorted.push(start);
+    return;
+  }
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid] <= start) lo = mid + 1;
+    else hi = mid;
+  }
+  sorted.splice(lo, 0, start);
+}
 
-function blinkStarts(time, salt, gazeSalt) {
-  const key = salt + ':' + gazeSalt;
-  const cached = blinkCache.get(key);
-  if (cached && time <= cached.until && time + 0.2 >= cached.from) return cached.starts;
-  const until = time + 2.4;
-  const starts = [0.82 + 0.18 * hash01(1, salt)];
-  while (starts[starts.length - 1] < until) {
-    const i = starts.length, last = starts[i - 1];
-    const gap = 2.45 + 3.9 * hash01(i, salt);
-    starts.push(last + gap);
-    if (hash01(i, salt + 7) < 0.16) starts.push(last + gap + 0.27);
+// Blink starts stay a pure function of time and gain. Each track extends
+// forward from its last sample, so a later frame does not rescan from zero.
+// The other motion preference is kept warm so a toggle does not rebuild.
+function extendBlink(track, until) {
+  if (track.builtUntil >= until) return track.unique;
+  let added = false;
+  if (!track.sorted.length) {
+    insertStart(track.sorted, track.base[0]);
+    added = true;
   }
-  // Couple extra blinks to large idle saccades and to faster head turns.
-  let t = 0, n = 0, fromX = 0, toX = 0, yaw = 0, vy = 0;
+  while (track.base[track.base.length - 1] < until) {
+    const i = track.base.length, last = track.base[i - 1];
+    const gap = 2.45 + 3.9 * hash01(i, track.salt);
+    const start = last + gap;
+    track.base.push(start);
+    insertStart(track.sorted, start);
+    added = true;
+    if (hash01(i, track.salt + 7) < 0.16) {
+      const twice = last + gap + 0.27;
+      track.base.push(twice);
+      insertStart(track.sorted, twice);
+    }
+  }
+  while (track.saccT <= until) {
+    track.saccN++;
+    const fromX = track.saccToX;
+    track.saccToX = (hash01(track.saccN, track.gazeSalt) * 2 - 1) * 0.32;
+    const amp = Math.abs(track.saccToX - fromX);
+    if (amp > 0.22) {
+      const start = track.saccT + 0.03;
+      track.extras.push(start);
+      insertStart(track.sorted, start);
+      added = true;
+    }
+    track.saccT += 0.38 + 2.35 * hash01(track.saccN, track.gazeSalt + 11);
+  }
+  const lastStep = Math.max(0, Math.round(until * 60));
   const w = 5.6;
-  while (t <= until) {
-    n++;
-    fromX = toX;
-    toX = (hash01(n, gazeSalt) * 2 - 1) * 0.32;
-    const amp = Math.abs(toX - fromX);
-    if (amp > 0.22) starts.push(t + 0.03);
-    t += 0.38 + 2.35 * hash01(n, gazeSalt + 11);
-  }
-  for (let i = 1; i <= Math.max(0, Math.round(until * 60)); i++) {
-    const gaze = saccadeAt(i * DT, gazeSalt, 0.32);
+  while (track.step < lastStep) {
+    track.step++;
+    const gaze = gazeAt(track.step * DT, track.gazeSalt, 0.32, track.gain, gazeScratch);
     const want = Math.abs(gaze.x) > 0.04 ? 0.38 * gaze.x : 0;
-    const prev = yaw;
-    vy += (w * w * (want - yaw) - 2 * w * vy) * DT;
-    yaw += vy * DT;
-    if (Math.abs(yaw - prev) > 0.018) starts.push(i * DT + 0.02);
+    const prev = track.yaw;
+    track.vy += (w * w * (want - track.yaw) - 2 * w * track.vy) * DT;
+    track.yaw += track.vy * DT;
+    if (Math.abs(track.yaw - prev) > 0.018) {
+      const start = track.step * DT + 0.02;
+      track.extras.push(start);
+      insertStart(track.sorted, start);
+      added = true;
+    }
   }
-  starts.sort((a, b) => a - b);
-  const unique = [];
-  for (const s of starts) {
+  if (!added && track.unique.length) {
+    track.builtUntil = until;
+    return track.unique;
+  }
+  const unique = track.unique;
+  unique.length = 0;
+  for (const s of track.sorted) {
     if (!unique.length) unique.push(s);
     else {
       const gap = s - unique[unique.length - 1];
       if ((gap >= 0.22 && gap <= 0.34) || gap >= 1.85) unique.push(s);
     }
   }
-  blinkCache.set(key, {from: 0, until, starts: unique});
+  track.builtUntil = until;
   return unique;
+}
+
+function blinkStarts(time, salt, gazeSalt) {
+  const gain = lifeGain();
+  const other = gain === 1 ? 0.16 : 1;
+  extendBlink(remember(blinkTracks, salt + ':' + gazeSalt + ':' + other, () => freshBlink(salt, gazeSalt, other)), time);
+  return extendBlink(remember(blinkTracks, salt + ':' + gazeSalt + ':' + gain, () => freshBlink(salt, gazeSalt, gain)), time);
 }
 
 // Kept for Hummin's existing visor blink path. Sippy and Roma use blinkAmount.
@@ -249,8 +327,8 @@ export function weightShift(time, id = 0, robot = false) {
 const SPRING_MARK = 30;
 const springTracks = new Map();
 
-function springStep(state, step, salt, robot, w) {
-  const gaze = saccadeAt(step * DT, salt, robot ? 0.28 : 0.32);
+function springStep(state, step, salt, robot, w, gain) {
+  const gaze = gazeAt(step * DT, salt, robot ? 0.28 : 0.32, gain, gazeScratch);
   const wantYaw = Math.abs(gaze.x) > 0.04 ? (robot ? 0.22 : 0.38) * gaze.x : 0;
   const wantPitch = (robot ? 0.12 : 0.24) * gaze.y;
   state.vy += (w * w * (wantYaw - state.yaw) - 2 * w * state.vy) * DT;
@@ -259,33 +337,43 @@ function springStep(state, step, salt, robot, w) {
   state.pitch += state.vp * DT;
 }
 
+function freshMarks() {
+  const chunks = [];
+  chunks.count = 0;
+  const track = {chunks, count: 0};
+  chunkPush(track.chunks, {step: 0, yaw: 0, pitch: 0, vy: 0, vp: 0});
+  track.count = track.chunks.count;
+  return track;
+}
+
 // Eyes lead. The head follows on a spring sampled from the nearest
 // checkpoint on the same 60 Hz clock, so a reverse seek lands on the
-// same pose without rebuilding the whole history.
-function springAt(steps, salt, robot) {
-  const gain = lifeGain();
-  const key = salt + ':' + (robot ? 1 : 0);
-  const track = remember(springTracks, key, () => ({
-    gain, marks: [{step: 0, yaw: 0, pitch: 0, vy: 0, vp: 0}],
-  }));
-  // saccadeAt scales its result by the current gain, so a motion-preference
-  // change rebuilds this one track instead of keeping a second copy.
-  if (track.gain !== gain) {
-    track.gain = gain;
-    track.marks = [{step: 0, yaw: 0, pitch: 0, vy: 0, vp: 0}];
-  }
-  const index = Math.min(track.marks.length - 1, Math.floor(steps / SPRING_MARK));
-  const mark = track.marks[index];
+// same pose without rebuilding the whole history. Each motion preference
+// keeps its own marks, and both stay current so a toggle does not replay
+// from step 0.
+function advanceSpring(track, steps, salt, robot, gain) {
+  const index = Math.min(track.count - 1, Math.floor(steps / SPRING_MARK));
+  const mark = chunkAt(track.chunks, index);
   const state = {yaw: mark.yaw, pitch: mark.pitch, vy: mark.vy, vp: mark.vp};
   const w = robot ? 4.2 : 5.6;
-  const known = track.marks[track.marks.length - 1].step;
+  const known = chunkAt(track.chunks, track.count - 1).step;
   for (let step = mark.step + 1; step <= steps; step++) {
-    springStep(state, step, salt, robot, w);
+    springStep(state, step, salt, robot, w, gain);
     if (step > known && step % SPRING_MARK === 0) {
-      track.marks.push({step, yaw: state.yaw, pitch: state.pitch, vy: state.vy, vp: state.vp});
+      chunkPush(track.chunks, {step, yaw: state.yaw, pitch: state.pitch, vy: state.vy, vp: state.vp});
+      track.count = track.chunks.count;
     }
   }
   return state;
+}
+
+function springAt(steps, salt, robot) {
+  const gain = lifeGain();
+  const other = gain === 1 ? 0.16 : 1;
+  const key = salt + ':' + (robot ? 1 : 0);
+  const track = remember(springTracks, key, () => ({gains: {1: freshMarks(), 0.16: freshMarks()}}));
+  advanceSpring(track.gains[other], steps, salt, robot, other);
+  return advanceSpring(track.gains[gain], steps, salt, robot, gain);
 }
 
 export function followGaze(time, salt = 3, robot = false) {

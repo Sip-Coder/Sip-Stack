@@ -98,7 +98,7 @@ def run(page, reduced):
       report.breath = breath(1.2, 1);
       report.weight = weightShift(2.4, 1, false);
 
-      const {followGaze, saccadeAt, idleCacheStats} = await import('../upgrades/hero-life.js');
+      const {followGaze, saccadeAt, idleCacheStats, makeBlinker, makeSaccades} = await import('../upgrades/hero-life.js');
       const lifeGain = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.16 : 1);
       const ease = x => { const a = Math.min(1, Math.max(0, x)); return a * a * (3 - 2 * a); };
       const drift = (t, seed = 0) => 0.55 * Math.sin(t * 0.73 + seed) + 0.30 * Math.sin(t * 0.73 * 1.6180339887 + seed * 2.3) + 0.15 * Math.sin(t * 0.73 * 1.4142135624 * 1.7 + seed * 4.1);
@@ -187,8 +187,107 @@ def run(page, reduced):
       followGaze(12, 7, false);
       followGaze(12, 3, true);
       const cache = idleCacheStats();
-      if (cache.saccades > cache.cap || cache.springs > cache.cap) throw Error('idle cache grew past its cap ' + JSON.stringify(cache));
-      report.follow = {poseErr, cost8, cost300, cost3600, limit, cache, reduced};
+      if (cache.saccades > cache.cap || cache.springs > cache.cap || cache.blinks > cache.cap) throw Error('idle cache grew past its cap ' + JSON.stringify(cache));
+
+      // Blink schedule must match the previous full rescan, including a reverse seek.
+      function blinkShape(u) {
+        if (u < 0 || u > 0.24) return 0;
+        if (u < 0.07) return ease(u / 0.07);
+        if (u < 0.09) return 1;
+        return 1 - ease((u - 0.09) / 0.15);
+      }
+      function oldBlink(time, salt, gazeSalt) {
+        const until = time + 2.4;
+        const starts = [0.82 + 0.18 * hash01(1, salt)];
+        while (starts[starts.length - 1] < until) {
+          const i = starts.length, last = starts[i - 1];
+          const gap = 2.45 + 3.9 * hash01(i, salt);
+          starts.push(last + gap);
+          if (hash01(i, salt + 7) < 0.16) starts.push(last + gap + 0.27);
+        }
+        let t = 0, n = 0, fromX = 0, toX = 0, yaw = 0, vy = 0;
+        const w = 5.6, dt = 1 / 60;
+        while (t <= until) {
+          n++;
+          fromX = toX;
+          toX = (hash01(n, gazeSalt) * 2 - 1) * 0.32;
+          if (Math.abs(toX - fromX) > 0.22) starts.push(t + 0.03);
+          t += 0.38 + 2.35 * hash01(n, gazeSalt + 11);
+        }
+        for (let i = 1; i <= Math.max(0, Math.round(until * 60)); i++) {
+          const gaze = oldSaccade(i * dt, gazeSalt, 0.32);
+          const want = Math.abs(gaze.x) > 0.04 ? 0.38 * gaze.x : 0;
+          const prev = yaw;
+          vy += (w * w * (want - yaw) - 2 * w * vy) * dt;
+          yaw += vy * dt;
+          if (Math.abs(yaw - prev) > 0.018) starts.push(i * dt + 0.02);
+        }
+        starts.sort((a, b) => a - b);
+        const unique = [];
+        for (const s of starts) {
+          if (!unique.length) unique.push(s);
+          else {
+            const gap = s - unique[unique.length - 1];
+            if ((gap >= 0.22 && gap <= 0.34) || gap >= 1.85) unique.push(s);
+          }
+        }
+        let v = 0;
+        for (let k = unique.length - 1; k >= 0 && unique[k] > time - 0.3; k--)
+          v = Math.max(v, blinkShape(time - unique[k]));
+        return v;
+      }
+      let blinkErr = 0;
+      for (const [salt, gaze] of [[2, 3], [5, 7]]) {
+        for (const t of [0, 0.37, 8, 8.5, 29.2, 120, 300, 8, 300]) {
+          blinkErr = Math.max(blinkErr, Math.abs(blinkAmount(t, salt, gaze) - oldBlink(t, salt, gaze)));
+        }
+      }
+      if (blinkErr > 1e-12) throw Error('blink pose drifted from the previous implementation ' + blinkErr);
+
+      // Worst idle sample, including blinks, walked forward so a rebuild would show up.
+      const heroes = [
+        {blink: 2, gaze: 3, id: 1, robot: false},
+        {blink: 5, gaze: 7, id: 2, robot: false},
+        {blink: 11, gaze: 13, id: 3, robot: true},
+      ];
+      const blinker = makeBlinker(11), saccade = makeSaccades(13);
+      const idleCost = t => {
+        const a = performance.now();
+        for (const h of heroes) {
+          if (h.robot) {
+            saccade.step(t, 0.28);
+            if (saccade.jumped) blinker.trigger(t);
+            blinker.value(t);
+          } else blinkAmount(t, h.blink, h.gaze);
+          saccadeAt(t, h.gaze, h.robot ? 0.28 : 0.32);
+          followGaze(t, h.robot ? 13 : h.gaze, h.robot);
+          breath(t, h.id);
+          weightShift(t, h.id, h.robot);
+        }
+        return performance.now() - a;
+      };
+      const worst = {8: 0, 300: 0, 3600: 0};
+      for (let f = 0; f <= 3600 * 60; f++) {
+        const t = f / 60;
+        const cost = idleCost(t);
+        for (const mark of [8, 300, 3600]) {
+          if (t > mark - 5 && t <= mark) worst[mark] = Math.max(worst[mark], cost);
+        }
+      }
+      const nativeMedia = window.matchMedia.bind(window);
+      let forceReduced = false;
+      window.matchMedia = query => query.includes('prefers-reduced-motion') ? {matches: forceReduced} : nativeMedia(query);
+      let toggle = 0;
+      for (let k = 0; k < 4; k++) {
+        forceReduced = k % 2 === 0;
+        toggle = Math.max(toggle, idleCost(3595 + k / 60));
+      }
+      window.matchMedia = nativeMedia;
+      const frameLimit = Math.max(worst[8] * 2, 1);
+      if (worst[300] > frameLimit || worst[3600] > frameLimit || toggle > frameLimit) {
+        throw Error('idle worst frame grew ' + JSON.stringify({worst, toggle, frameLimit}));
+      }
+      report.follow = {poseErr, blinkErr, cost8, cost300, cost3600, limit, cache, worst, toggle, frameLimit, reduced};
       return report;
     }""", reduced)
 
