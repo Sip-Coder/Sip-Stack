@@ -48,20 +48,25 @@ function limb(root,i) {
   }
   const paw=s.draw(root,'Paw '+i);
   const leg=v(),perp=v(),offset=v();
-  const phase=[.012,.191,.384,.591][i];
+  // Lateral sequence walk. Hind contact precedes the forepaw on
+  // the same side. All four feet settle at integer travel (scent stops).
+  const phase=[.251,.001,.751,.501][i];
   return (travel,shoulder,hips,roll)=>{
-    const u=(travel+phase)%1, lift=ease(u,.655,1);
-    const rise=.057*sin(PI*lift),stride=(.3275-u+lift)*.262;
+    const u=(travel+phase)%1, lift=ease(u,.754,1);
+    const rise=.045*sin(PI*lift),stride=(.377-u+lift)*.262;
     paw.position.set(x,.024+rise,(front?.154:-.178)+stride);
     paw.rotation.x=.293*sin(PI*lift*2);
     const flex=(front?.196:.404)+sin(PI*lift)*.292;
     ankle.position.copy(paw.position).add(offset.set(0,pastern*cos(flex),-pastern*sin(flex)));
     ankle.quaternion.setFromUnitVectors(down,leg.subVectors(paw.position,ankle.position).normalize());
-    hip.position.set(x,(front?shoulder:hips)-.014+side*.0032*roll,(front?.15:-.15)+.22*stride);
+    // Follow the twisting trunk while the pads stay on their tracks.
+    const sway=(front?.006:-.006)*roll;
+    hip.position.set(x+sway,(front?shoulder:hips)-.014+side*.0032*roll,
+      (front?.15:-.15)+(front?.29:.15)*stride);
     leg.subVectors(ankle.position,hip.position);
     const d=leg.length(),along=(d*d+thigh*thigh-shin*shin)/(2*d);
     leg.divideScalar(d);
-    perp.set(0,-leg.z,leg.y).multiplyScalar(front?1:-1);
+    perp.set(0,-leg.z,leg.y).normalize().multiplyScalar(front?1:-1);
     lower.position.copy(hip.position).addScaledVector(leg,along)
       .addScaledVector(perp,sqrt(Math.max(0,thigh*thigh-along*along)));
     hip.quaternion.setFromUnitVectors(down,leg.subVectors(lower.position,hip.position).normalize());
@@ -177,7 +182,7 @@ export function lagotto(root) {
     for(const step of legs)step(travel,shoulders,hips,roll);
     const scan=.196*sin(1.35*t)+.211*scent*sin(5.7*t);
     const pitch=.79-1.34*scent+.034*sin(3.53*t);
-    neck.position.set(0,shoulders,.156);
+    neck.position.set(.006*roll,shoulders,.156);
     direction.set(0,-1,0);
     neck.rotation.set(-Math.PI/2-pitch,.29*scan,0,'YXZ');
     direction.applyQuaternion(neck.quaternion);
@@ -191,7 +196,7 @@ export function lagotto(root) {
     tag.rotation.z=.18*roll+.09*sin(5.82*t);
     for(const {side,ear} of ears)ear.rotation.set(-.08+.111*speed*sin(2*phase-1.28)+.092*scent*sin(10.4*t-.71),
       .103*sin(3.51*t+side),side*(.22+.12*speed*cos(phase)));
-    let end=direction.set(0,hips+.023,-.22);
+    let end=direction.set(-.008*roll,hips+.023,-.22);
     for(const [j,bone] of links.entries()){
       const f=j/8;
       bone.position.copy(end);
