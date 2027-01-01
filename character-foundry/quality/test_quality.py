@@ -30,15 +30,27 @@ class QualityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             proof = folder / "run.log"
-            proof.write_text("synthetic fixture only")
             row = audit.inventory()[0]
             info = dict(id=0, revision="abc", name=row["name"], tab=row["tab"])
+            metrics = dict(slip_mm=0, penetration_mm=0, gap_mm=0)
+            points = [dict(i=i, **metrics) for i in range(60)]
+            proof.write_text(json.dumps(dict(**info, samples=points)))
             sample = dict(artifact="run.log", sha256=audit.digest(proof), samples=60,
                           metrics=dict(slip_mm=0, penetration_mm=0, gap_mm=0))
             (folder / "0.json").write_text(json.dumps(dict(**info, observations={"contact": sample})))
             self.assertEqual(audit.assess(0, row, "abc", evidence=folder)["verified"], 1)
             with self.assertRaises(ValueError):
                 audit.assess(0, row, "other", evidence=folder)
+            with self.assertRaises(ValueError):
+                audit.assess(0, row, "abc", evidence=[folder, folder])
+            points[-1]["slip_mm"] = 10
+            proof.write_text(json.dumps(dict(**info, samples=points)))
+            with self.assertRaises(ValueError):
+                audit.verify_observations(proof, "contact", sample, 0, row, "abc")
+            points[-1] = points[0]
+            proof.write_text(json.dumps(dict(**info, samples=points)))
+            with self.assertRaises(ValueError):
+                audit.verify_observations(proof, "contact", sample, 0, row, "abc")
             proof.write_text("changed")
             with self.assertRaises(ValueError):
                 audit.assess(0, row, "abc", evidence=folder)
