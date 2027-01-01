@@ -2381,14 +2381,20 @@ function estateStation(time,p,paddle){
   vat(-.45,4.35,.67,.002,juiceLevel+.021);
   const lees=mat(9,'#6c2437');
   cyl(-.45,juiceLevel-.017,4.35,.663,.015,lees,36);
-  // Two short wake crests follow the blade through the wine.
-  for(let j=0;j<2;j++){
-   const r=.055+.059*((2*time+.5*j)%1);
-   const h=juiceLevel+.002+.006*sin(pi*(r-.055)/.059);
+  // Trailing ripples follow the surface intersection, not the handle.
+  // Sample earlier positions directly so a seek needs no fluid history.
+  for(let j=1;j<=3;j++){
+   const trail=stirPose(time-.11*j,0);
+   const speed=hypot(trail.vx,trail.vz),r=.068+.026*j;
+   const heading=atan2(trail.vz,trail.vx)+pi;
+   const crest=(k,offset=0)=>{
+    const a=heading+(k-7)*.18;
+    const lift=offset?-.001:.009*speed*(4-j)*sin(pi*k/14);
+    return [trail.x+(r+offset)*cos(a),juiceLevel-.002+lift,trail.z+(r+offset)*sin(a)]
+   };
    for(let k=0;k<14;k++){
-    const a=tau*k/14,b=a+tau/14;
-    tube([paddle.x+r*cos(a),h,paddle.z+r*sin(a)],
-      [paddle.x+r*cos(b),h,paddle.z+r*sin(b)],.003,.003,vino,4)
+    quad(crest(k,-.014),crest(k+1,-.014),crest(k+1),crest(k),vino);
+    quad(crest(k),crest(k+1),crest(k+1,.014),crest(k,.014),lees)
    }
   }
  }
@@ -2477,10 +2483,14 @@ function motion(idx,time,progress){
 // Keep both grips a fixed distance apart on the same rigid paddle.
 // Its axis crosses the surface at (x, juiceLevel, z) throughout the stroke.
 function stirPose(time,p){
- const angle=1.08*time+tau*p,effort=sin(pi*p),reach=cos(angle),sweep=sin(angle);
- const rx=.16+.04*effort,rz=.44+.09*effort;
+ // Slow through the deep pull and recover across the far side.
+ const cycle=tau*(time%5.3)/5.3;
+ const angle=refined?cycle+.25*sin(cycle):1.08*time+tau*p;
+ const reach=cos(angle),sweep=sin(angle),effort=refined?.5-.5*reach:sin(pi*p);
+ const rx=refined?.145:.16+.04*effort,rz=refined?.36:.44+.09*effort;
  const x=-.45+rx*reach,z=4.35+rz*sweep;
- const vx=-rx*sweep,vz=rz*reach;
+ const rate=refined?tau/5.3*(1+.25*cos(cycle)):1;
+ const vx=-rx*sweep*rate,vz=rz*reach*rate;
  const upper=[-1.217+.049*reach,1.362-.025*reach-.014*effort,4.575+.103*sweep];
  const dx=x-upper[0],dy=juiceLevel-upper[1],dz=z-upper[2],length=hypot(dx,dy,dz);
  const axis=[dx/length,dy/length,dz/length],flat=hypot(dx,dz);
@@ -3296,7 +3306,7 @@ function hands(idx,time,p,pourHand,press,paddle){
  staff("sampler",.747,.004,5.79,-1.96,4,t,0,.534+.042*b,refined?[0,.753+rackLift,5.6]:[.071,.987,5.442],refined?drawSample(t).handle:[.097*cos(angle),1.159,5.49-.097*sin(angle)])
  }else{
  if(include("stir"))stirPaddle(paddle);
- staff("stir",-1.575,.002,4.536,pi/2,2,paddle.angle,0,.092+.047*cos(paddle.angle),paddle.upper,paddle.lower,paddle)
+ staff("stir",-1.575,.002,4.536,pi/2,2,refined?sin(paddle.angle):paddle.angle,0,refined?.135+.085*paddle.effort:.092+.047*cos(paddle.angle),paddle.upper,paddle.lower,paddle)
  }
  return
  }
