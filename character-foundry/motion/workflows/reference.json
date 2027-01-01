@@ -1,0 +1,8 @@
+{
+  "1": {"class_type":"LoadVideo","inputs":{"file":"host-pass.mp4"}},
+  "2": {"class_type":"GetVideoComponents","inputs":{"video":["1",0]}},
+  "3": {"class_type":"CreateVideo","inputs":{"images":["2",0],"fps":["2",2]}},
+  "4": {"class_type":"SaveVideo","inputs":{"video":["3",0],"filename_prefix":"foundry/reference","format":"auto","codec":"auto"}},
+  "5": {"class_type":"ImageFromBatch","inputs":{"image":["2",0],"batch_index":0,"length":1}},
+  "6": {"class_type":"SaveImage","inputs":{"images":["5",0],"filename_prefix":"foundry/slate"}}
+}
