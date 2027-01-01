@@ -63,3 +63,17 @@ Use the [Blender Hair Curves and card workflow](hair.md) for independent skin at
 ## ComfyUI
 
 Follow the [registered hair conditioning workflow](conditioning.md). The weight-free overlay verifies placement before any optional model run. The graph builder never submits jobs or downloads models.
+
+## Cervical landmarks and movement constraints
+
+```sh
+python cervical.py example /tmp/markers.json
+python cervical.py check /tmp/markers.json > /tmp/measurements.json
+python landmark_sheet.py /tmp/study.html --clip /tmp/markers.json
+```
+
+Open the local HTML to scrub the eight-second fixture from front, rear, profile, elevated and underside views. A translucent overlay marks the first sample. The controls play 30 samples per second and display input timestamps. Uneven samples retain their original index order. For real-time review, supply a 30 Hz clip. The view follows C7 with fixed world axes. Put a travelling subject into a common thorax frame before review.
+
+Use the example to author a clip from calibrated anatomical landmarks. Each sample supplies `t` in seconds, optional `label` and `markers` in Y-up metres with +Z anterior and +X anatomical left. Supply the same markers for `rest`. Include eight spine points ordered C7, C6, C5, C4, C3, C2, C1, skull base. Include the upper sternum, occiput and optionally nose. On each side include the sternoclavicular joint, acromion, mastoid and mandibular angle. Keep the rig owner's shoulder joint distinct from the acromion. Use measured offsets specific to each build. No production actor exposes all these landmarks in the gallery captures.
+
+Calibrate maximum limits per clip. `link_error_mm` measures absolute drift of any spine segment or clavicle chord. `bend_deg` measures the largest adjacent centreline turn. Append `_pct` to any key in the output's `change_pct` record to limit its absolute percentage change from rest. Signed changes remain in the measurements. Exit 1 means a supplied limit was exceeded. The tool reports violations without clamping the motion. [Anatomical assumptions and controls](anatomy.md#interpreting-the-landmark-fixture) explain the differences between spans and muscle length.

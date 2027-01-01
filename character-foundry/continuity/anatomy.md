@@ -32,3 +32,11 @@ The atlanto-occipital articulation contributes to nodding. The atlas and axis pe
 ## Existing production controls
 
 The Upgrade II neck work in [#264](https://github.com/Sip-Coder/Sip-Stack/pull/264), [#282](https://github.com/Sip-Coder/Sip-Stack/pull/282) and [#313](https://github.com/Sip-Coder/Sip-Stack/pull/313) distinguishes centreline leverage, museum jaw shading and the separate Astra bridge. Retain those checks. The Foundry fixture has different topology and independent limits. Never transfer its width or bend budget directly to a production rig.
+
+## Interpreting the landmark fixture
+
+The [reference chain](cervical.py) uses seven 20 mm links to illustrate distributed rotation. Each row of FRACTIONS describes the cumulative fraction of nod, turn and roll at a level. Rotations use fixed axes in Z, X, Y order. Each link follows the normalized sum of adjacent up axes. This preserves the segment lengths and reaches the specified final orientation. The skull base translates freely in this illustration. Do not drive an existing anchored rig from those coordinates. For observed motion, the checker reads the supplied points directly. Fit any anchored inverse solution with the body owner.
+
+The two schematic SCM paths start at the upper sternum and 20% along the clavicle chord. The trapezius drawing reaches 86% along that chord and the acromion. The broad overlay represents a region for review. Chords omit wrapping, fascial sliding, insertion width and muscle recruitment. The jaw distance is measured to the inner clavicle. It does not measure under-chin contact. These fractions, angles and limits are synthetic controls. Calibrate them against approved surfaces before drawing anatomical conclusions.
+
+In the fixture a 50° left turn lengthens the left sternal span by 6.7% and shortens the right by 8.2%. Raising only the left shoulder by 15° shortens the upper left trapezius span by 11.9%, with zero change on the right or in either sternal span. A common rigid transform must leave all lengths and bends unchanged. Check for this invariance before interpreting artist data. Use the combined last second to review how separate channels interact.
