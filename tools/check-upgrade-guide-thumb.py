@@ -27,6 +27,39 @@ with sync_playwright() as pw:
         for(let j=0;j<20;j++)center.add(point.fromBufferAttribute(position,offset+6*j));
         return center.divideScalar(20).applyMatrix4(relative);
       }
+      // Check the casting before applying a pose. The graphite ball must
+      // swell between two narrower seats, with enamel on both sides.
+      const radius=k=>ring(k).distanceTo(point.fromBufferAttribute(position,120*k));
+      const relief=Math.min(radius(6),radius(7))-Math.max(radius(5),radius(8));
+      const {color}=thumb.geometry.attributes;
+      for(let i=4*120;i<9*120;i++){
+        const bearing=i>=5*120 && i<8*120;
+        if(!(bearing ? color.getY(i)<.1 : color.getY(i)>.3))
+          throw Error('Lost socket contrast at vertex '+i);
+      }
+      if(!(relief>.001 && radius(4)>radius(6)))throw Error('Flat thumb socket '+relief);
+
+      // Probe the visible back in palm coordinates, independent of tessellation.
+      const panel=new T.Mesh(palm.geometry,palm.material);
+      const ray=new T.Raycaster();
+      const V=(...v)=>new T.Vector3(...v);
+      for(const [x,y] of [[.407,.96],[.465,.96],[.435,.932]]){
+        ray.set(V(x,y,0),V(0,0,1));
+        const hit=ray.intersectObject(panel)[0];
+        if(!hit || palm.geometry.attributes.color.getY(hit.face.a)<.6)
+          throw Error('Exposed hardware on hand back at '+[x,y]);
+      }
+      const span=V(.013,.103,.017),across=V(span.y,-span.x,0).normalize();
+      const back=V().crossVectors(span,across).normalize();
+      const rowCenter=V(.416,.878,.207).addScaledVector(span,.835).addScaledVector(back,.1);
+      function depth(mm){
+        ray.set(rowCenter.clone().addScaledVector(across,mm/1000),back.clone().negate());
+        return ray.intersectObject(panel)[0].distance;
+      }
+      // Each knuckle should stand proud of its two flanks.
+      const knuckles=[-30,-7,15,37].map(x=>(depth(x-8)+depth(x+8))/2-depth(x));
+      if(!knuckles.every(h=>h>.002))throw Error('Missing knuckle relief '+knuckles);
+
       const stats={minInward:1,minLift:1,outward:0,minBend:180,maxBend:0,drift:0,step:0};
       const replay=new Map();
       let lengths,last,heelSpan;
@@ -61,6 +94,6 @@ with sync_playwright() as pw:
         if(!matrix.equals(thumb.matrix) || !points.every((x,i)=>x===position.array[i]) ||
            !normals.every((x,i)=>x===normal.array[i]))throw Error('Replay drift at frame '+f);
       }
-      return {...stats,lengths,replayed:replay.size};
+      return {...stats,lengths,relief,knuckles,replayed:replay.size};
     }"""))
     browser.close()
