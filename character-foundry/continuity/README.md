@@ -55,3 +55,7 @@ python review.py /tmp/neck-take
 ```
 
 Omit CHROME for Playwright-managed Chromium. Use a new folder. For one character append e.g. `--actor aline-074`. Open the local `review.html` for matched start and peak views. Switch to depth to check registration. Check `summary.json` for extrema and timestamps. The reviewer checks all captures present in the folder, so verify the five actor keys for a full run. Keep working captures outside Git.
+
+## Groom attachment
+
+Use the [Blender Hair Curves and card workflow](hair.md) for independent skin attachment checks, including a blink and separate left and right growth regions. The procedural patches and presets are lab fixtures. Review the five live actors separately.
