@@ -19,6 +19,62 @@ with sync_playwright() as pw:
       const v=new T.Vector3(),u=v.clone(),q=new T.Quaternion(),down=new T.Vector3(0,-1,0);
       const deg=180/Math.PI;
       const result={};
+      // Inspect the actual skinned wine vertices, not the splash marker.
+      const host=await revision(cast.find(r=>r.image.endsWith('/shots-1.webp')),new AbortController().signal);
+      try {
+        const [,,glass,,stream,splash]=host.skeleton.bones;
+        const {animate}=host.userData;
+        // Exercise the liquid solver directly until serviceSetting routes the winery.
+        const {tastingLevel}=await import('../upgrades/equip-service-liquid.js');
+        const fill=tastingLevel(host);
+        const {skinIndex}=host.geometry.attributes;
+        const wineVertices=[];
+        for(let i=0;i<skinIndex.count;i++)if(skinIndex.getX(i)===3)wineVertices.push(i);
+        if(wineVertices.length!==64)throw Error('Unexpected winery fill mesh');
+        const stats=result[1]={flow:0,miss:0,step:0,full:0,seek:0};
+        const check=(ok,t,reason)=>{if(!ok)throw Error('Wine '+t+' '+reason+' '+JSON.stringify(stats));};
+        function sample(t){
+          animate(t);
+          fill(t);
+          host.updateMatrixWorld(true);
+          let level=0;
+          for(const k of wineVertices){
+            host.getVertexPosition(k,v).sub(glass.position);
+            const r=Math.hypot(v.x,v.z),h=v.y;
+            const wall=h<.107 ? .014+(h-.096)*18/11 :
+              h<.126 ? .032+(h-.107)*10/19 : .042-(h-.126)/27;
+            check(h>=.09599 && r<wall-.001,t,'outside bowl');
+            level=Math.max(level,h);
+          }
+          return [level,stream.scale.y,splash.position.y-glass.position.y];
+        }
+        let last=.096;
+        const saved=new Map();
+        for(let i=0;i<=560;i++){
+          const t=i/60,state=sample(t),level=state[0];
+          saved.set(i,state);
+          if(t<.9)check(level<.09601 && splash.scale.x<.001,t,'early fill');
+          if(t>=.9 && stream.scale.x>.001){
+            stats.flow++;
+            const end=stream.position.y-stream.scale.y;
+            stats.miss=Math.max(stats.miss,Math.abs(end-glass.position.y-level));
+            check(stats.miss<.0001,t,'stream misses surface');
+          }
+          if(t<3.1){
+            stats.step=Math.max(stats.step,Math.abs(level-last));
+            check(level>=last-.00001 && stats.step<.0006,t,'level discontinuity');
+          }else if(t<8.5){
+            check(Math.abs(level-.142)<.00001,t,'level drift after cutoff');
+          }
+          stats.full=Math.max(stats.full,level);
+          last=level;
+        }
+        for(const i of [185,54,120,48,180,0]){
+          const state=sample(i/60);
+          state.forEach((x,j)=>stats.seek=Math.max(stats.seek,Math.abs(x-saved.get(i)[j])));
+        }
+        check(stats.flow>125 && stats.seek<1e-6 && last<.09601,0,'flow, reset or backward seek');
+      } finally {dispose(host);}
       for(const id of [18,25,38]){
         const row=cast.find(r=>r.image.endsWith('/shots-'+id+'.webp'));
         const actor=await revision(row,new AbortController().signal);

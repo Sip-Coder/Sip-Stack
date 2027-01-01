@@ -6,10 +6,56 @@ const cupRadius=.0315,depth=.0163;
 const jugRadius=.034, floor=.009, neck=.084;
 const fillDepth=3*depth*(cupRadius/jugRadius)**2;
 
+// The winery mesh already has a capped, four-ring fill. Its baked scale
+// shrinks around the *foot* of the stem, pulling wine through the bowl.
+// Move the rings in the glass frame instead, including the lower flare.
+function wineLevel(actor) {
+  const [,,glass,wine,jet,splash]=actor.skeleton.bones;
+  const {position,skinIndex}=actor.geometry.attributes;
+  const start=skinIndex.array.findIndex((bone,i)=>i%4===0 && bone===3)/4;
+  const base=.096, full=.142;
+  const rings=[base,.107,.126,full];
+  const radii=[.0117,.0297,.0397,.0391];
+  const columns=Array.from({length:16},(_,j)=>{
+    // The bottom two rows are interleaved in the export.
+    const low=j<2?j:2*j;
+    const angle=Math.atan2(position.getX(start+low),position.getZ(start+low));
+    return {x:Math.sin(angle),z:Math.cos(angle),ids:[low,j<2?j+2:low+1,32+j,48+j]};
+  });
+  return t=>{
+    // The leading edge is in flight until it reaches the bowl. Keep the
+    // source's taper at cutoff, but don't retract the stream up the neck.
+    const landed=t>=.90;
+    const flow=jet.scale.x>.001;
+    const reset=clamp(splash.position.y-glass.position.y-.0005,base,full);
+    const height=t<3.1 ? base+(full-base)*smoothstep(t,.90,3.08) : reset;
+    const wet=height>base+.000002;
+    wine.scale.copy(glass.scale);
+    wine.position.copy(glass.position);
+    for(let row=0;row<4;row++) {
+      const y=Math.min(height,rings[row]);
+      let segment=1;
+      while(segment<3 && y>rings[segment])segment++;
+      const lo=segment-1;
+      const r=wet ? T.MathUtils.lerp(radii[lo],radii[segment],(y-rings[lo])/(rings[segment]-rings[lo])) : 0;
+      for(const {x,z,ids} of columns)position.setXYZ(start+ids[row],r*x,y,r*z);
+    }
+    position.needsUpdate=true;
+    if(landed && flow)jet.scale.y=jet.position.y-glass.position.y-height;
+    if(!landed || !flow)splash.scale.setScalar(.00001);
+    splash.position.y=glass.position.y+height;
+  };
+}
+
+export function tastingLevel(actor) {
+  if(actor.userData.action==='Pour wine by the stem')return wineLevel(actor);
+  return flightLevel(actor);
+}
+
 // The actual bottle, splash, stream and glass are all animated. The
 // export only retains a coloured disk in the foot of the glass. Rebuild
 // the column up to the moving splash, following the inside of the bowl.
-export function tastingLevel(actor) {
+function flightLevel(actor) {
   const [,,glass,colour,stream,splash]=actor.skeleton.bones;
   const profile=[[.024,.0158],[.033,.0258],[.047,.0306],[.069,.0296]];
   const geo=new T.LatheGeometry(profile.map(([y,r])=>new T.Vector2(r,y)),32);
