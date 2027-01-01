@@ -1,4 +1,4 @@
-async ({index, name, tab, size}) => {
+async ({index, name, tab, size, sequence, detail}) => {
   const T = await import('three');
   const {revision} = await import('../upgrades/revision.js');
   const {dispose} = await import('./models.js');
@@ -43,7 +43,8 @@ async ({index, name, tab, size}) => {
         return pose(m,...args);
       };
     }
-    if (hero) root.userData.selectAction('Emote');
+    const action = sequence ? 'Sequence' : 'Emote';
+    if (hero) root.userData.selectAction(action);
     root.userData.animate(0,0);
     let skin;
     root.traverse(o => {if (o.geometry?.attributes.locks) skin = o;});
@@ -104,14 +105,15 @@ async ({index, name, tab, size}) => {
         basis:lo.toArray(), rings:sections?.map(r=>r.map(p=>p.toArray()))};
     }
     const timing = root.userData.studioTiming;
-    const end = visitor ? timing.walk + timing.pause : hero ? 4 : 10;
+    const hz = sequence ? 60 : 30;
+    const end = sequence ? 13.5 : visitor ? timing.walk + timing.pause : hero ? 4 : 10;
     const frames = [read(0)];
     let peak = 0, excursion = -1;
     const ref = new T.Quaternion().fromArray(frames[0].relative);
-    for (let f=1;f<=Math.ceil(end*30);f++) {
-      const t = Math.min(f/30,end);
+    for (let f=1;f<=Math.ceil(end*hz);f++) {
+      const t = Math.min(f/hz,end);
       if (hero) {
-        root.userData.animate(t-1/60,1/60);
+        if (!sequence) root.userData.animate(t-1/60,1/60);
         root.userData.animate(t,1/60);
       } else root.userData.animate(t,0);
       const sample = read(t);
@@ -149,15 +151,32 @@ async ({index, name, tab, size}) => {
       });
       mask.defaultAttributeValues.growthRegion = [0,0,0];
     }
+    // Heroes have separate GPU-skinned locks. Preserve their skinning while
+    // excluding headbands, the face and the rest of the costume.
+    const heroPass = new Map();
+    const inks = [];
+    if (hero) {
+      const groom = node(name.toLowerCase() + ' authored hair');
+      const selected = new Set(groom.children.filter(m=>m.isMesh &&
+        m.userData.hairPart !== 'headband' && !m.userData.hairBand));
+      if (!selected.size) throw Error('Missing authored groom');
+      for(const color of [0,0xffffff]) inks.push(new T.MeshBasicMaterial({color,side:T.DoubleSide}));
+      root.traverse(o=>{
+        if (o.isMesh) heroPass.set(o,[o.material,inks[Number(selected.has(o))]]);
+      });
+    }
     const views = {front:[0,0,1], rear:[0,0,-1], profile:[1,0,0],
       elevated:[.35,1,.75], underside:[.45,-.78,1]};
     const images = {}, cameras = {};
     let replay = 0;
-    for (const [key,f] of [['start',0],['peak',peak]]) {
+    const captures = {start:0,peak};
+    if (sequence && detail != null) captures.detail=detail;
+    for (const [key,f] of Object.entries(captures)) {
       const saved = frames[f];
       if (hero) {
-        root.userData.selectAction('Emote');
-        for (let j=1;j<=2*f;j++) root.userData.animate(j/60,1/60);
+        root.userData.selectAction(action);
+        root.userData.animate(0,0); // Apply the gallery travel offset even on tick zero.
+        for (let j=1;j<=60*f/hz;j++) root.userData.animate(j/60,1/60);
       } else root.userData.animate(saved.t,0);
       const again=read(saved.t);
       for(const prop of ['head','base','shoulders','relative','rings','normals']){
@@ -189,6 +208,15 @@ async ({index, name, tab, size}) => {
           images[id+'-hair'] = renderer.domElement.toDataURL().split(',')[1];
         }
         scene.overrideMaterial = null;
+        if (hero) {
+          try {
+            for (const [o,[,ink]] of heroPass) o.material=ink;
+            renderer.render(scene,camera);
+            images[id+'-hair'] = renderer.domElement.toDataURL().split(',')[1];
+          } finally {
+            for (const [o,[material]] of heroPass) o.material=material;
+          }
+        }
         scene.background.set(0x344252);
         const landmark = new V().fromArray(again.head).project(camera);
         cameras[id] = {headPixel:[(landmark.x+1)*size/2,(1-landmark.y)*size/2],
@@ -197,7 +225,8 @@ async ({index, name, tab, size}) => {
     }
     depth.dispose();
     mask?.dispose();
-    return {index,name,tab,action:hero?'Emote':root.userData.action,peak,
+    for(const ink of inks) ink.dispose();
+    return {index,name,tab,action:hero?action:root.userData.action,peak,captures,hz,
       excursion:T.MathUtils.radToDeg(excursion),frames,images,cameras,replay};
   } finally {
     for(const [key,build] of builders) TourPeople[key]=build;
