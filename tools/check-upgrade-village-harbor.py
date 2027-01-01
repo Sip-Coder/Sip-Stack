@@ -29,6 +29,10 @@ with sync_playwright() as pw:
         fail(!original.getObjectByName(rows[1-index].name),'Original gained a partner');
         fail(study.children[0].getObjectByName(row.name)&&study.children.length===2,'Lost selected actor');
         const clock=study.userData.animate;
+        const head=taster.getObjectByName('Face skin').parent;
+        const lip=head.getObjectByName('Lip skin').geometry.attributes.position;
+        const contactPoint=new T.Vector3(),poses=[];
+        let rim=0,sealed=0,replay=0;
         const glass=study.getObjectByName('Stem socket'),bowl=glass.children[0];
         const palm=taster.getObjectByName('L index 1');
         const pair=[dock,taster].map(actor=>{
@@ -49,8 +53,13 @@ with sync_playwright() as pw:
           const t=j/n;
           clock(t);
           study.updateMatrixWorld(true);
+          poses.push(bowl.getWorldPosition(new T.Vector3()));
           const tilt=-glass.rotation.x-Math.PI/2;
           if(tilt>.69){
+            const width=lip.count/11;
+            contactPoint.fromBufferAttribute(lip,2*width+Math.floor(width/2));
+            bowl.worldToLocal(head.localToWorld(contactPoint));
+            rim=Math.max(rim,Math.hypot(Math.hypot(contactPoint.x,contactPoint.z)-.0286,contactPoint.y-.187));
             if(!prior)touches++;
             contacts++;
           }
@@ -67,6 +76,7 @@ with sync_playwright() as pw:
             const {mouth,head,aim,eyes}=item;
             const k=Math.floor(mouth.count/22);
             const gap=1000*(mouth.getY(mouth.count-1-k)-mouth.getY(k));
+            if(i && t>=5.1 && t<=5.26 && gap<.18)sealed++;
             if(gap>2){
               voices++;
               item.words++;
@@ -105,6 +115,13 @@ with sync_playwright() as pw:
         fail(free>.05&&flexMax-flexMin>.1,'Taster free hand');
         fail(pair.every(a=>a.words>=24&&a.watch>=36&&a.miss<3.3),'Missing phrase or gaze');
         fail(difference<.00001,'Different performance according to selection');
+        for(let j=frames-1;j>=0;j--){
+          clock(j/n);
+          replay=Math.max(replay,poses[j].distanceTo(bowl.getWorldPosition(point)));
+        }
+        console.log('Rim mm',1000*rim,'swallow seals',sealed,'reverse drift',replay);
+        fail(rim<.0005 && sealed>=3,'Missing rim contact or swallow seal');
+        fail(replay<.00001,'Glass moved on rewind');
         dispose(study);dispose(original);
       }
     }""")

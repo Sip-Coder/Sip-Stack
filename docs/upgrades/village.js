@@ -308,6 +308,21 @@ function performance(root,row,paired=false) {
       }
     }
   };
+  if(paired) {
+    // Keep cloth simulation running, but leave the directed weight shift
+    // intact. Rewinding clears the crowd balance spring mid-gesture.
+    const simulate=worker.dynamics.pose;
+    const center=new T.Vector3();
+    const joints=[bones[hip],bones[chest],bones[head]];
+    const angles=joints.map(()=>new T.Quaternion());
+    worker.dynamics.pose=(t,action)=>{
+      center.copy(bones[hip].position);
+      joints.forEach((joint,i)=>angles[i].copy(joint.quaternion));
+      simulate(t,action);
+      bones[hip].position.copy(center);
+      joints.forEach((joint,i)=>joint.quaternion.copy(angles[i]));
+    };
+  }
   if(carrier) carryWalk(worker);
   root.userData.animate(0);
   if(name==='oarsman') fitSeat(worker);
