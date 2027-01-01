@@ -20,7 +20,7 @@ with sync_playwright() as pw:
       await new Promise(resolve=>{frame.onload=resolve; document.body.append(frame)});
       const pose=(t,arm,leg)=>frame.contentWindow.astraPose('stir',3,t,true,null,arm,leg)[0].mesh.v;
       const feet={},last={},first={},p=new T.Vector3();
-      let stretch=0,slip=0,gap=0,step=0,seam=0,wall=1,depth=1,deep=0,loaded,start;
+      let wristAngle=0,stretch=0,slip=0,gap=0,step=0,seam=0,wall=1,depth=1,deep=0,loaded,start;
       const speeds=[],fps=40;
       let previous;
       for(let i=0;i<=212;i++){
@@ -29,6 +29,7 @@ with sync_playwright() as pw:
           const elbow=vec(b),wrist=vec(c);
           stretch=Math.max(stretch,Math.abs(vec(a).distanceTo(elbow)-.305),Math.abs(elbow.distanceTo(wrist)-.279));
           hands[s]=vec(d);
+          wristAngle=Math.max(wristAngle,wrist.clone().sub(elbow).angleTo(vec(d).sub(wrist))*180/Math.PI);
           for(const [key,joint] of [['e'+s,elbow],['w'+s,wrist]]){
             if(i)step=Math.max(step,last[key].distanceTo(joint));
             else first[key]=joint;
@@ -62,8 +63,8 @@ with sync_playwright() as pw:
         if(previous)speeds.push(toe.distanceTo(previous)*fps);
         previous=toe;
       }
-      const stats={stretch,slip,gap,wall,depth,deep,step,seam,minSpeed:Math.min(...speeds),peakSpeed:Math.max(...speeds)};
-      if(!(stretch<.0001&&slip<.0001&&gap<.0001&&wall>.025&&depth>.045&&deep-depth>.06&&
+      const stats={wristAngle,stretch,slip,gap,wall,depth,deep,step,seam,minSpeed:Math.min(...speeds),peakSpeed:Math.max(...speeds)};
+      if(!(wristAngle<45&&stretch<.0001&&slip<.0001&&gap<.0001&&wall>.025&&depth>.045&&deep-depth>.06&&
           step<.02&&seam<.0001&&stats.minSpeed>.02&&stats.peakSpeed<1))throw Error(JSON.stringify(stats));
       for(const [t,expected] of [[5.3,start],[2.65,loaded],[0,start]]){
         const actual=pose(t),words=v=>new Uint32Array(v.buffer,v.byteOffset,v.length),other=words(actual);
