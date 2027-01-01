@@ -116,25 +116,28 @@ export function freight(actor,id) {
     }
     k.cyl(0,.177,.612,.073,.091,.112,dark,24);
     k.cyl(0,.269,.612,.053,.053,.104,gold,24);
-  } else {
-    k.box(0,.146,.785,.576,.064,.517,enamel);
-    k.box(0,.15,1.046,.567,.013,.007,steel);
-    k.box(0,.27,.605,.552,.025,.034,enamel);
   }
   k.flush();
   const bed=group(frame,jack?'Receiving pallet':'Spring platform');
+  const kit=makeKit(bed);
   if(jack) {
-    const kit=makeKit(bed);
     for(const s of [-1,1])kit.box(s*.314,.148,1.31,.118,.064,1.03,gold);
     for(const x of [-.488,0,.488])kit.box(x,.09,1.31,.092,.18,1.048,0x915f3e);
     for(let j=0;j<8;j++)kit.box(0,.1975,.855+j*.13,1.077,.035,.124,0xbb8957);
-    kit.flush();
+  } else {
+    kit.box(0,.146,.785,.576,.064,.517,enamel);
+    kit.box(0,.15,1.046,.567,.013,.007,steel);
+    kit.box(0,.27,.605,.552,.025,.034,enamel);
   }
+  kit.flush();
   cases(bed,i);
   return {
     handle:handle.position,
-    update(distance,brake){
+    update(distance,brake,effort){
       roll(distance);
+      // Small longitudinal compliance at the support. Move the load
+      // as a unit, never separate cartons or integrate across seeks.
+      bed.position.z=-(jack?.0012:.0024)*effort;
       if(jack)bed.position.y=.029*(1-brake);
     }
   };
