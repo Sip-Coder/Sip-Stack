@@ -15,7 +15,9 @@ CHECKS = (
     'hero-continuity', 'hero-hands', 'servo',
     'equip-continuity', 'equip-cradle',
     'village-oars', 'village-walk', 'astra-hands', 'astra-press',
-    'wildlife-perch', 'actors',
+    'wildlife-perch', 'wildlife-waterfowl', 'campus-herd',
+    'campus-pours', 'campus-crates', 'freight-roll', 'museum-pack',
+    'village-listening', 'village-vat', 'astra-picker', 'actors',
 )
 
 
