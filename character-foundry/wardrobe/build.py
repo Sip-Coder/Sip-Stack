@@ -115,6 +115,8 @@ def build(output, version, tiles=None, blender=None, vendor=None):
         recipe = json.loads((tiles/"recipe.json").read_text())
         payload, fit = mobile.pack(cache, decorate=lambda g, *mesh: dress.bind(g, maps, *mesh[:4]))
         save("hummin-study", "apron-denim", payload, dict(bake=checks, reduced=fit), recipe=recipe)
+        payload, fit = dress.compact(cache, maps)
+        save("hummin-study", "apron-compact", payload, dict(bake=checks, reduced=fit), recipe=recipe)
         payload, fit = fastener.package(cache, maps)
         save("hummin-study", "apron-rivets", payload, dict(bake=checks, reduced=fit), recipe=recipe)
     # The complete receipt is the only acceptance point for a local run.
