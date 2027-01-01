@@ -26,6 +26,18 @@ with sync_playwright() as pw:
             page.locator("#notes button").first.click()
         page.locator("#chart").click()
         assert int(page.input_value("#timeline")) > 0
+    if page.locator("#take option").count() > 1:
+        page.select_option("#take", index=0)
+        page.click("#next")
+        page.locator("#yaw").press("ArrowRight")
+        page.check("#match")
+        page.select_option("#take", index=1)
+        assert page.inner_text("#turn") == "1°"
+        data = page.locator("#data").evaluate("e => JSON.parse(e.textContent).clips.map(c => c.frames.map(f => f.t))")
+        elapsed = data[0][1]-data[0][0]
+        expected = min(range(len(data[1])), key=lambda i: abs(data[1][i]-(data[1][0]+elapsed)))
+        assert int(page.input_value("#timeline")) == expected
+        page.uncheck("#match")
     page.select_option("#take", index=0)
     page.locator("#chart").click(position={"x": 139, "y": 30})
     page.screenshot(path=str(Path(sys.argv[1]).with_suffix(".png")))
