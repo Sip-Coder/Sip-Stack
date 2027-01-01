@@ -1,3 +1,5 @@
+import {applyHatHair} from './hat-hair.js';
+import {hairTier} from './hair-fibre.js';
 // Both campus editions have the same high-resolution facial patches. These
 // edits happen before skinning in the selected studio copy's own cm frame.
 import {ears} from './campus-ear.js';
@@ -388,6 +390,11 @@ export function expression(m,actor,id) {
     if((width===4&&(rows===9||rows===12))||(width===8&&rows===14)||(width===49&&rows===15)) {
       locks.push({...patch,beard:true});
     }
+  }
+  if(spec.hat) {
+    const hair=m.groups.find(g=>g.name==='Hair');
+    const hat=m.groups.find(g=>/^(Work cap|Sun hat|Newsboy cap)$/.test(g.name))||actor.hat;
+    applyHatHair(m,{hair,hat,tier:hairTier(),host:actor});
   }
   const cut=groom(m,actor,locks);
   const hair=looseHair(m,actor,id);
