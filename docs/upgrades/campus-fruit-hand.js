@@ -68,9 +68,10 @@ export function fruitHand(m,actor,hand,centre,radius) {
         const theta=j*PI/4, back=cos(theta), edge=sin(theta), width=r*widths[k]*(1-[.022,0,.034,.074][f]*ease(k,2,8));
         const pulp=bell((k-8.6)/1.34);
         finish(ring(f,k,j),back,k,f);
-        const depth=width*((back>0?.904:.992)-(back>0?.163:.053)*ease(k,4,8));
+        // Taper across the nail independently of pad depth against the peel.
+        const depth=r*widths[k]*((back>0?.904:.992)-(back>0?.163:.053)*ease(k,4,8));
         pts[ring(f,k,j)].copy(centres[k]).addScaledVector(across,edge*width*(1-.055*back*pulp))
-          .addScaledVector(dorsal,back*depth*(1+.069*pulp*max(0,-back)));
+          .addScaledVector(dorsal,back*depth*(1+.094*pulp*max(0,-back)));
       }
     }
   }

@@ -272,4 +272,4 @@ with sync_playwright() as pw:
     assert .0045 < fruit["heel"] < .008
     assert .79 < fruit["taper"] < .85 and .70 < fruit["pinky"] < .76
     assert fruit["opposition"] > .94
-    assert fruit["padGap"] < .00085 and fruit["facetDepth"] < .00035
+    assert fruit["padGap"] < .00032 and fruit["facetDepth"] < .00035
