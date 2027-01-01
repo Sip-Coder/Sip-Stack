@@ -240,19 +240,32 @@ function anatomy(animal,id) {
 // fore-knee and rear hock in opposite directions. One foot may unload at a time.
 function stance(trunk,feet,cow) {
   trunk.rotation.set(0,0,0);
+  const stagger=cow?.045:.025;
+  const [rear,front]=feet.map(f=>f.thigh.position);
+  const slope=2*Math.abs(rear.x)/(front.z-rear.z);
+  // Blend between supports only while all four soles are down. Use
+  // the same threshold as the lift curve, including the wrap at 1.
+  const threshold=.003,unload=acos(threshold**(1/28))/(2*PI);
   return (t,down,shift)=>{
     trunk.position.y=(cow?.005:.0027)*sin(1.74*t)-(cow?.013:.007)*down;
     trunk.position.z=(cow?.029:.016)*down+(cow?.008:.004)*sin(1.45*t);
     // Move the chest towards the supporting diagonal before the opposite
     // foot lifts. Sweep the leg plane about the hip, then uncant the sole.
     trunk.position.x=0;
-    for(const [k,{s}] of feet.entries()) {
-      trunk.position.x-=s*(cow?.026:.016)*pulse(2*PI*(shift-k*.25+.013))**15;
+    for(const [k,{s,d}] of feet.entries()) {
+      const phase=shift-k*.25;
+      const load=1-smooth(Math.abs(phase-Math.round(phase)),unload,.25-unload);
+      // At the torso midpoint the diagonal joining the two adjacent
+      // planted hooves moves with the forward reach and staggered stance.
+      const edge=slope*(d*trunk.position.z+s*stagger);
+      const support=Math.max(cow?.014:.009,edge+(cow?.007:.005));
+      const sway=(cow?.012:.007)*pulse(2*PI*(phase+.013))**15;
+      trunk.position.x-=s*load*(support+sway);
     }
     for(const [k,{thigh,shin,hoof,s,d,len,height}] of feet.entries()) {
-      const step=smooth(pulse(PI*2*(shift-k*.25))**28,.003,1);
+      const step=smooth(pulse(PI*2*(shift-k*.25))**28,threshold,1);
       const lift=(cow?.050:.033)*step;
-      const z=(cow?.045:.025)*s*d+(cow?.017:.011)*step-trunk.position.z;
+      const z=stagger*s*d+(cow?.017:.011)*step-trunk.position.z;
       const drop=thigh.position.y+trunk.position.y-height-lift;
       const roll=atan2(-trunk.position.x,drop);
       const y=hypot(drop,trunk.position.x);

@@ -50,10 +50,48 @@ with sync_playwright() as pw:
         let gap=1;
         const firstPosition=[];
         let minBody=1,glance=0;
-        for(let f=0;f<=600;f++) {
+        // The projected midpoint of the four leg roots is a balance proxy.
+        // Test against the actual support triangle in world XZ, including
+        // the stagger of the hooves and the forward reach during a bite.
+        const center=new T.Vector3(),anchors=feet.map(()=>new T.Vector3());
+        const lifted=new Set();
+        let balance=Infinity,previousFloor,previousMargin,paused,pausedAt;
+        function margin(raised){
+          const support=anchors.filter((_,j)=>j!==raised);
+          let inside=Infinity;
+          for(let j=0;j<3;j++){
+            const a=support[j],b=support[(j+1)%3],c=support[(j+2)%3];
+            const dx=b.x-a.x,dz=b.z-a.z;
+            const cross=v=>dx*(v.z-a.z)-dz*(v.x-a.x);
+            inside=Math.min(inside,cross(center)*Math.sign(cross(c))/Math.hypot(dx,dz));
+          }
+          return inside;
+        }
+        // The slowest four-hoof sequence takes 18.1 * 1.49 seconds.
+        for(let f=0;f<=27*30;f++) {
           root.userData.animate(f/30,1/30); root.updateMatrixWorld(true);
           if(!f)initial=snapshot();
           const floor=soles.map(bottom);
+          center.setScalar(0);
+          feet.forEach((foot,j)=>{
+            foot.getWorldPosition(anchors[j]);
+            center.add(foot.parent.parent.getWorldPosition(p));
+          });
+          center.multiplyScalar(.25);
+          const margins=feet.map((_,j)=>margin(j));
+          floor.forEach((y,j)=>{
+            // Include the last frame before lift and the first on return.
+            if(y>.00001){
+              lifted.add(j);
+              balance=Math.min(balance,margins[j],previousMargin?.[j]??Infinity);
+            }else if(previousFloor?.[j]>.00001)balance=Math.min(balance,margins[j]);
+          });
+          previousFloor=floor;
+          previousMargin=margins;
+          if(!paused&&Math.max(...floor)>.012){
+            paused=snapshot();
+            pausedAt=f/30;
+          }
           min=Math.min(min,...floor);
           step=Math.max(step,...floor);
           stance=Math.min(stance,floor.filter(y=>Math.abs(y)<.0001).length);
@@ -67,7 +105,7 @@ with sync_playwright() as pw:
               }
               return;
             }
-            const pt=foot.getWorldPosition(p);
+            const pt=anchors[idx];
             if(!firstPosition[idx])firstPosition[idx]=pt.clone();
             drift=Math.max(drift,pt.distanceTo(firstPosition[idx]));
           });
@@ -90,6 +128,11 @@ with sync_playwright() as pw:
           }
           last=pt.clone();
         }
+        assert(paused&&lifted.size===4,'incomplete stance cycle');
+        for(let hold=0;hold<2;hold++){
+          root.userData.animate(pausedAt,0);root.updateMatrixWorld(true);
+          assert(snapshot().every((v,k)=>v===paused[k]),'backward seek or pause changed support');
+        }
         root.userData.animate(0,0);root.updateMatrixWorld(true);
         assert(snapshot().every((v,k)=>v===initial[k]),'time seek changed pose');
         const original=await model(at,signal);
@@ -101,7 +144,7 @@ with sync_playwright() as pw:
         assert(nods<.019&&maxAccel<.0016,'abrupt head motion');
         assert(position.count<52000,'excessive coat geometry');
         out.push({i,name:at.name,near,far,min,minBody,step,stance,blink,drift,nods,maxAccel,glance,
-          jaw:jMax-jMin,vertices:position.count,gap,transfer});
+          jaw:jMax-jMin,vertices:position.count,gap,transfer,balance});
         dispose(original);dispose(root);
       }
       return out;
@@ -110,6 +153,9 @@ with sync_playwright() as pw:
     for v in results:
         print(f"{v['i']} {v['name']}: forage {v['near']*1000:.1f} mm, lift {v['step']*1000:.1f} mm, "
               f"support {v['stance']}, slip {v['drift']*1000:.4f} mm, weight {v['transfer']*1000:.1f} mm, "
+              f"support margin {v['balance']*1000:.2f} mm, "
               f"jaw-knee gap {v['gap']*1000:.1f} mm, peak travel {v['nods']*1000:.2f} mm/frame, "
               f"vertices {v['vertices']}")
     browser.close()
+    for v in results:
+        assert v['balance'] > .003, (v['i'], 'late or insufficient weight transfer', v['balance'])
