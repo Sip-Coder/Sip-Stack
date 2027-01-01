@@ -105,6 +105,28 @@
           <button data-do="hands" data-icon="hand">Hands</button>
         </div>
       </fieldset>
+      <details id="anatomy">
+        <summary>Anatomy lab</summary>
+        <div id="wrists" hidden>
+          <span>Follow Upgrade II</span>
+          <div class="switch">
+            <button data-do="wrist:L">Left wrist</button>
+            <button data-do="wrist:R">Right wrist</button>
+          </div>
+        </div>
+        <p>Choose an angle to pause. Press Play to resume.</p>
+        <div class="angles" role="group" aria-label="Inspection angle">
+          <button data-do="angle:front">Front</button>
+          <button data-do="angle:quarter">¾ view</button>
+          <button data-do="angle:back">Back</button>
+          <button data-do="angle:left">Left</button>
+          <button data-do="angle:right">Right</button>
+          <button data-do="angle:above">Above</button>
+          <button data-do="angle:below">Below</button>
+          <button data-do="advance" data-icon="step">Next frame</button>
+        </div>
+        <output id="pose-time" aria-live="off"></output>
+      </details>
       <div class="status-line">
         <span id="saved" role="status"></span>
         <button id="help" data-icon="info">Controls</button>

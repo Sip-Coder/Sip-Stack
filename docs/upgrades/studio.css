@@ -116,6 +116,15 @@ input[type=range]::-moz-range-thumb {background:var(--teal);width:.75rem;height:
 #focus legend {float:left;margin-bottom:.62rem}
 #focus .switch {clear:both}
 #focus button {padding-inline:.28rem}
+#anatomy {border-top:1px solid var(--line);padding:.69rem 0;color:var(--teal)}
+#anatomy summary {cursor:pointer;font-size:.9rem;font-weight:650}
+#wrists span {display:block;margin:.5rem 0 .3rem;font-size:.8rem}
+#anatomy p,#pose-time {font-size:.8rem;color:var(--muted);margin:.5rem 0}
+#pose-time {display:block;font-variant-numeric:tabular-nums;margin-bottom:0}
+.angles {display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem}
+.angles button {padding:.4rem .1rem;min-height:2.35rem;font-size:.8rem}
+.angles button:last-child {grid-column:span 2}
+.angles button[aria-pressed=true] {background:var(--teal);color:white}
 .status-line {gap:.5rem;padding:.45rem 0;border-top:1px solid var(--line);font-size:.75rem;color:var(--muted)}
 #help {font-size:.75rem;gap:.28rem}
 #help svg {width:1rem;height:1rem}
@@ -226,4 +235,11 @@ textarea {display:block;width:100%;margin:.45rem 0 .8rem;font-size:1rem;resize:v
   #viewer:not(.expanded) .viewport {min-height:clamp(16rem,44dvh,35rem)}
   .panel {margin-top:.7rem}
   .panel :is(input,button) {scroll-margin-top:65dvh}
+}
+
+/* Keep the inspection target in view when the angle controls extend the panel. */
+@media(min-width:861px) {
+  .workspace:has(#anatomy[open]:not([hidden])) #viewer:not(.expanded) {
+    position:sticky;top:.5rem;align-self:start;
+  }
 }

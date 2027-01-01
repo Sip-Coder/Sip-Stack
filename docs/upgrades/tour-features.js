@@ -1,6 +1,8 @@
 // Both tours export the same portrait topology. Keep the different face
 // proportions, hairlines and features of each visitor and cellar worker.
 import * as T from 'three';
+import {lidArc} from './orbital-motion.js';
+import {easeJaw} from './jaw-contour.js';
 import {lidSkin,mouth} from './campus-countenance.js';
 import {lowerCheek,stain} from './campus-features.js';
 import {comb} from './campus-comb.js';
@@ -67,6 +69,7 @@ function shape(m,mesh,face,flare,half,aged) {
     color.array[i+1]*=1+f*(volume+.069*cheek);
     color.array[i+2]*=1+f*(volume+.132*cheek);
   }
+  easeJaw(V,face,m.groups[1].vert*3);
   // Rebuild the smoothed normals on the skull. Preserve both pole normals
   // and the separate surface frames of the moving skin patches.
   const stride=3*face.width,dx=new T.Vector3(),dy=new T.Vector3(),v=new T.Vector3();
@@ -112,13 +115,14 @@ function optical(m,parts,eye,locks) {
     return {from,to,k,u:u%1,root};
   });
   const rest=V.slice(left,parts[eye+32].to);
-  return close=>{
+  const arcs=Array.from({length:g.width},(_,j)=>lidArc(j/(g.width-1)));
+  return (close,bottom)=>{
     for(let col=0;col<g.width;col++) {
       const base=3*col;
       for(let j=0;j<g.rows;j++) {
-        const r=j+(.245*height-j)*close, row=Math.min(height-1,Math.floor(r));
+        const r=bottom*height+j*(1-close), row=Math.min(height-1,Math.floor(r));
         const a=base+row*step,p=left+base+j*step;
-        V[p+1]=rest[a+1]+(rest[a+step+1]-rest[a+1])*(r-row);
+        V[p+1]=rest[a+1]+(rest[a+step+1]-rest[a+1])*(r-row)+arcs[col]*(1-close);
         V[p+2]=rest[a+2]+(rest[a+step+2]-rest[a+2])*(r-row)-.026*close**2;
       }
     }
@@ -193,7 +197,7 @@ export function relief(mesh,m,id) {
   // Shade the upturned lower lid with the eye socket even as the
   // performer looks down. The shallower tour sockets need less shadow.
   const cover=lidSkin({V,head,spec:{skin,identity:{length:1}}},actor,parts[0],
-    eyes.map(i=>parts[i]),true,{socket:true,occlusion:.41});
+    eyes.map(i=>parts[i]),true,{socket:true,occlusion:.49});
   const beard=facialHair(mesh,m,parts[0],parts.slice(index+3),hair[1],skin,half,id);
   const strands=comb(actor,hair,m);
   return {lower,upper,half,sweep,

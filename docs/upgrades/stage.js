@@ -124,7 +124,11 @@ export function createStage(host, onState) {
   const target = new T.Vector3();
   const anchorPosition = new T.Vector3(), anchorDelta = new T.Vector3();
   const presetTarget = new T.Vector3();
-  let following, preset, presetZoom;
+  let following, preset, presetZoom, angle, wristMesh;
+  // Yaw and elevation in the shared stage frame. Stay off the poles so
+  // that lookAt always has an unambiguous up vector.
+  const views={front:[0,0],quarter:[45,8],back:[180,0],left:[-90,0],
+    right:[90,0],above:[0,78],below:[0,-78]};
   const offset = new T.Spherical();
   const span = new T.Vector3();
   const center = new T.Vector3();
@@ -147,7 +151,7 @@ export function createStage(host, onState) {
     if (!root) return;
     reportedZoom = camera.zoom;
     onState({
-      playing, moving:Boolean(root.userData.animate),
+      playing, elapsed, angle, wrists:!!wristMesh, preset, moving:Boolean(root.userData.animate),
       action:settings.mode === 'original' ? action : second.userData.upgradeAction || action,
       actions:root.userData.actions || null, zoom:camera.zoom, tool
     });
@@ -169,6 +173,8 @@ export function createStage(host, onState) {
   // afterward, so neither viewport's scale can affect the motion.
   function anchor(out) {
     following.updateWorldMatrix(true,false);
+    if (wristMesh && following===wristMesh)
+      return out.copy(wristMesh.geometry.userData.studioWrists[preset.at(-1)]).applyMatrix4(wristMesh.matrixWorld);
     if (following.userData.eyeLine) return following.userData.eyeLine(out);
     return out.setFromMatrixPosition(following.matrixWorld);
   }
@@ -289,7 +295,7 @@ export function createStage(host, onState) {
     camera.lookAt(target);
     camera.updateProjectionMatrix();
     const paired=preset==='portrait' && settings.mode!=='original' && second.userData.portraitEyes;
-    if (paired || (preset==='portrait' && settings.mode!=='original' && following?.userData.eyeLine)) {
+    if (preset?.startsWith('wrist:') || paired || (preset==='portrait' && settings.mode!=='original' && following?.userData.eyeLine)) {
       // The toolbar margin is measured in screen pixels. Three keeps
       // an asymmetric frustum's centre in world space through zoom, so
       // at 6x the eyes would climb by six margins instead of one.
@@ -606,10 +612,25 @@ export function createStage(host, onState) {
 
   function command(key) {
     if (!root) return;
-    if (key === 'toggle' && root.userData.animate) {
+    if (wristMesh && (key==='wrist:L' || key==='wrist:R')) {
+      playing=false;
+      lastTime=null;
+      preset=key;
+      following=wristMesh;
+      target.copy(anchor(anchorPosition));
+      presetTarget.copy(target);
+      presetZoom=camera.zoom=T.MathUtils.clamp(Math.min(camera.top,camera.right)/(.146*pivot.scale.x),1,16);
+    } else if (key.startsWith('angle:') && Object.hasOwn(views,key.slice(6))) {
+      angle=key.slice(6);
+      const [yaw,elevation]=views[angle];
+      offset.theta=T.MathUtils.degToRad(yaw);
+      offset.phi=T.MathUtils.degToRad(90-elevation);
+      playing=false;
+      lastTime=null;
+    } else if (key === 'toggle' && root.userData.animate) {
       playing = !playing;
       lastTime = null;
-    } else if (key === 'step' && root.userData.animate) {
+    } else if ((key === 'step' || key === 'advance') && root.userData.animate) {
       playing = false;
       pose(1/60);
     } else if (key.startsWith('action:') && root.userData.actions?.includes(key.slice(7))) {
@@ -623,6 +644,7 @@ export function createStage(host, onState) {
     } else if (key === 'in' || key === 'out') {
       zoom(key === 'in' ? 1.3 : 1/1.3);
     } else if (['body','portrait','hands','reset'].includes(key)) {
+      angle=null;
       focus(key);
     } else return;
     report();
@@ -638,6 +660,7 @@ export function createStage(host, onState) {
     target.addScaledVector(shift,(camera.top-camera.bottom)/(host.clientHeight*camera.zoom));
   }
   function orbit(dx,dy) {
+    if(angle){angle=null;report();}
     offset.theta -= dx;
     offset.phi -= dy;
     offset.makeSafe();
@@ -732,7 +755,7 @@ export function createStage(host, onState) {
   },options);
 
   function release() {
-    following = null;
+    wristMesh=following=null;
     pending?.abort();
     cancelAnimationFrame(frame);
     frame = 0;
@@ -785,8 +808,14 @@ export function createStage(host, onState) {
       canvas.setAttribute('aria-label',row.name+' in 3D. Arrows rotate, Shift and arrows pan, plus and minus zoom, Home resets.' +
         (root.userData.animate ? ' Space toggles playback and period advances one frame.' : ''));
       resize();
+      angle=null;
       focus(initialFocus);
       paint();
+      // Partners are added after the selected performer. Track only the
+      // selected rig and only when it exposes both posed centres.
+      second.traverse(node=>{
+        if(!wristMesh && node.geometry?.userData.studioWrists)wristMesh=node;
+      });
       report();
     } catch (error) {
       if (!root || signal.aborted) {
@@ -809,6 +838,10 @@ export function createStage(host, onState) {
       settings = {...settings,...next};
       if (settings.mode !== mode) {
         resize();
+        if(preset?.startsWith('wrist:')){
+          angle=null;
+          focus('hands');
+        }
         const cellar=row?.tab==='Village' && row.name==='Cellar worker';
         if ((row?.kind==='Human' && preset==='portrait' && (following || row.tab==='Heroes')) ||
             (second?.userData.carvingFocus && preset === 'hands') ||

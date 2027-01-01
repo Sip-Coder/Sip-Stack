@@ -42,6 +42,7 @@ export const grainUniform = 'uniform sampler2D studioTile;\n';
 export function relief(uv,detail,skin,fabric,leather) {
   return /* glsl */`
   float studioSkinMask=${skin};
+  float studioOil=0.;
   {
   float skinMask=studioSkinMask, weaveMask=${fabric}, hideMask=${leather};
   vec2 weaveUV=(${uv})*(8.+skinMask*5.+weaveMask*11.);
@@ -56,10 +57,15 @@ export function relief(uv,detail,skin,fabric,leather) {
   // Move both with the skin and fade isolated marks with pixel footprint.
   float veins=texture2D(studioTile,warp*.0097).b-.5;
   float follicles=smoothstep(.811,.987,texture2D(studioTile,warp*.226).b);
+  // Vary the surface film over a larger area than a single pore. Damp
+  // isolated glints as the pore map approaches the pixel footprint.
+  float footprint=256.*max(length(dFdx(weaveUV)),length(dFdy(weaveUV)));
+  float resolved=1.-smoothstep(.7,3.4,footprint);
+  studioOil=clamp(finishLevel*(.82*flush+.36*veins+.47*variation*resolved-.14*follicles),-.5,.5);
   epidermis+=vec3(.065,.014,-.013)*veins-vec3(.116,.155,.172)*follicles;
   diffuseColor.rgb*=1.+finishLevel*(skinMask*epidermis+
     vec3(weaveMask*(.27*(pore.a-.55)+.063*variation)+hideMask*(.19*(pore.b-.5)+.077*flush)));
-  float scratch=skinMask*.128+hideMask*.34+weaveMask*.185;
+  float scratch=skinMask*(.105+.023*resolved-.048*studioOil)+hideMask*.34+weaveMask*.185;
   vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition);
   vec2 du=dFdx(weaveUV), dv=dFdy(weaveUV);
   vec3 tangent=cross(sy,normal)*du.x+cross(normal,sx)*dv.x;
@@ -68,7 +74,7 @@ export function relief(uv,detail,skin,fabric,leather) {
   vec2 reliefVector=(pore.rg-.5)*scratch+weaveMask*vec2(.18,-.15)*(pore.a-.55);
   normal=normalize(normal+finishLevel*inv*(tangent*reliefVector.x+across*reliefVector.y));
   #ifdef STANDARD
-  roughnessFactor=clamp(roughnessFactor+finishLevel*(variation*.12+flush*.058)*skinMask,.08,1.);
+  roughnessFactor=clamp(roughnessFactor+skinMask*(finishLevel*(.022*(1.-resolved)+.07*variation)-.154*studioOil),.08,1.);
   #endif
   }
   `;

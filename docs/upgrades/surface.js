@@ -60,7 +60,9 @@ float labKind=labType;
 vec2 labUV=labPoint.xy+vec2(.58,-.36)*labPoint.z;
 #ifdef LAB_CAMPUS
   // Preserve the authored shirt panels, apron crests, and facial UVs.
-  if (cloth.z>.5) {
+  if (abs(cloth.z)<.5 && cloth.w < -31.) {
+    labKind=5.; // brass clasp, separate from the ribbon dye
+  } else if (cloth.z>.5) {
     labKind=cloth.z>9.5?2.:1.;
     labUV=cloth.xy;
   } else if (cloth.z<-.5) {
@@ -154,6 +156,9 @@ if (labKind<.5) {
   labPattern=.057*yarn+.017*twill+.052*labGrain;
   labTint=.78;
   labSatin=.13;
+  #ifdef LAB_CAMPUS
+    if(cloth.w < -30.)labSatin=.24;
+  #endif
 } else if (labKind<2.5) {
   labPattern=.17*labGrain+.026*labLine((labUV.x-labUV.y)*290.);
   labTint=.16;
@@ -210,6 +215,22 @@ if (labDye.r>=0.) {
 diffuseColor.rgb=labInk*(1.+labDetail*labPattern);
 `;
 
+// Campus skin and neckwear use Blinn-Phong. The standard shader's
+// roughness adjustment alone never reached these surfaces.
+const campusFinish = /* glsl */`
+#ifdef LAB_CAMPUS
+  if(labKind<.5){
+    material.specularColor=mix(material.specularColor,vec3(.023,.021,.019),.65)
+      *clamp(labGloss,0.,1.4);
+    material.specularShininess=24.+19.*studioOil;
+  } else if(cloth.w < -30. && cloth.z>=0.){
+    bool brass=labKind==5.;
+    material.specularColor=(brass?vec3(.49,.31,.13):vec3(.042,.036,.033))*labGloss;
+    material.specularShininess=brass?54.:32.;
+  }
+#endif
+`;
+
 const reflectance = /* glsl */`
 float labRim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
 vec3 labEdge=labKind<.5?vec3(1.,.51,.29):(labKind>2.5&&labKind<3.5?labInk:vec3(.85,.93,1.));
@@ -255,7 +276,7 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke, campus) {
   const position = fixed ? 'labRest' : 'position';
   const original = source.customProgramCacheKey();
   const grain=relief('labUV','labDetail','float(labKind<.5)','float(labKind==1.)','float(labKind==2.)');
-  base.customProgramCacheKey = () => [original, 'lab-3', marker, campus, position, source.userData.cut != null,!!yoke].join('|');
+  base.customProgramCacheKey = () => [original, 'lab-4', marker, campus, position, source.userData.cut != null,!!yoke].join('|');
   base.onBeforeCompile = (shader, renderer) => {
     source.onBeforeCompile(shader, renderer);
     if (yoke) shoulderFit(shader,yoke);
@@ -295,6 +316,7 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke, campus) {
           if(labKind==1.)baseRough=max(.78,baseRough);
           roughnessFactor=clamp(baseRough-labGloss*labSatin*.47,.125,1.);`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+grain)
+        .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n'+campusFinish)
         .replace('#include <opaque_fragment>', reflectance+scatter+'\n#include <opaque_fragment>');
   };
   return base;

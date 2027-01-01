@@ -9,8 +9,10 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = (
-    'reviews', 'wrist-blend', 'nape', 'visitor-stride', 'campus-grasp',
-    'campus-grip-material', 'hero-continuity', 'equip-continuity',
+    'reviews', 'face-contour', 'wrist-blend', 'wrist-fit', 'nape',
+    'visitors', 'visitor-stride', 'campus-grasp', 'campus-grading',
+    'campus-grip-material', 'neckwear', 'fibre-motion', 'anatomy',
+    'hero-continuity', 'equip-continuity',
     'village-oars', 'astra-hands', 'actors',
 )
 

@@ -4,6 +4,15 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 
 [Read the character review and measurements](REVIEW.md)
 
+## Anatomy lab
+
+Open [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) and expand **Anatomy lab** under Camera focus.
+Choose an angle to freeze the action. Use **Next frame** to advance both
+performances by 1/60 second. Try **Face** and **¾ view** for the jawline.
+For Uni, Sip Academy and ISG human rigs, choose a wrist to switch to
+Upgrade II and follow that joint. Play to check the grip over time.
+**Hands** returns to a wider view. **Split** restores the comparison.
+
 ## Review links
 
 - [Mira](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-31) · Watch the right thumb open in the wave. [Compare two waves](review/campus-fingers.md) or [see the Village gestures](review/village-fingers.md).

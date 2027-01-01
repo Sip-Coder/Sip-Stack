@@ -55,7 +55,14 @@ export function neckwear(spec,id){
         const z=108+56*sin(1.58*v)+2.8*side+4*cos(PI*(w+.26*side*v))
           +w*6*sin(4*v+side)+2*sin(PI*v*2)+2.5*v**5;
         const light=(.7+.26*v+.1*cos(PI*w))*hem(i,18)*(j===23?.8:j===24?1.16:1);
-        tails.push({at:positions.length,side,v});
+        // Each vertical strip is pinned under the knot. Preserve its
+        // segment lengths when the free end swings forward.
+        if(j){
+          const at=positions.length, prev=at-3*19;
+          const dx=x*.001-positions[prev], dy=(36+y)*.001-positions[prev+1];
+          const dz=(z-8)*.001-positions[prev+2];
+          tails.push({at,prev,side,v,length:Math.hypot(dx,dy,dz)});
+        }
         sew(x,y,z,light,silk,26*w,length*v);
       });
     }
@@ -76,11 +83,12 @@ export function neckwear(spec,id){
       const z=116+(15.4-1.2*b*b-2*b**12)*rounded(cos(a))+1.25*sin(5*b+.6*sin(a));
       sew(x,y,z,.94+.13*cos(4*b)+.10*cos(a)-.15*b**12,silk,b*16,a*14);
     });
+    const clasp=positions.length/3;
     if(ribbon && id===33){
       // Retain the small brass fastening, inset into a rolled rim.
       panel(24,8,(u,v)=>{
         const a=2*PI*u,r=6.1*(1-v);
-        sew(r*sin(a),r*cos(a),132+2.3*v+.78*cos(2*PI*v),
+        sew(r*sin(a),r*cos(a),132+2.3*v+.78*cos(2*PI*v)+.38*sin(12*a)*sin(PI*v)**2,
           .78+.25*cos(a)+.25*cos(2*PI*v),0xe8b35c);
       });
     }
@@ -89,17 +97,27 @@ export function neckwear(spec,id){
       // A finer weave on the ribbon. Keep grain coordinates continuous
       // across the fold instead of mirroring the shirt projection.
       for(let j=start;j<position.count;j++)
-        stitch.setXYZ(j,Math.round(grain[j-start][0]*32),Math.round(grain[j-start][1]*32),1);
+        stitch.setXYZW(j,Math.round(grain[j-start][0]*32),Math.round(grain[j-start][1]*32),
+          j>=clasp?0:1,j>=clasp?-32:-31);
       if(!tails.length)return;
       let moving=true;
       return ({cycle,walk})=>{
         if(!moving && !walk)return;
         moving=!!walk;
-        for(const {at,side,v} of tails){
-          const phase=2*PI*cycle-.83*v+side*.24;
+        // Recompute from the sampled gait rather than accumulating history
+        // so a seek and a replay give the same drape. Let the longer tail
+        // lag behind and project down each strip from its fixed root.
+        const p=position.array;
+        for(const {at,prev,side,v,length} of tails){
+          const phase=2*PI*cycle-(side<0?1.04:.82)*v+side*.24;
           const weight=v*v*walk*.001;
-          position.array[at]=positions[at]+weight*4.6*sin(phase);
-          position.array[at+2]=positions[at+2]+weight*2.3*(1+cos(2*phase));
+          const dx=positions[at]+weight*4.6*sin(phase)-p[prev];
+          const dy=positions[at+1]-p[prev+1];
+          const dz=positions[at+2]+weight*2.3*(1+cos(2*phase))-p[prev+2];
+          const scale=length/Math.max(1e-8,Math.sqrt(dx*dx+dy*dy+dz*dz));
+          p[at]=p[prev]+scale*dx;
+          p[at+1]=p[prev+1]+scale*dy;
+          p[at+2]=p[prev+2]+scale*dz;
         }
         position.needsUpdate=true;
         geometry.computeVertexNormals();

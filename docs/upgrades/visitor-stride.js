@@ -16,6 +16,29 @@ export function travel(t,total) {
   return t-.25;
 }
 
+// Measure each visitor's sole in its own bind frame. The toe-out angle
+// and shoe size change where the flat outsole ends. Reuse the two
+// extremes if both support the shoe throughout its range of rotation.
+const soles=new WeakMap();
+function sole(m,shoe,z0) {
+  if (soles.has(shoe)) return soles.get(shoe);
+  let heel=Infinity,toe=-Infinity;
+  for(let i=shoe.from;i<shoe.to;i+=3) if(m.V[i+1]===0) {
+    const z=m.V[i+2]-z0;
+    heel=min(heel,z);
+    toe=max(toe,z);
+  }
+  // For non-flat soles use the full vertex sweep below.
+  let flat=toe>heel;
+  for(let i=shoe.from;flat&&i<shoe.to;i+=3) {
+    const z=m.V[i+2]-z0;
+    flat=m.V[i+1]>=.5*max(0,z-toe,heel-z);
+  }
+  const profile=flat ? {toe,heel} : null;
+  soles.set(shoe,profile);
+  return profile;
+}
+
 function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total,first,gallery) {
   const s=shoe.side, last=total-.5;
   const x0=s*(m.staff ? 7.03 : m.man ? 14 : 10), z0=m.staff ? 0 : 5*s;
@@ -26,29 +49,34 @@ function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total,first,ga
   // finish of the swing without forcing a faster, shorter recovery.
   const stance=gallery ? .566 : lock;
   const t=max(0,(p-stance)/(1-stance));
-  const air=gallery ? blend(smooth(t),t**3*(10-15*t+6*t*t),.35) : smooth(t);
+  const air=gallery ? blend(smooth(t),t**3*(10-15*t+6*t*t),.44) : smooth(t);
   const fromRest=contact<=0, toRest=contact+1>=last;
-  const ahead=(gallery ? .237 : .272)*stride;
+  const ahead=(gallery ? .225 : .272)*stride;
   // The last two feet share the same final travel distance. The
   // penultimate foot stays there while the other catches up.
   const anchor=t=>t<=0?z0:t>=last?last*stride+z0:travel(t,total)*stride+ahead;
   const start=anchor(contact),end=anchor(contact+1);
-  const rise=gallery ? sin(PI*t)**2 : sin(PI*air);
-  const landing=contact<=0||contact>=last?0:1-smooth(p/.111);
+  // Bring the foot up with a softer acceleration through toe-off.
+  const rise=gallery ? sin(PI*blend(t,smooth(t),.15))**2 : sin(PI*air);
+  const landing=contact<=0||contact>=last?0:1-smooth(p/(gallery?.136:.111));
   const push=contact>=last?0:smooth((p-(contact<0?.50:.405))/(contact<0?.149:.244));
+  // Loaded visitors roll over the heel more slowly. A longer, gentler
+  // release spreads dorsiflexion across the end of the swing.
+  const heelTime=.166+(m.spec?.pack ? .008 : 0);
   const pitch=gallery ?
     (contact<0 ? .27 : .401)*push*(1-smooth((p-.645)/.278))
-      -.154*(landing+(toRest?0:smooth((p-.806)/.161))) :
+      -.154*(landing+(toRest?0:smooth((p-.806)/heelTime))) :
     .425*push*(1-smooth((p-.65)/.268))-.165*(landing+(toRest?0:smooth((p-.839)/.15)));
   const sn=sin(pitch),cs=cos(pitch);
-  const pivot=sn<0?-6.37:18.31;
+  const profile=gallery && sole(m,shoe,z0);
+  const pivot=profile ? (sn<0?profile.heel:profile.toe) : (sn<0?-6.37:18.31);
   const width=s*track;
   const x=blend(fromRest||contact>=last?x0:width,toRest?x0:width,air)+s*1.27*rise;
   const z=blend(start,end,air)-travel(c,total)*stride+pivot*(1-cs);
   // Find the lowest vertex after pitch. Trainers, boots and loafers have
   // different heel thicknesses and curved toe boxes.
-  let y=-Infinity;
-  for (let i=shoe.from;i<shoe.to;i+=3) {
+  let y=profile ? sn*pivot : -Infinity;
+  if(!profile) for (let i=shoe.from;i<shoe.to;i+=3) {
     y=max(y,sn*(m.V[i+2]-z0)-cs*m.V[i+1]);
   }
   if (gallery && t>0) {
@@ -59,7 +87,7 @@ function plant(m,shoe,c,stride,track,clearance,lateral,bank,twist,total,first,ga
     // finish with a flatter shoe.
     const launch=contact<0 ? 4.85 : 6.92;
     const curve=blend(launch,toRest?0:.94,smooth((t-.125)/.795));
-    y=blend(y,curve,smooth(t/.311)*(1-smooth((t-.823)/.177)));
+    y=blend(y,curve,smooth(t/.311)*(1-smooth((t-.735)/.265)));
   }
   y+=clearance*rise;
   const ay=y+8*cs,az=z+8*sn;
@@ -135,7 +163,7 @@ export function groundedSteps(m,c,walk,sway,bank,twist,study,lean,total,length,t
     const gate=smooth(c/.26)*smooth((total-c)/.41);
     const nominal=-1.45-1.43*cos(4*PI*c+.1)-(pack ? .14 : 0);
     const reach=.5*(a+b-hypot(a-b,.76))-.18;
-    const free=.5*(nominal+reach-hypot(nominal-reach,.71));
+    const free=.5*(nominal+reach-hypot(nominal-reach,1.48));
     down=blend(down,free,gate);
   }
   knee(feet[1],down);

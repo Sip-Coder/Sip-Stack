@@ -8,6 +8,8 @@ import {groom} from './campus-groom.js';
 import {comb} from './campus-comb.js';
 import {sculpt,mouth,lidSkin} from './campus-countenance.js';
 import * as T from 'three';
+import {lowerTravel,lidArc} from './orbital-motion.js';
+import {easeJaw} from './jaw-contour.js';
 import {looseHair} from './campus-locks.js';
 import {contours,finish,filaments,lowerCheek} from './campus-features.js';
 import {cup} from './campus-conversation.js';
@@ -71,6 +73,7 @@ function profile({V,N,head,man,spec},base,end) {
     V[i+2]+=gate*(.18*columella+.31*fold-(.22+.46*chin)*point-
       (man?.64:.57)*nose*tip-(man?.54:.31)*bridge*root);
   }
+  easeJaw(V,base,end);
   // Rebuild the surface normals on the wrapped facial grid. The features
   // are separate meshes and retain their own surfaces.
   const {from,to,width:w}=base;
@@ -91,7 +94,7 @@ function eyelids(parts,index,rest,V) {
   const columns=[];
   for(let col=0;col<eye.width;col++) {
     const first=eye.from+col*3, last=first+3*eye.width*(eye.rows-1);
-    columns.push([first,rest[last+1]-rest[first+1]]);
+    columns.push([first,rest[last+1]-rest[first+1],lidArc(col/(eye.width-1))]);
   }
   // Retain the upper lash. Hide the four legacy wire outlines behind the
   // skin bands, which now join the changing opening to the cheek and brow.
@@ -105,27 +108,28 @@ function eyelids(parts,index,rest,V) {
     for(let i=from;i<to;i+=3) {
       const u=Math.floor((i-from)/(3*width))/(rows-1);
       const span=columns[Math.round(u*(eye.width-1))][1];
-      rims.push([i,span,rest[i+2]-.139*sin(u*PI)]);
+      rims.push([i,span,rest[i+2]-.139*sin(u*PI),lidArc(u)]);
     }
   }
-  return (blink,squint)=>{
+  return (blink,squint,smileClose)=>{
     const close=blink+(1-blink)*clamp(squint,0,.81);
-    for(const [first,span] of columns) {
+    const bottom=lowerTravel(close,smileClose,blink,.22);
+    for(const [first,span,arc] of columns) {
       for(let j=0;j<eye.rows;j++) {
         const i=first+j*3*eye.width;
         const v=j/(eye.rows-1);
-        const h=v+(.22-v)*close;
+        const h=bottom+v*(1-close);
         const u=h*(eye.rows-1), row=min(Math.floor(u),eye.rows-2);
         const a=first+row*3*eye.width, b=a+3*eye.width;
         V[i]=rest[a]+(u-row)*(rest[b]-rest[a]);
-        V[i+1]=rest[first+1]+h*span;
+        V[i+1]=rest[first+1]+h*span+arc*(1-close);
         // Project the changing aperture onto the bulge of the eye. The
         // pupil's coordinates stay spherical as the lids cover it.
         V[i+2]=rest[a+2]+(u-row)*(rest[b+2]-rest[a+2])-.026*blink*blink;
       }
     }
-    for(const [i,span,z] of rims) {
-      V[i+1]=rest[i+1]-.78*span*close;
+    for(const [i,span,z,arc] of rims) {
+      V[i+1]=rest[i+1]-span*(close-bottom)+arc*(1-close);
       V[i+2]=z+.031*close*span;
     }
   };
@@ -484,7 +488,8 @@ export function expression(m,actor,id) {
     // Back off when the actor is already deliberately narrowing the eyes.
     const down=attention?.printedPoint&&Number.isFinite(target?.[1]) ? ease((.01*head-target[1]-.096)/.42) : 0;
     const focusLids=.126*down*(1-ease((intensity-.13)/.17));
-    for(const [k,blinkEye] of lids.entries()) blinkEye(shut,.105*pleasure+intensity+focusLids+(k?side:-side));
+    const smileClose=.105*pleasure;
+    for(const [k,blinkEye] of lids.entries()) blinkEye(shut,smileClose+intensity+focusLids+(k?side:-side),smileClose);
     hair?.(time);
     // The mouth opening lengthens the cheek. Rounded sounds pull in
     // the sides, while a smile rolls the pad up and slightly back.

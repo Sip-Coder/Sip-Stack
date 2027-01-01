@@ -32,7 +32,15 @@ with sync_playwright() as pw:
         let legs,travel,frames=0
         const inspect=spec.studioStep
         spec.studioStep=(m,...params)=>{
-          for(const g of m.groups) if(g.shoe) shoes[g.side]=g
+          for(const g of m.groups) if(g.shoe&&!shoes[g.side]){
+            // Observe the actual flat sole in world space. Checking an
+            // assumed pivot here used to mask sliding on larger shoes.
+            const floor=[]
+            for(let i=g.from;i<g.to;i+=3) if(m.V[i+1]===0) floor.push(i/3)
+            if(!floor.length) throw Error('Missing sole '+g.name)
+            const edge=sign=>floor.reduce((a,b)=>sign*(m.V[3*a+2]-m.V[3*b+2])>0?a:b)
+            shoes[g.side]={...g,heel:edge(-1),toe:edge(1)}
+          }
           return inspect(m,...params)
         }
         spec.inspectStride=(pair,cm)=>{legs=pair;travel=cm;frames++}
@@ -56,10 +64,15 @@ with sync_playwright() as pw:
               for(let i=shoe.from/3;i<shoe.to/3;i++) bottom=Math.min(bottom,100*position.getY(i))
               floor=Math.min(floor,bottom)
               const prev=last[s]
-              const anchor=[x,travel+z-(sn<0?-6.37:18.31)*(1-cs)]
+              const world=i=>[100*position.getX(i),100*position.getY(i),travel+100*position.getZ(i)]
+              const heel=world(shoe.heel),toe=world(shoe.toe)
+              if(planted&&Math.min(Math.abs(heel[1]),Math.abs(toe[1]))>.00001)throw Error("No pivot contact "+id)
               if(planted){
                 gap=Math.max(gap,Math.abs(bottom))
-                if(prev?.planted&&k/fps<end) slip=Math.max(slip,dist(prev.anchor,anchor))
+                if(prev?.planted&&k/fps<end){
+                  if(Math.abs(heel[1])+Math.abs(prev.heel[1])<.00001) slip=Math.max(slip,dist(prev.heel,heel))
+                  if(Math.abs(toe[1])+Math.abs(prev.toe[1])<.00001) slip=Math.max(slip,dist(prev.toe,toe))
+                }
                 if(k/fps<walk) bends.push(bend)
               }else{
                 if(prev?.planted)contacts[s]++
@@ -70,7 +83,7 @@ with sync_playwright() as pw:
                 pop=Math.max(pop,Math.abs(hy-prev.hy))
                 if((k-1)/fps>=walk&&k/fps<end) rise=Math.max(rise,dist(ankle,prev.ankle))
               }
-              last[s]={anchor,knee,hy,ankle,planted}
+              last[s]={heel,toe,knee,hy,ankle,planted}
             }
             broken=Math.max(broken,Math.abs(floor))
           }

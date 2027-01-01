@@ -176,7 +176,10 @@ function fruitRelease({V},{side,fingers,to}){
       x+=closed[i];
       y+=closed[i+axis];
     }
-    joints.push({first:offset+Math.max(1,row)*24,end,x:x/8,y:y/8,axis,relax,angle:(axis===2?-side:side)*angle});
+    // Let the little finger uncurl first while index and thumb guide
+    // the last contact. Lead and lag vanish at both ends of the grasp.
+    const lead=f===4?-.18:(f-1.5)*.15+.09*(row/3-1);
+    joints.push({first:offset+Math.max(1,row)*24,end,x:x/8,y:y/8,axis,relax,lead,angle:(axis===2?-side:side)*angle});
   }
   // Apply distal rotations first so that each proximal joint carries
   // the entire phalanx and everything beyond it.
@@ -193,8 +196,9 @@ function fruitRelease({V},{side,fingers,to}){
   return release=>{
     V.set(closed,fingers);
     if(!release)return;
-    for(const {first,end,x,y,axis,relax,angle} of joints){
-      const a=angle*(relax?ease(release,.47,1):release), c=cos(a),s=sin(a);
+    for(const {first,end,x,y,axis,relax,angle,lead} of joints){
+      const phase=release+lead*release*(1-release);
+      const a=angle*(relax?ease(release,.47,1):phase), c=cos(a),s=sin(a);
       for(let i=fingers+first;i<fingers+end;i+=3){
         const dx=V[i]-x,dy=V[i+axis]-y;
         V[i]=x+c*dx-s*dy;
