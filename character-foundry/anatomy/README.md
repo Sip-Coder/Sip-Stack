@@ -293,3 +293,51 @@ review. This exporter uses the Blender 4.3 Action API.
 
 For cadence, signed knee bend, arm phase and swing clearance see
 [walking benchmarks](BENCHMARKS.md#distinguish-travel-from-a-working-hold).
+
+## Review moving balance
+
+```sh
+python balance.py out/Porter.json
+python balance.py out/Porter.json --case-ratio .15 --samples
+```
+
+[Hof, Gazendam and Sinke (2005)](https://doi.org/10.1016/j.jbiomech.2004.03.025)
+describe an extrapolated centre of mass for an inverted pendulum. The
+lab approximates its length with median centre height above the floor.
+Add horizontal velocity times `sqrt(height / 9.80665)` to the centre.
+Use world travel, a level floor and at least 20 Hz. Velocity uses a
+100 ms centred difference with linear sampling and shorter endpoint
+windows. Do not differentiate a wrapped gallery reset. Vertical motion
+and strong trunk rotation violate the approximation, especially when
+picking. Use this to choose frames for inspection.
+
+Measure horizontal distance outside the same padded support hull as
+the static screen. The default padding is 40 mm. Set `--radius` in
+metres for sensitivity. The time-weighted mean uses trapezoids over
+adjacent supported samples. The median summarizes individual samples.
+A missing contact gives no margin. In the sample output, positive
+fore-aft and lateral margins indicate room inside those projected limits.
+Both projections can be positive outside a diagonal hull. Inspect the
+full hull distance as well. Moving beyond the current stance routinely
+precedes the next foot strike. There is no automatic fall verdict.
+
+For real load data, use each frame's measured load field. The case
+scenario is a **hypothesis** for the Porter with no load data. It adds
+a fraction of body mass at the wrist midpoint without changing poses.
+It cannot infer the actual centre of the case or model compensatory lean.
+The captured 120 Hz Porter gives these horizontal distances in mm.
+
+| Case / body mass | Median centre shift | Mean static outside | Mean extrapolated outside |
+| --- | ---: | ---: | ---: |
+| 0% | 0 | 19.51 | 186.23 |
+| 5% | 11.78 | 18.56 | 197.17 |
+| 15% | 32.27 | 18.20 | 216.81 |
+| 30% | 57.09 | 19.95 | 240.98 |
+
+At 30 Hz the 15% scenario gave 18.31 and 217.12 mm respectively.
+The opposite changes from the unloaded readings illustrate why a static
+projection alone is insufficient. The long Visitor 03 pause makes its
+sample median particularly sensitive to contact timing. Mean static
+distance changed from 30.80 to 32.29 mm between 30 and 120 Hz, while
+the sample median moved from 13.88 to 46.93 mm. Review travel and holds
+separately before changing a rig.
