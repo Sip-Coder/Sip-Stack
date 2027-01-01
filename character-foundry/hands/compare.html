@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Sip Stack · Hand studies</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f3ee;color:#30212c;margin:2em auto;width:min(92%,1160px);font:16px/1.5 system-ui}
+h1{font:clamp(32px,5vw,56px)/1.1 Georgia;margin:1em 0 .2em}h2{margin:0;font-size:1.3rem}
+p{color:#644e56;margin:.25em 0 1em;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:30px}
+section{border-top:1px solid #cbbfb4;padding-top:1em;min-width:0}
+.wipe{position:relative;--pct:50%;overflow:hidden}img{width:100%;display:block}
+.study{position:absolute;inset:0;clip-path:inset(0 0 0 var(--pct))}
+i{position:absolute;top:0;bottom:0;left:var(--pct);width:1px;background:white}
+label{display:block;margin:1em 0 .4em;font-size:14px}input{display:block;width:100%;margin:8px 0;accent-color:#653451}
+button{background:#653451;color:white;font:inherit;font-size:14px;border:0;border-radius:2em;padding:.45em 1em;cursor:pointer}
+details{margin:1em 0}summary{cursor:pointer}.layers{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+</style></head>
+<body>
+<h1>Sip Stack · ComfyUI studies</h1>
+<p>Move the slider across each grip. Inspect finger count, creases, wrist color and contact edges.
+A protected background alone cannot certify anatomy.</p>
+<main><!--ROWS--></main>
+<script>
+for (const row of document.querySelectorAll('section')) {
+  const slider = row.querySelector('input');
+  const update = () => {
+    row.querySelector('.wipe').style.setProperty('--pct',slider.value+'%');
+    row.querySelector('i').hidden = ['0','100'].includes(slider.value);
+  };
+  slider.oninput = update;
+  for (const button of row.querySelectorAll('button')) {
+    button.onclick = () => {
+      slider.value = button.dataset.percent;
+      update();
+    };
+  }
+}
+</script></body></html>

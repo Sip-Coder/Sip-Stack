@@ -63,14 +63,16 @@ The signed measurements are in prop-local millimetres. Pia uses the analytic pee
 python comfy.py output/benchmark pia dorsal --input "$COMFY/input" --port 8189 --queue
 ```
 
-4. After human approval of the model pair, place an SD 1.5 checkpoint in `models/checkpoints` and its matching SD 1.5 depth ControlNet in `models/controlnet`. Record source, revision, hashes, license and reviewer for both in your job record. The script neither downloads models nor verifies their family from names. Use their actual ComfyUI names.
+4. For production use, review the model rights first. Place an SD 1.5 checkpoint in `models/checkpoints` and its matching SD 1.5 depth ControlNet in `models/controlnet`. Record source, revision, hashes, license and reviewer for both in your job record. The script neither downloads models nor verifies their family from names. Use their actual ComfyUI names. To reproduce the local research setup, [check both file hashes](SOURCES.md#reproducing-the-local-depth-experiment) before starting.
 
 ```sh
 python comfy.py output/benchmark leo perspective --input "$COMFY/input" --port 8189 \
   --checkpoint "$SD15_CHECKPOINT" --depth "$SD15_DEPTH" --seed 307 --take spoon01
 ```
 
-This stages the inputs and exports the prompt. Add `--queue` to execute locally. Choose `pia`, `leo`, `host-glass` or `host-bottle`. The stock-node [proof](workflows/proof.api.json) and [study](workflows/study.api.json) files are ComfyUI **API** prompts for the Pia example, not canvas serializations. The study file contains placeholders. Generate a prompt with the CLI instead of sending the placeholders. A full study uses VAE encoding, a one-pixel inward mask, depth conditioning, 24 Euler steps, CFG 5 and 0.32 denoise. Both noise and final compositing are masked. The output check rejects an unchanged edit or changes above one RGB code value on fully black mask pixels.
+This stages the inputs and exports the prompt. Add `--queue` to execute locally. Choose `pia`, `leo`, `host-glass` or `host-bottle`. The stock-node [proof](workflows/proof.api.json) and [study](workflows/study.api.json) files are ComfyUI **API** prompts for the Pia example, not canvas serializations. The study file contains placeholders. Generate a prompt with the CLI instead of sending the placeholders. The default study uses VAE encoding, a one-pixel inward mask, depth conditioning, 24 Euler steps, CFG 5 and 0.32 denoise. Both noise and final compositing are masked. The output check rejects an unchanged edit or changes above one RGB code value on fully black mask pixels.
+
+For a controlled repeat, keep the camera, seed and model pair fixed. Use another take label and vary only the study strength, for example `--take spoon02 --denoise 0.15`. Review small nails, the base of the thumb and skin color against the original. Lower denoise still involves a VAE round trip and may blur details.
 
 Use multiple camera views with the same seed for comparison. They are independent images and do not guarantee multi-view consistency. Do not apply generated textures, replace faces or publish these studies automatically. Compare against the source prop silhouette, checks and contact evidence. Repair the 3D rig before accepting a new binding. Hummin is blocked from this path.
 
@@ -114,6 +116,18 @@ python review.py output/benchmark output/review.html
 CHROME=/usr/bin/chromium python check_review.py output/review.html
 ```
 
+To build the complete model-free set on a running loopback instance:
+
+```sh
+for subject in pia leo host-glass host-bottle; do
+  for angle in dorsal palm lateral underside perspective; do
+    python comfy.py output/benchmark "$subject" "$angle" --take batch \
+      --input "$COMFY/input" --port 8189 --queue || break 2
+  done
+done
+python review.py output/benchmark output/proofs.html --proofs batch
+```
+
 Add `--proofs batch` for a full set of 20 verified human proofs made with `--take batch`. Use `--proofs` alone for unnamed takes. Add `--studies output` to include the seven right-hand rows after rendering to `output/clay` with the corresponding audits under `output/rigs`. Use a new HTML filename for each review. Measurements are static, in the same order as the digits on the rig. A positive margin is a gap. Review the actual grips even where the minimal contact rule passes.
 
 ### Held contact through a cycle
@@ -155,3 +169,7 @@ The exporter reads evaluated world positions in mm and geometric vertex normals.
 ### Slow CPU jobs and interrupted clients
 
 The local client prints the ComfyUI job ID and waits up to one hour. If interrupted, repeat the exact command with `--resume JOB_ID` in place of `--queue`. Keep the same running server, source directory, staged layers, take label, seed and model names. Recovery reads history and the saved image without submitting another prompt. The returned job ID and API graph must match. The same mask check and local receipt apply. A cleared server history cannot be reconstructed. A matching filename does not prove the model or staged bytes remained unchanged during an interruption.
+
+### Compare generated candidates
+
+Run `python compare.py output/comparison.html output/benchmark/*-study.receipt.json` after sampling. You can supply receipts from multiple folders. This rechecks the hashes, reruns the outside-mask test and embeds the source, study, mask and depth for offline inspection. Move the split across each finger and switch between complete views to check the wrist transition. Reject an edit that loses a tendon, creates a crease across the wrong joint or hides the contact edge. Return to the posed mesh for any anatomical or contact repair.
