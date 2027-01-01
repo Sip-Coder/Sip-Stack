@@ -182,6 +182,7 @@ function lashFan(eye,lids,roma) {
 function eyes(node,roma) {
   const {position,astraSurface}=node.geometry.attributes;
   const half=node.geometry.drawRange.count/2;
+  node.geometry.userData.eyeStride=half;
   const uv=new T.BufferAttribute(new Float32Array(position.count*3),3);
   const lids=[],disks=[];
   // The same 26-column aperture is emitted for open, closed and turning
@@ -325,6 +326,12 @@ export function guidePortrait(root,row) {
     moveHand(t%24);
     moveMouth(t%24);
     moveEyes(t%24);
+    // The pose writer restores the unindexed packet range every frame.
+    // The guide eye shader omits the old iris strips from the draw index.
+    const g=eye.geometry;
+    g.setDrawRange(0,g.index.count);
+    g.clearGroups();
+    g.addGroup(0,g.index.count,0);
   };
   root.userData.animate(0);
 }
