@@ -37,17 +37,26 @@ def handoff(clip, output, character, version, source, license_text, loop=False):
     report = audit(clip)
     take = motion_take(clip, report["samples"], loop)
     output.mkdir(parents=True, exist_ok=False)
-    checks = {key: dict(result="untested", evidence="Independent review required")
-              for key in ("identity", "geometry", "motion", "materials", "mobile", "rights", "human")}
     for kind, data in (("body", clip), ("tracks", take), ("analysis", report)):
         stem = f"{character}-anatomy-{kind}-{version}"
         path = output / (stem+".json")
         contents = (json.dumps(data, sort_keys=True, allow_nan=False)+"\n").encode()
         path.write_bytes(contents)
-        manifest = dict(schema=1, character=character, department="anatomy", kind=kind,
-                        version=version, file=path.name, sha256=hashlib.sha256(contents).hexdigest(),
-                        source=source, license=license_text, checks=checks, stage="experiment")
-        (output / (stem+".manifest.json")).write_text(json.dumps(manifest, indent=2)+"\n")
+        describe(path, character, kind, version, source, license_text)
+
+
+def describe(path, character, kind, version, source, license_text):
+    """Attach an experiment record to a finished local artifact."""
+    stem = f"{character}-anatomy-{kind}-{version}"
+    if path.stem != stem:
+        raise ValueError("Artifact name and metadata disagree")
+    contents = path.read_bytes()
+    checks = {key: dict(result="untested", evidence="Independent review required")
+              for key in ("identity", "geometry", "motion", "materials", "mobile", "rights", "human")}
+    manifest = dict(schema=1, character=character, department="anatomy", kind=kind,
+                    version=version, file=path.name, sha256=hashlib.sha256(contents).hexdigest(),
+                    source=source, license=license_text, checks=checks, stage="experiment")
+    path.with_suffix(".manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
 
 
 if __name__ == "__main__":
