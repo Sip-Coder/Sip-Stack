@@ -69,14 +69,14 @@ async () => {
       geometryBytes,textureBytes,unknownTextures,maxTexture,textures:textures.size,size:size.toArray()}};
   }
 
-  window.inspectCharacter = async ({id,views})=>{
+  window.inspectCharacter = async ({id,views,profile})=>{
     const row=cast[id], signal=new AbortController().signal;
     const root=await revision(row,signal);
     try {
       if (row.kind!=='Sculpture') root.userData.animate(0,1/30);
       const {bounds,metrics}=inspect(root);
       const images={};
-      if (views && !metrics.invalid) {
+      if ((views || profile) && !metrics.invalid) {
         const center=bounds.getCenter(new T.Vector3());
         const r=bounds.getSize(new T.Vector3()).length()*.55;
         camera.left=camera.bottom=-r;
@@ -84,13 +84,34 @@ async () => {
         camera.far=r*10+1;
         camera.updateProjectionMatrix();
         scene.add(root);
-        for (const [view,axis] of Object.entries(directions)) {
+        for (const [view,axis] of Object.entries(views?directions:{front:directions.front})) {
           camera.position.set(...axis).multiplyScalar(3*r).add(center);
           camera.lookAt(center);
           renderer.render(scene,camera);
-          images[view]=renderer.domElement.toDataURL().split(',')[1];
+          if (views) images[view]=renderer.domElement.toDataURL().split(',')[1];
           metrics.calls=renderer.info.render.calls;
         }
+      }
+      if (profile && !metrics.invalid) {
+        // Emulation is a diagnostic only. Force frame completion to avoid measuring queue time.
+        const gl=renderer.getContext(), debug=gl.getExtension('WEBGL_debug_renderer_info');
+        renderer.setSize(390,360);
+        camera.position.set(0,0,1).multiplyScalar(camera.far*.3).add(bounds.getCenter(new T.Vector3()));
+        camera.lookAt(bounds.getCenter(new T.Vector3()));
+        const durations=[], pixel=new Uint8Array(4);
+        for (let frame=-5;frame<profile;frame++) {
+          const start=performance.now();
+          if (row.kind!=='Sculpture') root.userData.animate((frame+5)/60,1/60);
+          renderer.render(scene,camera);
+          gl.readPixels(195,180,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+          if (gl.isContextLost() || gl.getError()!==gl.NO_ERROR) throw Error('WebGL error');
+          if (frame>=0) durations.push(performance.now()-start);
+        }
+        const sorted=durations.slice().sort((a,b)=>a-b);
+        metrics.emulation={durations, p95:sorted[Math.ceil(.95*profile)-1],
+          device:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):'unknown',
+          viewport:[innerWidth,innerHeight], framebuffer:[390,360], dpr:devicePixelRatio};
+        renderer.setSize(128,128);
       }
       return {name:row.name,tab:row.tab,metrics,images};
     } finally {

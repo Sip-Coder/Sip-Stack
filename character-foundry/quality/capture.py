@@ -25,10 +25,13 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("ids", type=int, nargs="*")
     parser.add_argument("--views", action="store_true")
+    parser.add_argument("--profile", type=int, default=0)
     parser.add_argument("--revision")
     args = parser.parse_args()
+    if args.profile < 0:
+        parser.error("Negative frame count")
     out = args.output
-    out.mkdir(exist_ok=True, parents=True)
+    out.mkdir(parents=True)
     sha = source_revision(args.revision)
     handler = functools.partial(Silent, directory=str(ROOT / "docs"))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
@@ -37,14 +40,16 @@ def main():
                                     args=["--enable-unsafe-swiftshader"])
         ids = args.ids or range(576)
         for start in range(0, len(ids), 24):
-            page = browser.new_page(reduced_motion="reduce")
+            mobile = dict(viewport={"width": 390, "height": 844}, is_mobile=True,
+                          has_touch=True, device_scale_factor=1) if args.profile else {}
+            page = browser.new_page(reduced_motion="reduce", **mobile)
             page.goto(f"http://127.0.0.1:{server.server_port}/people/")
             page.wait_for_selector("article")
             three = page.evaluate((HERE / "probe.js").read_text())
             for i in ids[start:start+24]:
                 record = dict(id=i, revision=sha, three=three, chromium=browser.version)
                 try:
-                    result = page.evaluate("o=>inspectCharacter(o)", dict(id=i, views=args.views))
+                    result = page.evaluate("o=>inspectCharacter(o)", dict(id=i, views=args.views, profile=args.profile))
                     for angle, data in result.pop("images").items():
                         (out / f"{i}-{angle}.png").write_bytes(base64.b64decode(data))
                     record.update(result)
