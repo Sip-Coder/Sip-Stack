@@ -41,3 +41,21 @@ Run `python core/inventory.py --port 8188` before queueing jobs. Supply individu
 An empty error list indicates static compatibility only. It cannot check imports deferred until execution, available VRAM, licensing, or visual quality. Cloud 10's replay check handles still images. For mixed MP4 and image receipts keep independent video evidence and withhold certification until a video-aware validator accepts it.
 
 For a reviewed face extension at aafb227 or compatible, run `python core/comfy.py faces/workflows/rehearsal.api.json /tmp/new-take`. The client saves structured JSON objects or arrays from node text under report-NNN.json. Plain text and non-finite values block retrieval. On CPU, the Sippy take matched Cloud 02's independent queue script exactly after JSON decoding. Its four-subject run also matched local authoring for Roma, Aline and Chef Leo. This is control data only. No landmark inference or production rig update is implied.
+
+## Integration sign-off
+
+Run `python core/check_teams.py --strict` in a reviewed checkout. Requires the department dependencies, including Blender, OpenCV, NumPy, Pillow, jsonschema and Node with the TAP reporter. A missing department, empty Python suite, expected failure, skipped test or Node TODO blocks sign-off. The default diagnostic run permits skips. Both modes propagate failing tests. Review CLI-only scenarios and optional hardware measurements separately.
+
+At 1cc7571 the combined run passed 213 Python and 45 Node tests with OpenCV installed. With OpenCV removed from the search path, two tests skipped and the strict gate rejected the run. The [independent QA contract](quality/HANDOFF.md) still governs delivery.
+
+### Evidence from this integration round
+
+| Experiment | Outcome | Limit |
+|---|---|---|
+| Independent replay through two local workers | 54 job IDs, 27 matched frame pairs, worst channel MAE 0.7713 | Paired preview images only |
+| Local materials | All 44 mobile previews matched the reference arrays | No physical surface measurements |
+| Facial rehearsal | Four directed control tracks matched local authoring | No inference or on-character approval |
+| Wardrobe at 07e502c | Six GLBs built and verified, four animated variants exercised through Chromium and Three.js r170 | All six remain experiments |
+| Riveted apron | 325,340 bytes, eight reduced targets, maximum reduction error 1.542 mm | Error against simulation only |
+
+Reproduce the two batches using separate worker processes and fresh destinations, then run `python quality/intake.py references /path/to/first /path/to/second`. See [wardrobe build steps](wardrobe/README.md) for the Blender and renderer path. Stage the loader outside the repository. Never treat a successful build as evidence of interaction quality or user approval.
