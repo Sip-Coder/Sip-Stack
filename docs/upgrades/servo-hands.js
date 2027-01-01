@@ -55,13 +55,16 @@ function hinges(rig,side) {
     const bow=left?0:pulse(u,.353,.437,.693,.795);
     for(let k=0;k<4;k++) {
       const order=left?k:3-k;
-      const lag=order*.013;
+      const lag=order*.015;
       const open=left ? pulse(u,.073+lag,.175+lag,.357-lag,.525-lag) : release;
-      const settle=left ? Math.sin(29*u-.55*order)*open : 0;
+      // Let the distal motor finish after the proximal one. Dampen
+      // the oscillation as the palm passes into the service bow.
+      const follow=left ? pulse(u,.089+lag,.191+lag,.37-lag,.54-lag) : open;
+      const settle=left ? Math.sin(29*u-.55*order)*open*(1-smoothstep(u,.29,.49)) : 0;
       const idle=(1-tuck)*(.095+.042*order+.12*walk)*(1-open);
       const spread=(k-1.5)*(.014+.092*open);
       pivot(2*k,-idle+.085*open+.031*settle-.025*bow,0,spread);
-      pivot(2*k+1,-1.45*idle+.23*open+.07*settle,0,0);
+      pivot(2*k+1,-1.45*idle+.23*follow+.07*settle,0,0);
     }
     // Keep the pad facing the fingers as the socket opens. Ease the
     // supporting thumb back towards the palm as it meets the bib.
