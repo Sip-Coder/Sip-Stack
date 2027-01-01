@@ -1,0 +1,111 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cervical landmark study</title>
+<style>
+*{box-sizing:border-box}body{background:#101e27;color:#f1ede6;font:16px/1.4 system-ui;
+ max-width:1280px;margin:auto;padding:3vw;font-variant-numeric:tabular-nums}
+h1{font-size:clamp(24px,4vw,48px);letter-spacing:-.04em;margin:5px 0}
+small,footer{color:#a8bdc8}main{display:grid;grid-template-columns:1.6fr 1fr;gap:3vw}
+canvas{display:block;width:100%;margin:10px auto;background:#142831;border-radius:16px}
+nav,header,section{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}section{margin:18px 0}
+button{padding:9px 15px;border:1px solid #47606e;border-radius:20px;background:none;color:inherit;
+ cursor:pointer;font:inherit}button[aria-pressed=true],#play{color:#10232d;background:#83e6cb}
+input{accent-color:#83e6cb}input[type=range]{flex:1;min-width:90px}
+table{border-collapse:collapse;width:100%;margin-bottom:20px}
+td,th{text-align:right;padding:11px 0;border-bottom:1px solid #324954}
+th:first-child,td:first-child{text-align:left}th{color:#b4c3cb;font-weight:500}
+aside{padding-top:12px}output{color:#83e6cb}#status{font-weight:600;margin-top:20px}
+@media(max-width:780px){main{display:block}button{font-size:14px;padding:6px 10px}}
+</style>
+<header><small>SIP CHARACTER FOUNDRY &nbsp; / &nbsp; CONTINUITY</small><output id="time"></output></header>
+<h1>Skull to shoulder</h1>
+<main><article><nav aria-label="Camera"></nav>
+<canvas width="1400" height="1080" aria-label="Projection of measured landmark spans"></canvas>
+<section><button id="play">Play</button><input id="seek" aria-label="Sample" type="range" min="0" value="0">
+<label><input id="ghost" type="checkbox" checked> First frame</label></section>
+<strong id="label"></strong> <small> · playback at 30 samples/s</small>
+</article><aside>
+<strong>Change from rest</strong>
+<table><thead><tr><th>Landmark span</th><th>Left</th><th>Right</th></tr></thead><tbody></tbody></table>
+<small>Left and right refer to the subject. Orange spans connect the two sternocleidomastoid origins to the mastoid. The teal sheet outlines upper trapezius landmarks. White dots trace C7 to skull base. Purple spans indicate the jaw proxy.</small>
+<p id="motion"></p><div id="status"></div>
+</aside></main>
+<footer>Orthographic views centred on C7 with fixed world axes. Straight spans are geometric references. Muscle activation and mesh contact require separate evidence.</footer>
+<script>
+const {frames,radius}=/*POSE_DATA*/;
+const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d');
+const seek=$('#seek'), play=$('#play');
+const cameras={Front:[0,0],Rear:[180,0],Profile:[90,0],Elevated:[28,52],Underside:[30,-47]};
+const names={clavicle:'Clavicle',scm_sternal:'SCM · sternum',scm_clavicular:'SCM · clavicle',
+ trap_upper:'Upper trapezius',trap_lower:'C7 to acromion',jaw_clearance_proxy:'Jaw to inner clavicle'};
+let view='Front', timer=null;
+seek.max=frames.length-1;
+function project([x,y,z]){
+ const [yaw,el]=cameras[view].map(v=>v*Math.PI/180);
+ const scale=490/radius;
+ const lateral=Math.cos(yaw)*x-Math.sin(yaw)*z;
+ const depth=Math.sin(yaw)*x+Math.cos(yaw)*z;
+ return [700+scale*lateral,540-scale*(Math.cos(el)*y-Math.sin(el)*depth)];
+}
+function line(points,color,width,fill=false){
+ ctx.beginPath();
+ points.forEach((p,i)=>i?ctx.lineTo(...project(p)):ctx.moveTo(...project(p)));
+ ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=width;ctx.lineCap='round';
+ if(fill)ctx.fill();else ctx.stroke();
+}
+function dot(p,r,color,label=''){
+ const [x,y]=project(p);ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+ ctx.fillStyle=color;ctx.fill();ctx.font='32px system-ui';ctx.fillText(label,x+16,y-10);
+}
+function draw(lines,ghost){
+ ctx.globalAlpha=ghost ? .14 : 1;
+ for(const side of ['left','right']){
+  const p=k=>lines[side+'_'+k];
+  line([...p('trap_upper'),...p('trap_lower').slice().reverse()],'#68d0b334',1,true);
+  for(const k of ['trap_upper','trap_lower'])line(p(k),'#68d0b3',5);
+  line(p('clavicle'),'#a2d7ec',11);
+  line(p('jaw_clearance_proxy'),'#bda2de',4);
+  line(p('scm_sternal'),'#ffb76c',10);
+  line(p('scm_clavicular'),'#db8657',7);
+  dot(p('scm_sternal')[1],10,'#ffb76c');
+  dot(p('clavicle')[1],12,'#a2d7ec',ghost?'':side[0].toUpperCase());
+ }
+ if(lines.face)line(lines.face,'#94acbb',5);
+ line(lines.spine,'#e8e4db',6);
+ lines.spine.forEach((p,i)=>dot(p,10,'#e8e4db',ghost?'':i===0?'C7':i===6?'C1':''));
+ ctx.globalAlpha=1;
+}
+function update(){
+ const frame=frames[seek.value];
+ ctx.clearRect(0,0,1400,1080);
+ if($('#ghost').checked)draw(frames[0].lines,true);
+ draw(frame.lines,false);
+ $('#label').textContent=frame.label;
+ $('#time').textContent=frame.t.toFixed(3)+' s   ·   '+(+seek.value+1)+' / '+frames.length;
+ const tbody=$('tbody');tbody.replaceChildren();
+ for(const [key,label] of Object.entries(names)){
+  const row=tbody.insertRow();row.insertCell().textContent=label;
+  for(const side of ['left','right']){
+   const v=frame.change_pct[side+'_'+key];
+   row.insertCell().textContent=(v>.005?'+':'')+v.toFixed(2)+'%';
+  }
+ }
+ $('#motion').textContent='Peak link bend '+Math.max(...frame.bend_deg).toFixed(2)+'°  ·  Length drift '+frame.link_error_mm.toFixed(4)+' mm';
+ $('#status').textContent=frame.failed.length?'Review '+frame.failed.join(', '):'Within supplied limits';
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.textContent===view);
+}
+for(const name in cameras){
+ const button=document.createElement('button');button.textContent=name;
+ button.onclick=()=>{view=name;update()};$('nav').append(button);
+}
+function stop(){clearInterval(timer);timer=null;play.textContent='Play'}
+play.onclick=()=>{
+ if(timer!==null)return stop();
+ play.textContent='Pause';
+ timer=setInterval(()=>{seek.value=(+seek.value+1)%frames.length;update()},1000/30);
+};
+seek.oninput=()=>{stop();update()};$('#ghost').onchange=update;
+update();
+</script>
