@@ -234,3 +234,22 @@ print(metrics(trial))
 for count in (4, 5, 8):
     print(reduce_clip(trial, count)[-1])
 ```
+
+## Review an apron bake in Blender
+
+Blender 4.3.2 can clamp signed morph weights on import. The compact study lost
+14.43 mm of motion at the worst vertex with the default importer. Three.js plays
+the original signed data. Use a fresh background process to create an editable
+review copy from one of the five generated apron GLBs.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P blender_review.py -- \
+  out/apron.glb --save out/review.blend
+```
+
+Omit `--save` for a regression check alone. The script restores the signed range
+on the imported shape keys and checks evaluated apron positions against the GLB
+at 193 instants, including both endpoints. It rejects errors over 0.001 mm.
+The scene plays frames 0–47 at 24 fps. Frame 48 repeats frame 0. The review
+copy holds baked keys, with no live solver. This comparison covers the panel
+positions only. Use the Three.js check for hardware and renderer behavior.
