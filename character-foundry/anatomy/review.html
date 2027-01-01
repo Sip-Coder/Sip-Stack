@@ -171,7 +171,7 @@ function play(d){
 }
 $('play').onclick=()=>play(direction?0:1);$('reverse').onclick=()=>play(direction===-1?0:-1);
 function tick(now){
-  if(direction){
+  if(direction && now>=previous){
     clock+=direction*(now-previous)*.001*Number($('rate').value);previous=now;
     if(clock>frames.at(-1).t)clock=frames[0].t;
     if(clock<frames[0].t)clock=frames.at(-1).t;
