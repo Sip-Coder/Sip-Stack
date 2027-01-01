@@ -49,7 +49,8 @@ export function harborPose(worker,time,line,sway) {
   const follow=beat(t,2.26,2.91,3.56,4.59);
   const greet=greetAt(t);
   const answer=answerAt(t);
-  const nod=beat(t,7.51,7.75,7.8,8.05)+.55*beat(t,8.15,8.33,8.36,8.59);
+  // A small acknowledgment as she lowers the bowl, before the fuller reply.
+  const nod=.44*beat(t,5.51,5.73,5.78,6.11)+beat(t,7.51,7.75,7.8,8.05)+.55*beat(t,8.15,8.33,8.36,8.59);
   const approve=beat(t,5.67,5.93,6.01,6.31)+.6*beat(t,8.78,9.06,9.11,9.38);
   const inhale=beat(t,5.87,6.18,6.28,6.72);
   const drift=sin(.81*time+.57);

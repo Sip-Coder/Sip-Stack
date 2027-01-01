@@ -760,12 +760,15 @@ export function portrait(worker,row,paired=false) {
     const breath=.5+.5*sin(1.79*t+phase);
     // Press the lips briefly after the glass drops. One taster considers
     // the sip for longer while the host signals approval sooner.
-    const swallow=tasting?beat(cycle,2.91,.14,.11,.23):0;
+    // Wait until the rim has cleared the lower lip before sealing it.
+    // Let the brow settle before the verdict, without moving the glass.
+    const swallow=terrace ? beat(cycle,3.04,.13,.17,.22)
+      : tasting ? beat(cycle,2.91,.14,.11,.23) : 0;
     // Keep the listener's lips together through the glance. Let the brows
     // follow the eyes, leaving the breath before a reply on its own cue.
     const intake=partner?(1-sip)*(1-voice)*(.097*inhale+.059*breakPhrase):0;
     const listening=terrace ? .92*follow : 1.1*listen+.6*follow;
-    const open=talk||terrace ? voice*opening+intake+.089*sip
+    const open=talk||terrace ? voice*opening+intake+.089*sip*(1-swallow)
       : tasting ? .045+.069*sip-.037*swallow : .017+(.04+.092*exertion)*breath;
     const happy=terrace?.11+.58*after+.53*smile:talk?.11+.97*smile-.06*reflect:tasting?.11+(guest?.46:.63)*after:
       focus?.082+.062*breath:.25+.12*sin(1.18*t+phase)-.18*exertion;
@@ -781,7 +784,7 @@ export function portrait(worker,row,paired=false) {
       const close=paired ? responseBlink(t,events,i) : ramp(-eye.position.z+.077,0,.0024);
       const blink=Math.max(close,.21*sip,savor,.16*strain);
       const track=eye.rotation;
-      const lift=terrace?1.58*after-.61*sip+voice*(.88+2.6*accent)+.73*smile:talk?voice*(.88+2.64*accent)+.95*smile-.72*reflect:
+      const lift=terrace?1.58*after-.61*sip-.92*swallow+voice*(.88+2.6*accent)+.73*smile:talk?voice*(.88+2.64*accent)+.95*smile-.72*reflect:
         tasting?1.68*after-.61*sip:focus?-1.27-.86*strain:.56*cos(1.8*t+phase)-.88*exertion;
       if(partner) {
         // Each eye turns from its own centre. The hands often pass
