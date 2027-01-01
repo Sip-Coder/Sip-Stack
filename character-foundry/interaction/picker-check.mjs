@@ -1,4 +1,5 @@
 import {fitArm} from './fit.mjs';
+import {sweep} from './sweep.mjs';
 import {audit} from './audit.mjs';
 import {distance,separation} from './geometry.mjs';
 
@@ -40,12 +41,22 @@ export function checkPicker(rows) {
   result.contactTime=rows[contact].t;
   if (elbowError>.0001) result.failures.push({reason:'elbow mismatch',value:elbowError});
   const other = i=>rows[i].boxes[i===530?0:1].slice(0,3);
+  const tracked=i=>i===530?[rows[i].boxes[1],rows[i].boxes[0]]:rows[i].boxes;
+  result.swept=0;
+  result.unresolved=[];
   for (let i=1;i<rows.length;i++) {
     const jump = distance(other(i-1),other(i));
-    if (jump>.014) {
+    if (jump>.014 && !result.failures.some(f=>f.reason==='inventory discontinuity'))
       result.failures.push({reason:'inventory discontinuity',i,t:rows[i].t,value:jump});
-      break;
+    // Never invent a continuous path across a replacement or teleport.
+    if (jump>.014 || distance(frames[i-1].position,frames[i].position)>.01400001) {
+      result.unresolved.push(i);
+      continue;
     }
+    result.swept++;
+    const hit=sweep(...tracked(i-1),...tracked(i));
+    if (hit?.overlap && !result.failures.some(f=>f.reason==='swept overlap'))
+      result.failures.push({reason:'swept overlap',i,t:rows[i-1].t+.01*hit.enter});
   }
   result.ok = !result.failures.length;
   return result;

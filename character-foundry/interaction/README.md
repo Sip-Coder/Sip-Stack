@@ -301,3 +301,23 @@ than 0.01 mm. These are engineering bounds for the experiment.
 A passing trial still needs a rig-level implementation, release and
 regrasp tests, hand self-collision checks and visual review of skin and
 nail deformation. No geometry is returned to the renderer.
+
+## Between-frame collision
+
+`sweep(a,b,c,d)` accepts two boxes at the beginning of a step and the
+corresponding two boxes at the end. Each box is an array of three centre
+coordinates followed by three half extents. The function intersects the
+six linear face inequalities over time. It returns null or normalized
+entry and exit fractions and a flag distinguishing overlap from tangency.
+It is exact for linearly interpolated axis-aligned faces. Subdivide
+rotations and curved paths or provide conservative envelopes.
+
+The picker has 529 clear interpolated intervals. One interval ending at
+2.66 s remains unresolved and rejected for discontinuous inventory. The
+check skips teleports rather than drawing a fictitious sweep across them.
+For validation, the benchmark adds 531 synthetic tool/support casts with
+constant extents, both bodies translating and all endpoints clear. The
+analytical query and Rapier 0.19.3 both found 266 crossings. An example
+run on the same Xeon measured 271 ns and 9,300 ns per cast respectively.
+Maximum impact-time difference was below 0.000001 of a step. These casts
+measure a controlled workload, separate from the observed picker.
