@@ -41,3 +41,13 @@ class Contact(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "floating"):
             check_grasp(name, {"digitMarginsMM": [6]*5}, phase(name, 11))
         check_grasp(name, {"digitMarginsMM": [6]*5}, phase(name, 7))
+
+    def test_tip_projection_order_and_scaling(self):
+        from landmarks import tip_errors
+        xyz = [[i/100, .5, 0] for i in range(21)]
+        tips = [[x, .5] for x in [.08, .12, .16, .20, .04]]
+        self.assertEqual(max(tip_errors(xyz, tips, (100, 200)).values()), 0)
+        tips[-1][1] += .25
+        self.assertAlmostEqual(tip_errors(xyz, tips, (100, 200))["thumb"], 50)
+        with self.assertRaises(ValueError):
+            tip_errors(xyz, tips[:-1], (100, 200))

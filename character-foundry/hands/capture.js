@@ -58,7 +58,7 @@ async ({size, times, fps}) => {
   }
   const views = ['dorsal','palm','lateral','underside','perspective'];
   const log = {};
-  async function capture(name, center, across, forward, inside, span, mask) {
+  async function capture(name, center, across, forward, inside, span, mask, tips) {
     const x = across.clone().normalize();
     const y = forward.clone().addScaledVector(x,-x.dot(forward)).normalize();
     const z = V().crossVectors(x,y).normalize();
@@ -81,6 +81,11 @@ async ({size, times, fps}) => {
         if(pass!=='occlusion')await window.writeHand(name,view,pass,renderer.domElement.toDataURL().split(',')[1]);
       }
       if(mask) {
+        // Same camera and pose as RGB, even for occluded fingertips.
+        log[name].tipProjections[view]=tips.map(tip=>{
+          const {x,y}=tip.clone().project(camera);
+          return [(1+x)*.5,(1-y)*.5];
+        });
         renderer.autoClear=false;
         renderer.render(mask.overlay,camera);
         renderer.autoClear=true;
@@ -106,8 +111,14 @@ async ({size, times, fps}) => {
     const base=index.clone().lerp(little,.5);
     const center=base.clone().lerp(object,.38);
     const mask=maskFor(mesh,indices);
+    log[name].tipProjections={};
+    // Last vertex ring of each digit. Pia’s thumb has one fewer ring.
+    const tips=Array.from({length:5},(_,f)=>{
+      const end=first+(f+1)*stride-(name==='pia'&&f===4?ring:0);
+      return mean(mesh,end-ring,ring);
+    });
     return capture(name,center,index.sub(little),base.clone().sub(wrist),
-                   object.clone().sub(base),span,mask).finally(()=>mask.dispose());
+                   object.clone().sub(base),span,mask,tips).finally(()=>mask.dispose());
   }
 
   // Evaluate a full cycle and revisit the quarter mark after the wrap.
