@@ -1,4 +1,4 @@
-async ({performer, film}) => {
+async ({performer, film, views}) => {
   const T = await import('three');
   const {revision} = await import('../upgrades/revision.js');
   const {model, dispose} = await import('./models.js');
@@ -134,12 +134,43 @@ async ({performer, film}) => {
         return renderer.domElement.toDataURL('image/jpeg',.97).split(',')[1];
       };
     }
+    let record;
+    if (views) {
+      // Render during sampling. Replaying a stateful controller after the
+      // measurement pass would give the two cameras different histories.
+      const scene = new T.Scene();
+      scene.background = new T.Color(0xe1e6e8);
+      const key = new T.DirectionalLight(0xffead6,2);
+      key.position.set(3,5,4);
+      scene.add(root, key, new T.HemisphereLight(0xffffff,0xeac9ab,1.85));
+      renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+      renderer.setSize(768,480);
+      renderer.setScissorTest(true);
+      const h = (tab === 'Heroes' ? 1.42 : 1.10)/scale;
+      const camera = new T.OrthographicCamera(-.8*h,.8*h,h,-h,.001,20/scale);
+      window.studyFrames = [];
+      record = () => {
+        const travel = tab === 'Village' || tab === 'Heroes';
+        const z = travel ? readers.hips().z/scale : tab === 'Sip Equip' ? .23 : 0;
+        const y = h-.16/scale;
+        for (const side of [0,1]) {
+          camera.position.set(side*6/scale,y,z+(1-side)*6/scale);
+          camera.lookAt(0,y,z);
+          renderer.setViewport(side*384,0,384,480);
+          renderer.setScissor(side*384,0,384,480);
+          renderer.render(scene,camera);
+        }
+        window.studyFrames.push(renderer.domElement.toDataURL('image/jpeg',.95).split(',')[1]);
+      };
+    }
     for (let i=0; i<frames+Number(loop); i++) {
       root.userData.animate(i/fps, i ? 1/fps : 0);
       setup();
       root.updateMatrixWorld(true);
+      if (i < frames && i%2 === 0) record?.();
       for (const [key, read] of Object.entries(readers)) points[key].push(read().toArray());
     }
+    if (views) renderer.dispose();
     return {performer, source:row.image, action:root.userData.action, fps, points, contacts, parents, loop};
   } finally {
     restore?.();

@@ -55,6 +55,12 @@ Use `--actor host` for a single take. The browser loads the same upgraded actors
 | Village Porter | Remove the opposing camera translation and convert village units to metres. Inspect the ankles against the case and the wrist holds. |
 | Heroes Roma and Sippy | Run the full test-floor sequence in 60 Hz controller ticks, sampled at 30 Hz with camera follow removed. Review walk, run, jump, roll, expression and rest separately. Foot joint origins do not identify the loaded sole. |
 
+### Paired camera review
+
+Use `python capture.py http://127.0.0.1:8758 /tmp/reels --views` and then `python verify_views.py /tmp/reels` with FFmpeg and ffprobe on PATH. Use a fresh output folder. --views records all five performers by default. Use --actor to isolate one and run the verifier once all five are present. --film remains the separate full-rate host reference for tracking.
+
+The front and side cameras render in one browser pass with identical controller history. They face the initial forward and lateral axes. They follow forward travel on the Porter and heroes. Visitor 03 stays in the portrait frame while the numerical data adds gallery travel for plant tests. The films show every other sample at half the take rate. Frame k corresponds to sample 2k. The final duplicated loop endpoint is excluded. Keep the full JSON clock for derivatives. Compare measurements to another unfilmed capture on the same revision to check repeatability. Software WebGL can take several minutes per actor.
+
 ### First review
 
 At the initial benchmark, the host's raised hand peaked around 3.07 s on one side and 5.97 s on the other. Scrub each alongside its own elbow and shoulder, then compare the settling beats. Carry that ordering into a new action only when the supporting hand and task warrant it. Preserve the prop contact over any expressive overlay.
