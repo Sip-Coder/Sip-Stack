@@ -29,12 +29,19 @@ export function loadPalms(mesh,actor,r) {
     // radial limit than the longer edges near each knuckle.
     for(const pad of pads) {
       const i=(pad.j-hand.from)/3;
-      if(i>=437&&i<1013&&(i-437)%144>=99)pad.limit=r+.167;
+      // Keep the first distal ring in contact as the fingertip unloads.
+      const ring=Math.floor((i-437)%144/9);
+      pad.relief=0;
+      if(i>=437&&i<1013&&ring>=11) {
+        pad.limit=r+.167;
+        pad.relief=1.1*ease(ring,11,15)*(1-ease(pad.rho,r+1,r+6));
+      }
     }
     return (load,shift=0)=>{
+      const relax=1-ease(load,.18,.94);
       const force=.81+.41*load+.07*shift*hand.side;
-      for(const {j,ux,uz,rho,limit} of pads){
-        const dist=.1*Math.max(limit,rho-force*(1-ease(rho,r+1,r+6)));
+      for(const {j,ux,uz,rho,limit,relief} of pads){
+        const dist=.1*(Math.max(limit,rho-force*(1-ease(rho,r+1,r+6)))+relief*relax);
         V[j]=x+ux*dist;
         V[j+1]=y+uz*dist;
       }
