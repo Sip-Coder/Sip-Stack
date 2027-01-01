@@ -325,3 +325,5 @@ Use the results to compare a pose with its earlier version on the same rig. Each
 | [Village](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-porter) | Swing and deviation of the wrist, hand sockets, and travel speed | Check both crate handles at direction changes. Inspect the Harvester's palm from below. |
 
 Socket positions do not reveal every fingertip intersection. A smooth motion curve can also hide an implausible pose. Review the actual geometry from more than one angle before accepting a grip.
+
+[Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)

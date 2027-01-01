@@ -19,12 +19,14 @@ with sync_playwright() as pw:
           const {createController,FIXED_DT:dt}=await import('../characters/motion.js')
           const {setModelDetail}=await import('../characters/model-tier.js')
           const {heroStudy}=await import('../upgrades/hero.js')
+          const {fitHumminAnatomy}=await import('../upgrades/hero-anatomy.js')
           const name='hummin'
           const rig=createActor(name,1.85)
           const build=await loadAvatar(name,'high')
           rig.studio=true
           const pose=build(rig)
           setModelDetail(rig.root,'high')
+          fitHumminAnatomy(rig)
           const ctrl=createController(rig)
           await rig.loadSecondary()
           const enhance=heroStudy(rig)
