@@ -69,3 +69,30 @@ flat. Use adequate sampling and contact labels before attributing a
 finding to an animator. The verifier checks observed motion, replay,
 support and measured lengths. An audit may still flag estimated
 landmarks for manual review.
+
+## Check upper-arm negative space on Visitor 03
+
+```sh
+CHROME=/usr/bin/chromium python capture.py --actor Visitor03 --sections --out out/sections
+python sections.py out/sections/Visitor03.json
+```
+
+The optional probe intersects posed sleeve and sweater triangles with three
+horizontal planes. Each plane follows the corresponding arm at a fraction of
+the vertical distance from estimated shoulder to elbow. Subtract the outer
+sweater edge from the inner sleeve edge in the horizontal shoulder direction.
+Measurements are signed millimetres in a shoulder-aligned orthographic view.
+
+| Section down the arm | Left min / median / max | Right min / median / max |
+|---|---:|---:|
+| 40% | −20.5 / −17.0 / −15.5 | −20.8 / −18.4 / −15.9 |
+| 60% | 6.4 / 13.0 / 15.8 | 4.4 / 8.4 / 13.8 |
+| 80% | 28.8 / 38.5 / 47.6 | 30.3 / 34.6 / 46.4 |
+
+At 30 Hz the widest lower-sleeve openings occurred near 0.70 s on the
+right and 1.29 s on the left. Check those poses and the shoulder estimate
+alert at 7.01 s from front and three-quarter angles. The arm swings past
+the backpack strap. The strap can occupy part of the apparent space.
+Negative values indicate overlapping projections near the sewn shoulder,
+not proven cloth penetration. Do not globally narrow the shoulders based
+on the distal gap. Review the upper arm, elbow, clothing and bag separately.

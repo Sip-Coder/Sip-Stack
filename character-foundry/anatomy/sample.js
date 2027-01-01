@@ -1,6 +1,6 @@
 // Executed by Playwright inside the local people catalogue. All hooks are
 // scoped to a disposable study. No asset or module is patched on disk.
-async ({name, hz}) => {
+async ({name, hz, sections=false}) => {
   const T = await import('three');
   const {model} = await import('./models.js');
   const side = s => s > 0 ? 'left_' : 'right_';
@@ -128,6 +128,42 @@ async ({name, hz}) => {
       for (const [key,index] of [['heel',flat[0]],['toe',flat.at(-1)]])
         probes[k+key] = () => [D[index], D[index+1], D[index+2]];
     }
+    // Optional horizontal cross sections through posed triangles, measured
+    // in a shoulder-aligned front view. Signed projection is not collision.
+    const triangles = actor.geometry.index.array;
+    function edges(group, y, ux, uz, sign) {
+      let inner=Infinity, outer=-Infinity;
+      for (let j=group.start; j<group.end; j+=3) {
+        for (let e=0; e<3; e++) {
+          const a=3*triangles[j+e], b=3*triangles[j+(e+1)%3];
+          if ((D[a+1] > y) === (D[b+1] > y)) continue;
+          const r=(y-D[a+1])/(D[b+1]-D[a+1]);
+          const at=i=>D[a+i]+r*(D[b+i]-D[a+i]);
+          const x=sign*(ux*at(0)+uz*at(2));
+          inner=Math.min(inner,x);
+          outer=Math.max(outer,x);
+        }
+      }
+      return {inner,outer};
+    }
+    function measure(pose) {
+      const l=pose.left_shoulder, r=pose.right_shoulder;
+      const dx=l[0]-r[0], dz=l[2]-r[2], width=Math.hypot(dx,dz);
+      const ux=dx/width, uz=dz/width;
+      const torso=groups.find(g=>g.shirt);
+      const mm={};
+      for (const s of [-1,1]) {
+        const k=side(s);
+        const arm=groups.find(g=>g.side===s && g.name.startsWith('Sleeve'));
+        for (const f of [.4,.6,.8]) {
+          const y=(1-f)*pose[k+'shoulder'][1]+f*pose[k+'elbow'][1];
+          const gap=edges(arm,y,ux,uz,s).inner-edges(torso,y,ux,uz,s).outer;
+          if (!Number.isFinite(gap)) throw Error('Missing surface at '+y);
+          mm[k+Math.round(100*f)] = 1000*gap;
+        }
+      }
+      return mm;
+    }
     duration = spec.studioTiming.walk + spec.studioTiming.pause;
     task = 'walk';
     provenance = 'ISG Visitor 03 stride joints and outsole vertices. Arm centres estimated from sleeve deformation';
@@ -148,7 +184,7 @@ async ({name, hz}) => {
         if (dy < .00001) contacts.push(k+'heel');
         if (dy > -.00001) contacts.push(k+'toe');
       }
-      return {t,pose,contacts};
+      return {t,pose,contacts,...(sections ? {arm_gap_mm:measure(pose)} : {})};
     };
   } else throw Error('Unknown benchmark');
 
