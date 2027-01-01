@@ -31,3 +31,21 @@ At revision `0b5021905ffc443afd7693efd5aa474d5258b15e` all 11,206 jaw samples in
 | Visitor 03 | 53.57 | 918 / 3,380 | 82.41° at 8.600 s, profile and underside | 1.02° | 12.71 / 15.72 underneath |
 
 Aline's largest angle overall was 107.77° at 4.700 s and occluded in the five directions. In profile the visible junction borders the background. Visitor 03 also had a depth edge in profile. Neither profile gives a reliable two-sided luma measurement. Prioritize Chef Leo's under-jaw line for a controlled normal study. Preserve the chin plane and inspect directional light and shadow before softening a real crease.
+
+## Compare an isolated normal adjustment
+
+```sh
+CHROME=/usr/bin/chromium python benchmark.py http://127.0.0.1:8767 /tmp/normal-study --normal-study --size 1344
+python normal_review.py /tmp/normal-study > /tmp/normal-study/results.json
+```
+
+Open `normals.html` locally. The extra renders run only at the selected seam pose. Each starts from the same untouched input normals. On the anterior half of the upper two neck sections, rotate the normal toward the downward longitudinal tangent. Weight by the positive part of the anterior cosine. Use half strength on the middle section and full strength inside the skull. Restore the original array in a finally block. No geometry, materials, face normals, camera settings or motion inputs change. The experiment remains inside disposable test pages.
+
+At 1,344 px the original 45 PNGs and motion JSON per actor remained byte-identical to the separate control run. All 45 variant renders preserved dimensions, alpha and fully selected hair pixels.
+
+| Underside ΔY′ | Baseline | 10° | 20° | 30° |
+|---|---:|---:|---:|---:|
+| Chef Leo at 9.400 s | 17.14 | 15.82 | 13.62 | 10.75 |
+| Visitor 03 at 8.600 s | 15.72 | 13.38 | 10.81 | 8.07 |
+
+Aline's peak visible angle is on the profile silhouette. The depth screen rejects a luma comparison there. Review the matched panels manually. The 20° trial is worth reviewing on the two measured poses. It lowers local contrast by about 21% and 31% respectively. A larger tilt also darkens more of the visible throat. For Visitor 03 at 20° the 99th percentile of the largest absolute RGB channel change among affected underside pixels is seven levels, with an isolated maximum of 23. Review edge pixels and other lights. A small luma difference by itself does not establish anatomical correctness. This test does not establish temporal stability of a normal adjustment or justify a global production change.

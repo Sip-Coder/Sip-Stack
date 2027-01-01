@@ -21,12 +21,15 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--actor", choices=ACTORS, action="append")
     parser.add_argument("--size", type=int, default=448)
+    parser.add_argument("--normal-study", action="store_true",
+                        help="compare three temporary normal treatments at the same visible seam")
     parser.add_argument("--contacts", action="store_true",
                         help="trace neck columns through the jaw and shirt on Uni and ISG")
     parser.add_argument("--sequence", action="store_true",
                         help="full 60 Hz Hero sequence with secondary motion")
     parser.add_argument("--detail-tick", type=int, help="extra frame within the Hero sequence")
     args = parser.parse_args()
+    args.contacts |= args.normal_study
     if args.detail_tick is not None and (not args.sequence or not 0 <= args.detail_tick <= 810):
         parser.error("--detail-tick requires --sequence and a tick from 0 through 810")
     if args.contacts and (args.sequence or any(ACTORS[k][2] == "Heroes" for k in args.actor or [])):
@@ -51,7 +54,7 @@ def main():
             page.wait_for_selector("article")
             data = page.evaluate(script, dict(index=index, name=name, tab=tab, size=args.size,
                                               sequence=args.sequence, detail=args.detail_tick,
-                                              contacts=args.contacts))
+                                              contacts=args.contacts, normalStudy=args.normal_study))
             page.close()
             if errors:
                 raise RuntimeError(errors)

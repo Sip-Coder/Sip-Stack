@@ -1,4 +1,4 @@
-async ({index, name, tab, size, sequence, detail, contacts}) => {
+async ({index, name, tab, size, sequence, detail, contacts, normalStudy}) => {
   const T = await import('three');
   const {revision} = await import('../upgrades/revision.js');
   const {dispose} = await import('./models.js');
@@ -229,6 +229,45 @@ async ({index, name, tab, size, sequence, detail, contacts}) => {
       if (angle>excursion) {peak=f; excursion=angle;}
       frames.push(sample);
     }
+    // Experimental lighting only. Keep the posterior half and the two
+    // lower sections unchanged. Never carry a correction between renders.
+    function normalTrials() {
+      const {normal,position} = skin.geometry.attributes;
+      const begin = (neck.vert+2*count)*3;
+      const saved = normal.array.slice(begin,neck.to);
+      const trials = [];
+      for(const cap of [10,20,30]){
+        const values = saved.slice();
+        for(let j=2;j<=3;j++)for(let k=0;k<count;k++){
+          const front = Math.max(0,Math.cos(2*Math.PI*k/count));
+          if (!front) continue;
+          const i = neck.vert+j*count+k;
+          const n = new V().fromBufferAttribute(normal,i);
+          const down = new V().fromBufferAttribute(position,i-count)
+            .sub(new V().fromBufferAttribute(position,j===2 ? i+count : i)).normalize();
+          const axis = n.clone().cross(down);
+          if (axis.lengthSq() < 1e-10) throw Error('Invalid shading tangent');
+          const tilt = T.MathUtils.degToRad(cap*front*(j===3 ? 1 : .5));
+          n.applyAxisAngle(axis.normalize(),tilt).normalize().toArray(values,3*i-begin);
+        }
+        trials.push({cap,values});
+      }
+      function apply(values) {
+        normal.array.set(values,begin);
+        normal.needsUpdate=true;
+      }
+      return id=>{
+        try {
+          for(const {cap,values} of trials){
+            apply(values);
+            renderer.render(scene,camera);
+            images[id+'-tilt'+cap]=renderer.domElement.toDataURL().split(',')[1];
+          }
+        } finally {
+          apply(saved);
+        }
+      };
+    }
     const scene = new T.Scene();
     scene.background = new T.Color(0x344252);
     renderer = new T.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
@@ -303,6 +342,7 @@ async ({index, name, tab, size, sequence, detail, contacts}) => {
       rim.target.position.copy(target);
       sun.position.copy(target).add(axis(q,2,3,4));
       rim.position.copy(target).add(axis(q,-3,2,-4));
+      const trials = normalStudy && key==='seam' ? normalTrials() : null;
       for(const [view,dir] of Object.entries(views)) {
         camera.position.copy(target).add(axis(q,...dir).normalize().multiplyScalar(2));
         camera.up.copy(up);
@@ -310,6 +350,7 @@ async ({index, name, tab, size, sequence, detail, contacts}) => {
         renderer.render(scene,camera);
         const id = key+'-'+view;
         images[id] = renderer.domElement.toDataURL().split(',')[1];
+        trials?.(id);
         scene.overrideMaterial = depth;
         scene.background.set(0);
         renderer.render(scene,camera);
