@@ -6,7 +6,7 @@ from pathlib import Path
 
 from validate import RULES, add, mul, validate
 
-# Neutral right palm faces +Z. Finger lengths go from proximal to distal.
+# Neutral left palm faces +Z. Finger lengths go from proximal to distal.
 # Thumb begins at CMC, so its first link is the metacarpal.
 LAYOUT = {
     "thumb": ((-31, -47, 6), (39, 29, 23), (11, 10, 9, 8)),
@@ -24,11 +24,11 @@ PROPS = {
 }
 # Heading in the palm plane followed by three relative flexions.
 ANGLES = {
-    "relaxed": [[-28, 58, 18, 15], [-5, 12, 21, 10], [0, 17, 25, 13],
+    "relaxed": [[-32, 38, 19, 10], [-5, 12, 21, 10], [0, 17, 25, 13],
                 [4, 22, 30, 16], [10, 26, 36, 21]],
-    "fist": [[36, 9, 61, 57], [0, 72, 98, 61], [0, 76, 101, 65],
+    "fist": [[36, 5, 52, 42], [0, 72, 98, 61], [0, 76, 101, 65],
              [0, 78, 101, 64], [0, 80, 98, 59]],
-    "point": [[18, 14, 57, 36], [-4, 0, 4, 2], [1, 75, 99, 58],
+    "point": [[16, 8, 46, 50], [-4, 0, 4, 2], [1, 75, 99, 58],
               [3, 78, 99, 61], [6, 79, 95, 58]],
     "pinch": [
         [5.703, 32.537, 38.641, 22.198],
@@ -104,7 +104,7 @@ def pose_frame(pose, side="R", controls=None):
             palm["surface"].append((x, y, 9 + max(0, x/30)*cup*4))
     if pose in PROPS:
         frame["object"] = dict(PROPS[pose])
-    if side == "L":
+    if side == "R":
         def mirror(p):
             return (-p[0], p[1], p[2])
         for name, bones in frame["digits"].items():

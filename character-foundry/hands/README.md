@@ -13,7 +13,7 @@ python fit.py glass output/stem.json > output/thin-stem.json
 python validate.py output/thin-stem.json
 ```
 
-These 14 original studies are starting poses for both sides. They are generic adult-sized proxies, not actor measurements or MANO exports. Use the measured local scale of the target character. Each frame is a JSON object in millimetres. +Y points toward the knuckles, +Z toward the palm surface. Reflect X for the opposite side. A prop must be in this same frame. In a shot transform both hand and prop from the same animation sample.
+These 14 original studies are starting poses for both sides. They are generic adult-sized proxies, not actor measurements or MANO exports. Use the measured local scale of the target character. Each frame is a JSON object in millimetres. +Y points toward the knuckles, +Z toward the palm surface. The right thumb socket is on +X, the left on −X. Reflect X for the opposite side. A prop must be in this same frame. In a shot transform both hand and prop from the same animation sample.
 
 * `wrist` and `forearm_end` are independently measured joint centres. The palm supplies sockets, neutral tangents, an inward normal, thumb opposition and surface samples. Do not infer sockets from the measured digit roots when auditing a rig.
 * Each of five named chains has three links with ordered joint labels, start and end centres, and two positive radii. Thumb CMC–MCP–IP includes the mobile metacarpal. Never add a thumb DIP. The other links start at MCP–PIP–DIP. Use the little and ring metacarpals to cup the palm.
@@ -77,3 +77,24 @@ Use multiple camera views with the same seed for comparison. They are independen
 ### Optional landmark overlay
 
 Install MediaPipe and Pillow in their own environment and supply a reviewed task file locally. Run `python landmarks.py output/benchmark /path/to/hand_landmarker.task`. The overlays and `landmarks/detections.json` include candidates and explicit manual-review statuses. They do not modify masks, change grips or override rejection. A missed detection behind the apple is not a missing-digit diagnosis.
+
+## Blender rig and retopology studies
+
+Use Blender 4.3.2 in a **fresh background process**. These tools refuse an open file. Give each build a new destination. The generator only accepts human study proportions from `poses.py` or a fitted grasp from `fit.py`. Keep artist files and downloaded meshes out of the study directory.
+
+```sh
+python poses.py output/frames
+blender -b --factory-startup --python-exit-code 1 -P blender_hand.py -- output/rigs output/frames/*.json
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P verify_rig.py -- output/rigs/*.blend
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P render_studies.py -- output/clay output/rigs/*-R.blend
+```
+
+A JSON audit is written for every evaluated study. A rejected frame emits no new blend and the process exits nonzero. The surface audit checks a connected skin, BVH overlap of non-neighbor faces, prop separation on the subdivided mesh and the distal weighted vertices of every required pad. This is discrete geometry validation, not swept collision detection. Preview clay renders are pose studies. The shaft and sphere are contact proxies.
+
+* The forearm cut has one 28-edge boundary. Match this loop to a duplicate wrist on a working copy. Preserve the character's existing silhouette, color, detail maps and hand scale. Rebuild edge flow on that copy instead of using voxel remesh as a final deformation cage.
+* Each finger socket shares its web with the next. The thumb exits a separate thenar opening. Rings narrow before joints, leave space inside the bend, broaden at the knuckles and flatten over the nail patch. Keep nail faces on the skin. No separate pinky shell is needed.
+* The armature has a forearm, palm, four metacarpals and 15 joint links. Keep the palm cupping weights when transferring a binding. Do not count the thumb metacarpal twice. Inspect the wrist while twisting the forearm. Match seam positions and normals on both sides of the join.
+* Each study has its own rest pose and matching topology. It is not a keyed animation. To adjust a contact, select the distal link in Pose mode, enable its **Pad target** IK constraint and move the matching `Pad.<digit>.<side>` empty. It targets the centre of the pad, so leave the pad radius between target and prop. Stretch is disabled. The middle and terminal joints use local X flexion limits relative to that pose. Keep the thumb base free to oppose. FK locks alone do not certify a new pose.
+* The smoke test opens each exported rig, verifies weights, joint count, targets and bone lengths, moves the index pad about 1 mm, and checks that the MCP remains seated. It never saves edits. Rebuild and repeat the actual surface audit for new poses. Never apply this retopology to Hummin.
+
+For a reproducible temporary build use `python smoke.py`. It runs the unit suite, exports all 14 studies, reopens and exercises the IK bindings, then checks that an intersecting thumb fails without writing a blend file. This gate is local because the repository character workflow filters out the foundry path.
