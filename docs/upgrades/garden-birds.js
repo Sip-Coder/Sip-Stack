@@ -172,6 +172,41 @@ const step={
 };
 const press=(t,start,peak,end)=>ease(t,start,peak)*(1-ease(t,peak,end));
 
+// life/birds builds alternating primary and covert strips, each seven
+// rows of three vertices. Rotate around each shaft's own insertion.
+// Bake the chord first so turning a narrow swallow fan preserves length.
+function primaryFan(fan,side) {
+  const g=fan.geometry;
+  g.scale(1,1,fan.scale.z);
+  fan.scale.z=1;
+  const {position,normal}=g.attributes;
+  const rest=position.array.slice(),normals=normal.array.slice();
+  const strips=[],width=21;
+  for(let i=0;i<position.count;i+=width) {
+    const root=new T.Vector3().fromBufferAttribute(position,i+1);
+    const axis=new T.Vector3().fromBufferAttribute(position,i+width-2).sub(root).normalize();
+    strips.push({i,root,axis,order:Math.floor(i/(2*width))/9,cover:(i/width)%2});
+  }
+  const v=new T.Vector3(),q=new T.Quaternion(),twist=new T.Quaternion(),up=new T.Vector3(0,1,0);
+  position.setUsage(T.DynamicDrawUsage);
+  normal.setUsage(T.DynamicDrawUsage);
+  return (recovery,drive)=>{
+    for(const {i,root,axis,order,cover} of strips) {
+      // The outer primaries slot apart under load and turn edge-on
+      // during recovery. Their shorter coverts stay close to the hand.
+      const spread=(order-.5)*(.11*drive-.074*recovery);
+      const angle=(cover?.28:1)*(.39-.24*order)*recovery;
+      q.setFromAxisAngle(up,side*(.093*recovery+spread));
+      q.multiply(twist.setFromAxisAngle(axis,side*angle));
+      for(let j=i;j<i+width;j++){
+        v.fromArray(rest,3*j).sub(root).applyQuaternion(q).add(root).toArray(position.array,3*j);
+        v.fromArray(normals,3*j).applyQuaternion(q).toArray(normal.array,3*j);
+      }
+    }
+    position.needsUpdate=normal.needsUpdate=true;
+  };
+}
+
 export function gardenBird(root,name) {
   const astra=name==='Barn swallow';
   if(astra)flock(root,{sceneKey:'village',kind:'swallow',count:1,center:[0,0,0],radii:[1,1],perch:[0,0,0]});
@@ -188,8 +223,7 @@ export function gardenBird(root,name) {
   const wings=[-1,1].map(side=>{
     const wing=bird.getObjectByName('wing'+side),tip=bird.getObjectByName('wrist'+side);
     // The primaries are a separate fan on the handwing.
-    const fan=tip.children[1],chord=fan.scale.z;
-    return {side,wing,tip,fan,chord};
+    return {side,wing,tip,fan:primaryFan(tip.children[1],side)};
   });
   const rate=species[name][5];
   const gull=name==='Gull';
@@ -240,12 +274,11 @@ export function gardenBird(root,name) {
     // Retract on the rising half-stroke. The outer feathers trail
     // the wrist, with a smaller sweep on the broad gull wing.
     const recovery=force*ease(cos(phase-.22),-.45,.92);
-    for(const {side,wing,tip,fan,chord} of wings){
+    for(const {side,wing,tip,fan} of wings){
       const fold=1-extend;
       const lift=.101+.693*force*sin(phase)-side*.16*bank;
       const tuck=sweep*recovery;
-      fan.rotation.y=side*.09*recovery;
-      fan.scale.z=chord*(1-.12*recovery);
+      fan(recovery,force*ease(-cos(phase-.22),-.45,.92));
       wing.position.x=side*(.084+.037*fold);
       wing.scale.set(1-.42*fold,1,1-.53*fold);
       wing.rotation.set(-1.09*fold+.099*force*cos(phase),side*(1.52*fold+.08*tuck),side*lift,'YXZ');
