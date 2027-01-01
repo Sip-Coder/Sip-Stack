@@ -12,8 +12,10 @@ CHECKS = (
     'reviews', 'face-contour', 'wrist-blend', 'wrist-fit', 'nape',
     'visitors', 'visitor-stride', 'campus-grasp', 'campus-grading',
     'campus-grip-material', 'neckwear', 'fibre-motion', 'anatomy',
-    'hero-continuity', 'equip-continuity',
-    'village-oars', 'astra-hands', 'actors',
+    'hero-continuity', 'hero-hands', 'servo',
+    'equip-continuity', 'equip-cradle',
+    'village-oars', 'village-walk', 'astra-hands', 'astra-press',
+    'wildlife-perch', 'actors',
 )
 
 
