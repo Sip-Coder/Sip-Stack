@@ -77,7 +77,7 @@ class Graph(unittest.TestCase):
             for file in ["measurements.json", stem+".api.json"]:
                 (path/file).write_text("{}")
 
-            def fake(graph, port, target):
+            def fake(graph, port, target, resume):
                 im.save(target)
                 return "fixture"
 
@@ -93,3 +93,25 @@ class Graph(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "outside"):
                     publish(path, prefix, "bad", {}, 8188)
                 self.assertFalse((path/"bad.png").exists())
+
+    def test_recover_only_matching_history(self):
+        from comfy import collect
+        graph = workflow("leo", "leo-lateral")
+        calls = []
+
+        def api(path):
+            calls.append(path)
+            if path == "history/job-3":
+                record = {"prompt": [7, "job-3", graph], "status": {"status_str": "success"},
+                          "outputs": {"16": {"images": [{"filename": "render.png"}]}}}
+                return json.dumps({"job-3": record})
+            return b"image"
+
+        with TemporaryDirectory() as folder:
+            target = Path(folder)/"result.png"
+            with self.assertRaisesRegex(ValueError, "match saved graph"):
+                collect(api, workflow("pia", "pia-palm"), "job-3", target)
+            self.assertFalse(target.exists())
+            self.assertEqual(collect(api, graph, "job-3", target), "job-3")
+            self.assertEqual(target.read_bytes(), b"image")
+            self.assertEqual(calls, ["history/job-3", "history/job-3", "view?filename=render.png"])
