@@ -3,6 +3,42 @@
 Offline validation only. The production renderer and Original do not import this directory.
 From here run `node --test` with Node 22 or newer. No package install is required for the core.
 
+## Run all six scenarios
+
+From this directory use Node 22+, Python 3.10+, Python Playwright and its
+Chromium browser. Set `CHROME` to an installed Chromium executable when
+needed. Install the pinned **offline only** packages in the ignored directory.
+
+```sh
+npm install --prefix .bench --ignore-scripts --no-audit --no-fund --save-exact three@0.170.0 three-mesh-bvh@0.8.3 @dimforge/rapier3d-compat@0.19.3
+python validate.py --stills --experiments
+```
+
+The command starts its own loopback servers. It runs unit tests, fresh
+captures, the BVH comparison, mutation controls, the measured screen and
+a desktop/mobile review check. Optional `--stills` adds 14 labeled images.
+Optional `--experiments` adds timing data and separate candidate results.
+Only experiments need Rapier. Use `--reuse` with the same options to recheck
+saved evidence. Stale or missing inputs fail verification.
+
+| Exit | Meaning |
+|---|---|
+| 0 | All measured baseline conditions passed |
+| 1 | At least one physical interaction was rejected |
+| 2 | Incomplete validation or a tooling failure |
+
+Open `.bench/review.html` or inspect `.bench/interaction-review.zip`.
+The zip contains the standalone page, traces, receipts, test outputs,
+diagnostics, optional experiments and a SHA-256 manifest. Extract it
+into an empty `.bench` at the matching code revision to recheck. Keep
+the archive itself elsewhere when running the command again. Results
+for Uni and Sip Academy are combined only if both editions pass.
+The report retains their individual measurements.
+
+On docs tree `43ba4be5d151`, expect exit **1**. Porter, spoon and vat pass.
+Picker, tasting host and apple fail. A passing candidate never overrides
+a baseline rejection. See below for the scope of each observation.
+
 ## Trace contract
 
 Use metres, seconds and one shared coordinate frame per trace. Inspect world matrices after posing.
