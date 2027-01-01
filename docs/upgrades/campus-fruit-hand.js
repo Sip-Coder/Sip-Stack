@@ -19,7 +19,21 @@ export function fruitHand(m,actor,hand,centre,radius) {
   const size=m.man?1.1:1;
   const pts=Array.from({length:681},()=>vec());
   const index=pts.map((_,i)=>i);
-  const widths=[1.12,1,.955,1.003,.947,.885,.917,.85,.818,.774,.593,.265];
+  const widths=[1.12,.988,.914,1.012,.92,.832,.899,.815,.809,.778,.60,.265];
+  const {color,stitch}=actor.body.geometry.attributes;
+  // Keep the shared nail and crease chart. Fit the plate to each digit
+  // and warm the loaded pulp without changing the actor's base skin tone.
+  function finish(i,back,k,f){
+    const v=hand.vert+i;
+    const load=max(0,-back)*bell((k-8)/1.65);
+    const fold=max(0,back)*(bell((k-3)/.92)+.6*bell((k-6)/.78));
+    color.setXYZ(v,color.getX(v)*(1+.041*load+.012*fold),
+      color.getY(v)*(1-.047*load-.024*fold),color.getZ(v)*(1-.036*load-.018*fold));
+    if(f<4&&k>=7){
+      const x=(26.4-17.6*f)*100;
+      stitch.setX(v,Math.round(x+(stitch.getX(v)-x)*[1.04,.98,1.06,1.17][f]));
+    }
+  }
   const normal=(h,a)=>vec((radius(h-.01)-radius(h+.01))*50,sin(a),cos(a)).normalize();
   const at=(h,a,d)=>vec(h,radius(h)*sin(a),radius(h)*cos(a)).addScaledVector(normal(h,a),d);
   // The proximal joints are staggered. The little finger starts nearer
@@ -36,7 +50,8 @@ export function fruitHand(m,actor,hand,centre,radius) {
     const offset=start.sub(at(level[f],startAngle,r+.03));
     const centres=[],pads=[];
     for (let k=0;k<12;k++) {
-      const t=station[k],blend=ease(t,0,.6);
+      // Offset the hinge stations independently, keeping both ends fixed.
+      const t=station[k]+[.009,-.008,.004,.022][f]*sin(PI*station[k]),blend=ease(t,0,.6);
       const a=lerp(startAngle,distal[f]+(size-1)*.82,t);
       const h=level[f]+[.104,.018,-.05,-.093][f]*t;
       const c=at(h,a,r*(1.009-.292*t)+.021+.14*bell((k-3)/1.24));
@@ -50,10 +65,12 @@ export function fruitHand(m,actor,hand,centre,radius) {
       const across=tangent.clone().cross(pads[k]).normalize();
       const dorsal=across.clone().cross(tangent);
       for(let j=0;j<8;j++){
-        const theta=j*PI/4, back=cos(theta), edge=sin(theta), width=r*widths[k];
+        const theta=j*PI/4, back=cos(theta), edge=sin(theta), width=r*widths[k]*(1-[.022,0,.034,.074][f]*ease(k,2,8));
+        const pulp=bell((k-8.6)/1.34);
+        finish(ring(f,k,j),back,k,f);
         const depth=width*((back>0?.904:.992)-(back>0?.163:.053)*ease(k,4,8));
-        pts[ring(f,k,j)].copy(centres[k]).addScaledVector(across,edge*width)
-          .addScaledVector(dorsal,back*depth);
+        pts[ring(f,k,j)].copy(centres[k]).addScaledVector(across,edge*width*(1-.055*back*pulp))
+          .addScaledVector(dorsal,back*depth*(1+.069*pulp*max(0,-back)));
       }
     }
   }
@@ -89,9 +106,13 @@ export function fruitHand(m,actor,hand,centre,radius) {
       const back=max(0,d);
       const crest=back*bell((k-8)/1.5)*.123*(1+cos(3.65*(h-.86)));
       const heel=max(0,-u)**3*bell((k-5)/2.5);
+      // Carry the ulnar pad into the fifth metacarpal. Leave the
+      // wrist rings and the three object registration points untouched.
+      const pad=max(0,-u)**4*bell((k-5.9)/2.18)*ease(k,2,4);
+      const web=bell((k-6)/1.42)*ease(u,.81,1)*ease(k,2,4);
       const mound=max(0,-d)*bell((h-1.1)/1.4)*bell((k-5)/1.8);
-      pts[cursor++].set(lerp(h,target.x,arc),along,
-        lerp(depth,target.z,arc)+crest-.258*heel-.34*mound-
+      pts[cursor++].set(lerp(h,target.x,arc)-.238*size*pad,along-.114*web,
+        lerp(depth,target.z,arc)+crest-.258*heel-.34*mound+(.27*d-.119)*pad-.159*web-
           .809*max(0,-d)*bell((k-8.25)/1.79)*bell((h+.21)/2.04));
     }
   }
@@ -114,7 +135,11 @@ export function fruitHand(m,actor,hand,centre,radius) {
     const r=[0,1.093,1.08,1.046,.994,1.01,.926,.863,.801,.567,.273][k]*size;
     for(let j=0;j<8;j++) {
       const a=PI*j/4;
-      pts[ring(4,k,j)].copy(thumb[k]).addScaledVector(across,r*sin(a)).addScaledVector(dorsal,r*.91*cos(a));
+      const cushion=bell((k-7)/1.48);
+      finish(ring(4,k,j),cos(a),k,4);
+      pts[ring(4,k,j)].copy(thumb[k])
+        .addScaledVector(across,r*sin(a)*(1+.045*cushion))
+        .addScaledVector(dorsal,r*cos(a)*(.91-.073*cos(a)*cushion));
     }
   }
   for(let i=182;i<209;i++)index[i]=162+(i-182)%20;
