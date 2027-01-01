@@ -33,7 +33,11 @@ class Limits:
 
 
 def angle(a, b):
-    return math.degrees(math.acos(max(-1., min(1., dot(unit(a), unit(b))))))
+    # atan2 stays well conditioned at straight knees and deep flexion.
+    x, y, z = u = unit(a)
+    i, j, k = v = unit(b)
+    sine = math.hypot(y*k-z*j, z*i-x*k, x*j-y*i)
+    return math.degrees(math.atan2(sine, dot(u, v)))
 
 
 def axes(p):

@@ -205,3 +205,21 @@ scene. It tests calibration, split forearm endpoints, frame restoration
 and a deliberate 100 mm root slide. Blender 4.3.2 measured 100.00002 mm on
 21 samples at 30/1.001 fps. Custom DEF naming schemes need an explicit
 adapter. Rigify-generated scripts or rigs are not included in this lab.
+
+## Scrub the captures
+
+Generate a self-contained page in a new file after capture. Open the
+result in a browser. It does not load remote resources.
+
+```sh
+python review.py out/compare.html out/Visitor03.json out/Porter.json out/Harvester.json out/Astra.json
+CHROME=/usr/bin/chromium python check_review.py out/compare.html
+```
+
+Select a take and move the timeline, click the knee graph or jump to a
+review flag. Reverse plays the captured data backward. The separate
+capture step evaluates the actual rig backward. Rotate the two views
+together to inspect a knee or shoulder. Gold shows the coarse mass
+estimate. Feet and knee angles use anatomical left and right. Geometry
+is schematic. No rendered clothing or anatomical surface is implied.
+The test writes a PNG beside the page and requires Python Playwright.
