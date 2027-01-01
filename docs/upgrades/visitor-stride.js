@@ -129,7 +129,10 @@ export function visitorStride(m,c,walk,lateral,bank,twist,study,lean) {
   const slim=[.192,.232,.186,.178,.198,.223];
   const broad=[.147,.172,.132,.148,.142,.198];
   const clearanceAngle=satchel ? .278 : (man ? broad : slim)[spec.style];
-  const flare=clearanceAngle+.016*walk*cos(2*PI*c+.28)**2+.008*study;
+  // The slim jacket brushes the free sleeve as the hip passes under
+  // it in single support. Reserve about 4 mm at the cuff only in stride.
+  const sleeveEase=!man && !pack && spec.style===1 ? .014*walk : 0;
+  const flare=clearanceAngle+sleeveEase+.016*walk*cos(2*PI*c+.28)**2+.008*study;
   const support=groundedSteps(m,c,walk,sway,bank,twist,study,lean,4,length,track,clearance,pack,0,-1,true);
   // Bring the elbow in first. Recover most of the lost reach at the
   // wrist so the cuff can still pass the belt, bag or guide.
