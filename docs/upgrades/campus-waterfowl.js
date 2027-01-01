@@ -146,18 +146,28 @@ export function waterfowl(root,id) {
   root.add(hull);
   const q=new T.Quaternion(),origin=new T.Vector3(.291,.168,0);
   const turn=new T.Euler(),v=new T.Vector3();
+  const offset=.28*sin(id);
   return t=>{
-    const phase=rate*t+.28*sin(.87*t+id);
+    // Ease both reversals within the stroke so the paddles repeat after
+    // 2π/rate even while the bird looks around and follows the swell.
+    const stroke=rate*t+offset,phase=stroke-.05*sin(2*stroke);
     const scan=sin(.97*t+id*.37),look=.316*scan+.146*cos(1.59*t);
     const dip=ease(-sin(1.217*t+id),.47,.98),bow=(swan?.23:goose?.196:.153)*dip;
-    hull.rotation.set(.046*sin(phase),-.19+.196*sin(.83*t),.022*cos(phase*2),'YXZ');
-    hull.position.y=.008*cos(phase*2)+.004*cos(2.46*t);
+    // The study tracks the mean swimming speed. Each push adds a small
+    // surge along the heading, with peak speed 15° after mid-stroke.
+    const heading=-.19+.196*sin(.83*t),surge=-.012*sin(2*phase-PI/6);
+    hull.rotation.set(.046*sin(phase),heading,.022*cos(phase*2),'YXZ');
+    hull.position.set(surge*cos(heading),.008*cos(phase*2)+.004*cos(2.46*t),-surge*sin(heading));
     wingPair.rotation.z=.009*sin(phase*2)-.015*dip;
     for(const {side,shin,foot} of feet){
-      const a=phase+(side<0?PI:0),drive=.5+.5*sin(a);
+      const a=phase+(side<0?PI:0);
       shin.rotation.z=-.144+.621*cos(a);
-      foot.rotation.z=.14+.768*drive;
-      foot.scale.z=.55+.45*drive;
+      // Open over the last third of recovery and feather near the end
+      // of the drive. Set pitch in hull space so the shank never rolls
+      // the toes up through the ankle as it swings aft.
+      const open=ease(sin(a+PI/6),-.45,.45);
+      foot.rotation.z=.10+1.11*open-shin.rotation.z;
+      foot.scale.z=.55+.45*open;
     }
     // Turn the upper neck with the head. Transform each rest ring just
     // once and keep the base seated inside the breast at full extension.
