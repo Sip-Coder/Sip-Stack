@@ -1,7 +1,8 @@
-import {readFileSync} from 'node:fs';
+import {evidence} from './evidence.mjs';
 import {freeDrop,parcels} from './release.mjs';
 import {checkPicker} from './picker-check.mjs';
-const read=name=>JSON.parse(readFileSync(new URL('./.bench/'+name+'.json',import.meta.url)));
+const captures=evidence(['picker','host']);
+const read=name=>captures[name].data;
 const picker=read('picker'), host=read('host');
 const baseline=checkPicker(picker), trial=checkPicker(freeDrop(picker));
 const {releases,ledger}=parcels(host);
