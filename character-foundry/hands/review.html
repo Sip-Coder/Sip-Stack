@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Sip Stack · Hand review</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f3ee;color:#30212c;margin:0 auto;width:min(94%,1320px);font:16px/1.5 system-ui}
+h1{font:clamp(32px,5vw,60px)/1.1 Georgia;margin:1em 0 .2em}h2{margin:0}p{color:#644e56;margin:.25em 0 1em;font-variant-numeric:tabular-nums}
+section{border-top:1px solid #cbbfb4;margin:2em 0;padding-top:1em;break-inside:avoid}
+button{background:none;color:inherit;font:inherit;font-size:13px;border:0;cursor:pointer;padding:0}
+nav button{border-radius:2em;padding:6px 16px;margin:0 4px 10px 0;background:#e8ded6}
+button[aria-pressed=true]{background:#653451;color:white}
+.strip:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+img{width:100%;display:block;margin-bottom:4px}dialog{background:#fff9f2;border:0;padding:12px;color:inherit}
+dialog img{width:min(84vw,78vh,900px)}dialog::backdrop{background:#201a20db}
+@media(max-width:700px){.strip:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
+<body>
+<h1>Sip Stack · Hand review</h1>
+<p>Upgrade II &nbsp; / &nbsp; Choose a layer, then select a frame to enlarge it.
+A proof shows depth inside the hand mask. Check the silhouette and the prop edge.</p>
+<!--ROWS-->
+<dialog><button aria-label="Close enlarged frame"><img alt=""><span></span> · Close</button></dialog>
+<script>
+const modal = document.querySelector('dialog');
+modal.onclick = () => modal.close();
+for (const section of document.querySelectorAll('section')) {
+  const tabs = section.querySelectorAll('nav button');
+  const strips = section.querySelectorAll('.strip');
+  tabs.forEach((tab,index) => tab.onclick = () => {
+    tabs.forEach((other,i) => other.setAttribute('aria-pressed',String(index === i)));
+    strips.forEach((strip,i) => strip.hidden = index !== i);
+  });
+  for (const frame of section.querySelectorAll('.frame')) {
+    frame.onclick = () => {
+      const source = frame.querySelector('img');
+      modal.querySelector('img').src = source.src;
+      modal.querySelector('span').textContent = source.alt;
+      modal.showModal();
+    };
+  }
+}
+</script></body></html>
