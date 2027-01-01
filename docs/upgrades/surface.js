@@ -60,7 +60,9 @@ float labKind=labType;
 vec2 labUV=labPoint.xy+vec2(.58,-.36)*labPoint.z;
 #ifdef LAB_CAMPUS
   // Preserve the authored shirt panels, apron crests, and facial UVs.
-  if (cloth.z>.5) {
+  if (abs(cloth.z)<.5 && cloth.w < -31.) {
+    labKind=5.; // brass clasp, separate from the ribbon dye
+  } else if (cloth.z>.5) {
     labKind=cloth.z>9.5?2.:1.;
     labUV=cloth.xy;
   } else if (cloth.z<-.5) {
@@ -154,6 +156,9 @@ if (labKind<.5) {
   labPattern=.057*yarn+.017*twill+.052*labGrain;
   labTint=.78;
   labSatin=.13;
+  #ifdef LAB_CAMPUS
+    if(cloth.w < -30.)labSatin=.24;
+  #endif
 } else if (labKind<2.5) {
   labPattern=.17*labGrain+.026*labLine((labUV.x-labUV.y)*290.);
   labTint=.16;
@@ -210,6 +215,22 @@ if (labDye.r>=0.) {
 diffuseColor.rgb=labInk*(1.+labDetail*labPattern);
 `;
 
+// Campus skin and neckwear use Blinn-Phong. The standard shader's
+// roughness adjustment alone never reached these surfaces.
+const campusFinish = /* glsl */`
+#ifdef LAB_CAMPUS
+  if(labKind<.5){
+    material.specularColor=mix(material.specularColor,vec3(.023,.021,.019),.65)
+      *clamp(labGloss,0.,1.4);
+    material.specularShininess=24.+19.*studioOil;
+  } else if(cloth.w < -30. && cloth.z>=0.){
+    bool brass=labKind==5.;
+    material.specularColor=(brass?vec3(.49,.31,.13):vec3(.042,.036,.033))*labGloss;
+    material.specularShininess=brass?54.:32.;
+  }
+#endif
+`;
+
 const reflectance = /* glsl */`
 float labRim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
 vec3 labEdge=labKind<.5?vec3(1.,.51,.29):(labKind>2.5&&labKind<3.5?labInk:vec3(.85,.93,1.));
@@ -241,7 +262,7 @@ function shoulderFit(shader,yoke) {
   );
 }
 
-function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
+function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke, campus) {
   // The campus swallows and pond fish have painted faces without normals.
   // Derive the face normals in the fragment shader for animated geometry.
   const base = source.isMeshBasicMaterial
@@ -255,10 +276,20 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
   const position = fixed ? 'labRest' : 'position';
   const original = source.customProgramCacheKey();
   const grain=relief('labUV','labDetail','float(labKind<.5)','float(labKind==1.)','float(labKind==2.)');
-  base.customProgramCacheKey = () => [original, 'lab-3', marker, position, source.userData.cut != null,!!yoke].join('|');
+  base.customProgramCacheKey = () => [original, 'lab-4', marker, campus, position, source.userData.cut != null,!!yoke].join('|');
   base.onBeforeCompile = (shader, renderer) => {
     source.onBeforeCompile(shader, renderer);
     if (yoke) shoulderFit(shader,yoke);
+    // The lids and hair include separate, subpixel meshes. Interpolate
+    // pigment on the same covered samples as the face material, so a
+    // steep colour gradient cannot turn negative at an uncovered centre.
+    if (campus && base.vertexColors) {
+      for (const stage of ['vertex','fragment']) {
+        const color = 'color_pars_' + stage;
+        shader[stage+'Shader'] = shader[stage+'Shader'].replace('#include <'+color+'>',
+          T.ShaderChunk[color].replaceAll('varying ', 'centroid varying '));
+      }
+    }
     // The background crowd carries the same tissue IDs as a full worker.
     // Its simpler material does not forward them to the fragment shader.
     if (marker === 'LAB_VILLAGE' && !source.isMeshPhysicalMaterial) {
@@ -285,6 +316,7 @@ function upgrade(source, geometry, uniforms, kind, fixed, scale, yoke) {
           if(labKind==1.)baseRough=max(.78,baseRough);
           roughnessFactor=clamp(baseRough-labGloss*labSatin*.47,.125,1.);`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+grain)
+        .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n'+campusFinish)
         .replace('#include <opaque_fragment>', reflectance+scatter+'\n#include <opaque_fragment>');
   };
   return base;
@@ -305,6 +337,7 @@ export async function createSurface(root, row, signal) {
     return {value:cloth};
   }
   const bindings = new Map(), variants = new Map();
+  const campus = row.kind === 'Human' && (row.tab === 'Uni' || row.tab === 'Sip Academy');
   const chest = row.tab === 'Heroes' && root.children[0].userData.yoke;
   let shoulderDepth;
   if(chest) {
@@ -322,7 +355,11 @@ export async function createSurface(root, row, signal) {
     const fixed = pos.usage === T.DynamicDrawUsage && !node.isSkinnedMesh;
     // Position is a live stream on CPU-posed visitor, campus and tour rigs.
     // Keep a separate surface coordinate across pose updates.
-    if (fixed && !geometry.attributes.labRest) geometry.setAttribute('labRest',new T.BufferAttribute(pos.array.slice(),3));
+    if (fixed && !geometry.attributes.labRest) {
+      const rest=new T.BufferAttribute(pos.array.slice(),3);
+      node.userData.mapFaceGrain?.(rest);
+      geometry.setAttribute('labRest',rest);
+    }
     let scale = 1;
     if (row.kind === 'Sculpture' || row.kind === 'Wildlife') {
       // Astra reserves a larger CPU stream than the active triangle list.
@@ -341,7 +378,7 @@ export async function createSurface(root, row, signal) {
       const key = [m.uuid,kind,fixed,scale,!!yoke,village].join('|');
       if (!variants.has(key)) {
         const shared=village ? {...uniforms,labShirt:villageShirt(village)} : uniforms;
-        variants.set(key,upgrade(m,geometry,shared,kind,fixed,scale,yoke));
+        variants.set(key,upgrade(m,geometry,shared,kind,fixed,scale,yoke,campus));
       }
       return variants.get(key);
     }

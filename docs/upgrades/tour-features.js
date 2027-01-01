@@ -1,9 +1,12 @@
 // Both tours export the same portrait topology. Keep the different face
 // proportions, hairlines and features of each visitor and cellar worker.
 import * as T from 'three';
+import {lidArc} from './orbital-motion.js';
+import {easeJaw} from './jaw-contour.js';
 import {lidSkin,mouth} from './campus-countenance.js';
-import {stain} from './campus-features.js';
+import {lowerCheek,stain} from './campus-features.js';
 import {comb} from './campus-comb.js';
+import {facialHair} from './tour-beards.js';
 
 const {abs,exp,sin,cos,PI,max}=Math;
 const rise=T.MathUtils.smoothstep;
@@ -15,18 +18,18 @@ function sweeps({indices:I,groups},group) {
   const end=groups[group+1]?.start??I.length;
   const result=[];
   for(let i=groups[group].start;i<end;) {
-    const start=I[i],width=max(I[i+1],I[i+2])-start;
+    const begin=i,start=I[i],width=max(I[i+1],I[i+2])-start;
     const closed=I[i+6*(width-1)]===start+width-1;
     const step=6*(closed?width:width-1);
     if(step<6) throw Error('Invalid portrait rings');
     let rows=1;
     do {i+=step;rows++;} while(i<end&&I[i]===start+width*(rows-1));
-    result.push({width,rows,from:3*start,to:3*(start+rows*width)});
+    result.push({start:begin,end:i,width,rows,from:3*start,to:3*(start+rows*width)});
   }
   return result;
 }
 
-function shape(m,mesh,face,flare,half,aged,stubble) {
+function shape(m,mesh,face,flare,half,aged) {
   const {V,N,head}=m,{color,locks}=mesh.geometry.attributes;
   const man=head>160;
   // Work in the author's cm frame on the face AND attached eyebrows,
@@ -35,8 +38,12 @@ function shape(m,mesh,face,flare,half,aged,stubble) {
     const x=V[i],a=abs(x),y=V[i+1]-head,z=V[i+2];
     const cheek=bell((a-4.13)/2.15)*bell((y+2.55)/1.41);
     const flesh=bell((a-4.49)/2.18)*bell((y+5.21)/2.32);
+    // The tour head already carries each person's cheek width. Reserve
+    // the extra fullness beside the lips for the moving smile.
+    const pad=lowerCheek(a,y,half);
+    const support=flesh*(1-.84*pad);
     const jaw=bell((y+8.47)/1.56);
-    V[i]*=1+rise(z,-3,2.7)*rise(a,1.9,5.21)*(.059*flesh-.047*jaw+.037*bell((y+9.73)/1.22));
+    V[i]*=1+rise(z,-3,2.7)*rise(a,1.9,5.21)*(.059*support-.047*jaw+.037*bell((y+9.73)/1.22));
     if(z<.3||y>6.5) continue;
     const f=rise(z,.3,4.6),u=a/flare;
     const ridge=bell(u/1.32)*bell((y+1.32)/2.82);
@@ -52,19 +59,17 @@ function shape(m,mesh,face,flare,half,aged,stubble) {
     const fold=bell((a-1.86*flare+.34*(y+4.27))/.49)*bell((y+5.06)/1.41);
     V[i+2]+=f*((man?-.53:-.324)*ridge-(man?1.04:.87)*tip-.206*ala-.211*recess+
       .37*root-.088*grove+.09*cupid-.14*lip+.278*bell((y+7.96)/.68)*bell(x/2.48)
-      -.52*chin-.225*cheek+.21*flesh-.089*orbit-(.05+.066*aged)*fold);
+      -.52*chin-(.225-.11*pad)*cheek+.21*support-.089*orbit-(.05+.066*aged)*fold);
     V[i+1]+=f*(.057*lip-.057*bell((a-half)/.92)*bell((y+6)/1.01));
     if(i>=face.to) continue;
-    // Encode only short chin whiskers in the skin zone. The coverage
-    // follows the original painted beard edge and clears the lips.
-    const density=stubble*rise(-y+.053*x*x,6.05,6.68)*rise(a/2.1+abs(y+6.2)/1.45,1.24,1.77);
-    locks.setXYZ(i/3,x/12,y/12,.2+.008*density);
+    locks.setXYZ(i/3,x/12,y/12,.2);
     const under=bell(a/2.39)*bell((y+3.96)/.61);
-    const volume=.231*cheek+.114*flesh+.28*under+.087*orbit-.078*fold;
+    const volume=.231*cheek+.114*support+.28*under+.087*orbit-.078*fold;
     color.array[i]*=1+f*volume*.75;
     color.array[i+1]*=1+f*(volume+.069*cheek);
     color.array[i+2]*=1+f*(volume+.132*cheek);
   }
+  easeJaw(V,face,m.groups[1].vert*3);
   // Rebuild the smoothed normals on the skull. Preserve both pole normals
   // and the separate surface frames of the moving skin patches.
   const stride=3*face.width,dx=new T.Vector3(),dy=new T.Vector3(),v=new T.Vector3();
@@ -110,13 +115,14 @@ function optical(m,parts,eye,locks) {
     return {from,to,k,u:u%1,root};
   });
   const rest=V.slice(left,parts[eye+32].to);
-  return close=>{
+  const arcs=Array.from({length:g.width},(_,j)=>lidArc(j/(g.width-1)));
+  return (close,bottom)=>{
     for(let col=0;col<g.width;col++) {
       const base=3*col;
       for(let j=0;j<g.rows;j++) {
-        const r=j+(.245*height-j)*close, row=Math.min(height-1,Math.floor(r));
+        const r=bottom*height+j*(1-close), row=Math.min(height-1,Math.floor(r));
         const a=base+row*step,p=left+base+j*step;
-        V[p+1]=rest[a+1]+(rest[a+step+1]-rest[a+1])*(r-row);
+        V[p+1]=rest[a+1]+(rest[a+step+1]-rest[a+1])*(r-row)+arcs[col]*(1-close);
         V[p+2]=rest[a+2]+(rest[a+step+2]-rest[a+2])*(r-row)-.026*close**2;
       }
     }
@@ -146,9 +152,7 @@ export function relief(mesh,m,id) {
   const aged=[2,3,16,22,26,33,39,45].includes(id)?1:.09+(id%6)*.07;
   const tone=m.spec?.skin??new T.Color().fromBufferAttribute(color,Math.floor(parts[0].width*52.5));
   const skin=new T.Color(tone);
-  const beard=parts.slice(index+3).some(g=>g.width===4&&g.rows===8);
-  const stubble=beard?1:[8,25,33,36,42,44].includes(id)?.61:0;
-  shape(m,mesh,parts[0],flare,half,aged,stubble);
+  shape(m,mesh,parts[0],flare,half,aged);
   const sweep=eyes.map(e=>optical(m,parts,e,locks));
   // Replace old raised crease tubes with tension in the actual face.
   for(let i=seam.from;i<seam.to;i+=3)V[i+2]-=.93;
@@ -157,31 +161,6 @@ export function relief(mesh,m,id) {
     if(g.width===4&&g.rows===11) {
       for(let i=g.from;i<g.to;i+=3)V[i+2]-=.56;
     }
-    // Sweep each short whisker from the upper lip at its own angle.
-    // The original hairline left a sharp rectangular break in the middle.
-    if(g.width===4&&g.rows===5) {
-      const phase=g.from*.1799,sign=Math.sign(V[g.from]);
-      const side=rise(abs(V[g.from]),.26,2.7);
-      for(let i=g.from;i<g.to;i+=3) {
-        const t=Math.floor((i-g.from)/(3*g.width))/(g.rows-1);
-        V[i]+=(.068*sin(phase)*t-.074*sign)*(1-side);
-        V[i+1]+=.104*(t-.46)*cos(phase*2.18)+.112*side;
-        V[i+2]+=.038*t*sin(phase*4.3)-.026;
-      }
-    }
-    // Hair around the jaw follows its curvature. Break up the
-    // parallel ridges and shorten the abrupt spike below the chin.
-    if(g.width===4&&g.rows===8) {
-      const phase=g.from*.1799,root=V[g.from],side=rise(abs(root),2.3,5.9);
-      for(let i=g.from;i<g.to;i+=3) {
-        const t=Math.floor((i-g.from)/(3*g.width))/(g.rows-1);
-        const w=sin(PI*t);
-        V[i]+=(.081*sin(phase)+.075*sin(phase*.6+6*t))*w;
-        V[i+1]+=(.45*(1-side)+.139*cos(phase))*t*t;
-        V[i+2]+=.076*w*cos(phase*1.47+5*t)-.066*t;
-      }
-    }
-    if(g.width===4&&(g.rows===8||g.rows===5))hair.push(g);
   }
   for(const [n,{from,to,width,rows}] of hair.entries()) {
     for(let i=from;i<to;i+=3) {
@@ -215,9 +194,13 @@ export function relief(mesh,m,id) {
   }
   const actor={body:mesh,rig:{positions:position.array,normals:normal.array}};
   const lining=mouth(actor,lower,upper);
-  const cover=lidSkin({V,head,spec:{skin,identity:{length:1}}},actor,parts[0],eyes.map(i=>parts[i]),true);
+  // Shade the upturned lower lid with the eye socket even as the
+  // performer looks down. The shallower tour sockets need less shadow.
+  const cover=lidSkin({V,head,spec:{skin,identity:{length:1}}},actor,parts[0],
+    eyes.map(i=>parts[i]),true,{socket:true,occlusion:.49});
+  const beard=facialHair(mesh,m,parts[0],parts.slice(index+3),hair[1],skin,half,id);
   const strands=comb(actor,hair,m);
   return {lower,upper,half,sweep,
     finish:()=>stain(mesh.material,new T.Vector3(flare,0,aged)),
-    afterPose(){lining();cover();strands?.();}};
+    afterPose(){lining();cover();strands?.();beard?.();}};
 }

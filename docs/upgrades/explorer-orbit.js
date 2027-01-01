@@ -1,5 +1,5 @@
 import {margin} from './explorer-lashes.js';
-import {cornealLight, cornealSetup} from './corneal-light.js';
+import {cornealLight} from './corneal-light.js';
 import {profile} from './explorer-profile.js';
 import * as T from 'three';
 
@@ -24,7 +24,7 @@ export function roundEyes(face,watch) {
     const fixation=new T.Vector2();
     const original=dome.material;
     const m=dome.material=original.clone();
-    m.customProgramCacheKey=()=> 'studio-hazel-v3';
+    m.customProgramCacheKey=()=> 'studio-hazel-v2';
     m.onBeforeCompile=shader=>{
       original.onBeforeCompile(shader);
       const gaze=shader.uniforms.eyeGaze.value;
@@ -39,16 +39,9 @@ export function roundEyes(face,watch) {
       }};
       shader.uniforms.lidPose={value:lids[0].morphTargetInfluences};
       shader.uniforms.eyeSide={value:side};
-      cornealSetup(shader,{
-        uniforms:'uniform vec2 eyeGaze;',
-        xy:'(position.xy-.42*eyeGaze-vec2(0.,.0009))/.0146'
-      });
       // Drop the two fixed white spots from the authored iris.
       shader.fragmentShader=shader.fragmentShader.replace(
         'diffuseColor.rgb=mix(diffuseColor.rgb,glintTint,min(c,1.));','');
-      shader.fragmentShader=shader.fragmentShader.replace(
-        'vec2 p=(eyePoint-eyeGaze-vec2(0.,.0009))/vec2(.0102,.0111);',
-        'vec2 p=refractIris((eyePoint-eyeGaze-vec2(0.,.0009))/vec2(.0077,.0084));');
       shader.fragmentShader='uniform float lidPose[3],eyeSide;\n'+shader.fragmentShader
         .replace(
         '#include <alphatest_fragment>',`
@@ -62,38 +55,22 @@ export function roundEyes(face,watch) {
         float shade=exp(-max(0.,top-h)*4.);
         float duct=(1.-smoothstep(-.99,-.60,u*eyeSide))*(1.-smoothstep(.02,.24,abs(h)));
         float rim=exp(-abs(h-bottom)*39.);
-        float lidWet=exp(-abs(h-bottom)*62.)*(1.-shut);
         float corner=smoothstep(.58,.94,abs(u));
         float rayPhase=51.*a+1.7*sin(a*21.)+r*11.;
         float clarity=1.-smoothstep(.75,3.3,fwidth(rayPhase));
         float detail=.23*sin(rayPhase)+.12*sin(rayPhase*1.72+2.7*r);
-        float ring=smoothstep(.48,.60,r)*(1.-smoothstep(.78,.99,r));
-        float limbus=smoothstep(.74,.99,r);
+        float ring=smoothstep(.50,.59,r)*(1.-smoothstep(.80,.99,r));
         diffuseColor.rgb+=ring*irisTint*(.33-.26*p.y+detail*clarity);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.024,.028),limbus*.55);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.91,.88),smoothstep(.98,1.12,r)*.72);
-        diffuseColor.rgb*=1.-.24*shade-.08*rim;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.22,.18),.28*corner*corner);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.28,.23),duct*.42);
+        diffuseColor.rgb*=1.-.56*shade-.18*rim;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.096,.069),.53*corner*corner);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.41,.151,.119),duct*.69);
         diffuseColor.rgb+=vec3(.135,.112,.092)*rim*(1.-shut);
-        diffuseColor.rgb+=vec3(.18,.16,.14)*lidWet*.55;
         #include <alphatest_fragment>`);
       cornealLight(shader,{
         uniforms:'uniform vec2 eyeGaze;',
         xy:'(position.xy-.42*eyeGaze-vec2(0.,.0009))/.0146',
         mask:'(1.-smoothstep(.88,1.34,r))*(1.-shut)'
       });
-      // Face framing shrinks the eye, and the shared highlight fades with
-      // pixel size. Keep a compact catch on the upper iris at that distance.
-      shader.fragmentShader=shader.fragmentShader.replace(
-        '#include <opaque_fragment>',`
-        {
-          float catchShut=(lidPose[0]+2.*lidPose[1]+3.*lidPose[2])/3.;
-          vec3 catchN=normalize(lensNormal);
-          float catchD=max(0.,1.-dot(catchN,normalize(vec3(-.18,.28,1.))));
-          outgoingLight+=vec3(1.,.985,.95)*exp(-catchD/.0075)*.92*(1.-catchShut);
-        }
-        #include <opaque_fragment>`);
     };
     for(const [j,lid] of lids.entries()) {
       lid.geometry=cover(side,j===0);
@@ -123,7 +100,7 @@ function cover(side,upper) {
       const x=Math.sin(angle),r=Math.cos(angle);
       const seam=(upper?.61-.71*shut:-.55+.45*shut)+.055*side*x;
       const edge=Math.asin(seam), end=upper?Math.PI*.5:-Math.PI*.5;
-      const strip=upper?.062:-.038;
+      const strip=upper?.044:-.03;
       const t=j===0?edge:T.MathUtils.lerp(edge+strip,end,(j-1)/(rows-1));
       const y=r*Math.sin(t),z=r*Math.cos(t);
       positions.push(.020*x,.0168*y,.00038+.0091*z);
@@ -134,7 +111,7 @@ function cover(side,upper) {
       a.lerp(b,weight*.92).normalize();
       normals.push(a.x,a.y,a.z);
       if(!shut){
-        const tint=r*(j===0?.72:.32*Math.exp(-.46*(j-1)));
+        const tint=r*(j===0?.56:.32*Math.exp(-.46*(j-1)));
         colors.push(1-.18*tint,1-.61*tint,1-.55*tint);
         if(i<cols&&j<rows){
           const k=j*stride+i;

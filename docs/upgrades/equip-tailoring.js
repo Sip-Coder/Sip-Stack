@@ -1,3 +1,4 @@
+import {foldedSleeves} from './equip-fold.js';
 import {fitWrap} from './equip-wrap.js';
 import * as T from 'three';
 import {fitBraces,pinCard} from './equip-webbing.js';
@@ -45,7 +46,9 @@ function panel(root, joint, sleeve, addPoint) {
     const {a,b,c,tri}=closest;
     tri.getBarycoord(hit,weights);
     const blend=weights.x*skinWeight.getX(a)+weights.y*skinWeight.getX(b)+weights.z*skinWeight.getX(c);
-    return addPoint(hit.addScaledVector(normal,offset),thread,joint,blend);
+    const stitch=addPoint(hit.addScaledVector(normal,offset),thread,joint,blend);
+    if(sleeve && y<-.103)addPoint.anchors.push({stitch,a,b,c,x:weights.x,y:weights.y,z:weights.z});
+    return stitch;
   };
 }
 
@@ -155,13 +158,14 @@ export function tailorStaff(root,row) {
     weights.push(blend,1-blend,0,0);
     return positions.length/3-1;
   }
+  addPoint.anchors=[];
   function patch(project) {
     project.face = (a,b,c)=>indices.push(a,b,c);
     project.quad = (a,b,c,d)=>indices.push(a,b,c,a,c,d);
     return project;
   }
   const apron = /apron/.test(row.look), coat = /coat/.test(row.look), tea = /wrap/.test(row.look);
-  if (apron) fitApron(root);
+  if (apron) fitApron(root,addPoint,(a,b,c,d)=>indices.push(a,b,c,a,c,d),row.role==='Tasting host');
   if (tea) fitWrap(root,addPoint,(a,b,c,d)=>indices.push(a,b,c,a,c,d));
   const theme=row.location.split(' · ')[0];
   const dark = new T.Color(tea ? 0x392f52 : theme==='Winery' ? 0x4d1f39 : 0x103d3e);
@@ -202,5 +206,6 @@ export function tailorStaff(root,row) {
   thread.frustumCulled=false;
   thread.bind(root.skeleton, root.bindMatrix);
   root.add(thread);
+  foldedSleeves(root,thread,addPoint.anchors);
   return root;
 }

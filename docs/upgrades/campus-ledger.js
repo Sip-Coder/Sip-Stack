@@ -1,5 +1,7 @@
+import {workHand} from './campus-work-hand.js';
 import * as T from 'three';
-const {sin,cos,PI}=Math;
+import {cuticles} from './campus-hands.js';
+const {sin,cos,exp,PI}=Math;
 const {smoothstep:ease}=T.MathUtils;
 const hold=(t,a,b,c,d)=>ease(t,a,b)-ease(t,c,d);
 
@@ -7,6 +9,7 @@ export function binding(mesh,actor,illustrate,pressure) {
   const book=actor.tool;
   book.name='Campus ledger';
   casework(actor,illustrate);
+  cuticles(actor);
   const holdBook=[clasp(mesh,actor,-1),clasp(mesh,actor,1)], inverse=new T.Matrix4();
   const pose=actor.afterPose;
   actor.afterPose=()=>{
@@ -133,113 +136,135 @@ function casework(actor,illustrate=atlas) {
   actor.tool.add(caseMesh);
 }
 
-// The campus rig supplies the forearm and wrist. Fit its 23 × 19 palm
-// rings to the rectangular binding. The fingers remain in contact while
-// the palm web opens and closes a little with the angle of the forearm.
+// Fit one skin to the moving wrist and the two faces of the book. Work
+// in millimetres about the grip in the right half of the case, then
+// mirror it for the opposite hand. Keep the public rig's index range.
 function clasp(mesh,actor,s) {
   const suffix=s>0?' L':' R';
   const hand=mesh.groups.find(g=>g.name==='Hand'+suffix);
   const fore=mesh.groups.find(g=>g.name==='Forearm'+suffix);
-  const {positions,normals}=actor.rig;
-  const {color}=actor.body.geometry.attributes;
-  const skin=new T.Color().fromBufferAttribute(color,fore.vert+15*13);
-  const nail=skin.clone().lerp(new T.Color(0xffcbb2),.3);
-  const y0=-.017+.007*s;
-  const knuckle=new T.Vector3(.158*s,y0,.018);
-  const digit=new Float32Array(5*144*3), normal=new Float32Array(digit.length);
-  const first=hand.vert+23*19;
-  const p=new T.Vector3(), q=new T.Vector3(), n=new T.Vector3();
-  const axis=new T.Vector3(),across=new T.Vector3(),up=new T.Vector3();
-
-  // Allocate the five existing tubes to the four metacarpal rays and
-  // opposing thumb. Profiles in mm, mirrored at the spine.
-  for(let i=0;i<5;i++) {
-    const thumb=i===4, depth=thumb?-1:1;
-    const y=28.5-19*i;
-    const r=[8.2,8.7,7.9,7.04,10.4][i], end=[92,86,91,103][i];
-    const path=thumb ? [
-      [184,-18,-11,6],[172,-11,-19,14],[157,-3,-26,13],
-      [147,9,-32,11.6],[133,18,-36,10.9],[119,25,-34,10.4],
-      [109,30,-30.55,9],[104,32,-31.5,6.3],[100,33,-31.5,.24]
-    ] : [
-      [161,y*.67,17-y*.36,4],[155,y*.85,24-y*.22,r*1.09],
-      [146,y,34.3,r],[135,y+1,36.2,r*.96],
-      [end+.61*(135-end),y+1,35.8,r],[end+.33*(135-end),y+2,33,r*.9],
-      [end+5,y+3,28.25,r*.85],[end,y+3,27.75,r*.74],[end-5,y+3,29,.24]
-    ];
-    const curve=(v,out)=>{
-      const f=8*eased(v), j=Math.min(7,Math.floor(f)), u=f-j;
-      return out.fromArray(path[j]).lerp(q.fromArray(path[j+1]),u);
-    };
-    function eased(t) {return Math.min(1,Math.max(0,t))}
-    for(let j=0;j<16;j++){
-      const t=j/15;
-      const c=curve(t,new T.Vector3());
-      const f=8*t,k=Math.min(7,Math.floor(f));
-      const radius=T.MathUtils.lerp(path[k][3],path[k+1][3],f-k);
-      curve(t+.054,axis).sub(curve(t-.054,p)).normalize();
-      across.set(axis.y*depth,-axis.x*depth,0).normalize();
+  const {positions,normals,indices}=actor.rig;
+  const y0=-17+7*s, first=hand.vert;
+  const point=()=>new T.Vector3(), p=point(),q=point(),n=point();
+  const bell=x=>exp(-x*x);
+  const joint=point(),axis=point(),across=point(),up=point();
+  const {at,ring,web:joins,height,paint,rows,rim,edge}=workHand(actor,hand,fore,10);
+  for(let f=0;f<5;f++){
+    const thumb=f===4;
+    const y=26.4-17.6*f,r=[8.45,8.64,8.15,7.3,10.42][f];
+    const tip=[85,79,84,98][f];
+    const path=thumb?[
+      [181,-9,-16],[171,1,-25],[164,7,-28],[158,12,-30],[153,16,-32],
+      [147,19,-33],[140,22,-34],[132,25,-34],[125,28,-34],[119,30,-33],
+      [114,31,-32],[110,32,-31.9],[106,33,-31.7],[102,34,-31.8],[99,34,-32],[97,34,-32]
+    ]:height.map((h,k)=>{
+      const x=T.MathUtils.lerp(148,tip,(h-86)/74);
+      const z=[27,30.5,33,34.6,35.7,36.1,36.2,35.6,34.3,33,31.5,30.8,29.8,29.7,30.2,30.5][k]-(f===3?1.2*ease(k,7,11):0);
+      return [x,y+[3.1,1,-1.3,-3.1][f]*ease(k,0,14),z];
+    });
+    for(let k=thumb?1:0;k<16;k++){
+      const row=ring(f,k);
+      const width=r*[1.07,1.02,.99,.98,1,1.04,.985,.92,.916,.957,.923,.884,.879,.815,.61,.287][k];
+      const c=point().fromArray(path[k]);
+      axis.fromArray(path[Math.min(15,k+1)]).sub(p.fromArray(path[Math.max(0,k-1)])).normalize();
+      across.set(0,thumb?-1:1,0);
       up.crossVectors(across,axis).normalize();
-      for(let a=0;a<9;a++){
-        const theta=s*a*2*PI/9, v=144*i+9*j+a;
-        n.copy(across).multiplyScalar(sin(theta)).addScaledVector(up,cos(theta));
-        p.copy(c).addScaledVector(n,radius);
-        if(p.x<134) {
-          const gap=depth*p.z-23.08;
-          if(gap<1.4){
-            p.z=depth*(23.08+.35*Math.max(0,1+gap/1.4)**2);
-            n.lerp(q.set(0,0,-depth),1-ease(gap,-1.4,1.4)).normalize();
-          }
-        }
-        p.x*=s; p.y+=1000*y0; n.x*=s;
-        p.multiplyScalar(.001).toArray(digit,v*3);
-        n.toArray(normal,v*3);
-        const plate=ease(cos(theta)-((t-.806)/.132)**2,.095,.685);
-        const pigment=skin.clone().multiplyScalar([5,9].includes(j)?.921:1).lerp(nail,plate);
-        color.setXYZ(first+v,pigment.r,pigment.g,pigment.b);
+      across.crossVectors(axis,up);
+      for(const [j,i] of row.entries()){
+        const angle=j*2*PI/9+(thumb?.41*(1-ease(k,1,6)):0),d=cos(angle),u=sin(angle);
+        const v=at[i].copy(c).addScaledVector(up,d*width).addScaledVector(across,u*width);
+        if(v.x<138)v.z=(thumb?-1:1)*Math.max(23.09,Math.abs(v.z));
+        paint(i,(thumb?53:y)+8.4*width*u/r,height[k],d,k===5||k===9?1:0);
       }
     }
   }
-  color.needsUpdate=true;
-
-  const wrist=new T.Vector3(), direction=new T.Vector3(), center=new T.Vector3();
-  const ring=(out,j)=>{
-    out.set(0,0,0);
-    for(let i=0;i<15;i++)out.add(q.fromArray(positions,3*(fore.vert+15*j+i)));
-    return out.divideScalar(15);
-  };
+  for(const {i,f,j} of joins){
+    at[i].set(j===2?146:148,17.6*(1-f),[34,27,20][j-1]);
+    paint(i,at[i].y,86,2-j);
+  }
+  const end=point().set(148,0,27), palm=[];
+  for(let k=0;k<17;k++)for(const [j,i] of rows[k].entries()){
+    const t=(k-2)/15,a=PI*(2*j/rows[k].length-.5),u=sin(a),d=cos(a);
+    const to=at[edge[Math.round(j*24/rows[k].length)]];
+    const spread=ease(t,0,.72),blend=.47*Math.max(0,t)+.53*ease(t,.075,1);
+    const x=(21+17.6*spread)*u;
+    const h=(21-1.6*spread+3.6*u*u*spread)*d;
+    const pad=Math.max(0,u)**3*bell((t-.58)/.255);
+    const line=1.5*Math.max(0,d)*spread*bell((t-.74)/.155)*(.5-.5*cos(.357*to.y));
+    palm.push({i,t,x:x*(1-blend),h:h*(1-blend)+line,
+      offset:point().set(-4.1*pad,0,-6.1*pad).addScaledVector(p.subVectors(to,end),blend)});
+    paint(i,x,86*t,d);
+  }
+  const centres=[point(),point()];
+  const mound=ring(4,1).map((i,j)=>({i,base:at[i].clone(),k:Math.round(j*14/9)}));
+  // Relax the join between the broad thenar pad and the round base
+  // of the thumb. Skip the bearing surfaces and the knuckles.
+  const neighbours=new Map();
+  for(const i of [...rim,...ring(4,1),...ring(4,2)])neighbours.set(i+first,[]);
+  for(let j=hand.start;j<hand.end;j+=3)for(let k=0;k<3;k++)
+    neighbours.get(indices[j+k])?.push(3*indices[j+(k+1)%3]);
+  const web=Array.from(neighbours,([i,others])=>({from:3*i,others,mean:point()}));
   return (matrix,inverse,load=0)=>{
-    // Project the real posed radiocarpal joint into the moving case frame.
-    ring(wrist,14).lerp(ring(p,15),.71).applyMatrix4(inverse);
-    direction.copy(wrist).sub(ring(p,10).applyMatrix4(inverse)).normalize();
-    axis.copy(knuckle).sub(wrist).normalize();
-    for(let j=0;j<19;j++){
-      const t=(j-3)/14, blend=ease(t,.07,.78);
-      const tip=ease(t,.84,1.145);
-      center.copy(wrist).lerp(knuckle,t);
-      const z=n.copy(direction).lerp(axis,blend).normalize();
-      across.copy(up.set(0,.7,-.7)).cross(z).normalize();
-      up.crossVectors(z,across);
-      const w=(.021+.0175*blend)*(1-.53*tip);
-      const h=(.0216-.005*blend)*(1-.86*tip);
-      for(let a=0;a<23;a++){
-        const u=s*2*PI*a/23, v=hand.from+3*(23*j+a);
-        p.copy(center).addScaledVector(across,h*cos(u)).addScaledVector(up,w*sin(u));
-        p.applyMatrix4(matrix).toArray(positions,v);
-        q.copy(across).multiplyScalar(w*cos(u)).addScaledVector(up,h*sin(u));
-        q.addScaledVector(z,.017*tip).transformDirection(matrix).toArray(normals,v);
+    for(const [row,c] of centres.entries()){
+      c.setScalar(0);
+      for(let j=0;j<15;j++)c.add(p.fromArray(positions,3*(fore.vert+15*(14+row)+j)));
+      c.divideScalar(15);
+    }
+    joint.copy(centres[0]).lerp(centres[1],.71).applyMatrix4(inverse).multiplyScalar(1000);
+    joint.x*=s;joint.y-=y0;
+    axis.subVectors(end,joint).normalize();
+    up.crossVectors(across.set(0,.7,-.7),axis).normalize();
+    across.crossVectors(axis,up);
+    // Approach the shared web along the wrist axis. Thumb and finger
+    // roots stay continuous as the forearm swivels relative to the book.
+    for(const {i,t,x,h,offset} of palm){
+      at[i].copy(joint).lerp(end,t).addScaledVector(across,x).addScaledVector(up,h).add(offset);
+    }
+    for(const {i,base,k} of mound){
+      at[i].copy(at[rim[k]]).lerp(at[i+9],.6).lerp(base,.29);
+    }
+    for(let i=0;i<at.length;i++){
+      p.copy(at[i]);
+      // Cup the inside of the thumb around the spine. This warp is
+      // common to both the web and digit, fading out before the pads.
+      if(p.x>132&&p.x<197&&Math.abs(p.z)<38){
+        p.x-=8*ease(p.x,132,154)*ease(-p.x,-197,-169)*
+          ease(-Math.abs(p.z),-38,-10)*ease(p.y,-15,9);
+      }
+      if(load&&((i>=437&&i<581)||i>=1013)){
+        const thumb=i>=1013;
+        const amount=load*(thumb?.095:.026);
+        const anchor=thumb?170:148;
+        const x=p.x-anchor,y=p.y-(thumb?6:26.4);
+        const a=-amount*ease((i-437)%144,9,52);
+        p.x+=x*(cos(a)-1)-y*sin(a);
+        p.y+=y*(cos(a)-1)+x*sin(a);
+      }
+      p.set(s*p.x,p.y+y0,p.z).multiplyScalar(.001).applyMatrix4(matrix).toArray(positions,3*(first+i));
+    }
+    for(let step=0;step<2;step++){
+      for(const {from,others,mean} of web){
+        mean.setScalar(0);
+        for(const other of others)mean.add(p.fromArray(positions,other));
+        mean.divideScalar(others.length).lerp(p.fromArray(positions,from),.52);
+      }
+      for(const {from,mean} of web)mean.toArray(positions,from);
+    }
+    normals.fill(0,hand.from,hand.to);
+    for(let i=hand.start;i<hand.end;i+=3){
+      p.fromArray(positions,3*indices[i]);
+      q.fromArray(positions,3*indices[i+1]).sub(p);
+      n.fromArray(positions,3*indices[i+2]).sub(p);
+      q.cross(n);
+      for(let j=i;j<i+3;j++){
+        const k=3*indices[j];
+        normals[k]+=q.x;normals[k+1]+=q.y;normals[k+2]+=q.z;
       }
     }
-    for(let k=0;k<digit.length;k+=3) {
-      p.fromArray(digit,k);
-      if(load) {
-        // Slide the thumb pad along the paper as the load shifts. Leave
-        // its base fixed and counter with a smaller shift of the index.
-        const finger=Math.floor(k/432),ring=Math.floor((k%432)/27);
-        if(finger===0||finger===4)p.y+=(finger===4?.0065:.0016)*load*ease(ring,3,13);
-      }
-      p.applyMatrix4(matrix).toArray(positions,first*3+k);
-      q.fromArray(normal,k).transformDirection(matrix).toArray(normals,first*3+k);
+    for(let i=hand.from;i<hand.to;i+=3){
+      p.fromArray(normals,i);
+      if(!p.lengthSq())p.copy(up).transformDirection(matrix);
+      p.normalize().toArray(normals,i);
     }
   };
 }

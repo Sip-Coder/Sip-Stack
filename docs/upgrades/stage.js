@@ -1,4 +1,6 @@
+import {filamentCoverage} from './filament-coverage.js';
 import * as T from 'three';
+import {visitorFrame} from './museum-frame.js';
 import { model, dispose } from '../people/models.js';
 import { createSurface } from './surface.js';
 import { revision } from './revision.js';
@@ -104,7 +106,6 @@ export function createStage(host, onState) {
   const tier = previewTier(), quality = tiers[tier];
   const renderer = new T.WebGLRenderer({alpha:true, antialias:quality.msaa});
   renderer.autoClear = false;
-  renderer.shadowMap.type = T.PCFShadowMap;
   const canvas = renderer.domElement;
   Object.assign(canvas.style, {display:'block', width:'100%', height:'100%', touchAction:'none'});
   canvas.tabIndex = 0;
@@ -123,14 +124,18 @@ export function createStage(host, onState) {
   const target = new T.Vector3();
   const anchorPosition = new T.Vector3(), anchorDelta = new T.Vector3();
   const presetTarget = new T.Vector3();
-  let following, preset, presetZoom;
+  let following, preset, presetZoom, angle, wristMesh;
+  // Yaw and elevation in the shared stage frame. Stay off the poles so
+  // that lookAt always has an unambiguous up vector.
+  const views={front:[0,0],quarter:[45,8],back:[180,0],left:[-90,0],
+    right:[90,0],above:[0,78],below:[0,-78]};
   const offset = new T.Spherical();
   const span = new T.Vector3();
   const center = new T.Vector3();
   const lifetime = new AbortController();
   const options = {signal:lifetime.signal};
   let settings = {mode:'split',light:'studio',palette:'original',speed:1,sheen:1,detail:1};
-  let pending, root, second, surface, row, playing = false, elapsed = 0, action, tool;
+  let visitor, pending, root, second, surface, row, playing = false, elapsed = 0, action, tool;
   let lastTime, frame, reportedZoom, dirty = false;
   let width, height, inView = true;
   // The depth passes are a separate download that phones never request.
@@ -146,7 +151,7 @@ export function createStage(host, onState) {
     if (!root) return;
     reportedZoom = camera.zoom;
     onState({
-      playing, moving:Boolean(root.userData.animate),
+      playing, elapsed, angle, wrists:!!wristMesh, preset, moving:Boolean(root.userData.animate),
       action:settings.mode === 'original' ? action : second.userData.upgradeAction || action,
       actions:root.userData.actions || null, zoom:camera.zoom, tool
     });
@@ -168,8 +173,19 @@ export function createStage(host, onState) {
   // afterward, so neither viewport's scale can affect the motion.
   function anchor(out) {
     following.updateWorldMatrix(true,false);
+    if (wristMesh && following===wristMesh)
+      return out.copy(wristMesh.geometry.userData.studioWrists[preset.at(-1)]).applyMatrix4(wristMesh.matrixWorld);
+    if (following.name==='Orchard apple' && settings.mode==='split') {
+      // Share one centre with the reference, whose arms start at rest.
+      return out.setFromMatrixPosition(following.matrixWorld).lerp(center,.54);
+    }
     if (following.userData.eyeLine) return following.userData.eyeLine(out);
     return out.setFromMatrixPosition(following.matrixWorld);
+  }
+
+  function sampleVisitor(track=following) {
+    const pixel = Math.min((camera.top-camera.bottom)/height, (camera.right-camera.left)/width) / camera.zoom;
+    visitor.sample(elapsed, settings.mode, track, pixel);
   }
 
   function pose(dt, select) {
@@ -178,7 +194,8 @@ export function createStage(host, onState) {
     try {
       elapsed = select ? 0 : elapsed + dt;
       // A shared action clock, with independent controllers and contact solves.
-      for (const actor of [root, second]) {
+      if (visitor) sampleVisitor();
+      else for (const actor of [root, second]) {
         if (select) actor.userData.selectAction(select);
         else actor.userData.animate(elapsed,dt);
       }
@@ -204,6 +221,7 @@ export function createStage(host, onState) {
   function cast(node) {
     if (!node.isMesh || shadowReady.has(node)) return;
     shadowReady.add(node);
+    if (!quality.msaa && filamentCoverage(node)) return;
     if (node.name === 'Fitted beard' || node.name === 'Combed strands') return;
     if (Array.isArray(node.material)) {
       const before = node.onBeforeShadow, after = node.onAfterShadow;
@@ -244,7 +262,7 @@ export function createStage(host, onState) {
         surface.apply(settings);
         // Astra and the Heroes can add facial meshes between poses. Avoid
         // shadows from translucent glass, highlights and helper sprites.
-        if (renderer.shadowMap.enabled) second.traverseVisible(cast);
+        if (!quality.msaa || renderer.shadowMap.enabled) second.traverseVisible(cast);
       }
       if (grounded && contact) contact.render();
       // Offscreen targets reset the pane viewport. Put it back before
@@ -267,13 +285,21 @@ export function createStage(host, onState) {
     }
   }
 
+  // In a duet the selected person sits to one side and faces the
+  // partner. Use the same orbit and scale in the guest's frame for
+  // Face, leaving the shared table in view for Full and Hands.
+  const eyes=new T.Vector3(), eyeTurn=new T.Quaternion();
+  const savedPosition=new T.Vector3(), savedRotation=new T.Quaternion();
+  const upAxis=new T.Vector3(0,1,0);
   function paint() {
     if (!width || !height) return;
     dirty = false;
+    if (visitor) sampleVisitor(); // Zoom, resize or a paused pane switch.
     camera.position.setFromSpherical(offset).add(target);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
-    if (preset==='portrait' && settings.mode!=='original' && following?.userData.eyeLine) {
+    const paired=preset==='portrait' && settings.mode!=='original' && second.userData.portraitEyes;
+    if (preset?.startsWith('wrist:') || paired || (preset==='portrait' && settings.mode!=='original' && following?.userData.eyeLine)) {
       // The toolbar margin is measured in screen pixels. Three keeps
       // an asymmetric frustum's centre in world space through zoom, so
       // at 6x the eyes would climb by six margins instead of one.
@@ -287,7 +313,22 @@ export function createStage(host, onState) {
     // performances in sync even when a shader takes time to load.
     const split = settings.mode === 'split';
     if (split || settings.mode === 'original') renderPass(0,false);
-    if (split || settings.mode === 'upgrade') renderPass(split ? width : 0,true);
+    if (paired) {
+      savedPosition.copy(camera.position);
+      savedRotation.copy(camera.quaternion);
+      try {
+        paired(eyes);
+        eyes.y-=.034*span.y;
+        eyeTurn.setFromAxisAngle(upAxis,second.userData.portraitYaw ?? -.86*second.userData.duetSide);
+        camera.position.sub(presetTarget).applyQuaternion(eyeTurn).add(eyes);
+        camera.quaternion.premultiply(eyeTurn);
+        renderPass(split ? width : 0,true);
+      } finally {
+        camera.position.copy(savedPosition);
+        camera.quaternion.copy(savedRotation);
+        camera.updateMatrixWorld();
+      }
+    } else if (split || settings.mode === 'upgrade') renderPass(split ? width : 0,true);
   }
 
   // Capability hints can flatter a hot or busy device. Judge half-second
@@ -381,6 +422,7 @@ export function createStage(host, onState) {
 
   function focus(key) {
     following = null;
+    if (visitor && key==='portrait') sampleVisitor(true);
     preset = key;
     const direction = new T.Vector3(.85,.55,8);
     if (row.tab === 'Heroes') direction.set(3,.55,7);
@@ -421,6 +463,7 @@ export function createStage(host, onState) {
     }
     if (key === 'portrait' || key === 'hands') {
       const portrait = key === 'portrait';
+      const paired=portrait && settings.mode!=='original' && second.userData.portraitEyes;
       const person = row.kind === 'Human' || row.kind === 'Robot';
       target.copy(center);
       // Frame Hummin's actual raised glove, even partway through a wave.
@@ -452,11 +495,9 @@ export function createStage(host, onState) {
         target.y += span.y * (portrait ? .343 : raised ? .235 : .085);
         // The press, vat and trellis shift the actor off the centre of
         // the equipment bounds. Frame the eyes on request, in both panes.
-        const guest=second.userData.duetSide && settings.mode==='upgrade' &&
-          second.children.find(child=>child.userData.staffImage);
         const hero=portrait && settings.mode!=='original' && row.tab==='Heroes'
           && second.children.find(node=>node.userData.eyeLine);
-        const marker=hero || (portrait && guest ? guest : portrait && second.userData.eyeLine ? second :
+        const marker=hero || (portrait && second.userData.eyeLine ? second :
           row.tab==='Astra' && second.getObjectByName(portrait ? 'Estate portrait' : 'Estate grip'));
         if (marker) {
           following = marker;
@@ -464,7 +505,7 @@ export function createStage(host, onState) {
           if (portrait) target.y -= span.y*.006;
           if (row.tab==='Sip Equip' && settings.mode==='original') target.y -= (camera.top + camera.bottom) / 2;
         }
-        if (!marker && second.userData.duetSide && settings.mode === 'upgrade' && (portrait || !campus?.counter))
+        if (!paired && !marker && second.userData.duetSide && settings.mode === 'upgrade' && (portrait || !campus?.counter))
           target.x += second.userData.duetSide * (row.tab==='Sip Equip' ? .49 : row.tab==='Village' ? .37 : .39) * pivot.scale.x;
         if (row.tab === 'Heroes' && portrait && !hero) target.y += .026;
         direction.set(portrait ? .65 : -2,portrait ? .2 : 1.4,8);
@@ -483,7 +524,7 @@ export function createStage(host, onState) {
           direction.set(2.12,-3.19,8);
           target.y += .038*span.y;
         }
-        if (campus) {
+        if (campus && !paired) {
           const [x,y,lift]=portrait ? campus.face : campus.hands;
           direction.set(x,y,8);
           target.y += lift*span.y;
@@ -536,8 +577,29 @@ export function createStage(host, onState) {
           const close=Math.min(camera.top/head,camera.right/(head*.95));
           camera.zoom=T.MathUtils.clamp(close,1.3,6.8);
         }
+        if (campus && !portrait) {
+          const fruit=second.getObjectByName('Orchard apple');
+          if (fruit) {
+            following=fruit;
+            target.copy(anchor(anchorPosition));
+            const radius=settings.mode==='split' ? .43 : .172;
+            camera.zoom=T.MathUtils.clamp(Math.min(camera.right,camera.top)/(radius*pivot.scale.x),1,12);
+          }
+        }
         if (cellar && !portrait) camera.zoom*=.94;
-        if (second.userData.duetSide && settings.mode === 'split')
+        if (!portrait && row.tab==='Sip Equip' && action==='Follow a line of text') {
+          // Look down at both pages and leave room for the sweep across
+          // a line. Match the same point and scale in both panes.
+          direction.set(0,3,1);
+          const scale=pivot.scale.x;
+          camera.zoom=T.MathUtils.clamp(Math.min(camera.right/(.205*scale),camera.top/(.163*scale)),1,8);
+          target.set(0,.818,.535).applyMatrix4(framing);
+          const up=new T.Vector3(0,1,-3).normalize();
+          target.addScaledVector(up,-.5*(camera.top+camera.bottom)*(1-1/camera.zoom));
+        }
+        if (paired) {
+          camera.zoom=T.MathUtils.clamp(Math.min(camera.top/(.16*subject),camera.right/(.15*subject)),1.3,6.8);
+        } else if (second.userData.duetSide && settings.mode === 'split')
           camera.zoom = Math.min(camera.zoom,portrait ? (row.tab==='Village'?1.35:1.5) : 1.3);
       } else {
         // The studio labels these as Center and Detail for art and fauna.
@@ -563,10 +625,25 @@ export function createStage(host, onState) {
 
   function command(key) {
     if (!root) return;
-    if (key === 'toggle' && root.userData.animate) {
+    if (wristMesh && (key==='wrist:L' || key==='wrist:R')) {
+      playing=false;
+      lastTime=null;
+      preset=key;
+      following=wristMesh;
+      target.copy(anchor(anchorPosition));
+      presetTarget.copy(target);
+      presetZoom=camera.zoom=T.MathUtils.clamp(Math.min(camera.top,camera.right)/(.146*pivot.scale.x),1,16);
+    } else if (key.startsWith('angle:') && Object.hasOwn(views,key.slice(6))) {
+      angle=key.slice(6);
+      const [yaw,elevation]=views[angle];
+      offset.theta=T.MathUtils.degToRad(yaw);
+      offset.phi=T.MathUtils.degToRad(90-elevation);
+      playing=false;
+      lastTime=null;
+    } else if (key === 'toggle' && root.userData.animate) {
       playing = !playing;
       lastTime = null;
-    } else if (key === 'step' && root.userData.animate) {
+    } else if ((key === 'step' || key === 'advance') && root.userData.animate) {
       playing = false;
       pose(1/60);
     } else if (key.startsWith('action:') && root.userData.actions?.includes(key.slice(7))) {
@@ -580,6 +657,7 @@ export function createStage(host, onState) {
     } else if (key === 'in' || key === 'out') {
       zoom(key === 'in' ? 1.3 : 1/1.3);
     } else if (['body','portrait','hands','reset'].includes(key)) {
+      angle=null;
       focus(key);
     } else return;
     report();
@@ -595,6 +673,7 @@ export function createStage(host, onState) {
     target.addScaledVector(shift,(camera.top-camera.bottom)/(host.clientHeight*camera.zoom));
   }
   function orbit(dx,dy) {
+    if(angle){angle=null;report();}
     offset.theta -= dx;
     offset.phi -= dy;
     offset.makeSafe();
@@ -689,7 +768,7 @@ export function createStage(host, onState) {
   },options);
 
   function release() {
-    following = null;
+    wristMesh=following=null;
     pending?.abort();
     cancelAnimationFrame(frame);
     frame = 0;
@@ -700,7 +779,7 @@ export function createStage(host, onState) {
       surface.dispose();
       dispose(root);
       dispose(second);
-      root = second = surface = null;
+      root = second = surface = visitor = null;
     }
     renderer.setScissorTest(false);
     renderer.clear();
@@ -722,12 +801,8 @@ export function createStage(host, onState) {
       if (first.status === 'rejected') throw first.reason;
       if (next.status === 'rejected') throw next.reason;
       signal.throwIfAborted();
-      // The reference pane keeps the People loader, then the studio fits
-      // the Equip hands so both sides share the same finger lengths.
-      if (entry.tab === 'Sip Equip' && entry.kind === 'Human') {
-        const {fitEquipRoot} = await import('./equip-hand-fit.js');
-        fitEquipRoot(object);
-      }
+      // Restrict fitting to revision(). The reference must retain the
+      // same mesh and animation as a fresh People load.
       finish = await createSurface(version,entry,signal);
       signal.throwIfAborted();
       root = object;
@@ -735,6 +810,7 @@ export function createStage(host, onState) {
       surface = finish;
       row = entry;
       fit();
+      if (row.tab === 'ISG') visitor = visitorFrame(root, second, tier === 'low');
       pivot.add(root,second);
       elapsed = 0;
       lastTime = null;
@@ -745,8 +821,14 @@ export function createStage(host, onState) {
       canvas.setAttribute('aria-label',row.name+' in 3D. Arrows rotate, Shift and arrows pan, plus and minus zoom, Home resets.' +
         (root.userData.animate ? ' Space toggles playback and period advances one frame.' : ''));
       resize();
+      angle=null;
       focus(initialFocus);
       paint();
+      // Partners are added after the selected performer. Track only the
+      // selected rig and only when it exposes both posed centres.
+      second.traverse(node=>{
+        if(!wristMesh && node.geometry?.userData.studioWrists)wristMesh=node;
+      });
       report();
     } catch (error) {
       if (!root || signal.aborted) {
@@ -769,9 +851,13 @@ export function createStage(host, onState) {
       settings = {...settings,...next};
       if (settings.mode !== mode) {
         resize();
+        if(preset?.startsWith('wrist:')){
+          angle=null;
+          focus('hands');
+        }
         const cellar=row?.tab==='Village' && row.name==='Cellar worker';
         if ((row?.kind==='Human' && preset==='portrait' && (following || row.tab==='Heroes')) ||
-            (second?.userData.carvingFocus && preset === 'hands') ||
+            (preset==='hands' && (second?.userData.carvingFocus || second?.getObjectByName('Orchard apple'))) ||
             (second?.userData.duetSide && (preset === 'portrait' || preset === 'hands')) ||
             (cellar && (preset==='body' || preset==='reset'))) {
           // Frame the additional table guest or fermenter while keeping

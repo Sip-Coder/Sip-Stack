@@ -7,11 +7,18 @@ const {abs,max,exp,sin,cos,PI}=Math;
 const bell=x=>exp(-x*x);
 const fade=(x,a,b)=>T.MathUtils.smoothstep(x,a,b);
 
+// Only the tissue between a mouth corner and the side of the face.
+// Leave the lip seam, chin, eyes and nasal attachments in their own frames.
+export function lowerCheek(x,y,half) {
+  return fade(x,half+.1,half+2)*fade(y,-8.47,-6.46)*(1-fade(y,-4.57,-1.79));
+}
+
 export function contours(m,actor,parts,eyes) {
   const {V,head,spec}=m;
   const {width,length,flare,drop,spacing,age}=spec.identity;
   const color=actor.body.geometry.attributes.color.array;
   const end=parts.at(-1).to;
+  const half=(m.man?2.435:2.56)*spec.identity.mouth;
   const temple=3.03+spacing;
   const mature=fade(age,26,68);
   for(let i=parts[0].from;i<end;i+=3){
@@ -21,7 +28,10 @@ export function contours(m,actor,parts,eyes) {
     // retaining the difference between a broad and a tapered face.
     const side=fade(a,1.95,5.5)*fade(z,-2.8,2.1);
     const angle=bell((y+8.48)/1.51);
-    const hollow=bell((y+5.51)/2.08);
+    // The source already carries the width of the jaw. Leave space for
+    // the tissue that moves up towards the cheekbone during a smile.
+    const pad=lowerCheek(a,y,half);
+    const hollow=bell((y+5.51)/2.08)*(1-.80*pad);
     V[i]*=1+side*(.039*hollow-.046*angle+.036*bell((y+9.94)/.88));
     if(z<.4) continue;
     const front=fade(z,.4,4.4);
@@ -34,7 +44,7 @@ export function contours(m,actor,parts,eyes) {
     const under=bell((y+4.09+drop)/.56)*bell(a/1.58);
     const fold=bell((a-2.07*flare+.36*(y+4.31))/.52)*bell((y+5.36)/1.55);
     const brow=bell((y-1.69)/.86)*bell((a-temple)/2.46);
-    V[i+2]+=front*(.133*cheekBase-.175*cheek-.129*orbit+.131*lid
+    V[i+2]+=front*(.133*cheekBase*(1-.95*pad)-(.175-.15*pad)*cheek-.129*orbit+.131*lid
       -.238*wing+.087*nose+.076*under-(.044+.076*mature)*fold-.097*brow);
     if(i>=parts[0].to) continue;
     const philtrum=bell((a-.44)/.21)*bell((y+4.94)/.69);
@@ -115,7 +125,20 @@ export function finish(actor,parts,eyes) {
     }
   }
   const {material}=mesh;
-  const {width,flare,drop,age}=actor.spec.identity;
+  const {width,length,flare,drop,age}=actor.spec.identity;
+  // The face is a wrapped grid. Map grain by arc and height in metres.
+  // Projecting the initial pose onto a plane compresses pores into
+  // streaks on the far cheek, especially when seated facing a partner.
+  const face=parts[0];
+  mesh.userData.mapFaceGrain=rest=>{
+    const circumference=2*PI*.068*width;
+    for(let i=face.from/3;i<face.to/3;i++){
+      const k=i-face.from/3;
+      const arc=k%face.width/face.width-.5;
+      const height=.222*Math.floor(k/face.width)/(face.rows-1)-.11;
+      rest.setXYZ(i,circumference*arc,height*(height<0?length:1),0);
+    }
+  };
   const size=new T.Vector3(flare*width,drop,fade(age,27,64));
   return stain(material,size);
 }

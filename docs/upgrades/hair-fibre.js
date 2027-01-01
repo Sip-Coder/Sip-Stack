@@ -22,7 +22,7 @@ export function hairTier() {
 }
 
 const shift = (t, n, s) => `normalize(${t}+${n}*${s})`;
-const lobe = (t, h, e) => `pow(sqrt(max(0.,1.-pow(dot(${t},${h}),2.))),${e})`;
+const lobe = (t, h, e) => `pow(sqrt(max(0.,1.-pow(abs(dot(${t},${h})),2.))),${e})`;
 
 // Adds the fibre highlight to a compiled shader. `tangent` is a GLSL vec3
 // expression in view space, `along` a float from 0 at the root to 1 at the
@@ -34,7 +34,8 @@ export function fibreLight({tangent, along, mask = '1.', tint = 'diffuseColor.rg
       {
         float hairMask=${mask};
         if(hairMask>.002) {
-          vec3 hairT=normalize(${tangent});
+          vec3 strand=${tangent};
+          vec3 hairT=strand*inversesqrt(max(dot(strand,strand),1.e-12));
           vec3 hairV=normalize(vViewPosition);
           vec3 hairN=normalize(normal);
           float hairU=clamp(${along},0.,1.);
@@ -46,12 +47,11 @@ export function fibreLight({tangent, along, mask = '1.', tint = 'diffuseColor.rg
           diffuseColor.rgb*=mix(vec3(.84,.82,.80),vec3(1.012,1.0,.986),smoothstep(0.,.68,hairU));
           vec3 fibreLight=vec3(0.);
           #if NUM_DIR_LIGHTS > 0
+          float jitter=vFibreOffset;
           for(int li=0;li<NUM_DIR_LIGHTS;li++) {
             vec3 hairL=directionalLights[li].direction;
             vec3 hairH=normalize(hairL+hairV);
             float facing=clamp(dot(hairN,hairL)*.5+.5,0.,1.);
-            // Per-fragment jitter breaks the highlight into fibres.
-            float jitter=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
             vec3 primaryT=${shift('hairT', 'hairN', '-.085+jitter*.05')};
             vec3 secondaryT=${shift('hairT', 'hairN', '.11+jitter*.06')};
             // Narrower lobes. The intensity stays low so the band reads as
@@ -59,7 +59,7 @@ export function fibreLight({tangent, along, mask = '1.', tint = 'diffuseColor.rg
             float primary=${lobe('primaryT', 'hairH', '128.')};
             float secondary=${lobe('secondaryT', 'hairH', '34.')};
             // Transmission: light behind the head glows through thin edges.
-            float behind=pow(clamp(dot(hairV,-hairL),0.,1.),3.)*pow(1.-abs(dot(hairN,hairV)),1.5);
+            float behind=pow(clamp(dot(hairV,-hairL),0.,1.),3.)*pow(max(0.,1.-abs(dot(hairN,hairV))),1.5);
             vec3 lamp=directionalLights[li].color;
             vec3 primaryTint=hairTint*1.12;
             float primaryLift=mix(.14,.22,smoothstep(.04,.42,hairLuma));
@@ -87,58 +87,64 @@ export function fibreMaterial(material, {gain = 1, key = 'fibre'} = {}) {
   material.onBeforeCompile = (shader, renderer) => {
     prior.call(material, shader, renderer);
     const light = fibreLight({tangent: 'vStrandTangent', along: 'vStrandRoot', gain: gain.toFixed(3)});
-    shader.vertexShader = 'attribute vec3 strandTangent; attribute float strandRoot;\nvarying vec3 vStrandTangent; varying float vStrandRoot;\n' +
+    shader.vertexShader = 'attribute vec3 strandTangent; attribute float strandRoot;\nvarying vec3 vStrandTangent; varying float vStrandRoot, vFibreOffset;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_SKINNING
         vStrandTangent=mat3(modelViewMatrix)*mat3(skinMatrix)*strandTangent;
       #else
         vStrandTangent=normalMatrix*strandTangent;
       #endif
+        // Anchor both sides of each fibre to the same highlight. Screen
+        // coordinates would make the hair sparkle whenever the camera pans.
+        vFibreOffset=fract(float(gl_VertexID/2)*.61803399)-.5;
         vStrandRoot=strandRoot;`);
-    shader.fragmentShader = 'varying vec3 vStrandTangent; varying float vStrandRoot;\n' +
+    shader.fragmentShader = 'varying vec3 vStrandTangent; varying float vStrandRoot, vFibreOffset;\n' +
       shader.fragmentShader.replace('#include <opaque_fragment>', light.fragment + '\n#include <opaque_fragment>');
   };
   return material;
 }
 
-// Fill strandTangent and strandRoot for a ribbon strip whose vertices come
-// in left/right pairs along each strand. Root vertices are those whose two
-// sides coincide or that start a new strip in the index buffer.
+// Posed campus hair changes every frame but strip connectivity is constant.
+// Cache the two neighbouring pair indices and upload root distances once.
+const strips=new WeakMap();
 export function ribbonTangents(geometry) {
-  const p = geometry.attributes.position, index = geometry.index;
-  const count = p.count;
-  const tangent = new Float32Array(count * 3), root = new Float32Array(count);
-  const centre = i => [(p.getX(2*i)+p.getX(2*i+1))/2, (p.getY(2*i)+p.getY(2*i+1))/2, (p.getZ(2*i)+p.getZ(2*i+1))/2];
-  const pairs = count >> 1;
-  // A pair starts a strand when no earlier triangle links it backward.
-  const start = new Uint8Array(pairs).fill(1);
-  if (index) {
-    for (let i = 0; i < index.count; i += 3) {
-      const a = index.getX(i) >> 1, b = index.getX(i+1) >> 1, c = index.getX(i+2) >> 1;
-      for (const [x, y] of [[a,b],[b,c],[c,a]]) if (y === x + 1) start[y] = 0;
+  const {position:p}=geometry.attributes, index=geometry.index;
+  const count=p.count, pairs=count/2;
+  let strip=strips.get(geometry);
+  if(!strip || strip.count!==count || strip.index!==index || strip.version!==index?.version){
+    const prev=new Uint32Array(pairs), next=new Uint32Array(pairs);
+    const root=new Float32Array(count);
+    for(let i=0;i<pairs;i++)prev[i]=next[i]=i;
+    // Either triangle winding is valid. Never cross a break between strips.
+    if(index)for(let i=0;i<index.count;i+=3){
+      const a=index.getX(i)>>1,b=index.getX(i+1)>>1,c=index.getX(i+2)>>1;
+      const lo=Math.min(a,b,c), hi=Math.max(a,b,c);
+      if(hi===lo+1){next[lo]=hi;prev[hi]=lo}
     }
-  }
-  let begin = 0;
-  for (let i = 0; i < pairs; i++) {
-    if (start[i]) begin = i;
-    let end = i;
-    while (end + 1 < pairs && !start[end+1]) end++;
-    const a = centre(Math.max(begin, i-1)), b = centre(Math.min(end, i+1));
-    let tx = b[0]-a[0], ty = b[1]-a[1], tz = b[2]-a[2];
-    const len = Math.hypot(tx, ty, tz) || 1;
-    tx /= len; ty /= len; tz /= len;
-    const u = end > begin ? (i-begin)/(end-begin) : 0;
-    for (const k of [2*i, 2*i+1]) {
-      tangent[3*k] = tx; tangent[3*k+1] = ty; tangent[3*k+2] = tz; root[k] = u;
+    for(let begin=0;begin<pairs;){
+      let end=begin;
+      while(next[end]!==end)end++;
+      const span=Math.max(1,end-begin);
+      for(let i=begin;i<=end;i++)root[2*i]=root[2*i+1]=(i-begin)/span;
+      begin=end+1;
     }
+    const tangent=new T.BufferAttribute(new Float32Array(count*3),3).setUsage(p.usage);
+    geometry.setAttribute('strandRoot',new T.BufferAttribute(root,1));
+    geometry.setAttribute('strandTangent',tangent);
+    strip={prev,next,count,index,version:index?.version,tangent};
+    strips.set(geometry,strip);
   }
-  const set = (name, array, size) => {
-    const existing = geometry.attributes[name];
-    if (existing && existing.array.length === array.length) { existing.array.set(array); existing.needsUpdate = true; }
-    else geometry.setAttribute(name, new T.BufferAttribute(array, size).setUsage(p.usage));
-  };
-  set('strandTangent', tangent, 3);
-  set('strandRoot', root, 1);
+  const {prev,next,tangent}=strip;
+  for(let i=0;i<pairs;i++){
+    const a=2*prev[i],b=2*next[i];
+    const x=p.getX(b)+p.getX(b+1)-p.getX(a)-p.getX(a+1);
+    const y=p.getY(b)+p.getY(b+1)-p.getY(a)-p.getY(a+1);
+    const z=p.getZ(b)+p.getZ(b+1)-p.getZ(a)-p.getZ(a+1);
+    const inv=1/(Math.sqrt(x*x+y*y+z*z)||1);
+    tangent.setXYZ(2*i,x*inv,y*inv,z*inv);
+    tangent.setXYZ(2*i+1,x*inv,y*inv,z*inv);
+  }
+  tangent.needsUpdate=true;
 }
 
 // Strand direction on a sculpted hair shell. Each vertex follows the

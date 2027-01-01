@@ -1241,6 +1241,12 @@ export function buildHummin(rig) {
         ? T.MathUtils.smoothstep(emote, 0.37, 0.55) * (1 - T.MathUtils.smoothstep(emote, 0.74, 0.89))
         : 0;
     mood.value.y = emote >= 0 ? Math.exp(-((emote - 0.22) ** 2) / 0.002) : 0;
+    if (rig.studioIdle && emote >= 0) {
+      // Catch the wave crest with a short wink and hold the hearts
+      // through the first part of recovery.
+      mood.value.y = Math.exp(-(((emote - 0.242) / 0.054) ** 2));
+      mood.value.x = T.MathUtils.smoothstep(emote, 0.36, 0.53) * (1 - T.MathUtils.smoothstep(emote, 0.77, 0.92));
+    }
     const idleCycle = time % 13.5;
     mood.value.z =
       state === 'idle' && emote < 0

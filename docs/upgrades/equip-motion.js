@@ -1,8 +1,10 @@
 import {shoulderFit} from './equip-shoulder.js';
+import {aisleWalk, aisleTrousers} from './equip-aisle.js';
 import {walkingCoat} from './equip-lab-coat.js';
 import {sampleCup} from './equip-cup.js';
 import {cargo} from './equip-carry.js';
 import {fingerMotion} from './equip-grips.js';
+import {pageContact} from './equip-reading-hand.js';
 import {handStudy} from './equip-hands.js';
 import {fitEquipHands} from './equip-hand-fit.js';
 import * as T from 'three';
@@ -84,7 +86,7 @@ function turn(bone, pivot, rotation, shift) {
 // guests have different heights and hand scales. Measure the lower edge
 // of each resting grip before adding gestures, then solve the arms to it.
 function tableContact(root,sides,id,digits) {
-  const reading=root.userData.action==='Follow a line of text';
+  if(root.userData.action==='Follow a line of text')return pageContact(root,sides,id);
   const sample=root.userData.animate;
   sample(id===34 ? 4 : 0);
   root.updateMatrixWorld(true);
@@ -102,17 +104,13 @@ function tableContact(root,sides,id,digits) {
       if (j===0 && root.geometry.attributes.position.getY(i)>-.04)
         lowest=Math.min(lowest,root.getVertexPosition(i,point).y);
     }
-    return {grip,neutral:grip[0].position.y,correction:(reading ? .8058 : .78515)-lowest};
+    return {grip,neutral:grip[0].position.y,correction:.78515-lowest};
   });
   sample(0);
   return cycle=>{
     for (const {grip,neutral,correction} of hands) {
       const hand=grip[0];
       const lift=T.MathUtils.smoothstep(hand.position.y-neutral,.018,.125);
-      if (reading) {
-        for (const part of grip) part.position.y+=correction;
-        continue;
-      }
       // As a hand leaves the table, turn the palm inward and sweep the
       // wrist slightly on the stressed beats. Release back into the rest.
       const accent=Math.sin(cycle*4+.44*Math.sin(cycle*3));
@@ -156,6 +154,12 @@ export function upgradeStaff(root, row) {
   const sample = action === 'Inspect a sample';
   const carry = action.startsWith('Carry');
   const walking = action === 'Walk the aisle';
+  const stride = walking && aisleWalk(root,hips,chest,face,sides);
+  const counterPour=[
+    'Pour a cup','Pour from a can','Pour horchata','Pour milk','Pour mineral water',
+    'Pull a pint','Serve cultured milk','Serve juice','Shake and pour','Steep and pour',
+    'Work the soda tap'
+  ].includes(action);
   const satchel = walking && fitSatchel(root);
   const seated = action === 'Talk and listen' || action === 'Follow a line of text';
   const lab = sample && /technician|dairy specialist/i.test(row.role);
@@ -171,6 +175,7 @@ export function upgradeStaff(root, row) {
   const tray=action==='Carry a tray';
   const drape=coat && tray ? walkingCoat(root,hips,sides) : null;
   const shoulders=shoulderFit(root,chest,sides);
+  const trousers=walking ? aisleTrousers(root,hips,sides) : null;
   if(carry) cargo(root,row,held);
   const cooper = row.role === 'Cooper' ? cooperTools(root, held, sides) : null;
   const useTool = sample && !cooper && sampleTask(root,row,held,sides[1]);
@@ -193,9 +198,13 @@ export function upgradeStaff(root, row) {
   }
   const cup=sample && !cooper ? sampleCup(root,held,sides,!useTool) : null;
   const twoHands=cup && !useTool;
+  const inspection=sample && !cooper;
+  const stir=useTool && row.location.endsWith('Process');
+  const localReach=new T.Vector3(), chestInverse=new T.Quaternion();
   const scent=twoHands && aroma;
   const expression = expressionStudy(root,face,sides,held,id,scent);
   const fingers=fingerMotion(root,sides,id,cup);
+  const tap=action==='Work the flight taps';
   const fineService=id===18 || id===25 || id===38;
   const digits=handStudy(root,sides,fingers,grower || fineService);
   const seat = seated && tableContact(root,sides,id,digits);
@@ -203,14 +212,15 @@ export function upgradeStaff(root, row) {
     // Everything is rebuilt from one sample. No previous frame is needed
     // for a paused pose, a jump around the loop, or a split comparison.
     animate(time);
+    const load = walking && stride(time);
     setting?.(time % duration);
     const cycle = time * 2 * Math.PI / duration;
-    if (seat) seat(cycle);
+    if (seat) seat(cycle,time);
     fingers.pose(time);
     const scale = hips.scale.y;
     const footA = sides[0].leg[3].position, footB = sides[1].leg[3].position;
     const step = (footA.z - footB.z) / scale;
-    const support = (footA.y - footB.y) / scale;
+    const support = (walking ? load : footA.y - footB.y) / scale;
     const beat = Math.sin(cycle * Math.max(1,Math.round(duration/4)) + id);
     // Different attendants pause at the top of the lift for different
     // lengths of time. The phase change fades to zero at the loop seam.
@@ -292,6 +302,10 @@ export function upgradeStaff(root, row) {
       hem.position.add(shift);
       if (coat) hem.scale.z *= 1.10;
     }
+    // Load the working side just ahead of the lift. The probe needs a
+    // quiet reading interval while the stirrer follows the tool's path.
+    const prepare=.5+.5*Math.sin(samplePhase+.24);
+    if(inspection)chestInverse.copy(chest.quaternion).invert();
     if (moving) across.set(1,0,0).applyQuaternion(chest.quaternion);
     neck.copy(head.position).sub(pivot).applyQuaternion(q).add(pivot).add(shift);
     for (const {sign,leg,arm,grip} of sides) {
@@ -318,12 +332,37 @@ export function upgradeStaff(root, row) {
       }
       const hand = grip[0];
       wrist.set(0,.056 * hand.scale.y,0).applyQuaternion(hand.quaternion).add(hand.position);
+      if(inspection) {
+        // Slide the scapula around the ribs as the hand reaches forward.
+        // Rest the unloaded shoulder lower and closer to the shirt seam.
+        localReach.subVectors(wrist,shoulder).applyQuaternion(chestInverse).divide(chest.scale);
+        const extension=T.MathUtils.smoothstep(localReach.z,.16,.48);
+        const active=useTool && sign>0;
+        const load=active ? (stir ? .75 : .42) : prepare;
+        const elevation=T.MathUtils.smoothstep(localReach.y,-.26,.06);
+        delta.set(-sign*(.009-.004*load),.009*elevation+.004*load-.007,
+          .016*extension+.005*load);
+        shoulder.add(delta.multiply(chest.scale).applyQuaternion(chest.quaternion));
+      }
       // Guide the elbow before solving the two arm segments. Let the
       // supporting elbow turn in with the palm, and keep the mallet
       // well outside the line of the shaft during the striking arc.
       if(twoHands) {
         arm[1].position.z-=(sign<0 ? .108 : .019)*(.25+.75*inspect)*scale;
         if(sign>0) arm[1].position.x-=(scent ? .052 : .028)*scale*inspect;
+      }
+      if(counterPour) {
+        // Estimate where the elbow would sit with a neutral wrist.
+        // Let the clavicle take a small share of the reach error.
+        delta.copy(down).applyQuaternion(hand.quaternion)
+          .multiplyScalar(-.261*arm[1].scale.y).add(wrist).sub(shoulder);
+        const error=delta.length()/arm[0].scale.y-.311;
+        delta.normalize().multiplyScalar(.022*scale*Math.tanh(error/.08));
+        // The high pour has little room under the back of the sleeve.
+        // Limit downward and backward travel as the elbow folds in.
+        delta.y=Math.max(-.002*scale,delta.y);
+        delta.z=Math.max(-.004*scale,delta.z);
+        shoulder.add(delta);
       }
       if(sign>0 && useTool) arm[1].position.x+=.018*scale;
       if(cooper) arm[1].position.x+=(sign<0 ? -.093 : -.032)*scale;
@@ -356,7 +395,19 @@ export function upgradeStaff(root, row) {
           for(const part of grip)part.position.add(delta);
         }
       }
-      solve(arm,shoulder,wrist,sign,hand,moving && pole);
+      if(tap) {
+        // Reach across the counter with the shoulder before the arm
+        // straightens. Keep the elbow tracking a point beside the ribs
+        // as the palm turns from the lever back to the glass.
+        const extension=T.MathUtils.smoothstep(wrist.distanceTo(shoulder)/arm[0].scale.y,.36,.57);
+        shoulder.add(delta.set(-.005*sign,.006*extension,.022*extension)
+          .multiply(chest.scale).applyQuaternion(chest.quaternion));
+        pole.set(.315*sign,.155,.04).multiply(chest.scale)
+          .applyQuaternion(chest.quaternion).add(chest.position);
+        pole.lerp(arm[1].position,.5);
+        pole.addScaledVector(ray.copy(down).applyQuaternion(hand.quaternion),-.158*arm[0].scale.y);
+      }
+      solve(arm,shoulder,wrist,sign,hand,(moving || tap) && pole);
       if(fineService) {
         // Roll the palm about the knuckles rather than levering it away
         // from the handle. Preserve the recorded digit bones and solve
@@ -373,6 +424,13 @@ export function upgradeStaff(root, row) {
           wrist.copy(hand.position).addScaledVector(across,-.056*hand.scale.y);
           solve(arm,shoulder,wrist,sign,hand,arm[1].position);
         }
+      }
+      if(inspection) {
+        // Axial rotation carries the sleeve crease toward the working
+        // hand without displacing either end of the solved upper arm.
+        const inward=T.MathUtils.clamp(-sign*localReach.x/.32,-1,1);
+        arm[0].rotateY(-sign*.12*inward);
+        arm[2].quaternion.slerpQuaternions(arm[0].quaternion,arm[1].quaternion,.5);
       }
       // Ease the sleeve over the deltoid and into the inner elbow.
       // The long axis is reserved for reach, so grips stay registered.
@@ -396,6 +454,7 @@ export function upgradeStaff(root, row) {
     for (const part of face) turn(part,pivot,q,delta);
     drape?.();
     shoulders();
+    trousers?.();
     digits();
     expression(time,inhale);
   };

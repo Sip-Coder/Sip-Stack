@@ -32,15 +32,20 @@ export function fingerFit(m,actor,lot,arm) {
   const frame=new T.Object3D();
   const tool=grip(m,actor,0,side,frame,lot);
   const {from,to,fingers}=hand;
-  const closed=m.V.slice(from,to), relax=new Float32Array(closed.length);
-  const weight=new Float32Array(closed.length/3);
+  const closed=tool.release?null:m.V.slice(from,to);
+  const relax=tool.release?null:new Float32Array(to-from);
+  const weight=new Float32Array((to-from)/3);
+  const size=m.man?1.1:1;
   for(let i=from;i<to;i+=3){
     const d=i-from;
     const stride=lot.bottle?144:96, width=lot.bottle?9:8;
     const finger=Math.floor((i-fingers)/(stride*3)), thumb=finger===4;
-    const amount=(hand.wrist[1]-m.V[i+1])/(m.man?1.1:1);
-    weight[d/3]=i>=fingers?1:ease(amount,.22,5.8);
-    if(i<fingers) continue;
+    const amount=(hand.wrist[1]-m.V[i+1])/size;
+    // Bring the welded thumb web into the sample frame sooner than
+    // the heel. Otherwise the root folds as the hand leaves the stand.
+    const root=lot.round?ease((m.V[i+2]-hand.wrist[2])/size,-.85,2.49):0;
+    weight[d/3]=i>=fingers?1:ease(amount,.22,5.8-2.93*root);
+    if(i<fingers||tool.release) continue;
     const ring=Math.floor((i-fingers-3*stride*finger)/(3*width));
     const u=ease(ring,0,lot.bottle?14:thumb?9:10);
     relax[d]=side*(thumb?.62:1.17-.113*finger)*u;
@@ -51,7 +56,8 @@ export function fingerFit(m,actor,lot,arm) {
   const point=vec(),normal=vec(),inverse=new T.Quaternion();
   arm.lock=()=>{
     const release=1-arm.hold;
-    for(let i=fingers;i<to;i++)m.V[i]=closed[i-from]+release*relax[i-from];
+    if(tool.release)tool.release(release);
+    else for(let i=fingers;i<to;i++)m.V[i]=closed[i-from]+release*relax[i-from];
     tool.lock();
   };
   arm.fit=()=>{

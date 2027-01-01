@@ -1,5 +1,6 @@
 // Only the studio copy. Dimensions are centimetres until the head is posed.
 import * as T from 'three';
+import {lowerCheek} from './campus-features.js';
 
 const {abs,exp,sin,PI,max,min}=Math;
 const fall=x=>exp(-x*x);
@@ -27,13 +28,15 @@ export function sculpt(m,actor,parts,indices) {
     const lipBed=fall(x/2.07)*fall((y+6.11)/1.25);
     const cupid=fall((a-.45)/.235)*fall((y+4.97)/.73);
     const jaw=fall((y+8.68)/1.5);
+    const pad=lowerCheek(a,y,half);
     const fullness=fall((a-4.72)/1.93)*fall((y+5.86)/1.92);
+    const support=fullness*(1-.84*pad);
     V[i+2]+=front*(.065*ridge*bridge-.318*dome*nose-.19*nostril+.125*wing-.114*groove+
-      .216*bridgeBase-.071*cheek+.054*cupid+.163*fullness+.18*fall((y+7.91)/.77)*fall(x/2.62)
+      .216*bridgeBase-.071*cheek+.054*cupid+.163*support+.18*fall((y+7.91)/.77)*fall(x/2.62)
       -.104*lipBed-.108*chin*jaw*fall(x/3));
     // Round the transition from mandible to chin. Keep the nape and jaw
     // near the collar exactly where the role's gesture rig placed them.
-    V[i]*=1+front*gate(a,1.3,4.64)*(.035*fullness-.025*jaw);
+    V[i]*=1+front*gate(a,1.3,4.64)*(.035*fullness*(1-.55*pad)-.025*jaw);
     // Alleviate the permanently lifted lip corners, especially on the
     // narrowest mouths. Support the centre of the lower lip at rest.
     const corner=fall((a-half)/1.18)*fall((y+6.04-smile*.7)/.86);
@@ -42,9 +45,9 @@ export function sculpt(m,actor,parts,indices) {
       const under=fall((y+4.09+drop)/.65)*fall(a/2.28);
       const eye=fall((a-3.08)/1.99)*fall((y-.25)/1.15);
       const tint=.29*eye+.39*under+.10*cheek;
-      color.array[i]*=1+front*(tint+.08*fullness);
-      color.array[i+1]*=1+front*(1.19*tint+.094*cheek+.12*fullness);
-      color.array[i+2]*=1+front*(1.13*tint+.079*cheek+.09*fullness);
+      color.array[i]*=1+front*(tint+.08*support);
+      color.array[i+1]*=1+front*(1.19*tint+.094*cheek+.12*support);
+      color.array[i+2]*=1+front*(1.13*tint+.079*cheek+.09*support);
     }
   }
   // The new skin bands replace the old wire rolls. The nostril aperture
@@ -141,7 +144,7 @@ export function mouth(actor,lower,upper) {
 // Join the moving aperture to the actual skin grid. Every column attaches
 // to its own edge and an interpolated point on the face. At full closure
 // both strips share one edge. No detached crease tubes or floating lids.
-export function lidSkin(m,actor,base,eyes,blend=false) {
+export function lidSkin(m,actor,base,eyes,blend=false,{socket=false,occlusion=1}={}) {
   const {V,head,spec}=m,skin=new T.Color(spec.skin);
   const geo=new T.BufferGeometry(),cols=[],triangles=[],rgb=[];
   const source=actor.body.geometry.attributes.color;
@@ -165,13 +168,16 @@ export function lidSkin(m,actor,base,eyes,blend=false) {
       };
       const [i,a]=lateral(Math.floor(row)),[next,r]=lateral(Math.floor(row)+1),f=row%1;
       const tip=rgb.length/3;
-      cols.push({tip,k,i,a,next,r,f,w,high});
+      cols.push({tip,k,i,a,next,r,f,w,high,brow:tip+eye.width*bands+bands-2});
       tint.fromBufferAttribute(source,i/3).lerp(tmp.fromBufferAttribute(source,i/3+1),a);
       tint.lerp(tmp.fromBufferAttribute(source,next/3).lerp(new T.Color().fromBufferAttribute(source,next/3+1),r),f);
       for(let b=0;b<bands;b++) {
         const t=b/(bands-1);
         const wet=b===0;
-        const tone=(high?above:below)[b];
+        // The key light cannot see the entire upturned shelf under the
+        // eyelashes. Ease the occlusion out where the lid meets the cheek.
+        const shade=socket&&!high ? T.MathUtils.lerp(1,.45+.31*t*t,occlusion) : 1;
+        const tone=(high?above:below)[b]*shade;
         tmp.copy(tint).lerp(skin,.37*(1-t));
         rgb.push(tmp.r*tone*(wet?1.11:1),tmp.g*tone*(wet ? .71 : .94+.06*t),tmp.b*tone*(wet ? .79 : .96+.04*t));
         if(j&&b) {
@@ -220,6 +226,17 @@ export function lidSkin(m,actor,base,eyes,blend=false) {
         for(let b=0;b<bands;b++) {
           const amount=(high?.18:.43)+.56*gate(b,.15,4.57);
           v.fromBufferAttribute(n,tip+b).lerp(dir,amount).normalize();
+          n.setXYZ(tip+b,v.x,v.y,v.z);
+        }
+      }
+      // Each lower strip is followed by its matching upper strip.
+      // Blend the socket slopes across the opening, so the lower lid
+      // won't catch a second white highlight as the lashes meet.
+      if(socket) for(const {tip,high,brow} of cols) {
+        if(high) continue;
+        dir.fromBufferAttribute(n,brow);
+        for(let b=0;b<bands;b++) {
+          v.fromBufferAttribute(n,tip+b).lerp(dir,.36-.19*b/(bands-1)).normalize();
           n.setXYZ(tip+b,v.x,v.y,v.z);
         }
       }

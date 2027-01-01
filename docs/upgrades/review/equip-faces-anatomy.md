@@ -1,5 +1,7 @@
 # Equip face proportions
 
+> Archived study. The studio has [restored the earlier faces](../REVIEW.md#restored-portraits). Images and measurements below describe the experiment.
+
 [Review index](../REVIEW.md) · [Checks and controls](../README.md#checks)
 
 Use **Face** on the upgraded side. The coffee-room pair is [Guest A](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) and [Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35). The tasting host is [shots-1](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1). The left half of each pair is the current main build. The right half is this pass.

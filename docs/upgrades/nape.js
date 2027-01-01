@@ -15,6 +15,7 @@ export function estateNape(head,pigment,man) {
   const position=new T.BufferAttribute(new Float32Array(size*3),3).setUsage(T.DynamicDrawUsage);
   const color=new T.BufferAttribute(new Float32Array(size*3),3);
   const index=[],profile=[],tone=new T.Color(pigment);
+  const jawBlend=Array.from({length:rows+1},(_,j)=>ease(j/rows,.18,.48));
   for(let j=0;j<=rows;j++){
     const t=j/rows, flare=1-ease(t,0,.35), taper=ease(t,.55,1);
     const width=(man?.051:.045)+.012*flare-.009*taper;
@@ -31,7 +32,8 @@ export function estateNape(head,pigment,man) {
       const throat=(man?.0034:.0015)*bell((t-.33)/.105)*bell(u/.294);
       const back=.004*ease(t,0,.17)*bell((t-.53)/.29)*bell((u-PI)/.92);
       profile.push([(width+ridge)*x,(depth+ridge+back)*z+throat]);
-      const shadow=.93-.23*bell((t-.45)/.41)*ease(z,-.63,.78)
+      // Ease the baked shadow where the normals now turn under the jaw.
+      const shadow=.93+.13*jawBlend[j]-.23*bell((t-.45)/.41)*ease(z,-.63,.78)
         -.115*bell((u-PI)/.89)*t-.18*bell((t-.148)/.12)+ridge*19;
       color.setXYZ(k,tone.r*shadow,tone.g*shadow,tone.b*shadow);
     }
@@ -77,6 +79,18 @@ export function estateNape(head,pigment,man) {
     }
     position.needsUpdate=true;
     geo.computeVertexNormals();
+    // The bridge lives in skull space. Roll the lighting down towards
+    // the jaw underside, leaving the rows inside the linen collar alone.
+    const normal=geo.attributes.normal;
+    for(let j=0;j<=rows;j++){
+      const roll=.65*jawBlend[j];
+      if(!roll)continue;
+      for(let i=j*count;i<(j+1)*count;i++){
+        pt.fromBufferAttribute(normal,i);
+        pt.y-=roll;
+        pt.normalize().toArray(normal.array,3*i);
+      }
+    }
   }
   return {collar,pose};
 }
@@ -142,7 +156,13 @@ export function flexNape(mesh,m,skullFrame) {
     skullFrame?.setFromMatrix4(frame);
     // Transfer pitch and torsion gradually. The upper seam sits well
     // inside the head. The throat stays behind the angle of the jaw.
-    mid.lerpVectors(base,skull,.488).addScaledVector(front,-.002);
+    // Both spinal tangents act on a single free ring. Limit their
+    // leverage so a deep nod doesn't leave a kink under the jaw.
+    // A pure glance adds no bend.
+    const lever=Math.min(.011,base.distanceTo(skull)*.13);
+    mid.lerpVectors(base,skull,.488).addScaledVector(front,-.002)
+      .addScaledVector(temp.set(0,1,0).applyQuaternion(low),lever)
+      .addScaledVector(up,-lever);
     roll.slerpQuaternions(low,high,.40);
     const turn=low.angleTo(high);
     for(let k=0;k<count;k++) {
@@ -160,7 +180,12 @@ export function flexNape(mesh,m,skullFrame) {
       const i=j+k;
       a.fromArray(p,j+(k+3)%stride).sub(b.fromArray(p,j+(k+stride-3)%stride));
       c.fromArray(p,j===end?i:i+stride).sub(b.fromArray(p,i-stride));
-      a.cross(c).normalize().toArray(n,i);
+      a.cross(c).normalize();
+      // The museum neck catches the key light under the jaw. Tilt its
+      // upper normals down the posed column toward the skull underside.
+      // The campus loft already has that shadow baked into its colours.
+      if(m.spec?.museum&&j>anchor)a.addScaledVector(c.normalize(),j===end?-.72:-.40).normalize();
+      a.toArray(n,i);
     }
   };
 }

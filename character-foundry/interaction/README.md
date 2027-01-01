@@ -1,0 +1,165 @@
+# Character interaction lab
+
+Offline validation only. The production renderer and Original do not import this directory.
+From here run `node --test` with Node 22 or newer. No package install is required for the core.
+
+## Trace contract
+
+Use metres, seconds and one shared coordinate frame per trace. Inspect world matrices after posing.
+Convert skin vertices into the prop frame before measuring them. Positive gaps mean daylight,
+negative gaps mean penetration. The closest point on each individual pad matters. A global
+minimum across the whole hand would let one touching finger hide four floating ones.
+
+1. Name affordances on the asset, e.g. a handle between two stops, a stem or a support plane.
+   Assign each a signed gap interval in `limits`. Distinguish physical radii from socket residuals.
+2. Define `states` with required observations, support contacts, optional arm names and explicit
+   successor names. A self-loop is implicit. Set start, end, maximum sample interval and maximum
+   translation speed. For a handoff require both giver and receiver in an overlap state.
+3. Pass `audit(spec, frames)` chronological samples with `t, state, id, visible, position, gaps`.
+   Use stable object identities, not a newly assigned label each frame. For each required arm,
+   provide `arms[name] = {root, wrist, upper, fore}` in the same space. A flight phase requires
+   launch velocity on the last supported frame and checks gravity through the first landing
+   sample. Split at the impact instant. Do not apply free flight to an attached tool.
+4. Reject malformed input (exceptions), any failure, incomplete motion or missing data.
+   Inspect the first failure per reason and the times of minimum and maximum gap. Run
+   independent mesh, motion and reverse-seek checks before approving a replacement.
+
+See [the executable handoff and drop examples](audit.test.mjs). `geometry.mjs` includes
+capsule and capped-cylinder distances, an apple profile, oriented boxes, box pairs,
+a two-link reach bound and a ballistic rim-plane query. The scalar box kernels assume
+prevalidated finite inputs and positive half-extents. A negative reach residual only
+rules out length violations. It does not establish joint feasibility, friction or balance.
+
+## Capture and reject
+
+Install Python Playwright and Chromium in your development environment. Set CHROME
+to a system Chromium executable if needed. The Python script serves docs on an ephemeral
+loopback port and injects only the named offline modules in a fresh page per scene.
+
+```sh
+python capture.py picker
+node check.mjs picker
+```
+
+The checker exits 1 for rejected scenes. This is independent of the unit tests of
+the checker itself. On b434cb8, the picker is **rejected** under a strict free-drop
+and inventory-continuity policy. The 531 samples and reverse seeks agree. Stem
+residual stays below 0.001 mm through 2.65 s. Minimum wall and bunch clearances
+are 6.16 and 7.79 mm. But at 2.66 s the other bunch slot moves 848 mm from the
+lug to the vine. The loop replenishes stock without an exit path. The released
+bunch eases through 12.22 mm over 90 ms. If unsupported from rest at 2.65 s,
+it would hit in about 50 ms. The measured center deviates 5.14 mm from free fall
+at 2.70 s. Confirm whether the fingers guide the stem before changing the drop.
+The check matches the two slots across the loop. It cannot infer persistent
+identity from vertex colors alone.
+
+## Optional Rapier comparison
+
+```sh
+npm install --prefix .bench --ignore-scripts --no-audit --no-fund --save-exact @dimforge/rapier3d-compat@0.19.3
+node benchmark.mjs
+```
+
+Reproduces the [picker experiment](../../characters-review/realism-review/README.md)
+on current geometry. Only the benchmark imports Rapier. Shapes and transforms
+are prebuilt. Each timed pass repeats the same 531 pairs 20 times, alternates
+engine order and checks counts. Four warmup passes precede 15 timed passes.
+Times below are median / worst pass in ns per pair on one Xeon Platinum 8573C
+cloud instance, Node v24.22.1. These are direct CPU shape calls including JS/WASM
+boundary costs. They exclude mesh extraction, broad phase, dynamics and rendering.
+
+| Workload | Contacts | Analytical | Rapier | Disagreements |
+|---|---:|---:|---:|---:|
+| Actual picker AABBs | 0 / 531 | 76 / 421 | 7,578 / 14,141 | 0 |
+| Synthetic rotating handle vs sphere | 152 / 531 | 1,727 / 2,740 | 5,626 / 10,095 | 0 |
+
+Both methods also identified 531 deliberately overlapped picker pairs. Axis-aligned
+broad-phase boxes alone produced 266 false positives on the rotating control.
+Rapier's compatibility module measured 2,238,719 bytes on disk and took 276 ms
+to import and initialize in this run. Keep the analytical checks for these shapes.
+The controlled handle does not measure production hand penetration. A dynamics
+solver is useful when the outcome of contact is unknown, not for replaying this
+fixed animation. Repeat measurements on target devices before shipping anything.
+
+## Carried loads and rigid grips
+
+Run `python capture.py campus porter` and `node check.mjs campus porter`.
+Contacts use each model's authoring metres. For Village the stage scale cancels
+when transforming skinned vertices into handle space. The camera-centered gait
+unfolds its route. Reconstruct its two legs before checking for a return.
+Do not feed decreasing times to the stateful walking solver.
+
+| Asset | Affordance and visibility check | Observed baseline |
+|---|---|---|
+| Village Porter | Ten finger patches inside the finite spans of two handle cylinders. Require crate boards and both handles drawn, the 8.4 kg dynamics input every frame and the case midpoint between the supports. | 1,081 poses at 30 Hz over 36 s including both stops. Pad compression 0.402–0.826 mm. |
+| Pia | Five distal pads against the apple profile. Check that the same object stays visible and moves through an inspection. | 396 poses per edition at 60 Hz. Largest gap 0.261 mm rounded up. |
+| Chef Leo | Five digits in the straight 30 mm diameter region of the beech handle. Require the spoon cup, movement and rotation. | 415 poses per edition at 60 Hz. Largest gap 0.259 mm. |
+
+Campus traces include Uni and Sip Academy, then repeat the samples in reverse.
+The grip checks supplement the mesh-specific tests in tools. They measure the
+nearest vertex on each patch. They cannot prove clearance between vertices.
+The Porter test verifies the authored load signal and lateral bracketing under
+a centered-load assumption. It does not weigh individual bottles or solve torques.
+Visibility checks cover scene graph and draw ranges, not occlusion or fragment discard.
+
+## Tasting service and vat work
+
+`python capture.py host vat` samples the Winery tasting host (shots-1) and the
+Village cellar worker. `node check.mjs host vat` emits one JSON object per scene,
+including failures and times. Running both commands without names covers all six
+scenarios (campus contains two). Do not reuse captures after changing the checkout.
+
+**Winery** — At 60 Hz over 821 poses, both the bottle and glass move through
+held, simultaneous support, parked and pickup phases. The counter alone is
+16 mm below the bases. Five downward rays per base also test horizontal tray
+triangles. The radial thumb check passes. The glass pinky moves beyond 1.5 mm
+at 7.517 and 7.533 s while the thumb remains engaged. This is an advisory on
+release. Test the device's actual mesh if substituting a different glass.
+
+The stream anchor stays within 0.006 mm of its initial bottle-local socket.
+All 146 active samples point downhill. Minimum projected clearance to the
+outer rim is 25.50 mm. The measured stream reaches the splash plane on 121
+frames from 0.9 to 2.9 s. **Rejected** on two independent cues. Splash height
+rises by over 40 micrometres without contact on 17 frames starting at 0.767 s.
+At 8.75 s the wine disk starts shrinking while the glass is parked, with no
+observed consumer or drain. These are animation signals, not measured volume.
+The test uses the existing vertical stream convention and a level receiver.
+It cannot detect a stream hidden by opaque scenery.
+
+**Cellar** — Two 3.85 s strokes at 60 Hz give 463 poses. Each palm is checked
+in shaft space and nine separate tooth strips exclude the slots. Check the
+deformed surface, fragment intrusion and recovery after withdrawal. Both
+presses reach 85 mm depth, with 850 surface samples each. Tests pass under
+0.5 mm contact and fragment tolerances. Palm socket fit is not a pad-pressure
+measurement. See tools/check-upgrade-village-vat.py for independent heel,
+body transfer, recoil and lag checks.
+
+## What-if trials
+
+Read [the research notes](RESEARCH.md) before choosing a solver. Run
+`node trials.mjs` after capturing picker and host on this revision.
+This prints measurements only. It cannot approve a replacement.
+
+- **Grip fitting.** `fitGrip` solves a bounded, fixed-orientation translation
+  for candidate pad sites. A low weighted mean error never excuses a missed
+  individual pad. `fitArm` solves an arm triangle with a supplied elbow pole
+  and optional bend limits in radians. The live picker uses its observed elbow
+  as the pole. Reconstructing it from the observed shoulder, wrist and fixed
+  lengths agrees within 0.001 mm. This is a consistency check, not proof
+  of a biologically correct range or obstacle-free motion.
+- **Picker.** On a deep copy, replace only the first 90 ms of post-release
+  vertical translation with an unpowered drop and an inelastic landing.
+  At 100 Hz the first supported frame moves from 2.74 to 2.70 s. The
+  inventory jump still rejects the trial. The original wall observation
+  is not a recomputed triangle test of the replacement. Re-render the
+  candidate, recheck finger contact and model an explicit removal or
+  finite-stock end before proposing any runtime change.
+- **Wine.** Emit a vertical parcel at each active frame with zero initial
+  velocity. Weight it by squared stream scale times elapsed time. Intersect
+  the moving rim and splash planes separately under 9.81 m/s², interpolating
+  between adjacent receiver samples. This prototype predicts first impact
+  at 0.841 s and last at 3.230 s. No parcels miss the rim. The sum of source,
+  in-flight, spilled and received fractions stays within 2e-15 of one for
+  this capture. The last parcel arrives after the source stops. The receiving
+  plane is observed, not recomputed from a solved vessel volume. Do not fit
+  this model to viscous fluids or an inclined glass without new validation.

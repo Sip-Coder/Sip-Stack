@@ -2,39 +2,13 @@
 // in the room while the actor moves, including in the reverse two steps.
 import * as T from 'three';
 import {groundedSteps,travel} from './visitor-stride.js';
-import {heldDigits} from './campus-hands.js';
+import {loadPalms} from './campus-load-palms.js';
 import {cutGarments} from './campus-walkwear.js';
 import {goods,loadCase} from './campus-goods.js';
 
 const {sin,cos,PI,hypot,atan2}=Math;
 const {smoothstep:ease}=T.MathUtils;
 const hold=(u,a,b,c,d)=>ease(u,a,b)-ease(u,c,d);
-
-// A little force in the palm when the case clears the platform. The
-// handle occupies the Z-axis through the hand centre in bind cm.
-function grip(mesh) {
-  const points=[],pads=[], {V}=mesh;
-  for(const g of mesh.groups)if(g.center) {
-    const [x,y]=g.center;
-    // The thumb shifts a little higher up its handle during inspection.
-    for(let j=0;j<144;j++) {
-      const k=g.from+3*(437+4*144+j)+2;
-      pads.push([k,V[k],ease(Math.floor(j/9),2,13),g.side]);
-    }
-    for(let i=g.from;i<g.to;i+=3) {
-      const a=V[i]-x,b=V[i+1]-y,r=hypot(a,b);
-      if(r>3.13||r===0)continue;
-      points.push({i,x,y,c:a/r,s:b/r,r,side:g.side,w:1-ease(r,1.84,3.13)});
-    }
-  }
-  return (load,shift)=>{
-    for(const [i,z,rise,side] of pads)V[i]=z+.184*rise*(1-load)*(1+.19*side);
-    for(const {i,x,y,c,s,r,side,w} of points){
-      const radius=Math.max(1.507,r-w*(.115+.042*load+.034*side*shift));
-      V[i]=x+c*radius;V[i+1]=y+s*radius;
-    }
-  };
-}
 
 export function delivery(actor,id,task=goods[id]) {
   const {period,lead,distance,height,width,marks,rake}=task;
@@ -53,23 +27,35 @@ export function delivery(actor,id,task=goods[id]) {
     walk=sin(PI*c);
     shift=lead*sin(2*PI*c);
     sideStep=4.68*shift+.44*sin(1.19*t);
-    const settle=hold(u,.292,.389,.603,.704);
+    const land=.389, lift=.603, ready=lift-.008;
+    // Ease acceleration to zero at contact. Leave the tray presentation alone.
+    const smooth=T.MathUtils.smootherstep;
+    const settle=task.present ? hold(u,.292,land,lift,.704)
+      : smooth(u,.282,land)-smooth(u,lift,.714);
     const reach=hold(u,.264,.362,.632,.708);
-    load=1-hold(u,.369,.413,.576,.619);
-    const brace=hold(u,.306,.373,.397,.441)+hold(u,.549,.607,.629,.69);
+    // Relax only on the stand. Finish bracing and squeezing both handles
+    // together just before lift-off. The presentation trays stay in hand.
+    load=1-(task.present ? hold(u,.369,.413,.576,.619) : hold(u,land,land+.044,ready-.043,ready));
+    const brace=hold(u,.306,.373,.397,.441)+hold(u,.549,task.present?.607:ready,.629,.69);
     // Steady the sealed churns with almost no roll. Dante and Tomas
     // draw the wooden box inward and turn the near corner to the bench.
     const steady=task.steady ?? (id===42?.28:1);
     const turn=id===36?.083:id===46?-.044:.019*lead;
     const weight=shift*.042+.007*sin(1.33*t+id)+.005*lead*settle;
     drop=.67+.25*walk+2.87*settle+1.62*brace;
+    // Sit into the load before tightening the grip. Start extending the
+    // knees as the case clears the stand, before drawing it back in.
+    const drive=task.present ? 0 : hold(u,.526,.586,.598,.679);
+    drop+=1.55*drive;
     pose.sway=.007*shift;
-    bend=pose.bend=.044+.137*reach+.037*brace+.012*sin(1.01*t);
+    bend=pose.bend=.044+.137*reach+.037*brace+.019*drive+.012*sin(1.01*t);
     pose.grip={};pose.pole={};
     const carry=1-settle;
     const base=height+.107;
+    // Keep the load closer while walking. Both grips follow the case.
+    const tuck=task.present ? 0 : .016*(1-reach);
     const rise=task.lift+.004*sin(1.34*t)+.008*shift*shift;
-    tool.position.set(weight*carry,base+rise*carry,.425-task.pull*(1-reach));
+    tool.position.set(weight*carry,base+rise*carry,.425-task.pull*(1-reach)-tuck);
     tool.rotation.set(.009*steady*carry*cos(t),carry*(.047*shift+turn),
       steady*carry*(.018*shift+.007*sin(t*1.34)));
     tool.updateMatrix();
@@ -77,16 +63,17 @@ export function delivery(actor,id,task=goods[id]) {
     for(const side of [-1,1]){
       const key=side>0?'left':'right';
       pose[key]=p.set(side*width,0,0).applyMatrix4(tool.matrix).toArray();
-      pose.grip[key]={axis,tangent:task.present?.317:0};
-      pose.pole[key]=[side*(.465+.044*settle+(task.present?.154:0)),-1,-.456];
+      // Point the wrist down the palm, accounting for knuckle depth.
+      // The higher tray needs more elbow clearance on either side.
+      pose.grip[key]={axis,tangent:task.present?.317:.204};
+      pose.pole[key]=[side*(.465+.044*settle+(task.present?.542:0)),-1,-.456];
     }
     examine?.(u);
   }
   function animate(mesh,pose,time,face) {
     if(!fit) {
       fit=cutGarments(mesh,actor);
-      heldDigits(mesh,actor);
-      pressure=grip(mesh);
+      pressure=loadPalms(mesh,actor,15);
       const post=actor.afterPose;
       actor.afterPose=()=>{
         actor.obj.position.z=z;
@@ -103,8 +90,8 @@ export function delivery(actor,id,task=goods[id]) {
       : hold(u,.745,.796,.879,.931);
     const nod=task.present ? hold(u,.584,.617,.629,.677) : id===66 ? hold(u,.549,.572,.585,.625)
       : id===46 ? hold(u,.407,.462,.551,.615) : hold(u,.487,.51,.518,.547);
-    const shoulder=.056*shift+lead*(.093*across-.044)*view+.024*sin(time*.91);
-    const bank=-.038*shift+.012*sin(time*1.3);
+    const shoulder=(task.present?.056:.043)*shift+lead*(.093*across-.044)*view+.024*sin(time*.91);
+    const bank=-(task.present?.038:.029)*shift+.012*sin(time*1.3);
     // Three closed churns are checked separately. The shipping clerk
     // follows the bottle seal, then waits on the stationary scan light.
     const [a,b,last]=marks;

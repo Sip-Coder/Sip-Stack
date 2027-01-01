@@ -84,8 +84,11 @@ with sync_playwright() as pw:
           const initial=V();
           const point=i=>V().fromBufferAttribute(position,i);
           const ring=(g,k)=>{
-            const n=Math.max(indices[g.start+1],indices[g.start+2])-g.vert;
-            const start=g.vert+n*k;
+            // The sewn hand widens from 10 to 20 vertices per ring.
+            // Sample its metacarpals at the same distance from the wrist.
+            const sewn=round && g.wrist;
+            const n=sewn?20:Math.max(indices[g.start+1],indices[g.start+2])-g.vert;
+            const start=g.vert+(sewn?122:n*k);
             const c=V();
             for(let i=0;i<n;i++) c.add(point(start+i));
             return c.divideScalar(n);

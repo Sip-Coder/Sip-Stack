@@ -1,0 +1,78 @@
+{
+  "model_sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+  "mediapipe": "1.5.0",
+  "subjects": {
+    "Sippy": {
+      "-70": "review",
+      "-35": "detected",
+      "0": "detected",
+      "frontal": {
+        "cheek_width": 2.204935517346981,
+        "jaw_width": 1.7923164455027571,
+        "lower_height": 0.8063186164973849,
+        "chin_width": 0.3882157091493087,
+        "nose_width": 0.4692750232699797,
+        "mouth_width": 0.8287432032022084,
+        "lip_gap": 0.008184315724047255,
+        "lid_R": 0.21439115827594382,
+        "lid_L": 0.20775170203902546
+      },
+      "35": "detected",
+      "70": "review"
+    },
+    "Roma": {
+      "-70": "review",
+      "-35": "detected",
+      "0": "detected",
+      "frontal": {
+        "cheek_width": 2.3266729262435204,
+        "jaw_width": 1.7715855820053255,
+        "lower_height": 0.7864828684188969,
+        "chin_width": 0.37887336858406073,
+        "nose_width": 0.4509122475608426,
+        "mouth_width": 0.8202382091269046,
+        "lip_gap": 0.11116346780742584,
+        "lid_R": 0.24641733473217134,
+        "lid_L": 0.24353801043997234
+      },
+      "35": "detected",
+      "70": "review"
+    },
+    "Chef-Leo": {
+      "-70": "review",
+      "-35": "detected",
+      "0": "detected",
+      "frontal": {
+        "cheek_width": 2.3293610188416403,
+        "jaw_width": 1.9634516549838612,
+        "lower_height": 0.9877202931947544,
+        "chin_width": 0.47802286207253475,
+        "nose_width": 0.597567877761186,
+        "mouth_width": 0.9771460100834073,
+        "lip_gap": 0.0065411314758854885,
+        "lid_R": 0.15581707582122528,
+        "lid_L": 0.153618072333051
+      },
+      "35": "detected",
+      "70": "detected"
+    },
+    "Aline": {
+      "-70": "detected",
+      "-35": "detected",
+      "0": "detected",
+      "frontal": {
+        "cheek_width": 2.274224511394299,
+        "jaw_width": 1.8105715949835661,
+        "lower_height": 1.0939152480107266,
+        "chin_width": 0.4639003849566315,
+        "nose_width": 0.5531185498800074,
+        "mouth_width": 0.846218842955285,
+        "lip_gap": 0.008312205321638438,
+        "lid_R": 0.17569397514557178,
+        "lid_L": 0.1686335286360059
+      },
+      "35": "detected",
+      "70": "review"
+    }
+  }
+}

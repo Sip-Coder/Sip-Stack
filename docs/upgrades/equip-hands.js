@@ -1,3 +1,5 @@
+import {knuckleWeb} from './equip-knuckles.js';
+import {readingHand} from './equip-reading-hand.js';
 import {padStudy} from './equip-touch.js';
 import {palmStudy,nailStudy} from './equip-palm.js';
 import {fingerGirth, knuckleShift} from './equip-hand-fit.js';
@@ -31,6 +33,8 @@ export function handStudy(actor,sides,fingers,rolled) {
   const omit=new Set(), updates=[], colors=[], faces=[];
   const geometry=new T.BufferGeometry();
   const palms=[],nails=[];
+  const reading=actor.userData.action==='Follow a line of text';
+  const carrying=actor.userData.action.startsWith('Carry');
   const slots=[];
   let pressure;
   function tube(profile,paint,shape,fan=false,heel=null,touch=null) {
@@ -45,7 +49,8 @@ export function handStudy(actor,sides,fingers,rolled) {
     }
     updates.push((buffer,normals)=>{
       const size=shape(path,normal,seat,bridges);
-      for(let i=0;i<path.length;i++) {
+      // The first ring of the four fingers belongs to the shared web.
+      for(let i=fan?1:0;i<path.length;i++) {
         const lo=Math.max(0,i-1),hi=Math.min(path.length-1,i+1);
         tangent.subVectors(path[hi],path[lo]);
         const slope=(profile[lo]-profile[hi])*size/Math.max(.0001,tangent.length());
@@ -127,7 +132,8 @@ export function handStudy(actor,sides,fingers,rolled) {
     if(bare) for(const i of forearm.slice(elbow-36,elbow)) omit.add(i);
     const touch=padStudy(actor,sign);
     if(touch)updates.push(touch.pose);
-    for(let f=0;f<5;f++) {
+    const extend=reading && readingHand({hand,sign,skin,colors,faces,updates,start});
+    if(!reading)for(let f=0;f<5;f++) {
       const big=f===4, joint=big?thumb:independent&&f===3?grip[2]:curl;
       const base=big?opposed[0]:tips[4*n*f];
       const root=big?center(base,false):center(palm[48+10*f],false);
@@ -161,7 +167,7 @@ export function handStudy(actor,sides,fingers,rolled) {
         p[10].lerpVectors(p[6],p[9],1.13);
         p[11].lerpVectors(p[6],p[9],1.18);
         if(!big) {
-          for(let k=0;k<4;k++) {
+          for(let k=1;k<4;k++) {
             const out=[.011,.014,.009,.005][k];
             // Follow the fitted knuckle arc so the dorsal bridge stays on the joint.
             local(bridges[k].set(sign*out,-[.016,.026,.035,.039][k]+knuckleShift[f],root.z),hand).sub(p[k]);
@@ -184,8 +190,14 @@ export function handStudy(actor,sides,fingers,rolled) {
       for(const i of vertices(first-1)) omit.add(i);
       for(const i of forearm.slice(elbow))omit.add(i);
     }
-    palms.push(palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,faces,updates}));
-    if(!glove) nails.push(()=>nailStudy({start,skin,colors,faces,updates}));
+    const palmShell=palmStudy({hand,lower,upper,sign,skin,armSkin,bare,glove,colors,faces,updates,reading,carrying});
+    palms.push(()=>{
+      const shell=palmShell();
+      if(extend)extend(shell);
+      else knuckleWeb({shell,hand,sign,start,faces,updates,colors,skin,carrying});
+      return shell;
+    });
+    if(!glove) nails.push(()=>nailStudy({start,skin,colors,faces,updates,reading,sign}));
     if(forearm.length===156) {
       const trim=new T.Color().fromBufferAttribute(color,forearm[38]);
       tube(sleeve,(i,j)=>trim.clone().multiplyScalar([.58,.84,.91,.86,.62,1.1,.84,.8,.6,.34][i]*(1+.06*(j%2))),
@@ -227,7 +239,7 @@ export function handStudy(actor,sides,fingers,rolled) {
   mesh.userData.nails=plates;
   actor.add(mesh);
   return ()=>{
-    for(const update of updates) update(positions.array,normals.array);
+    for(const update of updates) update(positions.array,normals.array,pressure.array);
     pressure.needsUpdate=true;
     positions.needsUpdate=true;
     normals.needsUpdate=true;

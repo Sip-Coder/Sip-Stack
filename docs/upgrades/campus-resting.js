@@ -1,7 +1,7 @@
 // The three students share the studio arm solver. Their tools move with
 // the posed palm, including through a direct seek or reverse playback.
 import * as T from 'three';
-import {walkingHands} from './campus-hands.js';
+import {fruitHand} from './campus-fruit-hand.js';
 import {studyItem} from './campus-samples.js';
 
 const {sin,cos,exp,PI,atan2,hypot}=Math;
@@ -26,6 +26,12 @@ export function grip(m,actor,id,side,object,form) {
   const centre=vec(x-side*(R+1.54*size),y-7.5*size,z+(apple?1.88:0));
   const radius=h=>apple?R*Math.sqrt(Math.max(.02,1-(h/4.19)**2))*(1+.069*h/4.19)
     :id===8?3.48+.28*clamp((h+3.8)/7.3,0,1):R;
+  if (apple) {
+    const release=fruitHand(m,actor,hand,centre,radius);
+    // Two across the sixth palm station and another two stations ahead.
+    const at=i=>hand.from+3*i;
+    return {...gripFrame(V,actor,object,hand,centre,at(110),at(114),at(154)),release};
+  }
   const skin=new T.Color().fromBufferAttribute(color,hand.vert+67);
   const nail=new T.Color(0xe4ae91).lerp(skin,.55);
   const point=vec();
@@ -33,15 +39,27 @@ export function grip(m,actor,id,side,object,form) {
   // Shape the thenar pad and the web around the near side of the sample.
   for(let i=hand.from;i<hand.fingers;i+=3){
     point.fromArray(V,i).sub(centre);
-    // Taper the end of the palm into the web over the first phalanges.
-    const distal=ease(-point.y/size,-1.35,.91);
-    const back=ease((side*point.x-R)/size,1.04,2.49);
-    const knuckle=distal*back;
-    const crest=cos(3.5*((point.z+(apple?1.88:0))/size+.89));
-    point.x-=side*size*(.55-.191*crest)*knuckle;
-    const root=ease(-point.y/size,-2.75,-.12)*back;
-    if(root)bridges.push(i,.85*root);
-    point.y+=size*distal*(.47-.20*crest);
+    // Keep the wrist full, narrow the metacarpals toward the little
+    // finger and roll the distal arch into each proximal phalanx.
+    const h=(y-V[i+1])/size, roll=(V[i+2]-z)/size;
+    const back=ease(side*(V[i]-x)/size,-.96,1.53);
+    const small=ease(-roll,-.38,3.61),thumb=ease(roll,.74,3.73);
+    const fan=ease(h,1.54,4.98),distal=ease(h,3.72,8.91);
+    const arch=ease(h,4.89,8.17),crest=cos(3.56*(roll+.87));
+    const knuckle=ease(h,3.8,6.1)*back;
+    const tuck=(1-ease(h,4.32,6.79))*fan;
+    const border=ease(Math.abs(roll),1.69,3.36);
+    point.z-=size*(roll*(.129*tuck+.06*distal)+.47*thumb*arch-.536*small*border*arch);
+    // Lift the thumb mound into the web. Cup the opposite side
+    // until the fleshy pads settle against the object.
+    point.z+=size*.318*thumb*tuck;
+    point.x-=side*size*.53*ease(h,4.25,6.14)*(1-back);
+    point.x-=side*size*back*(.429*fan+.89*distal+.225*small*fan-.145*crest*arch);
+    point.x-=side*size*.33*thumb*tuck;
+    point.y+=size*distal*(1.18+.723*small-.137*thumb-.21*crest);
+    const root=ease(h,3.86,6.96)*back;
+    if(root)bridges.push(i,.61*root);
+    stitch.setXYZW(i/3,Math.round(1000*roll),Math.round(1000*h),-1,12000+Math.round(4*back));
     const q=radius(point.z)**2-point.y**2;
     if(q>0)point.x=side*Math.max(side*point.x,Math.sqrt(q)-.018);
     point.add(centre).toArray(V,i);
@@ -54,7 +72,7 @@ export function grip(m,actor,id,side,object,form) {
     const start=first+finger*columns*rows*3;
     const thickness=size*[.865,.88,.816,.724,1.058][finger];
     const length=size*[7.7,8.16,7.51,5.85,6.69][finger];
-    const height=apple?[.86,-.78,-2.19,-3.41,.77][finger]:thumb?2.13:(1.5-finger)*1.721*size;
+    const height=thumb?2.13:(1.5-finger)*1.721*size;
     const arc=Math.min(thumb?2.51:2.56,length/(radius(height)+thickness));
     const centres=[],pads=[],widths=[];
     for(let j=0;j<n;j++) {
@@ -63,15 +81,15 @@ export function grip(m,actor,id,side,object,form) {
       const tail=j-n+4;
       const k=tail<0 ? .864*j/(n-4) : [.864,.925,.978,1][tail];
       const v=thumb?-.64-k*arc:.06+k*arc;
-      const fan=apple||thumb?0:[.362,.041,-.085,-.324][finger];
+      const fan=thumb?0:[.362,.041,-.085,-.324][finger];
       const h=thumb?height-.81+1.04*sin(k*2.1):height+.084*sin(k*PI)+fan*k;
       const wt=thickness*(1.12-.27*k)*(tail<0?1:[1,.938,.59,.048][tail]);
       const r=radius(h)+Math.max(wt,.872*thickness);
-      const tangent=apple||id===8?-.5*(radius(h+.01)-radius(h-.01))/.01:0;
+      const tangent=id===8?-.5*(radius(h+.01)-radius(h-.01))/.01:0;
       const pad=vec(side*cos(v),-sin(v),tangent).normalize();
       const c=vec(side*cos(v)*radius(h),-sin(v)*radius(h),h).addScaledVector(pad,r-radius(h));
-      if(thumb)c.lerp(vec(side*(R+.82*size),4.51*size,1.37*size-(apple?1.88:0)),1-ease(k,0,.49));
-      else c.lerp(vec(side*(R+.88*size),.65*size,(1.5-finger)*1.79*size-(apple?1.88:0)),1-ease(k,0,.34));
+      if(thumb)c.lerp(vec(side*(R+.82*size),4.51*size,1.37*size),1-ease(k,0,.49));
+      else c.lerp(vec(side*(R+.88*size),.65*size,(1.5-finger)*1.79*size),1-ease(k,0,.34));
       centres.push(c.add(centre));
       pads.push(pad);
       widths.push(wt);
@@ -79,14 +97,19 @@ export function grip(m,actor,id,side,object,form) {
     // The first ring is open and must start inside the palm.
     // Tuck the finger roots under the metacarpals, then guide the
     // proximal bone into the fixed pads without folding back on itself.
-    const base=vec(x-side*.277*size,y-size*(thumb?3.86:5.67),
-      z+size*(thumb?1.08:(1.5-finger)*1.481));
+    const base=vec(x-side*.315*size,y-size*(thumb?3.86:5.07),
+      z+size*(thumb?1.08:(1.5-finger)*1.21));
     const web=thumb?Math.round(n*.31):Math.round(n*.25);
     const control=centres[web].clone().lerp(centres[web+1],-.52*web);
+    if(thumb)control.z+=size*.331;
+    else {
+      control.x+=side*size*(.289-.049*finger);
+      control.z+=size*[.19,.12,-.034,-.061][finger];
+    }
     for(let j=0;j<web;j++) {
       const f=j/web;
       centres[j].lerpVectors(base,control,f).lerp(point.lerpVectors(control,centres[web],f),f);
-      widths[j]*=j===0?.37:j===1?.85:1.01;
+      widths[j]*=j===0?.34:j===1?.986:1.035;
     }
     for(let j=0;j<n;j++){
       const t=j/(n-1);
@@ -99,7 +122,7 @@ export function grip(m,actor,id,side,object,form) {
         const a=k*2*PI/columns,v=start+3*(columns*j+k);
         const swell=Math.max(0,cos(a))*joint;
         const root=(1-ease(t,.187,.39))*ease(cos(a),0,.91);
-        if(root&&!thumb)bridges.push(v,.73*root);
+        if(root&&!thumb)bridges.push(v,.68*root);
         const r=widths[j]*(1+.136*swell-.065*exp(-(((t-.459)/.073)**2)));
         point.copy(centres[j]).addScaledVector(dorsal,r*cos(a)).addScaledVector(across,.964*r*sin(a));
         // Keep the thenar web outside the vessel as it rounds the base
@@ -132,9 +155,13 @@ export function grip(m,actor,id,side,object,form) {
       back.fromArray(n,i).lerp(dorsal,bridges[j+1]).normalize().toArray(n,i);
     }
   };
+  return gripFrame(V,actor,object,hand,centre,a,a+3*Math.floor(.4*width),a+3*width*4);
+}
+
+function gripFrame(V,actor,object,hand,centre,a,b,c) {
+  const first=hand.fingers;
   // Three points in the rigid palm recover its transform after skinning.
   // Avoid reading the blended wrist, which follows the forearm twist.
-  const b=a+3*Math.floor(.4*width), c=a+3*width*4;
   const X=vec(),Y=vec(),Z=vec(),o=vec(),matrix=new T.Matrix4();
   const frame=array=>{
     o.fromArray(array,a);
@@ -166,7 +193,7 @@ export function restingStudent(actor,id) {
   const jar=id===5,apple=id===6,coffee=id===8;
   const hand=side>0?'left':'right',free=side>0?'right':'left';
   const eye=vec(), target=[0,0,0], horizon=vec();
-  let u,inspect,rise,turn,lean,settle,relax,tool;
+  let u,inspect,rise,turn,lean,settle,tool;
   actor.obj.parent.userData.upgradeAction=label;
   function move(pose,time){
     u=(time%period)/period;
@@ -194,9 +221,7 @@ export function restingStudent(actor,id) {
     update?.(time,rise);
   }
   function animate(mesh,action,time,face) {
-    if(!relax){
-      const freeGroups=mesh.groups.filter(g=>g.side!==side);
-      relax=walkingHands({...mesh,groups:freeGroups},actor,id);
+    if(!tool){
       tool=grip(mesh,actor,id,side,object);
       const gaze=actor.afterPose;
       actor.afterPose=()=>{
@@ -207,7 +232,6 @@ export function restingStudent(actor,id) {
       };
     }
     tool.lock();
-    relax(time,0,0,u);
     const f=sin(.79*time), g=sin(1.39*time+.64);
     const shoulder=side*(-.064-.102*rise+.036*turn)+.033*sin(1.13*time);
     const bank=side*(-.021-.023*turn)+.013*sin(1.18*time);

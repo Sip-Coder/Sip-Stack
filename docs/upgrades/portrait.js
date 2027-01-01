@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {lowerTravel} from './orbital-motion.js';
 import {estateNape,flexNape} from './nape.js';
 import {cornea} from './eye-detail.js';
 import {relief} from './tour-features.js';
@@ -102,7 +103,8 @@ export function expression(mesh,m,id) {
     const pulse = d=>ease(d,0,.081)*(1-ease(d,.093,.227));
     const blink=pulse(t-1.91)+pulse(t-6.39)+pulse(t-9.5);
     const glance=Math.tanh(6*sin(time*1.71+id*3.2+.36*sin(time*1.58)));
-    const squeeze=.092*effort+.074*smile+.14*ease(-y,.03,.30)+(id<36?.055+.086*smile:0);
+    const smileClose=(id<36?.16:.074)*smile;
+    const squeeze=.092*effort+smileClose+.14*ease(-y,.03,.30)+(id<36?.055:0);
     const close=1-(1-squeeze)*(1-blink);
     const breath=.5+.5*sin(1.79*time+id);
     // Discovery parts the lips briefly. Under load they narrow first,
@@ -120,7 +122,8 @@ export function expression(mesh,m,id) {
       V[k+1]=h-part*gape;
       V[k+2]=rest[k+2]+.17*lift*smile+.035*jaw*interest-.078*part*Math.max(0,gape);
     }
-    for(const lid of sweep) lid(close);
+    const bottom=lowerTravel(close,smileClose,blink,.245);
+    for(const lid of sweep) lid(close,bottom);
     for(const {j,cheek,fold,r,g,b} of complexion) {
       const warmth=.088*cheek*smile, shadow=1-.126*fold*smile;
       color.setXYZ(j,r*(shadow+warmth*.4),g*(shadow-warmth),b*(shadow-.57*warmth));

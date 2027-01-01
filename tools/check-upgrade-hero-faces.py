@@ -1,4 +1,4 @@
-"""Measure studio hero eye canon and keep Hummin's cyan visor readable."""
+"""Check authored Hero eye positions and scales, and keep Hummin's cyan visor readable."""
 import argparse
 import os
 from playwright.sync_api import sync_playwright
@@ -26,11 +26,6 @@ with sync_playwright() as pw:
 
       for (const [index, name] of [[0, 'sippy'], [1, 'roma']]) {
         const root = await revision(cast[index], signal);
-        let canon = root.userData.faceCanon;
-        root.traverse(n => { if (!canon && n.userData.faceCanon) canon = n.userData.faceCanon; });
-        assert(canon, name + ' missing face canon');
-        assert(canon.eyeWidths > 4.6 && canon.eyeWidths < 5.4, name + ' eye widths ' + canon.eyeWidths);
-        assert(Math.abs(canon.spacing - canon.eyeWidth) < 0.004, name + ' spacing ' + JSON.stringify(canon));
         const left = root.getObjectByName(name === 'roma' ? 'eye 1' : 'sippy-head')
           || root.getObjectByName('eye 1');
         assert(left, name + ' missing eye');
@@ -49,21 +44,24 @@ with sync_playwright() as pw:
         probeCam.lookAt(faceCenter);
         probe.render(probeScene, probeCam);
         probe.dispose();
+        const sockets = [];
         if (name === 'roma') {
-          const eye = root.getObjectByName('eye 1');
-          const left = root.getObjectByName('eye -1');
-          assert(eye.scale.x < 0.78 && eye.scale.x > 0.62, 'roma eye scale ' + eye.scale.x);
-          assert(eye.scale.y < 0.78 && eye.scale.y > 0.2, 'roma blink scale ' + eye.scale.y);
-          assert(left.scale.x > -0.78 && left.scale.x < -0.62, 'roma left eye mirror ' + left.scale.x);
+          sockets.push(root.getObjectByName('eye -1'),root.getObjectByName('eye 1'));
         } else {
-          const sockets = [];
           root.traverse(n => {
             if (n.isGroup && n.parent?.name === 'sippy-head' && n.children?.some(m => m.material?.userData?.blueprintId === 'sclera')) sockets.push(n);
           });
-          assert(sockets.length === 2, 'sippy sockets ' + sockets.length);
-          assert(sockets[0].scale.x < 0.72 && sockets[0].scale.x > 0.55, 'sippy socket scale ' + sockets[0].scale.x);
         }
-        result[name] = canon;
+        assert(sockets.length === 2, name + ' sockets ' + sockets.length);
+        sockets.sort((a,b)=>a.position.x-b.position.x);
+        const halfSpan = name === 'roma' ? .0274 : .0244;
+        for(const [i,eye] of sockets.entries()){
+          const side = i ? 1 : -1;
+          assert(Math.abs(eye.position.x-side*halfSpan)<1e-6, name+' socket spacing');
+          assert(Math.abs(eye.scale.x-(name==='roma'?side:.91))<1e-6, name+' socket width');
+          assert(eye.scale.y>.8 && eye.scale.y<1.2, name+' opening at rest');
+        }
+        result[name] = sockets.map(n=>[n.position.x,n.scale.x,n.scale.y]);
         dispose(root);
       }
 
@@ -98,7 +96,7 @@ with sync_playwright() as pw:
         if (pix[i] < 110 && pix[i + 1] > 80 && pix[i + 2] > 80 && pix[i + 1] > pix[i] + 18) cyan++;
       assert(gl.getError() === gl.NO_ERROR, 'visor render');
       assert(cyan > 1800, 'Hummin visor lost cyan ' + cyan);
-      result.hummin = {cyan, cache: String(visor.material.customProgramCacheKey())};
+      result.hummin = {cyan};
       renderer.dispose();
       surface.dispose();
       dispose(hummin);

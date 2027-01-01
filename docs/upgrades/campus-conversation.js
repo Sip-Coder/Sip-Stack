@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {fitHand} from './campus-fingers.js';
 import {seatedFit} from './campus-seat.js';
 
 // Pair the guests from each café table in the two campus rosters.
@@ -92,20 +93,10 @@ export function seatedSupport(mesh,actor,place) {
     const origin=new T.Vector3(), wrist=new T.Vector3();
     // Leave room for the watch on the arm nearest the table rim.
     const heightAtRest=(man?.768:.764)+(outer&&side>0?.005:0);
-    const relaxed=mesh.V.slice(g.fingers,g.thumb);
-    // Uncurl from each knuckle as the pads approach the table. Keep the
-    // finger lengths fixed by turning the phalanges, then relax on lift.
-    function release(weight){
-      const size=man?1.1:1, knuckle=g.wrist[1]-6.2*size;
-      for(let j=0;j<relaxed.length;j+=3){
-        const x=side*(relaxed[j]-g.wrist[0]),y=relaxed[j+1]-knuckle;
-        const z=relaxed[j+2]-g.wrist[2];
-        const a=weight*(.12-.033*z/size)*ease(-y/(4.2*size));
-        mesh.V[g.fingers+j]=g.wrist[0]+side*(x*cos(a)-y*sin(a));
-        mesh.V[g.fingers+j+1]=knuckle+x*sin(a)+y*cos(a);
-      }
-    }
-    let weight;
+    // Fit the same continuous webs as the standing hands. The support
+    // pass runs on their final curved surface, before either elbow settles.
+    const poseHand=fitHand(actor,g,man);
+    let weight,clock,offer;
     function solve(pose,shoulder,bank,time) {
       // Same breath, clavicle yaw and waist pitch as the source skinning
       // rig. Coordinates include the 27 cm shift into the chair.
@@ -119,10 +110,11 @@ export function seatedSupport(mesh,actor,place) {
         dz*cos(pitch)+height*sin(pitch)-.075*b+.0018*breath);
       const arm=pose[key], beat=arm.beat;
       weight=1-ease(beat/.52);
-      release(weight);
+      clock=time+place.table*1.73+side;
+      offer=.96-.49*beat;
       // Set the heel of the palm just inside the rim. The positive-X
       // side needs additional clearance from the cup handle.
-      const x0=side>0?.168:.149;
+      const x0=side>0?.174:.168;
       const z0=(outer?.354:.316)-.002*place.table-(man?.008:0);
       wrist.set(side*(x0+.049*beat),heightAtRest+(outer?.137:.115)*beat,z0-.042*beat);
       aim.subVectors(wrist,origin);
@@ -139,11 +131,13 @@ export function seatedSupport(mesh,actor,place) {
       arm.spread=Math.asin(side*(elbow.x-origin.x)/upper);
       arm.drift=drift;
       arm.bend=forearm-lift;
-      arm.roll=side*((outer?1.17:1.08)-(outer?1.95:1.44)*beat);
+      // Pronate as the hand lands. Let the palm face the listener on lift.
+      arm.roll=side*(1.55-(outer?2.33:1.91)*beat);
       arm.wave=(man?-.27:-.22)-.05*beat-drift;
       arm.open=.96-.14*beat;
     }
     function settle(){
+      poseHand(clock,0,0,0,offer,weight);
       if(!weight) return;
       const {positions:p,normals:n}=rig;
       // Find the lowest point on the actual hand, including curved
@@ -158,7 +152,7 @@ export function seatedSupport(mesh,actor,place) {
       }
       const rotation=Math.min(.36,turn)*weight;
       for(let i=g.from;i<g.to;i+=3) {
-        const a=rotation*ease((g.wrist[1]-mesh.V[i+1])/4);
+        const a=rotation*ease((p[i+2]-wrist.z)/.04);
         const c=cos(a),s=sin(a);
         const y=p[i+1]-wrist.y, z=p[i+2]-wrist.z;
         p[i+1]=wrist.y+c*y-s*z;
@@ -211,6 +205,7 @@ export function sitTogether(first,other,side,label) {
   // previous tick. Selecting the other participant must give the same shot.
   const bodies=[first,other].map(guest=>guest.getObjectByName('Mouth lining').parent);
   const target=new T.Vector3();
+  pair.userData.portraitEyes=out=>bodies[0].localToWorld(out.copy(bodies[0].userData.sight.mid));
   function focus(body,other) {
     target.copy(other.userData.sight.mid);
     body.worldToLocal(other.localToWorld(target));

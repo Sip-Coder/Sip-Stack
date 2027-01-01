@@ -1,0 +1,11 @@
+{
+  "1": {"class_type":"CheckpointLoaderSimple","inputs":{"ckpt_name":"REVIEWED_SD15.safetensors"}},
+  "2": {"class_type":"ADE_AnimateDiffLoaderGen1","inputs":{"model":["1",0],"model_name":"REVIEWED_SD15_MOTION.safetensors","beta_schedule":"autoselect"}},
+  "3": {"class_type":"CLIPTextEncode","inputs":{"clip":["1",1],"text":"One adult worker holding a wooden box, shifting weight to one leg before lifting, elbows close to the ribs, static full-body studio shot, feet and wrists visible"}},
+  "4": {"class_type":"CLIPTextEncode","inputs":{"clip":["1",1],"text":"motion blur, cuts, floating box, extra hands, zoom, crop"}},
+  "5": {"class_type":"EmptyLatentImage","inputs":{"width":512,"height":512,"batch_size":16}},
+  "6": {"class_type":"KSampler","inputs":{"model":["2",0],"positive":["3",0],"negative":["4",0],"latent_image":["5",0],"seed":80316,"steps":20,"cfg":6,"sampler_name":"euler","scheduler":"normal","denoise":1}},
+  "7": {"class_type":"VAEDecode","inputs":{"samples":["6",0],"vae":["1",2]}},
+  "8": {"class_type":"CreateVideo","inputs":{"images":["7",0],"fps":8}},
+  "9": {"class_type":"SaveVideo","inputs":{"video":["8",0],"filename_prefix":"foundry/ade-reference","format":"auto","codec":"auto"}}
+}

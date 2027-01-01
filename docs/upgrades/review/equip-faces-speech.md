@@ -2,17 +2,15 @@
 
 [Review index](../REVIEW.md) · [Checks and controls](../README.md#checks)
 
-Use **Face** on the upgraded side. The coffee-room pair is [Guest A](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) and [Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35). The tasting host is [shots-1](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1). Step through a phrase, a listening nod and a blink. The left half of each pair below is the previous build. The right half is this pass.
+Use **Face** on the upgraded side. The coffee-room pair is [Guest A](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) and [Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35). The tasting host is [shots-1](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1). Step through a phrase, a listening nod and a blink.
 
-## What changed
+The host and both guests use their original chin, cheek and lip shapes from `fe1bb64`. Check that the glasses stay on the bridge and that Guest B’s beard follows the jaw. The guests use the earlier lip and cheek timing. Their eyes still lead the turn of the head. The listening tilt eases in and out between turns. Blinks and breathing continue on the same clock after a pause or seek.
 
-On the three reviewed faces the chin sits a few millimetres lower. The eyes, brows, nose bridge and glasses stay where they were, so each person still reads as the same character. The beard on Guest B is seated before the chin moves, then follows the longer jaw.
+Run `tools/check-upgrade-equip-faces.py` against the served site to check the contours, eye openings, glasses, beard and blink replay. The espresso barista serves as the unchanged reference.
 
-Speech on the two guests now rounds the lips a moment before the jaw opens. The cheeks follow the smile a little later than the mouth corners. The eyes take the look first. The head turns about a sixth of a second later. A listening guest tips the head slightly. Blinks on every Equip worker close faster than they open, the gaps between blinks vary, and some blinks come in pairs. The breath used for cheek tension drifts instead of repeating on one period.
+## Archived facial study
 
-The vertex count and order of the source mesh did not change, so `finish-data/equip.bin` was left as it was. The finish still lines up on the three faces in the stills below.
-
-## Before and after
+The images, clips and discussion below document a retired experiment. Each pair shows the earlier face on the left and the longer chin on the right. The current Upgrade view restored the earlier proportions and kept the motion improvements.
 
 | Shot | Pair |
 | --- | --- |

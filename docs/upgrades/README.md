@@ -4,16 +4,27 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 
 [Read the character review and measurements](REVIEW.md)
 
+## Anatomy lab
+
+Open [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) and expand **Anatomy lab** under Camera focus.
+Choose an angle to freeze the action. Use **Next frame** to advance both
+performances by 1/60 second. Try **Face** and **¾ view** for the jawline.
+For Uni, Sip Academy and ISG human rigs, choose a wrist to switch to
+Upgrade II and follow that joint. Play to check the grip over time.
+**Hands** returns to a wider view. **Split** restores the comparison.
+
 ## Review links
 
+- [Mira](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-31) · Watch the right thumb open in the wave. [Compare two waves](review/campus-fingers.md) or [see the Village gestures](review/village-fingers.md).
+- [Aline](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-47) · Choose **Face**. During a stroke, watch her glance up from the paddle and return to the mash.
 - [Visitor 01](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg01) · Watch the free sleeve pass the satchel. Rotate behind the other shoulder to check where the reader looks on the page.
-- [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Compare a solo guest with a seated exchange. In **Face**, check Fern’s longer chin, nose and lips, and that both eyes stay open with visible sclera and catchlights. Play the idle loop and look for uneven blinks, held glances and a small breath.
-- [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · Face view of Jo at the café table. Check the longer nose and chin, the glasses on the same bridge, and the listening idle.
-- [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-0) · Face view of the stall chef. Check the longer chin and nose, and that the moustache stays on the upper lip while the eyes stay open.
-- [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Face view of Pia inspecting an apple. Check the longer chin, the closer eye spacing, and that the braid and hat brim stay clear of the ears.
-- [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Try **Face** in Upgrade. The lower cheek should fall in toward the jaw, the lips should rest without pushing forward, and the eye should stay open with a visible catchlight.
-- [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch the listening tilt, then the reply. The beard stays on the cheek, the lower cheek is quieter, and the eye stays open. In **Face**, the dark hair should stay dark brown, with strand grooves and no blond streaks.
-- [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · In **Face**, check that the glasses still sit on the bridge, the lower cheek falls in, and both eyes stay open behind the lenses.
+- [Fern and Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · Watch the speakers take turns over a cup. Step through a blink and check that the eyes follow each glance.
+- [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · Watch Jo listen at the café table. The glasses should sit on the nose as the head turns.
+- [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-0) · Choose **Face** to watch the cheek relax beside the moustache as the jaw opens. [Compare Leo and Jo in motion](review/campus-cheeks.md).
+- [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · Watch Pia inspect the apple. Check that the braid and hat brim stay clear of the ears.
+- [Coffee room](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · Watch Guest A listen and reply. Check for a relaxed mouth between syllables.
+- [Coffee room, Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · Watch Guest B nod and reply. The beard should follow the jaw and the dark brown hair should keep its strand detail.
+- [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · In **Face**, check the fit of the glasses as the tasting host looks down at the pour.
 - [Coffee processing](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-26) · Choose **Hands**, then orbit above the cup to follow the stir. Check the grip and watch the paddle straighten before it lifts.
 - [Coffee quality](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-32) · In **Face**, follow the eyes from the sample to the operator lamp. The display on the other side shows immersion depth.
 - [Village Cooper](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cooper) · Follow the middle fingers over the oak and the metal bands.
@@ -39,14 +50,14 @@ Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `up
 - [Fern](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · In **Face**, the bob should stay reddish brown, with the strands still visible.
 - [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-13) · In **Face**, the hair should stay copper-brown, with the strand cuts still visible.
 - [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-hummin) · Confirm the helmet, visor and antenna are unchanged and that no hair fibres appear.
-- [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and compare the smaller, spaced eyes, the lid line and the lower brow. In Upgrade and Studio light, check the key on the left cheek, the cooler fill, and the soft shadow under the chin.
+- [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Face** and check the familiar eyes, brows and smile through a blink. Watch the shadow under the chin as the head turns.
 - [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Face** and check that the brows stay on the forehead. Turn about 60 degrees for the side view; a full profile is mostly hair. The hair edge should separate from the backdrop without a hard white rim.
-- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the smaller visor eyes blink and glance. Turn to the side to see the visor curve. The visor should keep a shaped highlight, and the shell should stay the same character.
+- [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Face** and watch the cyan eyes blink on the curved visor.
 - [Sippy idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Choose **Idle** and **Upgrade**. Watch the chest and shoulders breathe, the irregular blinks, and the small weight shift with the feet still planted.
-- [Roma idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Idle**. The head should follow the gaze after a short lag, and a blink can land on a larger glance.
-- [Hummin idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Idle**. Look for a slow robot sway. The visor blink stays on its existing path.
+- [Roma idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Choose **Idle**. The eyes should lead each sideways head turn.
+- [Hummin idle](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · Choose **Idle**. Check for a slow servo sway and repeatable visor expressions when you replay the action.
 - [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · Compare Split, then Upgrade. The left pane stays on People lighting. Choose **Hands** and look down on the pitcher grip. The middle finger should read longest, and the little finger should end sooner.
-- [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · Choose **Hands** and look down on the page. The four fingers should differ in length, the knuckle line should arc, and the curled tips should land at different depths. [Equip hands](review/equip-hands.md) compares this reader with the tasting host and the barista.
+- [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · Choose **Hands** for an overhead view. Watch the ring and little fingers bend as one hand follows the text. Rotate down to page level to check the fingertips. [Following the text](review/reader-touch.md) compares both readers. [Watch one full loop](review/faces-and-hands.html#reading).
 - [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · Choose **Hands** and check the stem grip. The little finger stays shorter than the ring finger while the pads remain on the glass.
 
 The link selects the actor only. Your lighting, colors and notes stay local.
@@ -54,7 +65,7 @@ The link selects the actor only. Your lighting, colors and notes stay local.
 ## Comparing performances
 
 1. Open the espresso barista. In Split view, the left side uses People materials and lighting. The right side shows your experiment. Pick **People** under Lighting to compare both performances under the same light.
-2. Pause the pour. Try **Face** and **Hands** or position the camera manually. Click the step button to advance by 1/60 second. Focus the canvas for Space, period, arrow keys, Shift + arrows, +, − and Home. Frame shortcuts are fixed views. A moving hand can leave the close-up.
+2. Pause the pour. Try **Face** and **Hands** or position the camera manually. Click the step button to advance by 1/60 second. Focus the canvas for Space, period, arrow keys, Shift + arrows, +, − and Home. In a [two-person scene](review/paired-portraits.md), Face follows the selected speaker. Full includes the other person. A moving hand may leave a close-up.
 3. Try Studio, Daylight or Dusk. Adjust texture detail, sheen and color. Compare the cantina crew’s clothing, a visitor’s book grip and the tea host’s cuffs. Heroes offer separate actions for testing gait and gestures. The 112 sculptures remain static.
 4. Use **Notes** to record a finding or mark a study Keep or Revisit. **Reset** returns the appearance to the studio defaults and leaves notes intact. The camera has a separate reset control.
 
@@ -82,6 +93,8 @@ The source figures are stylized. The checks below can catch jumps or a failed gr
 
 ## Checks
 
+Run `python tools/check-upgrade-reviews.py` to check cast links and local evidence files. Link coverage measures whether each appearance is referenced. Read the individual notes for what was inspected and what still needs work.
+
 Serve the site with `python -m http.server 9000 --directory docs`. With Python Playwright installed, run `python tools/check-upgrades.py http://localhost:9000`. Set `CHROME` to use an installed Chromium. The checks cover layout, reduced motion, playback, material isolation, persistence, export, shared portraits and returning to People.
 
 Run `python tools/check-upgrade-actors.py http://localhost:9000` to load both versions of every entry. It samples transforms and vertices, renders both actors under matching lights, and checks that the baseline stays intact. Pass zero-based cast indices after the URL to narrow the run.
@@ -96,23 +109,34 @@ python tools/check-upgrade-aprons.py http://localhost:9000
 python tools/check-upgrade-astra.py http://localhost:9000
 python tools/check-upgrade-estate-portraits.py http://localhost:9000
 python tools/check-upgrade-guides.py http://localhost:9000
+python tools/check-upgrade-astra-hands.py http://localhost:9000
 python tools/check-upgrade-heroes.py http://localhost:9000
 python tools/check-upgrade-hummin.py http://localhost:9000
+python tools/check-upgrade-servo.py http://localhost:9000
 python tools/check-upgrade-hero-faces.py http://localhost:9000
+python tools/check-upgrade-hero-hands.py http://localhost:9000
+python tools/check-upgrade-hero-reach.py http://localhost:9000
 python tools/check-upgrade-hero-life.py http://localhost:9000
+python tools/check-upgrade-hero-continuity.py http://localhost:9000
 python tools/check-upgrade-portraits.py http://localhost:9000
+python tools/check-upgrade-paired-portraits.py http://localhost:9000
 python tools/check-upgrade-explorer-face.py http://localhost:9000
 python tools/check-upgrade-reflections.py http://localhost:9000
 python tools/check-upgrade-explorer-hair.py http://localhost:9000
 python tools/check-upgrade-guide-portrait.py http://localhost:9000
 python tools/check-upgrade-tour-features.py http://localhost:9000
+python tools/check-upgrade-tour-lids.py http://localhost:9000
+python tools/check-upgrade-tour-beards.py http://localhost:9000
 python tools/check-upgrade-equip-attention.py http://localhost:9000
+python tools/check-upgrade-equip-turn.py http://localhost:9000
+python tools/check-upgrade-equip-aisle.py http://localhost:9000
 python tools/check-upgrade-shoulders.py http://localhost:9000
 python tools/check-upgrade-campus-walk-fit.py http://localhost:9000
 python tools/check-upgrade-village-oars.py http://localhost:9000
 python tools/check-upgrade-equip-stride.py http://localhost:9000
 python tools/check-upgrade-ears.py http://localhost:9000
 python tools/check-upgrade-jaw.py http://localhost:9000
+python tools/check-upgrade-wrist-blend.py http://localhost:9000
 python tools/check-upgrade-nape.py http://localhost:9000
 python tools/check-upgrade-watch.py http://localhost:9000
 python tools/check-upgrade-village-dialogue.py http://localhost:9000
@@ -122,13 +146,22 @@ python tools/check-upgrade-collar.py http://localhost:9000
 python tools/check-upgrade-fine-hair.py http://localhost:9000
 python tools/check-upgrade-equip-seams.py http://localhost:9000
 python tools/check-upgrade-equip-shoulders.py http://localhost:9000
+python tools/check-upgrade-equip-folds.py http://localhost:9000
+python tools/check-upgrade-equip-harness.py http://localhost:9000
 python tools/check-upgrade-equip-wrap.py http://localhost:9000
 python tools/check-upgrade-equip-service.py http://localhost:9000
 python tools/check-upgrade-equip-touch.py http://localhost:9000
 python tools/check-upgrade-equip-wrists.py http://localhost:9000
 python tools/check-upgrade-village-hands.py http://localhost:9000
+python tools/check-upgrade-village-fingers.py http://localhost:9000
+python tools/check-upgrade-village-palms.py http://localhost:9000
 python tools/check-upgrade-visitors.py http://localhost:9000
+python tools/check-upgrade-visitor-stride.py http://localhost:9000
+python tools/check-upgrade-visitor-turns.py http://localhost:9000
+python tools/check-upgrade-visitor-swing.py http://localhost:9000
 python tools/check-upgrade-visitor-clearance.py http://localhost:9000
+python tools/check-upgrade-scarves.py http://localhost:9000
+python tools/check-upgrade-museum-pack.py http://localhost:9000
 python tools/check-upgrade-leaflet.py http://localhost:9000
 python tools/check-upgrade-museum-portraits.py http://localhost:9000
 python tools/check-upgrade-village.py http://localhost:9000
@@ -139,11 +172,28 @@ python tools/check-upgrade-campus-page.py http://localhost:9000
 python tools/check-upgrade-campus-walkwear.py http://localhost:9000
 python tools/check-upgrade-campus-attention.py http://localhost:9000
 python tools/check-upgrade-campus-speech.py http://localhost:9000
+python tools/check-upgrade-campus-cheeks.py http://localhost:9000
+python tools/check-upgrade-campus-jaw.py http://localhost:9000
+python tools/check-upgrade-campus-lids.py http://localhost:9000
+python tools/check-upgrade-museum-hands.py http://localhost:9000
+python tools/check-upgrade-shelf-grips.py http://localhost:9000
+python tools/check-upgrade-hero-threads.py http://localhost:9000
+python tools/check-upgrade-campus-articulation.py http://localhost:9000
+python tools/check-upgrade-campus-blink.py http://localhost:9000
 python tools/check-upgrade-campus-kitchen.py http://localhost:9000
+python tools/check-upgrade-tool-palms.py http://localhost:9000
 python tools/check-upgrade-campus-resting.py http://localhost:9000
+python tools/check-upgrade-grip-edge.py http://localhost:9000
+python tools/check-upgrade-campus-grip-material.py http://localhost:9000
+python tools/check-upgrade-neckwear.py http://localhost:9000
+python tools/check-upgrade-apron-ease.py http://localhost:9000
 python tools/check-upgrade-campus-grasp.py http://localhost:9000
+python tools/check-upgrade-campus-fingers.py http://localhost:9000
+python tools/check-upgrade-campus-fingers.py http://localhost:9000 --seated
 python tools/check-upgrade-campus-welcome.py http://localhost:9000
 python tools/check-upgrade-campus-features.py http://localhost:9000
+python tools/check-upgrade-campus-sampling.py http://localhost:9000
+python tools/check-upgrade-campus-continuity.py http://localhost:9000
 python tools/check-upgrade-campus-portrait.py http://localhost:9000
 python tools/check-upgrade-campus-locks.py http://localhost:9000
 python tools/check-upgrade-campus-groom.py http://localhost:9000
@@ -153,13 +203,18 @@ python tools/check-upgrade-campus-cellar.py http://localhost:9000
 python tools/check-upgrade-campus-vats.py http://localhost:9000
 python tools/check-upgrade-campus-grading.py http://localhost:9000
 python tools/check-upgrade-campus-records.py http://localhost:9000
+python tools/check-upgrade-ledger-hands.py http://localhost:9000
 python tools/check-upgrade-campus-joints.py http://localhost:9000
 python tools/check-upgrade-campus-crates.py http://localhost:9000
+python tools/check-upgrade-load-palms.py http://localhost:9000
 python tools/check-upgrade-campus-cupping.py http://localhost:9000
 python tools/check-upgrade-campus-pours.py http://localhost:9000
+python tools/check-upgrade-serve-palms.py http://localhost:9000
 python tools/check-upgrade-campus-checkout.py http://localhost:9000
+python tools/check-upgrade-campus-mobile.py http://localhost:9000
 python tools/check-upgrade-campus-stockroom.py http://localhost:9000
 python tools/check-upgrade-campus-terrace.py http://localhost:9000
+python tools/check-upgrade-campus-pinch.py http://localhost:9000
 python tools/check-upgrade-campus-host.py http://localhost:9000
 python tools/check-upgrade-campus-sommeliers.py http://localhost:9000
 python tools/check-upgrade-campus-market.py http://localhost:9000
@@ -170,13 +225,20 @@ python tools/check-upgrade-campus-flight.py http://localhost:9000
 python tools/check-upgrade-campus-river.py http://localhost:9000
 python tools/check-upgrade-equip-wildlife.py http://localhost:9000
 python tools/check-upgrade-village-portrait.py http://localhost:9000
+python tools/check-upgrade-village-expression.py http://localhost:9000
+python tools/check-upgrade-village-blinks.py http://localhost:9000
+python tools/check-upgrade-village-hair.py http://localhost:9000
 python tools/check-upgrade-village-fit.py http://localhost:9000
 python tools/check-upgrade-village-waistcoat.py http://localhost:9000
 python tools/check-upgrade-equip-contours.py http://localhost:9000
 python tools/check-upgrade-equip.py http://localhost:9000
 python tools/check-upgrade-equip-hands.py http://localhost:9000
+python tools/check-upgrade-reading-hands.py http://localhost:9000
+python tools/check-upgrade-reading-pads.py http://localhost:9000
+python tools/check-upgrade-reference.py http://localhost:9000
 python tools/check-upgrade-equip-portraits.py http://localhost:9000
 python tools/check-upgrade-equip-lids.py http://localhost:9000
+python tools/check-upgrade-equip-continuity.py http://localhost:9000
 python tools/check-upgrade-equip-mouth.py http://localhost:9000
 python tools/check-upgrade-equip-faces.py http://localhost:9000
 python tools/check-upgrade-palms.py http://localhost:9000
@@ -184,14 +246,16 @@ python tools/check-upgrade-carry.py http://localhost:9000
 python tools/check-upgrade-cups.py http://localhost:9000
 python tools/check-upgrade-tools.py http://localhost:9000
 python tools/check-upgrade-fluid.py http://localhost:9000
+python tools/check-upgrade-filaments.py http://localhost:9000
 python tools/check-upgrade-studio-lighting.py http://localhost:9000
+python tools/check-upgrade-studio-shadows.py http://localhost:9000
 ```
 
-[Campus faces and idle life](review/campus-faces-life.md) covers the Uni and Sip Academy anatomy reshape, including the readable face proportions, and idle motion.
+[Restored portraits](REVIEW.md#restored-portraits) covers the faces now in the studio and the earlier studies.
 
 [Close-up portraits](review/portraits.md) covers facial movement, attachments and clothing studies.
 
-[Hero eyes and faces](review/hero-eyes-faces.md) compares Sippy, Roma and Hummin before and after the eye, lid and proportion pass. [Hero idle life](review/hero-idle-life.md) covers the studio Heroes’ breath, blinks, weight shifts and head follow.
+[Hero idle life](review/hero-idle-life.md) documents the work on breathing and weight transfer.
 
 [Where the eyes settle](review/attention.md) follows the gaze from the glass rim to the guest, checks two readers against the page and inspects eyelids, brows and smiles in motion.
 

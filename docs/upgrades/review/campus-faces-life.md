@@ -1,5 +1,7 @@
 # Campus faces and idle life
 
+> Archived study. The studio has [restored the earlier faces](../REVIEW.md#restored-portraits). Images and measurements below describe the experiment.
+
 [Review index](../REVIEW.md) · [Checks and controls](../README.md)
 
 Open **Upgrade** and **Face**, then play the idle loop. The campus portraits already had authored conversation, reading and work cycles. At rest the lids still closed on a repeating schedule, the pupils drifted on a short loop, and the torso used one breath sine. The faces also kept a stylized lower third: a short chin, a quiet nasolabial plane and lips that read as a drawn line in profile.

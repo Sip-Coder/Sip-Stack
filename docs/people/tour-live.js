@@ -30,15 +30,14 @@ async function visitor(id, signal, upgraded) {
     const timing = spec.studioTiming;
     const {ramp, pause, walk} = timing || {ramp:.28, pause:3.33, walk:4.96};
     const t = seconds % (walk + pause);
-    const swing = T.MathUtils.clamp(Math.min(t, walk - t) / ramp, 0, 1);
+    // Only the second studio visitor supplies a custom pace. Keep the
+    // original gallery's ramp and uninterrupted stride clock otherwise.
+    const {swing, phase} = timing ? timing.step(t) : {
+      swing: T.MathUtils.clamp(Math.min(t, walk - t) / ramp, 0, 1), phase: t/1.24
+    };
     const progress = Math.max(0, t - walk) / pause;
     const studyArt = timing ? timing.focus(progress) : Math.sin(Math.PI * Math.max(0, t - walk) / pause);
-    // Integrate the two speed ramps. Four complete strides land on the
-    // planted foot, so the traveler cannot skip ahead during a longer pause.
-    const distance = t < ramp ? t*t/(2*ramp) : t < walk-ramp ? t-ramp/2 :
-      walk-ramp-Math.max(0,walk-t)**2/(2*ramp);
-    const phase = timing ? 4*distance/(walk-ramp) : t/1.24;
-    rig.pose(seconds + id * 3.15 + .81, swing, phase, {studyArt,progress,stride:phase});
+    rig.pose(seconds + id * 3.15 + .81, swing, phase, {studyArt,progress,stride:phase,elapsed:t});
     const {position, normal} = mesh.geometry.attributes;
     position.needsUpdate = normal.needsUpdate = true;
   };

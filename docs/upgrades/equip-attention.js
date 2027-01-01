@@ -16,7 +16,7 @@ export function fixate(t,phase) {
 // advances from positive X to negative X. Read four rows of one page
 // without jumping across the binding. The short paragraph endings are
 // inset 30 mm on one side (see Reading corner in equip-props.js).
-function reading(id,duration) {
+export function reading(id,duration) {
   const left=id===33;
   const breaks=left?[0,.238,.517,.722,1]:[0,.276,.49,.76,1];
   const stops=left?[.167,.39,.719]:[.218,.49,.655];
@@ -31,9 +31,20 @@ function reading(id,duration) {
     const k=breaks.findIndex(v=>v>u)-1;
     const f=(u-breaks[k])/(breaks[k+1]-breaks[k]);
     const a=rows[k],b=rows[(k+1)%4];
-    const back=ease(f,eye?.884:.775,1);
+    const back=ease(f,eye?.863:.775,1);
     let x=a.x, end=b.x;
-    if(eye) {
+    if(eye==='finger') {
+      // A finger glides under each line while the eyes make short jumps.
+      // Release the page just before returning to the next line.
+      const along=.29*ease(f,stops[0]-.079,stops[0]+.123)+
+        .386*ease(f,stops[1]-.086,stops[1]+.131)+
+        .324*ease(f,stops[2]-.05,stops[2]+.089);
+      const reset=ease(f,.843,1);
+      x+=a.span*(1-2*along);
+      end+=b.span;
+      out.set(lerp(x,end,reset),.80565,lerp(a.z,b.z,ease(f,.863,1)));
+      return sin(PI*ease(f,.728,1));
+    } else if(eye) {
       const progress=.29*ease(f,stops[0],stops[0]+.053)+.386*ease(f,stops[1],stops[1]+.05)
         +.324*ease(f,stops[2],stops[2]+.052);
       x+=a.span*(1-2*progress);
@@ -108,12 +119,8 @@ export function workFocus(root,id,reader) {
 // An easy inhale with a longer release. A worker under load breathes a
 // little faster. The result drives cheek tension and closed lips only.
 export function breathing(t,phase,loaded) {
-  // The rate drifts slowly so the breath does not repeat on one period.
-  // The inhale stays shorter than the release. Shoulders are not moved here.
-  const base=loaded?2.93+.49*phase:3.67+.73*phase;
-  const drift=1+.045*sin(t*.37+phase*5)+.03*sin(t*.61+phase*2);
-  const u=(t/(base*drift)+phase)%1;
-  return hold(u,0,.30+.07*phase,.41+.06*phase,1);
+  const u=(t/(loaded?2.93+.49*phase:3.67+.73*phase)+phase)%1;
+  return hold(u,0,.329+.079*phase,.43+.064*phase,1);
 }
 
 // A blink closes quickly, holds the seam, and reopens more slowly.
@@ -126,22 +133,45 @@ function blinkCurve(u, close, open) {
   return 1-ease(u,close+shut,close+shut+open);
 }
 
-export function closure(t,phase,id) {
+// Cache the 48 intervals per worker. Repeat the sequence on its own
+// clock so a blink can cross any recorded motion boundary. Keep the final
+// quiet interval before wrapping, including room for a second blink.
+const blinks=new Map();
+function blinkSchedule(phase,id) {
   const salt=id*1.7+phase*9;
-  // Walk a hashed schedule. Gaps stay between about 2.1 and 4.4 s so a
-  // five-second search still finds a full closure on every worker.
-  let start=.42+.7*((salt*1.618)%1);
-  let value=0;
-  for (let n=0;n<48;n++) {
-    const hash=n=>{const x=Math.sin(n*12.9898+salt)*43758.5453; return x-Math.floor(x);};
-    const gap=2.15+2.2*hash(n);
-    const twin=hash(n+19)<.16;
-    const close=.068+.012*((n+id)%3);
-    const open=.15+.03*phase;
-    value=Math.max(value, blinkCurve(t-start, close, open));
-    if (twin) value=Math.max(value, .92*blinkCurve(t-start-close-open-.06, close*.9, open));
-    start+=gap;
-    if (start>t+1) break;
+  const hash=n=>{
+    const x=sin(n*12.9898+salt)*43758.5453;
+    return x-Math.floor(x);
+  };
+  const starts=new Float64Array(48);
+  const twins=new Uint8Array(starts.length);
+  let period=0;
+  for(let n=0;n<starts.length;n++) {
+    starts[n]=period;
+    twins[n]=hash(n+19)<.16;
+    period+=2.15+2.2*hash(n);
   }
-  return value;
+  return {phase,starts,twins,period,delay:.42+.7*((salt*1.618)%1)};
+}
+
+export function closure(t,phase,id) {
+  let schedule=blinks.get(id);
+  if(schedule?.phase!==phase) {
+    schedule=blinkSchedule(phase,id);
+    blinks.set(id,schedule);
+  }
+  const {starts,twins,period,delay}=schedule;
+  if(t<delay)return 0;
+  const time=(t-delay)%period;
+  // Find the latest onset directly. A backward scrub, a single step
+  // and continuous playback all sample the same eyelid position.
+  let n=0,end=starts.length;
+  while(n+1<end) {
+    const mid=(n+end)>>1;
+    if(starts[mid]<=time)n=mid;
+    else end=mid;
+  }
+  const u=time-starts[n],close=.068+.012*((n+id)%3),open=.15+.03*phase;
+  const first=blinkCurve(u,close,open);
+  return twins[n]?Math.max(first,.92*blinkCurve(u-close-open-.06,close*.9,open)):first;
 }

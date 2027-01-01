@@ -1,0 +1,133 @@
+# Sip Character Foundry · Wardrobe
+
+Offline prototypes. Keep the live character, rig, proportions, palette, distinctive motifs and accessories read-only. Work on duplicate evaluated collision proxies and separate garments. Nothing here loads into a production scene automatically.
+
+## Draft
+
+Run from this directory with Python 3.10+.
+
+```sh
+python3 draft.py out/patterns --allowance 8
+python3 -m unittest discover -v
+```
+
+[patterns.json](patterns.json) contains seven reusable block studies. Each panel is a centered trapezoid specified by **top width, bottom width, height in millimetres, cut count**. Dimensions describe the stitch line. The SVG overlays a mitered cut line, grain arrow and feature centers with tooltips. Use nominal garment dimensions as starting values only. They are illustrative, not measurements of a character or factory-ready cuts. Add armscyes, crotch curves, darts, easing and seam-specific turnbacks during fitting. Measure the wearer in rest and bent poses before grading.
+
+- Joins reference `panel.copy.edge`, zero-based, in clockwise SVG order from top. Sew opposite traversal directions, sampling both sides by equal arc-length fractions. Each edge is used once at most. Straight seams must agree within 0.25 mm. For gathered edges, split into smaller matched segments and author the gathering explicitly before export.
+- Feature entries give panel, horizontal fraction across the local width, downward fraction from the top, and construction label. Mirror as needed for left and right handedness. Project onto the deformed triangle with stored barycentric weights. Use the same attachment for the seam and its trim.
+- Material thickness is millimetres, mass is g/m², base color is sRGB. These are authoring presets. Calibrate against swatches and the existing character under neutral light. Layer order increases outwards. Add half the thickness of each surface plus a measured clearance between adjacent layers.
+- A uniform cut margin is for layout. For a 6 mm double-turn hem reserve 12 mm plus thickness take-up at that edge. A bound edge uses its own strip. A folded placket needs its facing and overlap. Never enlarge the simulation rest panel by the margin.
+
+## Construction and fit review
+
+Use the repository's [Sippy](../../characters-review/sippy-detail-fabric.jpg), [Roma](../../characters-review/roma-detail-fabric.jpg) and [Hummin](../../characters-review/hummin-detail-fabric.jpg) review sheets. Inspect both sides, overhead, and grazing light in neutral, crouched, reaching and twisted poses. Repeat at mobile size.
+
+| Assembly | Construction and inspection |
+|---|---|
+| Sippy jacket | Preserve the quilted dark vest, contrasting piping and hoodie. Build the quilt sandwich with restrained loft between bias stitch lines. Put zipper tapes on the facing with center clearance. Teeth follow the edge tangent and meet below the slider. Keep the pull rigid on its hinge and check chin clearance. |
+| Cargo trousers | Set the waistband on pelvic anchors. Include seat ease and knee compression folds. Bellows side seams return into the patch, with bartacks at the opening. The flap overlaps the opening and retains a free lower edge. Anchor a shank button at one point with a short thread stand and a reinforced buttonhole opposite. |
+| Roma | Preserve the mustard jacket and existing vine placement. Lay satin stitches across the drawn path with thread direction rotating through each turn. Use a height mask on the same UV island, or conform close-up stitches to the sleeve. Keep straps above embroidery and run the crossbody bag load to the shoulder. |
+| Hummin apron | Join bib to skirt at the belt. Pin the strap ends and waist, allow the hem to lag a turn. Fold pocket hems first, stitch three edges, leave the mouth clear. Back the buckle with a folded tab. Thread webbing around the bar and back through the frame. Check the belt at full chassis rotation. |
+| Scarf and pouch | Wind an open knitted strip around the collar with an inner clearance ring. Separate the crossing layers, roll the selvedge and taper the fringe. A pouch has a gusset and bottom, a rolled lid hinge and brass stud. Parent metal to rigid frames on the belt, never stretch it with the apron. |
+| Bow, ribbon and bow tie | Follow the strip out from the pinch and back under itself. Shape an open return, compress the center into alternating pleats, then wrap the knot strip across both roots. Leave the side openings readable and vary the two returns. Run tails from behind the knot, turn their ends and keep the grain lengthwise. A bow tie sits on a neckband and usually omits tails. |
+
+Use [embroidery.js](../../docs/characters/embroidery.js), [hummin-scarf.js](../../docs/characters/hummin-scarf.js), [hummin-cloth.js](../../docs/characters/hummin-cloth.js) and [hummin-pouches.js](../../docs/characters/hummin-pouches.js) as placement references. For close-ups use a turned edge and a recessed seam channel with offset topstitching. At distance bake thread relief into a normal map and keep only boundary-changing folds and hardware. A thin opaque back face can represent the lining on mobile. Avoid stacked coplanar decals.
+
+[Research and commercial use](RESEARCH.md)
+
+## Offline cloth lab
+
+Python with NumPy (tested 2.3.5) or Blender 4.3.2 with bundled NumPy. No GPU, model downloads or network needed.
+
+```sh
+python3 cloth.py out/apron.npz
+blender --background --factory-startup -t 2 --python-exit-code 1 -P blender_bake.py -- out/native.npz
+python3 clearance.py out/apron.npz --margin-mm 1
+python3 clearance.py out/native.npz --margin-mm 1
+```
+
+Both experiments use the Hummin-inspired skirt block, 13 × 15 vertices, Y up, metres, two seconds at 24 fps. A 112 mm sphere moves into a pinned panel to represent a moving knee. The top row stays fixed. A one-cycle pre-roll allows the sphere to enter gradually. Capture two more cycles, blend equivalent phases with smoothstep so the endpoints are the same sample, then check again. Native Blender uses two circular three-tap smoothing passes after the blend. Raw cloth is history-dependent. Export the processed cache for seeking.
+
+- **CPU XPBD** uses area-weighted vertex mass, warp/weft structural springs, shear diagonals, two-edge distance bending proxies, three substeps and 40 iterations per substep. Each constraint solves Δλ = (−C − αλ)/(Σw + α), with α = compliance / Δt². Multipliers persist within a substep. The 5 mm collision allowance plus half thickness protects triangle interiors when projecting vertices. Treat these coefficients as illustrative. There is no friction or self-contact in this CPU study.
+- **Blender** runs a fresh native point-cache bake with quad cloth, a pin group, self collision and an animated icosphere. The script converts Blender coordinates back to Y-up on extraction. The file saved is evaluated geometry. Blender modifier settings and intermediate caches stay offline.
+- **Cache contract** is an NPZ with numeric arrays only. `frames[F,V,3]` includes the closing sample. `faces[T,3]` contains zero-based indices. `centers[F,K,3]` and `radii[K]` describe moving sphere proxies with fixed radii. For export keep `fps`, `rest[V,3]`, `uv[V,2]`, `pinned[P]`. Use the supplied grid ordering for structural metrics. Replace the synthetic sphere track with approved overlapping proxies fit to evaluated joints for another garment.
+- **Clipping gate** measures closest points on triangles, edges and corners. For each linear interval the maximum relative vertex travel bounds the travel of every barycentric point. Certify spans with adequate endpoint clearance, recursively bisect uncertain spans and fail on unresolved cases. A fractional time index identifies between-frame contact. The minimum reported sample is an observation. Only the requested margin is certified. The test covers the supplied spheres, not arbitrary mesh self-intersections, nonlinear skinning, or every possible combination of poses. Use a full mesh narrow phase before character sign-off.
+
+For this swatch target less than 4% peak positive edge extension, 15 mm peak step, 4 mm difference in one-frame displacements across the wrap, submicron pin drift and at least 1 mm certified gap. Recheck reduced clips and quantized geometry. Never ship an NPZ or a solver to the client.
+
+## Mobile bake
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 mobile.py out/apron.npz out/apron.glb
+OPENBLAS_NUM_THREADS=1 python3 mobile.py out/native.npz out/native.glb
+```
+
+The exporter fits up to eight signed principal components to the positions, then fits normal deltas to the same weights. A single standard glTF `weights` channel controls the mesh. Use a Three.js `GLTFLoader` and `AnimationMixer` with the first clip. Leave morph weights signed. A nonnegative clamp changes the fit. Advance the mixer with elapsed seconds or use `setTime` to scrub. No frame textures, per-frame allocations in client code or secondary physics are required. Keep the UVs for dressing later. The default export has only a color factor and roughness.
+
+The reduction gate runs the swept sphere check on reconstructed float32 keyframes, checks a 4 mm maximum vertex error and an 8° 95th percentile normal error. It assumes linear interpolation between the same sample times for cloth and proxies. Check the original cache too. These budgets apply to the demonstration panel, not a fitted garment.
+
+**Optional renderer test.** Provide a local Three.js r170 vendor directory with `three.module.min.js`, `utils/BufferGeometryUtils.js` and `loaders/GLTFLoader.js`. The first two files are in `docs/people/vendor`. Stage copies outside the repository alongside the [matching official loader](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/loaders/GLTFLoader.js) under its MIT terms. With Python Playwright installed, run the following for each exported apron.
+
+```sh
+CHROME=/usr/bin/chromium python3 check_three.py /path/to/vendor out/apron.glb
+```
+
+The check intercepts all requests locally and compares actual WebGL pixels for different poses, a reverse seek and the loop boundary. Budget is one draw, 336 triangles, 195 vertices, 8 morph targets. Reprofile on physical iOS and Android devices before signing off. GLB byte size does not include decoded GPU morph textures or texture mipmaps.
+
+## Folded accessories
+
+```sh
+python3 folds.py out
+python3 -m unittest test_folds
+```
+
+`ribbon.glb` and `bow-tie.glb` are independent accessory studies, each one double-sided mesh. Use them as alternatives. X goes across the wearer, Y up and Z forward. The origin is inside the knot. U runs along each strip. V crosses the width, including both open selvedges. Orient the fabric accordingly. No body attachment or collision approval is implied.
+
+The two loops each follow a 166 × 54 mm cut strip out over the front, around an uncapped return, and behind the pinch. Alternating gathers compress the projected width. An iterative correction fits the integrated length of each warp and weft line. This preserves overall line lengths, not local strain or shear. A biased knot strip wraps the roots. The long variant has forked, staggered tails. The formal tie has a split UV closure behind the knot. Measure the neck before fitting this band.
+
+Export screens static, non-neighboring triangles using bounding boxes and separating axes, including in-plane axes for coplanar triangles. Shared-index pairs are excluded. The neckband UV cut is identified as sewn for this check. Open hems and hidden strip ends are intentional. Thickness, neighboring folds, moving self-contact and actual neck clearance need separate inspection. Keep the garment as a study until those checks and the Foundry handoff pass.
+
+## ComfyUI garment conditioning
+
+Use the [Foundry worker setup](../README.md) with custom nodes disabled. Runs stay on a trusted local worker. Install Pillow for PNG staging. The first path is a deterministic no-weights test of the exact garment mask, protected areas, composite and return receipt.
+
+```sh
+worker=http://127.0.0.1:8188
+inputs=/path/to/ComfyUI/input
+mkdir -p out
+python3 condition.py "$inputs" out/chart.api.json
+python3 ../core/comfy.py out/chart.api.json out/chart-run --url "$worker"
+python3 check_condition.py "$inputs" out/chart.api.json out/chart-run --url "$worker"
+```
+
+Use fresh paths per run. The last step verifies input, graph and output hashes, exact protected pixels and the synthetic patch. It also checks the **separate** ten-node inpainting graph's ports against the server. On ComfyUI 0.50.0 the chart changed 29,935 pixels and preserved all 35,601 protected pixels. The node signature test cannot verify inference or model suitability.
+
+### Licensed inpaint review
+
+1. Render a fixed camera from a duplicate garment, ideally an unlit UV crop with no face. Export an 8-bit RGB PNG and matching 8-bit grayscale PNGs for `edit` and `protect`. Use multiples of eight and equal dimensions. Use 255 to request edits and 255 in the protection image to override them. Protect outlines, skin, hair, fingers, logos, fasteners, signature embroidery, seams and all identity-bearing details. Allow a guard band for the model's latent downsampling.
+2. Require reviewed rights and a recorded SHA-256 for the checkpoint, text encoder, VAE and any references. Use a compatible, self-contained inpainting checkpoint installed locally. Stage an API graph with the command below. It does not submit a job.
+
+```sh
+python3 condition.py "$inputs" out/repair.api.json --source crop.png --edit edit.png \
+  --protect keep.png --checkpoint "$APPROVED_INPAINT" \
+  --description "muted indigo twill, vertical warp, seam under light tension"
+```
+
+3. Inspect the graph. The positive prompt describes only the cloth. Both text branches feed `InpaintModelConditioning` along with the source and red-channel binary mask. The same effective mask gates the final composite after VAE decoding. Euler, 24 steps, seed 1701, CFG 5 and denoise 0.55 are review starting points. Check that the model supports them. Run the same core client and checker using the new graph and a new run directory.
+4. Compare the source, result and difference overlay. Reject changed protected pixels, invented fasteners, altered garment boundaries, cross-view inconsistency or baked-in highlights. Use results as reference. Transfer vetted features in UV space and render all poses again. Avoid generating frames independently. Apply physical wrinkles through geometry and normals. Never use this step to replace an authored character.
+
+Only the synthetic composite and live signature checks were exercised here. No trained checkpoint is bundled or cleared.
+
+## Denim and wrinkle normal bake
+
+The [materials team workflow](../materials/WORKFLOW.md) owns the seamless yarn recipe. Generate a mobile denim set there and validate it before passing the directory here. No tile code is copied into wardrobe.
+
+```sh
+tiles=../materials/.lab/tiles/denim-mobile-6
+python3 dress.py "$tiles" out/apron.npz out/dressed
+python3 check_three.py /path/to/vendor out/dressed/apron.glb
+```
+
+Use a fresh output directory. The dresser checks the input map hashes against the recipe, wraps the original physical tile in rest-panel millimetres, then adds a turned hem, recessed seam, interrupted topstitch and directional tension around pocket corners. The pocket is relief for distance viewing. Give a usable opening its own panel and anchors at close range. Wrinkles are locked to rest UVs and should be replaced by pose-dependent shapes for moving compression zones.
+
+Generate the joint height field before differentiating. The swatch derivative accounts for changing panel width. Positive V in this GLB points down the PNG. Its tangent handedness is −1. This differs from a standalone flipped texture, so rebuild slopes from physical height to avoid an accidental second green inversion. Tangents use the mean pose. Check rotating highlights in large deformations. Keep base color in sRGB and perform thread blending in linear light. ORM shares occlusion R, roughness G and metal B. Each output contains three 256² PNGs embedded in the GLB. Budget about 1 MiB for decoded RGBA8 including mips when shared, plus geometry and morph storage. Validate residency on target hardware.

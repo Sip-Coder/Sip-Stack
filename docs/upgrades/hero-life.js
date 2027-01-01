@@ -305,8 +305,13 @@ export function blinkAmount(time, salt = 0, gazeSalt = 3) {
 }
 
 export function breath(time, id = 0) {
-  const rate = 13.2 + 1.9 * drift(time * 0.07, 1.7 + id * 0.31);
-  const phase = time * rate / 60 * Math.PI * 2 + id * 0.73;
+  // Integrate the three sine components of drift. Multiplying a changing
+  // rate by total elapsed time could make the chest reverse mid-breath.
+  const seed = 1.7 + id * 0.31, w = 0.07 * 0.73;
+  const area = (omega, offset) => (Math.cos(offset) - Math.cos(omega * time + offset)) / omega;
+  const modulation = 0.55 * area(w, seed) + 0.30 * area(w * PHI, seed * 2.3)
+    + 0.15 * area(w * SQRT2 * 1.7, seed * 4.1);
+  const phase = (13.2 * time + 1.9 * modulation) / 60 * Math.PI * 2 + id * 0.73;
   const s = Math.sin(phase);
   const shaped = Math.sign(s) * Math.pow(Math.abs(s), 0.86);
   return 0.5 + 0.5 * shaped;
@@ -403,6 +408,15 @@ export function idleWeight(frame, sway, restHips, rig, id, robot) {
   const old = 0.002 * (1 - sway) * Math.sin(frame.time * 1.07);
   if (held <= 0) {
     rig.hips.rotation.z = 0;
+    // Transfer weight before the leg solver. Blend back into the moving
+    // idle pose at release so the pelvis never switches supports in a tick.
+    if(frame.emote>=0 && frame.speed<.08){
+      const u=frame.emote,w=weightShift(frame.time,id,robot);
+      const load=Math.sin(Math.PI*u)**2;
+      const shift=robot?.003:id===2?.009:-.006;
+      rig.hips.position.x+=(w.x-old)*(1-load)+shift*load;
+      rig.hips.rotation.z=w.tilt*(1-load)-shift*load;
+    }
     return;
   }
   const w = weightShift(frame.time, id, robot);

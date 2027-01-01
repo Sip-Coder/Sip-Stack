@@ -228,7 +228,7 @@ function anatomy(animal,id) {
         shape(hoof,toe,0x40312a);
         oval(hoof,half*w,height*.21,-1.31*w,.56*w,.72*w,.47*w,0x594237);
       }
-      feet.push({thigh,shin,hoof,s,d,len,height});
+      feet.push({thigh,shin,hoof,s,d,len,height,restZ:thigh.position.z});
     }
   }
   finish();
@@ -238,21 +238,38 @@ function anatomy(animal,id) {
 // The supported surface in the studio is flat. Use the same two-segment
 // lengths for every pose, placing the level split toes before solving the
 // fore-knee and rear hock in opposite directions. One foot may unload at a time.
-function stance(trunk,feet,cow) {
+function stance(trunk,feet,cow,goat) {
   trunk.rotation.set(0,0,0);
+  const stagger=cow?.045:.025;
+  const [rear,front]=feet.map(f=>f.thigh.position);
+  const slope=2*Math.abs(rear.x)/(front.z-rear.z);
+  // Blend between supports only while all four soles are down. Use
+  // the same threshold as the lift curve, including the wrap at 1.
+  const threshold=.003,unload=acos(threshold**(1/28))/(2*PI);
   return (t,down,shift)=>{
-    trunk.position.y=(cow?.005:.0027)*sin(1.74*t)-(cow?.013:.007)*down;
+    trunk.position.y=(cow?.005:.0027)*sin((cow?1.49:goat?2.04:1.83)*t+.14*sin(.53*t))-(cow?.013:.007)*down;
     trunk.position.z=(cow?.029:.016)*down+(cow?.008:.004)*sin(1.45*t);
     // Move the chest towards the supporting diagonal before the opposite
     // foot lifts. Sweep the leg plane about the hip, then uncant the sole.
     trunk.position.x=0;
-    for(const [k,{s}] of feet.entries()) {
-      trunk.position.x-=s*(cow?.026:.016)*pulse(2*PI*(shift-k*.25+.013))**15;
+    for(const [k,{s,d}] of feet.entries()) {
+      const phase=shift-k*.25;
+      const load=1-smooth(Math.abs(phase-Math.round(phase)),unload,.25-unload);
+      // At the torso midpoint the diagonal joining the two adjacent
+      // planted hooves moves with the forward reach and staggered stance.
+      const edge=slope*(d*trunk.position.z+s*stagger);
+      const support=Math.max(cow?.014:.009,edge+(cow?.007:.005));
+      const sway=(cow?.012:.007)*pulse(2*PI*(phase+.013))**15;
+      trunk.position.x-=s*load*(support+sway);
     }
-    for(const [k,{thigh,shin,hoof,s,d,len,height}] of feet.entries()) {
-      const step=smooth(pulse(PI*2*(shift-k*.25))**28,.003,1);
+    for(const [k,{thigh,shin,hoof,s,d,len,height,restZ}] of feet.entries()) {
+      const step=smooth(pulse(PI*2*(shift-k*.25))**28,threshold,1);
       const lift=(cow?.050:.033)*step;
-      const z=(cow?.045:.025)*s*d+(cow?.017:.011)*step-trunk.position.z;
+      // The scapula glides over the ribs during reach. Keep the pelvic
+      // attachment fixed and solve back to the same world-space sole.
+      const glide=d>0 ? (cow?.012:.006)*(step-.45*down) : 0;
+      thigh.position.z=restZ+glide;
+      const z=stagger*s*d+(cow?.017:.011)*step-trunk.position.z-glide;
       const drop=thigh.position.y+trunk.position.y-height-lift;
       const roll=atan2(-trunk.position.x,drop);
       const y=hypot(drop,trunk.position.x);
@@ -297,7 +314,7 @@ export function herd(root,animal,id) {
   const {feet,eyes,jaw,neck,head,trunk,b}=anatomy(animal,id);
   const ears=cow?[b[5+Number(fringe)],b[7+Number(fringe)]]:[b[5],b[6]];
   const bell=b[cow?8+Number(fringe):4],tail=b[cow?9+Number(fringe):3];
-  const step=stance(trunk,feet,cow);
+  const step=stance(trunk,feet,cow,goat);
   const graze=biteAngle(animal,head,jaw,neck,trunk);
   const duration=[12.4,10.6,13.4,10.8,15.7,13.1,18.1,12.2][id];
   root.userData.upgradeAction=['Crop grass and chew','Nibble and prick ears','Browse and watch','Nibble and turn',

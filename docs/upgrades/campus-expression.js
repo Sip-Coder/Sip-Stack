@@ -8,10 +8,11 @@ import {groom} from './campus-groom.js';
 import {comb} from './campus-comb.js';
 import {sculpt,mouth,lidSkin} from './campus-countenance.js';
 import * as T from 'three';
+import {lowerTravel,lidArc} from './orbital-motion.js';
+import {easeJaw} from './jaw-contour.js';
 import {looseHair} from './campus-locks.js';
-import {contours,finish,filaments} from './campus-features.js';
+import {contours,finish,filaments,lowerCheek} from './campus-features.js';
 import {cup} from './campus-conversation.js';
-import {anatomy} from './campus-anatomy.js';
 import {blinkAmount,saccade} from './campus-life.js';
 
 const {abs,sin,cos,exp,min,max,PI}=Math;
@@ -43,11 +44,25 @@ function patches(m,name='Portrait') {
 // nostrils, lips and facial hair all follow the underlying skin.
 function profile({V,N,head,man,spec},base,end) {
   const {width,length,drop,bridge,nose,bulb,chin}=spec.identity;
+  // The rings under the cheekbone also form the back of the skull.
+  // Let the jaw climb towards the ear instead of carrying the full
+  // cheek contour straight back into the neck. Work in cm, keeping
+  // the cheekbones, chin, lip corners and brow in their own frames.
+  const breadth=ease((spec.identity.jaw-.92)/.18);
   for(let i=base.from;i<end;i+=3) {
     const z=V[i+2];
     const x=V[i]/width, y=(V[i+1]-head)/(V[i+1]<head?length:1);
     const jaw=bell((y+8.46)/2.71)*ease((abs(x)-2)/3);
     V[i]*=1-.059*jaw;
+    if(y< -2.57) {
+      const rear=ease((3.85-z)/10.52);
+      const under=ease((-y-2.82)/6.74);
+      const side=ease((abs(x)-3.35)/2.54)*ease((5.99-z)/3.48);
+      const arc=bell((y+6.88)/3.06)*ease((-y-2.57)/2.74);
+      V[i]-=Math.sign(x)*width*side*arc*(.128+.277*breadth);
+      V[i+1]+=length*rear*under*1.28;
+      V[i+2]+=rear*under*.86;
+    }
     if(z<=.3) continue;
     const gate=ease((z-.3)/4);
     const tip=bell(x/(1.14*bulb))*bell((y+3.1+drop)/.85);
@@ -58,6 +73,7 @@ function profile({V,N,head,man,spec},base,end) {
     V[i+2]+=gate*(.18*columella+.31*fold-(.22+.46*chin)*point-
       (man?.64:.57)*nose*tip-(man?.54:.31)*bridge*root);
   }
+  easeJaw(V,base,end);
   // Rebuild the surface normals on the wrapped facial grid. The features
   // are separate meshes and retain their own surfaces.
   const {from,to,width:w}=base;
@@ -78,7 +94,7 @@ function eyelids(parts,index,rest,V) {
   const columns=[];
   for(let col=0;col<eye.width;col++) {
     const first=eye.from+col*3, last=first+3*eye.width*(eye.rows-1);
-    columns.push([first,rest[last+1]-rest[first+1]]);
+    columns.push([first,rest[last+1]-rest[first+1],lidArc(col/(eye.width-1))]);
   }
   // Retain the upper lash. Hide the four legacy wire outlines behind the
   // skin bands, which now join the changing opening to the cheek and brow.
@@ -92,27 +108,28 @@ function eyelids(parts,index,rest,V) {
     for(let i=from;i<to;i+=3) {
       const u=Math.floor((i-from)/(3*width))/(rows-1);
       const span=columns[Math.round(u*(eye.width-1))][1];
-      rims.push([i,span,rest[i+2]-.139*sin(u*PI)]);
+      rims.push([i,span,rest[i+2]-.139*sin(u*PI),lidArc(u)]);
     }
   }
-  return (blink,squint)=>{
+  return (blink,squint,smileClose)=>{
     const close=blink+(1-blink)*clamp(squint,0,.81);
-    for(const [first,span] of columns) {
+    const bottom=lowerTravel(close,smileClose,blink,.22);
+    for(const [first,span,arc] of columns) {
       for(let j=0;j<eye.rows;j++) {
         const i=first+j*3*eye.width;
         const v=j/(eye.rows-1);
-        const h=v+(.22-v)*close;
+        const h=bottom+v*(1-close);
         const u=h*(eye.rows-1), row=min(Math.floor(u),eye.rows-2);
         const a=first+row*3*eye.width, b=a+3*eye.width;
         V[i]=rest[a]+(u-row)*(rest[b]-rest[a]);
-        V[i+1]=rest[first+1]+h*span;
+        V[i+1]=rest[first+1]+h*span+arc*(1-close);
         // Project the changing aperture onto the bulge of the eye. The
         // pupil's coordinates stay spherical as the lids cover it.
         V[i+2]=rest[a+2]+(u-row)*(rest[b+2]-rest[a+2])-.026*blink*blink;
       }
     }
-    for(const [i,span,z] of rims) {
-      V[i+1]=rest[i+1]-.78*span*close;
+    for(const [i,span,z,arc] of rims) {
+      V[i+1]=rest[i+1]-span*(close-bottom)+arc*(1-close);
       V[i+2]=z+.031*close*span;
     }
   };
@@ -172,11 +189,18 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
   geometry.setAttribute('shaft',axis);
   const material=actor.body.material, source=material.onBeforeCompile;
   const original=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>original+'-portrait-4';
+  material.customProgramCacheKey=()=>original+'-portrait-5';
   material.onBeforeCompile=(shader,renderer)=>{
     source(shader,renderer);
+    // cloth.z selects skin (-1) or iris (-2). On a silhouette an MSAA
+    // pixel centre can lie outside the covered triangle, extrapolating
+    // a skin boundary into the iris shader. Sample inside the coverage.
+    for(const stage of ['vertexShader','fragmentShader']) {
+      shader[stage]=shader[stage].replace('varying vec4 cloth;', 'centroid varying vec4 cloth;')
+        .replace('varying vec3 trim;', 'centroid varying vec3 trim;');
+    }
     shader.uniforms.hairBasis={value:basis};
-    shader.vertexShader='attribute vec3 locks,shaft; varying vec3 campusLock,fiberAxis; uniform mat3 hairBasis;\n'+shader.vertexShader.replace(
+    shader.vertexShader='attribute vec3 locks,shaft; centroid varying vec3 campusLock,fiberAxis; uniform mat3 hairBasis;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>', `
         #include <begin_vertex>
         campusLock=locks;
@@ -190,7 +214,7 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
         fiberAxis=normalMatrix*hairBasis*localAxis;
       `
     );
-    shader.fragmentShader='#define LAB_CAMPUS_HAIR\nvarying vec3 campusLock,fiberAxis;\n'+shader.fragmentShader
+    shader.fragmentShader='#define LAB_CAMPUS_HAIR\ncentroid varying vec3 campusLock,fiberAxis;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
         if(campusLock.z<-.5) {
           // Curved limbus, radial striae and a warmer collarette
@@ -223,7 +247,9 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
           float thread=52.*x+3.*sin(13.*v+x)+1.1*cos(9.*x+12.*v);
           float fine=(.40*sin(thread)+.18*cos(1.67*thread+v))*(1.-smoothstep(.55,3.4,fwidth(thread)));
           float shaft=smoothstep(0.,.31,v)*smoothstep(0.,.17,1.-v);
-          diffuseColor.rgb*=.58+.46*shaft+wisps+ribbon+fine;
+          // The three strand bands can all reach their trough at once.
+          // Keep some pigment even in the darkest groove.
+          diffuseColor.rgb*=max(.09,.58+.46*shaft+wisps+ribbon+fine);
         }
         #include <alphatest_fragment>
       `)
@@ -261,7 +287,7 @@ function hairAndEyes(m,actor,eyes,locksAndBeard) {
   return basis;
 }
 
-function follow(actor,eyes,base,m,locks,id,authoredEyeY) {
+function follow(actor,eyes,base,m,locks,id) {
   const {stitch}=actor.body.geometry.attributes;
   stitch.setUsage(T.DynamicDrawUsage);
   const basis=hairAndEyes(m,actor,eyes,locks);
@@ -313,11 +339,8 @@ function follow(actor,eyes,base,m,locks,id,authoredEyeY) {
       for(let i=first;i<eye.to;i+=3) {
         const u=(i-first)/3%eye.width/(eye.width-1);
         const row=i/3*4;
-        // Iris coordinates stay on the authored opening. The anatomy warp
-        // may move or scale the lids, and the gaze check reads this height.
-        const eyeY=authoredEyeY?authoredEyeY[k][(i-first)/3]:m.V[i+1];
         stitch.array[row]=Math.round(((2*u-1)*(k?cx:-cx)-x)*10000);
-        stitch.array[row+1]=Math.round((eyeY-m.head-.046-y)*10000);
+        stitch.array[row+1]=Math.round((m.V[i+1]-m.head-.046-y)*10000);
       }
       stitch.addUpdateRange(4*first/3,4*(eye.to-first)/3);
     }
@@ -355,13 +378,6 @@ export function expression(m,actor,id) {
   sculpt(m,actor,parts,indices);
   cartilage(m,parts.at(-1).to);
   profile(m,parts[0],parts.at(-1).to);
-  // Keep the authored eye heights for gaze. Anatomy may raise or open the lids.
-  const authoredEyeY=eyes.map(eye=>{
-    const ys=[];
-    for(let i=eye.from;i<eye.to;i+=3) ys.push(V[i+1]);
-    return ys;
-  });
-  anatomy(m,parts);
   trimNape(m);
   const locks=patches(m,'Hair');
   const earpieces=ears(m,actor,parts,indices,locks);
@@ -379,13 +395,13 @@ export function expression(m,actor,id) {
   const lids=indices.map(i=>eyelids(parts,i,rest,V));
   // Disable the source's whole-eye scale blink on this copy alone.
   m.eyes=[[0,0],[0,0]];
-  const gaze=follow(actor,eyes,parts[0],m,locks,id,authoredEyeY);
+  const gaze=follow(actor,eyes,parts[0],m,locks,id);
   const tension=finish(actor,parts,indices);
   const fringe=filaments(actor,parts,indices);
   const strands=comb(actor,locks,m,cut);
   const nape=flexNape(actor.body,m);
   const lining=mouth(actor,lower,upper);
-  const cover=lidSkin(m,actor,parts[0],eyes,true);
+  const cover=lidSkin(m,actor,parts[0],eyes,true,{socket:true});
   const controls=[];
   const {color}=actor.body.geometry.attributes;
   const {length,width,blink,smile,mouth:breadth}=spec.identity;
@@ -407,24 +423,37 @@ export function expression(m,actor,id) {
     // The scaled ends of the lash and brow tubes contain zero-length
     // normals on some exported faces, producing black triangular specks.
     if(N[i]**2+N[i+1]**2+N[i+2]**2<.01) N[i+2]=1;
-    if (V[i+2]<3.31 || eyes.some((eye,k)=>i>=eye.from&&i<parts[indices[k]+6].to)) continue;
+    if (V[i+2]<=0 || eyes.some((eye,k)=>i>=eye.from&&i<parts[indices[k]+6].to)) continue;
     const x=V[i], h=(V[i+1]-head)/(V[i+1]<head?length:1), a=abs(x);
+    // The hinge turns the underside of the chin as well. Cutting the
+    // opening off at the edge of the face folded a row of triangles
+    // under the jaw on open vowels. Let the movement die out at the ear.
+    const hinge=ease((-h-5.9)/1.5)*ease((6.2-a)/2.8)*ease(V[i+2]/3.31);
+    if(V[i+2]<3.31) {
+      if(hinge>.002) controls.push([i,x,V[i+1],V[i+2],0,0,0,0,hinge,0]);
+      continue;
+    }
     const corner=bell((a-half)/1.34)*bell((h+6.12-smile)/1.17);
-    const cheek=bell((a-4)/1.81)*bell((h+3.06)/1.72);
+    const cheek=bell((a-4)/1.81)*bell((h+3.06)/1.72)*ease((V[i+2]-3.31)/1.28);
     const brow=h>.72 ? bell((h-1.87)/.95)*bell((a-2.65)/2.4):0;
     const lip=bell((h+6.33)/.97)*bell(x/half);
     const low=i>=lower.from&&i<lower.to;
     const high=i>=upper.from&&i<upper.to;
     const edge=i>=seam.from&&i<seam.to;
     const shape=max(0,1-(x/half)**2);
-    const jaw=low ? shape : high||edge ? -.162*shape : ease((-h-5.9)/1.5)*ease((6.2-a)/2.8);
-    if(corner+cheek+brow+lip+abs(jaw)>.002) {
+    const jaw=low ? shape : high||edge ? -.162*shape : hinge;
+    // Lower cheeks follow the nearby mouth corner and jaw.
+    // Use the same local field for skin, whiskers and freckles. Fade
+    // before the side of the head so a turn never reveals a hard edge.
+    const pad=lowerCheek(a/width,h,half/width)*bell((a/width-4.35)/1.83)*
+      bell((h+5.36)/1.82)*ease((V[i+2]-3.31)/1.87);
+    if(corner+cheek+brow+lip+abs(jaw)+pad>.002) {
       // Reduce permanently raised corners and the sharp centre notch of
       // the bind smile. Drive the cheek lift from the performance instead.
       const soften=.44*smile*corner-.052*lip*bell(x/.97);
-      controls.push([i,x,V[i+1]-soften,V[i+2],corner,cheek,brow,lip,jaw]);
-      color.array[i+1]*=1-.049*cheek;
-      color.array[i+2]*=1-.028*cheek;
+      controls.push([i,x,V[i+1]-soften,V[i+2],corner,cheek,brow,lip,jaw,pad]);
+      color.array[i+1]*=1-.018*cheek;
+      color.array[i+2]*=1-.012*cheek;
     }
   }
   color.needsUpdate=true;
@@ -459,13 +488,19 @@ export function expression(m,actor,id) {
     // Back off when the actor is already deliberately narrowing the eyes.
     const down=attention?.printedPoint&&Number.isFinite(target?.[1]) ? ease((.01*head-target[1]-.096)/.42) : 0;
     const focusLids=.126*down*(1-ease((intensity-.13)/.17));
-    for(const [k,blinkEye] of lids.entries()) blinkEye(shut,.105*pleasure+intensity+focusLids+(k?side:-side));
+    const smileClose=.105*pleasure;
+    for(const [k,blinkEye] of lids.entries()) blinkEye(shut,smileClose+intensity+focusLids+(k?side:-side),smileClose);
     hair?.(time);
-    for(const [i,x,y,z,corner,cheek,brow,lip,jaw] of controls) {
+    // The mouth opening lengthens the cheek. Rounded sounds pull in
+    // the sides, while a smile rolls the pad up and slightly back.
+    const draw=.067*opening+.22*round;
+    const rise=.16*pleasure-.14*opening+.36*spread;
+    const recess=.076*pleasure+.123*opening+.27*round;
+    for(const [i,x,y,z,corner,cheek,brow,lip,jaw,pad] of controls) {
       const lift=grin+side*Math.sign(x);
-      V[i]=x*(1+.067*corner*lift+(spread-round)*lip-.012*cheek*pleasure);
-      V[i+1]=y+.347*corner*lift+.223*cheek*pleasure-corner*(.137*voice-.64*spread)+accent*brow*(x>0?.79:1)-opening*jaw;
-      V[i+2]=z+.172*cheek*pleasure+.83*round*lip-(.087+.048*opening*voice)*max(0,jaw)*opening-.083*corner*lift;
+      V[i]=x*(1+.067*corner*lift+(spread-round)*lip-.012*cheek*pleasure)-Math.sign(x)*pad*draw;
+      V[i+1]=y+.347*corner*lift+.223*cheek*pleasure-corner*(.137*voice-.64*spread)+accent*brow*(x>0?.79:1)-opening*jaw+rise*pad;
+      V[i+2]=z+.172*cheek*pleasure+.83*round*lip-(.087+.048*opening*voice)*max(0,jaw)*opening-.083*corner*lift-recess*pad;
     }
     for(const [i,height] of lidsSkin) V[i+2]=rest[i+2]+height*fold;
   };

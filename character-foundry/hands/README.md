@@ -1,0 +1,104 @@
+# Hand foundry
+
+Run these commands from `character-foundry/hands` with Python 3.10 or later. The core has no external dependencies. It writes local studies only. Never replace a character or the Original mesh with a generated image.
+
+## Pose and contact gate
+
+```sh
+python -m unittest -v
+python poses.py output/frames
+python validate.py output/frames/*.json
+printf '%s\n' '{"shape":"cylinder","axis":[1,0,0],"length":128,"radius":2,"center":[0,27,36]}' > output/stem.json
+python fit.py glass output/stem.json > output/thin-stem.json
+python validate.py output/thin-stem.json
+```
+
+These 14 original studies are starting poses for both sides. They are generic adult-sized proxies, not actor measurements or MANO exports. Use the measured local scale of the target character. Each frame is a JSON object in millimetres. +Y points toward the knuckles, +Z toward the palm surface. The right thumb socket is on +X, the left on −X. Reflect X for the opposite side. A prop must be in this same frame. In a shot transform both hand and prop from the same animation sample.
+
+* `wrist` and `forearm_end` are independently measured joint centres. The palm supplies sockets, neutral tangents, an inward normal, thumb opposition and surface samples. Do not infer sockets from the measured digit roots when auditing a rig.
+* Each of five named chains has three links with ordered joint labels, start and end centres, and two positive radii. Thumb CMC–MCP–IP includes the mobile metacarpal. Never add a thumb DIP. The other links start at MCP–PIP–DIP. Use the little and ring metacarpals to cup the palm.
+* `constraints.json` defines studio rejection limits for this scale, not medical standards. Signed bend uses the local flexion plane. Side bend, joint gaps, wrist gaps, unit errors, absent digits and extra links reject a frame. JSON metrics use degrees and millimetres.
+* `object` is a sphere or finite solid cylinder. Negative signed margin means intrusion. Required distal pads must reach within 1.5 mm. The validator samples tapered links every 0.5 mm or less and checks palm surface samples. Intrusion over 1.5 mm rejects the frame. For a stem or handle use its local solid section. Never treat the entire hollow bowl as solid.
+* Optional `skin` has evaluated `vertices` and polygon index lists in `faces`. Supply one welded human skin patch, without nails, accessories or separate garment geometry. This adds disconnected-island and vertex penetration tests. Triangle interiors, self-collision, pad pressure, temporal sliding and visual seams still need review. A pass without skin is a proxy pass only.
+* `fit.py` adjusts a nearby target with bounded joint-space search, penalizing penetration and departure from the authored shape. It does not rescale bones or move the prop. Failed fits exit nonzero. Adjust the wrist target or seed pose before retrying.
+
+## Mechanical exception
+
+Hummin has five **mechanical** assemblies with two hinge IDs each. Never run the human fitting, remeshing, anatomical limits or human image generation on this character. `python mechanical.py record.json` checks both `handL` and `handR` lists on a `{"kind":"hummin","units":"mm"}` record. Each material plate has a zero-based `finger`, `joint`, `rest_span` and at least two `samples` of endpoint pairs. The inventory must cover ten hinges per side. Plate span change above 0.05 mm fails. Hinge travel and chassis clearance require the live rig check in `../../tools/check-upgrade-hummin.py`.
+
+## Capture the live benchmarks
+
+Use the repository's Playwright environment and Pillow. From this directory run `python -m http.server 8383 --bind 127.0.0.1 --directory ../../docs` and in another terminal run
+
+```sh
+CHROME=/usr/bin/chromium python capture.py http://127.0.0.1:8383 output/benchmark
+python check_capture.py output/benchmark
+python mechanical.py output/benchmark/plates.json
+```
+
+Use a trusted local checkout. The script opens a disposable browser context. It reads the upgraded poses, leaves source files untouched and writes 70 PNGs plus two JSON records. Use a fresh output folder per time sample. The cameras follow the local wrist and digit bases. Dorsal, palm and lateral are orthographic. Underside looks obliquely along the wrist. Perspective uses a 28° lens angle. The camera clips unrelated foreground anatomy. The static counter and tray are omitted in the host study. Only Hummin's right glove is shown, while both assemblies are measured. Mechanical images intentionally have no human mask.
+
+| Subject | Default time | What to inspect |
+|---|---|---|
+| Pia, Uni 6 | 2.24 s | Apple occlusion, little finger web, thumb pad and rounded contact arc |
+| Chef Leo, Uni 0 | 4.4 s | Thin spoon shaft, opposing thumb, fingertip return, wrist transition |
+| Winery host, Equip 1 | 2 s | Light stem hold versus load-bearing bottle hand, finger separation and palm cup |
+| Hummin, Heroes | 0.55 s | Rigid plates on independent hinges, clearances and palm insert |
+
+Use `--pia`, `--leo`, `--host` or `--hummin` in seconds to sample additional poses. The default gates assume a **held** grip. A release should fail a held-grip check. Never move a prop to pass a test. For temporal checks run the existing campus-resting, tool-palms, equip-touch and hummin scripts under `../../tools/check-upgrade-*.py` against the same server.
+
+The RGB, depth and white-on-black visible-hand masks share projection and framing. The depth pass is relative and near-white, with black background. Do not use it to estimate metric clearance. Occluding props remain outside the masks. Check masks near webs, wrist edges and thin glass before use. A hand disappearing behind an opaque prop is expected in some views.
+
+The signed measurements are in prop-local millimetres. Pia uses the analytic peel profile, Leo the turned handle radius and the host the production stem and bottle contact cylinders (4 and 37.8 mm). These are vertex-to-proxy checks, not exact triangle intersection. Reports order digits from index to little, then thumb. Pia and Leo require five distal contacts and a connected indexed hand. The host uses the closest point on each digit and requires the thumb plus two fingers. Review remaining gaps individually. The Hummin record samples two endpoints on each material plate across the controller sequence.
+
+## ComfyUI hand-only studies
+
+[Compatibility and rights review](SOURCES.md) covers tested versions, research-only dependencies, datasets and the model-family boundary. Keep ComfyUI and optional MediaPipe in separate environments. Neither is needed for the core geometry tests.
+
+1. Start a trusted local ComfyUI instance. The tested command from its installation was `python main.py --cpu --listen 127.0.0.1 --port 8189 --disable-all-custom-nodes --disable-auto-launch`. Set the shell variable `COMFY` to the installation directory. Use a clean input folder or a unique `--take`.
+2. Run the benchmark capture above with a square resolution divisible by 8. Inspect RGB, relative depth and white hand masks. Reject occluders painted white, cropped fingers or a bad grip before any synthesis.
+3. Run the model-free proof first. It replaces the visible hand interior with depth so registration errors stand out. The companion API prompt is saved alongside the output.
+
+```sh
+python comfy.py output/benchmark pia dorsal --input "$COMFY/input" --port 8189 --queue
+```
+
+4. After human approval of the model pair, place an SD 1.5 checkpoint in `models/checkpoints` and its matching SD 1.5 depth ControlNet in `models/controlnet`. Record source, revision, hashes, license and reviewer for both in your job record. The script neither downloads models nor verifies their family from names. Use their actual ComfyUI names.
+
+```sh
+python comfy.py output/benchmark leo perspective --input "$COMFY/input" --port 8189 \
+  --checkpoint "$SD15_CHECKPOINT" --depth "$SD15_DEPTH" --seed 307 --take spoon01
+```
+
+This stages the inputs and exports the prompt. Add `--queue` to execute locally. Choose `pia`, `leo`, `host-glass` or `host-bottle`. The stock-node [proof](workflows/proof.api.json) and [study](workflows/study.api.json) files are ComfyUI **API** prompts for the Pia example, not canvas serializations. The study file contains placeholders. Generate a prompt with the CLI instead of sending the placeholders. A full study uses VAE encoding, a one-pixel inward mask, depth conditioning, 24 Euler steps, CFG 5 and 0.32 denoise. Both noise and final compositing are masked. The output check rejects an unchanged edit or changes above one RGB code value on fully black mask pixels.
+
+Use multiple camera views with the same seed for comparison. They are independent images and do not guarantee multi-view consistency. Do not apply generated textures, replace faces or publish these studies automatically. Compare against the source prop silhouette, checks and contact evidence. Repair the 3D rig before accepting a new binding. Hummin is blocked from this path.
+
+### Optional landmark overlay
+
+Install MediaPipe and Pillow in their own environment and supply a reviewed task file locally. Run `python landmarks.py output/benchmark /path/to/hand_landmarker.task`. The overlays and `landmarks/detections.json` include candidates and explicit manual-review statuses. They do not modify masks, change grips or override rejection. A missed detection behind the apple is not a missing-digit diagnosis.
+
+## Blender rig and retopology studies
+
+Use Blender 4.3.2 in a **fresh background process**. These tools refuse an open file. Give each build a new destination. The generator only accepts human study proportions from `poses.py` or a fitted grasp from `fit.py`. Keep artist files and downloaded meshes out of the study directory.
+
+```sh
+python poses.py output/frames
+blender -b --factory-startup --python-exit-code 1 -P blender_hand.py -- output/rigs output/frames/*.json
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P verify_rig.py -- output/rigs/*.blend
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P render_studies.py -- output/clay output/rigs/*-R.blend
+```
+
+A JSON audit is written for every evaluated study. A rejected frame emits no new blend and the process exits nonzero. The surface audit checks a connected skin, BVH overlap of non-neighbor faces, prop separation on the subdivided mesh and the distal weighted vertices of every required pad. This is discrete geometry validation, not swept collision detection. Preview clay renders are pose studies. The shaft and sphere are contact proxies.
+
+* The forearm cut has one 28-edge boundary. Match this loop to a duplicate wrist on a working copy. Preserve the character's existing silhouette, color, detail maps and hand scale. Rebuild edge flow on that copy instead of using voxel remesh as a final deformation cage.
+* Each finger socket shares its web with the next. The thumb exits a separate thenar opening. Rings narrow before joints, leave space inside the bend, broaden at the knuckles and flatten over the nail patch. Keep nail faces on the skin. No separate pinky shell is needed.
+* The armature has a forearm, palm, four metacarpals and 15 joint links. Keep the palm cupping weights when transferring a binding. Do not count the thumb metacarpal twice. Inspect the wrist while twisting the forearm. Match seam positions and normals on both sides of the join.
+* Each study has its own rest pose and matching topology. It is not a keyed animation. To adjust a contact, select the distal link in Pose mode, enable its **Pad target** IK constraint and move the matching `Pad.<digit>.<side>` empty. It targets the centre of the pad, so leave the pad radius between target and prop. Stretch is disabled. The middle and terminal joints use local X flexion limits relative to that pose. Keep the thumb base free to oppose. FK locks alone do not certify a new pose.
+* The smoke test opens each exported rig, verifies weights, joint count, targets and bone lengths, moves the index pad about 1 mm, and checks that the MCP remains seated. It never saves edits. Rebuild and repeat the actual surface audit for new poses. Never apply this retopology to Hummin.
+
+For a reproducible temporary build use `python smoke.py`. It runs the unit suite, exports all 14 studies, reopens and exercises the IK bindings, then checks that an intersecting thumb fails without writing a blend file. This gate is local because the repository character workflow filters out the foundry path.
+
+### Rechecking a take
+
+Capture into an empty directory. Each queued result gets a local receipt binding the three input layers, measurements, API graph and output by SHA-256. Run `python receipt.py output/benchmark/*.receipt.json` after moving a batch or before review. A changed file fails verification. These are integrity checks, not signatures. The graph identifies weights by filename only. Record the model digests and runtime separately. The pixel count measures changes exceeding one code value in any channel. Failed mask checks discard the local candidate. The separate ComfyUI server may retain its own copy. Supply a different `--take` for a new graph or render.

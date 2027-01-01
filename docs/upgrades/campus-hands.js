@@ -1,89 +1,119 @@
-// The unoccupied hand is the same mesh on both campuses. Keep the web
-// anchored in the palm, with the ring and little fingers folding sooner
-// than the index. The holding hand has a separate grip on the guide.
-const {sin,cos,exp}=Math;
-const bell=x=>exp(-x*x);
-
-function finger(m,hand,ink,uv,j) {
-  const {V,N}=m, side=hand.side;
-  const thumb=j===4, rings=thumb ? 11 : 12;
-  const start=hand.from+3*(209+j*96);
-  const length=rings*24;
-  const rest=V.slice(start,start+length);
-  const normal=N.slice(start,start+length);
-  const x=[],y=[],z=[];
-  for(let k=0;k<rings;k++) {
-    const first=k*24;
-    x[k]=y[k]=z[k]=0;
-    for(let i=first;i<first+24;i+=3) {
-      x[k]+=rest[i]/8;
-      y[k]+=rest[i+1]/8;
-      z[k]+=rest[i+2]/8;
-    }
-    // Preserve a small swell at the joints and taper the shafts. The
-    // original tube is nearly cylindrical from the web to the fingertip.
-    const radius=thumb ? 1-.075*bell((k-4)/1.23) :
-      [1,1,1.03,.935,1.025,.945,1.014,.987,.98,.97,1,1][k] * [1,1,.976,.91][j];
-    for(let i=first;i<first+24;i+=3) {
-      const dorsal=side*normal[i];
-      const nail=Math.max(0,(dorsal-.44)/.56)*bell((k-(thumb?7.1:7.6))/1.57);
-      const crease=thumb ? k===5 : k===4||k===6;
-      const shade=crease ? .916+.032*dorsal : .995;
-      const depth=.84*(radius-1)+(nail*.032);
-      for(let a=0;a<3;a++) {
-        rest[i+a]+=depth*normal[i+a];
-        const p=start+i+a, base=ink[p]*shade;
-        ink[p]=base+nail*(.21*base+[.11,.061,.044][a]);
-      }
-    }
-  }
-  // The normalised nail bed and the distance to the tip share the
-  // existing skin coordinates. Only a dorsal surface can show a nail.
-  let arc=0;
-  for(let k=rings-1;k>=0;k--) {
-    if(k<rings-1) arc+=Math.hypot(x[k+1]-x[k],y[k+1]-y[k],z[k+1]-z[k]);
-    for(let i=k*24;i<(k+1)*24;i+=3){
-      const transverse=(rest[i+2]-z[k])/(thumb?1.11:1);
-      const dorsal=side*normal[i]-.18*normal[i+1];
-      uv.setXYZW((start+i)/3,Math.round(1000*transverse),Math.round(1000*arc),-1,
-        Math.round(-2000-800*dorsal));
-    }
-  }
-  // Bends accumulate from the palm toward the tip. Rotate each ring
-  // about the posed joint centre, preserving the lengths in between.
-  return (bend)=>{
-    let angle=0, dx=0, dy=0, c=1, s=0;
-    for(let k=0;k<rings;k++) {
-      const fraction=thumb ? (k===3?.34:k===6?.66:0) :
-        k===2?.16:k===4?.53:k===6?.31:0;
-      if(fraction) {
-        const qx=x[k]*c-y[k]*s, qy=x[k]*s+y[k]*c;
-        angle-=side*bend*fraction;
-        s=sin(angle);c=cos(angle);
-        dx+=qx-(x[k]*c-y[k]*s);
-        dy+=qy-(x[k]*s+y[k]*c);
-      }
-      if(!angle) continue;
-      for(let i=24*k;i<24*(k+1);i+=3) {
-        const p=start+i;
-        V[p]=rest[i]*c-rest[i+1]*s+dx;
-        V[p+1]=rest[i]*s+rest[i+1]*c+dy;
-        V[p+2]=rest[i+2];
-        N[p]=normal[i]*c-normal[i+1]*s;
-        N[p+1]=normal[i]*s+normal[i+1]*c;
-      }
-    }
-  };
-}
+const bell=x=>Math.exp(-x*x);
+const finished=new WeakSet();
 
 export function cuticles(actor) {
   const {material}=actor.body;
+  if(finished.has(material))return;
+  finished.add(material);
   const compile=material.onBeforeCompile, key=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>key+'-digits';
+  material.customProgramCacheKey=()=>key+'-digits-2';
   material.onBeforeCompile=(shader,renderer)=>{
     compile(shader,renderer);
     shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`
-      if (cloth.z<-.5 && cloth.z>-1.5 && cloth.w<-900.) {
+      // The grip binds these coordinates to the hand in cm. A few
+      // broad tendons fan towards the knuckles as the palm narrows.
+      if (cloth.z<-.5 && cloth.z>-1.5 && cloth.w>=12000. && cloth.w<12005.) {
+        vec2 cm=14.8*cloth.xy;
+        float close=1.-smoothstep(.085,.45,length(fwidth(cm)));
+        float root=smoothstep(1.2,4.78,cm.y);
+        float back=smoothstep(12000.5,12003.5,cloth.w);
+        float contour=0.,warmth=0.;
+        for(int i=0;i<4;i++){
+          float finger=1.5-float(i);
+          float along=cm.y-(6.14+.21*finger-.164*finger*finger);
+          float path=mix(.41*finger-.39,1.67*finger,smoothstep(-6.,-.23,along));
+          float x=cm.x-path;
+          float peak=exp(-1.45*(x*x+1.12*along*along));
+          float ridge=exp(-11.8*x*x)-.77*exp(-6.6*(x+.32)*(x+.32));
+          float tendons=(1.-smoothstep(-1.14,.16,along))*ridge;
+          contour+=.127*tendons+.145*peak;
+          warmth+=peak;
+        }
+        diffuseColor.rgb*=1.+root*back*close*(vec3(contour)+vec3(.064,-.141,-.163)*warmth);
+      }
+      // The sewn palm and all five fingers have one moving chart in mm.
+      // Signed depth separates pads and nail beds even as the grip rolls.
+      bool handSkin=cloth.z<-.5 && cloth.z>-1.5 && cloth.w<-18000.;
+      float reliefMM=0., nailBed=0.;
+      if (handSkin) {
+        vec2 mm=148.*cloth.xy;
+        float x=mm.x, y=mm.y;
+        float dorsal=(-cloth.w-20000.)/800.;
+        float back=smoothstep(-.08,.78,dorsal);
+        float palm=1.-smoothstep(-.76,.08,dorsal);
+        float footprint=length(fwidth(mm));
+        float close=1.-smoothstep(.95,4.7,footprint);
+        float fine=1.-smoothstep(.42,1.98,footprint);
+        float hand=smoothstep(-3.,24.,y)*close;
+
+        // Tendons fan out toward the metacarpals. Keep the stronger
+        // colour above each knuckle and let it fade through the webs.
+        float thumb=smoothstep(38.,42.,x);
+        float d=mix(mod(x,17.6)-8.8,x-53.,thumb);
+        float fan=mix(1.76,1.,smoothstep(0.,73.,y));
+        float path=.357*(x*fan+1.4-.019*y);
+        float tendon=smoothstep(17.,47.,y)*back*(1.-smoothstep(27.,39.,abs(x)))*(1.-smoothstep(68.,87.,y));
+        float ridge=tendon*(.063*cos(path-3.141593)+.026*sin(2.*path));
+        float rise=y-74.+.008*x*x-.12*x;
+        float crest=exp(-.009*rise*rise-.039*d*d)*(1.-thumb);
+        float web=exp(-.018*(y-89.)*(y-89.))*smoothstep(4.4,9.1,abs(d))*(1.-thumb);
+        float vein=x+12.-.076*y-2.57*sin(.127*y+.3);
+        float vessel=back*exp(-.22*vein*vein-.0025*(y-41.)*(y-41.));
+
+        // Short folds gather around each joint. The thumb has a single
+        // interphalangeal joint. Arc the creases less on the pad side.
+        float axis=y+(.027-.044*palm)*d*d+.21*sin(.69*d+.24*x);
+        float distal=axis-139., proximal=axis-mix(116.,99.,thumb);
+        float line=abs(distal)<abs(proximal)?distal:proximal;
+        float span=1.-smoothstep(4.4,8.5,abs(d));
+        float fold=span*(.36+.64*abs(dorsal));
+        float joint=exp(-.058*line*line);
+        float mainFold=exp(-2.15*line*line);
+        float twin=line-1.69+.27*sin(.68*d);
+        float furrow=fold*(mainFold+.54*exp(-2.99*twin*twin));
+        float lip=fold*exp(-.73*(line+1.19)*(line+1.19));
+
+        // Three creases meet the thumb mound. Taper both ends away
+        // before the wrist and keep the thumb's own chart clear.
+        float across=y-67.-.17*x+.003*x*x;
+        float middle=y-55.+.18*x-.007*x*x;
+        float life=x-5.-.012*(y-39.)*(y-39.);
+        float lines=palm*(1.-thumb)*(
+          exp(-1.14*across*across-.0015*(x+12.)*(x+12.))+
+          .81*exp(-1.25*middle*middle-.0014*x*x)+
+          exp(-.85*life*life-.0019*(y-39.)*(y-39.)));
+        float tip=exp(-.012*(y-152.)*(y-152.)-.021*d*d);
+        float pillow=palm*tip;
+        float mound=palm*exp(-.0029*(y-36.)*(y-36.)-.0044*(x-20.)*(x-20.));
+        // Colour fades into the sides of each fingertip. Soften the
+        // variation toward the wrist and under the nail plate.
+        float mottling=sin(.41*x+.14*y)*cos(.289*y-.13*x)+.46*sin(.78*y+.36*x);
+        float heat=.92*back*crest+.70*joint+.86*tip+.73*mound+.216*mottling;
+        float shade=ridge+.116*back*crest-.19*web+.115*pillow+.072*mound+
+          fine*(.075*lip-.238*furrow-.196*lines);
+        diffuseColor.rgb*=1.+hand*(vec3(shade)+vec3(.052,-.121,-.068)*heat-
+          vec3(.114,.048,.007)*vessel);
+        // The palmar skin has less pigment than the back of the hand.
+        diffuseColor.rgb=mix(diffuseColor.rgb,sqrt(max(diffuseColor.rgb,vec3(0.))),
+          hand*palm*vec3(.244,.218,.211));
+        reliefMM=hand*(1.76*ridge+.44*back*crest+.26*pillow+.071*vessel-
+          fine*(.156*furrow+.107*lines));
+
+        // A shallow convex plate with a pale crescent and a fine free edge.
+        vec2 q=vec2(d*.201,(y-151.)*.166);
+        q.x*=1.+.086*q.y;
+        float edge=length(max(abs(q)-vec2(.369,.429),0.))-.61;
+        float cuticle=exp(-45.*edge*edge)*back;
+        nailBed=(1.-smoothstep(-.17,.079,edge))*back*close;
+        float freeEdge=smoothstep(155.26,156.52,y+.036*d*d);
+        float crescent=1.-smoothstep(146.59,147.62,y+.12*d*d);
+        diffuseColor.rgb*=1.-.231*cuticle*close;
+        float tone=smoothstep(.12,.76,diffuseColor.r);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.974,.509,.453),(.164+.173*tone)*nailBed);
+        diffuseColor.rgb+=nailBed*(vec3(.135,.139,.114)*freeEdge+.045*crescent);
+        reliefMM+=nailBed*(.196-.149*q.x*q.x)-.051*close*cuticle;
+      }
+      else if (cloth.z<-.5 && cloth.z>-1.5 && cloth.w<-900.) {
         vec2 cm=14.8*cloth.xy;
         float nearHand=1.-smoothstep(.075,.32,length(fwidth(cm)));
         float back=smoothstep(2250.,2580.,-cloth.w);
@@ -97,6 +127,22 @@ export function cuticles(actor) {
         diffuseColor.rgb+=plate*(.17*tip+.039*exp(-34.*(cm.x+.16)*(cm.x+.16)));
       }
       #include <alphatest_fragment>
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      // Convert the small height changes to lighting normals only.
+      if(handSkin) {
+        vec3 a=dFdx(-vViewPosition)*1000., b=dFdy(-vViewPosition)*1000.;
+        vec3 r=cross(b,normal), s=cross(normal,a);
+        float area=dot(a,r);
+        vec3 grad=sign(area)*(r*dFdx(reliefMM)+s*dFdy(reliefMM))/max(.0001,abs(area));
+        normal=normalize(normal-grad/max(1.,6.*length(grad)));
+      }
+    `).replace('#include <lights_phong_fragment>',`
+      #include <lights_phong_fragment>
+      if(handSkin) {
+        material.specularColor=mix(material.specularColor,vec3(.036,.029,.024),nailBed);
+        material.specularShininess=mix(material.specularShininess,56.,nailBed);
+      }
     `);
   };
 }
@@ -143,42 +189,4 @@ export function heldDigits({groups,V,indices},actor) {
     }
   }
   color.needsUpdate=stitch.needsUpdate=true;
-}
-
-export function walkingHands(m,actor,id) {
-  cuticles(actor);
-  const {color,stitch}=actor.body.geometry.attributes;
-  const hands=[];
-  for(const hand of m.groups) {
-    if(hand.held || !hand.name.startsWith('Hand')) continue;
-    // Nineteen palm rings, four 12-ring fingers and one 11-ring thumb.
-    if(hand.to-hand.from!==3*(19*11+4*12*8+11*8)) continue;
-    // Round the knuckle line toward the outside and soften the palm
-    // into the web, avoiding a hard circular join at the fingers.
-    for(let k=0;k<19;k++) for(let j=0;j<11;j++){
-      const v=hand.from+3*(11*k+j);
-      const d=m.N[v]*hand.side;
-      const line=bell((k-13)/2.27)*Math.max(0,d);
-      const ridge=Math.cos(3.33*m.V[v+2]);
-      m.V[v]+=.13*line*ridge*hand.side;
-      m.V[v+1]+=.44*bell((k-17.2)/2.1);
-      const shade=1+.12*ridge*line-.11*bell((k-15)/1.84);
-      for(let a=v;a<v+3;a++)color.array[a]*=shade;
-      stitch.setXYZW(v/3,Math.round(1000*m.V[v+2]),Math.round(560*k),-1,id*13);
-    }
-    const bend=Array.from({length:5},(_,j)=>finger(m,hand,color.array,stitch,j));
-    hands.push({side:hand.side,bend});
-  }
-  color.needsUpdate=stitch.needsUpdate=true;
-  const rest=.75+.04*(id%8);
-  return (t,walk,phase,progress)=>{
-    const release=sin(Math.PI*progress)**2;
-    for(const {side,bend} of hands) {
-      for(let j=0;j<5;j++) {
-        const flex=.054*sin(1.77*t+side-.18*j)+.091*walk*side*cos(phase-.83-.11*j);
-        const amount=rest*(.211+.046*j)+flex-.078*release;
-        bend[j](j===4 ? .119+.59*flex : amount);
-      }
-    }
-  };
 }

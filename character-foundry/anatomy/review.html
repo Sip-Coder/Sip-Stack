@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sip Foundry · Body review</title>
+<style>
+*{box-sizing:border-box}
+body{background:#eeeee8;color:#163b39;font:15px/1.45 system-ui,sans-serif;margin:0}
+main{max-width:1200px;padding:24px 4vw;margin:auto}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid #b9c9c1}
+h1{font:38px Georgia,serif;margin:4px 0}
+small,.cap{font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase}
+label{display:flex;align-items:center;gap:8px}
+button,select{background:#fffef8;border:1px solid #a8bdb7;padding:8px 12px;color:inherit;font:inherit;border-radius:5px;cursor:pointer}
+button:hover,button:focus,select:focus{border-color:#086e67}
+#play{background:#174944;color:white;min-width:93px}
+.views{display:grid;grid-template-columns:1fr 1fr 245px;gap:14px;margin:18px 0}
+figure,aside{margin:0;padding:16px;background:#fffef9;border-radius:8px}
+canvas{display:block;width:100%;height:360px}
+#chart{height:100px;cursor:crosshair}
+aside{font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:right;padding:5px 0;border-bottom:1px solid #ddd}
+td:first-child,th:first-child{text-align:left}
+.left{color:#007568}.right{color:#ae4931}
+aside p{font-size:14px;margin:10px 0}
+#time{font-variant-numeric:tabular-nums;min-width:132px}
+#timeline{width:100%;margin:12px 0}
+input{accent-color:#07665e}
+#notes{display:flex;gap:8px;flex-wrap:wrap}
+#notes button{font-size:13px}
+#source,footer{font-size:13px;color:#45635f}
+footer{padding:14px 0;border-top:1px solid #c0c9c1;margin-top:16px}
+@media(max-width:900px){.views{grid-template-columns:1fr 1fr}aside{grid-column:1/-1}canvas{height:310px}}
+@media(max-width:520px){main{padding:14px}.views{gap:5px}figure{padding:6px}canvas{height:220px}.cap{font-size:10px}h1{font-size:31px}nav{gap:6px}button,select{padding:8px}}
+</style>
+<main>
+<header><div><small>Sip Character Foundry &nbsp; / &nbsp; Anatomy</small><h1>Body review</h1></div>
+<label>Take <select id="take"></select></label></header>
+<div class="views">
+<figure><div class="cap">Front · <span id="turn"></span></div><canvas id="front" aria-label="Rotatable projection"></canvas></figure>
+<figure><div class="cap">Profile · +90°</div><canvas id="side" aria-label="Orthogonal projection"></canvas></figure>
+<aside><table><thead><tr><th>Degrees</th><th class="left">L</th><th class="right">R</th></tr></thead><tbody id="angles"></tbody></table>
+<p class="cap">Sole contacts</p><p class="left" id="l"></p><p class="right" id="r"></p>
+<p class="cap">Take maxima</p><p id="metrics"></p></aside>
+</div>
+<nav><div class="row"><button id="reverse" aria-label="Reverse playback">Reverse</button><button id="play">Play</button>
+<button id="prev" aria-label="Previous frame">−1</button><button id="next" aria-label="Next frame">+1</button>
+<select id="rate" aria-label="Speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></div>
+<div id="time"></div><label>Orbit<input type="range" id="yaw" min="-180" max="180" value="0"></label></nav>
+<input type="range" id="timeline" aria-label="Frame" min="0" value="0">
+<figure><div class="row"><div class="cap">Knee flexion · 0–180°</div><small>Click to seek</small></div><canvas id="chart"></canvas></figure>
+<p id="source"></p><div id="notes"></div>
+<footer>Body landmarks only. Gold marks the estimated centre of mass and its floor projection. The floor grid follows world travel at 20 cm intervals. Angles are screening measurements. A flagged sample needs review.</footer>
+</main>
+<script type="application/json" id="data">__TAKES__</script>
+<script>
+const $=id=>document.getElementById(id);
+const {keys,clips}=JSON.parse($('data').textContent);
+const colours=['#007568','#b4482d'];
+const joints={knee:'Knee',hip:'Hip',ankle:'Ankle',elbow:'Elbow',arm_flare:'Arm flare'};
+let clip,frames,index=0,direction=0,clock=0,previous;
+for(const [i,c] of clips.entries()) $('take').add(new Option(c.label,i));
+function pen(id) {
+  const canvas=$(id), dpr=Math.min(devicePixelRatio,2), w=canvas.clientWidth,h=canvas.clientHeight;
+  canvas.width=w*dpr;canvas.height=h*dpr;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);ctx.lineCap='round';
+  function line(a,b,c,width=1) {
+    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
+    ctx.strokeStyle=c;ctx.lineWidth=width;ctx.stroke();
+  }
+  function dot(p,r,c) {
+    ctx.beginPath();ctx.arc(...p,r,0,2*Math.PI);ctx.fillStyle=c;ctx.fill();
+  }
+  return {ctx,line,dot,w,h};
+}
+function draw(id,f,angle) {
+  const {ctx,line,dot,w,h}=pen(id), {p,c,stance}=f;
+  const theta=angle*Math.PI/180, u=Math.cos(theta), v=Math.sin(theta);
+  const horiz=q=>u*q[0]+v*q[2];
+  const origin=(horiz(p[3])+horiz(p[11]))/2;
+  const s=Math.min(h/1.9,w/1.65), base=h*.91;
+  const xy=q=>[w/2+s*(horiz(q)-origin),base-s*(q[1]-clip.floor)];
+  const pt=p.map(xy);
+  for(let j=0;j<9;j++)line([0,base-s*j*.2],[w,base-s*j*.2],'#ecece4');
+  line([0,base],[w,base],'#678680',1.5);
+  for(let j=-15;j<=15;j++) {
+    const x=w/2+s*((j+Math.round(origin*5))*.2-origin);
+    line([x,base],[x,base+6],'#678680');
+  }
+  ctx.beginPath();
+  for (const k of [0,8,11,3])ctx.lineTo(...pt[k]);
+  ctx.closePath();ctx.fillStyle='#d9e5de';ctx.fill();
+  for (const [a,b] of [[0,8],[3,11],[0,3],[8,11]])line(pt[a],pt[b],'#71928d',3);
+  for (const [side,col] of colours.entries()) {
+    const o=side*8;
+    for(const [a,b] of [[0,1],[1,2],[3,4],[4,5],[5,6],[5,7],[6,7]])
+      line(pt[o+a],pt[o+b],col,Math.max(3,s*.034));
+    for(let j=o;j<o+8;j++) {
+      dot(pt[j],Math.max(4,s*.029),col);
+      dot(pt[j],2,'#fffef9');
+      if(stance.includes(keys[j]))line([pt[j][0]-7,base+2],[pt[j][0]+7,base+2],col,5);
+    }
+  }
+  const mass=xy(c);
+  ctx.setLineDash([3,4]);line(mass,[mass[0],base],'#9f7200',1.5);
+  ctx.setLineDash([]);dot(mass,5,'#cc9004');dot([mass[0],base],3,'#cc9004');
+}
+function graph(){
+  const {line,w,h}=pen('chart');
+  for(let i=0;i<=4;i++)line([0,i*h/4],[w,i*h/4],'#d7dfd9');
+  const at=(j,s)=>[w*j/(frames.length-1),h-h*frames[j].angles.knee[s]/180];
+  for(let j=1;j<frames.length;j++)for(let s=0;s<2;s++)line(at(j-1,s),at(j,s),colours[s],1.6);
+  const x=at(index,0)[0];line([x,0],[x,h],'#263f40',2);
+}
+function refresh(){
+  const f=frames[index], yaw=Number($('yaw').value);
+  draw('front',f,clip.heading+yaw);draw('side',f,clip.heading+yaw+90);
+  $('turn').textContent=yaw+'°';$('timeline').value=index;
+  $('time').textContent=f.t.toFixed(3)+' s · '+index+'/'+(frames.length-1);
+  $('angles').replaceChildren();
+  for(const [id,label] of Object.entries(joints)){
+    const row=$('angles').insertRow();
+    for(const val of [label,...f.angles[id].map(a=>a.toFixed(1))])row.insertCell().textContent=val;
+  }
+  for(const side of ['left','right']){
+    const marks=f.stance.filter(k=>k.startsWith(side)).map(k=>k.split('_')[1]);
+    $(side[0]).textContent=side+' · '+(marks.join(' + ')||'swing');
+  }
+  graph();
+}
+function seek(i){
+  direction=0;$('play').textContent='Play';
+  index=Math.max(0,Math.min(frames.length-1,i));clock=frames[index].t;refresh();
+}
+function select(){
+  clip=clips[$('take').selectedIndex];frames=clip.frames;
+  $('timeline').max=frames.length-1;$('yaw').value=0;
+  $('source').textContent=clip.source;
+  const peak=clip.peaks;
+  $('metrics').textContent='Slide '+(peak.slide_mm?.toFixed(3)??'—')+' mm · length Δ '+peak.length_change_pct.toFixed(2)+'%';
+  $('notes').replaceChildren();
+  for(const [name,flag] of Object.entries(clip.findings)){
+    const b=document.createElement('button');
+    b.textContent=name.replaceAll('_',' ')+' · '+flag.value.toFixed(2)+(flag.t==null?'':' · '+flag.t.toFixed(2)+' s');
+    b.onclick=()=>seek(flag.t==null?0:frames.findIndex(f=>f.t>=flag.t-1e-6));$('notes').append(b);
+  }
+  if(!$('notes').children.length)$('notes').textContent='No review flags at the selected thresholds.';
+  seek(0);
+}
+$('take').onchange=select;
+$('timeline').oninput=e=>seek(+e.target.value);
+$('yaw').oninput=refresh;
+$('prev').onclick=()=>seek(index-1);$('next').onclick=()=>seek(index+1);
+$('chart').onclick=e=>seek(Math.round(e.offsetX/e.target.clientWidth*(frames.length-1)));
+function play(d){
+  direction=d;previous=performance.now();$('play').textContent=direction?'Pause':'Play';
+}
+$('play').onclick=()=>play(direction?0:1);$('reverse').onclick=()=>play(direction===-1?0:-1);
+function tick(now){
+  if(direction){
+    clock+=direction*(now-previous)*.001*Number($('rate').value);previous=now;
+    if(clock>frames.at(-1).t)clock=frames[0].t;
+    if(clock<frames[0].t)clock=frames.at(-1).t;
+    const i=frames.findIndex(f=>f.t>=clock);
+    if(i!==index){index=i;refresh()}
+  }
+  requestAnimationFrame(tick);
+}
+select();window.addEventListener('resize',refresh);requestAnimationFrame(tick);
+</script>
+</html>

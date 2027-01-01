@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {castGlove} from './servo-casting.js';
 import {fitCasting,fieldCasting} from '../characters/hummin-shell-fit.js';
 
 const {smoothstep}=T.MathUtils;
@@ -8,6 +9,7 @@ const pulse=(t,a,b,c,d)=>smoothstep(t,a,b)*(1-smoothstep(t,c,d));
 // Rotate the merged pieces about those pins, without scaling them or
 // splitting the hand into a draw call per knuckle.
 function hinges(rig,side) {
+  castGlove(rig,side);
   const hand=rig['hand'+side],sign=side==='L'?1:-1;
   const joints=Array.from({length:10},()=>({matrix:new T.Matrix4()}));
   const parts=[];
@@ -42,22 +44,33 @@ function hinges(rig,side) {
   return frame=>{
     const u=frame.emote;
     const left=side==='L';
-    const walk=smoothstep(frame.speed,.1,3.6);
+    // Let the palm open into the tuck and close as the hips come upright.
+    // Switching straight to zero curl at the edge of Roll snaps the tips.
+    const tuck=frame.state==='roll'?smoothstep(rig.chest.rotation.x,0,.46):0;
+    // The controller starts a standing roll with an instant 2.65 m/s push.
+    // Feed that velocity into the grip only as the legs come back under it.
+    const pace=frame.state==='roll'?smoothstep(rig.hips.rotation.x,1,5.9):1;
+    const walk=pace*smoothstep(frame.speed,.1,3.6);
     const release=left?pulse(u,.048,.204,.32,.512):pulse(u,.241,.388,.746,.927);
     const bow=left?0:pulse(u,.353,.437,.693,.795);
     for(let k=0;k<4;k++) {
       const order=left?k:3-k;
-      const lag=order*.013;
+      const lag=order*.015;
       const open=left ? pulse(u,.073+lag,.175+lag,.357-lag,.525-lag) : release;
-      const settle=left ? Math.sin(29*u-.55*order)*open : 0;
-      const idle=frame.state==='roll'?0:(.095+.042*order+.12*walk)*(1-open);
+      // Let the distal motor finish after the proximal one. Dampen
+      // the oscillation as the palm passes into the service bow.
+      const follow=left ? pulse(u,.089+lag,.191+lag,.37-lag,.54-lag) : open;
+      const settle=left ? Math.sin(29*u-.55*order)*open*(1-smoothstep(u,.29,.49)) : 0;
+      const idle=(1-tuck)*(.095+.042*order+.12*walk)*(1-open);
       const spread=(k-1.5)*(.014+.092*open);
       pivot(2*k,-idle+.085*open+.031*settle-.025*bow,0,spread);
-      pivot(2*k+1,-1.45*idle+.23*open+.07*settle,0,0);
+      pivot(2*k+1,-1.45*idle+.23*follow+.07*settle,0,0);
     }
-    // The thumb swings from the palm and folds once at the dark cuff.
-    pivot(8,.029*release,sign*.116*release,-sign*.281*release);
-    pivot(9,.044*release,0,-sign*.19*release);
+    // Keep the pad facing the fingers as the socket opens. Ease the
+    // supporting thumb back towards the palm as it meets the bib.
+    pivot(8,(left?.029:.186)*release,sign*.062*release,-sign*.16*release);
+    const unfold=left?pulse(u,.082,.231,.315,.47):release;
+    pivot(9,.044*unfold,0,-sign*.147*unfold);
     for(const {position,normal,ranges,rest,directions} of parts) {
       for(const {start,end,matrix} of ranges)for(let i=start;i<end;i++) {
         p.fromBufferAttribute(rest,i).applyMatrix4(matrix);

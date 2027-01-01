@@ -2312,11 +2312,22 @@ function fermentSurface(time,paddle){
 // The studio creates a separate builder for each comparison side.
 let solo=null,anchor,refined=false,portraitSocket,inspectArm,inspectLeg;
 const rackLift=.168;
+const pressGrip=s=>s<0?.54:.81;
+function pressLoad(t){
+ // Slow into compression and unload faster as the lever rises.
+ const cycle=tau*(t%5.3)/5.3,phase=2*cycle-.27*cos(cycle);
+ const stroke=.204+.378*sin(phase+.15*sin(phase)-.2*cos(phase));
+ const travel=(sin(.582)-sin(stroke))/(sin(.582)-sin(-.174));
+ return {stroke,compression:.012*travel}
+}
 function drawSample(time){
  // A quarter turn opens the valve. Close it as the sample reaches the fill line.
  const v=clamp((time%5.3-.5)/3.8);
- const turn=.5*ease(clamp(min(v,1-v)*4));
- return {turn,fill:ease(v),hub:1.11+rackLift,handle:[.112*cos(pi*turn),1.236+rackLift,5.49-.112*sin(pi*turn)]}
+ const u=clamp(min(v,1-v)*4),turn=.5*ease(u);
+ // Integrate the opening through both quarter-cycle ramps and the full-flow hold.
+ const ramp=.25*u*u*u*(1-.5*u);
+ const fill=(v<.25?ramp:v>.75?.75-ramp:v-.125)/.75;
+ return {turn,fill,hub:1.11+rackLift,handle:[.112*cos(pi*turn),1.236+rackLift,5.49-.112*sin(pi*turn)]}
 }
 const include=name=>!solo||solo===name;
 // Studio workstations use the same world-space sockets as the crew. Only
@@ -2360,9 +2371,11 @@ function estateStation(time,p,paddle){
  }
  if(solo==='press'){
   vat(-13.05,7.34,.247,.071,.853);
-  cyl(-13.05,.843,7.34,.238,.036,dark,24);
-  cyl(-13.05,.879,7.34,.06,.364,iron,14);
-  for(let i=0;i<12;i++)cyl(-13.05,.894+.02*i-.014*p,7.34,.064,.007,gold,16);
+  // The follower rides inside the basket. The head stays fixed above it.
+  const {compression}=pressLoad(time);
+  cyl(-13.05,.843-compression,7.34,.23,.036,dark,32);
+  cyl(-13.05,.879-compression,7.34,.06,.364+compression,iron,14);
+  for(let i=0;i<12;i++)cyl(-13.05,.894+.02*i-compression,7.34,.064,.007,gold,16);
   tube([-13.05,1.17,7.34],[-13.05,1.17,7.51],.046,.032,iron,14);
   ball(-13.05,1.17,7.51,.038,.038,.038,gold,12,6);
   box(-13.05,.044,7.34,.5,.063,.49,oak)
@@ -2380,19 +2393,55 @@ function estateStation(time,p,paddle){
   vat(-.45,4.35,.67,.002,juiceLevel+.021);
   const lees=mat(9,'#6c2437');
   cyl(-.45,juiceLevel-.017,4.35,.663,.015,lees,36);
-  // Two short wake crests follow the blade through the wine.
-  for(let j=0;j<2;j++){
-   const r=.055+.059*((2*time+.5*j)%1);
-   const h=juiceLevel+.002+.006*sin(pi*(r-.055)/.059);
+  // Trailing ripples follow the surface intersection, not the handle.
+  // Sample earlier positions directly so a seek needs no fluid history.
+  for(let j=1;j<=3;j++){
+   const trail=stirPose(time-.11*j,0);
+   const speed=hypot(trail.vx,trail.vz),r=.068+.026*j;
+   const heading=atan2(trail.vz,trail.vx)+pi;
+   const crest=(k,offset=0)=>{
+    const a=heading+(k-7)*.18;
+    const lift=offset?-.001:.009*speed*(4-j)*sin(pi*k/14);
+    return [trail.x+(r+offset)*cos(a),juiceLevel-.002+lift,trail.z+(r+offset)*sin(a)]
+   };
    for(let k=0;k<14;k++){
-    const a=tau*k/14,b=a+tau/14;
-    tube([paddle.x+r*cos(a),h,paddle.z+r*sin(a)],
-      [paddle.x+r*cos(b),h,paddle.z+r*sin(b)],.003,.003,vino,4)
+    quad(crest(k,-.014),crest(k+1,-.014),crest(k+1),crest(k),vino);
+    quad(crest(k),crest(k+1),crest(k+1,.014),crest(k,.014),lees)
    }
   }
  }
 }
+// Only the studio picker uses the slatted lug. Once released, the
+// bunch tips onto its side along the back slat, leaving the landing
+// spot clear for the next cut. Rotate the cane and all berries together.
+function settleGrapes(elapsed){
+ const start=ptr;
+ seed=554;
+ bunch(0,0,0,1.28);
+ const roll=ease(clamp((elapsed-.09)/.53)),angle=roll*pi/2,c=cos(angle),s=sin(angle);
+ const x=-3.17+.067*s,z=20.46-.101*roll;
+ let bottom=Infinity;
+ for(let i=start;i<ptr;i+=7){
+  const dx=data[i],dy=data[i+1];
+  data[i]=x+c*dx+s*dy;
+  data[i+1]=c*dy-s*dx;
+  data[i+2]+=z;
+  bottom=min(bottom,data[i+1]);
+  if(gl||baking){
+   const nx=data[i+3],ny=data[i+4];
+   data[i+3]=c*nx+s*ny;
+   data[i+4]=c*ny-s*nx
+  }
+ }
+ // Use the lowest rendered point, since the supporting berry changes
+ // during the roll. The lug floor is 303 mm high with a 25 mm board.
+ const y=lerp(.52,.3155-bottom,ease(clamp(elapsed/.09)));
+ for(let i=start+1;i<ptr;i+=7)data[i]+=y
+}
 function motion(idx,time,progress){
+ // Give the sampler and its valve the same local clock. Round off the
+ // remainder noise that otherwise changes mesh normals on later loops.
+ if(refined&&solo==='sampler')time=Math.round((time%5.3)*1e6)/1e6;
  seed=554;
  const p=ease(clamp(progress)),snap=sin(pi*p);
  const at=station=>idx===station?p:(done.has(station)?1:0);
@@ -2400,16 +2449,15 @@ function motion(idx,time,progress){
    const p=at(1),snap=sin(pi*p);
    const x=-3.33+p*.16,y=1.18-.66*p+.33*snap,z=20.5-.04*p+.16*snap;
    if(refined&&time%5.3>2.65){
-    // The cut bunch stays in the lug as the hand returns to the vine.
     const returning=time%5.3-2.65;
-    bunch(-3.17,.52-.074*ease(clamp(returning/.31)),20.46,1.28);
+    settleGrapes(returning);
     seed=554; // Keep the new cluster’s color layout through the loop.
     // Swing the next stem into place from behind the leaves.
     const sprig=1-ease(clamp(returning/.96));
     bunch(-3.33-.063*sprig,1.18+.102*sprig,20.5-.112*sprig,1.28)
    }else{
     bunch(x,y,z,1.28);
-    if(refined)bunch(-3.17,.446,20.46,1.28)
+    if(refined)settleGrapes(2.65)
    }
  }
  if(!lit&&!solo){
@@ -2431,7 +2479,7 @@ function motion(idx,time,progress){
  if(idx===4&&include("sampler")){
    const dy=refined?rackLift:0,raise=refined?.087:0;
    const {turn,fill,handle,hub}=refined?drawSample(time):{turn:p,fill:p};
-   const flow=refined?sin(pi*turn):snap;
+   const flow=refined?sqrt(2*turn):snap;
    glass(0,.604+dy+raise,5.6,fill,1.03);
    if(refined){
     // Keep the spigot connected to the handle in the isolated studio.
@@ -2445,8 +2493,10 @@ function motion(idx,time,progress){
     cyl(x,hub,z,.008,y-hub+.059,gold,12);
     cyl(x,y-.049,z,.0155,.097,mat(4,'#7d492f'),18);
     for(const end of [-1,1])cyl(x,y+end*.049-.004,z,.018,.008,gold,18);
-   }
-   if(flow>.006)cyl(0,.715+dy+raise+fill*.054,5.6,.0042*flow,.222-raise-fill*.054+(refined?.006:0),vino,8);
+    // Match the scaled bowl floor or the top of the wine meniscus in glass().
+    const level=.604+dy+raise+1.03*(fill>.001?.113+.054*fill+.00086:.107);
+    if(flow>.006)cyl(0,level,5.6,.0042*flow,.942+dy-level,vino,8);
+   }else if(flow>.006)cyl(0,.715+dy+raise+fill*.054,5.6,.0042*flow,.222-raise-fill*.054,vino,8);
    if(!refined){
     box(0,1.16,5.49,.237,.028,.031,gold,pi*p);
     for(let s of [-1,1])ball(s*.112*cos(pi*p),1.16,5.49-s*.112*sin(pi*p),.023,.023,.023,gold,6,4)
@@ -2476,10 +2526,14 @@ function motion(idx,time,progress){
 // Keep both grips a fixed distance apart on the same rigid paddle.
 // Its axis crosses the surface at (x, juiceLevel, z) throughout the stroke.
 function stirPose(time,p){
- const angle=1.08*time+tau*p,effort=sin(pi*p),reach=cos(angle),sweep=sin(angle);
- const rx=.16+.04*effort,rz=.44+.09*effort;
+ // Slow through the deep pull and recover across the far side.
+ const cycle=tau*(time%5.3)/5.3;
+ const angle=refined?cycle+.25*sin(cycle):1.08*time+tau*p;
+ const reach=cos(angle),sweep=sin(angle),effort=refined?.5-.5*reach:sin(pi*p);
+ const rx=refined?.145:.16+.04*effort,rz=refined?.36:.44+.09*effort;
  const x=-.45+rx*reach,z=4.35+rz*sweep;
- const vx=-rx*sweep,vz=rz*reach;
+ const rate=refined?tau/5.3*(1+.25*cos(cycle)):1;
+ const vx=-rx*sweep*rate,vz=rz*reach*rate;
  const upper=[-1.217+.049*reach,1.362-.025*reach-.014*effort,4.575+.103*sweep];
  const dx=x-upper[0],dy=juiceLevel-upper[1],dz=z-upper[2],length=hypot(dx,dy,dz);
  const axis=[dx/length,dy/length,dz/length],flat=hypot(dx,dz);
@@ -2515,6 +2569,15 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  // Adult proportions in metres. Hands use world-space targets, feet alternate stance/swing.
  const dist=cam?hypot(x-cam[0],y+1.15-cam[1],z-cam[2]):3;
  const stirring=!!grip?.axis;
+ const sampling=refined&&solo==="sampler",sampleTime=phase;
+ if(sampling){
+  // Lean in to inspect the pour, then settle back before the next draw.
+  // The torso's different sine rates need a periodic input. Keep elapsed
+  // seconds for the valve and the glance from the handle to the stream.
+  const cycle=tau*(sampleTime%5.3)/5.3;
+  phase=sin(cycle);
+  bend=.534+.021*(1-cos(cycle))
+ }
  const near=dist<(quality||stirring?6.8:4.3),detailed=near&&quality>0,ultra=detailed&&quality===2&&dist<4;
  const far=dist>12,n=refined?16:far?5:near?quality?10:7:6,side=[-1,1];
  const C=cos(yaw),S=sin(yaw),sn=sin(phase),cs=cos(phase),worker=style===2;
@@ -2568,7 +2631,6 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const picking=refined&&solo==="picker",serving=refined&&solo==="pour";
  const lower=picking?ease(clamp((bend-.33)/.57)):0;
  const effort=refined&&solo==="press"?clamp((1.5-right[1])/.4):0;
- const sampling=refined&&solo==="sampler";
  let h=.925+half-.110*bend-.017*walk*(1+cos(phase*2))+(stirring?.022:0)
    -.084*lower-.029*effort;
  const hipW=worker?.092:.098,chest=worker?.168:.188;
@@ -2806,7 +2868,7 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   if(serving||solo==='sampler'){
    // Find the handle first, follow the flow, then look back before
    // returning the bottle upright or shutting the barrel valve.
-   const sec=phase%5.3;
+   const sec=(sampling?sampleTime:phase)%5.3;
    const watch=serving?ease(clamp((sec-.37)/.81))*ease(clamp((4.59-sec)/.81)):
      ease(clamp((sec-.73)/.82))*ease(clamp((3.98-sec)/.84));
    const stream=serving?add(right,[0,.108,0]):add(left,[0,.158,0]);
@@ -3011,20 +3073,28 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   // the grip with its fixed transverse axis to avoid a half-turn there.
   const away=bottle?[.848,0,.53]:[1,0,0];
   const radial=unit(add(away,axis,-dot(away,axis)));
-  const around=unit(cross(axis,radial)),r=bottle?.043:.024;
+  const around=unit(cross(axis,radial)),r=bottle?.043:lerp(.022,.024,pressGrip(s));
   // Opposing palms counter-rotate as the shaft pitches. Place the
   // outer hand farther along the shaft to keep the carpus in line with
   // its forearm instead of forcing the wrist through the handle.
-  const turn=bottle?2.15+1.77*lift:s<0?-.14-.89*axis[1]:-3.23+1.78*axis[1];
+  const turn=bottle?2.15+1.77*lift:s<0?-.14-.89*axis[1]:-3.33+1.6*axis[1];
   const wrap=(u,a,radius)=>add(add(add(hand,axis,u),radial,radius*cos(a+turn)),around,radius*sin(a+turn));
   const carpus=bottle?wrap(-.049-.009*lift,0,.091):s<0?wrap(.018,0,.077):wrap(.049,.12,.079);
   cylinder={wrap,r,side:bottle?-1:s,carpus,bottle,lift};
  }
- const gripWrist=cylinder?cylinder.carpus:stirring?add(add(add(hand,grip.side,-s*.064),grip.axis,-.031),grip.up,-.038):null;
+ // Roll the whole grasp around the shaft. The upper hand needs more
+ // rotation to follow its bent elbow without changing either grip station.
+ const roll=refined&&stirring?(s<0?.415:.263):0;
+ const gripSide=roll?add(add([0,0,0],grip.side,cos(roll)),grip.up,s*sin(roll)):grip?.side;
+ const gripUp=roll?add(add([0,0,0],grip.up,cos(roll)),grip.side,-s*sin(roll)):grip?.up;
+ const gripWrist=cylinder?cylinder.carpus:stirring?add(add(add(hand,gripSide,-s*.064),grip.axis,-.031),gripUp,-.038):null;
  const pressing=cylinder&&!cylinder.bottle;
  const flare=pressing?(s<0?.96:1.9):s<0?.86:.35;
  const pole=cylinder?.bottle?[s*C*1.18,-.965-.215*cylinder.lift,-s*S*1.18-1.5*cylinder.lift]:
     [s*C*flare,-1.18,-s*S*flare+(pressing?.1*s:0)];
+ // Bring the outer elbow forward behind the palm as it bears down.
+ // Keep the wrist on its socket and the inner arm clear of the shaft.
+ if(pressing&&s>0){pole[0]+=1.8*S;pole[2]+=1.8*C}
  const elbow=(stirring||cylinder)?joint(shoulder,gripWrist,pole,.305,.279)
   :sampling&&s>0?joint(shoulder,hand,[C-.28*S,-.32,-S-.28*C],.316,.343)
   :refined?joint(shoulder,hand,target?[.69*s*C-.56*S,-.88,-.69*s*S-.56*C]:[.28*s*C-S,-.35,-.28*s*S-C],.316,.343)
@@ -3032,7 +3102,7 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  const d=unit(minus(hand,elbow)),wrist=gripWrist||add(hand,d,-.061);
  if(refined){
   // Optional read-only measurements in metres for the studio checks.
-  if(inspectArm)inspectArm(s,shoulder,elbow,wrist,hand,sampling?drawSample(phase):null);
+  if(inspectArm)inspectArm(s,shoulder,elbow,wrist,hand,sampling?drawSample(sampleTime):null);
   // A fitted sleeve cap, deltoid, soft roll and contrasting turned cuff.
   E(L(shoulder,T(s*.129,py-.05),.45),.079,.074,.08,shirt,n,9);
   contour(shoulder,elbow,[[-.19,.014,.014],[-.16,.041,.044],[-.105,.061,.064],
@@ -3102,12 +3172,14 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
    const a=q*.51,b=a+q*.026*span/(r+.01),c=b+q*.022*span/(r+.01),d=c+q*.017*span/(r+.01);
    const base=wrap(u,a,r+.013),pad=wrap(u,-.18*q,r+.019);
    A(pad,base,.014,skin,9,.011);A(heel,pad,.016,skin,9,.014);
-   digit([base,wrap(u,b,r+w+.003),wrap(u,c,r+w+.002),wrap(u,d,r+w+.001)],w);
-   const nailRoot=wrap(u,lerp(c,d,.52),r+1.64*w);
-   A(nailRoot,wrap(u,lerp(c,d,.89),r+1.63*w),.0038,nail,7,.0031)
+   // Seat the tapered pads on the steel. Keep the nail on the same arc.
+   const seat=pressing?r-.00265:r;
+   digit([base,wrap(u,b,seat+w+.003),wrap(u,c,seat+w+.002),wrap(u,d,seat+w+.001)],w);
+   const nailRoot=wrap(u,lerp(c,d,.52),seat+1.64*w);
+   A(nailRoot,wrap(u,lerp(c,d,.89),seat+1.63*w),.0038,nail,7,.0031)
   }
   digit([heel,wrap(-q*.027,-q*.44,r+.017),wrap(-q*.039,-q*.95,r+.014),
-    wrap(-q*.034,-q*1.51,r+.011)],.0135);
+    wrap(-q*.034,-q*1.51,r+(pressing?.0104:.011))],.0135);
   continue
  }
  if(refined&&solo==='carrier'){
@@ -3150,7 +3222,7 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
   // release above the box and unfold each pad before reaching back.
   const shaft=unit([-.032,.076,0]),across=unit(cross(shaft,d)),toward=cross(across,shaft);
   const at=(u,v,w)=>add(add(add(hand,toward,u),shaft,v),across,w);
-  const open=beatAt(phase%5.3,2.65,.25,1.58,.58);
+  const open=grip.open;
   E(wrist,.029,.028,.028,skin,12,8);
   contour(wrist,at(-.022,-.013,.009),[[-.2,.024,.026],[.29,.031,.023],[.86,.034,.018],[1,.029,.014]],skin);
   for(let j=0;j<4;j++){
@@ -3190,10 +3262,14 @@ function human(x,y,z,yaw,style,phase,walk=0,bend=0,left,right,grip=0){
  if(stirring){
   // Each palm lies beside the wood. Fingers curl under the handle,
   // opposed by the thumb wrapping over it towards the index finger.
-  const wrap=(u,angle,r)=>add(add(add(hand,grip.axis,u),grip.side,-s*r*cos(angle)),grip.up,-r*sin(angle));
-  const heel=wrap(-.023,.34,.039),knuckle=wrap(.023,.38,.036);
+  const wrap=(u,angle,r)=>add(add(add(hand,grip.axis,u),gripSide,-s*r*cos(angle)),gripUp,-r*sin(angle));
+  const heel=wrap(-.023,.34,refined?.044:.039),knuckle=wrap(.023,.38,refined?.041:.036);
   E(wrist,.029,.029,.029,skin,8,5);
   A(wrist,heel,.029,skin,8,.025);A(heel,knuckle,.024,skin,8,.021);
+  if(refined){
+   E(heel,.024,.024,.024,skin,10,7);
+   E(knuckle,.021,.021,.021,skin,10,7)
+  }
   for(let k=0;k<4;k++){
    const u=(k-1.5)*.018,r=.0092-.0004*(3-k);
    if(refined){
@@ -3290,14 +3366,14 @@ function hands(idx,time,p,pourHand,press,paddle){
  staff("sampler",.747,.004,5.79,-1.96,4,t,0,.534+.042*b,refined?[0,.753+rackLift,5.6]:[.071,.987,5.442],refined?drawSample(t).handle:[.097*cos(angle),1.159,5.49-.097*sin(angle)])
  }else{
  if(include("stir"))stirPaddle(paddle);
- staff("stir",-1.575,.002,4.536,pi/2,2,paddle.angle,0,.092+.047*cos(paddle.angle),paddle.upper,paddle.lower,paddle)
+ staff("stir",-1.575,.002,4.536,pi/2,2,refined?sin(paddle.angle):paddle.angle,0,refined?.105+.04*paddle.effort:.092+.047*cos(paddle.angle),paddle.upper,paddle.lower,paddle)
  }
  return
  }
  const x=-3.33+p*.16,y=1.18-.66*p+.33*s,z=20.5-.04*p+.16*s;
  if(refined&&include("picker")){
   // The clippers close on the stem, then return to the free side.
-  const release=ease(clamp(p/.36)),cut=.016+.049*release;
+  const release=ease(clamp(p/.36)),cut=lerp(.0084,.065,release);
   const hold=[lerp(-3.209,-3.115,release),lerp(1.268,.906,release)+.042*s,lerp(20.334,20.073,release)];
   const axis=[-.153,-.026,.166],jaw=hold.map((v,i)=>v+axis[i]*.52);
   const end=(f,a)=>[hold[0]+axis[0]*f-.74*a,hold[1]+axis[1]*f,hold[2]+axis[2]*f-.67*a];
@@ -3307,7 +3383,15 @@ function hands(idx,time,p,pourHand,press,paddle){
    tube(jaw,end(1.12,sign*cut),.009,.003,iron,9)
   }
   ball(...jaw,.012,.009,.012,gold,10,6);
-  staff("picker",-2.655,.004,20.26,-1.36,0,t,0,.327+.592*p+.035*b,hold,[x-.024,y+.042,z])
+  // Keep the knees soft at the vine. Fold the hips and shoulder with
+  // the fruit, then retrace the reach without a jump at the next grasp.
+  const sec=t%5.3,breath=sin(tau*sec/5.3);
+  // Pinch on the sloping cane until the fingers open. Lift the empty
+  // hand clear rather than relying on the grapes falling through the lug.
+  const withdraw=beatAt(sec,2.74,.42,.1,.68);
+  const pinch=[x-.032*(.042+.014)/.076+.056*withdraw,y+.042+.044*withdraw,z];
+  staff("picker",-2.655,.004,20.26,-1.36,0,breath,0,.405+.535*p,hold,pinch,
+    {open:beatAt(sec,2.65,.25,1.58,.58)})
  }else staff("picker",-2.655,.004,20.26,-1.36,0,t,0,.327+.592*p+.035*b,[-3.138,1.206+.026*b-.355*p,20.156+.061*p],[x,y+.042,z]);
  if(include("carrier")){
  // Carry a shallow lug by its end handles, just above belt height.
@@ -3373,14 +3457,18 @@ function hands(idx,time,p,pourHand,press,paddle){
  }
  if(include("press")){
  // Rotate both grips about the fulcrum on one rigid lever.
- const stroke=.204+.378*sin(2.38*t-.27*cos(1.19*t));
+ const cycle=tau*(t%5.3)/5.3;
+ const stroke=refined?pressLoad(t).stroke:.204+.378*sin(2*cycle-.27*cos(cycle));
  const lever=refined?1.17+.55*sin(stroke):1.31+.21*sin(1.91*t+press*tau*3);
  const tipZ=refined?7.51+.55*cos(stroke):8.06;
- tube([-13.05,1.17,7.51],[-12.97,lever,tipZ],.022,.024,mat(22,'#383633'),8);
+ tube([-13.05,1.17,7.51],[-12.97,lever,tipZ],.022,.024,mat(22,'#383633'),refined?24:8);
  ball(-12.97,lever,tipZ,.046,.046,.046,mat(11,'#b58d4d'));
  const shaft=u=>[-13.05+.08*u,lerp(1.17,lever,u),lerp(7.51,tipZ,u)];
- const steady=refined?shaft(.54):[-13.05,1.158,7.879];
- staff("press",-12.567,.012,8.474,-2.29,3,t,0,.227+.087*b,steady,refined?shaft(.81):[-12.97,lever,tipZ]);
+ const steady=refined?shaft(pressGrip(-1)):[-13.05,1.158,7.879];
+ // Two strokes per work cycle. Follow the height of the lever into
+ // each push and unwind on recovery, breathing once across both.
+ const lean=refined?.226+.4*(1.29-lever):.227+.087*b;
+ staff("press",-12.567,.012,8.474,-2.29,3,refined?sin(cycle):t,0,lean,steady,refined?shaft(pressGrip(1)):[-12.97,lever,tipZ]);
  }
  for(let k=0;k<2;k++){
  // The guides welcome visitors near z=16.35. Leave this aisle clear.

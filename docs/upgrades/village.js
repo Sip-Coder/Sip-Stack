@@ -1,7 +1,9 @@
+import {carryWalk} from './village-walk.js';
 import {terraceMotion,harborPose} from './village-harbor.js';
 import * as T from 'three';
+import {freeFingers} from './village-fingers.js';
 import { sculptHands, wrapHandle, railSlide } from './village-hands.js';
-import { feelStaves, rowBoat } from './village-craft.js';
+import { feelStaves, rowBoat, fitSeat } from './village-craft.js';
 import { punchDown } from './village-vat.js';
 import { villageModel } from '../people/village-live.js';
 import { tailorVillage } from './village-tailoring.js';
@@ -140,6 +142,7 @@ function performance(root,row,paired=false) {
   const phase = row.name.length*1.236;
   const name=row.image.split('cast-')[1].split('.')[0];
   const guest=rig.style==='scarf';
+  const carrier=name==='porter'||worker.harvest;
   hands(worker,name);
   fitHandles(worker,name);
   reach(worker);
@@ -149,7 +152,8 @@ function performance(root,row,paired=false) {
     root.userData.upgradeAction='Pick from the vine and drop into the basket';
   }
   tailorVillage(worker,row);
-  const settleHands=sculptHands(worker);
+  sculptHands(worker);
+  const articulate=freeFingers(worker,name);
   const animateFace=portrait(worker,row,paired);
   const animateWine=worker.wine && levelWine(worker.wine);
   // Set the sitting bones slightly aft of the thwart centre. At the end
@@ -164,14 +168,17 @@ function performance(root,row,paired=false) {
     terraceMotion(worker,root.userData.animate) : root.userData.animate;
   if(worker.rake) root.userData.upgradeAction='Punch down the floating grape skins';
   root.userData.animate=t=>{
-    motion(t);
-    if(inspect) inspect(t);
-    if(name==='porter' || worker.harvest) {
-      const load=Math.sin(worker.rig.studioWalk.cycle*2*Math.PI);
+    // Linger at either end of the stave sweep. Move the sockets, wrists
+    // and pads on the same clock, leaving breathing and blinks independent.
+    const sweep=inspect ? t+.42*Math.sin(2*(1.34*t+.35))/2.68 : t;
+    motion(sweep);
+    if(inspect) inspect(sweep);
+    if(carrier) {
+      const load=rig.studioWalk.lift*Math.sin(rig.studioWalk.cycle*2*Math.PI);
       wrapHandle(rig,0,!!worker.harvest,.5+.5*load);
       if(!worker.harvest) wrapHandle(rig,1,false,.5-.5*load);
     }
-    settleHands();
+    articulate?.(t);
     if(!paired) animateFace(t);
     animateWine?.();
   };
@@ -221,12 +228,16 @@ function performance(root,row,paired=false) {
     if(rowing) {
       // The lock sends the handle aft during the drive. Lead it with
       // the back, keep the hips on the seat and let the eyes stay level.
-      const stroke=worker.stroke.phase, pull=Math.sin(stroke+.22);
+      const stroke=worker.stroke.phase;
+      // Send the hands away before folding forward. Both oars load
+      // together, so only a small steering turn remains under pressure.
+      const recovery=T.MathUtils.smoothstep(-Math.cos(stroke),0,.7);
+      const pull=Math.sin(stroke+.22-.31*recovery);
       const pitch=-.07-.245*pull;
       bones[hip].position.set(.004*glance,.873,0);
       bones[hip].rotation.set(.23*pitch,.013*glance,.012*sway);
       bones[spine].rotation.x=.59*pitch;
-      bones[chest].rotation.set(.18*pitch+.022*Math.cos(stroke),-.02*glance,-.012*sway);
+      bones[chest].rotation.set(.18*pitch+.022*Math.cos(stroke),-(.012+.022*recovery)*glance,-.012*sway);
       bones[head].rotation.x=.055-.75*pitch;
       // Look across the water on alternate sides during recovery.
       // The eyes lead the neck into the turn and return to the horizon.
@@ -270,7 +281,8 @@ function performance(root,row,paired=false) {
       bones[head].rotation.z+=toward*(.041*line.acknowledge-.023*line.follow);
       bones[hip].position.y+=.0031*line.inhale;
       bones[chest].rotation.x-=.021*line.inhale;
-      bones[spine].rotation.x+=.033*line.follow;
+      bones[spine].rotation.x+=.033*line.follow+.032*line.receive;
+      bones[head].rotation.x+=.084*line.receive;
     } else if (!worker.motion?.tread && !stairs) {
       bones[head].rotation.y += .05*glance;
       bones[head].rotation.x += tasting ? .15*Math.cos(time*1.23)
@@ -287,26 +299,13 @@ function performance(root,row,paired=false) {
         bones[elbow].rotation.x=-.235-.47*lift-.51*elbowBeat;
         bones[hand].rotation.set(-.04-.108*elbowBeat,s*(.17+.97*elbowBeat),
           s*(.06+.12*elbowBeat));
-        rig.curl(i,.28-.17*gesture+.024*Math.sin(time*3+i));
         if(lead) {
           // Lift into view just before speaking. The wrist stays soft
           // until the index or open palm completes the gesture.
           bones[arm].rotation.x-=.071*line.inhale;
           bones[elbow].rotation.x-=.26*line.inhale;
           bones[hand].rotation.y+=s*.16*line.inhale;
-          // One guest opens a palm, the other emphasizes the first
-          // phrase with the index. The little finger settles last.
           const turn=guest?line.point:line.emphasize;
-          for(let k=0;k<4;k++){
-            const [base,mid,tip]=sides[i].fingers[k];
-            const follow=k?conversation(time-.026*k,guest):line;
-            const curl=guest?follow.point:follow.emphasize;
-            const bend=(k===0?-.073:.072+.053*k)*curl;
-            bones[base].rotation.z-=s*bend;
-            bones[mid].rotation.z-=s*bend*1.18;
-            bones[tip].rotation.z-=s*bend*.59;
-            bones[base].rotation.x+=(k-1.5)*.033*curl;
-          }
           bones[hand].rotation.y+=s*(guest?.13:-.22)*turn;
         }
       } else {
@@ -317,7 +316,24 @@ function performance(root,row,paired=false) {
       }
     }
   };
+  if(paired || name==='oarsman') {
+    // Keep cloth simulation running, but leave the directed weight shift
+    // intact. Rewinding clears the crowd balance spring mid-gesture.
+    const simulate=worker.dynamics.pose;
+    const center=new T.Vector3();
+    const joints=[bones[hip],bones[chest],bones[head]];
+    const angles=joints.map(()=>new T.Quaternion());
+    worker.dynamics.pose=(t,action)=>{
+      center.copy(bones[hip].position);
+      joints.forEach((joint,i)=>angles[i].copy(joint.quaternion));
+      simulate(t,action);
+      bones[hip].position.copy(center);
+      joints.forEach((joint,i)=>joint.quaternion.copy(angles[i]));
+    };
+  }
+  if(carrier) carryWalk(worker);
   root.userData.animate(0);
+  if(name==='oarsman') fitSeat(worker);
   return {animateFace,head:bones[head],gesture:worker.wine?.liquid.parent??bones[sides[guest?0:1].fingers[0][0]]};
 }
 
@@ -348,6 +364,7 @@ export function villageStudy(root,row) {
   }
   const own=root.userData.animate;
   root.userData.duetSide=side;
+  root.userData.portraitEyes=out=>subject.head.localToWorld(out.set(0,.113,.083));
   root.userData.upgradeAction=harbor?'Taste and discuss the wine':'Cantina conversation';
   root.userData.animate=t=>{
     own(t);

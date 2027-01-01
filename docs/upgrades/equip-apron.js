@@ -1,3 +1,4 @@
+import {fitHarness} from './equip-harness.js';
 import * as T from 'three';
 
 // The service towel used to share space with the front of the apron.
@@ -44,10 +45,88 @@ function towel(hips, trim) {
   hips.add(rail,cloth);
 }
 
+// The host's two patch pockets were flat sheets with open sides. Fit each
+// to the actual bib triangles before adding the crest. Keep the original
+// fabric, thread and finish slots, including the pen and rolled edging.
+function fitPockets(actor,shirt,add,quad) {
+  const {index,attributes:{position:p,restPosition,skinIndex,skinWeight,color}}=actor.geometry;
+  const waist=actor.userData.equipPanels.x, bib=shirt+344, pocket=shirt+539;
+  const v=new T.Vector3(),hit=v.clone(),weights=v.clone();
+  const ray=new T.Ray(v,new T.Vector3(0,0,-1));
+  const faces=[];
+  for(let i=0;i<index.count;i+=3) {
+    const a=index.getX(i);
+    if(a<bib || a>=bib+45)continue;
+    const ids=[a,index.getX(i+1),index.getX(i+2)];
+    const tri=new T.Triangle(...ids.map(k=>new T.Vector3().fromBufferAttribute(p,k)));
+    const blend=ids.map(k=>skinIndex.getX(k)===waist ? 0 : skinWeight.getX(k));
+    faces.push([tri,new T.Vector3(...blend)]);
+  }
+  function seat(i,y,lift) {
+    const k=pocket+i;
+    v.set(p.getX(k),y,.5);
+    for(const [tri,blend] of faces) {
+      if(!ray.intersectTriangle(tri.a,tri.b,tri.c,false,hit))continue;
+      const w=tri.getBarycoord(hit,weights).dot(blend);
+      skinIndex.setXY(k,waist+1,waist);
+      skinWeight.setXY(k,w,1-w);
+      p.setXYZ(k,hit.x,y,hit.z+lift);
+      restPosition.copyAt(k,p,k);
+      return;
+    }
+    throw Error('Missing host pocket support');
+  }
+  // Fold the sides and lower hem back into the bib. The free edge of
+  // each return follows the same two bones as the pocket face.
+  function hem(path) {
+    let previous;
+    const dye=new T.Color();
+    for(const i of path) {
+      const k=pocket+i,w=skinWeight.getX(k);
+      dye.fromBufferAttribute(color,k).multiplyScalar(.68);
+      v.fromBufferAttribute(p,k);
+      const outer=add(v,dye,waist+1,w);
+      v.z-=.008;
+      const inner=add(v,dye,waist+1,w);
+      if(previous)quad(previous.outer,outer,inner,previous.inner);
+      previous={outer,inner};
+    }
+  }
+  // Start above the waistband turn. Carry the gold binding and centre
+  // seam with the panel rather than leaving them in the old pocket plane.
+  for(let j=0;j<9;j++) {
+    const low=j<2?j:2*j,high=j<2?j+2:2*j+1;
+    const lift=.0054+.0006*(1-((j-4)/4)**2);
+    seat(low,.060,.004);
+    seat(high,.150,lift);
+    seat(18+low,.143,lift+.002);
+    seat(18+high,.150,lift+.002);
+  }
+  for(let i=36;i<46;i++) {
+    const lower=p.getY(pocket+i)<.1;
+    const relief=p.getZ(pocket+i)-(lower?.149:.142);
+    seat(i,lower?.060:.145,(lower?.0055:.0075)+relief);
+  }
+  hem([2,0,1,4,6,8,10,12,14,16,17]);
+
+  // The dairy uniform has only the waist pocket. On the pen pocket the
+  // middle row turns at the chest ridge so the panel follows the fold.
+  if(p.getY(pocket+46)<.2 || p.getY(pocket+46)>.24)return;
+  for(const i of [46,47,50])seat(i,p.getY(pocket+i),.0051);
+  for(const i of [48,49,51])seat(i,.302,i===49?.0055:.004);
+  for(const i of [52,53,54])seat(i,p.getY(pocket+i),i===53?.0058:.005);
+  for(let i=55;i<63;i++) {
+    const left=p.getX(pocket+i)<-.06;
+    const relief=p.getZ(pocket+i)-(left?.139:.159);
+    seat(i,p.getY(pocket+i),.006+relief);
+  }
+  hem([52,48,46,47,50,51,54]);
+}
+
 // The Equip export preserves the order of the garment strips, but tools
 // precede them and vary in size. Locate the shirt's first two rings and
 // the start of the skirt by their bind pose, never by a character ID.
-export function fitApron(actor) {
+export function fitApron(actor,add,quad,host) {
   const {index,attributes:{position:p,color,skinIndex,skinWeight}}=actor.geometry;
   const waist=actor.userData.equipPanels.x;
   let shirt,skirt;
@@ -97,4 +176,6 @@ export function fitApron(actor) {
     }
     towel(actor.skeleton.bones[waist],new T.Color().fromBufferAttribute(color,belt));
   }
+  fitHarness(actor,shirt,add,quad);
+  if(host) fitPockets(actor,shirt,add,quad);
 }

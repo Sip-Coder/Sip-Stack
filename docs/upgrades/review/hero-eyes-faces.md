@@ -1,5 +1,7 @@
 # Hero eyes and faces
 
+> Archived study. The studio has [restored the earlier faces](../REVIEW.md#restored-portraits). Images and measurements below describe the experiment.
+
 [Review index](../REVIEW.md) · [Checks and controls](../README.md)
 
 Open [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy), [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) and [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin). Choose **Upgrade** and **Face**. The left still in each pair is the previous studio face. The right still is the same framing after the eye, lid and proportion pass.

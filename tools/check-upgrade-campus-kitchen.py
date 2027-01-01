@@ -105,6 +105,12 @@ with sync_playwright() as pw:
         // thumb). Archived and current meshes can have different density.
         function strips(name) {
           const g=groups.find(gr=>gr.name===name),out=[];
+          // The welded hand uses the same palm and finger vertex slots,
+          // but the index buffer now also bridges the five roots.
+          if(name.startsWith('Hand '))return [
+            {first:g.vert,n:23,rows:19},
+            ...Array.from({length:5},(_,i)=>({first:g.vert+437+144*i,n:9,rows:16}))
+          ];
           for(let j=g.start;j<g.end;) {
             const first=I[j],n=max(I[j+1],I[j+2])-first;
             if(n<=0)throw Error('Bad hand strip');
@@ -125,7 +131,9 @@ with sync_playwright() as pw:
           if(hand.length!==6)throw Error('Missing grip fingers '+index+' '+JSON.stringify(hand).slice(0,450));
           return {obj,hand,fore,offset:role===2?(j?.37:.623):0};
         });
-        const free=role===0&&strips('Hand L')[0],level=tool('Stirred surface');
+        // The waving hand has an indexed web. Its last full ring
+        // before the knuckles spans vertices 142–161.
+        const free=role===0&&groups.find(g=>g.name==='Hand L'),level=tool('Stirred surface');
         if(level) {
           const pot=tool('Copper pot'), matrix=new T.Matrix4();
           pot.geometry.computeBoundingBox();
@@ -168,6 +176,8 @@ with sync_playwright() as pw:
               minGap=min(minGap,gap);
             }
             if(role===1) {
+              const back=ring({first:hand[0].first+309,n:24,rows:1},0).sub(obj.position).applyQuaternion(inv);
+              if(Math.abs(back.z)/hypot(back.x,back.z)>.003)throw Error('Slipping scale '+index);
               travel=max(travel,obj.position.y);
               minTilt=min(minTilt,v.set(0,1,0).applyQuaternion(obj.quaternion).y);
               const fill=obj.getObjectByName('Sample liquid').geometry.attributes.position;
@@ -179,7 +189,7 @@ with sync_playwright() as pw:
             }
           }
           if(free) {
-            const palm=ring(free,.8);
+            const palm=ring({first:free.vert+142,n:20,rows:1},0);
             wave=max(wave,palm.y);
             if(k)freeSpeed=max(freeSpeed,palm.distanceTo(last)/dt);
             last.copy(palm);

@@ -12,8 +12,9 @@ export function drift(t,seed=0) {
   return .55*sin(t*.73+seed)+.30*sin(t*.73*PHI+seed*2.3)+.15*sin(t*.73*SQRT2*1.7+seed*4.1);
 }
 
+const reduced=typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)');
 export function reducedMotion() {
-  return typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return reduced && reduced.matches;
 }
 
 export function lifeGain() {
@@ -48,69 +49,90 @@ function nearAuthored(time,id,blink) {
   return false;
 }
 
-const blinkCache=new Map();
-function blinkStarts(id) {
-  let starts=blinkCache.get(id);
-  if(starts) return starts;
-  starts=[.55+.35*hash01(id,3)];
-  blinkCache.set(id,starts);
-  return starts;
+// One finite rhythm per identity. The intervals repeat after several
+// minutes, while gaze targets keep changing and the authored blink cycle
+// runs on its own clock. No per-frame list grows with time or seek depth.
+const rhythms=new Map();
+function rhythm(id) {
+  let r=rhythms.get(id);
+  if(r)return r;
+  const gaze=new Float64Array(321);
+  for(let i=1;i<gaze.length;i++)
+    gaze[i]=gaze[i-1]+(.38+1.9*hash01(i,id*13+16));
+  const blinks=[.55+.35*hash01(id,3)];
+  while(blinks.length<128) {
+    const i=blinks.length, last=blinks[i-1];
+    const gap=1.85+3.4*hash01(i+id*17,11+id);
+    blinks.push(last+gap);
+    if(hash01(i+id*9,19)<.16) blinks.push(last+gap+.26+.04*hash01(i,23));
+  }
+  // Start a repeat after a full interval, never through a double blink.
+  const last=blinks[blinks.length-1];
+  const period=last+1.85+3.4*hash01(blinks.length+id*17,11+id)-blinks[0];
+  r={gaze,blinks,period};
+  rhythms.set(id,r);
+  return r;
 }
 
-function ensureBlinks(id,t) {
-  const starts=blinkStarts(id);
-  while(starts[starts.length-1]<t+1.2) {
-    const i=starts.length, last=starts[i-1];
-    const gap=1.85+3.4*hash01(i+id*17,11+id);
-    starts.push(last+gap);
-    if(hash01(i+id*9,19)<.16) starts.push(last+gap+.26+.04*hash01(i,23));
+// Index of the last event at or before t, or -1 before the first.
+function preceding(events,t) {
+  let lo=0,hi=events.length;
+  while(lo<hi) {
+    const k=(lo+hi)>>1;
+    if(events[k]<=t)lo=k+1;
+    else hi=k;
   }
-  return starts;
+  return lo-1;
 }
 
 export function blinkAmount(time,id,blink=0) {
-  const authored=authoredBlink(time,id,blink);
-  const starts=ensureBlinks(id,time);
-  let v=authored;
-  for(let k=starts.length-1;k>=0&&starts[k]>time-.36;k--) {
-    const start=starts[k];
-    // Drop an idle blink that would land inside an authored closure.
-    // Hiding it only while the authored window is open made the lid jump.
-    if(nearAuthored(start,id,blink)||nearAuthored(start+.16,id,blink)) continue;
-    v=max(v,blinkShape(time-start));
+  const {blinks,period}=rhythm(id);
+  const local=time%period;
+  let v=authoredBlink(time,id,blink);
+  for(let k=preceding(blinks,local);k>=0&&blinks[k]>local-.30;k--) {
+    const age=local-blinks[k],start=time-local+blinks[k];
+    // Drop a whole blink when it would overlap an authored closure.
+    if(nearAuthored(start,id,blink)||nearAuthored(start+.16,id,blink))continue;
+    v=max(v,blinkShape(age));
   }
   return min(1,v);
 }
 
-export function saccade(time,id,range=.046) {
+function sampleEyes(time,id,range,g) {
   const salt=id*13+5;
-  let t=0, n=0, fromX=0, fromY=0, toX=0, toY=0, start=-1, dur=.05;
-  const stepTo=target=>{
-    while(t<target) {
-      n++;
-      fromX=toX; fromY=toY;
-      toX=(hash01(n,salt)*2-1)*range;
-      toY=(hash01(n,salt+3)*2-1)*range*.42;
-      const amp=hypot(toX-fromX,toY-fromY);
-      dur=.032+.05*min(1,amp/max(range,1e-4));
-      start=t;
-      t+=.38+1.9*hash01(n,salt+11);
-    }
-  };
-  stepTo(time);
-  const u=start<0?1:min(1,(time-start)/dur);
-  const k=ease(u);
-  const g=lifeGain();
+  const {gaze}=rhythm(id);
+  const count=gaze.length-1, period=gaze[count];
+  const cycle=Math.floor(max(0,time)/period);
+  const local=max(0,time-cycle*period);
+  const k=min(count-1,preceding(gaze,local));
+  const n=cycle*count+k;
+  // The first fixation begins straight ahead. At a seam the previous
+  // target is the last target in the preceding block of intervals.
+  const fromX=n?(hash01(n,salt)*2-1)*range:0;
+  const fromY=n?(hash01(n,salt+3)*2-1)*range*.42:0;
+  const x=(hash01(n+1,salt)*2-1)*range;
+  const y=(hash01(n+1,salt+3)*2-1)*range*.42;
+  const amp=hypot(x-fromX,y-fromY);
+  const dur=.032+.05*min(1,amp/max(range,1e-4));
+  const u=ease((local-gaze[k])/dur);
   return {
-    x:(fromX+(toX-fromX)*k+.0045*drift(time*3.1,2+id))*g,
-    y:(fromY+(toY-fromY)*k+.0032*drift(time*2.7,4+id))*g,
-    jumped:hypot(toX-fromX,toY-fromY)>range*.62
+    x:(fromX+(x-fromX)*u+.0045*drift(time*3.1,2+id))*g,
+    y:(fromY+(y-fromY)*u+.0032*drift(time*2.7,4+id))*g,
+    jumped:time>0&&amp>range*.62
   };
 }
 
+export function saccade(time,id,range=.046) {
+  return sampleEyes(time,id,range,lifeGain());
+}
+
 export function breath(time,id) {
-  const rate=13.4+1.8*drift(time*.07,1.7+id*.31);
-  const phase=time*rate/60*Math.PI*2+id*.73;
+  // Integrate the varying rate instead of multiplying the current rate
+  // by the whole session length. The latter eventually reversed breaths.
+  const seed=1.7+id*.31, w=.07*.73;
+  const area=(omega,offset)=>(Math.cos(offset)-Math.cos(omega*time+offset))/omega;
+  const modulation=.55*area(w,seed)+.30*area(w*PHI,seed*2.3)+.15*area(w*SQRT2*1.7,seed*4.1);
+  const phase=(13.4*time+1.8*modulation)/60*Math.PI*2+id*.73;
   const s=sin(phase);
   const shaped=Math.sign(s)*Math.pow(abs(s),.86);
   return (.5+.5*shaped)*lifeGain();
@@ -123,22 +145,43 @@ export function weightShift(time,id) {
   return g*(.0072*shift+micro);
 }
 
-// Eyes lead. The head follows on a spring that is resimulated from rest on a
-// fixed 60 Hz clock, so a reverse seek lands on the same pose as the first visit.
-export function followGaze(time,id) {
-  const steps=max(0,Math.round(time*60));
-  let yaw=0,pitch=0,vy=0,vp=0;
-  const w=5.4, dt=1/60;
-  for(let i=1;i<=steps;i++) {
-    const gaze=saccade(i*dt,id);
-    const wantYaw=abs(gaze.x)>.012 ? .42*gaze.x : 0;
-    const wantPitch=.28*gaze.y;
-    vy+=(w*w*(wantYaw-yaw)-2*w*vy)*dt;
-    yaw+=vy*dt;
-    vp+=(w*w*(wantPitch-pitch)-2*w*vp)*dt;
-    pitch+=vp*dt;
+// A second of head poses per identity, computed on a fixed 60 Hz grid.
+// This damped spring forgets a previous pose to floating-point precision
+// in eight seconds. Always start at the same aligned tick on a cache miss,
+// so reverse seeks and ordinary playback give exactly the same pose.
+const heads=new Map();
+function spring(time,id,g) {
+  const hz=60,dt=1/hz,w=5.4;
+  const frame=max(0,Math.round(time*hz)), start=frame-frame%hz;
+  let block=heads.get(id);
+  if(!block || block.start!==start || block.g!==g) {
+    const samples=block?.samples ?? new Float64Array(2*hz);
+    let yaw=0,pitch=0,vy=0,vp=0;
+    for(let i=max(1,start-8*hz);i<start+hz;i++) {
+      const gaze=sampleEyes(i*dt,id,.046,g);
+      const wantYaw=abs(gaze.x)>.012 ? .42*gaze.x : 0;
+      const wantPitch=.28*gaze.y;
+      vy+=(w*w*(wantYaw-yaw)-2*w*vy)*dt;
+      yaw+=vy*dt;
+      vp+=(w*w*(wantPitch-pitch)-2*w*vp)*dt;
+      pitch+=vp*dt;
+      if(i>=start) {
+        const k=2*(i-start);
+        samples[k]=yaw;
+        samples[k+1]=pitch;
+      }
+    }
+    if(!start)samples[0]=samples[1]=0;
+    block={start,g,samples};
+    heads.set(id,block);
   }
+  const k=2*(frame-start);
+  return {yaw:block.samples[k],pitch:block.samples[k+1]};
+}
+
+export function followGaze(time,id) {
   const g=lifeGain();
+  const {yaw,pitch}=spring(time,id,g);
   return {
     yaw:g*(yaw+.008*drift(time*.6,12+id)),
     pitch:g*(pitch+.005*drift(time*.5,15+id)),

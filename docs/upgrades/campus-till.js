@@ -210,10 +210,10 @@ export function phoneCase(prop) {
   for(const x of [-.009,.009])k.cyl(x,.095,.008,.006,.006,.003,ink,24,PI/2);
   k.flush();
   const display=ok=>sign(320,660,'#12383d',(box,say,g)=>{
-    say('Wallet',160,79,'bold 44px Georgia','#fffbd8');
+    // Keep the status above the path of the moving thumb.
+    say(ok?'Accepted':'Ready',160,79,'bold 43px sans-serif','#c3f4d5');
     box(36,124,248,141,'#d2af78');
-    say('SIP',152,192,'bold 49px Georgia','#133436');
-    say(ok?'Accepted':'Ready',160,361,'bold 43px sans-serif','#c3f4d5');
+    say('SIP Wallet',160,190,'bold 38px Georgia','#133436');
     g.strokeStyle='#ddf6ce';g.lineWidth=12;
     g.beginPath();g.arc(92,219,16,-.78,.78);g.stroke();
   });

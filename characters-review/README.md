@@ -1,5 +1,7 @@
 # Heros
 
+[Upgrade II field review and visual comparisons](realism-review/)
+
 Sippy, Roma and Hummin stand beside a three-foot ruler in their explorer outfits. The films below use the same Three.js models as the Heros tab. [Lineup](lineup.jpg)
 
 | Hero | Movement film | Garment turnaround |
@@ -7,6 +9,8 @@ Sippy, Roma and Hummin stand beside a three-foot ruler in their explorer outfits
 | Sippy | [Watch](sippy.mp4) | [Nine poses and views](sippy-garment-turnaround.jpg) |
 | Roma | [Watch](roma.mp4) | [Nine poses and views](roma-garment-turnaround.jpg) |
 | Hummin | [Watch](hummin.mp4) | [Nine poses and views](hummin-garment-turnaround.jpg) |
+
+[Cloth simulation, contact tests and the 20 game repositories](character-tools.md)
 
 Each hero has an original seven-view blueprint, an identically framed model sheet and measured silhouette overlays. [Blueprint gallery and measurements](blueprints/)
 

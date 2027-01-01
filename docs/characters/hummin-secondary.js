@@ -9,7 +9,12 @@ function scarfMotion(rig, { tail, collar }) {
   function step(frame, accel, jolt) {
     if (frame.time <= lastTime) swing = velocity = 0;
     lastTime = frame.time;
+    // Drive the existing damped scarf spring from the greeting and
+    // let its momentum carry the free end past the wrist reversal.
+    const u=frame.emote;
+    const wave=rig.studioIdle && u>=0 ? Math.sin(Math.PI*u)**2*Math.sin(3*Math.PI*u) : 0;
     const drive = T.MathUtils.clamp(
+      0.095 * wave +
       0.006 * accel +
         0.003 * jolt +
         0.06 * frame.turn +

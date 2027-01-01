@@ -50,6 +50,27 @@ with sync_playwright() as pw:
         if(count<5 || gl.getError()) throw Error('Missing pixels or GL error');
         return hash;
       }
+      // Hashing a sample detects shared animation, but can skip a corrupt
+      // vertex. Check the full active draw range, including indexed meshes.
+      function inspect(mesh){
+        const {attributes:{position,normal},index,drawRange}=mesh.geometry;
+        const capacity=index ? index.count : position?.count;
+        const {start,count}=drawRange;
+        const end=count===Infinity ? capacity : start+count;
+        const fail=message=>{throw Error((mesh.name||mesh.type)+' '+message)};
+        if(!position || position.itemSize!==3 || !capacity)fail('missing positions');
+        if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>capacity)
+          fail('invalid draw range '+[start,count,capacity]);
+        if((end-start)%3)fail('incomplete triangle');
+        for(let j=start;j<end;j++){
+          const k=index ? index.getX(j) : j;
+          if(!Number.isInteger(k)||k<0||k>=position.count)fail('bad index '+k);
+          if(!Number.isFinite(position.getX(k))||!Number.isFinite(position.getY(k))||
+             !Number.isFinite(position.getZ(k)))fail('invalid position '+k);
+          if(normal && (!Number.isFinite(normal.getX(k))||!Number.isFinite(normal.getY(k))||
+             !Number.isFinite(normal.getZ(k))))fail('invalid normal '+k);
+        }
+      }
       function shape(root){
         root.updateMatrixWorld(true);
         let sum=0;
@@ -103,6 +124,7 @@ with sync_playwright() as pw:
             }
           }
           if(animated&&!changes) throw Error('Identical geometry and transforms');
+          for(const root of [a,b])root.traverseVisible(n=>{if(n.isMesh)inspect(n)});
           const original=read(a);
           s.apply({detail:1,sheen:1,palette:'original'});
           if(original===read(b))throw Error('Identical render');
@@ -116,6 +138,7 @@ with sync_playwright() as pw:
           if(b)dispose(b);
         }
       }
+      if(!ids.length && checked!==576) throw Error('Incomplete cast '+checked);
       console.log('Checked '+checked+' pairs in total');
       renderer.dispose();
     }""", args.ids)

@@ -1,6 +1,7 @@
 // The three riverside roles share the campus rig, but use different grips,
 // targets and clocks. Absolute times keep both sides seekable in the studio.
 import * as T from 'three';
+import {toolPalms} from './campus-tool-palms.js';
 
 const {sin,cos,exp,PI,max,min,hypot} = Math;
 const up=new T.Vector3(0,1,0);
@@ -38,33 +39,6 @@ function wood(tool,name,shape) {
   }
   shape.setAttribute('color',new T.Float32BufferAttribute(tones,3));
   tool.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.44});
-}
-
-// Work grips in the wardrobe are built on a cylindrical axis through the
-// hand centre (bind space cm). Let the pads flatten onto the actual handle,
-// with a small pressure change on the loaded side. Keep the wrist fixed.
-function pressure(m,radius) {
-  const {V}=m, fits=[];
-  for(const g of m.groups) {
-    if(!g.center || !m.spec.grips[g.side<0?0:1]) continue;
-    const [x,y]=g.center, vertices=[];
-    for(let i=g.from;i<g.to;i+=3) {
-      const a=V[i]-x,b=V[i+1]-y,r=hypot(a,b);
-      if(r>radius+1.5 || !r) continue;
-      const contact=ease((radius+1.5-r)/1.15);
-      const rest=max(radius+.008,r-.082*contact);
-      vertices.push([i,a/r,b/r,rest,contact]);
-    }
-    fits.push(load=>{
-      const force=.09*(g.side<0?load:1-load);
-      for(const [i,a,b,rest,contact] of vertices) {
-        const d=max(radius+.008,rest-force*contact);
-        V[i]=x+d*a;
-        V[i+1]=y+d*b;
-      }
-    });
-  }
-  return load=>{for(const apply of fits) apply(load);};
 }
 
 // Move between targets by sight angle. A straight interpolation in world
@@ -156,7 +130,6 @@ function sample(glass,i) {
   };
 }
 function compare({samples}) {
-  const fill=samples.map(sample);
   return (p,t)=>{
     const phase=t*.946+.24*sin(.946*t);
     const side=cos(phase);
@@ -176,7 +149,6 @@ function compare({samples}) {
       glass.position.fromArray(p[key]);
       glass.rotation.set(.018-.327*rise,.14*dir+.48*sin(phase+.32),-dir*(.038+.077*rise),'ZXY');
       p.grip[key].axis=up.clone().applyQuaternion(glass.quaternion).toArray();
-      fill[i]();
       return new T.Vector3(0,.063,0).applyQuaternion(glass.quaternion).add(glass.position);
     });
     const heading=points[1].clone().lerp(points[0],follow);
@@ -270,12 +242,16 @@ function stir({tool,obj}) {
 }
 
 export function kitchen(actor,id) {
-  return kitchenStudy([greeting,compare,stir][id](actor),id?1.8:1.5);
+  if(id===1) {
+    const fill=actor.samples.map(sample);
+    return kitchenStudy(compare(actor),1.8,actor,i=>fill[i]());
+  }
+  return id===0?kitchenStudy(greeting(actor),1.5,actor):kitchenStudy(stir(actor),1.8,actor);
 }
 
 // Batch stations use the same two-hand pressure and binocular gaze fit.
 export {add,turn,trim,ease,wood,refocus};
-export function kitchenStudy(move,radius) {
+export function kitchenStudy(move,radius,actor,update) {
   let cue,squeeze;
   const attention={ray:new T.Vector3(),printedPoint:()=>cue.point,studyArt:1};
   return {
@@ -284,7 +260,7 @@ export function kitchenStudy(move,radius) {
       p.look=cue.point.toArray();
     },
     perform(mesh,p,face,t) {
-      squeeze??=pressure(mesh,radius);
+      squeeze??=toolPalms(mesh,actor,radius,update);
       squeeze(cue.load);
       const {heading:point,shoulder,bank,grin,accent,focus,breath,tilt,voice=0,nod=0}=cue;
       const x=point.x-p.sway, y=(mesh.man?1.65:1.58)-.1*p.bend-point.y;

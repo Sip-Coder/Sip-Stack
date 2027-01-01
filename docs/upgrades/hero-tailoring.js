@@ -1,7 +1,9 @@
+import {joinTrousers} from './hero-threads.js';
 import {embroider} from './hero-shoulder.js';
 import {collar} from './hero-collar.js';
 import {exteriorPoint, exteriorSkinWeights} from '../characters/human-exterior.js';
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const {sin,cos,PI,exp} = Math;
 const bell = x => exp(-x*x);
@@ -23,7 +25,10 @@ function gather(mesh, roma) {
     const angle = Math.atan2(x-cx,z+.014);
     // Compressed cloth above the ribbing, with a second fan at each joint.
     const cuff = bell((u-.148)/.091), bend = bell((u-.455)/.126);
-    const wrinkle = .5+.5*cos(57*u+1.42*sin(angle*2)+side);
+    // Rake the elbow folds diagonally towards the inside of the bend.
+    // Skinning compresses these with the forearm while the cuff stays put.
+    const bias=coat ? .93*bend*sin(angle+side*.72) : 0;
+    const wrinkle = .5+.5*cos(57*u+1.42*sin(angle*2)+side+bias);
     const lift = (cuff+.67*bend)*(.003+.006*wrinkle)
       * T.MathUtils.smoothstep(u,.034,.1)*(1-T.MathUtils.smoothstep(u,.57,.67));
     const lateral = sin(angle);
@@ -91,16 +96,36 @@ function facing(mesh, color, apron=false) {
   mesh.material = mat;
 }
 
+function waveBracelet(beads) {
+  // Follow the eleven bead centres from Roma's field kit, using the
+  // first bead's plum colour. Leave the cached source batch untouched.
+  const cord=new T.TorusGeometry(.023,.0007,6,44);
+  cord.scale(1,.018/.023,1).rotateX(PI/2).translate(0,-.002,0);
+  cord.deleteAttribute('uv');
+  const color=cord.attributes.position.clone();
+  for(let i=0;i<color.count;i++)color.copyAt(i,beads.geometry.attributes.color,0);
+  cord.setAttribute('color',color);
+  beads.geometry=mergeGeometries([beads.geometry,cord]);
+
+  // The waving wrist is wider along the thumb axis (+Z). Turn the
+  // oval and seat it just below the cuff through both beats.
+  beads.rotation.set(0,PI/2,-.18,'ZYX');
+  beads.scale.set(1.02,1,1.06);
+  beads.position.set(-.001,-.0029,.0021);
+}
+
 export function heroTailoring(rig) {
   if (rig.name!=='hummin') {
     lineShoulders(rig);
     collar(rig);
   }
   if (rig.name==='roma') {
+    waveBracelet(rig.handL.getObjectByName('Roma handL'));
     const clothes=rig.root.getObjectByName('Roma tailored explorer clothes');
     // The shoulder fit already isolated the studio garment from the cached pattern.
     gather(clothes,true);
     fitRomaWaist(rig,clothes);
+    joinTrousers(rig);
     return;
   }
   const pieces = rig.garments.surfaces;
@@ -130,6 +155,7 @@ export function heroTailoring(rig) {
       facing(sleeve,'#8e233a');
     }
     facing(pieces.hoodie[0],'#791b2b');
+    joinTrousers(rig);
     return;
   }
   facing(pieces.apronSkirt[0],'#31536f',true);
@@ -267,7 +293,7 @@ function fitRomaWaist(rig,clothes) {
   panel.bind(clothes.skeleton,clothes.bindMatrix);
   rig.root.add(panel);
   hips.remove(seat);
-  buckle.position.z+=.003;
+  buckle.position.z+=.006;
   const harness=rig.chest.children.find(m=>m.name==='Roma chest'&&m.material.metalness<.1);
   harness.geometry=harness.geometry.clone();
   const tether=harness.geometry.attributes.position;

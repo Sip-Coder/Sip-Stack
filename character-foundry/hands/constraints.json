@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "units": "mm",
+  "chain_gap": 0.75,
+  "wrist_gap": 1.0,
+  "pad_gap": 1.5,
+  "penetration": 1.5,
+  "min_length": 4,
+  "max_length": 65,
+  "digits": {
+    "thumb": ["CMC", "MCP", "IP"],
+    "index": ["MCP", "PIP", "DIP"],
+    "middle": ["MCP", "PIP", "DIP"],
+    "ring": ["MCP", "PIP", "DIP"],
+    "little": ["MCP", "PIP", "DIP"]
+  },
+  "flexion_degrees": {
+    "finger": [[-35, 100], [-10, 115], [-20, 90]],
+    "thumb": [[-55, 75], [-15, 70], [-20, 90]]
+  },
+  "hinge_splay_degrees": 16,
+  "required_pads": {
+    "relaxed": [],
+    "fist": [],
+    "point": [],
+    "pinch": ["thumb", "index"],
+    "cylinder": ["thumb", "index", "middle"],
+    "fruit": ["thumb", "index", "middle", "ring", "little"],
+    "glass": ["thumb", "index", "middle"]
+  }
+}

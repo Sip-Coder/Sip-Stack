@@ -125,8 +125,14 @@ function performance(root,row) {
   const {name,tab}=row;
   if (tab==='Sip Equip') {
     const {animate,duration}=root.userData;
-    const adjust=equip(root,Number(row.image.match(/fauna-(\d+)/)[1]));
+    const id=Number(row.image.match(/fauna-(\d+)/)[1]);
+    const adjust=equip(root,id);
+    // The rust songbird and grey rabbit reuse the other colourways'
+    // feeding tracks. Vary their pauses without moving the loop seam
+    // between the recorded bones and the procedural eyes, ears and feet.
+    const offset=id===4?.23:id===8?.37:0;
     return (t,dt)=>{
+      if(offset)t+=duration*(offset+.021*sin(t*2*PI/duration));
       animate(t,dt);
       adjust(t*2*PI/duration);
     };
@@ -149,7 +155,12 @@ function performance(root,row) {
 }
 
 export function naturalMotion(root,row) {
-  root.userData.animate=performance(root,row);
+  const pose=performance(root,row);
+  // The academy reuses the Uni studies. Stagger their clocks without
+  // changing gait periods, even when the viewer seeks directly to a pose.
+  const offset=row.tab==='Sip Academy'
+    ? 1.37+(Number(row.image.match(/-w(\d+)/)[1])*2.71)%7 : 0;
+  root.userData.animate=offset ? (t,dt)=>pose(t+offset,dt) : pose;
   root.userData.animate(0,0);
   root.updateMatrixWorld(true);
   return root;

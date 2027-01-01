@@ -1,5 +1,5 @@
 import {cornealLight} from './corneal-light.js';
-import {fibreMaterial,ribbonTangents,shellTangents,hairTier} from './hair-fibre.js';
+import {fibreMaterial,ribbonTangents,hairTier} from './hair-fibre.js';
 import {sipTime} from './village-harbor.js';
 import * as T from 'three';
 
@@ -41,6 +41,22 @@ function patch(parent,name,n,m,point,roughness=.6,moving=false) {
   return {mesh,draw};
 }
 
+// Bake the normal change for each expression once. Three blends these
+// alongside the matching position deltas, including between syllables.
+function expressionNormals(geo) {
+  const {position,normal}=geo.attributes;
+  const rest=position.array.slice(),base=normal.array.slice();
+  geo.morphAttributes.normal=geo.morphAttributes.position.map(delta=>{
+    for(let i=0;i<rest.length;i++)position.array[i]=rest[i]+delta.array[i];
+    geo.computeVertexNormals();
+    const offset=normal.array.slice();
+    for(let i=0;i<offset.length;i++)offset[i]-=base[i];
+    return new T.BufferAttribute(offset,3);
+  });
+  position.array.set(rest);
+  normal.array.set(base);
+}
+
 // Smooth, nonuniform cross sections from the jaw to the vault. The head
 // profile, eye sockets, brow arches and philtrum share the same depth field.
 function facialSurface({skin,female,variant,old},parent) {
@@ -49,9 +65,12 @@ function facialSurface({skin,female,variant,old},parent) {
     [-1,.98,1.13,.9],[6,1,1,1.04],[-7,.91,.96,1.02],[3,1.04,1.12,.74],
     [-4,.93,1.04,1.17],[4,.92,1.24,1],[-2,.98,.96,.93],[0,1.04,1,.92]
   ][variant];
+  // Taper the sides between the jaw angle and the cheekbone. The wider
+  // mandibles previously extended almost vertically up to the ears.
+  const taper=1.5+.55*max(0,jaw);
   const rings=[
     [-8,0,61,61],[-6,19,47,76],[0,33,19,84],[9,48+jaw,-6,87],
-    [24,62+jaw,-32,84],[40,71+jaw,-57,85],[64,78+jaw*.6,-76,84],
+    [24,62+jaw-taper*.36,-32,84],[40,71+jaw-taper,-57,85],[64,78+jaw*.6-taper*.82,-76,84],
     [89,82,-88,85],[114,83,-95,87],[132,83,-99,90],
     [157,82,-99,88],[179,79,-93,83],[196,71,-82,76],[213,55,-62,58],
     [222,40,-44,39],[229,0,-5,-5]
@@ -77,7 +96,8 @@ function facialSurface({skin,female,variant,old},parent) {
     const pit=3.9*bell((a/alar-8.4)/3.5)*bell((y-66.5-.23*(a/alar-8))/3.1);
     const philtrum=1.48*bell((a-4)/3.4)*bell((y-57)/8);
     const cleft=1.6*bell(a/15)*bell((y-23)/5);
-    return base+nose*(bridge+tip+ala-pit)+philtrum-cleft-
+    const hollow=bell((a-54)/17)*bell((y-55)/21)*ramp(a,29,44);
+    return base-(1.1+.35*taper)*hollow+nose*(bridge+tip+ala-pit)+philtrum-cleft-
       (old?1.55:.76)*bell((a-20+.48*(y-62))/3)*bell((y-56)/17);
   }
   function depth(x,y) {
@@ -143,14 +163,19 @@ function facialSurface({skin,female,variant,old},parent) {
   for(let i=0;i<p.count;i++){
     const a=abs(p.getX(i))*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000;
     const lower=(1-ramp(y,21,44))*ramp(z,5,66);
-    open[3*i+1]=-.008*lower;
+    // As the mandible drops, draw the soft tissue below the malar pad
+    // inward a little. Keep this clear of the lips, ears and eye sockets.
+    const draw=ramp(a,30,51)*bell((y-53)/21)*ramp(z,-10,34);
+    open[3*i]=-.0016*draw*Math.sign(p.getX(i));
+    open[3*i+1]=-.008*lower-.0013*draw;
     open[3*i+2]=-.002*lower;
     const cheek=bell((a-41)/20)*bell((y-77)/21)*ramp(z,35,69);
     smile[3*i+1]=.004*cheek;
-    smile[3*i+2]=.002*cheek;
+    smile[3*i+2]=.00085*cheek;
   }
   geo.morphTargetsRelative=true;
   geo.morphAttributes.position=[new T.BufferAttribute(open,3),new T.BufferAttribute(smile,3)];
+  expressionNormals(geo);
   mesh.updateMorphTargets();
   for(const s of [-1,1]) {
     // Helix and recessed concha with a fuller lobe below.
@@ -187,76 +212,124 @@ function coiffure({hair,female,variant,skin},parent,section) {
     [178,.52,3,.57,.25],[157,.65,9,-1.33,.89],[164,-.45,3,-.66,.73],
     [182,.22,7,.24,.24],[164,-.64,6.5,1.28,.37]
   ][variant];
-  function outline(t,v) {
+  const low=hairTier()==='low';
+  // Head space, in millimetres. Pull the crown off the centre axis and
+  // comb the sections into a whorl instead of a radial point.
+  const spiral=comb<0?-1:1;
+  const grey=variant===3||variant===6;
+  function outline(t,v,drop=0,lift=0) {
     const sway=sin(11*t+15*v+variant);
-    const a=t+(1-v)*v*(comb+.32*curl*sway);
+    const crown=ramp(v,.49,1);
+    const a=t+(1-v)*v*(comb+.22*curl*sway)+spiral*.81*crown;
     const frontal=ramp(cos(a),.37,.97);
-    const widow=4*bell((a-.05)/.19);
-    const temple=(female?11:16)*bell((abs(a)-1.22)/.134);
+    const widow=3.5*bell((a-.05)/.19);
+    const temple=(female?6.5:10.5)*bell((abs(a)-1.22)/.17);
     const edge=mix((female?44:72)+54*ramp(cos(a),-.68,.49),forehead,frontal)
-      +4.7*sin(a*5+variant)+1.55*sin(a*13+2*variant)+1.23*sway-temple-widow
-      +(female?3.5:12)*bell((abs(a)-.88)/.21)+1.23*sin(t*69);
+      +4.7*sin(a*5+variant)+1.55*sin(a*13+2*variant)+1.23*sway-temple-widow-.96*sin(19*t+2*variant)
+      +(female?3.5:12)*bell((abs(a)-.88)/.21)+.36*sin(t*39);
     // Tuck the temple behind the top of the ear. A thick swept lock
     // otherwise intersects the concha as it curves over the sideburn.
     const ear=ramp(abs(a),1.29,1.56)*(1-ramp(abs(a),1.64,1.93));
-    const y=mix(mix(edge,121,ear),228.98,sin(v*PI*.5));
+    const y=mix(mix(edge,121,ear),228.98,sin(v*PI*.5))-drop;
     const ridge=cos(33*t+v*8+sin(13*t))+.54*sin(52*t-v*7);
     const flow=bell((t-part)/.12);
-    const d=(1.4+ramp(v,0,.17)*wave+(ridge+curl*sway)*1.04*sat(v*12)-flow*2.48*sat(v*7))*(1-v**4);
+    const rise=ramp(v,0,.065);
+    const d=(-.37+rise*2.13+ramp(v,0,.17)*wave+
+      ((ridge+curl*sway)*.8-flow*2.12)*ramp(v,.01,.14))*(1-v**4)+lift;
     const c=cos(a);
-    return [(section(y,1)+d)*sin(a),y+(wave+2)*v-9*flow*v*(1-v),
-      mix(section(y,2),section(y,3),.5+.5*Math.sign(c)*abs(c)**.74)+c*d];
+    return [(section(y,1)+d)*sin(a)+9*part*crown,
+      y+(wave+2)*v-9*flow*v*(1-v),
+      mix(section(y,2),section(y,3),.5+.5*Math.sign(c)*abs(c)**.74)+c*d-12*crown];
   }
-  const {mesh}=patch(parent,'Swept hair',192,32,(u,v)=>{
+  const segments=192,rows=32,stride=segments+1;
+  const {mesh}=patch(parent,'Swept hair',segments,rows,(u,v)=>{
     const t=(u-.5)*2*PI;
-    const color=hair.clone().multiplyScalar((.82+.16*cos(33*t+v*8+sin(13*t))+
+    const color=hair.clone().multiplyScalar((.83+.15*cos(33*t+v*8+sin(13*t))+
       .11*cos(72*t)+.1*sin(11*t+15*v+variant))*(.73+.27*ramp(v,0,.10)));
+    color.multiplyScalar(grey?.78:1).lerp(skin,.53*(1-ramp(v,0,.046)));
     return [...outline(t,v),color];
   },.57);
   // Fibres run along the combed sections and fan out near the part.
   // Fade the finest striations on distant silhouettes and at the crown.
   const uv=[];
-  for(let j=0;j<=32;j++) for(let i=0;i<=192;i++) uv.push(i/192,j/32);
+  for(let j=0;j<=rows;j++) for(let i=0;i<=segments;i++) uv.push(i/segments,j/rows);
   mesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  shellTangents(mesh.geometry);
+  // Each column already describes the path of a lock. Use it for the
+  // anisotropic highlight too, including near the horizontal crown.
+  const p=mesh.geometry.attributes.position;
+  const tangent=new T.BufferAttribute(new Float32Array(p.array.length),3);
+  const along=new T.BufferAttribute(new Float32Array(p.count),1);
+  const delta=new T.Vector3(),prior=new T.Vector3();
+  for(let i=0;i<p.count;i++) {
+    const row=Math.floor(i/stride);
+    delta.fromBufferAttribute(p,row===rows?i:i+stride);
+    prior.fromBufferAttribute(p,row===0?i:i-stride);
+    delta.sub(prior).normalize().toArray(tangent.array,3*i);
+    along.setX(i,row/rows);
+  }
+  mesh.geometry.setAttribute('strandTangent',tangent);
+  mesh.geometry.setAttribute('strandRoot',along);
   // Strand lanes first, then the fibre highlight wraps that compile.
   mesh.material.onBeforeCompile=shader=>{
+    shader.uniforms.hairPart={value:part};
     shader.vertexShader='varying vec2 sweep;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\nsweep=uv;');
-    shader.fragmentShader='varying vec2 sweep;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader='uniform float hairPart; varying vec2 sweep;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
-      float t=6.283185*sweep.x;
+      float t=6.283185*(sweep.x-.5);
       float v=sweep.y;
       float flow=t+.005*sin(12.*t+9.*v)+.003*sin(26.*t-6.*v);
-      float bands=.54*cos(28.*flow+3.*v)+.30*cos(56.*flow+5.*v);
+      float bands=.25*cos(28.*flow+3.*v)+.15*cos(56.*flow+5.*v);
       float lines=.15*cos(163.*flow+9.*v)+.19*sin(287.*flow-13.*v);
-      float fine=.21*sin(532.*flow+sin(173.*t));
+      float fine=.23*sin(532.*flow+sin(173.*t))+.13*cos(715.*flow-1.7*sin(63.*t));
       float w=fwidth(flow);
-      diffuseColor.rgb*=1.+bands*(1.-smoothstep(.018,.044,w))+
-         lines*1.85*(1.-smoothstep(.012,.028,w))+
-         fine*1.4*(1.-smoothstep(.0025,.01,w));
+      float base=1.-smoothstep(.08,.44,v);
+      float strandPart=(1.-smoothstep(.012,.067,abs(t - hairPart+.017*sin(33.*v))))*base;
+      diffuseColor.rgb*=1.-.34*strandPart;
+      diffuseColor.rgb*=max(.08,1.+bands*(1.-smoothstep(.018,.044,w))+
+         lines*1.44*(1.-smoothstep(.012,.028,w))+
+         fine*1.22*(1.-smoothstep(.0025,.01,w)));
       `);
   };
   mesh.material.customProgramCacheKey=()=> 'village-coiffure-fibre';
-  fibreMaterial(mesh.material,{gain:1.5,key:'village-shell'});
-  // A fringe of tapered ribbons breaks the perfectly even hairline.
+  fibreMaterial(mesh.material,{gain:1.18,key:'village-shell'});
+  // Layer short, fine root hairs over the skin transition. Longer locks
+  // overlap in loose groups, changing direction through the part. All
+  // strips start under the skin or inside the shell and taper at the tip.
   const pos=[],tint=[],indices=[];
-  const wisps=hairTier()==='low'?148:296;
-  for(let i=0;i<wisps;i++) {
-    const a=(i/wisps-.5)*2*PI+.004*sin(i*42);
-    const ink=hair.clone().multiplyScalar(.84+.35*sin(i*13.45));
-    for(let k=0;k<=12;k++) {
-      const f=k/12, v=.32*f;
-      const t=a+.04*cos(2*a+i)*f-.045*comb*(1-f)**7;
-      const tintAtRoot=ink.clone().lerp(skin,.24*bell(f/.11));
-      for(const side of [-1,1]) {
-        const [x,y,z]=outline(t+.007*side*(.08+sin(f*PI)),v);
+  const clusters=low?86:145;
+  const count=clusters*4;
+  const seed=i=>.5+.5*sin(i*341.563+variant*87.62);
+  for(let i=0;i<count;i++){
+    const strand=i%4,group=Math.floor(i/4);
+    const short=strand!==3;
+    const t=(group/clusters-.5)*2*PI+.011*sin(group*42)+(strand-1)*.012;
+    const blade=.72+.28*cos(t*7+variant);
+    const direction=Math.tanh((t-part)*5);
+    const cluster=seed(group*1.94);
+    const dip=(.71+.29*sin(t*8+variant))*(.39+.61*cluster);
+    const fine=seed(i*1.38);
+    const reach=(short?.076+.13*fine:.38+.31*fine)*blade;
+    const length=short?9:13;
+    const pigment=hair.clone().multiplyScalar((.74+.61*seed(i+1.53))*(grey?.73:1));
+    const hairline=short ? (2.7+5.6*seed(i*.69))*dip : 0;
+    const spread=short?(strand===1?.0068:.0029)+.002*fine:.004+.006*seed(i*1.67);
+    const offset=short ? .023+.116*cluster : .05+.12*fine;
+    const base=short?0:.028+seed(i*.93)*.26;
+    const peak=short?1.76:1.28+1.66*fine;
+    for(let k=0;k<=length;k++){
+      const f=k/length;
+      const angle=t+offset*direction*f+.025*sin(f*PI)*sin(group*.78);
+      const width=spread*(.035+sin(f*PI)**.65);
+      const v=base+reach*f;
+      const shade=pigment.clone().lerp(skin,short?.66*(1-ramp(f,.04,.48)):0);
+      const lift=peak*sin(PI*f)**.72-(short?1.1*f:.89);
+      for(const sign of [-1,1]){
+        const [x,y,z]=outline(angle+sign*width,v,hairline*(1-f),lift);
         const id=pos.length/3;
-        const fly=(.51+.39*cos(i*23.12))*(1-f);
-        const wisp=(.32+.62*abs(sin(i*4.12)))*fly;
-        pos.push((x+sin(t)*fly)*.001,(y-3.3*wisp*bell(f/.17))*.001,(z+cos(t)*fly)*.001);
-        tint.push(tintAtRoot.r,tintAtRoot.g,tintAtRoot.b);
-        if(side>0 && k) indices.push(id-3,id-2,id-1,id-1,id-2,id);
+        pos.push(.001*x,.001*y,.001*z);
+        tint.push(shade.r,shade.g,shade.b);
+        if(sign>0 && k)indices.push(id-3,id-2,id-1,id-1,id-2,id);
       }
     }
   }
@@ -267,7 +340,7 @@ function coiffure({hair,female,variant,skin},parent,section) {
   g.computeVertexNormals();
   ribbonTangents(g);
   const wispMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72});
-  fibreMaterial(wispMat,{gain:1.28,key:'village-wisp'});
+  fibreMaterial(wispMat,{gain:.83,key:'village-wisp'});
   const fringe=new T.Mesh(g,wispMat);
   fringe.name='Hair wisps';
   parent.add(fringe);
@@ -278,7 +351,9 @@ function coiffure({hair,female,variant,skin},parent,section) {
 // so its circular outline stays round during a saccade or a partial blink.
 function irisFinish(material,pigment,centre) {
   const fixation=new T.Vector2(centre,113.8);
-  material.customProgramCacheKey=()=> 'village-iris-v2';
+  // The moving lens below already supplies the wet highlight. Diffuse
+  // the underlying iris so a second white reflection cannot hide the pupil.
+  material.customProgramCacheKey=()=> 'village-iris-v3';
   material.onBeforeCompile=shader=>{
     shader.uniforms.stroma={value:pigment};
     shader.uniforms.fixation={value:fixation};
@@ -427,7 +502,7 @@ function orbit(profile,parent,depth,side) {
     const light=(1-.81*v**3.5-.17*(1-v)**5)*(1-.48*t*t)*(1-.7*closure);
     ink.setRGB(light,light,light);
     return [x,y,surface(t,y),ink];
-  },.37,true);
+  },.76,true);
   const fixation=irisFinish(cornea.mesh.material,iris,centre);
   const hairs=eyeHair(parent,profile,side);
   const lids=[false,true].map(upper=>skinEdge(patch(parent,'Eyelid skin',44,10,(u,v)=>{
@@ -584,10 +659,32 @@ export function conversation(time,guest) {
   const follow=beat(t,guest?7.39:8.62,.223,.21,.34);
   const acknowledge=beat(t,guest?8.01:9.24,.32,.21,.49);
   const inhale=beat((t+.5)%12,guest?.065:.11,.38,.18,.29);
+  // Answer the end of the partner’s phrase with a silent nod before
+  // inhaling. The guest answers promptly, the neighbour weighs the reply.
+  const receive=beat(t,guest?10.25:10.67,guest?.18:.25,.04,.36);
   const nod=(guest?.81:.56)*beat(t,guest?6.78:7.15,.21,.04,.25)
       + (guest?.59:.9)*beat(t,guest?8.04:9.31,.19,.047,.28);
   const smile=.83*beat(t,3.24,.6,1.25,1.17)+.63*beat(t,7.09,.67,2.37,1.14);
-  return {speak,point,nod,smile,emphasize,breakPhrase,glance,listen,reflect,follow,acknowledge,inhale};
+  return {speak,point,nod,smile,emphasize,breakPhrase,glance,listen,reflect,follow,acknowledge,inhale,receive};
+}
+
+// Use the 12 s dialogue clock for both views of a pair. The inherited
+// crowd blink advances on the last frame sampled and can miss a closure
+// on a seek. Here each pause begins just before a change of attention.
+// Times are onset and duration. The taster's longer closure on the sip
+// comes from the glass action below.
+const pauses={
+  neighbor:[[2.16,.176],[4.82,.215],[8.42,.185],[11.56,.19]],
+  guest:[[1.29,.191],[5.63,.208],[7.94,.174]],
+  pier:[[1.84,.167],[5.28,.214],[9.19,.195]],
+  terrace:[[.87,.187],[8.09,.19],[10.82,.212]]
+};
+function responseBlink(t,events,eye) {
+  for(const [start,duration] of events) {
+    const u=(t%12-start-.007*eye)/duration;
+    if(u>=0 && u<=1)return beat(u,0,.333,.148,.519);
+  }
+  return 0;
 }
 
 export function portrait(worker,row,paired=false) {
@@ -599,6 +696,8 @@ export function portrait(worker,row,paired=false) {
   const lips=mouth(profile,head,depth,paired);
   const guest=rig.style==='scarf',dock=row.image.includes('pier-hand');
   const phase=.87*profile.variant+(dock?1.72:0);
+  const events=dock ? pauses.pier : row.image.includes('terrace-taster') ? pauses.terrace :
+    guest ? pauses.guest : pauses.neighbor;
   const sight=new T.Vector3(),finger=new T.Vector3();
   return (t,partner,gesture)=>{
     const talk=worker.action==='talk';
@@ -616,7 +715,7 @@ export function portrait(worker,row,paired=false) {
       : worker.staveFocus ? .48+.36*cos(1.34*t+.35)
       : worker.harvest ? rig.studioWalk.reach : 0;
     const focus=['inspect','pick','row'].includes(worker.action);
-    const {speak,smile,breakPhrase,glance,listen,reflect,inhale,acknowledge}=conversation(t,guest);
+    const {speak,smile,breakPhrase,glance,listen,follow,reflect,inhale,acknowledge}=conversation(t,guest);
     // Follow the bowl into the sip. The pier hand looks back up first
     // to see the taster's reaction, then she turns to him to answer.
     const watch=terrace ? beat(t%12,2.33,.23,2.64,.26)
@@ -651,6 +750,11 @@ export function portrait(worker,row,paired=false) {
       const look=1-.8*after;
       sight.x=look*3.55*Math.tanh(4.6*sight.x);
       sight.y=look*3.16*Math.tanh(5.6*(sight.y-.113))+.48*after;
+    } else if(worker.harvest) {
+      // Acquire the actual bunch just ahead of the head turn. Follow
+      // the pinch, then release the gaze as the fruit falls out of sight.
+      worker.harvest.berry.localToWorld(sight.set(0,-.027,0));
+      head.worldToLocal(sight);
     } else if(worker.vat||worker.staveFocus) {
       if(worker.vat) worker.rake.localToWorld(sight.set(0,-.46,0));
       else sight.copy(worker.staveFocus);
@@ -664,9 +768,15 @@ export function portrait(worker,row,paired=false) {
     const breath=.5+.5*sin(1.79*t+phase);
     // Press the lips briefly after the glass drops. One taster considers
     // the sip for longer while the host signals approval sooner.
-    const swallow=tasting?beat(cycle,2.91,.14,.11,.23):0;
-    const intake=partner?(1-sip)*(1-voice)*(.097*inhale+.044*listen+.059*breakPhrase):0;
-    const open=talk||terrace ? voice*opening+intake+.089*sip
+    // Wait until the rim has cleared the lower lip before sealing it.
+    // Let the brow settle before the verdict, without moving the glass.
+    const swallow=terrace ? beat(cycle,3.04,.13,.17,.22)
+      : tasting ? beat(cycle,2.91,.14,.11,.23) : 0;
+    // Keep the listener's lips together through the glance. Let the brows
+    // follow the eyes, leaving the breath before a reply on its own cue.
+    const intake=partner?(1-sip)*(1-voice)*(.097*inhale+.059*breakPhrase):0;
+    const listening=terrace ? .92*follow : 1.1*listen+.6*follow;
+    const open=talk||terrace ? voice*opening+intake+.089*sip*(1-swallow)
       : tasting ? .045+.069*sip-.037*swallow : .017+(.04+.092*exertion)*breath;
     const happy=terrace?.11+.58*after+.53*smile:talk?.11+.97*smile-.06*reflect:tasting?.11+(guest?.46:.63)*after:
       focus?.082+.062*breath:.25+.12*sin(1.18*t+phase)-.18*exertion;
@@ -679,9 +789,10 @@ export function portrait(worker,row,paired=false) {
     face.morphTargetInfluences[1]=happy;
     for(const [i,side] of rig.sides.entries()) {
       const eye=rig.bones[side.eye];
-      const blink=Math.max(ramp(-eye.position.z+.077,0,.0024),.21*sip,savor,.16*strain);
+      const close=paired ? responseBlink(t,events,i) : ramp(-eye.position.z+.077,0,.0024);
+      const blink=Math.max(close,.21*sip,savor,.16*strain);
       const track=eye.rotation;
-      const lift=terrace?1.58*after-.61*sip+voice*(.88+2.6*accent)+.73*smile:talk?voice*(.88+2.64*accent)+.95*smile+1.86*listen-.72*reflect:
+      const lift=terrace?1.58*after-.61*sip-.92*swallow+voice*(.88+2.6*accent)+.73*smile:talk?voice*(.88+2.64*accent)+.95*smile-.72*reflect:
         tasting?1.68*after-.61*sip:focus?-1.27-.86*strain:.56*cos(1.8*t+phase)-.88*exertion;
       if(partner) {
         // Each eye turns from its own centre. The hands often pass
@@ -700,16 +811,27 @@ export function portrait(worker,row,paired=false) {
           dy=mix(dy,12*T.MathUtils.clamp(pitch,terrace?-.251:-.54,.31),watch);
         }
         const respond=.85*inhale+.73*acknowledge*side.s*(guest?-1:1);
-        eyes[i](blink,dx,dy,lift*(1+.15*side.s)+respond,happy+.27*reflect);
+        eyes[i](blink,dx,dy,(lift+listening)*(1+.15*side.s)+respond,happy+.27*reflect);
+        continue;
+      }
+      if(worker.harvest) {
+        const {trackBunch,reach,drop}=rig.studioWalk;
+        const weight=worker.harvest.berry.visible ? trackBunch : 0;
+        const x=sight.x-side.s*.033,z=sight.z-.083;
+        const pitch=Math.atan2(sight.y-.113,Math.hypot(x,z));
+        const yaw=Math.atan2(x,z);
+        const dy=mix(-1.3-1.8*reach,12*T.MathUtils.clamp(pitch,-.40,.16),weight);
+        const dx=mix((2.1-4.2*drop)*reach-side.s*.18,12*T.MathUtils.clamp(yaw,-.3,.3),weight);
+        eyes[i](blink,dx,dy,lift*(1+.15*side.s),happy+.51*exertion+.27*reflect);
         continue;
       }
       const directed=tasting||worker.vat||worker.staveFocus;
       const dx=directed ? sight.x : rowing ? 2.65*worker.courseGlance+.31*sin(1.8*t) : talk ? (guest?1.8:-1.8)+sin(t*2.9+phase)*.69
         : worker.motion?.tread ? 1.1*sin(t*1.5)
-        : worker.harvest ? (2.1-4.2*rig.studioWalk.drop)*rig.studioWalk.reach : track.y*12;
+        : track.y*12;
       const dy=directed ? sight.y : rowing ? .23-.55*sin(t*2) : talk ? -.25+.44*cos(t*2+phase)
         : worker.motion?.tread ? -3.2*worker.motion.contact
-        : worker.harvest ? -1.3-1.8*rig.studioWalk.reach : -track.x*9;
+        : -track.x*9;
       eyes[i](blink,dx-side.s*.18,dy,lift*(1+.15*side.s),happy+.51*exertion+.27*reflect);
     }
   };

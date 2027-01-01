@@ -1,3 +1,4 @@
+import {wristBlend} from './joint-blend.js';
 // Second performances for the campus cast. The original tool paths and
 // recordings are the constraints: move the shoulders first, then solve both
 // elbows against the same contacts. Units are metres here, cm in the rig.
@@ -7,9 +8,10 @@ import {terrace} from './campus-terrace.js';
 import {vendor} from './campus-market.js';
 import {seat,conversation,respond,seatedSupport} from './campus-conversation.js';
 import {expression} from './campus-expression.js';
+import {neckwear} from './campus-neckwear.js';
 import {fitCostume} from './campus-tailoring.js';
 import {campusAttention} from './campus-attention.js';
-import {walkingHands} from './campus-hands.js';
+import {freeHands} from './campus-fingers.js';
 import {fitPage} from './campus-page.js';
 import {walkingFit} from './campus-walk-fit.js';
 import {armFit} from './campus-walkwear.js';
@@ -55,6 +57,8 @@ function elbows(pose, load) {
 }
 
 export function campusStudy(id,member,spec) {
+  if (spec.neckwear==='bow' || spec.neckwear==='ribbon') spec.studioNeckwear=neckwear(spec,id);
+  spec.studioBlend=wristBlend;
   const job = member.job || spec.job;
   const loaded = job==='stir';
   const dining = [87,88,89,90,104].includes(id);
@@ -95,13 +99,12 @@ export function campusStudy(id,member,spec) {
 
   // Active only after the wardrobe, face and accessories have been fitted.
   // The callback also runs during construction of the neutral mesh.
-  spec.studioPose = (mesh,time,walk,cycle,action) => {
+  const perform = (mesh,time,walk,cycle,action) => {
     if (!actor) return;
     const live=variant=>applyLife(id,time,walk,variant);
     if (!tailoring) {
       if (gallery && spec.reader) shiftGrip=fitPage(mesh,actor,id);
       tailoring = fitCostume(mesh,actor,id,pedestrian);
-      if (pedestrian) hands=walkingHands(mesh,actor,id);
     }
     if (!face) {
       face=expression(mesh,actor,id);
@@ -212,7 +215,14 @@ export function campusStudy(id,member,spec) {
       swing+=walk*((.047*tempo-.039-(spec.pack?.036:0))*cos(phase-.64)
         +.021*sin(2*phase-.42))+.037*side*shift;
       elbow-=.054*tempo+.066*settle+.036*walk*sin(phase-.47);
-      hands(t,walk,phase,progress);
+      // The walking rig already supplies opposing arm swing and elbow
+      // lag. Apron wearers have empty hands, so keep a softer bend and
+      // let their own stride lead instead of doubling the effort.
+      if (strolling && spec.apron && !spec.museum) {
+        shoulder *= 1-.62*walk;
+        swing *= .26;
+        elbow *= .23;
+      }
       shiftGrip?.(progress);
     }
     const attune = attend && attend({mesh,actor,t,time,walk,phase,progress,shoulder,bank});
@@ -226,6 +236,17 @@ export function campusStudy(id,member,spec) {
       swing,elbow,
       tilt:attune?.tilt ?? (-.52*bank+.05*check),
       turn:attune?.turn ?? ((spec.reader ? .055 : .082+.065*walk)*check-.39*shoulder+bias*.32*study)});
+  };
+
+  spec.studioPose=(mesh,time,walk,cycle,action)=>{
+    const performance=perform(mesh,time,walk,cycle,action);
+    if(actor && !place) {
+      // Capture the final openness of the gesture after the role has set
+      // its arm targets. Seated hands have a separate table support solver.
+      hands ??= freeHands(mesh,actor,id,pedestrian,action);
+      hands(time,walk,cycle,progress,action);
+    }
+    return performance;
   };
 
   return (a,time,pose) => {

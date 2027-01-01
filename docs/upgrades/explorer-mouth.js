@@ -72,16 +72,6 @@ export function lineMouth(m,roma,piece) {
           float fine=(1.-smoothstep(.9,3.5,fwidth(a)))*sin(a);
           diffuseColor.rgb*=1.-.22*edge-.17*h*h+.055*fine;
           diffuseColor.rgb+=vec3(.036,.012,.009)*sin(h*3.14159)*(1.-edge);
-          float wet=pow(max(0.,1.-abs(h-.42)),6.)*(1.-edge);
-          diffuseColor.rgb+=vec3(.18,.12,.10)*wet;
         }`);
-    shader.fragmentShader=shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `if(vOral.z>1.5){
-         vec3 viewer=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
-         float lobe=pow(max(0.,dot(normalize(normal),normalize(viewer+vec3(-.12,.18,1.)))),28.);
-         outgoingLight+=vec3(.22,.16,.13)*lobe*(1.-smoothstep(.4,1.,abs(vOral.x)));
-       }
-       #include <opaque_fragment>`);
   };
 }

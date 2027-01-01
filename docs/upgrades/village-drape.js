@@ -37,15 +37,23 @@ export function scarf(panel, rig) {
   const sign = Math.sign(panel.rest[0]);
   rig.bones[rig.chest].add(panel.mesh);
   const cols = 6, rows = 18;
-  const tip = panel.position.length - 6;
+  const {bones,hip,spine,chest}=rig;
+  const attitude=new T.Quaternion(),down=new T.Vector3();
   fabric(panel, cols, rows, new T.Color(0xe2ad68), p => {
-    const flutter = T.MathUtils.clamp(panel.renderPosition[tip] - panel.target[tip], -.036, .036);
+    // Gravity in blouse space lets a loose tail hang away on a bow.
+    // Keep the knot pinned and let the tips trail the shoulder turn
+    // without depending on the previous cloth step when seeking.
+    attitude.copy(bones[hip].quaternion).multiply(bones[spine].quaternion)
+      .multiply(bones[chest].quaternion).invert();
+    down.set(0,-1,0).applyQuaternion(attitude);
+    const swing=T.MathUtils.clamp(.16*down.x-.043*bones[chest].rotation.y,-.02,.02);
+    const lift=T.MathUtils.clamp(.17*down.z,0,.025);
     for (let r=0; r<=rows; r++) {
       const u = r / rows;
       const width = .013 + .009 * sin(PI * u);
-      const x = sign * (.008 + .063*u) + flutter*u*u*.58;
+      const x = sign * (.008 + .063*u) + swing*u*u;
       const y = .15 - (.249 + sign*.011)*u;
-      const z = .109 + .074 * sin(PI*u) + .008*u;
+      const z = .109 + .074 * sin(PI*u) + .008*u + lift*u*u;
       for (let c=0; c<=cols; c++) {
         const v = 2*c/cols - 1;
         p.setXYZ(r*(cols+1)+c, x + width*v, y + sign*v*.012*u*u,

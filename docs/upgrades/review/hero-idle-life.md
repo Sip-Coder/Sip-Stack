@@ -1,5 +1,7 @@
 # Hero idle life
 
+> Archived study. The studio has [restored the earlier faces](../REVIEW.md#restored-portraits). Images and measurements below describe the experiment.
+
 [Review index](../REVIEW.md) · [Checks and controls](../README.md)
 
 Open [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy), [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) and [Hummin](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin). Choose **Upgrade** and **Idle**. The left still in each pair is the previous studio idle at the same clock. The right still is this pass.
@@ -28,7 +30,7 @@ The studio Heroes already had uneven blinks and small saccades. At rest the ches
 - Blink timing is irregular and seeded. Occasional double blinks appear. The lid closes faster than it reopens. A blink can land on a large gaze shift or a faster head turn.
 - Idle weight shifts move the pelvis a little and tilt it toward the free side. The shift is applied before the legs are solved, so the feet stay planted.
 - The head drifts by a small amount and follows the idle gaze on a spring lag. The previous single-sine idle head turn is gone on these studio copies.
-- Hummin keeps a slower robot sway and a servo-like head settle. This pass does not change the visor or the visor blink.
+- Hummin keeps a slower robot sway and a servo-like head settle. The [replay check](hero-continuity.md) covers the later change that ties the visor and head to the same clock.
 
 `prefers-reduced-motion: reduce` scales the idle amplitudes down. The studio still starts paused in that mode. Pause, single-step and replay stay functions of absolute time.
 
