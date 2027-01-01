@@ -166,7 +166,12 @@ export function flexNape(mesh,m,skullFrame) {
       const i=j+k;
       a.fromArray(p,j+(k+3)%stride).sub(b.fromArray(p,j+(k+stride-3)%stride));
       c.fromArray(p,j===end?i:i+stride).sub(b.fromArray(p,i-stride));
-      a.cross(c).normalize().toArray(n,i);
+      a.cross(c).normalize();
+      // The museum neck catches the key light under the jaw. Tilt its
+      // upper normals down the posed column toward the skull underside.
+      // The campus loft already has that shadow baked into its colours.
+      if(m.spec?.museum&&j>anchor)a.addScaledVector(c.normalize(),j===end?-.72:-.40).normalize();
+      a.toArray(n,i);
     }
   };
 }

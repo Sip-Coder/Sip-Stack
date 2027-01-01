@@ -66,6 +66,7 @@ with sync_playwright() as pw:
             const count=estate?36:max(idx[neck.start+1],idx[neck.start+2])-neck.vert;
             const start=estate?0:neck.vert, end=(estate?p.count:neck.to/3)-count;
             const width=max(idx[1],idx[2]),ring=width*(width===72?24:30);
+            const skullIndices=6*width*(width===72?60:76);
             const temple=ring+Math.round(width/4);
             const socket=()=>estate?top.set(0,.008,-.017):
               top.fromBufferAttribute(face,temple).lerp(pt.fromBufferAttribute(face,temple+width/2),.5);
@@ -74,7 +75,7 @@ with sync_playwright() as pw:
             // or ear hardware. Rigid temple ring stays above the jaw.
             let radius=1;
             socket();
-            for(let j=0;j<6*width*(width===72?60:76);j+=3){
+            for(let j=0;j<skullIndices;j+=3){
               a.fromBufferAttribute(face,idx[j]);b.fromBufferAttribute(face,idx[j+1]);c.fromBufferAttribute(face,idx[j+2]);
               if(tri.getArea()>1e-12)radius=min(radius,tri.closestPointToPoint(top,pt).distanceTo(top));
               else radius=min(radius,a.distanceTo(top),b.distanceTo(top),c.distanceTo(top));
@@ -152,6 +153,44 @@ with sync_playwright() as pw:
               // visitor's own clock, even when the fixed times miss them.
               const {walk,pause}=root.userData.studioTiming;
               for(const u of [.23,.52,.78])sample(walk+u*pause,false);
+            }
+            // Peak combined nod and turn in Uni, Academy, ISG and Astra.
+            const peak=({61:5.775,202:5.776,138:6.679,22:1/3})[i];
+            if(peak!==undefined){
+              sample(peak,false);
+              // The shared loft can be fully buried and still have a lighting
+              // seam. Compare interpolated normals where each column enters
+              // the skull, including crossings below the free ring.
+              if(!estate){
+                const ray=new T.Ray(),hit=pt.clone(),weights=pt.clone();
+                const normals=head.geometry.attributes.normal;
+                const seamAngle=k=>{
+                  for(let j=end-count+k;j>=start;j-=count){
+                    ray.origin.fromBufferAttribute(p,j);
+                    ray.direction.fromBufferAttribute(p,j+count).sub(ray.origin);
+                    const length=ray.direction.length();
+                    ray.direction.normalize();
+                    for(let l=0;l<skullIndices;l+=3){
+                      a.fromBufferAttribute(face,idx[l]);
+                      b.fromBufferAttribute(face,idx[l+1]);
+                      c.fromBufferAttribute(face,idx[l+2]);
+                      if(!ray.intersectTriangle(a,b,c,false,hit))continue;
+                      const f=ray.origin.distanceTo(hit)/length;
+                      if(f>1)continue;
+                      tri.getBarycoord(hit,weights);
+                      a.fromBufferAttribute(normals,idx[l]).multiplyScalar(weights.x)
+                        .addScaledVector(b.fromBufferAttribute(normals,idx[l+1]),weights.y)
+                        .addScaledVector(c.fromBufferAttribute(normals,idx[l+2]),weights.z);
+                      b.fromBufferAttribute(n,j).lerp(c.fromBufferAttribute(n,j+count),f);
+                      return T.MathUtils.radToDeg(a.angleTo(b));
+                    }
+                  }
+                  throw Error('Open jaw seam '+[i,peak,k]);
+                };
+                for(let k=0;k<count;k++)data.seamDeg=max(data.seamDeg??0,seamAngle(k));
+                if(!(data.seamDeg<(tour?40:70)))throw Error(report()+' at '+peak+' s');
+              }
+              sample(peak+1/60,true);
             }
             sample(0,false);
             for(let k=0;k<size;k++){
