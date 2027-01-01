@@ -13,11 +13,10 @@ function pivot(out,foot,z,pitch) {
   out.z=z+p.z*(1-cos(pitch))-p.y*sin(pitch);
 }
 
-function footsteps(worker) {
+function footsteps(worker,route) {
   const {g,feet,rig,dynamics,hip}=worker;
   const {bones,sides,studioWalk}=rig;
   const {stride}=studioWalk;
-  const route=worker.harvest?6:19; // whole strides between work stops
   const prints=g.children.filter(m=>m.geometry?.type==='PlaneGeometry');
   const end=new T.Vector3(),aim=new T.Vector3(),bent=new T.Vector3();
   const angles=new T.Euler(),rotation=new T.Quaternion();
@@ -116,7 +115,8 @@ function footsteps(worker) {
 export function carryWalk(worker) {
   const {rig,g,hip,pose,dynamics}=worker;
   const {bones,chest,head,sides,studioPose,studioWalk}=rig;
-  const plant=footsteps(worker);
+  const route=worker.harvest?6:19; // whole strides between work stops
+  const plant=footsteps(worker,route);
   const torso=bones[chest],face=bones[head];
   const chestAngle=new T.Quaternion(),headAngle=new T.Quaternion();
   let travel,sway,turn,dip;
@@ -138,6 +138,23 @@ export function carryWalk(worker) {
       bones[hand].rotation.y=.1+.06*sway;
     }
     studioPose(t,action,work,sway,true,false);
+    // Let the shoulders round under the load, then straighten over the
+    // last half stride. Distance gives the same effort on a cold seek.
+    const remaining=route-travel%route;
+    const effort=ease(travel%route,0,route-.7)*ease(remaining,0,.58);
+    const bend=(worker.harvest?.039:.040)*effort;
+    torso.rotation.x+=bend;
+    face.rotation.x-=.7*bend;
+    // Check the path over the case, or find the bunch before reaching.
+    if(worker.harvest) {
+      const {preview,reach,drop}=studioWalk;
+      const watch=preview+reach;
+      face.rotation.x=lerp(face.rotation.x,.255+.125*drop,watch);
+      face.rotation.y=lerp(face.rotation.y,.50-.72*drop,watch);
+    } else {
+      const landing=Math.min(remaining,travel%route);
+      face.rotation.x+=.115*(1-ease(landing,0,.68));
+    }
     chestAngle.copy(torso.quaternion);
     headAngle.copy(face.quaternion);
   };
