@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {evidence} from './evidence.mjs';
 import {checks} from './checks.mjs';
 import {distance,separation} from './geometry.mjs';
+import {shellEvidence} from './shell-evidence.mjs';
 import {grips} from './grips.mjs';
 
 const local=p=>new URL(p,import.meta.url);
@@ -57,9 +58,13 @@ function grip(scene,title,subject,rows,result,view) {
     r=>{const a=grips[scene].sites.map(k=>1000*r.gaps[k]);return [Math.max(...a),Math.min(...a),...a];});
 }
 grip('porter','Porter','Village · Loaded crate',all.porter.data,checks.porter(all.porter.data),'porter');
-const {reports}=checks.campus(all.campus.data);
-for (const {scene,edition,rows,actor} of all.campus.data)
-  grip(scene,actor+' · '+edition,edition+' · '+scene,rows,reports[edition+'/'+scene],edition==='Uni'?scene:null);
+const mesh=process.argv.includes('--mesh');
+const campus=mesh?shellEvidence(all.campus):checks.campus(all.campus.data);
+for (const {scene,edition,rows,actor} of campus.refined??all.campus.data) {
+  const surface=mesh?'triangle shell':'analytical proxy';
+  grip(scene,actor+' · '+edition,edition+' · '+scene+' · '+surface,rows,
+    campus.reports[edition+'/'+scene],edition==='Uni'?scene:null);
+}
 const vat=all.vat.data;
 add('vat','Cellar worker','Village · Rake and vat',
   'Positive depth is below the cap. During each press the teeth must reach 80–120 mm. Check both strokes and surface recovery.',

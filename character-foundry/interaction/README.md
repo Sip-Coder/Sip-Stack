@@ -189,3 +189,59 @@ from the displayed minimum to maximum. Images stay at their labeled times.
 Campus stills show Uni. The two Academy traces have independent measurements.
 A successful page build is independent of whether an interaction passes.
 Run `node check.mjs` for the rejection status.
+
+## Triangle confirmation for campus grips
+
+The analytical proxy can certify a gap to the wrong surface. For a release
+decision on apple or spoon, run the optional triangle pass after capture.
+The package lives under the ignored scratch directory. The probe uses the
+page's Three.js r170 and loads the BVH module only inside Playwright.
+
+```sh
+npm install --prefix .bench --ignore-scripts --no-audit --no-fund --save-exact three@0.170.0 three-mesh-bvh@0.8.3
+python mesh.py
+node check.mjs --mesh campus
+node report.mjs --mesh
+```
+
+The third command currently exits 1. Use `node check.mjs --mesh` for the full
+suite. Plain `node check.mjs` still runs the analytical screen. The report
+labels which surface it displays. Never sign off a failed shell by rerunning
+only the screen.
+
+Build one BVH for each rigid prop in its local frame after updating the
+peel's child transform. Reuse it for every forward and reverse sample.
+Measure closest triangle distance for each skinned pad vertex, using two
+independent parity rays for sign. Disagreement stops the capture. This
+requires a closed shell and does not cover thin open surfaces. Verify the
+closest distance between entire pad triangles and the shell at frames
+0, 120, 229 and 267 as a separate unsigned check. Exclude triangles crossing
+pad boundaries. A zero distance indicates contact or intersection, without
+a penetration depth.
+
+Apply the existing pad bounds unchanged. For all five patches in tolerance,
+average the near-surface vertices per pad. Project each centre onto the
+plane normal to the tool axis. Require the thumb and mean finger direction
+to occupy opposing hemispheres. Report nearest-point reversals separately.
+This test assumes the measured wrap grasp and a vertical local Y axis.
+It cannot establish force closure. The nearest vertex can change without
+slipping, so its shift alone is unsuitable as a rejection threshold.
+
+On the baseline docs tree `43ba4be5d151`, both campuses reproduce these results.
+
+- The apple proxy predicts about 0.26 mm clearance. Actual peel distances at
+  the index, pinky and thumb are about 0.379, 1.187 and 0.465 mm. All three
+  miss the 0.32 mm limit in all 396 samples. Whole triangles confirm about
+  0.379, 1.187 and 0.346 mm at the four inspected poses. Correct the fingers
+  individually. Moving the whole hand risks worsening the middle finger's
+  existing 0.029 mm compression.
+- All five spoon patches meet their limits across 415 frames. The single
+  nearest vertex suggests failed opposition in 31 frames. Patch opposition
+  stays negative throughout, with a worst cosine of about −0.563.
+
+On this CPU in headless Chromium the instrumented pass averaged 21–28 µs
+per tested peel vertex and 8–9 µs per spoon vertex, including transform,
+closest distance, two rays, contact accumulation and four face spot checks
+amortized over both directions. This is offline work. The Rapier box
+microbenchmark performs a different query and is not a speed comparison
+with these measurements.
