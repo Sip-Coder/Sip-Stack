@@ -51,15 +51,18 @@ export function gesture(rig,frame) {
     // the right palm on the front bib as the old display turns to hearts.
     const bow=sin(PI*T.MathUtils.clamp((u-.18)/.76,0,1))**2;
     const greet=pulse(u,.012,.21,.314,.587);
-    const beat=sin((u-.23)*PI*9);
+    // The wrist catches the heavier arm, then brakes before the bow.
+    const phase=(u-.23)*PI*9;
+    const beat=sin(phase)*(1-.46*ramp(u,.27,.45));
     place(arm,greet,-1.09,.318,.808+.112*beat,0,0,.092*greet);
     place(fore,greet,-1.776,-1.316,.03);
-    place(wrist,greet,.318,-.568,.193+.172*beat);
+    place(wrist,greet,.318,-.568,.193+.172*sin(phase-.32)*(1-.56*ramp(u,.29,.45)));
     const courtesy=pulse(u,.225,.432,.715,.938);
     place(rig.upperArmR,courtesy,.015,1.054,-.887,0,0,-.085*bow-.092*courtesy);
     place(rig.forearmR,courtesy,-1.629,.121,0,-.58*bow);
     place(rig.handR,courtesy,-.46,.428,.018);
-    rig.head.rotation.y+=.104*greet;
+    rig.head.rotation.y+=.104*pulse(u,.006,.178,.304,.56);
+    rig.head.rotation.z-=.058*pulse(u,.095,.227,.275,.423);
   }
 }
 
