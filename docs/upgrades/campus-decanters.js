@@ -2,6 +2,7 @@
 import * as T from 'three';
 
 const {sin,cos,PI}=Math;
+const bore=.011;
 const ink=0x213c40, brass=0xb58448, milk=0xffecd2;
 const glass={transparent:true,depthWrite:false,opacity:.132,side:T.DoubleSide,roughness:.129};
 function part(parent,name,g,color,options={}){
@@ -38,7 +39,7 @@ export function bottle(actor,job){
   const profile=[[0,-base+.01],[.024,-base+.002],[.028,-base],[.034,-base],[r,-base+.006],
     [r,shoulder],[.037,shoulder+.008],[.032,shoulder+.013],[neck+.005,lip-.076],
     [neck,lip-.066],[neck,lip-.021],[neck+.001,lip-.016],[neck+.001,lip-.006],[.012,lip],
-    [.011,lip],[.011,lip-.014],[0,lip-.015]];
+    [bore,lip],[bore,lip-.014],[0,lip-.015]];
   vase(parent,'Bottle body',profile,glass,{roughness:.216});
   const label=paper(g=>{
     g.fillStyle=job.lab?'#e1eae1':'#f6e6bf';g.fillRect(0,0,1024,384);
@@ -155,7 +156,7 @@ export function service(actor,kit,job){
   trim(cart,'Brass inlay',.0039,.059,.00073);
   cyl(-.196,sill+.003,z,.065,.069,.006,ink,40);
   const dock=sill+.009;
-  return {decanter,cup,inside,rim,dock,z,serviceDoor(open,travel){
+  return {decanter,bore,cup,inside,rim,dock,z,serviceDoor(open,travel){
     for(let i=0;i<panels.length;i++)panels[i].position.y=sill+(h/12)*(.5+i+(11-i)*open);
     cart.position.set(.17+.306*travel,sill+.0045,z);
     return cart.position.x;

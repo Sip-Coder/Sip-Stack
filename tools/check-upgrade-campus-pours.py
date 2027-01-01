@@ -95,6 +95,9 @@ with sync_playwright() as pw:
           }
           const stream=i=>V().fromBufferAttribute(jet.geometry.attributes.position,i*29)
             .lerp(V().fromBufferAttribute(jet.geometry.attributes.position,i*29+14),.5);
+          const start=3.08,cutoff=start+duration,jetPoints=jet.geometry.attributes.position;
+          const probe=new T.Raycaster(),down=V().set(0,-1,0);
+          let lipGap=0,fold=0,contactError=0;
           let poured=0,covered=0,hatch=1,drip=0,impact=0,lipRoom=Infinity,measured=0,jetCount=0;
           let maxVolume=0,tracking=0,passage=1,door=1;
           const initial=V();
@@ -191,7 +194,7 @@ with sync_playwright() as pw:
             if(cup.position.x>.31&&cup.position.x<.457) hatch=Math.min(hatch,gate-cup.position.y-rim);
             const level=pool.visible?pool.geometry.attributes.position.getY(29*16):f.getY(bottom);
             const amount=volume(level);
-            if(t<=3.08)check(!jet.visible&&!pool.visible,'liquid before release at '+t);
+            if(t<=start)check(!jet.visible&&!pool.visible,'liquid before release at '+t);
             if(t>=3 && t<=duration+3.5){
               frames.push({t,meshes:liquids.map(m=>m.visible?m.geometry.attributes.position.array.slice():null)});
             }
@@ -208,14 +211,35 @@ with sync_playwright() as pw:
               const source=V().set(0,mouth,0).applyMatrix4(bottle.matrix);
               const neck=V().set(0,1,0).applyQuaternion(bottle.quaternion);
               const radius=bodyG.attributes.position.getZ(14);
-              if(t<3.08+duration){
+              if(t<cutoff){
                 drip=Math.max(drip,Math.abs(stream(0).sub(source).dot(neck)));
+                // Project gravity into the plane of the tilted aperture.
+                const low=down.clone().projectOnPlane(neck).normalize();
+                let edge=-Infinity;
                 for(let r=0;r<28;r++){
-                  const p=V().fromBufferAttribute(jet.geometry.attributes.position,r);
+                  const p=V().fromBufferAttribute(jetPoints,r);
                   check(p.distanceTo(source)<radius,'jet misses spout');
+                  edge=Math.max(edge,p.sub(source).dot(low));
+                }
+                lipGap=Math.max(lipGap,radius-edge);
+                for(let k=29;k<jetPoints.count;k++)
+                  fold=Math.max(fold,-qpoint.fromBufferAttribute(jetPoints,k).sub(source).dot(neck));
+              }
+              if(pool.visible){
+                impact=Math.max(impact,Math.abs(stream(24).y-cup.position.y-level));
+                // The jet centre can meet the fill line while the edge hangs
+                // above a ripple. Measure the actual surface around the exit.
+                pool.updateWorldMatrix(true,false);
+                pool.geometry.computeBoundingSphere();
+                jet.updateWorldMatrix(true,false);
+                for(let k=0;k<28;k++){
+                  const p=qpoint.fromBufferAttribute(jetPoints,29*24+k).applyMatrix4(jet.matrixWorld);
+                  probe.set(p.addScaledVector(down,-.01),down);
+                  const [hit]=probe.intersectObject(pool);
+                  check(hit,'no liquid below jet at '+t);
+                  contactError=Math.max(contactError,Math.abs(hit.distance-.01));
                 }
               }
-              if(pool.visible)impact=Math.max(impact,Math.abs(stream(24).y-cup.position.y-level));
               for(let r=0;r<25;r++){
                 if(stream(r).y-cup.position.y>rim+.006)continue;
                 for(let k=0;k<28;k++){
@@ -235,6 +259,21 @@ with sync_playwright() as pw:
               }
             }
           }
+          // Track the leading tip and the detached tail in free flight. Each
+          // is the same parcel at three evenly spaced instants.
+          const gravity=[];
+          for(const [release,ring] of [[start,24],[cutoff,0]]){
+            const [a,b,c]=[.02,.06,.10].map(dt=>{
+              root.userData.animate(release+dt);
+              check(jet.visible&&pool.visible===(release===cutoff),'flight timing at '+(release+dt));
+              return stream(ring);
+            });
+            const acceleration=c.add(a).addScaledVector(b,-2).divideScalar(.04**2);
+            gravity.push(-acceleration.y);
+            check(acceleration.distanceTo(down.clone().multiplyScalar(9.81))<.002,'gravity '+gravity);
+          }
+          root.userData.animate(cutoff+.2);
+          check(!jet.visible&&pool.visible,'late cutoff');
           for(const {t,meshes} of frames.reverse()){
             root.userData.animate(t);
             liquids.forEach((m,i)=>{
@@ -253,7 +292,9 @@ with sync_playwright() as pw:
             check(a.holds>=24&&a.rest>2&&a.maxY-a.minY>.1,'missing arm phase');
           }
 
-          const metrics={cast:base+id,count,reverseFrames:frames.length,reverseError,passage,door,pads,support,miss,bend,last,speed,velocity,headSpeed,height,gap,closest,release,drift,slip,separation,covered,hatch,measured,drip,impact,lipRoom,maxVolume,jetCount,tracking};
+          const metrics={cast:base+id,count,reverseFrames:frames.length,reverseError,lipGap,fold,contactError,
+            tipGravity:gravity[0],tailGravity:gravity[1],passage,door,pads,support,miss,bend,last,speed,velocity,
+            headSpeed,height,gap,closest,release,drift,slip,separation,covered,hatch,measured,drip,impact,lipRoom,maxVolume,jetCount,tracking};
           const detail=JSON.stringify(metrics);
           check(pads<.001&&gap<.001&&slip<.00002&&closest>-.0004&&release>.018,'grip '+detail);
           check(height>0&&separation>.194&&support<.0001&&drift<.0001,'station '+detail);
@@ -261,6 +302,7 @@ with sync_playwright() as pw:
           check(tracking>42&&miss<3.6,'gaze '+detail);
           check(passage>.017&&door>.008&&hatch>.012&&covered>fps*.57&&measured===1,'service '+detail);
           check(drip<.0001&&impact<.0001&&lipRoom>.005&&jetCount>24,'stream '+detail);
+          check(lipGap<.00025&&fold<.000001&&contactError<.0001,'stream boundary '+detail);
           check(Math.abs(maxVolume-ml)<.05,'measurement '+detail);
           reports.push(Object.fromEntries(Object.entries(metrics).map(([k,v])=>[k,+v.toPrecision(4)])));
         }finally{dispose(root);}
