@@ -37,6 +37,11 @@ function examine(id,actor,fill) {
     const nod=beat(9.61,10.48,.408);
     const offer=beat(8.53,11.51,.956);
     const lead=(present-second)*(firstLeft?-1:1);
+    const pair=match*(1-smell);
+    // Share pressure at the comparison hold. The offered sample carries
+    // the extra load again, except when both tea lots move together.
+    const offered=id===tea?0:offer*(firstLeft?-1:1);
+    const load=.5+.39*lead*(1-pair)+.2*offered;
     p.sway=-.022*lead+.006*sin(t*1.52);
     p.bend=.059+.029*both+.053*smell+.012*sin(1.56*t);
     p.pole={};
@@ -76,7 +81,8 @@ function examine(id,actor,fill) {
         y+=lift*(i?.048:-.01);
         x+=side*.029*roll;
       } else if(id===cider) {
-        const swirl=beat(.34,2.24,.53)*(1-inhale);
+        // Only the glass approaching the nose is swirled.
+        const swirl=i?0:beat(.34,2.24,.53)*(1-inhale);
         x+=.024*sin(6.84*t)*swirl;
         z+=.022*cos(6.84*t)*swirl;
         bank+=.11*cos(6.84*t-.87)*swirl;
@@ -99,7 +105,11 @@ function examine(id,actor,fill) {
       z+=.027*show;
       bank-=side*.081*show;
       pitch-=.091*show+.074*(1-lift);
-      const pair=match*(1-smell);
+      // Follow the forearm through mid-lift and the return. Keep both
+      // endpoint angles and the close approach to the nose unchanged.
+      const flex=show*(1-lift);
+      pitch-=.2*flex;
+      bank-=side*.13*flex;
       x+=(side*(sealed?.065:.082)-x)*pair;
       bank+=(-side*.185-bank)*pair;
       y+=(1.271-y)*pair;
@@ -123,7 +133,7 @@ function examine(id,actor,fill) {
     if(firstLeft)points.reverse();
     const gaze=refocus(points[0].clone().lerp(points[1],compare),p,male?1.65:1.58,visitor,answer);
     gaze.heading=refocus(points[0].lerp(points[1],head),p,male?1.65:1.58,visitor,answer).heading;
-    return {...gaze,load:.5+.39*lead,shoulder:.114*lead-.081*smell+.019*sin(1.68*t),
+    return {...gaze,load,shoulder:.114*lead-.081*smell+.019*sin(1.68*t),
       bank:-.036*lead+.017*cos(t*1.11),tilt:.043*lead+.047*both-.021*answer,
       grin:.128+.051*sin(1.23*t)+.153*smell+(sealed?.206:.303)*answer,
       nod:(sealed?.034:.076)*nod,
