@@ -16,6 +16,7 @@ def main():
     parser.add_argument("url", help="local docs root, e.g. http://127.0.0.1:8383")
     parser.add_argument("out", type=Path)
     parser.add_argument("--size", type=int, default=512)
+    parser.add_argument("--sweep", type=int, choices=(24, 30, 60), help="sample held grips at this fps")
     for name, t in dict(pia=2.24, leo=4.4, host=2, hummin=.55).items():
         parser.add_argument("--"+name, type=float, default=t)
     args = parser.parse_args()
@@ -47,14 +48,18 @@ def main():
         page.wait_for_selector("article")
         page.expose_function("writeHand", write)
         result = page.evaluate(Path(__file__).with_suffix(".js").read_text(),
-                               dict(size=args.size, times=times))
+                               dict(size=args.size, times=times, fps=args.sweep))
         browser.close()
     record = result["hummin"].pop("record")
     (args.out/"plates.json").write_text(json.dumps(record))
     result["hummin"]["qa"] = check_servo(record)
     report = json.dumps(result, indent=2)
     (args.out/"measurements.json").write_text(report)
-    print(report)
+    if args.sweep:
+        from check_capture import check
+        print(json.dumps(check(args.out), indent=2))
+    else:
+        print(report)
     if not result["hummin"]["qa"]["pass"]:
         raise SystemExit(1)
 
