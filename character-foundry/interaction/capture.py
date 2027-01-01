@@ -35,7 +35,7 @@ def capture(scenes):
                 # Serve lab modules in the test page's origin without adding to docs.
                 def serve(route):
                     name = route.request.url.split('/')[-1]
-                    if name not in ('geometry.mjs', scene + '.mjs'):
+                    if name not in ('geometry.mjs', 'observe.mjs', scene + '.mjs'):
                         route.abort()
                     else:
                         route.fulfill(path=HERE / name, content_type='text/javascript')
@@ -61,7 +61,7 @@ def capture(scenes):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('scenes', nargs='*', metavar='scene')
-    scenes = parser.parse_args().scenes or ['picker']
-    if set(scenes) - {'picker'}:
+    scenes = parser.parse_args().scenes or ['picker','campus','porter']
+    if set(scenes) - {'picker','campus','porter'}:
         parser.error('Unknown scene')
     capture(scenes)
