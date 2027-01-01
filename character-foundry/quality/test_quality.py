@@ -66,3 +66,16 @@ class QualityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProvenanceTests(unittest.TestCase):
+    def test_alias_scope(self):
+        from lineage import identity_flags
+        index = dict(appearances=[dict(name=k, primary=p) for k, p in
+                                  [("A","a.drc"), ("B","b.drc"), ("C","c.drc"), ("D","d.js")]],
+                     assets={k: dict(sha256=v) for k, v in
+                             [("a.drc","1"),("b.drc","1"),("c.drc","2"),("d.js","1")]},
+                     portrait_groups=[[0,1,2,3]])
+        self.assertEqual(identity_flags(index), {0: [1], 1: [0]})
+        index["appearances"][1]["name"] = "A"
+        self.assertEqual(identity_flags(index), {})
