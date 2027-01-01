@@ -25,3 +25,28 @@ These 14 original studies are starting poses for both sides. They are generic ad
 ## Mechanical exception
 
 Hummin has five **mechanical** assemblies with two hinge IDs each. Never run the human fitting, remeshing, anatomical limits or human image generation on this character. `python mechanical.py record.json` checks both `handL` and `handR` lists on a `{"kind":"hummin","units":"mm"}` record. Each material plate has a zero-based `finger`, `joint`, `rest_span` and at least two `samples` of endpoint pairs. The inventory must cover ten hinges per side. Plate span change above 0.05 mm fails. Hinge travel and chassis clearance require the live rig check in `../../tools/check-upgrade-hummin.py`.
+
+## Capture the live benchmarks
+
+Use the repository's Playwright environment and Pillow. From this directory run `python -m http.server 8383 --bind 127.0.0.1 --directory ../../docs` and in another terminal run
+
+```sh
+CHROME=/usr/bin/chromium python capture.py http://127.0.0.1:8383 output/benchmark
+python check_capture.py output/benchmark
+python mechanical.py output/benchmark/plates.json
+```
+
+Use a trusted local checkout. The script opens a disposable browser context. It reads the upgraded poses, leaves source files untouched and writes 70 PNGs plus two JSON records. Use a fresh output folder per time sample. The cameras follow the local wrist and digit bases. Dorsal, palm and lateral are orthographic. Underside looks obliquely along the wrist. Perspective uses a 28° lens angle. The camera clips unrelated foreground anatomy. The static counter and tray are omitted in the host study. Only Hummin's right glove is shown, while both assemblies are measured. Mechanical images intentionally have no human mask.
+
+| Subject | Default time | What to inspect |
+|---|---|---|
+| Pia, Uni 6 | 2.24 s | Apple occlusion, little finger web, thumb pad and rounded contact arc |
+| Chef Leo, Uni 0 | 4.4 s | Thin spoon shaft, opposing thumb, fingertip return, wrist transition |
+| Winery host, Equip 1 | 2 s | Light stem hold versus load-bearing bottle hand, finger separation and palm cup |
+| Hummin, Heroes | 0.55 s | Rigid plates on independent hinges, clearances and palm insert |
+
+Use `--pia`, `--leo`, `--host` or `--hummin` in seconds to sample additional poses. The default gates assume a **held** grip. A release should fail a held-grip check. Never move a prop to pass a test. For temporal checks run the existing campus-resting, tool-palms, equip-touch and hummin scripts under `../../tools/check-upgrade-*.py` against the same server.
+
+The RGB, depth and white-on-black visible-hand masks share projection and framing. The depth pass is relative and near-white, with black background. Do not use it to estimate metric clearance. Occluding props remain outside the masks. Check masks near webs, wrist edges and thin glass before use. A hand disappearing behind an opaque prop is expected in some views.
+
+The signed measurements are in prop-local millimetres. Pia uses the analytic peel profile, Leo the turned handle radius and the host the production stem and bottle contact cylinders (4 and 37.8 mm). These are vertex-to-proxy checks, not exact triangle intersection. Reports order digits from index to little, then thumb. Pia and Leo require five distal contacts and a connected indexed hand. The host uses the closest point on each digit and requires the thumb plus two fingers. Review remaining gaps individually. The Hummin record samples two endpoints on each material plate across the controller sequence.
