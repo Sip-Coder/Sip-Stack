@@ -163,10 +163,14 @@ export function visitorStride(m,c,walk,lateral,bank,twist,study,lean) {
   // at the ends of the arc, following the lag of the arm behind the leg.
   const ease=pack ? [.012,.032,.008,.014,.010,.016][cut] : 0;
   const arc=walk*cos(2*PI*c-.4)**2;
+  // The reader's bag sits forward of the right hip. Return the arm
+  // toward the body as it swings behind the bag, keeping full clearance
+  // on the way past the clasp and while studying the guide.
+  const back=satchel ? walk*smooth(-cos(2*PI*c-.43)) : 0;
   // On wider short jackets and shirts the upper sleeve runs under
   // the strap. Keep the shoulder angle there and relax only the wrist.
   const underStrap=man && (cut===2 || cut===3);
-  const relax=pack && !underStrap ? ease+.009*arc : 0;
+  const relax=pack && !underStrap ? ease+.009*arc : .078*back;
   const wrist=pack ? (cut===1 ? .026 : .015)*arc : 0;
   return {...support,flare:flare-tuck-relax,returnAngle:flare+.047-2*tuck-relax+wrist};
 }
