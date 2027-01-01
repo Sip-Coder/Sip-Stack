@@ -1,7 +1,6 @@
 """Deterministic, periodic material studies. No input images or model weights."""
 import hashlib
 import json
-from pathlib import Path
 
 import numpy as np
 from PIL import Image
