@@ -11,6 +11,18 @@ from jsonschema import ValidationError
 
 
 class Foundry(unittest.TestCase):
+    def test_media(self):
+        self.client._get.return_value = b"\0\0\0\x18ftypisom" + bytes(12)
+        out = {"1": {"images": [{"type": "input", "filename": "input.mp4"}]},
+               "4": {"images": [{"type": "output", "filename": "../clip.mp4"}]}}
+        result = self.client.retrieve(out, self.root / "new")
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["node"], "4")
+        self.assertEqual(result[0]["file"], "asset-000.mp4")
+        self.client._get.return_value = b"invalid"
+        with self.assertRaises(ComfyError):
+            self.client.retrieve(out, self.root / "bad")
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
