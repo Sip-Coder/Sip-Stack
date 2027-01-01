@@ -50,7 +50,11 @@ with sync_playwright() as pw:
              Number.isFinite(hip) && Math.abs(length-Math.hypot(.55,.08))<.0001))
           throw Error('Missing pose or changed lever length at '+t);
         axis.normalize();
-        strokes[t<2.65?0:1].push({height:tip.y,hip});
+        // A knee bend alone can lower the hips while the shoulders
+        // retreat from the load. Measure the horizontal approach too.
+        const shoulders=arms[0][1].clone().lerp(arms[1][1],.5);
+        const setback=Math.hypot(shoulders.x-hinge.x,shoulders.z-hinge.z);
+        strokes[t<2.65?0:1].push({height:tip.y,hip,setback});
         for(const [s,shoulder,elbow,wrist,grip] of arms){
           const fore=wrist.clone().sub(elbow),palm=grip.clone().sub(wrist);
           peak[s]=Math.max(peak[s],fore.angleTo(palm)*180/Math.PI);
@@ -79,16 +83,19 @@ with sync_playwright() as pw:
           widest=Math.max(widest,...gaps);
         }
       }
-      const drop=strokes.map(stroke=>{
+      const drop=[],approach=[];
+      for(const stroke of strokes){
         stroke.sort((a,b)=>a.height-b.height);
-        if(stroke.at(-1).height-stroke[0].height<.38)throw Error('Short press stroke');
-        return stroke.at(-1).hip-stroke[0].hip;
-      });
-      const stats={poses:frames+1,peak,drop,stretch,slip,drift,step,closest,widest};
+        const low=stroke[0],high=stroke.at(-1);
+        if(high.height-low.height<.38)throw Error('Short press stroke');
+        drop.push(high.hip-low.hip);
+        approach.push(high.setback-low.setback);
+      }
+      const stats={poses:frames+1,peak,drop,approach,stretch,slip,drift,step,closest,widest};
       // A free-running bend previously pushed the outer wrist to 38°
       // and the first downstroke lowered the hips by only 16 mm.
       if(!(Math.max(...Object.values(peak))<25 && Math.min(...drop)>.03 &&
-           stretch<.0001 && slip<.0001 && drift<.0001 && step<.01 &&
+           Math.min(...approach)>.015 && stretch<.0001 && slip<.0001 && drift<.0001 && step<.01 &&
            closest>-.0001 && widest<.0009))throw Error(JSON.stringify(stats));
       function same(a,b,label){
         const words=v=>new Uint32Array(v.buffer,v.byteOffset,v.length);
