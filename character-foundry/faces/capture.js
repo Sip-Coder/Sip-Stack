@@ -1,11 +1,11 @@
-async ([index, expected, duration=0]) => {
+async ([index, expected, duration=0, take=null, stride=4]) => {
   const T = await import('three');
   const {revision} = await import('../upgrades/revision.js');
   const {dispose} = await import('./models.js');
   const row = cast[index];
   if (row.name !== expected || row.tab !== (index < 2 ? 'Heroes' : 'Uni'))
     throw Error('Review changed cast index ' + index);
-  const root = await revision(row, new AbortController().signal);
+  const root = take ? await window.facePreview(index,take) : await revision(row, new AbortController().signal);
   const scene = new T.Scene(), renderer = new T.WebGLRenderer({antialias:true});
   const sun = new T.DirectionalLight(0xfff5e7, 1.85);
   scene.add(root, sun, sun.target, new T.HemisphereLight(0xfffaff,0xffe7da,1.75));
@@ -43,7 +43,8 @@ async ([index, expected, duration=0]) => {
   }
   try {
     root.userData.selectAction?.(duration ? 'Emote' : 'Idle');
-    for(let j=1;j<=12;j++) root.userData.animate(j/60,1/60);
+    if(take) root.userData.animate(0,0);
+    else for(let j=1;j<=12;j++) root.userData.animate(j/60,1/60);
     const {span,center,right,up,normal} = frame();
     const radius = 2.7*span, camera = new T.OrthographicCamera(-radius,radius,radius,-radius,1.2-1.8*span,5);
     camera.up.copy(up);
@@ -56,17 +57,66 @@ async ([index, expected, duration=0]) => {
       const samples = [];
       const lining = root.getObjectByName('Mouth lining');
       const mm = (n,i,j)=>at(n,i).distanceTo(at(n,j))*1000;
+      // Use fixed bind indices on the surface. Never reselect vertices as
+      // the mouth moves or use projected detector depth to measure puff.
+      let probe;
+      if(take){
+        const skin=hero ? (index===0 ? root.getObjectByName('sippy-face-sculpt') :
+          root.getObjectsByProperty('name','Roma face and band').find(n=>n.material.metalness<.1))
+          : lids.parent;
+        const vertex=(n,i)=>n.localToWorld(n.getVertexPosition(i,new V()));
+        const closest=(x,y,z)=>{
+          const target=center.clone().addScaledVector(right,span*x)
+            .addScaledVector(up,span*y).addScaledVector(normal,span*z);
+          let best=Infinity,id;
+          const count=hero?skin.geometry.attributes.position.count:72*61;
+          for(let i=0;i<count;i++){
+            const d=vertex(skin,i).distanceToSquared(target);
+            if(d<best){best=d;id=i;}
+          }
+          return id;
+        };
+        const cheek=[-1,1].map(s=>closest(.62*s,-.14,-.04));
+        const jaw=[-1,1].map(s=>closest(.59*s,-.57,-.22));
+        const rest=cheek.map(i=>vertex(skin,i));
+        if(index===0 && (upper.length!==2 || lower.length!==2 ||
+            upper.some(lash=>lash.parent.morphTargetInfluences?.length!==3)))
+          throw Error('Review Sippy eyelid topology');
+        const sockets=index===1 ? [-1,1].map(side=>root.getObjectByName('eye '+side)) : [];
+        let oral;
+        root.traverse(n=>{if(n.geometry?.attributes.oral?.getZ(0)===0)oral=n;});
+        const width=ids=>1000*vertex(skin,ids[0]).distanceTo(vertex(skin,ids[1]));
+        probe=sample=>{
+          sample.cheekMm=width(cheek);
+          sample.jawMm=width(jaw);
+          sample.forwardMm=cheek.map((i,j)=>1000*vertex(skin,i).sub(rest[j]).dot(normal));
+          if(index===0){
+            // The middle column on the two authored lash seams.
+            sample.lidMm=[0,1].map(i=>1000*vertex(upper[i].parent,28).distanceTo(vertex(lower[i].parent,28)));
+          }
+          // Roma reveals a separate closed-lid surface over the aperture.
+          // Check the native scale independently from the physical gaps.
+          if(index===1)sample.aperture=sockets.map(n=>n.scale.y);
+          if(hero){
+            const mid=index===0?16:17, edge=index===0?66:175;
+            sample.lipMm=1000*vertex(oral,mid).distanceTo(vertex(oral,mid+edge));
+            sample.mouthMm=1000*vertex(oral,0).distanceTo(vertex(oral,2*mid));
+          }
+        };
+      }
       for (let k=0;k<=duration*60;k++) {
-        if(k) root.userData.animate(.2+k/60,1/60);
+        const time=(take ? 0 : .2)+k/60;
+        if(k) root.userData.animate(time,1/60);
         root.updateMatrixWorld(true);
-        const sample = {t:.2+k/60};
+        const sample = {t:time};
         if (!hero) {
           sample.lidMm=[mm(lids,96,296),mm(lids,496,696)];
           sample.lipMm=mm(lining,20,184);
           sample.mouthMm=mm(lining,0,40);
         }
-        if (k%4===0) {
-          const shot=frame();
+        probe?.(sample);
+        if (k%stride===0) {
+          const shot=take ? {center,normal,right,up} : frame();
           camera.up.copy(shot.up);
           camera.position.copy(shot.center).addScaledVector(shot.normal,1.2);
           camera.lookAt(shot.center);
@@ -79,7 +129,19 @@ async ([index, expected, duration=0]) => {
         }
         samples.push(sample);
       }
-      return {index,name:row.name,tab:row.tab,eyeSpan:span,images,samples};
+      const replay=[];
+      if(take){
+        // Redraw the same opening, apex and near-blink frames in reverse.
+        for(const k of [330,240,120,40,0].filter(i=>samples[i].image)) {
+          root.userData.animate(k/60,0);
+          root.updateMatrixWorld(true);
+          renderer.render(scene,camera);
+          const key=samples[k].image.slice(0,-4);
+          const identical=renderer.domElement.toDataURL('image/png').split(',')[1]===images[key];
+          replay.push({tick:k,identical});
+        }
+      }
+      return {index,name:row.name,tab:row.tab,eyeSpan:span,images,samples,replay};
     }
     for (const angle of [-70,-35,0,35,70]) {
       const direction=normal.clone().applyAxisAngle(up,angle*Math.PI/180);

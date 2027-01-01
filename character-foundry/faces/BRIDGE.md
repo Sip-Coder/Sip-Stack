@@ -60,3 +60,18 @@ player.restore()
 ```
 
 Disable competing animation tracks on the preview mesh. A missing target is a binding failure, not permission to approximate with head or neck scaling. The adapter assumes the authored neutral is the initial weight and uses the available range toward one. Inspect inverted normals, inner-lip collisions, jaw width, cheek motion, eye closure, and transitions on every mapped character. Do not treat the generic ruler as proof that a particular face can perform the take.
+
+## Offline performance on existing cast geometry
+
+```sh
+python capture.py http://127.0.0.1:8291 "$OUT/study" --takes "$OUT/takes"
+python check_take.py "$OUT/study"
+```
+
+Use the capture environment from README.md. The optional `--stride 30` records fewer images while retaining every 60 Hz measurement. The default stride of four records 121 frames per actor. Store each attempt separately.
+
+The preview builds independent instances using the gallery's own imports. It holds the body and camera still to isolate expression, restores Hero controller transforms before posing, and invokes the existing Hero faceCue and campus expression interfaces. It writes no production files. The facial controls are many-to-one. Both eyes close together on these rigs. The Hero smile and round-vowel targets include jaw motion. The campus rig accepts a mouth opening in centimetres through its breath input, plus purse, attention and smile. The preview collapses laterality and cannot produce all 18 actions independently. These artistic mappings are inspector controls, not a replacement for a rig or an actor-approved take.
+
+The check measures width between fixed jaw and cheek vertices, forward cheek displacement along the camera axis, central mouth-lining travel, corner span and exact replay of rendered PNGs on the same device. The measurements depend on the bind-marker choices. They do not measure tissue volume or bite force. The Sippy lash-margin and campus lid gaps use mesh points. Roma has a separate closed-eye surface, so the check uses her underlying aperture scale. Thresholds apply only to this rehearsal. More than 3.5% cheek widening, 4.5% jaw-width drift, 3 mm cheek advance, a lip step above 1 mm per tick, or a lip second difference above 0.22 mm per tick squared triggers review. The checker also holds rigid corners, fewer or more than two closures, missing reverse samples, or a loop seam. Never relax the gate to approve a take. Change the acting or investigate the instrument.
+
+In the first Sippy preview, applying the full round-vowel target produced a 1.385 mm lip step. Lowering the Hero smile and vowel gain brought it to 0.840 mm. The four calibrated previews returned to the same first-frame pixels. This test does not establish correct speech timing or an absence of intraoral collisions.
