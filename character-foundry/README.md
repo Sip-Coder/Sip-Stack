@@ -13,7 +13,7 @@ python -m unittest discover -s core
 python core/live_smoke.py
 ```
 
-The CLI only needs the standard library. It prints the job ID and writes PNG, JPEG or WebP outputs up to 64 MiB each and a final receipt with hashes. Use a new folder per attempt. Never ingest a partial folder without a receipt. Signature checks do not guarantee successful decoding. The live test decodes three solid-color outputs and requires HTTP 400 for an unknown node. Worker outputs persist until cleaned by the operator.
+The CLI only needs the standard library. It prints the job ID and writes PNG, JPEG, WebP or MP4 outputs up to 64 MiB each and a final receipt with hashes. Use a new folder per attempt. Never ingest a partial folder without a receipt. Signature checks do not guarantee successful decoding. The live test decodes three solid-color outputs and requires HTTP 400 for an unknown node. Worker outputs persist until cleaned by the operator.
 
 ## Worker setup
 

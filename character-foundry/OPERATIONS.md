@@ -27,3 +27,9 @@ Estimate billed cost per accepted asset as total spend divided by outputs surviv
 4. Export a separate GLB and run [glTF Validator](https://github.com/KhronosGroup/glTF-Validator). Load through [GLTFLoader](https://threejs.org/docs/#GLTFLoader) in an isolated staging harness. Check draw calls, texture memory, loader compatibility and animation loops on desktop and physical mobile hardware.
 5. Compare multiple poses and lighting setups. Run the existing character gate with the staged integration and verify both retained editions remain unchanged. Require signed-off evidence for all contract checks and independent Cloud 10 review. A manifest pass is eligibility only.
 6. Publish an opt-in, versioned asset via a separate reviewed PR. Keep the previous asset pointer for rollback. Expand by rig family only after reviewing measured failure rate, frame time, device memory and cost.
+
+## Cross-team smoke checks
+
+Using the code at 259a78c, copied the reviewed materials and faces directories to custom_nodes/sip_materials and custom_nodes/sip_faces in a disposable CPU worker. Added `--whitelist-custom-nodes sip_materials sip_faces` to the offline command. Both extensions registered. Face inference additionally requires the pinned MediaPipe setup and model. Registration alone does not qualify it.
+
+Running `python materials/check_comfy.py all` matched four previews per mobile surface across 11 surfaces. The motion/workflows/reference.json pass used 12 frames from characters-review/roma.mp4 as a transport fixture under the expected input name host-pass.mp4. The shared client saved both the PNG slate and MP4. ffprobe confirmed 12 frames at 256 × 256. Use the receipt node ID to identify outputs, since history order can vary. This is a codec check only.

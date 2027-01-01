@@ -27,7 +27,7 @@ class Client:
         self.timeout = timeout
         self.client_id = str(uuid.uuid4())
 
-    def _get(self, path, payload=None, *, binary=False, timeout=None):
+    def _get(self, path, payload=None, *, binary=None, timeout=None):
         data = None if payload is None else json.dumps(payload).encode()
         req = request.Request(self.url + path, data, {"Content-Type": "application/json"})
         limit = (64 if binary else 8) * 1024**2
@@ -36,8 +36,8 @@ class Client:
                 raw = response.read(limit + 1)
                 if len(raw) > limit or not raw:
                     raise ComfyError("Oversize or empty response")
-                if binary and not response.headers.get_content_type().startswith("image/"):
-                    raise ComfyError("Expected an image")
+                if binary and response.headers.get_content_type() != binary:
+                    raise ComfyError(f"Expected {binary}")
                 return raw if binary else json.loads(raw)
         except error.HTTPError as exc:
             raise ComfyError(f"{path} HTTP {exc.code}: {exc.read(1024)!r}") from exc
@@ -65,27 +65,30 @@ class Client:
         raise TimeoutError(f"Check history before retrying job {job}")
 
     def retrieve(self, outputs, directory):
-        images = [img for node in outputs.values() for img in node.get("images", [])
+        images = [(key, img) for key, node in outputs.items() for img in node.get("images", [])
                   if img.get("type") == "output"]
         if not images:
-            raise ComfyError("No saved images")
+            raise ComfyError("No saved media")
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=False)
         receipt = []
-        for i, img in enumerate(images):
+        for i, (node_id, img) in enumerate(images):
             suffix = Path(img["filename"]).suffix.lower()
-            if suffix not in {".png", ".jpg", ".jpeg", ".webp"}:
+            mime = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                    ".webp": "image/webp", ".mp4": "video/mp4"}.get(suffix)
+            if not mime:
                 raise ComfyError("Unsupported format")
             query = parse.urlencode({k: img.get(k, "") for k in ("filename", "subfolder", "type")})
-            data = self._get("/view?" + query, binary=True)
-            valid = {".png": data.startswith(b"\x89PNG\r\n\x1a\n") and data[-8:-4] == b"IEND",
+            data = self._get("/view?" + query, binary=mime)
+            valid = {".mp4": len(data) > 16 and data[4:8] == b"ftyp",
+                     ".png": data.startswith(b"\x89PNG\r\n\x1a\n") and data[-8:-4] == b"IEND",
                      ".webp": data[:4] == b"RIFF" and data[8:12] == b"WEBP",
                      ".jpg": data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9")}
             if not valid.get(suffix, valid[".jpg"]):
-                raise ComfyError("Image signature mismatch")
+                raise ComfyError("Media signature mismatch")
             target = directory / f"asset-{i:03}{suffix}"
             target.write_bytes(data)
-            receipt.append(dict(file=target.name, sha256=hashlib.sha256(data).hexdigest()))
+            receipt.append(dict(node=node_id, file=target.name, sha256=hashlib.sha256(data).hexdigest()))
         return receipt
 
 
