@@ -19,12 +19,14 @@ ACTIONS = {
 }
 
 
-def workflow(subject, prefix, model=None, control=None, seed=307):
+def workflow(subject, prefix, model=None, control=None, seed=307, denoise=.32):
     """Make an API prompt, not a frontend canvas serialization."""
     if subject not in HUMANS:
         raise ValueError("human benchmark required")
     if bool(model) != bool(control):
         raise ValueError("checkpoint and matching depth ControlNet must be supplied together")
+    if not 0 < denoise <= 1:
+        raise ValueError("denoise must be in (0, 1]")
     graph = {}
 
     def node(i, op, **inputs):
@@ -57,7 +59,7 @@ def workflow(subject, prefix, model=None, control=None, seed=307):
         latent = node(12, "SetLatentNoiseMask", samples=encoded, mask=mask)
         sample = node(13, "KSampler", model=checkpoint, seed=seed, steps=24, cfg=5.,
                       sampler_name="euler", scheduler="normal", positive=cond, negative=["10", 1],
-                      latent_image=latent, denoise=.32)
+                      latent_image=latent, denoise=denoise)
         source = node(14, "VAEDecode", samples=sample, vae=vae)
     result = node(15, "ImageCompositeMasked", destination=rgb, source=source,
                   mask=mask, x=0, y=0, resize_source=False)
@@ -189,6 +191,7 @@ def main():
     parser.add_argument("--checkpoint", help="approved SD 1.5 checkpoint")
     parser.add_argument("--depth", help="matching SD 1.5 depth ControlNet")
     parser.add_argument("--seed", type=int, default=307)
+    parser.add_argument("--denoise", type=float, help="study strength, default 0.32")
     execution = parser.add_mutually_exclusive_group()
     execution.add_argument("--resume", help="collect a prior job ID without submitting a prompt")
     execution.add_argument("--queue", action="store_true", help="submit to local ComfyUI")
@@ -203,7 +206,10 @@ def main():
     if args.take and not re.fullmatch("[a-zA-Z0-9_-]{1,40}", args.take):
         parser.error("use a short alphanumeric take label")
     staged = args.take+"-"+prefix if args.take else prefix
-    graph = workflow(args.subject, staged, args.checkpoint, args.depth, args.seed)
+    if args.denoise is not None and not args.checkpoint:
+        parser.error("--denoise requires a study model pair")
+    graph = workflow(args.subject, staged, args.checkpoint, args.depth, args.seed,
+                     .32 if args.denoise is None else args.denoise)
     for layer in ("rgb", "depth", "mask"):
         filename = f"{prefix}-{layer}.png"
         data = (args.capture/filename).read_bytes()
