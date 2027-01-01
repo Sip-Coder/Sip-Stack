@@ -219,3 +219,42 @@ length change. The 22° flare review depends on probe selection. Record
 the uncertainty instead of picking a patch that clears both screens.
 Neither estimate proves that the skeleton stretches. For certification,
 use the evaluated rig's joint matrices before clothing deformation.
+
+## Evaluate soles between Blender keys
+
+The saved FK controls interpolate rotations. A foot pinned on adjacent
+keys can still dip between them. The disk check evaluates the actual
+world transform at ¼, ½ and ¾ of every key interval. Check both sole
+markers against the floor even in swing. Measure horizontal drift from
+the beginning of each uninterrupted contact. Check height only on
+contacts shared by both endpoints. Use the floor in the take, including
+the elevated Astra station. Frame numbers in the report start at one.
+
+| Compact rig | 30 Hz drift / depth (mm) | 60 Hz | 120 Hz |
+| --- | ---: | ---: | ---: |
+| Visitor 03 | 0.064 / 0.185 | 0.049 / 0.097 | 0.053 / 0.076 |
+| Porter | 0.151 / 0.419 | 0.043 / 0.148 | 0.015 / 0.046 |
+| Harvester | 0.191 / 0.639 | 0.049 / 0.225 | 0.013 / 0.069 |
+| Astra | 0.012 / 0.019 | 0.005 / 0.005 | 0.005 / 0.001 |
+
+Each column uses a fresh procedural capture at the requested rate,
+followed by transfer, bake and reload in Blender 4.3.2. Subdividing an
+existing action does not recover missing source detail. Use 30 Hz for
+the benchmark gate and 120 Hz when preparing these four compact rigs
+for slow playback. The optional strict check rejects drift above 0.1 mm,
+absolute planted height above 0.2 mm or penetration above 0.2 mm.
+At 120 Hz all four passed over 53,601 continuous marker samples. This
+covers discrete samples, without a continuous guarantee or shoe meshes.
+
+```sh
+CHROME=/usr/bin/chromium python capture.py --actor Harvester --hz 120 --out out/dense-input
+python pipeline.py out/dense-input/Harvester.json compact-build.json out/harvester-v002 \
+  --character village-harvester-compact --version v002 \
+  --source "Sip-Stack $(git rev-parse HEAD) Harvester 120 Hz local capture" \
+  --license "Internal experiment only. Rights review required." \
+  --frame 980 --yaw 25 --blender --strict-plants
+```
+
+Use `--strict-plants` after the clip argument of `check_bake.py` to
+reject a previously saved bake. Without the switch, inspect the
+`Subframes` JSON separately from keyed pose agreement.

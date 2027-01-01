@@ -32,6 +32,8 @@ The run record hashes the inputs and local tools. Keep the original take
 and build so their hashes can be verified. Pass the PNG to the
 [ComfyUI preview](CONDITIONING.md) separately. No worker is started.
 
+For slow playback use the [strict Blender sole check](BENCHMARKS.md#evaluate-soles-between-blender-keys).
+The default records between-key drift in the run JSON for review.
 The command stops on a target audit finding or an unreachable target
 over 0.1 mm. Use `transfer.py` separately to diagnose. Source warnings
 remain visible in the viewer. A requested Blender bake must reopen and

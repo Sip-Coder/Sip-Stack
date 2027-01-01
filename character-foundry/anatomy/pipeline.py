@@ -22,20 +22,25 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def make_rig(body, destination):
+def make_rig(body, destination, strict_plants):
     common = ["blender", "-b", "--factory-startup", "--disable-autoexec"]
     script = ["--python-exit-code", "1", "-P"]
     subprocess.run([*common, *script, HERE/"blender_bake.py", "--", body, destination],
                    check=True)
-    read = subprocess.run([*common, destination, *script, HERE/"check_bake.py", "--", body],
+    read = subprocess.run([*common, destination, *script, HERE/"check_bake.py", "--", body,
+                           *(["--strict-plants"] if strict_plants else [])],
                           check=True, text=True, stdout=subprocess.PIPE)
-    return [line for line in read.stdout.splitlines()
+    lines = read.stdout.splitlines()
+    contacts = next(json.loads(s[10:]) for s in lines if s.startswith("Subframes "))
+    return contacts, [line for line in lines
             if line.startswith(("Blender ", "PASS ", "Closed take "))]
 
 
 def run(clip, build, output, character, version, source, license_text, frame=0,
-        yaw=0., blender=False):
+        yaw=0., blender=False, strict_plants=False):
     import PIL
+    if strict_plants and not blender:
+        raise ValueError("Strict plants require Blender")
     if output.exists():
         raise FileExistsError(output)
     original = json.loads(clip.read_text())
@@ -73,7 +78,9 @@ def run(clip, build, output, character, version, source, license_text, frame=0,
                         pillow=PIL.__version__, tools={p.name: digest(p) for p in sorted(
                             [*HERE.glob("*.py"), HERE/"review.html"]) if not p.name.startswith("test_")})
         if blender:
-            evidence["blender"] = make_rig(body, artifact("fk", "blend"))
+            contacts, evidence["blender"] = make_rig(body, artifact("fk", "blend"), strict_plants)
+            evidence["subframes"] = contacts
+            print("Between-key sole check", json.dumps(contacts))
             emit("fk", "blend", None)
         emit("run", "json", json.dumps(evidence, indent=2, allow_nan=False).encode())
         stage.rename(output)
@@ -88,4 +95,5 @@ if __name__ == "__main__":
     parser.add_argument("--frame", type=int, default=0)
     parser.add_argument("--yaw", type=float, default=0)
     parser.add_argument("--blender", action="store_true")
+    parser.add_argument("--strict-plants", action="store_true")
     run(**vars(parser.parse_args()))
