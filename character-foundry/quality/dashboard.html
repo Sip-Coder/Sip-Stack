@@ -4,6 +4,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#193030;font:15px/1.5 system-ui}header{background:#123533;color:#fff;padding:28px 5%}header small{letter-spacing:.16em;color:#9ddaba}h1{font:normal 38px Georgia;margin:6px 0}h2{font-size:19px}main{max-width:1500px;margin:auto;padding:12px 5%}
 #stats,nav,.grid{display:flex;gap:12px;flex-wrap:wrap}#stats>div,aside,article,details{background:white;padding:15px;border:1px solid #d4ded9;border-radius:8px}#stats>div{flex:1;min-width:120px}strong{display:block;font-size:26px}nav{margin:16px 0}input,select,button{background:white;border:1px solid #b7c9bf;border-radius:5px;font:inherit;padding:8px}input{flex:1;min-width:140px}button{cursor:pointer;color:#164f49;text-align:left}button:hover,button[aria-current=true]{background:#e1f3ea;border-color:#167a69}aside{flex:1;min-width:min(100%,345px);overflow:auto;max-height:76vh}article{flex:1.35;min-width:min(100%,360px);overflow-wrap:anywhere}aside button{width:100%;margin:3px 0}small{display:block;color:#526963}.reject{color:#a41928}.warning{color:#8a4804}.pass{color:#07684f}.untested{color:#687373}b{text-transform:uppercase;font-size:12px;letter-spacing:.05em}summary{cursor:pointer}details{margin:10px 0}pre{white-space:pre-wrap;font-size:13px}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #e1e7e2;padding:5px}td:last-child{text-align:right}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px;margin:12px 0}.views div{background:#e6eee9;text-align:center;padding:5px;border-radius:6px}.views img{display:block;width:100%;max-width:160px;margin:auto}
+@media(max-width:740px){aside{max-height:240px}h1{font-size:30px}}
 </style>
 <header><small>SIP CHARACTER FOUNDRY &nbsp; / &nbsp; QUALITY</small><h1>Remediation queue</h1><span id="revision"></span></header>
 <main>
@@ -11,7 +13,7 @@
 <p>Each point requires a complete measured category. Partial screens, warnings, pending reviews and untested areas earn no credit. Release requires independent sign-off.</p>
 <details><summary id="gate"></summary><div id="checks"></div></details>
 <details><summary>Coverage by category</summary><div id="coverage"></div></details>
-<nav><input id="query" placeholder="Name, collection or ID" aria-label="Search"><select id="kind" aria-label="Kind"><option value="">All kinds</option></select><select id="category" aria-label="Category"><option value="">All categories</option></select><select id="state" aria-label="Result"><option value="">All results</option></select></nav>
+<nav><input id="query" placeholder="Name, collection or #ID" aria-label="Search"><select id="kind" aria-label="Kind"><option value="">All kinds</option></select><select id="category" aria-label="Category"><option value="">All categories</option></select><select id="state" aria-label="Result"><option value="">All results</option></select></nav>
 <small id="count"></small>
 <div class="grid"><aside id="list" aria-label="Ranked appearances"></aside><article id="card" aria-live="polite"></article></div>
 </main>
@@ -28,7 +30,7 @@ $('revision').textContent='Source '+data.revision.slice(0,12)+' · '+data.cards.
 for(const [key,value] of [['Rejected',data.decisions.reject||0],['On hold',data.decisions.hold||0],
   ['With warnings',data.cards.filter(c=>Object.values(c.status).includes('warning')).length],
   ['Screened',data.cards.filter(c=>c.evidence.screen).length],
-  ['Gate passes',checks.filter(([,v])=>v.status==='pass').length+'/'+checks.length]]){
+  ['Four views',data.cards.filter(c=>Object.keys(c.evidence.frames||{}).length===4).length],['Gate passes',checks.filter(([,v])=>v.status==='pass').length+'/'+checks.length]]){
   add(add($('stats'),'div',key),'strong',value);
 }
 $('gate').textContent='Production gate · '+(data.production.complete?'complete':'incomplete or failed');
@@ -45,19 +47,34 @@ function select(c,button){
   add(host,'h2',c.name+' · '+c.verified+'/'+categories.length+' verified');
   add(host,'b',c.decision,c.decision);
   for(const [level,k,label,value] of c.findings)add(host,'p',k+' · '+label+' · '+value,level);
+  if(c.findings.some(f=>f[2]==='triangles'))
+    add(host,'p','Profile this appearance on target hardware. Separate props and grouped actors before proposing a lower-detail mesh.');
+  if(c.evidence.oar_contact)
+    add(host,'p','Inspect the grip under load and during recovery. Confirm whether pad compression is intentional before changing the contact surface.');
+  if(c.findings.some(f=>f[1]==='views'))
+    add(host,'p','Check camera framing and visible geometry before escalating the render.');
+  if(c.evidence.frames){
+    const frames=add(host,'section','','views');
+    for(const [view,f] of Object.entries(c.evidence.frames)){
+      const item=add(frames,'div');
+      const im=add(item,'img');im.alt=c.name+' · '+view;im.src='data:image/png;base64,'+f.png;
+      add(item,'small',view);
+    }
+  }
+  if(c.evidence.emulation)add(host,'p','Software emulation · '+c.evidence.emulation.p95.toFixed(1)+' ms p95 · physical device untested');
   const table=add(host,'table');
   for(const [k,v] of Object.entries(c.status)){
     const row=add(table,'tr');add(row,'td',k);add(row,'td',v,v);
   }
   const extra=add(host,'details');add(extra,'summary','Measurements and evidence');
-  add(extra,'pre',JSON.stringify(c.evidence,null,2));
+  add(extra,'pre',JSON.stringify(c.evidence,(k,v)=>k==='png'?undefined:v,2));
   const limits=add(host,'details');add(limits,'summary','Minimum samples and limits [warning, rejection]');
   add(limits,'pre',JSON.stringify(data.categories,null,2));
 }
 function filter(){
   const list=$('list');list.replaceChildren();$('card').replaceChildren();
   const q=$('query').value.trim().toLowerCase(),k=$('kind').value,a=$('category').value,s=$('state').value;
-  const rows=data.cards.filter(c=>(!q||[c.name,c.tab].join(' ').toLowerCase().includes(q)||String(c.id)===q)&&
+  const rows=data.cards.filter(c=>(!q||[c.name,c.tab].join(' ').toLowerCase().includes(q)||String(c.id)===q||'#'+c.id===q)&&
     (!k||k===c.kind)&&(!s||(a?c.status[a]===s:Object.values(c.status).includes(s))));
   $('count').textContent=rows.length+' shown · Ranked by rejection count, warnings, review flags and missing coverage';
   for(const c of rows){

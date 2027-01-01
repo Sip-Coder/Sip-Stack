@@ -7,6 +7,9 @@ import json
 from pathlib import Path
 from source import revision as source_revision
 
+from gallery import gallery_entry
+from summary import markdown
+from production import oar_contact
 from policy import POLICY, ORDER, evaluate, number, screen
 
 HERE = Path(__file__).resolve().parent
@@ -78,7 +81,7 @@ def verify_observations(artifact, category, sample, i, row, revision):
         raise ValueError("Mobile certification needs a physical target")
 
 
-def assess(i, row, revision, scan=None, evidence=None):
+def assess(i, row, revision, scan=None, evidence=None, gallery=None, profile=None, log=""):
     status = dict.fromkeys(POLICY, "untested")
     findings, traces = [], {}
     portrait = ROOT / "docs/people" / row["image"]
@@ -94,6 +97,20 @@ def assess(i, row, revision, scan=None, evidence=None):
             findings.extend(screen(record["metrics"]))
             for key in ("mesh", "materials", "gpu"):
                 status[key] = "partial"
+    if gallery:
+        frames, flags = gallery_entry(gallery, i, revision, row)
+        findings.extend(flags)
+        if frames:
+            status["views"] = "partial"
+            traces["frames"] = frames
+    if profile and (path := profile/f"{i}.json").is_file():
+        record = json.loads(path.read_text())
+        if "error" in record:
+            findings.append(("review", "mobile", "emulation failed", record["error"]))
+        else:
+            match(record, i, row, revision)
+            traces["emulation"] = record["metrics"]["emulation"]
+            status["mobile"] = "partial"
     folders = evidence if isinstance(evidence, list) else [evidence]
     for folder in folders:
         if not folder or not (path := folder / f"{i}.json").exists():
@@ -113,6 +130,12 @@ def assess(i, row, revision, scan=None, evidence=None):
                 verify_observations(artifact, category, sample, i, row, revision)
             findings.extend((level, category, key, value) for level, key, value in issues)
             traces[category] = sample
+    contact = oar_contact(log, row)
+    if contact:
+        traces["oar_contact"] = contact
+        if status["contact"] == "untested":
+            status["contact"] = "partial"
+        findings.extend((level, "contact", key, value) for level, key, value in contact["issues"])
     for level, key, *_ in findings:
         status[key] = min(level, status[key], key=ORDER.index)
     return dict(id=i, name=row["name"], tab=row["tab"], kind=row["kind"],
@@ -128,18 +151,21 @@ def priority(card):
             list(card["status"].values()).count("pass"), card["id"])
 
 
-def build(revision, scan=None, evidence=None, gate=None):
+def build(revision, scan=None, evidence=None, gate=None, gallery=None, profile=None):
     rows = inventory()
-    cards = sorted((assess(i, r, revision, scan, evidence) for i, r in enumerate(rows)),
-                   key=priority)
+    log = ""
     production = gate_results(checks(), "", None)
     if gate:
         if (gate / "revision").read_text().strip() != revision:
             raise ValueError("Production gate revision mismatch")
         exit_path = gate / "gate.exit"
-        production = gate_results(checks(), (gate / "gate.log").read_text(),
+        log = (gate / "gate.log").read_text()
+        production = gate_results(checks(), log,
                                   int(exit_path.read_text()) if exit_path.exists() else None)
-    return dict(schema=1, revision=revision, production=production, categories=POLICY,
+    cards = sorted((assess(i, r, revision, scan, evidence, gallery, profile, log) for i, r in enumerate(rows)),
+                   key=priority)
+    return dict(schema=1, revision=revision, qa_revision=source_revision(),
+                production=production, categories=POLICY,
                 kinds=Counter(r["kind"] for r in rows),
                 coverage={k: Counter(c["status"][k] for c in cards) for k in POLICY},
                 decisions=Counter(c["decision"] for c in cards), cards=cards)
@@ -147,8 +173,14 @@ def build(revision, scan=None, evidence=None, gate=None):
 
 def write_report(data, out):
     out.mkdir(parents=True, exist_ok=True)
+    (out / "summary.md").write_text(markdown(data))
     raw = json.dumps(data, ensure_ascii=False, allow_nan=False)
-    (out / "report.json").write_text(raw)
+    # Keep the JSON export searchable. Only the offline viewer needs image bytes.
+    compact = json.loads(raw)
+    for card in compact["cards"]:
+        for frame in card["evidence"].get("frames", {}).values():
+            frame.pop("png")
+    (out / "report.json").write_text(json.dumps(compact, ensure_ascii=False))
     html = (HERE / "dashboard.html").read_text().replace("/*REPORT*/", raw.replace("<", r"\u003c"))
     (out / "index.html").write_text(html)
     print(data["decisions"], "production complete", data["production"]["complete"])
@@ -158,9 +190,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
     parser.add_argument("--evidence", action="append", type=Path)
-    for option in ("scan", "gate"):
+    for option in ("scan", "gate", "gallery", "profile"):
         parser.add_argument("--" + option, type=Path)
     parser.add_argument("--revision")
     args = parser.parse_args()
     sha = source_revision(args.revision)
-    write_report(build(sha, args.scan, args.evidence, args.gate), args.out)
+    write_report(build(sha, args.scan, args.evidence, args.gate, args.gallery, args.profile), args.out)
