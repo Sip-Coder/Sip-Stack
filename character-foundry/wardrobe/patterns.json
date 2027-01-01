@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "fabrics": {
+    "quilt":  {"color":"#312932","roughness":0.78,"gsm":320,"thickness":3.2,"weave":"twill"},
+    "twill":  {"color":"#ece1c7","roughness":0.76,"gsm":255,"thickness":0.7,"weave":"twill"},
+    "canvas": {"color":"#ad7425","roughness":0.82,"gsm":280,"thickness":0.9,"weave":"plain"},
+    "denim":  {"color":"#345072","roughness":0.79,"gsm":350,"thickness":1.1,"weave":"twill"},
+    "wool":   {"color":"#d4bb8a","roughness":0.91,"gsm":180,"thickness":2.5,"weave":"knit"},
+    "hide":   {"color":"#835433","roughness":0.54,"gsm":730,"thickness":1.9,"weave":"grain"},
+    "silk":   {"color":"#9c2948","roughness":0.43,"gsm":95,"thickness":0.35,"weave":"satin"}
+  },
+  "garments": {
+    "jacket": {
+      "reference":"Sippy","fabric":"quilt","layer":2,
+      "panels":{"front":[246,259,444,2],"back":[492,518,444,1],"welt":[128,128,18,2],"placket":[25,25,444.05,2]},
+      "joins":[["front.0.left","back.0.right"],["front.1.right","back.0.left"],["front.0.right","placket.0.left"],["front.1.left","placket.1.right"]],
+      "features":[["front",0.5,0.69,"welt pocket"],["placket",0.5,0.22,"zip pull"],["back",0.5,0.55,"bias quilt"]]
+    },
+    "cargo": {
+      "reference":"Sippy","fabric":"twill","layer":1,
+      "panels":{"leg":[300,183,702,4],"patch":[132,132,150,2],"gusset":[34,34,150,4],"flap":[140,140,46,2],"waistband":[760,760,38,1]},
+      "joins":[["leg.0.left","leg.1.right"],["leg.2.right","leg.3.left"],["patch.0.left","gusset.0.right"],["patch.0.right","gusset.1.left"],["patch.1.left","gusset.2.right"],["patch.1.right","gusset.3.left"]],
+      "features":[["leg",0.53,0.40,"bellows pocket"],["flap",0.5,0.65,"button"],["waistband",0.5,0.5,"belt loop"]]
+    },
+    "bolero": {
+      "reference":"Roma","fabric":"canvas","layer":2,
+      "panels":{"front":[202,205,380,2],"back":[404,410,380,1],"sleeve":[295,189,430,2],"cuff":[189,189,40,2],"binding":[18,18,380,2]},
+      "joins":[["sleeve.0.bottom","cuff.0.top"],["sleeve.1.bottom","cuff.1.top"],["front.0.left","back.0.right"],["front.1.right","back.0.left"]],
+      "features":[["sleeve",0.5,0.37,"vine embroidery"],["front",0.27,0.49,"crossbody strap"],["cuff",0.25,0.5,"topstitch"]]
+    },
+    "apron": {
+      "reference":"Hummin","fabric":"denim","layer":3,
+      "panels":{"bib":[224,308,267,1],"skirt":[308,414,345,1],"strap":[26,26,420,2],"patch":[138,138,112,1]},
+      "joins":[["bib.0.bottom","skirt.0.top"]],
+      "features":[["bib",0.50,0.45,"satin embroidery"],["skirt",0.5,0.35,"patch pocket"],["strap",0.5,0.12,"buckle"]]
+    },
+    "scarf": {
+      "reference":"Hummin","fabric":"wool","layer":4,
+      "panels":{"band":[143,143,1100,1],"tail":[104,108,370,1]},
+      "joins":[],"features":[["tail",0.5,0.94,"short fringe"],["band",0.5,0.5,"rolled fold"]]
+    },
+    "pouch": {
+      "reference":"Hummin","fabric":"hide","layer":5,
+      "panels":{"face":[119,119,91,2],"gusset":[32,32,91,2],"lid":[119,119,64,1],"base":[119,119,32,1]},
+      "joins":[["face.0.top","lid.0.top"],["face.0.bottom","base.0.top"],["face.1.bottom","base.0.bottom"],["face.0.left","gusset.0.right"],["face.0.right","gusset.1.left"]],
+      "features":[["lid",0.5,0.66,"brass stud"],["face",0.5,0.4,"belt keeper"]]
+    },
+    "bow": {
+      "reference":"Accessory study","fabric":"silk","layer":5,
+      "panels":{"loop":[54,54,166,2],"knot":[25,25,90,1],"tail":[38,44,128,2],"neckband":[18,18,370,1]},
+      "joins":[],"features":[["loop",0.5,0.5,"return fold"],["knot",0.5,0.5,"gather"],["tail",0.5,0.92,"turned hem"]]
+    }
+  }
+}
