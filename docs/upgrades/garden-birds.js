@@ -233,6 +233,9 @@ export function gardenBird(root,name) {
   const swallow=astra||name==='Swallow';
   const sweep=swallow?.41:gull?.15:.29;
   const cadence=1.68+.021*rate;
+  const king=name==='Kingfisher',finch=name==='Finch';
+  const settle=gull?.44:king?.29:finch?.18:.24;
+  const breath=gull?2.3:king?3.04:finch?4.21:3.76;
   return t=>{
     const clock=(t+10)%27;
     const air=astra?1:ease(clock,7,8.2)*(1-ease(clock,24.7,26.8));
@@ -249,8 +252,16 @@ export function gardenBird(root,name) {
     // and heave only start once the support is moving away.
     const flight=air*rise;
     const bank=flight*(astra?-.248+.142*cos(1.53*t):.314*sin(.89*t));
-    const scan=(1-air)*(sin(2.14*t)*.52+.34*sin(3.2*t));
-    const glance=(1-air)*ease(clock,4,4.69)*(1-ease(clock,5.6,6.33));
+    // Look, hold, then face the landing point before the sideways hop.
+    // A kingfisher watches below for longer. A finch checks both sides.
+    const watch=astra?0:ease(clock,0,.32)*(1-ease(clock,6.42,7));
+    const look=at=>ease(clock,at,at+settle);
+    const scan=-.41*look(.37)+(finch?1.02:.83)*look(1.47)
+      -(finch?.61:.42)*look(2.46)+.28*look(3.93)-.53*look(finch?4.89:5.76);
+    const glance=watch*ease(clock,4,4+settle)*(1-ease(clock,king?5.96:5.28,6.4));
+    const quiet=watch*(1-arc);
+    const inhale=quiet*sin(breath*t+.13*sin(1.39*t));
+    head.position.y=.083+.003*inhale;
     const load=astra?0:depth*(press(clock,26.8,26.87,27)+press(clock,jump-.23,jump-.085,jump)
       +.76*press(clock,land,land+.075,land+.25)+press(clock,7,7.32,7.46));
     bird.position.set(bird.scale.x*(1-rise)*(ease(hop,.07,.93)-.5)*.113,
@@ -268,9 +279,10 @@ export function gardenBird(root,name) {
     bend?.(load,.42*ease(arc+rise*5,0,.72)*(1-ease(rise,.12,.44)));
     // Counter the torso pitch and roll while tracking the landing spot.
     const focus=astra?0:press(clock,24.7,26.6,27);
-    head.rotation.set(.21*(1-air)+.56*glance+.055*cos(4*t)-.72*bird.rotation.x+.13*focus,
-      (scan+.151*sin(2.41*t)-.53*bank)*(1-.85*focus),-.88*bank+.069*sin(4*t));
-    eye.scale.y=1-.945*ease(sin(t*cadence+.49+.021*rate+.19*sin(.83*t)),.984,1);
+    head.rotation.set(.21*(1-air)+(king?.64:gull?.28:.48)*glance+.055*cos(4*t)*(1-quiet)-.72*bird.rotation.x+.13*focus,
+      (watch*scan+.151*sin(2.41*t)*(1-watch)-.53*bank)*(1-.85*focus),
+      -.88*bank+.069*sin(4*t)*(1-.9*quiet));
+    eye.scale.y=1-.945*(1-focus)*ease(sin(t*cadence+.49+.021*rate+.19*sin(.83*t)),.984,1);
     tail.rotation.set(-.099+.071*force*sin(phase-.91),.31*bank,.17*bank);
     tail.scale.x=.88+.29*force+.23*(1-air);
     // Retract on the rising half-stroke. The outer feathers trail
