@@ -60,3 +60,7 @@ Use `--actor host` for a single take. The browser loads the same upgraded actors
 At the initial benchmark, the host's raised hand peaked around 3.07 s on one side and 5.97 s on the other. Scrub each alongside its own elbow and shoulder, then compare the settling beats. Carry that ordering into a new action only when the supporting hand and task warrant it. Preserve the prop contact over any expressive overlay.
 
 The host's endpoint position error was below 0.01 mm and its largest endpoint velocity mismatch about 0.036 m/s. Visitor 03's observed planted drift was below 0.001 mm. Review the Porter's left ankle near 7.3 s and both heroes' roll around 8.4–9.2 s. These exceeded generic thresholds. Inspect impact and support frames before editing. Intentional fast actions should have their own acceptance limits.
+
+## Reference preparation
+
+See [ComfyUI recipes](workflows/README.md) for the CPU video pass and the separate Wan and AnimateDiff lanes.
