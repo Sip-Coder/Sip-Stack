@@ -19,7 +19,7 @@ async ({take, target, cues, sockets, closeLoop, balance}) => {
   const offsets = rig.joints.map((j,k) =>
     new T.Vector3(j.rotation.x,j.rotation.y,j.rotation.z).sub(idle[k]));
   root.updateMatrixWorld(true);
-  const stance = balance && window.balanceStudy(T,rig,take);
+  const stance = balance ? window.balanceStudy(T,rig,take) : null;
   const fit = sockets && window.fitSockets(T, rig, take, sockets === 'solve', stance);
   const {points, fps} = take;
   const times = points.armL.map((_, i) => i/fps);

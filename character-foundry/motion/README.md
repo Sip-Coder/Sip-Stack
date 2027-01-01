@@ -167,3 +167,7 @@ Both actors reproduced the 93 mm lateral shift over 411 keys with ankle translat
 Run `python intervals.py /tmp/takes/visitor.json` to review every part of a take without trimming to the end of the action. Start is inclusive, stop exclusive. Divide each index by the reported fps for seconds. The --hold option defaults to 0.5 seconds. A hold stays within the freeze radius of its first sample. Fully planted windows are labelled when contact masks are present. A repeat needs three copies with at least 1 cm RMS motion about their mean. The score uses RMS differences between adjacent copies divided by that motion. Use --limits to set the freeze and repeat thresholds.
 
 These are review candidates. A held grip or a parent joint pivot can be stationary by design. Parent subtraction removes translation only. Pair the position analysis with rotation and video review. The first five-performer scan found holds in four takes and no qualifying repeated sequence at the default tolerance. A synthetic test puts a repeated gesture between two unrelated movements to verify detection away from the endpoint.
+
+### Integration smoke test
+
+After capturing the full host JSON and the seven-second tracked take, run `python smoke_transfer.py http://127.0.0.1:8758 /tmp/takes/host.json /tmp/pour/tracked.json`. This exercises the plain arm, acting, wrist-only and planted-stance paths on real browser rigs. The script uses temporary outputs. Run it alongside the standard-library unit tests when changing any optional layer.
