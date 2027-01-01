@@ -4,7 +4,7 @@ Offline diagnostics for artists and rig reviewers. Nothing here loads into the s
 
 ## Quick check
 
-Run in this directory with Python 3.10+ and NumPy. Write generated files outside the checkout.
+Use Python 3.11+ with NumPy, Pillow, Playwright and jsonschema 4.18+ for the full suite. The basic clip checker uses NumPy alone. Write generated files outside the checkout.
 
 ```sh
 python -m unittest discover -v
@@ -85,3 +85,14 @@ For the three benchmark rigs with a labeled loft, run the [contact sweep](crossi
 ## Native skinning comparison
 
 The [Blender twist control](anatomy.md#blender-control-for-corrective-shape-keys) compares linear blending, Preserve Volume and four driven pre-skin corrective keys at every degree through a signed twist and return.
+
+## Export an experiment
+
+Keep studies local until approved. To bundle a trusted local PNG, HTML report, Blender fixture or ZIP archive with the [shared contract](../README.md#team-contract), prepare a JSON run record. Include the full 40-character source commit as `revision`, actor and pose, source permissions, tool versions, input hashes, commands and any graph, model, settings and seed information. Example for a synthetic fixture with unresolved rights and a fresh output directory
+
+```sh
+python experiment.py /tmp/twist.blend /tmp/run.json /tmp/twist-review \
+  --character twist-fixture-001 --kind deformation --version v001 --license-terms pending
+```
+
+The packager copies the artifact and run record, verifies their hashes and writes an adjacent manifest last. It sets the stage to experiment and every review to untested. The shared gate must reject this stage even if the local measurements pass. Keep the exact record with the asset. Increment the version when bytes change. The helper checks structure and integrity only. It cannot establish ownership, authorize publication or promote a candidate.
