@@ -9,7 +9,7 @@ from source import revision as source_revision
 
 from gallery import gallery_entry
 from summary import markdown
-from production import oar_contact
+from production import oar_contact, scoped_results
 from policy import POLICY, ORDER, evaluate, number, screen
 
 HERE = Path(__file__).resolve().parent
@@ -179,9 +179,16 @@ def build(revision, scan=None, evidence=None, gate=None, gallery=None, profile=N
         log = (gate / "gate.log").read_text()
         production = gate_results(checks(), log,
                                   int(exit_path.read_text()) if exit_path.exists() else None)
+    supporting = scoped_results(rows, log, production['checks'])
     cards = []
     for i, row in enumerate(rows):
         card = assess(i, row, revision, scan, evidence, gallery, profile, log, lineage)
+        if i in supporting:
+            card["evidence"]["production"] = supporting[i]
+            for item in supporting[i]:
+                for category in item["categories"]:
+                    if card["status"][category] == "untested":
+                        card["status"][category] = "partial"
         if str(i) in errors:
             card["findings"].append(("review", "views", "comparison incomplete", errors[str(i)]))
             card["status"]["views"] = min(card["status"]["views"], "review", key=ORDER.index)

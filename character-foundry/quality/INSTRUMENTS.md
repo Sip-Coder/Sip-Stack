@@ -38,3 +38,7 @@ The authoritative list comes from tools/character-gate.py. Preserve every assert
 | wildlife-perch, wildlife-waterfowl, campus-herd | Perching, paddling, stance and grazing | Species-specific reference ranges |
 
 Do not distribute a suite-level pass over all appearances. A browser test can target one pose or one rig. Mobile hardware, full provenance, graph replay and commercial review need independent evidence.
+
+### Scope and units
+
+The production adapter retains individual readings only when a named section has a completed pass and a specific subject key. It uses the production gallery ordering for ISG visitor numbers, direct cast indices for campus jobs and wildlife, and exact collection plus name for unique roles. Its coverage is partial. Aggregates such as a minimum over a whole collection stay at suite level. Retained readings preserve the original test’s names and units. Check the linked check-upgrade script before comparing them. Only normalized independent samples can earn a verified point.
