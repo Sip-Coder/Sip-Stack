@@ -21,8 +21,9 @@ export function guideServo(root) {
       rest,stride*Math.min(k,23)+6*j+(k===24?1:0)));
     return {center:center.divideScalar(20),rotation:new T.Quaternion(),shift:new T.Vector3()};
   });
-  const hinge=rings[13].center;
-  const proximal=hinge.clone().sub(rings[8].center).normalize();
+  const socket=rings[8].center,hinge=rings[13].center;
+  const relative=new T.Matrix4(),turn=new T.Matrix4();
+  const proximal=hinge.clone().sub(socket).normalize();
   const distal=rings[24].center.clone().sub(hinge).normalize();
   const corner=[0,1,1,0,1,0];
   const v=new T.Vector3(),axis=new T.Vector3(.52,0,-.86).normalize();
@@ -47,6 +48,23 @@ export function guideServo(root) {
     // Oppose the palm as the fingers curl. Keep a bend even at full reach.
     const angle=.025-.21*up.dot(fingers);
     full.setFromAxisAngle(axis,angle);
+
+    // The heel rolls out before the index opens. Limit that roll at the
+    // socket in palm space so the tip still points back into the grip.
+    relative.copy(palm.matrix).invert().multiply(thumb.matrix);
+    v.copy(distal).applyQuaternion(full).transformDirection(relative);
+    const inward=Math.atan2(v.x,v.y);
+    // Leave space for the passing index, then turn further in at full reach.
+    const stop=.025+.02*T.MathUtils.smoothstep(-inward,.25,.36);
+    const delta=stop-inward,ease=.075;
+    if(delta>-ease){
+      // Round the stop so the socket picks up speed continuously.
+      const roll=delta>=ease?delta:(delta+ease)**2/(4*ease);
+      turn.makeRotationAxis(v.set(0,0,-1).transformDirection(relative.invert()),roll);
+      turn.setPosition(v.copy(socket).applyMatrix4(turn).negate().add(socket));
+      thumb.matrix.multiply(turn);
+    }
+
     for(let k=9;k<rings.length;k++){
       const {rotation,shift,weight,base,center}=rings[k];
       rotation.setFromAxisAngle(axis,angle*weight).multiply(base);
