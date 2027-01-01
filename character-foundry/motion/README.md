@@ -35,3 +35,28 @@ Review flags locate candidates for video inspection. A planted foot, deliberate 
 | seam, velocity | For a loop containing both endpoints, compare end positions and second-order endpoint velocities in m and m/s. Remove intended root travel before testing a locomotion cycle. |
 
 The analyzer never infers support from a slow hand or a stationary camera. It accepts additional metadata for provenance and annotations.
+
+## Sample the five benchmarks
+
+Serve the existing studio with `python -m http.server 8758 --bind 127.0.0.1 --directory ../../docs`. In a second terminal in this directory, use a Python environment with Playwright and Chromium. Set CHROME to the browser executable when using a system installation. Use a fresh output directory for films. FFmpeg with H.264 encoding is needed only for the film.
+
+```sh
+python -B capture.py http://127.0.0.1:8758 /tmp/takes --film
+python -B verify_capture.py /tmp/takes
+python -B benchmarks.py /tmp/takes
+```
+
+Use `--actor host` for a single take. The browser loads the same upgraded actors as the studio. The reference film uses neutral orthographic lighting and the clip's actual clock. The adapter exports separate `<actor>.json` and `<actor>.review.json` files. The CSV lists each landmark and its highest point in time. Blank cells represent measurements that do not apply.
+
+| Performer | How to read the take |
+|---|---|
+| Winery tasting host | Use the stem-and-bottle performance in shots-1. Grip transforms carry the hands. The preceding seam transforms coincide with the elbows. Test the complete cycle with the repeated endpoint. |
+| ISG Visitor 03 | Recover gallery travel before measuring the live heel and toe vertices. The two hands are mesh centroids. Only this take has explicit plant masks. |
+| Village Porter | Remove the opposing camera translation and convert village units to metres. Inspect the ankles against the case and the wrist holds. |
+| Heroes Roma and Sippy | Run the full test-floor sequence in 60 Hz controller ticks, sampled at 30 Hz with camera follow removed. Review walk, run, jump, roll, expression and rest separately. Foot joint origins do not identify the loaded sole. |
+
+### First review
+
+At the initial benchmark, the host's raised hand peaked around 3.07 s on one side and 5.97 s on the other. Scrub each alongside its own elbow and shoulder, then compare the settling beats. Carry that ordering into a new action only when the supporting hand and task warrant it. Preserve the prop contact over any expressive overlay.
+
+The host's endpoint position error was below 0.01 mm and its largest endpoint velocity mismatch about 0.036 m/s. Visitor 03's observed planted drift was below 0.001 mm. Review the Porter's left ankle near 7.3 s and both heroes' roll around 8.4–9.2 s. These exceeded generic thresholds. Inspect impact and support frames before editing. Intentional fast actions should have their own acceptance limits.
