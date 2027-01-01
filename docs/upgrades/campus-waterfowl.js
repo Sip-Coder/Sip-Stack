@@ -155,7 +155,7 @@ export function waterfowl(root,id) {
     const dip=ease(-sin(1.217*t+id),.47,.98),bow=(swan?.23:goose?.196:.153)*dip;
     // The study tracks the mean swimming speed. Each push adds a small
     // surge along the heading, with peak speed 15° after mid-stroke.
-    const heading=-.19+.196*sin(.83*t),surge=-.012*sin(2*phase-PI/6);
+    const heading=-.19+.196*sin((.69+.04*(id-8))*t+id*1.31),surge=-.012*sin(2*phase-PI/6);
     hull.rotation.set(.046*sin(phase),heading,.022*cos(phase*2),'YXZ');
     hull.position.set(surge*cos(heading),.008*cos(phase*2)+.004*cos(2.46*t),-surge*sin(heading));
     wingPair.rotation.z=.009*sin(phase*2)-.015*dip;
@@ -182,9 +182,13 @@ export function waterfowl(root,id) {
     p.needsUpdate=true;neck.geometry.computeVertexNormals();
     q.setFromEuler(turn.set(0,yaw,pitch,'YXZ'));
     head.position.copy(top).sub(origin).applyQuaternion(q).add(origin);
-    head.rotation.set(.021*scan,look*1.46,-.073-.19*dip+.032*cos(phase-.37),'YXZ');
-    jaw.rotation.z=-.088*Math.max(0,sin(t*2.93))**14*(.2+.8*dip);
-    const blink=Math.max(0,cos(1.98*t+id))**166;
+    // Stabilize the eye line against paddle roll and pitch in the
+    // forward frame. Keep the hull heading and deliberate feeding bow.
+    q.setFromEuler(turn.set(.84*hull.rotation.x,0,.84*hull.rotation.z,'YXZ')).invert();
+    head.rotation.set(.009*scan,look*1.46,-.073-.19*dip+.012*cos(phase-.37),'YXZ');
+    head.quaternion.premultiply(q);
+    jaw.rotation.z=-.088*Math.max(0,sin(t*2.93+.67*id))**14*(.2+.8*dip);
+    const blink=Math.max(0,cos(1.98*t+id+.21*sin(.89*t+id)))**166;
     for(const eye of eyes)eye.scale.y=1-.948*blink;
   };
 }
