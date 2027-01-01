@@ -1,6 +1,6 @@
 // Reuse the rehearsal's held pose and camera basis. Crop optically before
 // rasterization, never upscale a screenshot to decide lid or lip contact.
-({root,camera,renderer,scene,center,up,normal,span,take})=>{
+({root,camera,renderer,scene,center,up,normal,span,take,pair})=>{
   const images={}, windows=[];
   const render=(tick,key)=>{
     root.userData.animate(tick/take.fps,0);
@@ -37,6 +37,11 @@
     render(mid,'repeat');
     if(images.repeat!==images['eyes_'+mid])throw Error('Non-repeatable eyelids');
     delete images.repeat;
+  }
+  if(pair){
+    aim(2.4,.9,768,.35,45);
+    for(const i of [58,64,66,70,71,72,76])render(i,'angle_'+i);
+    return {images,windows};
   }
   const cues={rest:0,welcome:123,concern:234,surprise:340,settle:420};
   for(const angle of [0,55,90]){

@@ -1,4 +1,4 @@
-async ([index, expected, duration=0, take=null, stride=4, anchors=null]) => {
+async ([index, expected, duration=0, take=null, stride=4, anchors=null, correctLid=false]) => {
   const T = await import('three');
   const {revision} = await import('../upgrades/revision.js');
   const {dispose} = await import('./models.js');
@@ -6,6 +6,7 @@ async ([index, expected, duration=0, take=null, stride=4, anchors=null]) => {
   if (row.name !== expected || row.tab !== (index < 2 ? 'Heroes' : 'Uni'))
     throw Error('Review changed cast index ' + index);
   const root = take ? await window.facePreview(index,take) : await revision(row, new AbortController().signal);
+  if (correctLid) window.lidStudy(root);
   const scene = new T.Scene(), renderer = new T.WebGLRenderer({antialias:true});
   const sun = new T.DirectionalLight(0xfff5e7, 1.85);
   scene.add(root, sun, sun.target, new T.HemisphereLight(0xfffaff,0xffe7da,1.75));
@@ -55,7 +56,7 @@ async ([index, expected, duration=0, take=null, stride=4, anchors=null]) => {
       root.getObjectsByProperty('name','Roma face and band').find(n=>n.material.metalness<.1))
       : lids.parent;
     if (window.detailStudy) {
-      const report=window.detailStudy({root,camera,renderer,scene,center,up,normal,span,take});
+      const report=window.detailStudy({root,camera,renderer,scene,center,up,normal,span,take,pair:!!window.lidStudy});
       return {index,name:row.name,tab:row.tab,eyeSpan:span,...report};
     }
     if (window.skinStudy) {
