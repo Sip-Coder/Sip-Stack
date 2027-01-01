@@ -1,4 +1,4 @@
-async ({take, target}) => {
+async ({take, target, cues}) => {
   const T = await import('three');
   const {createActor} = await import('../characters/rig.js');
   const {loadAvatar} = await import('../characters/avatar-builder.js');
@@ -38,9 +38,17 @@ async ({take, target}) => {
       chains.push({pivot,end,direction,values:[],axis:end.position.clone().normalize()});
     }
   }
+  const body = cues ? ['chest','head'].map(key => ({
+    key, pivot:rig[key], base:rig[key].quaternion.clone(), values:[]
+  })) : [];
   // Solve in parent order. Continuously transport each joint's orientation
   // to avoid choosing a new roll axis on every frame.
   for (let i=0; i<times.length; i++) {
+    for (const {key,pivot,base,values} of body) {
+      const offset = new T.Quaternion().setFromEuler(new T.Euler(...cues[i][key]));
+      pivot.quaternion.copy(base).multiply(offset);
+      values.push(...pivot.quaternion.toArray());
+    }
     for (const {pivot,axis,direction,values} of chains) {
       const parent = pivot.parent.getWorldQuaternion(new T.Quaternion());
       const goal = direction(i).applyQuaternion(parent.invert());
@@ -50,7 +58,7 @@ async ({take, target}) => {
       values.push(...pivot.quaternion.toArray());
     }
   }
-  const tracks = chains.map(({pivot,values}) =>
+  const tracks = [...body,...chains].map(({pivot,values}) =>
     new T.QuaternionKeyframeTrack(pivot.name+'.quaternion', times, values));
   const clip = new T.AnimationClip(target+'-arm-study', -1, tracks);
   const json = T.AnimationClip.toJSON(clip);
@@ -108,7 +116,7 @@ async ({take, target}) => {
       const d = offsets[k];
       j.rotation.set(j.rotation.x-d.x,j.rotation.y-d.y,j.rotation.z-d.z);
     });
-    pose({...frame,time:times[i]});
+    pose({...frame,time:times[i],faceCue:cues?.[i].face});
     rig.joints.forEach((j,k) => {
       if (j.quaternion.clone().normalize().angleTo(solved[k].normalize()) > .0001) throw Error('Unexpected idle correction '+j.name);
     });
