@@ -117,3 +117,17 @@ python3 condition.py "$inputs" out/repair.api.json --source crop.png --edit edit
 4. Compare the source, result and difference overlay. Reject changed protected pixels, invented fasteners, altered garment boundaries, cross-view inconsistency or baked-in highlights. Use results as reference. Transfer vetted features in UV space and render all poses again. Avoid generating frames independently. Apply physical wrinkles through geometry and normals. Never use this step to replace an authored character.
 
 Only the synthetic composite and live signature checks were exercised here. No trained checkpoint is bundled or cleared.
+
+## Denim and wrinkle normal bake
+
+The [materials team workflow](../materials/WORKFLOW.md) owns the seamless yarn recipe. Generate a mobile denim set there and validate it before passing the directory here. No tile code is copied into wardrobe.
+
+```sh
+tiles=../materials/.lab/tiles/denim-mobile-6
+python3 dress.py "$tiles" out/apron.npz out/dressed
+python3 check_three.py /path/to/vendor out/dressed/apron.glb
+```
+
+Use a fresh output directory. The dresser checks the input map hashes against the recipe, wraps the original physical tile in rest-panel millimetres, then adds a turned hem, recessed seam, interrupted topstitch and directional tension around pocket corners. The pocket is relief for distance viewing. Give a usable opening its own panel and anchors at close range. Wrinkles are locked to rest UVs and should be replaced by pose-dependent shapes for moving compression zones.
+
+Generate the joint height field before differentiating. The swatch derivative accounts for changing panel width. Positive V in this GLB points down the PNG. Its tangent handedness is −1. This differs from a standalone flipped texture, so rebuild slopes from physical height to avoid an accidental second green inversion. Tangents use the mean pose. Check rotating highlights in large deformations. Keep base color in sRGB and perform thread blending in linear light. ORM shares occlusion R, roughness G and metal B. Each output contains three 256² PNGs embedded in the GLB. Budget about 1 MiB for decoded RGBA8 including mips when shared, plus geometry and morph storage. Validate residency on target hardware.

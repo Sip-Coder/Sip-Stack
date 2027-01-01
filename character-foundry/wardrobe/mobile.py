@@ -128,7 +128,7 @@ class Glb:
                 + text + struct.pack("<I4s", len(body), b"BIN\0") + body)
 
 
-def pack(cache, count=8):
+def pack(cache, count=8, decorate=None):
     pos, n, dp, dn, weights, report = reduce_clip(cache, count)
     if not report["ok"] or report["max_error_mm"] > 4 or report["p95_normal_deg"] > 8:
         raise ValueError(f"reduced clip outside fit limits {report}")
@@ -138,6 +138,8 @@ def pack(cache, count=8):
     uv[:, 1] = 1-uv[:, 1]
     glb.mesh("Apron", pos, n, uv, cache["faces"], catalog()["fabrics"]["denim"],
              (dp, dn, weights, int(cache["fps"])))
+    if decorate is not None:
+        decorate(glb, pos, n, uv, cache["faces"])
     result = glb.encode()
     report["bytes"] = len(result)
     return result, report
