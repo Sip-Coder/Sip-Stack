@@ -8,6 +8,37 @@ python -m unittest discover -v
 python -c 'import json, body; print(json.dumps(body.Build().rest(), indent=2))'
 ```
 
+## Build one review package
+
+After [capturing the references](BENCHMARKS.md), install Pillow for the
+control map. For a complete example, put Blender 4.3.2 on PATH and run
+
+```sh
+python pipeline.py out/Porter.json compact-build.json out/porter-v001 \
+  --character village-porter-compact --version v001 \
+  --source "Sip-Stack $(git rev-parse HEAD) Porter 30 Hz local capture" \
+  --license "Internal experiment only. Rights review required." \
+  --frame 110 --yaw 30 --blender
+```
+
+Drop `--blender` for a package without the FK rig. Supply a fresh folder
+and a new version for changed bytes. Use a reviewed, uniformly sampled
+input at 24 Hz or above for walking. Select the zero-based frame and
+camera yaw for the **transferred** pose. Open the review HTML locally,
+select the original and transferred takes and inspect the same time.
+The body JSON, Motion tracks, audit, walking report where applicable,
+PNG control, OpenPose points and run record each have a Foundry manifest.
+The run record hashes the inputs and local tools. Keep the original take
+and build so their hashes can be verified. Pass the PNG to the
+[ComfyUI preview](CONDITIONING.md) separately. No worker is started.
+
+The command stops on a target audit finding or an unreachable target
+over 0.1 mm. Use `transfer.py` separately to diagnose. Source warnings
+remain visible in the viewer. A requested Blender bake must reopen and
+pass the motion check before the package appears. All artifacts remain
+experiments pending independent review. The package excludes wardrobe,
+cargo and production meshes. It cannot certify a carried load or grip.
+
 ## Coordinate contract
 
 A pose is a dictionary of 16 joint centres and sole markers. Keys are
