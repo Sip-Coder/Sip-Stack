@@ -89,6 +89,43 @@ with sync_playwright() as pw:
           dispose(actor);
         }
       }
+      // Bind-chain checks above cannot see the reader's rebuilt digits.
+      const {revision}=await import('../upgrades/revision.js');
+      for(const id of [33,36]){
+        const row=cast.find(r=>r.image.endsWith('/shots-'+id+'.webp'));
+        const actor=await revision(row,new AbortController().signal);
+        try {
+          const mesh=actor.getObjectByName('Fingertips');
+          const src=mesh.geometry.attributes.position;
+          const side=id===36?1:0, first=mesh.userData.digits[side][0];
+          const wrist=actor.skeleton.bones[actor.userData.equipPanels.getComponent(side+2)+3];
+          for(const time of [2,0,actor.userData.duration*.75,2]){
+            actor.userData.animate(time);
+            const inv=wrist.quaternion.clone().invert();
+            const root=[],free=[],breadth=[];
+            for(const f of [3,2,1,0]){
+              const point=(k,j)=>new T.Vector3().fromBufferAttribute(src,first+144*f+12*k+j)
+                .sub(wrist.position).applyQuaternion(inv).divide(wrist.scale);
+              const width=k=>point(k,3).distanceTo(point(k,9));
+              const taper=width(8)/width(1);
+              if(taper<.75||taper>.81)throw Error('distal taper '+taper);
+              breadth.push(width(3));
+              const base=point(0,0).lerp(point(0,6),.5);
+              root.push(-base.y);
+              free.push(base.y-point(11,0).y);
+            }
+            const ratios=free.map(n=>n/free[1]);
+            if(ratios.some((r,i)=>Math.abs(r-[.88,1,.94,.72][i])>.014))
+              throw Error('visible reach '+ratios);
+            if(breadth.some((n,i)=>Math.abs(n/breadth[1]-[.99,1,.93,.81][i])>.01))
+              throw Error('PIP breadth '+breadth);
+            const arc=(root[1]-root[3])/(.056+root[1]+free[1]);
+            if(!(root[1]>root[0]&&root[0]>root[2]&&root[2]>root[3]&&arc>.07&&arc<.08))
+              throw Error('MCP arc '+arc);
+            if(time===0)report.push('visible '+id+' '+ratios.map(r=>r.toFixed(3)).join('/'));
+          }
+        } finally {dispose(actor);}
+      }
       return report.join('; ');
     }"""))
     browser.close()

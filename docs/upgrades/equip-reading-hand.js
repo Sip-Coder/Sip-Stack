@@ -3,6 +3,7 @@
 // These stations follow the knuckle arc, independent of the curled tool
 // grips, whose encoded roots lie in a different joint frame.
 import * as T from 'three';
+import {freeLength,pipBreadth,setback,tipRadius} from './hand-proportions.js';
 import {reading} from './equip-attention.js';
 
 const {sin,cos,PI,max,min}=Math;
@@ -82,14 +83,19 @@ export function pageContact(root,sides,id) {
   };
 }
 
+// The tracing hand runs little-to-index. Measure along local Y from
+// the centre of the first visible ring, independently of the buried bind roots.
 const fingers=[
-  // centre, base web, PIP, DIP, tip, half breadth, relaxed spread
-  [-27,86,102,119,137,7.55,-5.2],
-  [ -9,94,116,140,161,8.55,-2.5],
-  [  9,97,121,148,169,8.85, 1.6],
-  [ 27,94,116,139,160,8.56, 5.4]
-];
-const radii=[1.15,1.00,.99,1.025,.97,.902,.92,.843,.834,.747,.482,0];
+  // centre, PIP, DIP, relaxed spread
+  [-27.35,102,119,-5],[-8.85,116,140,-2.5],
+  [8.95,121,148,1.6],[27,116,139,5.4]
+].map(([x,pip,dip,spread],i)=>{
+  const f=3-i, web=97-169*setback[f];
+  // Recover projected reach lost to the relaxed little finger curl.
+  const allowance=[.78,.34,0,0][i];
+  return [x,web,pip,dip,web+72*freeLength[f]+allowance,8.85*pipBreadth[f],spread];
+});
+const radii=[1.15,1,.978,1.025,.945,.884,.926,.823,tipRadius,.724,.482,0];
 const thumb=[
   // centre across, reach, height, width, thickness, angle towards index
   [40,52,-2,14,11.5,.14], [44,60,-4,14,11.5,.45],
@@ -131,9 +137,9 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
         const width=i===0?min(9/Math.sqrt(.75),radius+1.3):radius;
         const bend=sin(PI*u)*[-.32,.12,-.13,.86][f];
         const lateral=x+u*spread+bend+width*side;
-        const settle=[5.45,2,1.05,2.1][f]*smoothstep(i,2,8);
+        const settle=[6.15,2.78,1.53,2.52][f]*smoothstep(i,2,8);
         const depth=rise+height-settle+top*radius*(top>0?.92:.97);
-        vertex(ring(f,i,j),lateral,y-(i===10?1.02*side*side:0),depth,1-.065*(1-u)*side**2);
+        vertex(ring(f,i,j),lateral,y-(i===10?1.02*side*side:0),depth,1-.065*(1-u)*side**2-((i===4||i===7)?.048*max(0,-top):0));
       }
     }
   }
@@ -145,7 +151,7 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
   }
   for(const [i,[x,y,z,w,h,theta]] of thumb.entries())for(let j=0;j<sections;j++){
     const angle=j*PI/6+.76*smoothstep(i,1,6);
-    vertex(ring(4,i+1,j),x+w*sin(angle)*sin(theta),y-w*sin(angle)*cos(theta),
+    vertex(ring(4,i+1,j),x+1.3*smoothstep(i,1,7)+w*sin(angle)*sin(theta),y-2.5-w*sin(angle)*cos(theta),
       z+h*cos(angle)-smoothstep(i,3,7)*1.35);
   }
   // The thumb root is filled from the palm at assembly time.
@@ -287,13 +293,13 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
       const {lead,lift,cycle,pads}=hand.userData.reading;
       const scale=.001*hand.scale.y;
       for(let f=0;f<4;f++)curls[f]=lead?
-        (f===3?.17:.79+.19*cos(cycle*4-.4*f)):.24+.16*sin(cycle+.4*f);
+        (f===3?.17:.79+.19*cos(cycle*4-.4*f)):.28+.15*sin(cycle+.4*f);
       for(let i=0;i<points.length;i++){
         const f=Math.floor(i/144);
         const curl=lead&&f<3;
         const {x,y}=u.copy(points[i]).addScaledVector(curl?folded[i]:flex[i],curls[f]||0);
         const offset=vertices[i];
-        const z=u.z+(f===3?lift*6*smoothstep(Math.floor(i%144/12),1,10):0);
+        const z=u.z+(curl?.85*smoothstep(Math.floor(i%144/12),3,9):0)+(f===3?lift*6*smoothstep(Math.floor(i%144/12),1,10):0);
         v.set(sign*z,56-y,x).multiplyScalar(scale)
           .applyQuaternion(hand.quaternion).add(hand.position);
         if(cushion[i]&&!curl){
