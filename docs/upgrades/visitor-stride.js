@@ -143,7 +143,15 @@ export function visitorStride(m,c,walk,lateral,bank,twist,study,lean) {
     ? [.043,.036,.051,.073,.038,.052][cut]+(cut===2?.018*study:0)
     : (satchel?.063:[.057,.048,.051,.088,.038,.052][cut])
       +[.045,.045,.018,.045,0,.018][cut]*study;
-  return {...support,flare:flare-tuck,returnAngle:flare+.047-2*tuck};
+  // The pack already adds space at the shoulder. Ease the elbow in
+  // equally at shoulder and forearm to preserve the hanging wrist angle.
+  // The cuff passes closest to the hip in mid-swing. Allow more return
+  // at the ends of the arc, following the lag of the arm behind the leg.
+  const ease=pack ? [.012,.032,.008,.014,.010,.016][cut] : 0;
+  const arc=walk*cos(2*PI*c-.4)**2;
+  const relax=pack ? ease+.009*arc : 0;
+  const wrist=pack ? (cut===1 ? .026 : .015)*arc : 0;
+  return {...support,flare:flare-tuck-relax,returnAngle:flare+.047-2*tuck-relax+wrist};
 }
 
 // The contact solver is shared. Each cast supplies its own step length,
