@@ -36,3 +36,5 @@ Freeze triangulation and transforms. Bake high to low with matched tangent basis
 See [research and rights](SOURCES.md) before importing any asset.
 
 See [reproducible generation](WORKFLOW.md) for the offline exporter and ComfyUI graph.
+
+See [KTX2 selection study](COMPRESSION.md) for encoded sizes, quality limits and PNG fallbacks.
