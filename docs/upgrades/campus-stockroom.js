@@ -75,10 +75,19 @@ function stage(actor,id,job,state) {
     const c=state.c=jack?1-out+back:out-back;
     const walk=state.walk=sin(PI*c),shift=state.shift=lead*sin(2*PI*c);
     const z=state.z=step*(travel(c,1)-.25);
-    const brake=hold(u,.321,.405,.586,.664);
+    // The jack must finish parking before its runners touch down and
+    // raise the load before reversing. Keep the dolly brake independent.
+    const brake=jack
+      ? T.MathUtils.smootherstep(u,.35,.419)-T.MathUtils.smootherstep(u,.575,.637)
+      : hold(u,.321,.405,.586,.664);
+    // Opposing force through the handles on launch and braking. The
+    // return stroke has the opposite sign, including when pulling.
+    const stroke=onset=>hold(u,onset+.023,onset+.105,onset+.112,onset+.141)
+      -hold(u,onset+.141,onset+.17,onset+.177,onset+.259);
+    const effort=sign*(stroke(.064)-stroke(.641));
     const start=hold(u,.014,.1,.129,.219)-hold(u,.612,.669,.714,.778);
     const check=hold(u,.268,.394,.504,.632);
-    truck.update(z,brake);
+    truck.update(z,brake,effort);
     const {y,z:depth}=truck.handle;
     const hand=jack?.143:.155;
     pose.grip={};pose.pole={};
@@ -88,13 +97,16 @@ function stage(actor,id,job,state) {
       pose.grip[key]={axis:[-side,0,0]};
       pose.pole[key]=[.344*side,-1,-.73];
     }
-    state.load=.32+.26*walk+.31*Math.abs(start)+.11*brake;
-    state.bend=pose.bend=.164+.079*sign*start+.056*check+.016*sin(1.36*t);
+    const brace=Math.abs(start);
+    state.load=.23+.21*walk+.39*brace+.26*Math.abs(effort)+.08*brake;
+    state.bend=pose.bend=.164+.079*sign*start+.029*effort+.056*check+.016*sin(1.36*t);
     actor.cycle=c;actor.walk=walk;
     pose.sway=.007*shift;
     state.sway=4.11*shift-.47*lead*brake;
-    state.drop=.98+.83*walk+1.83*check;
-    state.turn=.049*shift+.097*lead*check+.018*sin(t*1.13);
+    state.drop=.98+.83*walk+1.83*check+(jack?1.85:1.25)*brace;
+    // Narrow the shoulder swing under resistance while keeping the
+    // bar fixed to the chassis and both hands on their grip targets.
+    state.turn=(.049-.023*brace)*shift+.097*lead*check+.018*sin(t*1.13);
     state.tilt=.036*shift-.045*lead*check;
     state.pick.set(jack?.131:.131*lead,jack?.981+.029*(1-brake):.637,jack?.7885:.6615);
     state.reply=hold(u,.562,.62,.717,.774);

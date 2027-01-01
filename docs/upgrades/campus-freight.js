@@ -104,7 +104,8 @@ export function freight(actor,id) {
   const {x,y,z}=handle.position;
   for(const s of [-1,1]) {
     for(const w of [.08,.231,.261])k.cyl(w*s,y,z,.024,.024,.009,w>.25?steel:gold,24,0,0,PI/2);
-    k.rod([s*.255,y,z],[s*(jack?.061:.255),.202,.595],.016,jack?gold:steel);
+    // Seat the push rails in the chassis below the moving deck.
+    k.rod([s*.255,y,z],[s*(jack?.061:.255),jack?.202:.133,.595],.016,jack?gold:steel);
     k.box(s*(jack?.314:.218),.092,jack?1.196:.779,.079,.05,jack?1.137:.506,jack?gold:enamel);
     for(const a of jack?[.682,1.712]:[.598,.974])
       k.cyl(s*(jack?.314:.218),.059,a,.021,.021,.069,steel,12,0,0,PI/2);
@@ -116,25 +117,27 @@ export function freight(actor,id) {
     }
     k.cyl(0,.177,.612,.073,.091,.112,dark,24);
     k.cyl(0,.269,.612,.053,.053,.104,gold,24);
-  } else {
-    k.box(0,.146,.785,.576,.064,.517,enamel);
-    k.box(0,.15,1.046,.567,.013,.007,steel);
-    k.box(0,.27,.605,.552,.025,.034,enamel);
-  }
+  } else k.box(0,.27,.577,.552,.025,.034,enamel);
   k.flush();
   const bed=group(frame,jack?'Receiving pallet':'Spring platform');
+  const kit=makeKit(bed);
   if(jack) {
-    const kit=makeKit(bed);
-    for(const s of [-1,1])kit.box(s*.314,.148,1.31,.118,.064,1.03,gold);
+    for(const s of [-1,1])kit.box(s*.314,.15,1.31,.118,.06,1.03,gold);
     for(const x of [-.488,0,.488])kit.box(x,.09,1.31,.092,.18,1.048,0x915f3e);
     for(let j=0;j<8;j++)kit.box(0,.1975,.855+j*.13,1.077,.035,.124,0xbb8957);
-    kit.flush();
+  } else {
+    kit.box(0,.146,.785,.576,.064,.517,enamel);
+    kit.box(0,.15,1.046,.567,.013,.007,steel);
   }
+  kit.flush();
   cases(bed,i);
   return {
     handle:handle.position,
-    update(distance,brake){
+    update(distance,brake,effort){
       roll(distance);
+      // Small longitudinal compliance at the support. Move the load
+      // as a unit, never separate cartons or integrate across seeks.
+      bed.position.z=-(jack?.0012:.0024)*effort;
       if(jack)bed.position.y=.029*(1-brake);
     }
   };
