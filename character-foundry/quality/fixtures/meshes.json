@@ -1,0 +1,7 @@
+{
+  "closed":{"vertices":[[0,0,0],[1,0,0],[0,1,0],[0,0,1]],"triangles":[[0,2,1],[0,1,3],[1,2,3],[2,0,3]],"closed":true},
+  "missing-face":{"vertices":[[0,0,0],[1,0,0],[0,1,0],[0,0,1]],"triangles":[[0,2,1],[0,1,3],[1,2,3]],"closed":true},
+  "cloth":{"vertices":[[0,0,0],[1,0,0],[0,1,0]],"triangles":[[0,1,2]]},
+  "bad-index":{"vertices":[[0,0,0],[1,0,0],[0,1,0]],"triangles":[[0,1,9]]},
+  "flat":{"vertices":[[0,0,0],[1,0,0],[2,0,0]],"triangles":[[0,1,2]]}
+}
