@@ -179,3 +179,43 @@ reversal per sample or more than 5° knee hyperextension in sagittal
 projection. These are editorial cues. Ankle reversal depends on sample
 rate. A rotated hip axis can distort sagittal measurements. Inspect
 excluded starts and stops separately and keep the whole-clip audit.
+
+## Visitor 03 elbow sensitivity
+
+The sleeve construction point E0 in `docs/tour-people.js` is not the
+walking rotation pivot. In the free arm, the construction point is at
+107.3 cm plus the height adjustment, −3.81 cm in depth. The walking
+transform uses 132.3 − 25.1 cm plus that adjustment and −1.68 + 0.21 cm.
+This gives 23.42 mm of bind-space separation. Both estimates below use
+the same affine sleeve sampling method. The guide remains the default
+so earlier captures and the regression gate are reproducible.
+
+```sh
+export CHROME=/usr/bin/chromium
+python capture.py --actor Visitor03 --out out/guide
+python capture.py --actor Visitor03 --pivot --out out/pivot
+python sensitivity.py out/guide/Visitor03.json out/pivot/Visitor03.json
+cp out/guide/Visitor03.json out/guide.json
+cp out/pivot/Visitor03.json out/pivot.json
+python review.py out/elbow.html out/guide.json out/pivot.json
+```
+
+Choose **Keep time and orbit** and switch takes at 7.07 s. Switching
+pauses on the nearest elapsed sample, clamping at the destination end.
+For repeated trials set `--patch-size 48` or `--patch-size 192` on
+both capture commands. This changes all sleeve neighbourhoods together.
+Within each pair, only the elbow probes may differ.
+
+| Vertices | Peak guide length change | Peak pivot length change | Guide flare | Pivot flare |
+| ---: | ---: | ---: | ---: | ---: |
+| 48 | 3.326% | 1.892% | 22.014° | 22.232° |
+| 96 | 3.205% | 1.856% | 21.911° | 22.116° |
+| 192 | 2.455% | 1.800% | 21.776° | 21.969° |
+
+Each row covers 259 frames, both sides and both arm segments. At 96
+vertices the two elbow estimates diverged by up to 23.96 mm in motion.
+The 60 and 120 Hz trials agreed within 0.002 percentage points on peak
+length change. The 22° flare review depends on probe selection. Record
+the uncertainty instead of picking a patch that clears both screens.
+Neither estimate proves that the skeleton stretches. For certification,
+use the evaluated rig's joint matrices before clothing deformation.
