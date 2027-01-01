@@ -1,0 +1,19 @@
+# Sources and rights record
+
+Reviewed 2027-01-01. This pipeline's baseline uses only original mathematical patterns. No downloaded texture, generative checkpoint, adapter, training corpus or reference image is included or cleared for production here.
+
+| Source | Scope and decision |
+| --- | --- |
+| [ambientCG license](https://docs.ambientcg.com/license/) | CC0 1.0 covers downloadable assets and material preview renders. For a candidate retain the exact download, asset ID and license record. Do not infer rights to unrelated site contents. |
+| [Poly Haven license](https://polyhaven.com/license) | Assets are CC0. Site content, scraping and API access have separate terms. Use individual authorized downloads. No automated collection or dataset approval. |
+| [ComfyUI workflow](https://docs.comfy.org/development/core-concepts/workflow) and [GPLv3 license](https://github.com/Comfy-Org/ComfyUI/blob/master/LICENSE) | Run locally as a graph host. Software terms do not clear weights, training examples or custom nodes. Do not redistribute the host with outputs. |
+| [Materialize](https://github.com/BoundingBoxSoftware/Materialize/tree/master/Assets/Scripts) and [GPLv3 license](https://github.com/BoundingBoxSoftware/Materialize/blob/master/LICENSE) | Optional authoring tool. HeightFromDiffuse → NormalFromHeight → AOFromNormal is a useful hypothesis for owned flat-lit scans. Remove cast shadows first. Inspect relief sign under a rotating light and author material masks separately. |
+| [Material Maker](https://github.com/RodZill4/material-maker) and [MIT license](https://github.com/RodZill4/material-maker/blob/master/LICENSE.md) | Optional procedural graph editor. Use integer-period generators with one shared height branch and separate dye and roughness branches. Community graphs and embedded bitmaps require their own reviews. |
+
+**External input stop rule.** Keep experiments isolated. Before any recommendation record the author, exact source URL and version, SHA-256, acquisition date, license text and attribution, derivative and commercial redistribution permissions for every input. Include the model, VAE, LoRA, training and fine-tuning datasets, references, nodes and exported maps. Check third-party marks, identifiable people and output restrictions. An unavailable dataset license or unclear chain of rights blocks promotion. A seed or a permissive model card alone cannot establish provenance. No model-based path currently passes this review.
+
+## Rendering references
+
+* [glTF material specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials) defines channel semantics and tangent conventions. [Three.js Standard](https://threejs.org/docs/pages/MeshStandardMaterial.html) and [Physical](https://threejs.org/docs/pages/MeshPhysicalMaterial.html) describe map factors, sheen, anisotropy, clearcoat, IOR and transmission. The repository bundles r170.
+* [GPU Gems 3, chapter 14](https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-14-advanced-techniques-realistic-real-time-skin) motivates multi-scale diffuse filtering. The lightweight skin preset is a surface approximation.
+* [KTX create](https://github.khronos.org/KTX-Software/ktxtools/ktx_create.html) and [Basis Universal](https://github.com/BinomialLLC/basis_universal) distinguish the KTX2 container from ETC1S/BasisLZ and UASTC encodings. Try ETC1S for base and UASTC for normals and packed masks. Keep linear transfer metadata on data maps and sRGB on base. Generate full mips, normalize filtered normals and inspect decoded green and blue independently. Transcode with KTX2Loader.detectSupport(renderer) before loading. Fall back to PNG when the decoder is absent. Measure the final GPU format, including partial blocks. A 4×4 block is 8 bytes for BC1 and 16 for BC7 or ASTC 4×4. Keep the uncompressed ceiling until measured on device.
