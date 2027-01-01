@@ -1,0 +1,6 @@
+{
+  "1": {"class_type":"LoadImage","inputs":{"image":"Sippy.png"}},
+  "2": {"class_type":"SipFacePlate","inputs":{"image":["1",0],"subject":"Sippy"}},
+  "3": {"class_type":"PreviewImage","inputs":{"images":["2",0]}},
+  "4": {"class_type":"SipFaceReview","inputs":{"report":["2",1]}}
+}
