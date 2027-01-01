@@ -11,8 +11,8 @@ export function shellEvidence(campus) {
   const m=JSON.parse(bytes);
   if (m.source.docs!==campus.receipt.docs || m.browser!==campus.receipt.browser ||
       m.version!=='0.8.3' ||
-      m.probe!==createHash('sha256').update(read('mesh.mjs')).digest('hex') ||
+      m.probe!==createHash('sha256').update(read('mesh.mjs')).update(read('pad-fit.mjs')).digest('hex') ||
       Object.entries(campus.receipt.probes).some(([k,v])=>m.source.probes[k]!==v))
     throw Error('Stale mesh observations');
-  return checkMesh(campus.data,m.data);
+  return {...checkMesh(campus.data,m.data),measurements:m.data};
 }
