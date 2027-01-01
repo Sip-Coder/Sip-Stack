@@ -92,3 +92,40 @@ The first pass aligns six eye-corner and bridge points to the initial image usin
 The second pass casts rays from the reference pixels onto the posed skin and stores triangle indices and barycentric weights in memory. Those fixed surface points are evaluated through all 481 ticks. Their displacements use the locked camera, with no per-frame image alignment. The comparison requires matching image pixels at shared sample times. Verify apparent drift above 3% manually even if the skin is stable. A missing detection also warrants review. The detector can project an anatomical label on a different part of the face. Neither method guarantees that label is correct.
 
 In the local four-person study, all 484 images returned face estimates. The worst apparent shifts on Sippy and Roma were 5.13% and 7.44% during closure. The corresponding projected surface shifts at those instants were both under 0.001%. Across the 14 tested skin anchors and all four characters, the largest displacement was 0.443% or less. Retain the warnings. Avoid refitting a character's nose or jaw to compensate for the detector. All 36 shared camera samples matched on replay.
+
+## Experiment handoff
+
+Use the same reviewed revision throughout. Create a new run directory outside Git and keep it for independent reproduction. Start a local worker as described in README.md. Set MODEL to the pinned Face Landmarker task. Run from the faces directory.
+
+```sh
+RUN=$(mktemp -d)
+URL=http://127.0.0.1:8291
+python queue_rehearsal.py "$RUN/takes"
+python capture.py "$URL" "$RUN/poses" --takes "$RUN/takes"
+python check_take.py "$RUN/poses"
+python stability.py "$RUN/poses" "$MODEL"
+python capture.py "$URL" "$RUN/tracked" --takes "$RUN/takes" --stride 30 --markers "$RUN/poses"
+python compare_surface.py "$RUN/poses" "$RUN/tracked"
+```
+
+Record the actual environment in $RUN/provenance.json. Both repository and comfyui must be full Git revisions. The other fields are nonempty strings. Record input permissions accurately including any restrictions.
+
+```json
+{
+  "repository": "<Sip-Stack commit used for the capture>",
+  "comfyui": "<worker source commit>",
+  "chromium": "<browser version>",
+  "three": "<renderer revision>",
+  "python": "<interpreter version>",
+  "mediapipe": "<detector package version>",
+  "torch": "<worker torch version>",
+  "input_permissions": "<who supplied the inputs, permitted use and outstanding clearances>"
+}
+```
+
+```sh
+python handoff.py "$RUN" "$RUN/delivery" v001 "$RUN/provenance.json"
+for m in "$RUN"/delivery/*.manifest.json; do python ../core/gate.py "$m"; done
+```
+
+Expect **Experiment only** for each gate invocation. A different failure or acceptance needs investigation. Use a new version and directory for changed bytes. Each submitted asset is a control JSON file with an adjacent v1 manifest. Its source points to a content-addressed evidence record. The script verifies the actual control bytes and reconstructed API graph against the receipt, recalculates metrics from local capture logs and compares shared renders. It cannot authenticate the operator, worker, model execution or supplied provenance. Keep the full run and reproduction instructions alongside the delivery. Never upgrade a status solely from bench results. The rights, physical-device, expression and identity decisions remain open.
