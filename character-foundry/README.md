@@ -61,3 +61,5 @@ Each team owns its directory. Use local names for working files and the [v1 mani
 Run `python core/gate.py path/to/manifest.json`. Experiments, unknown rights, missing mandatory fields, untested or failed checks and mismatched files block candidate review. The validator checks declarations and file integrity. It cannot authenticate the evidence. Cloud 10 independently reviews evidence and reproduction before a separate release PR. Existing department reports remain inputs, not automatic certifications.
 
 [Operations, pricing assumptions and production roadmap](OPERATIONS.md)
+
+[Live Pia hand registration and Visitor 03 gait evidence](core/evidence/)
