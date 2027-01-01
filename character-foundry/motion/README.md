@@ -82,3 +82,15 @@ Use fresh output paths. Omit --film for a still. For other sources, use a single
 The 410-frame CPU reference lost a wrist near frame 13. The interval [30,240) passed with zero interpolations. Against the studio transforms, median direction error across the four segments ranged from 12.8° to 17.7°. Left upper arm error reached 54.6° at source frame 186. Check depth and occlusion there. The tracker estimates a wrist while the source uses a grip transform. For an owned rig, pass its capture JSON directly to transfer.py to avoid this estimation loss.
 
 The experiment keeps shoulder anchors and bone lengths, transports swing in parent order and exports four local quaternion tracks. Each clip is target-specific. Replay through Three.AnimationClip.parse and AnimationMixer on a fresh matching skeleton, using LoopOnce. Run the avatar dressing callback for the sleeves as in transfer.js. The measured limits are 0.01° segment error and 0.01 mm each for length change and reverse seek mismatch. These compare the target to the input track. Passing them does not clear a performance for release. Review elbow limits, axial twist, hand contacts and intersections. The clip excludes prop constraints, fingers, lower body and loop closure.
+
+## Editable Blender study
+
+Use Blender 4.3.2 in an isolated process. The script creates a blank scene with a four-bone armature, fixed shoulder anchors and 30/26 cm segments. It maps Y-up to Blender Z-up, solves against each parent's evaluated pose and keys local rotation quaternions. The take's first sample is frame 1.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P blender_bake.py -- /tmp/pour/tracked.json /tmp/pour.blend
+```
+
+The script verifies all 16 F-curves and compares evaluated bone directions against every source frame twice, forward and backward. Both the 210-frame tracked segment and the direct 411-frame host take passed within 0.000001 unit-vector distance. These are arm studies with no skin. Open the saved file, select the rig and frame the selection in the Graph Editor. Keep a copy of the dense linear bake. Euler filtering has no role on these quaternion curves.
+
+For edits, isolate the anticipation, pour apex, supporting-hand lift and settle in the Dope Sheet. Move the four components together. Use auto-clamped Bézier handles on sparse custom influence curves for the approach and release. Avoid introducing overshoot on held contacts. When reducing keys, check subframes, normalize rotations and remeasure the grip path against the prop. Retest the endpoints and tangent continuity after setting any cyclic modifiers. Use the tested Blender version until the action access has been ported to layered Actions.
