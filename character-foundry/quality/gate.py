@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from source import ROOT, revision
+from source import ROOT, revision as source_revision
 
 
 def main():
@@ -12,12 +12,12 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     args.output.mkdir(parents=True)
-    sha = revision()
+    sha = source_revision()
     (args.output / "revision").write_text(sha)
     with (args.output / "gate.log").open("wb") as stream:
         run = subprocess.run([sys.executable, "-E", "tools/character-gate.py"],
                              cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
-    revision(sha)
+    source_revision(sha)
     (args.output / "gate.exit").write_text(str(run.returncode))
     return run.returncode
 

@@ -1,0 +1,394 @@
+anatomy
+.................................................
+----------------------------------------------------------------------
+Ran 49 tests in 0.786s
+
+OK
+tests=49 failed=0 errors=0 skipped=0
+continuity
+.......................................
+----------------------------------------------------------------------
+Ran 39 tests in 1.116s
+
+OK
+tests=39 failed=0 errors=0 skipped=0
+core
+........fixture: timed out after 180 seconds
+.
+----------------------------------------------------------------------
+Ran 9 tests in 0.026s
+
+OK
+tests=9 failed=0 errors=0 skipped=0
+faces
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 0.599s
+
+OK
+tests=21 failed=0 errors=0 skipped=0
+hands
+........................................
+----------------------------------------------------------------------
+Ran 40 tests in 1.332s
+
+OK
+tests=40 failed=0 errors=0 skipped=0
+interaction
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+tests=3 failed=0 errors=0 skipped=0
+materials
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.813s
+
+OK
+tests=12 failed=0 errors=0 skipped=0
+motion
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 0.083s
+
+OK
+tests=23 failed=0 errors=0 skipped=0
+quality
+1 Roma
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 6.100s
+
+OK
+tests=23 failed=0 errors=0 skipped=0
+wardrobe
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 14.710s
+
+OK
+tests=25 failed=0 errors=0 skipped=0
+TAP version 13
+# Subtest: metres, signs and corners
+ok 1 - metres, signs and corners
+  ---
+  duration_ms: 11.608677
+  type: 'test'
+  ...
+# Subtest: two-link annulus and descending flight
+ok 2 - two-link annulus and descending flight
+  ---
+  duration_ms: 4.750092
+  type: 'test'
+  ...
+# Subtest: supported transfer
+ok 3 - supported transfer
+  ---
+  duration_ms: 0.884728
+  type: 'test'
+  ...
+# Subtest: reject unsupported left
+ok 4 - reject unsupported left
+  ---
+  duration_ms: 0.742508
+  type: 'test'
+  ...
+# Subtest: reject penetration right
+ok 5 - reject penetration right
+  ---
+  duration_ms: 0.374492
+  type: 'test'
+  ...
+# Subtest: reject missing or replaced prop
+ok 6 - reject missing or replaced prop
+  ---
+  duration_ms: 0.347902
+  type: 'test'
+  ...
+# Subtest: reject missing or replaced prop
+ok 7 - reject missing or replaced prop
+  ---
+  duration_ms: 0.227033
+  type: 'test'
+  ...
+# Subtest: reject transfer
+ok 8 - reject transfer
+  ---
+  duration_ms: 0.337582
+  type: 'test'
+  ...
+# Subtest: reject gap left
+ok 9 - reject gap left
+  ---
+  duration_ms: 0.311636
+  type: 'test'
+  ...
+# Subtest: reject missing table
+ok 10 - reject missing table
+  ---
+  duration_ms: 6.388256
+  type: 'test'
+  ...
+# Subtest: reject reach left
+ok 11 - reject reach left
+  ---
+  duration_ms: 0.259322
+  type: 'test'
+  ...
+# Subtest: reject sampling
+ok 12 - reject sampling
+  ---
+  duration_ms: 0.136883
+  type: 'test'
+  ...
+# Subtest: reject teleport
+ok 13 - reject teleport
+  ---
+  duration_ms: 0.163692
+  type: 'test'
+  ...
+# Subtest: reject incomplete
+ok 14 - reject incomplete
+  ---
+  duration_ms: 0.142082
+  type: 'test'
+  ...
+# Subtest: explicit airborne phase must follow release velocity and gravity
+ok 15 - explicit airborne phase must follow release velocity and gravity
+  ---
+  duration_ms: 1.975476
+  type: 'test'
+  ...
+# Subtest: reject changed observations, stale code and different production trees
+ok 16 - reject changed observations, stale code and different production trees
+  ---
+  duration_ms: 22.206617
+  type: 'test'
+  ...
+# Subtest: arm preserves lengths and authored bend side through a reach
+ok 17 - arm preserves lengths and authored bend side through a reach
+  ---
+  duration_ms: 12.601133
+  type: 'test'
+  ...
+# Subtest: unreachable, folded, straight-pole and limited solves reject
+ok 18 - unreachable, folded, straight-pole and limited solves reject
+  ---
+  duration_ms: 0.453556
+  type: 'test'
+  ...
+# Subtest: a weighted pinch corrects small drift but cannot hide a lost pad
+ok 19 - a weighted pinch corrects small drift but cannot hide a lost pad
+  ---
+  duration_ms: 0.374246
+  type: 'test'
+  ...
+# Subtest: both editions and both grips must be observed
+ok 20 - both editions and both grips must be observed
+  ---
+  duration_ms: 66.166531
+  type: 'test'
+  ...
+# Subtest: reject unsupported 1-4
+ok 21 - reject unsupported 1-4
+  ---
+  duration_ms: 37.313381
+  type: 'test'
+  ...
+# Subtest: reject unloaded case
+ok 22 - reject unloaded case
+  ---
+  duration_ms: 20.089308
+  type: 'test'
+  ...
+# Subtest: reject unbalanced load
+ok 23 - reject unbalanced load
+  ---
+  duration_ms: 17.207423
+  type: 'test'
+  ...
+# Subtest: reject no loaded return
+ok 24 - reject no loaded return
+  ---
+  duration_ms: 18.29281
+  type: 'test'
+  ...
+# Subtest: reject penetration pinky
+ok 25 - reject penetration pinky
+  ---
+  duration_ms: 13.43985
+  type: 'test'
+  ...
+# Subtest: reject missing or replaced prop
+ok 26 - reject missing or replaced prop
+  ---
+  duration_ms: 34.577528
+  type: 'test'
+  ...
+# Subtest: reject rotation jump
+ok 27 - reject rotation jump
+  ---
+  duration_ms: 18.982653
+  type: 'test'
+  ...
+# Subtest: reject duration
+ok 28 - reject duration
+  ---
+  duration_ms: 14.553443
+  type: 'test'
+  ...
+# Subtest: vat requires both presses, two grips and marc recovery
+ok 29 - vat requires both presses, two grips and marc recovery
+  ---
+  duration_ms: 55.879177
+  type: 'test'
+  ...
+# Subtest: host requires actual impact, tilt, a rim hit and continuous support
+ok 30 - host requires actual impact, tilt, a rim hit and continuous support
+  ---
+  duration_ms: 230.499375
+  type: 'test'
+  ...
+# Subtest: an opposed thumb must straddle the shaft with the other pads
+ok 31 - an opposed thumb must straddle the shaft with the other pads
+  ---
+  duration_ms: 7.134543
+  type: 'test'
+  ...
+# Subtest: a good proxy cannot hide daylight or excessive shell penetration
+ok 32 - a good proxy cannot hide daylight or excessive shell penetration
+  ---
+  duration_ms: 155.375818
+  type: 'test'
+  ...
+# Subtest: reject replay divergence, mismatched time, proxy or peel scale
+ok 33 - reject replay divergence, mismatched time, proxy or peel scale
+  ---
+  duration_ms: 107.441032
+  type: 'test'
+  ...
+# Subtest: opposition follows contact patches through changes of nearest vertex
+ok 34 - opposition follows contact patches through changes of nearest vertex
+  ---
+  duration_ms: 178.613023
+  type: 'test'
+  ...
+# Subtest: local fit moves only an unsupported digit along its shell projection
+ok 35 - local fit moves only an unsupported digit along its shell projection
+  ---
+  duration_ms: 5.190664
+  type: 'test'
+  ...
+# Subtest: pin proximal ring and keep distal pad translation rigid
+ok 36 - pin proximal ring and keep distal pad translation rigid
+  ---
+  duration_ms: 1.251299
+  type: 'test'
+  ...
+# Subtest: trial rejects crossings, proximal intrusion, stretch and unstable replay
+ok 37 - trial rejects crossings, proximal intrusion, stretch and unstable replay
+  ---
+  duration_ms: 23.651925
+  type: 'test'
+  ...
+# Subtest: picker follows physical identity through slot swap
+ok 38 - picker follows physical identity through slot swap
+  ---
+  duration_ms: 42.767713
+  type: 'test'
+  ...
+# Subtest: picker rejects inventory discontinuity
+ok 39 - picker rejects inventory discontinuity
+  ---
+  duration_ms: 21.080915
+  type: 'test'
+  ...
+# Subtest: picker rejects ballistic path
+ok 40 - picker rejects ballistic path
+  ---
+  duration_ms: 53.445205
+  type: 'test'
+  ...
+# Subtest: picker rejects penetration other
+ok 41 - picker rejects penetration other
+  ---
+  duration_ms: 24.889441
+  type: 'test'
+  ...
+# Subtest: picker rejects penetration wall
+ok 42 - picker rejects penetration wall
+  ---
+  duration_ms: 20.408487
+  type: 'test'
+  ...
+# Subtest: picker rejects unsupported stem
+ok 43 - picker rejects unsupported stem
+  ---
+  duration_ms: 13.52978
+  type: 'test'
+  ...
+# Subtest: picker rejects unsupported floor
+ok 44 - picker rejects unsupported floor
+  ---
+  duration_ms: 14.399652
+  type: 'test'
+  ...
+# Subtest: picker rejects missing or replaced prop
+ok 45 - picker rejects missing or replaced prop
+  ---
+  duration_ms: 18.616441
+  type: 'test'
+  ...
+# Subtest: reject crossing between two clear 10 ms samples
+ok 46 - reject crossing between two clear 10 ms samples
+  ---
+  duration_ms: 13.726765
+  type: 'test'
+  ...
+# Subtest: receiver moves during flight, inventory accounts for spills
+ok 47 - receiver moves during flight, inventory accounts for spills
+  ---
+  duration_ms: 5.88374
+  type: 'test'
+  ...
+# Subtest: a raised receiver shortens flight and an uphill pour rejects
+ok 48 - a raised receiver shortens flight and an uphill pour rejects
+  ---
+  duration_ms: 2.49309
+  type: 'test'
+  ...
+# Subtest: drop leaves source trace and subsequent rolling phase intact
+ok 49 - drop leaves source trace and subsequent rolling phase intact
+  ---
+  duration_ms: 2.540541
+  type: 'test'
+  ...
+# Subtest: two disjoint endpoints can conceal a hit
+ok 50 - two disjoint endpoints can conceal a hit
+  ---
+  duration_ms: 2.674904
+  type: 'test'
+  ...
+# Subtest: resolve changing extents and initial overlap in both directions
+ok 51 - resolve changing extents and initial overlap in both directions
+  ---
+  duration_ms: 0.51121
+  type: 'test'
+  ...
+# Subtest: distinguish grazing, endpoint contact and disjoint time intervals
+ok 52 - distinguish grazing, endpoint contact and disjoint time intervals
+  ---
+  duration_ms: 0.932393
+  type: 'test'
+  ...
+1..52
+# tests 52
+# suites 0
+# pass 52
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1190.659408
