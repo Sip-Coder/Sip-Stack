@@ -2,7 +2,7 @@
 
 ## Local verification
 
-From character-foundry run `python core/check_teams.py` after reviewing incoming code. This discovers Python unittest directories and runs each with its own working directory and process. Check the reported test counts. Other test frameworks, render captures and hardware tests need separate runs.
+From character-foundry run `python core/check_teams.py` after reviewing incoming code. This discovers Python unittest directories and runs each with its own working directory and process. Check the reported test counts. It also runs *.test.mjs via Node after Python passes. Other test frameworks, render captures and hardware tests need separate runs.
 
 Run `python core/references.py /path/to/ComfyUI/input /tmp/new-run` against the local worker described in the [setup guide](README.md). The script adds content-addressed PNG inputs and leaves worker outputs in place. It reads the existing nine paired studies under characters-review/realism-review at three angles each. It decodes JPEG once, cuts the final row of the 680 × 521 capture to obtain even dimensions, then makes 340 × 260 previews. Check batch.json for the original hash, exact graph hash, job, output hash and error per frame. Discard partial runs without a batch receipt.
 
