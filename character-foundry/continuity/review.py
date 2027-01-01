@@ -72,7 +72,7 @@ def inspect(folder):
     if captures.get("start") != 0 or captures.get("peak") != data["peak"]:
         raise ValueError("missing benchmark poses")
     for pose, sample in captures.items():
-        if pose not in ("start", "peak", "detail") or not 0 <= sample < len(data["frames"]):
+        if pose not in ("start", "peak", "detail", "seam") or not 0 <= sample < len(data["frames"]):
             raise ValueError("unknown pose")
         when = data["frames"][sample]["t"]
         for kind in ("", "-depth"):

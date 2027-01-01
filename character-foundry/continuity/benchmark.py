@@ -21,12 +21,16 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--actor", choices=ACTORS, action="append")
     parser.add_argument("--size", type=int, default=448)
+    parser.add_argument("--contacts", action="store_true",
+                        help="trace neck columns through the jaw and shirt on Uni and ISG")
     parser.add_argument("--sequence", action="store_true",
                         help="full 60 Hz Hero sequence with secondary motion")
     parser.add_argument("--detail-tick", type=int, help="extra frame within the Hero sequence")
     args = parser.parse_args()
     if args.detail_tick is not None and (not args.sequence or not 0 <= args.detail_tick <= 810):
         parser.error("--detail-tick requires --sequence and a tick from 0 through 810")
+    if args.contacts and (args.sequence or any(ACTORS[k][2] == "Heroes" for k in args.actor or [])):
+        parser.error("contact probes require Uni or ISG geometry")
     if args.sequence and any(ACTORS[k][2] != "Heroes" for k in args.actor or []):
         parser.error("select Heroes only for --sequence")
     script = Path(__file__).with_name("sample.js").read_text()
@@ -34,6 +38,8 @@ def main():
         browser = pw.chromium.launch(executable_path=os.getenv("CHROME"),
                                      args=["--enable-unsafe-swiftshader"])
         defaults = [k for k, row in ACTORS.items() if row[2] == "Heroes"] if args.sequence else ACTORS
+        if args.contacts:
+            defaults = [k for k, row in ACTORS.items() if row[2] != "Heroes"]
         for key in args.actor or defaults:
             index, name, tab = ACTORS[key]
             out = args.out / key
@@ -44,7 +50,8 @@ def main():
             page.goto(args.url.rstrip("/") + "/people/")
             page.wait_for_selector("article")
             data = page.evaluate(script, dict(index=index, name=name, tab=tab, size=args.size,
-                                              sequence=args.sequence, detail=args.detail_tick))
+                                              sequence=args.sequence, detail=args.detail_tick,
+                                              contacts=args.contacts))
             page.close()
             if errors:
                 raise RuntimeError(errors)

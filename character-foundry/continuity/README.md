@@ -77,3 +77,7 @@ Open the local HTML to scrub the eight-second fixture from front, rear, profile,
 Use the example to author a clip from calibrated anatomical landmarks. Each sample supplies `t` in seconds, optional `label` and `markers` in Y-up metres with +Z anterior and +X anatomical left. Supply the same markers for `rest`. Include eight spine points ordered C7, C6, C5, C4, C3, C2, C1, skull base. Include the upper sternum, occiput and optionally nose. On each side include the sternoclavicular joint, acromion, mastoid and mandibular angle. Keep the rig owner's shoulder joint distinct from the acromion. Use measured offsets specific to each build. No production actor exposes all these landmarks in the gallery captures.
 
 Calibrate maximum limits per clip. `link_error_mm` measures absolute drift of any spine segment or clavicle chord. `bend_deg` measures the largest adjacent centreline turn. Append `_pct` to any key in the output's `change_pct` record to limit its absolute percentage change from rest. Signed changes remain in the measurements. Exit 1 means a supplied limit was exceeded. The tool reports violations without clamping the motion. [Anatomical assumptions and controls](anatomy.md#interpreting-the-landmark-fixture) explain the differences between spans and muscle length.
+
+## Jaw and collar surface checks
+
+For the three benchmark rigs with a labeled loft, run the [contact sweep](crossings.md). It reports whole-clip intersections, normal changes, any clear sight lines to the lower edge and measured lighting over the projected jaw.

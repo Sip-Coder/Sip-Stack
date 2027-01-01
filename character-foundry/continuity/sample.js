@@ -1,4 +1,4 @@
-async ({index, name, tab, size, sequence, detail}) => {
+async ({index, name, tab, size, sequence, detail, contacts}) => {
   const T = await import('three');
   const {revision} = await import('../upgrades/revision.js');
   const {dispose} = await import('./models.js');
@@ -71,6 +71,114 @@ async ({index, name, tab, size, sequence, detail}) => {
       const origin = mean([a,b]);
       return [origin,frame(b.sub(a),origin.clone().sub(point(skin,row)))];
     }
+    const views = {front:[0,0,1], rear:[0,0,-1], profile:[1,0,0],
+      elevated:[.35,1,.75], underside:[.45,-.78,1]};
+    // Trace a polyline from each hidden end to the first intersection.
+    // A triangle can cross a column even when all its vertices lie off the ray.
+    function crossingProbe() {
+      const face = rows.find(g=>g.name==='Portrait');
+      const shirt = rows.find(g=>['Stand collar blouse','Linen work shirt',
+        'Cardigan sweater'].includes(g.name));
+      if (!shirt) throw Error('Review torso topology');
+      const n = width(face);
+      const jawEnd = face.start + 6*n*(n===72 ? 60 : 76);
+      if (![72,94].includes(n) || jawEnd>face.end) throw Error('Review skull topology '+n);
+      const {position,normal} = skin.geometry.attributes;
+      const idx = skin.geometry.index.array;
+      const ray = new T.Ray(), tri = new T.Triangle(), weights = new V(), hit = new V();
+      const a = new V(), b = new V(), c = new V(), d = new V(), matrix = new T.Matrix3();
+      const {min,max} = Math;
+      // Refit small index blocks each frame. The sight lines are orthographic.
+      const chunk = 3*96;
+      const blocks = Array.from({length:Math.ceil(idx.length/chunk)},()=>new T.Box3());
+      const inverse = new T.Matrix4();
+      function obstruction(origin,direction) {
+        ray.origin.copy(origin);
+        ray.direction.copy(direction);
+        let nearest = Infinity;
+        for(let j=0;j<blocks.length;j++){
+          if(!ray.intersectsBox(blocks[j]))continue;
+          const end=min(idx.length,(j+1)*chunk);
+          for(let i=j*chunk;i<end;i+=3){
+            tri.a.fromBufferAttribute(position,idx[i]);
+            tri.b.fromBufferAttribute(position,idx[i+1]);
+            tri.c.fromBufferAttribute(position,idx[i+2]);
+            if(ray.intersectTriangle(tri.a,tri.b,tri.c,false,hit)){
+              const distance=hit.applyMatrix4(skin.matrixWorld)
+                .distanceTo(a.copy(origin).applyMatrix4(skin.matrixWorld));
+              if(distance>1e-6)nearest=min(nearest,distance);
+            }
+          }
+        }
+        return Number.isFinite(nearest) ? nearest*1000 : 0;
+      }
+      function trace(k,down,start,end) {
+        let distance = 0;
+        const stride = down ? -count : count;
+        for (let j=0;j<3;j++) {
+          const v = neck.vert + (down ? 3-j : j)*count+k;
+          const p = ray.origin.fromBufferAttribute(position,v);
+          const q = d.fromBufferAttribute(position,v+stride);
+          const length = ray.direction.subVectors(q,p).length();
+          if (length<1e-9) throw Error('Collapsed column');
+          ray.direction.normalize();
+          const lo=min(p.y,q.y), hi=max(p.y,q.y);
+          let nearest = Infinity, angle = null;
+          for(let i=start;i<end;i+=3) {
+            const u=idx[i], w=idx[i+1], x=idx[i+2];
+            const y0=position.getY(u),y1=position.getY(w),y2=position.getY(x);
+            if(max(y0,y1,y2)<lo || min(y0,y1,y2)>hi) continue;
+            tri.a.fromBufferAttribute(position,u);
+            tri.b.fromBufferAttribute(position,w);
+            tri.c.fromBufferAttribute(position,x);
+            if(!ray.intersectTriangle(tri.a,tri.b,tri.c,false,hit))continue;
+            const along=p.distanceTo(hit);
+            if(along>length || along>=nearest)continue;
+            nearest=along;
+            if(!down)continue;
+            tri.getBarycoord(hit,weights);
+            a.fromBufferAttribute(normal,u).multiplyScalar(weights.x)
+              .addScaledVector(b.fromBufferAttribute(normal,w),weights.y)
+              .addScaledVector(c.fromBufferAttribute(normal,x),weights.z)
+              .applyNormalMatrix(matrix);
+            b.fromBufferAttribute(normal,v).lerp(c.fromBufferAttribute(normal,v+stride),along/length)
+              .applyNormalMatrix(matrix);
+            if (!a.lengthSq() || !b.lengthSq()) throw Error('Missing crossing normal');
+            angle = T.MathUtils.radToDeg(a.angleTo(b));
+          }
+          const worldLength=point(skin,v).distanceTo(point(skin,v+stride));
+          if(Number.isFinite(nearest))return {
+            mm:1000*(distance+worldLength*nearest/length),angle,
+            point:ray.at(nearest,new V())
+          };
+          distance+=worldLength;
+        }
+        return null;
+      }
+      return basis=>{
+        matrix.getNormalMatrix(skin.matrixWorld);
+        inverse.copy(skin.matrixWorld).invert();
+        for(const box of blocks)box.makeEmpty();
+        for(let i=0;i<idx.length;i++)blocks[Math.floor(i/chunk)]
+          .expandByPoint(a.fromBufferAttribute(position,idx[i]));
+        const directions=Object.entries(views).map(([name,dir])=>
+          [name,axis(basis,...dir).transformDirection(inverse)]);
+        return Array.from({length:count},(_,k)=>{
+          const jaw=trace(k,true,face.start,jawEnd);
+          const lower=new V().fromBufferAttribute(position,neck.vert+k);
+          const lowerHit=trace(k,false,shirt.start,shirt.end);
+          const rim={};
+          if(jaw)jaw.views=[];
+          for(const [name,dir] of directions){
+            if(jaw && !obstruction(jaw.point,dir))jaw.views.push(name);
+            rim[name]=obstruction(lower,dir);
+          }
+          if(jaw)jaw.point=jaw.point.applyMatrix4(skin.matrixWorld).toArray();
+          return {jaw,shirt:lowerHit ? {mm:lowerHit.mm} : null,rim};
+        });
+      };
+    }
+    const probe = contacts && !hero ? crossingProbe() : null;
     const patches = {};
     function shoulder(side) {
       if (hero) return world(node('upperArm'+side));
@@ -100,7 +208,7 @@ async ({index, name, tab, size, sequence, detail}) => {
 
       const q = lo.clone().invert().multiply(hi);
       const angles = new T.Euler().setFromQuaternion(q,'YXZ');
-      return {t, normals, base:base.toArray(), head:head.toArray(), shoulders:shoulders.map(v=>v.toArray()),
+      return {t, normals, contact:probe?.(lo), base:base.toArray(), head:head.toArray(), shoulders:shoulders.map(v=>v.toArray()),
         angles:[angles.x,angles.y,angles.z].map(T.MathUtils.radToDeg), relative:q.toArray(),
         basis:lo.toArray(), rings:sections?.map(r=>r.map(p=>p.toArray()))};
     }
@@ -165,11 +273,15 @@ async ({index, name, tab, size, sequence, detail}) => {
         if (o.isMesh) heroPass.set(o,[o.material,inks[Number(selected.has(o))]]);
       });
     }
-    const views = {front:[0,0,1], rear:[0,0,-1], profile:[1,0,0],
-      elevated:[.35,1,.75], underside:[.45,-.78,1]};
     const images = {}, cameras = {};
     let replay = 0;
     const captures = {start:0,peak};
+    if (probe) {
+      let angle=-1;
+      for(const [i,f] of frames.entries())for(const {jaw} of f.contact) {
+        if(jaw?.views.length && jaw.angle>angle){angle=jaw.angle;captures.seam=i;}
+      }
+    }
     if (sequence && detail != null) captures.detail=detail;
     for (const [key,f] of Object.entries(captures)) {
       const saved = frames[f];
