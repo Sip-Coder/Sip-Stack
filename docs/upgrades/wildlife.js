@@ -149,7 +149,12 @@ function performance(root,row) {
 }
 
 export function naturalMotion(root,row) {
-  root.userData.animate=performance(root,row);
+  const pose=performance(root,row);
+  // The academy reuses the Uni studies. Stagger their clocks without
+  // changing gait periods, even when the viewer seeks directly to a pose.
+  const offset=row.tab==='Sip Academy'
+    ? 1.37+(Number(row.image.match(/-w(\d+)/)[1])*2.71)%7 : 0;
+  root.userData.animate=offset ? (t,dt)=>pose(t+offset,dt) : pose;
   root.userData.animate(0,0);
   root.updateMatrixWorld(true);
   return root;
