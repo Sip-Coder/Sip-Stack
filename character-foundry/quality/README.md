@@ -1,0 +1,27 @@
+# Character Foundry · Independent QA
+
+This directory is offline tooling. It reads production files and never patches either viewer. Use an isolated checkout with Python 3.11+, Playwright and Chromium. Set CHROME to the browser executable or install Playwright Chromium. From this directory run the following in order, using fresh output directories outside the source tree.
+
+```sh
+python -m unittest
+python gate.py /tmp/production
+python capture.py /tmp/visible
+python audit.py /tmp/report --gate /tmp/production --scan /tmp/visible
+python smoke.py /tmp/report/index.html
+```
+
+The gate wrapper propagates failure. Still run the report after a failed gate. It reads the actual CHECKS tuple and individual terminal results. Missing checks, timeouts or a missing zero exit leave the gate incomplete. The existing gate and its CI remain mandatory. A report command succeeding only means a report was written. For a quality-only commit after a run, supply the original full --revision to audit and capture. The production tree must match. Use --views before the output path to capture four 128 px views. Optional integer arguments after the output select zero-based cast IDs.
+
+## Cloud 01 handoff
+
+The interface targets Cloud 01's character-foundry/contracts/asset.schema.json v1 and core/gate.py. Keep department evidence adjacent to immutable versioned artifacts. Submit the manifest, source run receipt, independent observations and rights documentation for the same revision. Never treat the declaration checks as independent passes. Appearance IDs here refer to array position in docs/people/cast.js at a specific commit, including paired and duplicate appearances. Bind the slug to this ID in the review record.
+
+Supply --evidence DIR with one <id>.json per tested appearance. Fields are id, revision, name, tab and observations. Each observation key is from policy.py and maps to samples (positive integer), metrics (rule names with nonnegative worst values), artifact (relative file inside DIR) and sha256 (artifact digest). Use trusted QA output only. A digest checks bytes, not authorship or sample independence. Unknown keys, invalid measurements and changed files fail intake. See test_quality.py for a synthetic example.
+
+## Interpretation
+
+A score counts evidenced categories out of 14. Never normalize by tested count. A partial probe, short run, warning, review or missing input earns zero. A measured breach remains actionable even in an incomplete test. Higher than the first ceiling in policy.py is advisory, higher than the second rejects. Equality is allowed. These are proposed triage thresholds, subject to calibration against approved references. Intentional designs require documented review. No automatic waivers for sculptures, robots or other special rigs.
+
+The independent screen checks visible draw ranges, finite in-range vertices, material parameters, estimated buffer and texture sizes at time zero. It cannot prove anatomical completeness. Texture estimates use RGBA8 and a 4/3 mip allowance per texture identity. Compressed maps, shader resources, render targets, shared images, per-instance buffers and driver overhead can change actual residency. Budget warnings from estimates require profiling. They cannot certify a device.
+
+The queue ranks rejections first, then warnings, review flags, missing coverage and ID. A hold blocks certification. Humans must resolve style, likeness, grip intent, clothing, appearance, rights and exceptions in a separate release review. Independent QA must inspect raw evidence, verify reproduction, record reviewer and source revision and link the passing production gate. This tool cannot publish or grant legal clearance.

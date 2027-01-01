@@ -1,0 +1,56 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import audit
+from policy import POLICY, evaluate
+
+
+class QualityTests(unittest.TestCase):
+    def test_catalog(self):
+        report = audit.build("fixture")
+        self.assertEqual(len(report["cards"]), 576)
+        self.assertGreaterEqual(len(report["production"]["checks"]), 35)
+        self.assertTrue(all(c["verified"] == 0 for c in report["cards"]))
+        self.assertFalse(report["production"]["complete"])
+
+    def test_no_implicit_pass(self):
+        for category, (count, rules) in POLICY.items():
+            sample = {"samples": count, "metrics": dict.fromkeys(rules, 0)}
+            if count > 1:
+                self.assertEqual(evaluate(category, {**sample, "samples": 1})[0], "partial")
+            sample["metrics"][next(iter(rules))] = 99999
+            self.assertEqual(evaluate(category, sample)[0], "reject")
+        for value in (-1, float("nan"), True, "0"):
+            with self.assertRaises(ValueError):
+                evaluate("contact", {"samples": 100, "metrics": {"gap_mm": value}})
+
+    def test_evidence_binding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            proof = folder / "run.log"
+            proof.write_text("synthetic fixture only")
+            row = audit.inventory()[0]
+            info = dict(id=0, revision="abc", name=row["name"], tab=row["tab"])
+            sample = dict(artifact="run.log", sha256=audit.digest(proof), samples=60,
+                          metrics=dict(slip_mm=0, penetration_mm=0, gap_mm=0))
+            (folder / "0.json").write_text(json.dumps(dict(**info, observations={"contact": sample})))
+            self.assertEqual(audit.assess(0, row, "abc", evidence=folder)["verified"], 1)
+            with self.assertRaises(ValueError):
+                audit.assess(0, row, "other", evidence=folder)
+            proof.write_text("changed")
+            with self.assertRaises(ValueError):
+                audit.assess(0, row, "abc", evidence=folder)
+
+    def test_gate(self):
+        log = "one {'status': 'pass', 'seconds': 1}"
+        self.assertFalse(audit.gate_results(["one", "two"], log, 0)["complete"])
+        self.assertFalse(audit.gate_results(["one"], log, 1)["complete"])
+        self.assertTrue(audit.gate_results(["one"], log, 0)["complete"])
+        with self.assertRaises(ValueError):
+            audit.gate_results(["one"], log + "\n" + log, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
