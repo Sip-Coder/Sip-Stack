@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from source import revision as source_revision
 
-from policy import POLICY, ORDER, evaluate, screen
+from policy import POLICY, ORDER, evaluate, number, screen
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -59,6 +59,25 @@ def match(record, i, row, revision):
         raise ValueError(f"Stale or misattributed evidence for {i}")
 
 
+def verify_observations(artifact, category, sample, i, row, revision):
+    """A counted pass needs raw independent samples as well as a matching digest."""
+    raw = json.loads(artifact.read_text())
+    match(raw, i, row, revision)
+    points = raw["samples"]
+    if len(points) != sample["samples"] or not points:
+        raise ValueError("Sample count mismatch")
+    if any(type(p["i"]) is not int or p["i"] < 0 for p in points) or (
+        len({p["i"] for p in points}) != len(points)
+    ):
+        raise ValueError("Duplicate or invalid sample ID")
+    for key, reported in sample["metrics"].items():
+        readings = [p[key] for p in points]
+        if not all(number(v) for v in readings) or max(readings) != reported:
+            raise ValueError(f"Unsubstantiated {category}/{key}")
+    if category == "mobile" and not raw.get("physical_device"):
+        raise ValueError("Mobile certification needs a physical target")
+
+
 def assess(i, row, revision, scan=None, evidence=None):
     status = dict.fromkeys(POLICY, "untested")
     findings, traces = [], {}
@@ -75,16 +94,23 @@ def assess(i, row, revision, scan=None, evidence=None):
             findings.extend(screen(record["metrics"]))
             for key in ("mesh", "materials", "gpu"):
                 status[key] = "partial"
-    if evidence and (path := evidence / f"{i}.json").exists():
+    folders = evidence if isinstance(evidence, list) else [evidence]
+    for folder in folders:
+        if not folder or not (path := folder / f"{i}.json").exists():
+            continue
         bundle = json.loads(path.read_text())
         match(bundle, i, row, revision)
         for category, sample in bundle["observations"].items():
-            artifact = (evidence / sample["artifact"]).resolve()
-            if not artifact.is_relative_to(evidence.resolve()) or not artifact.is_file() or (
+            if category in traces:
+                raise ValueError(f"Duplicate observation for {i}/{category}")
+            artifact = (folder / sample["artifact"]).resolve()
+            if not artifact.is_relative_to(folder.resolve()) or not artifact.is_file() or (
                 not artifact.stat().st_size or digest(artifact) != sample["sha256"]
             ):
                 raise ValueError(f"Invalid evidence for {i}/{category}")
             status[category], issues = evaluate(category, sample)
+            if status[category] == "pass":
+                verify_observations(artifact, category, sample, i, row, revision)
             findings.extend((level, category, key, value) for level, key, value in issues)
             traces[category] = sample
     for level, key, *_ in findings:
@@ -97,7 +123,8 @@ def assess(i, row, revision, scan=None, evidence=None):
 
 def priority(card):
     count = Counter(f[0] for f in card["findings"])
-    return (-count["reject"], -count["warning"], -count["review"],
+    overage = max((f[3] for f in card["findings"] if f[2] == "triangles"), default=0)
+    return (-count["reject"], -count["warning"], -count["review"], -overage,
             list(card["status"].values()).count("pass"), card["id"])
 
 
@@ -130,7 +157,8 @@ def write_report(data, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
-    for option in ("scan", "evidence", "gate"):
+    parser.add_argument("--evidence", action="append", type=Path)
+    for option in ("scan", "gate"):
         parser.add_argument("--" + option, type=Path)
     parser.add_argument("--revision")
     args = parser.parse_args()

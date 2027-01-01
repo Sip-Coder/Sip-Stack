@@ -25,3 +25,14 @@ A score counts evidenced categories out of 14. Never normalize by tested count. 
 The independent screen checks visible draw ranges, finite in-range vertices, material parameters, estimated buffer and texture sizes at time zero. It cannot prove anatomical completeness. Texture estimates use RGBA8 and a 4/3 mip allowance per texture identity. Compressed maps, shader resources, render targets, shared images, per-instance buffers and driver overhead can change actual residency. Budget warnings from estimates require profiling. They cannot certify a device.
 
 The queue ranks rejections first, then warnings, review flags, missing coverage and ID. A hold blocks certification. Humans must resolve style, likeness, grip intent, clothing, appearance, rights and exceptions in a separate release review. Independent QA must inspect raw evidence, verify reproduction, record reviewer and source revision and link the passing production gate. This tool cannot publish or grant legal clearance.
+
+## Independent traces and evidence
+
+See [instrument procedures and production check map](INSTRUMENTS.md) and [Cloud 01 handoff](HANDOFF.md). Multiple --evidence directories may be supplied. Do not overlap their categories for the same character. For an automatic point the hashed artifact must itself be JSON with matching revision, id, name and tab, plus samples as an array. Each sample carries a unique nonnegative integer i and the measured fields in policy.py. The verifier recomputes maxima from every reading and checks sample count and identity. For mobile, supply a physical_device identifier with a physical-device trace. A custom adapter must supply the session p95 in each record or use independently measured windows. Treat untrusted or unreviewed traces as inadmissible. Manual review categories stay in review.
+
+```sh
+python trace.py /tmp/contacts
+python audit.py /tmp/review --scan /tmp/visible --gate /tmp/production --evidence /tmp/contacts --evidence /tmp/views
+```
+
+The contact adapter samples four receiving jobs in two editions at 121 equally spaced phases, including the cycle boundary. It observes the live upgraded rig in an isolated page and restores every constructor. Per finger it examines the final five rings against the assigned 15 mm shaft and tests vertex intrusion across all digit rings. It measures axial drift of the loaded index ring and verifies the four case corners against the stand during support. A contact point covers these sampled constraints only. It does not establish full surface clearance between vertices. The leg-length check compares the independent hip, knee and ankle samples to the 38.32 cm segment reference. Replay compares both grip centers and case position across a repeated midpoint and reverse seeks. Neither of those partial measurements grants joint or motion credit.
