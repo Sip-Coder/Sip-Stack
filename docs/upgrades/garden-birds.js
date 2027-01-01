@@ -187,11 +187,16 @@ export function gardenBird(root,name) {
   const {feet,perch,bend}=foothold(bird,name);
   const wings=[-1,1].map(side=>{
     const wing=bird.getObjectByName('wing'+side),tip=bird.getObjectByName('wrist'+side);
-    return {side,wing,tip};
+    // The primaries are a separate fan on the handwing.
+    const fan=tip.children[1],chord=fan.scale.z;
+    return {side,wing,tip,fan,chord};
   });
   const rate=species[name][5];
   const gull=name==='Gull';
   const [jump,land,height,depth]=step[name]||step.Swallow;
+  const swallow=astra||name==='Swallow';
+  const sweep=swallow?.41:gull?.15:.29;
+  const cadence=1.68+.021*rate;
   return t=>{
     const clock=(t+10)%27;
     const air=astra?1:ease(clock,7,8.2)*(1-ease(clock,24.7,26.8));
@@ -200,7 +205,9 @@ export function gardenBird(root,name) {
     const launch=astra?0:ease(clock,7.46,8.2);
     const landing=astra?0:ease(clock,25.71,26.8);
     const rise=astra?1:launch*(1-landing);
-    const force=air*(.085+.915*ease(sin(t*(astra?3.8:gull?.84:1.76)),-.38,.47));
+    const effort=ease(sin(t*(astra?3.8:gull?.84:1.76)),-.38,.47);
+    const coast=swallow?.52:.085;
+    const force=air*(coast+(1-coast)*effort);
     const phase=t*rate;
     // The shoulders can unfold and beat before takeoff. Body roll, yaw
     // and heave only start once the support is moving away.
@@ -217,17 +224,28 @@ export function gardenBird(root,name) {
     perch.material.opacity=1-ease(rise,.31,.83);
     // Unwrap the opposed digits before pitching the entire leg past
     // the branch. The gull keeps the web together as it lifts.
+    // Reach forward on final approach, then settle to the planted angle
+    // before the digits close. Departure retains the trailing tuck.
+    const reach=astra?0:press(clock,25.71,26.44,26.8);
     const legPitch=gull?.26*arc:.68*arc*arc;
-    feet.rotation.x=(gull?1.58:1.893)*rise+legPitch*(1-rise);
+    feet.rotation.x=(gull?1.58:1.893)*rise-.43*reach+legPitch*(1-rise);
     bend?.(load,.42*ease(arc+rise*5,0,.72)*(1-ease(rise,.12,.44)));
-    head.rotation.set(.21*(1-air)+.56*glance+.055*cos(4*t),scan+.151*sin(2.41*t)-.53*bank,-.72*bank+.069*sin(4*t));
-    eye.scale.y=1-.945*ease(sin(t*2.12+.49),.984,1);
+    // Counter the torso pitch and roll while tracking the landing spot.
+    const focus=astra?0:press(clock,24.7,26.6,27);
+    head.rotation.set(.21*(1-air)+.56*glance+.055*cos(4*t)-.72*bird.rotation.x+.13*focus,
+      (scan+.151*sin(2.41*t)-.53*bank)*(1-.85*focus),-.88*bank+.069*sin(4*t));
+    eye.scale.y=1-.945*ease(sin(t*cadence+.49+.021*rate+.19*sin(.83*t)),.984,1);
     tail.rotation.set(-.099+.071*force*sin(phase-.91),.31*bank,.17*bank);
     tail.scale.x=.88+.29*force+.23*(1-air);
-    for(const {side,wing,tip} of wings){
+    // Retract on the rising half-stroke. The outer feathers trail
+    // the wrist, with a smaller sweep on the broad gull wing.
+    const recovery=force*ease(cos(phase-.22),-.45,.92);
+    for(const {side,wing,tip,fan,chord} of wings){
       const fold=1-extend;
-      const lift=.101+.693*force*sin(phase);
-      const tuck=.207*force*(.5+.5*cos(phase-.4));
+      const lift=.101+.693*force*sin(phase)-side*.16*bank;
+      const tuck=sweep*recovery;
+      fan.rotation.y=side*.09*recovery;
+      fan.scale.z=chord*(1-.12*recovery);
       wing.position.x=side*(.084+.037*fold);
       wing.scale.set(1-.42*fold,1,1-.53*fold);
       wing.rotation.set(-1.09*fold+.099*force*cos(phase),side*(1.52*fold+.08*tuck),side*lift,'YXZ');
