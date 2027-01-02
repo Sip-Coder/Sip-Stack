@@ -121,7 +121,7 @@ const skinLight=/* glsl */`
     float shade=.94-.31*pow(1.-uv.y,2.)-.23*smoothstep(19.,51.,x)-.115*gap;
     diffuseColor.rgb*=vec3(.94,.926,.897)*shade;
   } else if(estateUV.z==6. || estateUV.z==7.) {
-    diffuseColor.rgb=oralLining(diffuseColor.rgb,2.*uv.x-1.,estateUV.z==7.?.22:.55);
+    diffuseColor.rgb=oralLining(diffuseColor.rgb,2.*uv.x-1.,estateUV.z==7.?.32:.65,.65);
   }
 `;
 

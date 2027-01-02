@@ -58,7 +58,7 @@ export function lineMouth(m,roma,piece) {
           // Occlusion between the cheeks and the receding tongue.
           float tongue=(1.-smoothstep(.04,.35,v+.44*arc*arc))*smoothstep(.0,.12,v);
           diffuseColor.rgb=mix(vec3(.039,.005,.007),vec3(.17,.035,.035),tongue)*(1.-.43*edge);
-          diffuseColor.rgb=oralLining(diffuseColor.rgb,arc,v);
+          diffuseColor.rgb=oralLining(diffuseColor.rgb,vOral.x,v,1.);
         }else if(vOral.z<1.5){
           float aa=clamp(fwidth(x)*.7,.04,1.75);
           float gap=min(min(x,abs(x-8.25)),min(abs(x-14.7),abs(x-20.)));

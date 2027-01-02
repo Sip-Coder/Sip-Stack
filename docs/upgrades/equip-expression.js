@@ -365,7 +365,7 @@ function oralCavity(head,cheeks,lips,p,w) {
     shader.fragmentShader=oralShader+'varying vec2 dental;uniform float dentalWidth;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',`
         #include <color_fragment>
-        diffuseColor.rgb=oralLining(diffuseColor.rgb,dental.x/6.,dental.y*.22);
+        diffuseColor.rgb=oralLining(diffuseColor.rgb,dental.x/6.,.25*dental.y+.23*smoothstep(1.,2.,dental.y),.86);
         float x=abs(dental.x)*dentalWidth;
         float edge=smoothstep(2.2,5.6,x);
         float divider=min(x,min(abs(x-2.09),abs(x-3.83)));
