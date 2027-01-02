@@ -1,4 +1,4 @@
-import {roots,backLocks} from './hair-roots.js';
+import {roots,workerLocks} from './hair-roots.js';
 import * as T from 'three';
 import {applyHatHair} from './hat-hair.js';
 import {hairTier,ribbonTangents} from './hair-fibre.js';
@@ -67,9 +67,9 @@ export function applyVillageHatHair(root, tier = hairTier()) {
   const before = hair.geometry.attributes.position.array.slice();
   proxy.mesh.geometry.computeBoundingBox();
   const box=proxy.mesh.geometry.boundingBox;
-  backLocks(proxy.head,hair.geometry.attributes.color,193*5,.086,.101,-.004,()=>box.min.y-.002,.055);
+  const locks=workerLocks(proxy.head,hair.geometry.attributes.color,193*5);
   const center=[0,box.min.y,-.007];
-  const result=applyHatHair(root,{hair,hat:proxy.mesh,tier,skull:{center,unit:.01}});
+  const result=applyHatHair(root,{hair,hat:proxy.mesh,tier,locks,skull:{center,unit:.01}});
   // Compression changes the comb lines after portrait construction.
   // Differentiate along the original UV rows, including the crown.
   const {position,uv,strandTangent}=hair.geometry.attributes;
