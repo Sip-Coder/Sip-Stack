@@ -1,4 +1,5 @@
 import {applyVillageHatHair} from './village-hat-hair.js';
+import {fitVillageProportions} from './village-proportions.js';
 import {carryWalk} from './village-walk.js';
 import {terraceMotion,harborPose} from './village-harbor.js';
 import * as T from 'three';
@@ -154,6 +155,8 @@ function performance(root,row,paired=false) {
   }
   tailorVillage(worker,row);
   sculptHands(worker);
+  // Finish topology-sensitive glove and palm work in the authored bind first.
+  fitVillageProportions(worker);
   const articulate=freeFingers(worker,name);
   const animateFace=portrait(worker,row,paired);
   if(['harvester','cellar-worker','oarsman','pier-hand'].includes(name)) applyVillageHatHair(root);
