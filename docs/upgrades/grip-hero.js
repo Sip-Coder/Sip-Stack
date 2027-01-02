@@ -1,7 +1,7 @@
 // Human Idle studies. Vessel profiles adapted from Sip-Stack #210.
 // Local Z follows the row of knuckles, +X points into the right palm.
 import * as T from 'three';
-import {gripPose} from './grip-poses.js';
+import {heroFits} from './grip-poses.js';
 
 function lathe(points, color, extras = {}) {
   const geo = new T.LatheGeometry(points.map(([r, y]) => new T.Vector2(r, y)), 28);
@@ -60,58 +60,65 @@ function bottle() {
   return g;
 }
 
-// Contact axis (x, y), profile scale, bend gain, thumb pad translation.
-// Heights and widths use the same normalized standing height as the scan.
 const holds={
   sippy:[
-    ['R','wine-glass-stem',wineGlass,.0154,-.052,.56,.61,[-.005,-.004,-.004]],
-    ['L','pen-tripod',pen,-.032,-.058,.7,.29,[-.0125,-.003,-.004]]
+    {side:'R',build:wineGlass,...heroFits['wine-glass-stem']},
+    {side:'L',build:pen,...heroFits['pen-tripod']}
   ],
   roma:[
-    ['R','mug-handle',mug,.0155,-.055,.76,.38,[-.0024,-.009,-.004]],
-    ['L','bottle-neck-carry',bottle,-.0235,-.057,.55,.24,[-.005,-.015,-.022]]
+    {side:'R',build:mug,...heroFits['mug-handle']},
+    {side:'L',build:bottle,...heroFits['bottle-neck-carry']}
   ]
 };
 
-function gripTarget(mesh,id,gain,thumbShift){
-  const pose=gripPose(id),g=mesh.geometry,p=g.attributes.position.clone();
-  const {hinges,sections}=mesh.userData;
-  const paths=sections.map(rows=>rows.map(r=>new T.Vector3().fromArray(r).multiplyScalar(.0001)));
-  const [index,middle,release]={
-    'wine-glass-stem':[.001,.0006,-.004],
-    'mug-handle':[.00135,.001,-.004],
-    'pen-tripod':[0,-.0008,0],
-    'bottle-neck-carry':[0,-.001,.003]
-  }[id];
-  const angles=Object.values(pose.fingers).map(({mcp,pip,dip})=>
-    [mcp,pip,dip].map(angle=>T.MathUtils.degToRad(angle)*gain));
-  const shift=new T.Vector3(...thumbShift),q=new T.Vector3(),v=q.clone(),mean=v.clone();
+// The left scan is already flexed. Reconstruct each link from its bind
+// direction so the authored angle doesn't get added to the scan's curl.
+function chain(path,angles){
+  const at=path[0].clone();
+  let angle=0;
+  return [0,4,6].map((k,i)=>{
+    const start=path[k],end=path[i ? k+2 : 4];
+    const dx=end.x-start.x,dy=end.y-start.y,length=Math.hypot(dx,dy);
+    angle+=T.MathUtils.degToRad(angles[i]);
+    const turn=angle-Math.atan2(dx,dy);
+    const link={start,target:at.clone(),x:dx/length,y:dy/length,
+      from:[-6,-4,-3][i],to:[7,4,3][i],
+      c:Math.cos(turn),s:Math.sin(turn)};
+    at.x+=length*Math.sin(angle);
+    at.y+=length*Math.cos(angle);
+    return link;
+  });
+}
+
+function gripTarget(mesh,{side,curl,thumb}){
+  const g=mesh.geometry,p=g.attributes.position.clone(),sign=side==='R'?1:-1;
+  const paths=mesh.userData.sections.map(rows=>rows.map(([x,y,z])=>new T.Vector3(sign*x,-y,z).multiplyScalar(.1)));
+  const fingers=curl.map((angles,i)=>chain(paths[i+1],angles));
+  const shift=new T.Vector3(...thumb),v=new T.Vector3(),posed=v.clone(),mean=v.clone();
   const ramp=T.MathUtils.smoothstep;
-  // Blend by proximity to the five scanned centre lines. Avoid hard
-  // partitions across a welded web or along the side of a bent finger.
   for(let i=0;i<p.count;i++){
-    v.fromBufferAttribute(p,i);
-    if(v.y>-.013)continue;
-    mean.set(0,0,0);
+    v.set(sign*p.getX(i),-p.getY(i),p.getZ(i)).multiplyScalar(1000);
+    if(v.y<=13)continue;
+    mean.setScalar(0);
     let total=0;
     for(const [d,path] of paths.entries()){
       let distance=Infinity;
       for(const point of path)distance=Math.min(distance,v.distanceToSquared(point));
-      const w=Math.exp(-distance/.000036);
-      q.copy(v);
-      if(d){
-        hinges(q,d-1,...angles[d-1].map(angle=>angle*(d===4?.39:1)));
-        // Roll the supporting little finger clear of the shaft and
-        // seat the active pads with a continuous blend across the web.
-        const pad=d===4?release:d===1?index:d===2?middle:0;
-        q.x+=pad*ramp(-v.y,.036,.055);
+      const w=Math.exp(-distance/16);
+      if(!w)continue;
+      posed.copy(v);
+      if(!d)posed.addScaledVector(shift,ramp(v.y,17,48));
+      else for(const link of fingers[d-1]){
+        const {start,target,x,y,c,s}=link;
+        const u=v.x-start.x,t=v.y-start.y;
+        const blend=ramp(u*x+t*y,link.from,link.to);
+        posed.x+=blend*(target.x+c*u+s*t-posed.x);
+        posed.y+=blend*(target.y-s*u+c*t-posed.y);
       }
-      else q.addScaledVector(shift,ramp(-q.y,.018,.048));
-      mean.addScaledVector(q,w);
+      mean.addScaledVector(posed,w);
       total+=w;
     }
-    if(total>0)v.lerp(mean.divideScalar(total),ramp(-v.y,.013,.034));
-    p.setXYZ(i,v.x,v.y,v.z);
+    if(total>0)p.setXYZ(i,sign*mean.x/total/1000,-mean.y/total/1000,mean.z/total/1000);
   }
   const shape=new T.BufferGeometry().setIndex(g.index).setAttribute('position',p);
   shape.computeVertexNormals();
@@ -120,26 +127,29 @@ function gripTarget(mesh,id,gain,thumbShift){
   mesh.morphTargetInfluences.push(0);
 }
 
-function placeProp(rig,[side,id,build,x,y,scale,gain,shift]){
+function placeProp(rig,spec){
+  const {side,build,scale,origin:[x,y,z],tilt:[a,b]}=spec;
   const hand=rig['hand'+side],mesh=hand.getObjectByName(side==='R'?'Right hand':'Left hand');
-  gripTarget(mesh,id,gain,shift);
-  const prop=build();
+  gripTarget(mesh,spec);
+  const prop=build(),sign=side==='R'?1:-1;
+  const across=new T.Vector3(Math.cos(a),0,-sign*Math.sin(a));
+  const shaft=new T.Vector3(sign*Math.sin(a)*Math.cos(b),-Math.sin(b),Math.cos(a)*Math.cos(b));
+  prop.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(across,shaft,across.clone().cross(shaft)));
   prop.scale.setScalar(scale);
-  prop.rotation.x=Math.PI/2;
-  prop.position.set(x,y,id==='bottle-neck-carry'?-.061:0);
+  prop.position.set(sign*x,-y,0).addScaledVector(shaft,z).multiplyScalar(.001);
   prop.visible=false;
   hand.add(prop);
-  return {hand,mesh,prop,side};
+  return {hand,mesh,prop,side,level:prop.quaternion.clone().invert()};
 }
 
-function upright(rig,{hand,mesh,side}){
+function upright(rig,{hand,mesh,side,level}){
   const arm=rig['upperArm'+side],fore=rig['forearm'+side];
   arm.rotation.z=side==='R'?-.16:.16;
   arm.rotation.x=-.12;
   fore.rotation.x=-1.34;
   fore.updateWorldMatrix(true,false);
   hand.quaternion.copy(fore.getWorldQuaternion(new T.Quaternion()).invert())
-    .multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2));
+    .multiply(level);
   const weights=mesh.morphTargetInfluences;
   weights.fill(0);
   weights[weights.length-1]=1;

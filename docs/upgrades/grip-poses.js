@@ -166,6 +166,20 @@ for(const [id,radius,flex] of [['spoon-stir',.015,6],['bottle-neck-carry',.014,1
   GRIPS[id]=pose;
 }
 
+// Fit in mirrored wrist space, in thousandths of standing height. Each
+// joint triplet is absolute MCP flexion then relative PIP and DIP flexion.
+// Register the shaft to the distal pads, independent of the forearm pose.
+export const heroFits={
+  'wine-glass-stem':{scale:.56,origin:[29.459,46.03,0],tilt:[0.128,0.3114],
+    thumb:[-7.682,0.36,-2.073],curl:[[44.19,77.62,35.54],[54.12,77.14,44.71],[60,58,31],[64,55,30]]},
+  'pen-tripod':{scale:.7,origin:[33.417,58.496,4],tilt:[-0.357,-0.7546],
+    thumb:[-8.143,-12.699,-6.507],curl:[[36.06,86.5,49.58],[40.28,53.86,47.05],[61.31,67.58,46.05],[67,67,45]]},
+  'mug-handle':{scale:.76,origin:[25.664,43.402,-4.162],tilt:[0.0667,0.218],
+    thumb:[-5.886,-4.692,13.845],curl:[[50.39,84.21,50.23],[51.43,79.67,49.47],[58,65,40],[60,62,41]]},
+  'bottle-neck-carry':{scale:.55,origin:[24.901,43.369,-63],tilt:[0.0294,0.192],
+    thumb:[-23.897,-0.582,-16.053],curl:[[60.47,80.59,56.58],[72.48,82.91,53.43],[74.09,81.93,50.48],[61.15,71.8,48.89]]},
+};
+
 export const GRIP_IDS = Object.keys(GRIPS);
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));

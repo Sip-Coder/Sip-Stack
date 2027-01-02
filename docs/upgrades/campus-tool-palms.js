@@ -73,25 +73,31 @@ function wrap(actor,mesh,hand,fore,r,anchors,custom) {
   for(let f=0;f<5;f++) {
     const thumb=f===4, y=(26.4-17.6*f)*width;
     const breadth=[8.43,8.55,8.1,7.3,10.65][f]*width;
-    const sweep=thumb?-1.79:fit.angle[f], lift=thumb?0:fit.arch[f];
+    const sweep=thumb?(fit.thumbSweep??-1.79):fit.angle[f], lift=thumb?0:fit.arch[f];
     for(let k=thumb?1:0;k<16;k++) {
       const t=(height[k]-86)/74;
       const size=breadth*[1.07,1.02,.994,.975,.99,1.035,.975,.94,.91,.965,.92,.89,.876,.817,.63,.32][k];
-      const theta=(thumb?-1.54:0)+sweep*t;
+      // Turn the guide finger around the shaft first, then run its
+      // distal link along the handle. Rotate the cross section with it.
+      const guide=fit.guide && f===0;
+      const phase=guide?t*(2-t):t;
+      const theta=(thumb?-1.54:0)+sweep*phase;
       const offset=sweep*(workPhase(f,k,t)-t);
-      const h=thumb?width*(23.2+21.8*ease(t,0,.91)):
-        y+width*([1.6,.57,-.9,-2][f]*sin(PI*t)-2.7*t);
+      const slide=fit.travel?.[f]??0;
+      const h=thumb?width*(23.2+(fit.guide?30:21.8)*ease(t,0,.91)):
+        y+width*([1.6,.57,-.9,-2][f]*sin(PI*t)-2.7*t+slide*t*t);
       // On a narrow stem the middle joints arch away from the
       // shaft. The fingertip can return to the glass without making
       // the finger shorter or rolling it through the palm.
       const arch=lift*sin(PI*t)**2*(1-ease(t,.76,.92));
       const ray=r+breadth*(1.09-.34*t+.075*ease(t,.9,1))+arch;
+      const slope=guide?Math.atan2(2*t*slide,2*(1-t)*sweep*ray):0;
       for(const [j,i] of ring(f,k).entries()){
         const a=2*PI*j/9,d=cos(a),u=sin(a);
         const dist=ray+size*d;
         // Arc the dorsal knuckle while preserving the palmar support.
-        const angle=theta+offset*ease(d,0,1);
-        at[i].set(dist*cos(angle),h-drop+u*size*(thumb?-1:1),dist*sin(angle));
+        const angle=theta+offset*ease(d,0,1)-u*size*sin(slope)/ray;
+        at[i].set(dist*cos(angle),h-drop+u*size*(thumb?-1:cos(slope)),dist*sin(angle));
         paint(i,(thumb?53:y/width)+u*8.4*size/breadth,height[k],d,k===5||k===9?1:0);
       }
     }
