@@ -1,19 +1,35 @@
-# Codex P1 · 1B · Equip cervical motion
+# Codex P1 · 1B · Equip neck sockets
 
-Review-only stack on #432. Cloud 10 independently verifies articulation. Roma coordinates landing.
+Draft #437 depends on [#432](https://github.com/Sip-Coder/Sip-Stack/pull/432). Independent review by Cloud 10. Roma coordinates merging.
 
-On main d463a77 the packing operator, Reader B and coffee barista carry the throat on four rings of twelve vertices in chest space. Their skin rows share a bone with the collar trim. The Upgrade fit recognises all 48 skin samples before writing. It keeps the authored chest and skull anchors and index order, isolates the trim and interpolates skin colour through 16 rows of 36 points. A curved centreline and paired tendons turn with the head. The source column remains inside the loft.
+## Measurements
 
-Run tools/check-upgrade-neck.py against a server rooted at docs. The three columns show front, profile and back at four times a 96-pixel crop. Rows cover neutral, both 70-degree turns, nod and extension at 45 degrees and both 35-degree tilts. The test uses all four face panels around an atlas pivot. It checks adjacent frames, spacing, surface normals, longitudinal slope, diameter, repeatability and clear-colour samples along the projected centre.
+[Raw check output](p1-sockets/results.txt) · [Review PDF](p1-equip.pdf) · [Reader B front and three-quarter](p1-sockets/reader.webp)
 
-The centre samples cannot exclude every lateral gap. The motion split is local to the neck. Chest motion, gaze timing and shoulder tracks remain authored. Full socket penetration, per-character landmark ratios, phone frame cost and independent visual acceptance remain open.
+| Fitting preset | Forward lean | Width / head | Depth / head | Lower overlap | Upper overlap | Delayed input |
+|---|---:|---:|---:|---:|---:|---|
+| Packing operator · male | 13.42° | .521 | .535 | .735 in | 1.431 in | [110 ms](p1-sockets/4-timing.csv) |
+| Reader B · female | 16.13° | .460 | .471 | .710 in | 2.121 in | [110 ms](p1-sockets/36-timing.csv) |
+| Coffee barista · standard | 14.75° | .521 | .535 | .775 in | 2.380 in | [110 ms](p1-sockets/28-timing.csv) |
 
-Sources are Sip-Stack studio models only. The pose targets come from the Codex P1 brief. No private images, video or external art are included.
+Equip exports no sex field. The male and female entries are explicit review presets, independent of head scale. Other staff use a common fit unless a profile is supplied. Ratios use the shared 8.39-inch chin-to-crown reference. The test measures a front-to-back diameter and side-to-side diameter at row 7. Lean uses the centers of the end rows.
 
-[Matched desktop geometry crops](p1-equip-desktop.webp) put main above the candidate using the same diffuse material override. The desk blocks Reader B from the front and below in the scene comparison. Use the cropped 4× test to inspect those surfaces separately.
+Overlap is the smallest axial distance across all 72 vertices in each pair of end rows over ten poses. The lower reference is the first authored torso skin ring. The upper reference is the head-local origin at the jaw. These are socket-plane depths. They cannot establish containment inside a watertight skull or torso. The separate gap test samples 59 points across each of 61 projected chords in four directions. It also checks adjacent linear RGB differences in the neck skin. A shadow or material mismatch across separate draw calls still requires visual review.
 
-[Tablet](p1-equip-tablet.webp) and [phone](p1-equip-phone.webp) use identical camera targets in 768×1024 and 390×844 browser contexts. Desktop uses 1440×900. These are geometry crops, not full interface screenshots.
+## Four-times views
 
-The seven-pose inspection covers the [packing operator](p1-neck-4.webp), [Reader B](p1-neck-36.webp) and [coffee barista](p1-neck-28.webp). Reader B uses a near plane just behind the desk. All 63 views had zero background samples on the centreline. Replay drift was zero. Maximum adjacent twist was 5.6°, maximum adjacent normal change was 18.3° and maximum longitudinal slope change was 30.3°. No disconnected facial panels remain in the inspection setup. A shadow line is visible under the jaw in extension. This still needs independent review.
+Read front, profile, rear and three-quarter across each row. The rows show rest, turns of ±70°, pitch of ±45°, tilt of ±35°, 55° look-up, protraction and shrug. Comparison pairs use the same camera and head targets with the earlier 2385df0 neck modules on the left and the revised fit on the right.
 
-Using the 8.39 in bind height of the skull panel, the packing operator's mid-ring width and depth are 4.02 and 4.14 in (0.479 and 0.493 of head height). Reader B measures 3.78 and 4.11 in (0.451 and 0.490). The larger profile remains below the requested male width target. The smaller profile falls in the female target range. The implementation currently selects relief by rig scale, which is a proxy and needs review on the remaining cast.
+| Wearer | Four views | Before and after |
+|---|---|---|
+| Packing operator | [Sheet](p1-neck-4.webp) | [Pairs](p1-sockets/4-pairs.webp) |
+| Reader B | [Sheet](p1-neck-36.webp) | [Pairs](p1-sockets/36-pairs.webp) |
+| Coffee barista | [Sheet](p1-neck-28.webp) | [Pairs](p1-sockets/28-pairs.webp) |
+
+[Rest](p1-sockets/rest.webp) · [SCM in rotation](p1-sockets/rotation.webp) · [Opposite rotation](p1-sockets/reverse.webp) · [Throat folds](p1-sockets/fold.webp) · [Extension](p1-sockets/extension.webp) · [Side compression](p1-sockets/tilt.webp) · [Opposite tilt](p1-sockets/reverse-tilt.webp) · [Look up](p1-sockets/look-up.webp) · [Protraction](p1-sockets/protraction.webp) · [Trapezius lift](p1-sockets/shrug.webp)
+
+The chain samples the authored pose at a wrapped time 110 ms before the displayed head. Each timing file compares 40 delayed rotations to independent seeks. This requires a second pose evaluation. The head, cloth and wrist transforms come from the current sample. The original four skin rings nest inside the new 16-row surface. Its normals are recomputed and blended with the torso skin and the nearby lower skull. The endpoints overlap without welding or renumbering the exported mesh.
+
+## Reproduction
+
+Serve the main and candidate docs trees on separate local ports. Run tools/check-upgrade-neck.py with the candidate URL and tools/check-upgrade-neck-base.py with both URLs and an output path. The [People pixel sheet](p1-base-pixels.webp) shows main c120bde, the candidate and absolute difference from top to bottom. The 1440×900 initial People view had zero changed pixels. All captures use project-owned models.
