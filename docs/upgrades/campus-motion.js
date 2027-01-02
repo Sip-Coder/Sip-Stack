@@ -1,3 +1,4 @@
+import {uncovered,dressHair} from './campus-full-groom.js';
 import {fitCampusBind} from './campus-proportions.js';
 import {wristBlend} from './joint-blend.js';
 // Second performances for the campus cast. The original tool paths and
@@ -240,7 +241,9 @@ export function campusStudy(id,member,spec) {
       turn:attune?.turn ?? ((spec.reader ? .055 : .082+.065*walk)*check-.39*shoulder+bias*.32*study)});
   };
 
+  let base;
   spec.studioPose=(mesh,time,walk,cycle,action)=>{
+    if(!actor&&spec.hat)base=mesh;
     const performance=perform(mesh,time,walk,cycle,action);
     if(actor && !place) {
       // Capture the final openness of the gesture after the role has set
@@ -252,6 +255,10 @@ export function campusStudy(id,member,spec) {
   };
 
   return (a,time,pose) => {
+    if(base){
+      dressHair(a,base,uncovered(spec));
+      base=null;
+    }
     actor = a;
     target = null;
     // Weight and breath land on the pose before the legs and seated supports.

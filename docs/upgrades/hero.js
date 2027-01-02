@@ -1,3 +1,5 @@
+import {applyHatHair} from './hat-hair.js';
+import {hairTier} from './hair-fibre.js';
 import {settleRoll,rollArms} from './hero-roll.js';
 import {humminRobotHands} from './hummin-hands.js';
 import {servoHands} from './servo-hands.js';
@@ -16,6 +18,7 @@ export function heroStudy(rig) {
   // Settle the shoulders away from the jaw and ease the neckline. The
   // measured elbow and wrist offsets remain the same through each stride.
   let rest;
+  if(!robot && rig.hat) applyHatHair(rig,{hair:rig.groom?.group,hat:rig.hat,tier:hairTier()});
   if (robot) {
     const contact=servoHands(rig);
     const hands=rig.humminWristL ? humminRobotHands(rig) : null;

@@ -1,5 +1,7 @@
 # Upgrades character review
 
+[Codex P1 hat fit](review/p1-hats.md) · [PDF](review/p1-hats.pdf)
+
 [Equip • Visible finger lengths](review/p3-equip.md)
 
 [Open the studio](https://sip-coder.github.io/Sip-Stack/#upgrades) · [Compare faces and hands in motion](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html) · [Run the checks](README.md#checks)

@@ -1,3 +1,5 @@
+import {fitEquipHair} from './hat-hair.js';
+import {hairTier} from './hair-fibre.js';
 import {groomHair} from './equip-hair.js';
 import {microSurface, grainUniform, relief, scatter} from './micro-surface.js';
 import * as T from 'three';
@@ -406,6 +408,7 @@ export async function createEquipFinish(root, row, signal) {
     uDetail:{value:1},
     uSheen:{value:1}
   };
+  fitEquipHair(root,hairTier());
   const hair=groomHair(root);
   const face=root.getObjectByName('Facial contours');
   const hands=root.getObjectByName('Fingertips');

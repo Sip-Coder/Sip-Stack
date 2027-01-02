@@ -1,3 +1,4 @@
+import {applyVillageHatHair} from './village-hat-hair.js';
 import {fitVillageProportions} from './village-proportions.js';
 import {carryWalk} from './village-walk.js';
 import {terraceMotion,harborPose} from './village-harbor.js';
@@ -158,6 +159,7 @@ function performance(root,row,paired=false) {
   fitVillageProportions(worker);
   const articulate=freeFingers(worker,name);
   const animateFace=portrait(worker,row,paired);
+  if(['harvester','cellar-worker','oarsman','pier-hand'].includes(name)) applyVillageHatHair(root);
   const animateWine=worker.wine && levelWine(worker.wine);
   // Set the sitting bones slightly aft of the thwart centre. At the end
   // of the pull the handles should finish just in front of the hips.
