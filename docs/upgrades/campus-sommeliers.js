@@ -1,6 +1,7 @@
 // Two presentations of a sealed bottle. The stand and guest are fixed
 // in room space. The glass stays on its mark until the right pads close.
 import * as T from 'three';
+import {workReach} from './campus-work-hand.js';
 import {makeKit} from '../campus/kit.js';
 import {bottle} from './campus-decanters.js';
 import {bottlePalm} from './campus-pour.js';
@@ -101,6 +102,8 @@ function serviette(actor){
 function support(m,actor,formal,arm) {
   const hand=m.groups.find(g=>g.name==='Hand L');
   const {positions:p,normals:n}=actor.rig;
+  const reach=workReach([hand],actor.body.geometry);
+  hand.fittedReach=true;
   const cloth=formal&&serviette(actor);
   const anchor=vec(),X=vec(),Y=vec(),Z=vec(),q=vec(),v=vec(),normal=vec(),delta=vec();
   const [x,y,z]=hand.center,bind=[];
@@ -127,22 +130,31 @@ function support(m,actor,formal,arm) {
     for(const {i,px,py,pz,f} of bind){
       if(!f)continue;
       q.copy(center).addScaledVector(X,px).addScaledVector(Y,py).addScaledVector(Z,pz);
-      v.fromArray(p,i).lerp(q,f*arm.open);
-      if(formal) {
-        // Leave the thickness of folded linen between the pads and
-        // the heel. Ease out beyond its edge before the watch strap.
-        delta.subVectors(v,center);
-        const up=-delta.dot(X);
-        const cover=1-ease(delta.dot(Y),.052,.068);
-        if(up>.0222)v.addScaledVector(X,cover*(up-.0222));
-      } else if(close>.05) {
-        delta.subVectors(v,anchor);
-        const down=delta.dot(X);
-        const r=delta.addScaledVector(X,-down).length();
-        const pressure=(1-ease(r,.0388,.049))*ease(close,.05,.39);
-        v.addScaledVector(X,pressure*Math.max(0,.00007-down));
+      v.fromArray(p,i).lerp(q,f*arm.open).toArray(p,i);
+    }
+    // Set reach before the last contact projection. The linen and
+    // bottle heel constrain the pads even as the support hand turns.
+    for(let pass=0;pass<3;pass++){
+      if(pass)reach();
+      for(const {i,f} of bind){
+        if(!f)continue;
+        v.fromArray(p,i);
+        if(formal) {
+          // Leave the thickness of folded linen between the pads and
+          // the heel. Ease out beyond its edge before the watch strap.
+          delta.subVectors(v,center);
+          const up=-delta.dot(X);
+          const cover=1-ease(delta.dot(Y),.052,.068);
+          if(up>.0222)v.addScaledVector(X,cover*(up-.0222));
+        } else if(close>.05) {
+          delta.subVectors(v,anchor);
+          const down=delta.dot(X);
+          const r=delta.addScaledVector(X,-down).length();
+          const pressure=(1-ease(r,.0388,.049))*ease(close,.05,.39);
+          v.addScaledVector(X,pressure*Math.max(0,.00007-down));
+        }
+        v.toArray(p,i);
       }
-      v.toArray(p,i);
     }
     // Reconstruct surface normals on the compressed pads.
     const index=m.indices;
