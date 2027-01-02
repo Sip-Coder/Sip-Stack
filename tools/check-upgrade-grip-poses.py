@@ -177,6 +177,17 @@ if args.url:
                     }
                   }
                   measure(hand,false);
+                  // Catch stretched web triangles even when all pads touch.
+                  const index=hand.geometry.index,other=new T.Vector3();
+                  let edge=0;
+                  for(let i=0;i<index.count;i+=3){
+                    for(let j=0;j<3;j++){
+                      hand.getVertexPosition(index.getX(i+j),v);
+                      hand.getVertexPosition(index.getX(i+(j+1)%3),other);
+                      edge=Math.max(edge,v.distanceTo(other));
+                    }
+                  }
+                  check(edge<.007,'stretched skin edge '+edge);
                   const fore=prop.parent.parent;
                   for(const child of fore.children)if(child!==prop.parent)
                     child.traverseVisible(n=>{if(n.isMesh)measure(n,true)});
@@ -196,7 +207,7 @@ if args.url:
                   if(name==='pen')check(middle[0]<.001,'unsupported thumb web '+middle[0]);
                   check(penetration<.001,'penetration '+penetration+' at '+deepest);
                   check(forearm>=0,'forearm overlap '+forearm);
-                  const stats=report[name]??={distalMM:[],middleMM:[],penetrationMM:0,curls,inside,top};
+                  const stats=report[name]??={distalMM:[],middleMM:[],penetrationMM:0,curls,inside,top,edge};
                   for(const [i,gap] of gaps.slice(0,name==='bottle'?5:3).entries())
                     stats.distalMM[i]=Math.max(stats.distalMM[i]??0,gap*1000);
                   if(name==='bottle')stats.middleMM=middle.slice(1).map((d,i)=>Math.max(stats.middleMM[i]??0,d*1000));

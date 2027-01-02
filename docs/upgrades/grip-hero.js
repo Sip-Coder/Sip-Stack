@@ -100,15 +100,16 @@ function gripTarget(mesh,{side,curl,thumb}){
     v.set(sign*p.getX(i),-p.getY(i),p.getZ(i)).multiplyScalar(1000);
     if(v.y<=13)continue;
     mean.setScalar(0);
-    let total=0;
+    let total=0,thumbDistance=Infinity,fingerDistance=Infinity;
     for(const [d,path] of paths.entries()){
       let distance=Infinity;
       for(const point of path)distance=Math.min(distance,v.distanceToSquared(point));
+      if(d===0)thumbDistance=Math.sqrt(distance);
+      else fingerDistance=Math.min(fingerDistance,Math.sqrt(distance));
       const w=Math.exp(-distance/16);
       if(!w)continue;
       posed.copy(v);
-      if(!d)posed.addScaledVector(shift,ramp(v.y,17,48));
-      else for(const link of fingers[d-1]){
+      if(d)for(const link of fingers[d-1]){
         const {start,target,x,y,c,s}=link;
         const u=v.x-start.x,t=v.y-start.y;
         const blend=ramp(u*x+t*y,link.from,link.to);
@@ -118,7 +119,14 @@ function gripTarget(mesh,{side,curl,thumb}){
       mean.addScaledVector(posed,w);
       total+=w;
     }
-    if(total>0)p.setXYZ(i,sign*mean.x/total/1000,-mean.y/total/1000,mean.z/total/1000);
+    if(!total)continue;
+    // The first web is continuous with both the thumb and the index.
+    // Spread opposition across that saddle without pulling the heel or
+    // creating a sharp crease where the two nearest centre lines swap.
+    const opposition=ramp(fingerDistance-thumbDistance,-10,11)
+      *(1-ramp(thumbDistance,8,24))*ramp(v.y,17,48);
+    mean.divideScalar(total).addScaledVector(shift,opposition);
+    p.setXYZ(i,sign*mean.x/1000,-mean.y/1000,mean.z/1000);
   }
   const shape=new T.BufferGeometry().setIndex(g.index).setAttribute('position',p);
   shape.computeVertexNormals();
