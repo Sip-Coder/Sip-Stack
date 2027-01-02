@@ -239,9 +239,9 @@ export function campusStudy(id,member,spec) {
       turn:attune?.turn ?? ((spec.reader ? .055 : .082+.065*walk)*check-.39*shoulder+bias*.32*study)});
   };
 
-  let full=spec.hat?uncovered(spec):null,base;
+  let base;
   spec.studioPose=(mesh,time,walk,cycle,action)=>{
-    if(!actor&&full)base=mesh;
+    if(!actor&&spec.hat)base=mesh;
     const performance=perform(mesh,time,walk,cycle,action);
     if(actor && !place) {
       // Capture the final openness of the gesture after the role has set
@@ -253,9 +253,9 @@ export function campusStudy(id,member,spec) {
   };
 
   return (a,time,pose) => {
-    if(full&&base){
-      dressHair(a,base,full);
-      full=base=null;
+    if(base){
+      dressHair(a,base,uncovered(spec));
+      base=null;
     }
     actor = a;
     target = null;
