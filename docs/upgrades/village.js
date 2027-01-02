@@ -157,7 +157,8 @@ function performance(root,row,paired=false) {
   sculptHands(worker);
   // Finish topology-sensitive glove and palm work in the authored bind first.
   fitVillageProportions(worker);
-  villageShoes(worker);
+  // The cutter brace is calibrated against the authored toe vertices.
+  if(name!=='oarsman') villageShoes(worker);
   const articulate=freeFingers(worker,name);
   const animateFace=portrait(worker,row,paired);
   const animateWine=worker.wine && levelWine(worker.wine);

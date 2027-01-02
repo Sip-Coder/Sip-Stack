@@ -1,25 +1,27 @@
 import * as T from 'three';
+import {trainers} from './feet-shoes.js';
 import {fitHumminAnatomy, settleHumminScarf} from './hero-anatomy.js';
 
-// Studio Hummin only. The People factory stays on the source rig. Anatomy
-// lands here before the walk controller records limb lengths.
-export async function humminRevision(signal) {
+// The studio copy must finish limb and shoe fitting before the controller
+// records joint lengths and the outsole contact profile.
+export async function heroRevision(name,signal) {
   const [{loadAvatar}, {createActor}, {createController, FIXED_DT}, {setModelDetail}] =
     await Promise.all([
       import('../characters/avatar-builder.js'), import('../characters/rig.js'),
       import('../characters/motion.js'), import('../characters/model-tier.js')
     ]);
   signal?.throwIfAborted();
-  const rig = createActor('hummin', 1.85);
-  const build = await loadAvatar('hummin', 'high');
+  const rig = createActor(name, {sippy:1.78,roma:1.68,hummin:1.85}[name]);
+  const build = await loadAvatar(name, 'high');
   signal?.throwIfAborted();
   rig.studio = true;
   const pose = build(rig);
   setModelDetail(rig.root, 'high');
-  fitHumminAnatomy(rig);
+  if(name==='hummin') fitHumminAnatomy(rig);
+  else trainers(rig);
   const ctrl = createController(rig);
   await rig.loadSecondary();
-  settleHumminScarf(rig);
+  if(name==='hummin') settleHumminScarf(rig);
   const refine = (await import('./hero.js')).heroStudy(rig);
   const track = new T.Group();
   track.add(rig.root);

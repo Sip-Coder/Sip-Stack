@@ -1,6 +1,8 @@
 """Measure the actual shoe vertices after posing and a backward seek."""
 import os
+import subprocess
 import sys
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
@@ -111,5 +113,87 @@ with sync_playwright() as pw:
         }
       }
       dispose(walker)
+      // Hero rig coordinates are normalized to standing height.
+      for(const id of ['cast-sippy','cast-roma']){
+        const actor=await revision(cast.find(r=>r.image.endsWith('/'+id+'.webp')),new AbortController().signal)
+        actor.userData.selectAction('Walk')
+        actor.userData.animate(0,.05)
+        actor.updateMatrixWorld(true)
+        for(const side of ['L','R']){
+          const foot=actor.getObjectByName('foot'+side),v=new T.Vector3()
+          const local=foot.matrixWorld.clone().invert()
+          let heel=Infinity,toe=-Infinity
+          foot.traverse(n=>{
+            if(!n.isMesh)return
+            const map=local.clone().multiply(n.matrixWorld),p=n.geometry.attributes.position
+            for(let i=0;i<p.count;i++){
+              v.fromBufferAttribute(p,i).applyMatrix4(map)
+              heel=Math.min(heel,v.z)
+              toe=Math.max(toe,v.z)
+            }
+          })
+          const length=toe-heel
+          console.log(JSON.stringify({id,side,length}))
+          if(!(length>=.145&&length<=.16))throw Error(id+' sneaker length')
+        }
+        // A shorter heel can delay support during a tuck. Use the same
+        // hip acceleration limits as check-upgrade-hero-roll on the fitted rig.
+        actor.userData.selectAction('Roll')
+        const hips=actor.getObjectByName('hips'),path=[]
+        let peak=0
+        for(let k=0;k<48;k++){
+          if(k)actor.userData.animate(0,1/60)
+          path.push(hips.getWorldPosition(new T.Vector3()).sub(actor.position))
+          if(k>=2)peak=Math.max(peak,path[k].clone().addScaledVector(path[k-1],-2)
+            .add(path[k-2]).length()*3600)
+        }
+        console.log(JSON.stringify({id,rollHipAcceleration:peak}))
+        if(!(peak>0&&peak<(id==='cast-roma'?350:450)))throw Error(id+' roll support')
+        dispose(actor)
+      }
+      // Equip's lower outsole ring alternates bottom and welt vertices.
+      // Check both shoes in their local sagittal plane, sampling the posed
+      // vertices separately for world-space clearance.
+      for(const id of ['shots-7','shots-3']){
+        const actor=await revision(cast.find(r=>r.image.endsWith('/'+id+'.webp')),new AbortController().signal)
+        const {duration,animate,equipPanels}=actor.userData
+        const {skinIndex,position}=actor.geometry.attributes
+        const v=new T.Vector3()
+        for(const joint of [equipPanels.z-1,equipPanels.w-1]){
+          const bone=actor.skeleton.bones[joint],ids=[]
+          for(let i=0;i<position.count;i++)if(skinIndex.getX(i)===joint)ids.push(i)
+          if(ids.length<26)throw Error(id+' missing shoe')
+          const ring=ids.slice(4,26).filter((_,i)=>i%2===0)
+          let airborne=0,peak=0,flex=0,low=Infinity,repeat
+          for(const k of [...Array(121).keys(),37]){
+            animate(duration*k/120)
+            actor.updateMatrixWorld(true)
+            let height=Infinity
+            for(const i of ids)height=Math.min(height,actor.getVertexPosition(i,v).y)
+            low=Math.min(low,height)
+            const y=i=>position.getY(i)*bone.scale.y,z=i=>position.getZ(i)*bone.scale.z
+            const heel=ring[5],toe=ring[0],dz=z(toe)-z(heel),dy=y(toe)-y(heel)
+            if(dz<.15)throw Error(id+' missing outsole span')
+            const deviation=Math.max(...ring.map(i=>
+              Math.abs((y(i)-y(heel))*dz-(z(i)-z(heel))*dy)/Math.hypot(dz,dy)))
+            if(height>.025){
+              airborne++
+              peak=Math.max(peak,deviation)
+            }
+            if(height<.004)flex=Math.max(flex,deviation)
+            if(k===37){
+              const sample=ids.flatMap(i=>[y(i),z(i)])
+              if(repeat&&sample.some((x,j)=>Math.abs(repeat[j]-x)>1e-6))throw Error(id+' swing seek')
+              repeat=sample
+            }
+          }
+          console.log(JSON.stringify({id,joint,airborne,peak,flex,low}))
+          if(airborne<20||peak>.008||low<-.00001)throw Error(id+' swing sole or floor')
+        }
+        dispose(actor)
+      }
     }""")
     browser.close()
+
+subprocess.run([sys.executable, str(Path(__file__).with_name("check-upgrade-village-oars.py")),
+                sys.argv[1]], check=True)

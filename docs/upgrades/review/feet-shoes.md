@@ -1,6 +1,6 @@
 # Footwear and toe contact
 
-[Review index](../REVIEW.md) · [Matched views](feet-shoes.pdf)
+[Review index](../REVIEW.md) · [Initial matched views](feet-shoes.pdf)
 
 **Dependent review only.** This study builds on the body fit in #441.
 Roma coordinates integration after the P1 dependencies, independent Cloud 10
@@ -38,14 +38,33 @@ the toe cascade. Medial arch relief, higher inner ankle contour and a
 narrower Achilles change the shoe profile. Existing heel counters,
 welts and sole thickness remain.
 
+## Round 3 contact checks
+
+The PDF predates these corrections. The table uses the worst foot for
+each Equip walk. Over 120 intervals and a backward seek, measure the
+perpendicular distance to the heel-to-forefoot chord in ankle space
+when the whole shoe clears the floor by more than 25 mm. The raised
+toe tip is excluded. Other chord endpoints give different peaks.
+
+| Measurement | Before correction | Corrected |
+| --- | ---: | ---: |
+| Oarsman brace error | 2.94 mm | 0.90 mm |
+| Equip shots-7 airborne sole deviation | 10.93 mm | 6.71 mm |
+| Equip shots-3 airborne sole deviation | 11.90 mm | 7.08 mm |
+| Sippy shoe length / stature | 18.03% | 15.50% |
+| Roma shoe length / stature | 19.72% | 15.50% |
+
+Equip flex fades between 3 and 20 mm of unbent shoe clearance.
+The oarsman keeps his authored sole against the fixed brace.
+
 ## Limits and review points
 
 - Museum visitors keep their calibrated length. Moving their heel and toe
   pivots caused an abrupt knee motion on Visitor 02 during development.
 - Village retains its toe bones and route pivots. Check the Porter's boot
-  on uneven ground. The hero controller retains its measured sole envelope.
-  Sippy and Roma receive the contour pass on their sneakers. Their existing
-  controller drives foot roll. No change to Hummin's boots.
+  on uneven ground. Sippy and Roma receive the contour
+  and length fit before their controller measures the sole. The extra
+  half percentage point above 15% allows for outer shoe material. No change to Hummin's boots.
 - Equip uses ankle skin indices and an absolute replay of the fitted
   vertices. The original vertex count and order stay intact. Inspect
   the cuff of the walking tasting guest.

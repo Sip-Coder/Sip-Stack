@@ -3,8 +3,8 @@ import {model, dispose} from '../people/models.js';
 // Only the selected experiment owns a second rig. No saved pose, joint
 // transform or garment buffer is borrowed from the reference on the left.
 export async function revision(row, signal) {
-  const root = row.tab === 'Heroes' && row.image === 'portraits/cast-hummin.webp'
-    ? await (await import('./hero-revision.js')).humminRevision(signal)
+  const root = row.tab === 'Heroes'
+    ? await (await import('./hero-revision.js')).heroRevision(row.name.toLowerCase(),signal)
     : await model(row, signal, true);
   try {
     signal.throwIfAborted();

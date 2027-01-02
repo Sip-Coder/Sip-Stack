@@ -108,7 +108,19 @@ export function staffShoes(root) {
     rolls.push(()=>{
       axis.set(0,0,1).applyQuaternion(bone.quaternion);
       const sn=clamp(-axis.y),cs=Math.sqrt(1-sn*sn);
-      const load=ease(sn/.15);
+      // A pitched ankle also occurs in free swing. Measure the unbent
+      // sole in the flat Equip skeleton's model space (floor y = 0).
+      // Never feed the last frame's flex back into the contact decision.
+      let clearance=Infinity;
+      if(sn>0){
+        bone.updateMatrix();
+        const m=bone.matrix.elements;
+        for(let j=0;j<ids.length;j++){
+          const [y,z]=rest[j];
+          clearance=Math.min(clearance,m[1]*P[ids[j]]+m[5]*y+m[9]*z+m[13]);
+        }
+      }
+      const load=ease(sn/.15)*(1-ease((clearance-.003)/.017));
       for(let j=0;j<ids.length;j++) {
         const i=ids[j],[y,z]=rest[j];
         const f=load*ease(((z-heel)/(front-heel)-.36)/.34);
@@ -150,8 +162,9 @@ export function villageShoes(worker) {
   if(select)worker.setLOD=(...args)=>{select(...args);fit()};
 }
 
-// The controller has already measured these outsoles. Keep the tread
-// envelope and work in ankle space so seams and laces move together.
+// Fit the entire sneaker in ankle space before the controller measures
+// its tread. Scale along the foot axis about the ankle so laces, trim and
+// sole keep the same registration without moving the joint.
 export function trainers(rig) {
   for(const side of [1,-1]) {
     const foot=side===1?rig.footL:rig.footR;
@@ -165,21 +178,32 @@ export function trainers(rig) {
       // Several pieces share primitives with the original costume.
       n.geometry=n.geometry.clone();
       const p=n.geometry.attributes.position;
-      parts.push({p,from:V.length,inverse:map.clone().invert()});
+      parts.push({geometry:n.geometry,p,from:V.length,inverse:map.clone().invert()});
       for(let i=0;i<p.count;i++) {
         v.fromBufferAttribute(p,i).applyMatrix4(map);
         V.push(v.x,v.y,v.z);
       }
     });
-    const source=V.slice();
+    let heel=Infinity,toe=-Infinity;
+    for(let i=2;i<V.length;i+=3){
+      heel=Math.min(heel,V[i]);
+      toe=Math.max(toe,V[i]);
+    }
+    // Hero geometry is normalized by standing height. Allow 5 mm of
+    // outer shoe per metre of stature beyond the 15% foot target.
+    // Anchor the heel counter so roll support transfers at the same point.
+    const source=V.slice(),lengthScale=Math.min(1,.155/(toe-heel));
     last(V,Array.from({length:V.length/3},(_,i)=>3*i),side);
-    for(const {p,from,inverse} of parts) {
+    for(const {geometry,p,from,inverse} of parts) {
       for(let i=0;i<p.count;i++) {
         const j=from+3*i;
-        v.set(V[j],V[j+1],source[j+2]).applyMatrix4(inverse);
+        v.set(V[j],V[j+1],heel+(source[j+2]-heel)*lengthScale).applyMatrix4(inverse);
         p.setXYZ(i,v.x,v.y,v.z);
       }
       p.needsUpdate=true;
+      geometry.computeVertexNormals();
+      geometry.computeBoundingBox();
+      geometry.computeBoundingSphere();
     }
   }
 }

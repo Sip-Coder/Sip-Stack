@@ -1,4 +1,3 @@
-import {trainers} from './feet-shoes.js';
 import {settleRoll,rollArms} from './hero-roll.js';
 import {humminRobotHands} from './hummin-hands.js';
 import {servoHands} from './servo-hands.js';
@@ -26,7 +25,6 @@ export function heroStudy(rig) {
     };
   }
   else {
-    trainers(rig);
     explorerFace(rig);
     rest=explorerHands(rig);
     rig.head.position.y += roma ? .007 : .005;
