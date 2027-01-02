@@ -6,6 +6,7 @@ import * as T from 'three';
 import {portraitSkin} from './equip-portrait.js';
 import {workFocus,fixate,breathing,closure} from './equip-attention.js';
 import {earContours} from './equip-ears.js';
+import {combBrows} from './equip-brows.js';
 import {groomJaw} from './equip-beard.js';
 
 const {sin,cos,PI,abs,exp} = Math;
@@ -243,6 +244,7 @@ function expressions(root,headIndex,head,cheeks,speaking) {
   // In the assembled head a 456 point facial shell precedes 13 lip sections,
   // then the two ears, nostrils and brows. Joint IDs vary with the tools.
   fitHeadwear(root,headIndex,first);
+  const brows=combBrows(root,first,headIndex);
   const fitBeard=groomJaw(root,headIndex,first);
   earContours(root,head,first);
   // Retire the source's two triangular decals. The socket is now part
@@ -330,6 +332,7 @@ function expressions(root,headIndex,head,cheeks,speaking) {
     shapeLips(open);
     if (speak) speak(open,round);
     fitBeard?.();
+    brows();
     p.needsUpdate=true;
   };
 }

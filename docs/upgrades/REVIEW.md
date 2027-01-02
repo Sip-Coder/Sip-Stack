@@ -192,3 +192,5 @@ The Village Cooper now follows the staves and the Oarsman leans into the stroke.
 [Codex P2 · 2A - Cheek and jaw profiles](review/p2-mandible.md) · [PDF](review/p2-mandible.pdf)
 
 [Codex P2 · 2B - Moving lip margins and enamel](review/p2-mouths.md) · [PDF](review/p2-mouths.pdf)
+
+[Codex P2 · 2C - Beard edges and brow growth](review/p2-groom.md) · [PDF](review/p2-groom.pdf)
