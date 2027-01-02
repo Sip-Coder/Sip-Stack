@@ -36,7 +36,13 @@ with sync_playwright() as pw:
         const len=(a,b)=>bind[a].distanceTo(bind[b]);
         const ratio=()=>len(side.arm,side.elbow)/len(side.elbow,side.hand);
         const neck=len(rig.head,rig.neck), before=ratio();
+        const rest=bind.map(p=>p.clone());
         villageStudy(root,row);
+        for(const {hand,fingers} of sides)for(const joint of fingers.flat()){
+          const offset=bind[joint].clone().sub(bind[hand]);
+          if(offset.distanceTo(rest[joint].clone().sub(rest[hand]))>1e-6)
+            fail(id+' changed grip offset at joint '+joint);
+        }
         const fit=worker.proportionFit, target=canon.canonFor(fit).upperOverFore;
         if(!(Math.abs(ratio()-target)<Math.abs(before-target)))fail(id+' arm ratio');
         if(!(len(rig.head,rig.neck)>=neck))fail(id+' neck shrank');
@@ -100,7 +106,7 @@ with sync_playwright() as pw:
       return {span,fit:m.userData.proportionFit,data:btoa(data)}
     }"""
     from base64 import b64decode
-    for actor, sex, target in [(3, 'male', .23), (25, 'female', .22)]:
+    for actor, sex, target in [(3, 'male', .23), (25, 'female', .22), (88, 'male', .23)]:
         before = control.evaluate(render, actor)
         after = page.evaluate(render, actor)
         a, b = (b64decode(x['data']) for x in (before, after))

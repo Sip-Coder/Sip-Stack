@@ -121,8 +121,11 @@ export function fitVillageProportions(worker) {
     const wristDelta = wristNext.clone().sub(wrist);
     elbow.copy(elbowNext);
     wrist.copy(wristNext);
+    // Carry the entire grip with the wrist. The torso warp has already
+    // moved individual knuckles by different amounts along the hip line.
+    const gripDelta = wrist.clone().sub(previous[limb.hand]);
     for (const digit of limb.fingers) {
-      for (const joint of digit) bind[joint].add(wristDelta);
+      for (const joint of digit) bind[joint].copy(previous[joint]).add(gripDelta);
     }
     bind[limb.foreTwist].add(elbowDelta.clone().multiplyScalar(0.5)).add(wristDelta.clone().multiplyScalar(0.5));
     bind[limb.armTwist].add(elbowDelta.clone().multiplyScalar(0.5));
