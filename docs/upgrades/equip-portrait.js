@@ -144,7 +144,7 @@ export function portraitSkin(root,head,first,features) {
     const ridge=bell((x-.015)/.017)*bell((y-.10)/.013);
     const nose=bell((x-.011)/.012)*bell((y-.094)/.009)*smoothstep(positions[3*i+2],.063,.083);
     if(adj[i])v.lerp(c.fromArray(sums,i*3).normalize(),.73*nose);
-    v.lerp(direction,(.72-.42*ridge)*(1-.73*nose)).normalize();
+    v.lerp(direction,(.72-.42*ridge)*(1-.73*nose)*smoothstep(y,.092,.111)).normalize();
     surface.setXYZ(i,v.x,v.y,v.z);
   }
   g.morphTargetsRelative=true;

@@ -307,7 +307,6 @@ function smile(node,roma) {
     }
     const normal=g.attributes.normal;
     for(let k=0;k<face;k+=3){
-      if(p.getY(k)>-.035)continue;
       a.fromBufferAttribute(p,k);
       b.fromBufferAttribute(p,k+1).sub(a);
       c.fromBufferAttribute(p,k+2).sub(a);
@@ -318,7 +317,7 @@ function smile(node,roma) {
     for(const v of groups.values())v.normalize();
     for(let k=0;k<face;k++){
       const v=shared[k];
-      if(p.getY(k)<-.055&&v.lengthSq()>.5)normal.setXYZ(k,v.x,v.y,v.z);
+      if(v.lengthSq()>.5)normal.setXYZ(k,v.x,v.y,v.z);
     }
     normal.needsUpdate=true;
   }

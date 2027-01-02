@@ -1,16 +1,16 @@
 # Codex P2 · 2A - Cheek and jaw profiles
 
-[Review PDF](p2-mandible.pdf) · 65fa60d on the left, proposed study on the right.
+[Review PDF](p2-mandible.pdf) · f2cbc48 on the left, proposed study on the right.
 
-The 90 degree view exposed too little of the underside, particularly above Sippy's hood. The revised fit lifts the centre under the Hero chin and strengthens the turn below the ear. The guide and campus contours use the same broader bend. The original high cheek and Equip fit remain intact.
+The left panels show f2cbc48. The right panels include the merged collar and roll work from #445. A lower central pad hid the lateral angle in the clothed views. The new fit lifts the rear underside and rolls the surface inward below the jaw. Sippy has extra clearance above the hood. Neither the hood nor the neck rig was edited.
 
-Across eleven appearances, the profile bend ranges from 123.02 to 157.95 degrees. Mouth spans are strictly below the original, unrounded widths. The check now intersects the neck below the jaw in head coordinates. The horizontal chin-to-neck step is at least 1.06 inches in local model units. Rig scales vary. The step measures geometry, not visibility past hair or clothing.
+The lateral section measures 143.21 degrees on Hero Sippy, 131.34 on Astra Sippy, 144.01 on Chef Leo and 140.64 on Jo. All eleven sections stay below 160 degrees. The shortest horizontal step measures 1.08 inches in local model units. These geometry checks do not establish visibility through clothing.
 
-The old depth lookup treated deformed guide rings as level. On the reviewed branch at 2.45 seconds, Astra Roma missed the surface by up to 0.064 inches, with 50 of 1,320 samples over 0.039 inches in this run. Frontmost triangle hits now agree with the exhaustive reference to floating-point precision on both guides.
+The hair-free cut views keep the neck in frame, including Jo at 40, 65 and 90 degrees. Opposite 48 isolates Roma from the other side. Regular clothed views retain the original hair. The corner is subtle on campus. More aggressive fits compressed the underside triangles too far and were rejected.
 
-Cut views isolate the face surface to expose the contour. These deliberately omit hair and features. Jo's isolated packet excludes the neck as well. Use the clothed views beside them to judge appearance. The additional angle labelled Opposite is a low view from the other side. Hair remains in the live scene.
+The final campus fit passes 3,638,558 triangle comparisons with a minimum normal dot of 0.734 and area ratio of 0.398. Equip uses the post-fit normals below the cheek. Astra now accumulates the full warped facial grid before normalizing. The separate ear fitting is outside this change.
 
-The original baseline is 65fa60d. Subsequent Foundry and Hummin changes do not change these human models. Campus passed 3,638,558 triangle comparisons. Ear placement remains a separate dependency for independent review.
+All images are project renders. Unchanged clothed baseline views were reused from the previous review. Check the silhouette in the full-size images and the transfer to the neck before approving.
 
 ## Matched renders
 
@@ -54,6 +54,8 @@ All images are original local renders of project-owned studio copies. Each side 
 | [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · 0° | [desktop](p2-mandible/27-desktop-0.webp) | [tablet](p2-mandible/27-tablet-0.webp) | [phone](p2-mandible/27-phone-0.webp) |
 | [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · 40° | [desktop](p2-mandible/27-desktop-40.webp) | [tablet](p2-mandible/27-tablet-40.webp) | [phone](p2-mandible/27-phone-40.webp) |
 | [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · 90° | [desktop](p2-mandible/27-desktop-90.webp) | [tablet](p2-mandible/27-tablet-90.webp) | [phone](p2-mandible/27-phone-90.webp) |
+| [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · Cut 65° | [desktop](p2-mandible/27-desktop-cut65.webp) | [tablet](p2-mandible/27-tablet-cut65.webp) | [phone](p2-mandible/27-phone-cut65.webp) |
+| [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · Cut 90° | [desktop](p2-mandible/27-desktop-cut90.webp) | [tablet](p2-mandible/27-tablet-cut90.webp) | [phone](p2-mandible/27-phone-cut90.webp) |
 | [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · 0° | [desktop](p2-mandible/33-desktop-0.webp) | [tablet](p2-mandible/33-tablet-0.webp) | [phone](p2-mandible/33-phone-0.webp) |
 | [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · 40° | [desktop](p2-mandible/33-desktop-40.webp) | [tablet](p2-mandible/33-tablet-40.webp) | [phone](p2-mandible/33-phone-40.webp) |
 | [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · 90° | [desktop](p2-mandible/33-desktop-90.webp) | [tablet](p2-mandible/33-tablet-90.webp) | [phone](p2-mandible/33-phone-90.webp) |
@@ -63,5 +65,6 @@ All images are original local renders of project-owned studio copies. Each side 
 | [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · 0° | [desktop](p2-mandible/40-desktop-0.webp) | [tablet](p2-mandible/40-tablet-0.webp) | [phone](p2-mandible/40-phone-0.webp) |
 | [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · 40° | [desktop](p2-mandible/40-desktop-40.webp) | [tablet](p2-mandible/40-tablet-40.webp) | [phone](p2-mandible/40-phone-40.webp) |
 | [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · 90° | [desktop](p2-mandible/40-desktop-90.webp) | [tablet](p2-mandible/40-tablet-90.webp) | [phone](p2-mandible/40-phone-90.webp) |
+| [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · Cut 40° | [desktop](p2-mandible/40-desktop-cut40.webp) | [tablet](p2-mandible/40-tablet-cut40.webp) | [phone](p2-mandible/40-phone-cut40.webp) |
 | [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · Cut 65° | [desktop](p2-mandible/40-desktop-cut65.webp) | [tablet](p2-mandible/40-tablet-cut65.webp) | [phone](p2-mandible/40-phone-cut65.webp) |
 | [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · Cut 90° | [desktop](p2-mandible/40-desktop-cut90.webp) | [tablet](p2-mandible/40-tablet-cut90.webp) | [phone](p2-mandible/40-phone-cut90.webp) |
