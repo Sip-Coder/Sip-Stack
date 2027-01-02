@@ -1,0 +1,4 @@
+actor | twist deg | normal deg | step in | minimum diameter in | slope deg | replay | gaps | RGB step | lean | width/head | depth/head | lag ms | lower in | row14 in | row15 in | median animate ms | status
+Packing operator | 5.6 | 28.23 | 0.4971 | 4.0873 | 30.0128 | 0 | 0 | 0.054 | 13.452 | 0.5206 | 0.5348 | 110.0 | 0.6946 | 1.3119 | 1.7696 | 43.2 | PASS
+Reader B | 5.6 | 26.278 | 0.4536 | 3.5931 | 20.7466 | 0 | 0 | 0.0516 | 15.5127 | 0.4604 | 0.4713 | 110.0 | 0.6421 | 1.0376 | 1.4688 | 69.8 | PASS
+Coffee barista | 5.6 | 26.77 | 0.4208 | 4.0873 | 26.6199 | 0 | 0 | 0.0516 | 16.7437 | 0.5206 | 0.5348 | 110.0 | 0.7326 | 0.9243 | 1.4084 | 57.4 | PASS
