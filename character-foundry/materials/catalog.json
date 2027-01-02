@@ -20,7 +20,7 @@
   },
   "benchmarks": {
     "Sippy":{"cheek":"skin","jacket":"cotton","headphone pads":"leather","watch case":"metal","watch crystal":"glass"},
-    "Roma":{"cheek":"skin","jacket":"cotton","satchel":"leather","headband":"silk","hoops":"metal"},
+    "Roma":{"cheek":"skin","jacket":"wool","satchel":"leather","headband":"silk","hoops":"metal"},
     "Hummin":{"shell":"robot","hinges":"metal","scarf":"wool","apron":"denim","visor cover":"glass"},
     "Chef Leo":{"cheek":"skin","coat":"cotton","toque":"linen","kerchief":"silk","spoon collar and heel":"metal","service plate study":"ceramic"},
     "Winery tasting host":{"cheek":"skin","shirt":"linen","apron":"cotton","trim":"metal","stemware":"glass"}

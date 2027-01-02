@@ -21,12 +21,14 @@ with sync_playwright() as pw:
           const {createController,FIXED_DT:dt}=await import('../characters/motion.js')
           const {setModelDetail}=await import('../characters/model-tier.js')
           const {heroStudy}=await import('../upgrades/hero.js')
+          const {fitHumminAnatomy}=await import('../upgrades/hero-anatomy.js')
           const name=cast[i].name.toLowerCase()
           const rig=createActor(name,[1.78,1.68,1.85][i])
           const build=await loadAvatar(name,'high')
           rig.studio=true
           const pose=build(rig)
           setModelDetail(rig.root,'high')
+          if(name==='hummin') fitHumminAnatomy(rig)
           const ctrl=createController(rig)
           await rig.loadSecondary()
           const enhance=heroStudy(rig)
@@ -50,6 +52,8 @@ with sync_playwright() as pw:
           const check=(ok,label)=>{if(!ok) throw Error(name+' '+label)}
 
           const world=n=>n.getWorldPosition(new T.Vector3())
+          const mount=rig.root.getObjectByName('humminHandMountR')
+          if(name==='hummin')check(mount && rig.humminWristR,'missing right wrist or hand mount')
           for(const mode of ['Emote','Walk','Run']){
            ctrl.reset(0,0)
            const planted=[]
@@ -58,8 +62,13 @@ with sync_playwright() as pw:
             const frame=step(f,mode)
             const u=frame.emote
             for(const side of ['L','R']) {
-              const arm=rig['upperArm'+side],fore=rig['forearm'+side],wrist=rig['hand'+side]
+              const arm=rig['upperArm'+side],fore=rig['forearm'+side],wrist=rig['humminWrist'+side]||rig['hand'+side]
               drift=Math.max(drift,Math.abs(local(arm).distanceTo(local(fore))-fore.position.length()),Math.abs(local(fore).distanceTo(local(wrist))-wrist.position.length()))
+            }
+            if(name==='hummin'){
+              const pin=world(rig.humminWristR)
+              check(pin.distanceTo(world(rig.handR))<1e-7,mode+' detached hand at '+f)
+              check(pin.distanceTo(world(mount))<1e-7,mode+' detached hand mount at '+f)
             }
             if(f>8)for(const c of ctrl.contacts){
               if(c.planted) {
@@ -95,7 +104,8 @@ with sync_playwright() as pw:
            } else check(lift>.08,mode+' missing foot lift')
            planted.sort((a,b)=>a-b)
            const knee=planted[Math.floor(planted.length/2)]
-           if(mode!=='Emote') check(planted[0]>6&&knee<(mode==='Walk'?28:39),mode+' knee lock or sustained crouch')
+           const crouch=mode==='Walk'?28:39
+           if(mode!=='Emote') check(planted[0]>6&&knee<crouch,mode+' knee lock or sustained crouch')
            log(mode,{knee,drift,lift,ground,stepDelta,samples,dot,clearance,bow})
           }
         }""", i)

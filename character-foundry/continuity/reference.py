@@ -68,7 +68,7 @@ def example(method="dual", turn=80):
             u = h * h * (3 - 2 * h)
             posed.append(blend(ring, q, np.zeros((2, 3)), [1-u, u], method).tolist())
         frames.append(dict(t=t, step=bool(frames and t > frames[-1]["t"]),
-                           rings=posed, anchors=[[0, 0, 0], [0, .16, 0]]))
+                           rings=posed, cover=[[.016]*24 for _ in range(2)], anchors=[[0, 0, 0], [0, .16, 0]]))
     return dict(actor=f"Twist fixture / {method}", units="m", frames=frames,
                 limits=dict(anchor_mm=.001, width_mm=95, advance_mm=18, bend_deg=25,
                             replay_mm=.001, speed_m_s=.15))

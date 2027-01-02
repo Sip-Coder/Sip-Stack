@@ -177,3 +177,9 @@ The tests measure each rig in its own coordinate system. Wrist swing on a Villag
 The render check loads all 576 pairs, samples transforms and geometry and verifies reference isolation. A separate spot check compared geometry, normals, vertex color and transforms for 90 original studies at three times against the build at `9a6c511`. All sampled values matched. The close-up review covers selected actions and viewing angles. It cannot certify continuous collision-free motion, facial realism or the quality of every frame.
 
 The Village Cooper now follows the staves and the Oarsman leans into the stroke. The hands still lack visible pad compression, and the boat moves without water resistance. The aisle walks still have hard transitions at the hips and elbows. On the faces, watch for angular ears, hair that stays a stylized mass even with stronger strand grooves, and limited cheek and lip movement.
+
+[Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
+
+[Hummin · Mechanical hands](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-hands.md) · [PDF](review/hummin-hands.pdf)
+
+[Hummin · Hummin bow wrist attachment](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-wrist.md) · [PDF](review/hummin-wrist.pdf)

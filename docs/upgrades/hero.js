@@ -1,5 +1,6 @@
 import {applyHatHair} from './hat-hair.js';
 import {hairTier} from './hair-fibre.js';
+import {humminRobotHands} from './hummin-hands.js';
 import {servoHands} from './servo-hands.js';
 import {explorerHands} from './hero-hands.js';
 import {easeHand} from './hero-watch.js';
@@ -16,9 +17,16 @@ export function heroStudy(rig) {
   // Settle the shoulders away from the jaw and ease the neckline. The
   // measured elbow and wrist offsets remain the same through each stride.
   let rest;
-  if(!robot && rig.hat) applyHatHair(rig,{hair:rig.groom?.group,hat:rig.hat,tier:hairTier()});
-  if (robot) rig.gloveContact=servoHands(rig);
+  if (robot) {
+    const contact=servoHands(rig);
+    const hands=rig.humminWristL ? humminRobotHands(rig) : null;
+    rig.gloveContact=frame=>{
+      contact(frame);
+      hands?.(frame);
+    };
+  }
   else {
+    if(rig.hat)applyHatHair(rig,{hair:rig.groom?.group,hat:rig.hat,tier:hairTier()});
     explorerFace(rig);
     rest=explorerHands(rig);
     rig.head.position.y += roma ? .007 : .005;
