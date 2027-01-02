@@ -1,3 +1,4 @@
+import {fitStaff} from './equip-proportions.js';
 import {shoulderFit} from './equip-shoulder.js';
 import {aisleWalk, aisleTrousers} from './equip-aisle.js';
 import {walkingCoat} from './equip-lab-coat.js';
@@ -129,7 +130,7 @@ function tableContact(root,sides,id,digits) {
 function fitSatchel(root) {
   const {skinIndex, position, normal} = root.geometry.attributes;
   const waist = root.userData.equipPanels.x;
-  const factor = .423;
+  const factor = .383;
   const n = new T.Vector3();
   let fitted = false;
   for (let i=0; i<position.count; i++) {
@@ -147,8 +148,9 @@ function fitSatchel(root) {
 
 export function upgradeStaff(root, row) {
   fitEquipHands(root);
-  const {animate, action, duration} = root.userData;
+  const {action, duration} = root.userData;
   const {torso, face, sides} = staffRig(root);
+  const animate = root.userData.animate = fitStaff(root,row);
   const [hips, chest] = torso;
   const [head] = face;
   const sample = action === 'Inspect a sample';
@@ -325,7 +327,7 @@ export function upgradeStaff(root, row) {
         }
         // Let the hands follow the shoulder arc, trailing the stride.
         delta.copy(shoulder).sub(arm[0].position);
-        delta.x += sign * (satchel && sign<0 ? .024 : .001);
+        delta.x += sign * (satchel && sign<0 ? .032 : .001);
         delta.y += .006;
         delta.z += .024 * sign * step;
         for (const part of grip) part.position.add(delta);
@@ -358,10 +360,13 @@ export function upgradeStaff(root, row) {
           .multiplyScalar(-.261*arm[1].scale.y).add(wrist).sub(shoulder);
         const error=delta.length()/arm[0].scale.y-.311;
         delta.normalize().multiplyScalar(.022*scale*Math.tanh(error/.08));
-        // The high pour has little room under the back of the sleeve.
-        // Limit downward and backward travel as the elbow folds in.
-        delta.y=Math.max(-.002*scale,delta.y);
-        delta.z=Math.max(-.004*scale,delta.z);
+        // Let the fitted shoulder settle back at counter height. As the
+        // wrist rises above it, reserve room behind the raised sleeve.
+        const lift=T.MathUtils.smoothstep((wrist.y-shoulder.y)/scale,.08,.18);
+        // At the top of the pour let the elbow track the palm instead.
+        arm[1].position.addScaledVector(ray.copy(down).applyQuaternion(hand.quaternion),-.065*lift*scale);
+        delta.y=Math.max((-.010+.008*lift)*scale,delta.y);
+        delta.z=Math.max((-.012+.008*lift)*scale,delta.z);
         shoulder.add(delta);
       }
       if(sign>0 && useTool) arm[1].position.x+=.018*scale;

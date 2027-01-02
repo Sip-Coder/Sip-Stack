@@ -1,16 +1,14 @@
 # Codex P2 · 2B - Moving lip margins and enamel
 
-[Review PDF](p2-mouths.pdf) · 5ba9251 on the left, proposed study on the right.
+[Review PDF](p2-mouths.pdf) · 74da1d6 on the left, proposed study on the right.
 
-These panels compare the reviewed #448 head 5ba9251 on the left with the corrected stack on the right. Both sides use studio materials. Sippy and Roma use a timed silent articulation of "Sip slowly" at 0.75 seconds. This review driver blends their existing lip, teeth and skin shapes on Idle. It is not an audio track or an Emote capture. Guest A and Chef Leo use their existing speech.
+These panels compare the reviewed #448 head 74da1d6 on the left with the corrected stack on the right. Both sides use studio materials. Sippy and Roma use a timed silent articulation of "Sip slowly" at 0.75 seconds. This review driver blends their existing lip, teeth and skin shapes on Idle. It is not an audio track or an Emote capture. Guest A and Chef Leo use their existing speech.
 
 The upper recess has a darker gradient. A wider tongue rises toward a softly lit ridge. Central lower incisors have warm enamel and a narrow gum strip. The lower row fades well before the corners. These are details on the moving lining. The teeth do not have separate rigid bodies.
 
-Guest A uses the Equip shader. Its border feathers inward so tint does not end on a triangle edge. Chef Leo uses the campus lining. Its vertical coordinates now follow the physical opening instead of uniform row numbers. Shade under the moustache reduces both enamel bands. In the central sample the upper peak fell from 40.5 to 13.5 percent and the lower peak is 13.8 percent. Both must stay below 20 percent.
+Guest A uses the Equip shader. Chef Leo uses the campus lining. His lower lip covers the lower tooth row and gum. The upper incisors have subtle contact shadows that fade at small sizes. Tour actors can now use the same lining without a character specification. The regression constructs an Astra tour actor without a spec.
 
-At the largest sampled aperture, median linear luminance at the back is 6.2 percent for Sippy, 6.6 for Roma, 6.1 for Guest A and 5.9 for Chef Leo. Tongue medians are 15 to 19 percent. Chef Leo's lower enamel measures 11.8 percent. The regression checks four central bands plus 1,140 samples across the middle half of the four openings.
-
-Review the corners during the rounded vowel and Chef Leo's lip under the moustache. These measurements cover one lighting setup and do not certify every expression.
+At the largest sampled aperture, the measured linear luminance near Leo’s lower lip is 6.3 percent against a 9 percent ceiling. The upper and lower regions peak at 13.5 and 13.8 percent. Both must stay below 20 percent. The four characters contributed 1,140 central samples under one lighting setup. The review panels show mid-speech and use only project renders.
 
 ## Matched renders
 
