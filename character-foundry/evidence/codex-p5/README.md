@@ -9,3 +9,5 @@ Height is an offline bake intermediate. Three resident maps across six sets fit 
 ![Pad contact controls](pinch.png)
 
 Run `python -B core/check_teams.py --strict` from character-foundry with OpenCV and Blender available. See [test output](tests.txt). The timeout line is from the simulated failure test. Independent Cloud 10 QA is pending.
+
+[Media license log](media.md) · [Combined figures](review.pdf)
