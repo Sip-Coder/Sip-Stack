@@ -1,4 +1,4 @@
-import {setback} from './hand-proportions.js';
+import {setback,freeLength} from './hand-proportions.js';
 import {joinPalm} from './village-palms.js';
 import * as T from 'three';
 
@@ -57,34 +57,40 @@ function finish(mesh,details) {
   };
 }
 
-// The cantina index already clears the glass by very little. Keep its
-// bind, and compress the other offsets for the short Village palm.
-function arc(worker,side,digits,p,skinIndex) {
+// Refit in bind space, then translate each inverse by that joint's
+// cumulative displacement (the DIP and MCP no longer move together).
+function arc(worker,side,digits,p,skinIndex,loaded) {
   const {rig,tiers}=worker,{bind,bones}=rig;
   const skeletons=new Set([worker.skeleton,rig.skeleton,...tiers.flat().map(m=>m.skeleton)]);
   const moved=new Set();
-  const shifts=side.fingers.slice(0,4).map(([base,...rest],d)=>{
-    if(!d)return 0;
-    const dy=-.0824+.0016*setback[d]/setback[3]-bones[base].position.y;
-    bones[base].position.y+=dy;
-    for(const id of [base,...rest]){
-      bind[id].y+=dy;
+  const length=([,mid,end])=>-bones[mid].position.y-1.72*bones[end].position.y;
+  const middle=length(side.fingers[1]);
+  const shifts=side.fingers.slice(0,4).map((chain,d)=>{
+    const base=bones[chain[0]],origin=bind[chain[0]].y;
+    // Keep the index and little pads long enough to support a loaded shaft.
+    const scale=middle*(loaded?[.899,1,.94,.739][d]:freeLength[d])/length(chain);
+    const depth=.0824-(.0824+middle)*setback[d];
+    const dy=loaded?0:-depth-base.position.y;
+    let shift=0;
+    for(const id of chain){
+      const bone=bones[id],delta=bone===base?dy:bone.position.y*(scale-1);
+      bone.position.y+=delta;
+      shift+=delta;
+      bind[id].y+=shift;
       for(const skeleton of skeletons){
-        // Compact tiers remap indices and can share the inverse itself.
-        const index=skeleton?.bones.indexOf(bones[id])??-1;
-        if(index<0)continue;
-        const inverse=skeleton.boneInverses[index];
+        const slot=skeleton?.bones.indexOf(bone)??-1;
+        if(slot<0)continue;
+        const inverse=skeleton.boneInverses[slot];
         if(moved.has(inverse))continue;
-        inverse.multiply(new T.Matrix4().makeTranslation(0,-dy,0));
+        inverse.multiply(new T.Matrix4().makeTranslation(0,-shift,0));
         moved.add(inverse);
       }
     }
-    return dy;
+    return {dy,scale,origin};
   });
-  // Translate the refitted nails with the complete digit in bind space.
   for(let i=0;i<p.count;i++){
-    const dy=shifts[digits.get(skinIndex.getX(i))];
-    if(dy)p.setY(i,p.getY(i)+dy);
+    const fit=shifts[digits.get(skinIndex.getX(i))];
+    if(fit)p.setY(i,fit.origin+fit.dy+(p.getY(i)-fit.origin)*fit.scale);
   }
 }
 
@@ -171,8 +177,8 @@ export function sculptHands(worker,name) {
     // hand still receives the arc for gestures.
     const loaded=opposed||worker.motion?.tread||name==="oarsman"||name==="porter"||
       (worker.harvest&&side===sides[0]);
-    if(!loaded)arc(worker,side,digits,p,skinIndex);
-    joinPalm(geo,side,wrist,palm,roots,thumbLoops);
+    arc(worker,side,digits,p,skinIndex,loaded);
+    joinPalm(geo,side,wrist,palm,roots,thumbLoops,loaded);
     for(const ring of palm)for(const i of ring) {
       details.set([1000*s*(p.getX(i)-wrist.x),1000*(wrist.y-p.getY(i)),
         1000*(p.getZ(i)-wrist.z),1],4*i);

@@ -1,3 +1,4 @@
+import {fitCylinder} from './campus-work-hand.js';
 // Terrace service. Rotate the tool first, then solve hands, attention and
 // breathing against its actual pose. Bind dimensions are in centimetres.
 import * as T from 'three';
@@ -15,6 +16,7 @@ function pressure(mesh,radius){
   const {V}=mesh,pads=[];
   for(const hand of mesh.groups){
     if(!hand.center||hand.to-hand.from!==3*(437+5*144))continue;
+    fitCylinder(V,hand);
     const [x,y]=hand.center;
     for(let i=hand.from;i<hand.to;i+=3){
       const a=V[i]-x,b=V[i+1]-y,r=hypot(a,b);

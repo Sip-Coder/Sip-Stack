@@ -100,7 +100,8 @@ function stemGrip(worker,pinch) {
     grasp(targets);
     for(let finger=0;finger<4;finger++) {
       const [base,middle,tip]=fingers[finger],k=3+4*finger;
-      bones[base].rotation.set(sample(k),0,-sample(k+1));
+      // The shorter index needs another two degrees of stem clearance.
+      bones[base].rotation.set(sample(k),0,-sample(k+1)+(finger===0?.038:0));
       bones[middle].rotation.z=-sample(k+2);
       bones[tip].rotation.z=-sample(k+3);
     }

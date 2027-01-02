@@ -1,3 +1,4 @@
+import {freeLength} from './hand-proportions.js';
 // The source shop drops everything but a single carry prop at export.
 // Build each pair in the same coordinates as the employee's counter.
 // Each library entry still selects its own performer and reference rig.
@@ -78,7 +79,9 @@ function mobile(m,actor,prop) {
   // the back. Leave clearance through the bend even between rings.
   const {color,stitch}=actor.body.geometry.attributes;
   const skin=V().fromBufferAttribute(color,g.vert+67);
-  for(let f=0;f<5;f++){
+  g.fittedReach=true;
+  let middle;
+  for(const f of [1,0,2,3,4]){
     const thumb=f===4;
     const line=[];
     if(thumb){
@@ -104,6 +107,14 @@ function mobile(m,actor,prop) {
         p[1]+=[6.4,.78,-.74,-3.25][f]*ease(k,5,14);
         p[1]+=[1.35,1.14,.61,-.51][f]*sin(PI*k/15);
       }
+    }
+    // Keep the rail wrap intact. Slide along the flat back of the
+    // case, retaining pad height and the independent thumb travel.
+    if(!thumb){
+      const length=line.slice(1).reduce((sum,p,k)=>sum+hypot(p[0]-line[k][0],
+        p[1]-line[k][1],p[2]-line[k][2]),0);
+      if(f===1)middle=length;
+      for(let k=8;k<16;k++)line[k][0]+=(middle*freeLength[f]-length)*(k-7)/8;
     }
     let arc=0;
     const width=thumb?1.16:f===3?.82:1;
