@@ -362,8 +362,8 @@ export function upgradeStaff(root, row) {
         delta.normalize().multiplyScalar(.022*scale*Math.tanh(error/.08));
         // The high pour has little room under the back of the sleeve.
         // Limit downward and backward travel as the elbow folds in.
-        delta.y=Math.max(-.002*scale,delta.y);
-        delta.z=Math.max(-.004*scale,delta.z);
+        delta.y=Math.max(-.010*scale,delta.y);
+        delta.z=Math.max(-.012*scale,delta.z);
         shoulder.add(delta);
       }
       if(sign>0 && useTool) arm[1].position.x+=.018*scale;

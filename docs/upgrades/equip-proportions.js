@@ -7,7 +7,7 @@ import {BODY_CANON, canonFor, blendToward, mix} from './body-proportions.js';
 // The narrow block includes the café guest A and the espresso barista.
 const broad = new Set([
   3,4,7,10,11,12,13,14,18,19,20,21,22,27,30,31,33,35,36,40,43,
-  49,51,57,59,63,64,65,66,73,75,80,81,89,97,99,105,107,113,115,119,120,121,122
+  49,51,57,59,63,64,65,66,73,75,80,81,88,89,97,99,105,107,113,115,119,120,121,122
 ]);
 const thighRest = .445, shinRest = .434;
 
