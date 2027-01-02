@@ -1,12 +1,35 @@
 # Footwear and toe contact
 
-[Review index](../REVIEW.md) · [Initial matched views](feet-shoes.pdf)
+[Review index](../REVIEW.md) · [Current after-stills and earlier comparisons](feet-shoes.pdf)
 
 **Dependent review only.** This study builds on the body fit in #441.
 Roma coordinates integration after the P1 dependencies, independent Cloud 10
 review and a combined replay. Keep the body branch available for comparison.
 
-## How to read the frames
+## Round 4b studio checks
+
+The first 12 PDF pages show the current fit at desktop, tablet and phone
+sizes. Pages 1–6 cover Sippy and Roma at idle and in motion. Pages 7–12
+show Equip shots-3 and shots-7 approaching and reaching peak swing.
+
+The scanned skin follows a separate ankle bone binding. Fit the foot in
+that frame before calibrating the controller. Each foot was sampled in
+90 idle and 90 walking frames. The toe margin measures the distance from
+the most forward posed skin vertex to the foremost sneaker vertex along
+the ankle axis. This measures longitudinal clearance only.
+
+| Wearer | Earlier left toe overhang | Minimum margin across both feet |
+| --- | ---: | ---: |
+| Sippy | 37.04 mm | 21.36 mm inside |
+| Roma | 52.43 mm | 20.16 mm inside |
+
+Both hero shoes span 15.50% of stature. Equip now measures the final
+length after rounding the toe, preserving the heel anchor. Both sides
+of shots-1, shots-3 and shots-7 measured 15.40% in ankle coordinates
+against the rig's standing height. Peak swing deviations are 7.09 mm
+on shots-3 and 6.71 mm on shots-7. Oarsman brace error remains 0.90 mm.
+
+## How to read the earlier frames
 
 Both columns show studio models. Compare the fitted bodies before and after
 the footwear pass. Each page shows the same time from the front, 40° and
@@ -40,7 +63,7 @@ welts and sole thickness remain.
 
 ## Round 3 contact checks
 
-The PDF predates these corrections. The table uses the worst foot for
+The original comparisons predate these corrections. The table uses the worst foot for
 each Equip walk. Over 120 intervals and a backward seek, measure the
 perpendicular distance to the heel-to-forefoot chord in ankle space
 when the whole shoe clears the floor by more than 25 mm. The raised

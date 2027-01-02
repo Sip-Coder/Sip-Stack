@@ -97,9 +97,14 @@ export function staffShoes(root) {
     const ids=[];
     for(let i=0;i<position.count;i++)if(skinIndex.getX(i)===joint)ids.push(i*3);
     const bone=root.skeleton.bones[joint];
-    last(position.array,ids,Math.sign(bone.position.x),.15*root.userData.equipStature/bone.scale.z);
+    // Include toe rounding in the final fitted length. Keep the heel fixed.
+    const target=.154*root.userData.equipStature/bone.scale.z;
+    last(position.array,ids,Math.sign(bone.position.x),target);
     if(!ids.length)continue;
-    const P=position.array,rest=ids.map(i=>[P[i+1],P[i+2]]);
+    const P=position.array;
+    const back=Math.min(...ids.map(i=>P[i+2])),tip=Math.max(...ids.map(i=>P[i+2]));
+    if(tip>back)for(const i of ids)P[i+2]=back+(P[i+2]-back)*target/(tip-back);
+    const rest=ids.map(i=>[P[i+1],P[i+2]]);
     const front=Math.max(...rest.map(v=>v[1])),heel=Math.min(...rest.map(v=>v[1]));
     const floor=Math.min(...rest.map(v=>v[0]));
     const axis=new T.Vector3();
@@ -162,6 +167,33 @@ export function villageShoes(worker) {
   if(select)worker.setLOD=(...args)=>{select(...args);fit()};
 }
 
+// The scanned skin is a separate skinned mesh, rigidly weighted to the
+// ankle. Fit in its bind frame so the same clearance holds at every pitch.
+function fitFootSkin(rig,foot,side,front,sole) {
+  const skin=rig.root.getObjectByName(side===1?'Left foot skin':'Right foot skin');
+  if(!skin)return;
+  const bone=skin.skeleton.bones.indexOf(foot);
+  const local=skin.skeleton.boneInverses[bone].clone().multiply(skin.bindMatrix);
+  const bind=local.clone().invert(),v=new T.Vector3();
+  const g=skin.geometry=skin.geometry.clone(),p=g.attributes.position;
+  let tip=0;
+  for(let i=0;i<p.count;i++)tip=Math.max(tip,v.fromBufferAttribute(p,i).applyMatrix4(local).z);
+  // Preserve the ankle and heel. Leave room for the curved toe cap,
+  // side wall and raised insole around the ball.
+  const scale=Math.min(1,(front-.012)/tip);
+  for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i).applyMatrix4(local);
+    const fore=ease(v.z/.045),low=ease(-v.y/.032);
+    v.z*=1-(1-scale)*ease(v.z/.035);
+    v.x*=1-.32*Math.max(fore,low);
+    v.y=Math.max(sole+.009,v.y);
+    v.applyMatrix4(bind);
+    p.setXYZ(i,v.x,v.y,v.z);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+}
+
 // Fit the entire sneaker in ankle space before the controller measures
 // its tread. Scale along the foot axis about the ankle so laces, trim and
 // sole keep the same registration without moving the joint.
@@ -193,6 +225,9 @@ export function trainers(rig) {
     // outer shoe per metre of stature beyond the 15% foot target.
     // Anchor the heel counter so roll support transfers at the same point.
     const source=V.slice(),lengthScale=Math.min(1,.155/(toe-heel));
+    let sole=Infinity;
+    for(let i=1;i<V.length;i+=3)sole=Math.min(sole,V[i]);
+    fitFootSkin(rig,foot,side,heel+(toe-heel)*lengthScale,sole);
     last(V,Array.from({length:V.length/3},(_,i)=>3*i),side);
     for(const {geometry,p,from,inverse} of parts) {
       for(let i=0;i<p.count;i++) {

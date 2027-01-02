@@ -134,6 +134,23 @@ with sync_playwright() as pw:
           })
           const length=toe-heel
           console.log(JSON.stringify({id,side,length}))
+          const skin=actor.getObjectByName((side==='L'?'Left':'Right')+' foot skin')
+          if(!skin?.isSkinnedMesh||!skin.geometry.attributes.position.count)throw Error(id+' missing foot skin')
+          for(const action of ['Idle','Walk']){
+            actor.userData.selectAction(action)
+            let clearance=Infinity
+            for(let frame=0;frame<90;frame++){
+              actor.userData.animate(0,1/60)
+              actor.updateMatrixWorld(true)
+              const map=foot.matrixWorld.clone().invert().multiply(skin.matrixWorld)
+              for(let i=0;i<skin.geometry.attributes.position.count;i++){
+                skin.getVertexPosition(i,v).applyMatrix4(map)
+                clearance=Math.min(clearance,toe-v.z)
+              }
+            }
+            console.log(JSON.stringify({id,side,action,clearanceMM:clearance*foot.getWorldScale(v).z*1000}))
+            if(!(clearance>.002))throw Error(id+' foot skin beyond toe cap')
+          }
           if(!(length>=.145&&length<=.16))throw Error(id+' sneaker length')
         }
         // A shorter heel can delay support during a tuck. Use the same
@@ -154,7 +171,7 @@ with sync_playwright() as pw:
       // Equip's lower outsole ring alternates bottom and welt vertices.
       // Check both shoes in their local sagittal plane, sampling the posed
       // vertices separately for world-space clearance.
-      for(const id of ['shots-7','shots-3']){
+      for(const id of ['shots-7','shots-3','shots-1']){
         const actor=await revision(cast.find(r=>r.image.endsWith('/'+id+'.webp')),new AbortController().signal)
         const {duration,animate,equipPanels}=actor.userData
         const {skinIndex,position}=actor.geometry.attributes
@@ -163,6 +180,11 @@ with sync_playwright() as pw:
           const bone=actor.skeleton.bones[joint],ids=[]
           for(let i=0;i<position.count;i++)if(skinIndex.getX(i)===joint)ids.push(i)
           if(ids.length<26)throw Error(id+' missing shoe')
+          const extent=ids.map(i=>position.getZ(i)*bone.scale.z)
+          const length=(Math.max(...extent)-Math.min(...extent))/actor.userData.equipStature
+          console.log(JSON.stringify({id,joint,length}))
+          if(!(length>=.15&&length<=.16))throw Error(id+' Equip length')
+          if(id==='shots-1')continue
           const ring=ids.slice(4,26).filter((_,i)=>i%2===0)
           let airborne=0,peak=0,flex=0,low=Infinity,repeat
           for(const k of [...Array(121).keys(),37]){
