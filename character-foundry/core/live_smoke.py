@@ -14,7 +14,7 @@ with TemporaryDirectory() as folder:
         graph["1"]["inputs"]["width"] = 64 + i
         job = client.submit(graph)
         root = Path(folder) / str(i)
-        result = client.retrieve(client.wait(job), root)
+        result = client.retrieve(client.wait(job), root, expect_image=True)
         with Image.open(root / result[0]["file"]) as im:
             im.load()
             if im.size != (64 + i, 64) or im.getextrema() != ((22,22),(87,87),(95,95)):
