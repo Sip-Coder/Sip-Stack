@@ -154,6 +154,15 @@ export function serviceSetting(root, action, seated, waist, sides) {
       }
     }
     assembly(root,'Service counter',(b,r)=>table(b,r,y,.549,.292,.661));
+    if(action==='Pour wine by the stem'){
+      const [,,,,jet,splash]=root.skeleton.bones;
+      return ()=>{
+        // The stream grows down from the lip. Wait for its endpoint to
+        // reach the surface, including the last frames of shutoff.
+        const depth=splash.position.y-(jet.position.y-jet.scale.y);
+        splash.scale.multiplyScalar(T.MathUtils.smoothstep(depth,0,.00045));
+      };
+    }
     if(action==='Pour a tasting flight')return tastingLevel(root);
   }
 }

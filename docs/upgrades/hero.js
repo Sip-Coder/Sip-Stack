@@ -1,3 +1,4 @@
+import {settleRoll} from './hero-roll.js';
 import {servoHands} from './servo-hands.js';
 import {explorerHands} from './hero-hands.js';
 import {easeHand} from './hero-watch.js';
@@ -61,6 +62,7 @@ export function heroStudy(rig) {
   const lifeId=robot?3:roma?2:1;
   rig.studioIdle=(frame,sway)=>idleWeight(frame,sway,null,rig,lifeId,robot);
   return (frame,t) => {
+    if(!robot && frame.state==='roll')settleRoll(rig,roma);
     if (rest) {
       const grip=rest(frame,t);
       fingers(frame,grip);

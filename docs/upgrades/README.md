@@ -327,3 +327,7 @@ Use the results to compare a pose with its earlier version on the same rig. Each
 Socket positions do not reveal every fingertip intersection. A smooth motion curve can also hide an implausible pose. Review the actual geometry from more than one angle before accepting a grip.
 
 [Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
+
+[Motion · Rolls and object handoffs](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Review](review/hero-roll.md) · [PDF](review/hero-roll.pdf)
+
+[Roll and collar · Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · [Picker release](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra01) · [Host pour](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1)
