@@ -56,13 +56,13 @@ def contours(page):
           }
           const width=right-left;
           const side=uni?30:guide?70:i<2?26:32;
-          function height(z){
+          function height(z,offset=side){
             let low=Infinity;
             for(let j=0;j<count;j++){
               const a=vertices[j],b=vertices[j%3===2?j-2:j+1];
               if(a[2]===b[2])continue;
               const t=(z-a[2])/(b[2]-a[2]);
-              if(t>=0&&t<=1&&Math.abs(a[0]+t*(b[0]-a[0]))>=side)
+              if(t>=0&&t<=1&&Math.abs(a[0]+t*(b[0]-a[0]))>=offset)
                 low=Math.min(low,a[1]+t*(b[1]-a[1]));
             }
             return low;
@@ -111,7 +111,25 @@ def contours(page):
             }
           });
           const step=jawZ-neckZ;
-          result.push({i,name:row.name,width,degrees,step});
+          // Orthographic 90° face silhouette. Intersect every surface
+          // edge, including the medial pad which can hide a lateral bend.
+          // A circumcircle on equal depth chords measures local curvature
+          // independently of the much longer arms of the angle check.
+          let radius;
+          if([0,1,3,4,27,40].includes(i)){
+            const unit=guide?2:1;
+            radius=Infinity;
+            for(let z=-7;z<=13;z++){
+              const at=d=>height(d*unit,0)/unit;
+              const a=at(z-5),b=at(z),c=at(z+5);
+              const twiceArea=5*(a+c-2*b);
+              if(twiceArea>0){
+                const r=Math.hypot(5,b-a)*Math.hypot(5,c-b)*Math.hypot(10,c-a)/(2*twiceArea);
+                radius=Math.min(radius,r);
+              }
+            }
+          }
+          result.push({i,name:row.name,width,degrees,step,radius});
           if(guide){
             root.userData.animate(2.45,1/60);
             const {cheekDepth}=await import('../upgrades/guide-portrait.js');
@@ -239,9 +257,14 @@ with sync_playwright() as pw:
         }""", i), flush=True)
     measurements = contours(page)
     assert {m["i"] for m in measurements} == set(BASE)
+    # Best radius within the same anatomical window on b01fa18.
+    # Millimetres in head space, normalized for the double-size guides.
+    reviewed = {0:8.66, 1:9.17, 3:5.64, 4:7.42, 27:16.27, 40:15.60}
     for m in measurements:
         print(m)
         assert 0 < m["width"] < BASE[m["i"]], m
         assert 100 < m["degrees"] < 160, m
         assert 10 < m["step"] < 110, m
+        if m["i"] in reviewed:
+            assert 0 < m["radius"] < min(10, reviewed[m["i"]] * .95), m
     browser.close()

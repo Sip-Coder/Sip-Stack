@@ -1,4 +1,4 @@
-import {fitMandible} from './mandible.js';
+import {fitMandible,turnJaw} from './mandible.js';
 import * as T from 'three';
 import {guideHand} from './guide-hand.js';
 import {guideHair} from './guide-hair.js';
@@ -303,6 +303,7 @@ function smile(node,roma) {
     for(let k=0;k<face;k++){
       point.fromBufferAttribute(p,k).multiplyScalar(1000);
       fitMandible(point,roma?'guideRoma':'guide');
+      turnJaw(point,roma?'guideRoma':'guide');
       p.setXYZ(k,point.x*.001,point.y*.001,point.z*.001);
     }
     const normal=g.attributes.normal;

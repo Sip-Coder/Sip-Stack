@@ -1,16 +1,28 @@
 # Codex P2 · 2A - Cheek and jaw profiles
 
-[Review PDF](p2-mandible.pdf) · f2cbc48 on the left, proposed study on the right.
+[Review PDF](p2-mandible.pdf) · b01fa18 on the left, proposed study on the right.
 
-The left panels show f2cbc48. The right panels include the merged collar and roll work from #445. A lower central pad hid the lateral angle in the clothed views. The new fit lifts the rear underside and rolls the surface inward below the jaw. Sippy has extra clearance above the hood. Neither the hood nor the neck rig was edited.
+![Matched desktop and phone profiles](p2-mandible/profiles.webp)
 
-The lateral section measures 143.21 degrees on Hero Sippy, 131.34 on Astra Sippy, 144.01 on Chef Leo and 140.64 on Jo. All eleven sections stay below 160 degrees. The shortest horizontal step measures 1.08 inches in local model units. These geometry checks do not establish visibility through clothing.
+Round 4 compares b01fa18 on the left with the study on the right. Look under the ear first. The new surface turns across a shorter span and blends into the underside. Jo's hair sweeps behind the jaw in the clothed view. The cut views still include the neck.
 
-The hair-free cut views keep the neck in frame, including Jo at 40, 65 and 90 degrees. Opposite 48 isolates Roma from the other side. Regular clothed views retain the original hair. The corner is subtle on campus. More aggressive fits compressed the underside triangles too far and were rejected.
+The regression projects all facial triangles in a level side view. Within a fixed window below the ear it finds the smallest convex circumradius across three samples spaced 0.197 inches apart in depth. Values are in local model inches with the double-size guide coordinates normalized. This is a soft-tissue contour measurement. Hair, collar and neck occlusion need visual review.
 
-The final campus fit passes 3,638,558 triangle comparisons with a minimum normal dot of 0.734 and area ratio of 0.398. Equip uses the post-fit normals below the cheek. Astra now accumulates the full warped facial grid before normalizing. The separate ear fitting is outside this change.
+Corner radius in inches before and after
 
-All images are project renders. Unchanged clothed baseline views were reused from the previous review. Check the silhouette in the full-size images and the transfer to the neck before approving.
+Hero Sippy    0.341 to 0.213    (37.4 percent smaller)
+
+Hero Roma    0.361 to 0.266    (26.4 percent smaller)
+
+Astra Sippy    0.222 to 0.208    (6.4 percent smaller)
+
+Astra Roma    0.292 to 0.227    (22.5 percent smaller)
+
+Chef Leo    0.641 to 0.360    (43.8 percent smaller)
+
+Jo    0.614 to 0.350    (43.0 percent smaller)
+
+All six require at least a five percent reduction and a radius below 0.394 inches. The angle, width, lip depth and jaw step checks still apply. Campus geometry passed 3,638,558 triangle comparisons over 1,470 poses. Project-owned renders only. Unchanged Equip, Fern and Pia views reuse their prior captures.
 
 ## Matched renders
 
