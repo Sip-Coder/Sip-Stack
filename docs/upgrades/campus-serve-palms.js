@@ -146,7 +146,9 @@ function fitPalm(mesh,actor,arm) {
         const error=middle*freeLength[f]-reach;
         if(Math.abs(error)<.00008)break;
         for(let k=2;k<rows;k++){
-          const amount=(k-1)/(rows-2);
+          // Turn the three close cap rings together. A fixed increment
+          // per ring can reverse the final, very short interval.
+          const amount=Math.min(1,(k-1)/(rows-5));
           rotation.setFromAxisAngle(axis,-side*amount*error/(radius+.008*size));
           for(let j=0;j<w;j++){
             const i=3*(start+k*w+j);
