@@ -126,7 +126,7 @@ export function feelStaves(worker) {
 
 // Fingers have unequal lengths. Fit three bends individually around the
 // 38 mm pole. The opposed thumb crosses the shaft from the wrist side.
-const graspAngles=[[.725,.904,.748],[.725,1.013,.771],[.741,.918,.763],[.761,.637,.666]];
+const graspAngles=[[.705,.904,.748],[.725,1.013,.771],[.741,.918,.763],[.751,.637,.666]];
 export function closeGrip({bones,sides},load) {
   for(const {fingers,s} of sides){
     const force=.017*(1-load);

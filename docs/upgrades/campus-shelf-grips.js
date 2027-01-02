@@ -1,7 +1,7 @@
 // Form a continuous hand around the printed part of the bottle. In
 // this local frame Y is the bottle axis and Z points past the knuckles.
 import {Vector3,MathUtils} from 'three';
-import {workHand} from './campus-work-hand.js';
+import {workHand,workPhase} from './campus-work-hand.js';
 import {cuticles} from './campus-hands.js';
 const {sin,cos,PI,hypot,max}=Math;
 const {smoothstep:ease,lerp}=MathUtils;
@@ -10,7 +10,7 @@ export function shelfGrip(mesh,actor,item) {
   cuticles(actor);
   const hand=mesh.groups.find(g=>g.name==='Hand R');
   const fore=mesh.groups.find(g=>g.name==='Forearm R');
-  const {at,ring,web,height,paint,rows,rim,edge}=workHand(actor,hand,fore,9);
+  const {at,ring,web,height,paint,rows,rim,edge,fitReach}=workHand(actor,hand,fore,9);
   const width=mesh.man?1.1:1;
   const r=item.getObjectByName('Bottle label').geometry.parameters.radiusTop*1000;
   const drop=14*width;
@@ -22,7 +22,7 @@ export function shelfGrip(mesh,actor,item) {
     const thumb=f===4,y=26.4-17.6*f,breadth=[8.43,8.55,8.1,7.3,10.65][f]*width;
     const sweep=[71.8,76.7,70.4,53.7,-58.5][f]*width/(r+breadth);
     for(let k=thumb?1:0;k<16;k++){
-      const t=(height[k]-86)/74;
+      const t=workPhase(f,k,(height[k]-86)/74);
       const theta=(thumb?-.91:root)+sweep*t;
       const mound=thumb?lerp(1.6,1,ease(k,2,8)):1;
       const size=breadth*mound*[1.07,1.02,.994,.975,.99,1.035,.975,.94,.91,.965,.92,.89,.876,.817,.63,.32][k];
@@ -67,6 +67,7 @@ export function shelfGrip(mesh,actor,item) {
     paint(i,x,86*t,d);
   }
 
+  fitReach();
   // Blend the wider thumb mound into the web once in the bind pose.
   // Leave the distal pad and its opposing fingers on their fitted arc.
   const {indices}=actor.rig;

@@ -17,13 +17,13 @@ const action={38:'Work the basket press',39:'Top up the barrel',41:'Check the fi
 // Here the fixed shaft dictates the grasp. Rotate the open-hand fit about
 // the heel so its centre lies on the arm solver's grip axis. Preserve the
 // full circumference of each pad and ease the adjustment out at the wrist.
-function handle(m,actor,side,radius) {
+function handle(m,actor,side,radius,sewn) {
   const hand=m.groups.find(g=>g.side===side&&g.name.startsWith('Hand'));
   const {V,man}=m, [x,y]=hand.wrist,first=hand.fingers;
   const size=man?1.1:1,reach=7.5*size,offset=side*(radius+1.54*size);
   const angle=atan2(offset,reach),c=cos(angle),s=sin(angle);
   const delta=hypot(offset,reach)-reach;
-  const bind=grip(m,actor,null,side,null,{radius});
+  const bind=grip(m,actor,null,side,null,{radius,sewn});
   for(let i=hand.from;i<hand.to;i+=3){
     const a=V[i]-x,b=V[i+1]-y;
     const f=i>=first ? 1 : ease(-b/size,.02,4.1);
@@ -135,8 +135,8 @@ export function cellarStudy(actor,id) {
   function animate(m,p,time,face) {
     if(!fitted){
       cuticles(actor);
-      handle(m,actor,-1,radius[0]);
-      handle(m,actor,1,radius[1]);
+      handle(m,actor,-1,radius[0],id===39);
+      handle(m,actor,1,radius[1],id===39);
       if(id===39)servePalms(m,actor,[-1,1].map((side,i)=>({
         side,obj:actor.obj.getObjectByName(i?'Left grip':'Right grip'),radius:radius[i]*.01
       })));

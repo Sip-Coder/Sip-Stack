@@ -1,3 +1,4 @@
+import {freeLength} from './hand-proportions.js';
 // The three students share the studio arm solver. Their tools move with
 // the posed palm, including through a direct seek or reverse playback.
 import * as T from 'three';
@@ -67,49 +68,63 @@ export function grip(m,actor,id,side,object,form) {
   }
   const first=hand.fingers;
   const columns=form?.bottle?9:8,rows=form?.bottle?16:12;
-  for(let finger=0;finger<5;finger++){
+  // The exposed path begins at the shaped web. A fixed sweep misses
+  // the target on narrow shafts because the proximal curve is longer.
+  let middle;
+  for(const finger of [1,0,2,3,4]){
     const thumb=finger===4,n=thumb&&!form?.bottle?11:rows;
     const start=first+finger*columns*rows*3;
     const thickness=size*[.865,.88,.816,.724,1.058][finger];
-    const length=size*[7.7,8.16,7.51,5.85,6.69][finger];
+    const length=size*(thumb?6.69:8.16*freeLength[finger]);
     const height=thumb?2.13:(1.5-finger)*1.721*size;
-    const arc=Math.min(thumb?2.51:2.56,length/(radius(height)+thickness));
+    let arc=Math.min(thumb?2.51:2.56,length/(radius(height)+thickness));
     const centres=[],pads=[],widths=[];
-    for(let j=0;j<n;j++) {
-      // Keep the terminal pad rounded. Three short cross sections wrap
-      // the nail rather than tapering along the entire distal bone.
-      const tail=j-n+4;
-      const k=tail<0 ? .864*j/(n-4) : [.864,.925,.978,1][tail];
-      const v=thumb?-.64-k*arc:.06+k*arc;
-      const fan=thumb?0:[.362,.041,-.085,-.324][finger];
-      const h=thumb?height-.81+1.04*sin(k*2.1):height+.084*sin(k*PI)+fan*k;
-      const wt=thickness*(1.12-.27*k)*(tail<0?1:[1,.938,.59,.048][tail]);
-      const r=radius(h)+Math.max(wt,.872*thickness);
-      const tangent=id===8?-.5*(radius(h+.01)-radius(h-.01))/.01:0;
-      const pad=vec(side*cos(v),-sin(v),tangent).normalize();
-      const c=vec(side*cos(v)*radius(h),-sin(v)*radius(h),h).addScaledVector(pad,r-radius(h));
-      if(thumb)c.lerp(vec(side*(R+.82*size),4.51*size,1.37*size),1-ease(k,0,.49));
-      else c.lerp(vec(side*(R+.88*size),.65*size,(1.5-finger)*1.79*size),1-ease(k,0,.34));
-      centres.push(c.add(centre));
-      pads.push(pad);
-      widths.push(wt);
-    }
-    // The first ring is open and must start inside the palm.
-    // Tuck the finger roots under the metacarpals, then guide the
-    // proximal bone into the fixed pads without folding back on itself.
-    const base=vec(x-side*.315*size,y-size*(thumb?3.86:5.07),
-      z+size*(thumb?1.08:(1.5-finger)*1.21));
-    const web=thumb?Math.round(n*.31):Math.round(n*.25);
-    const control=centres[web].clone().lerp(centres[web+1],-.52*web);
-    if(thumb)control.z+=size*.331;
-    else {
-      control.x+=side*size*(.289-.049*finger);
-      control.z+=size*[.19,.12,-.034,-.061][finger];
-    }
-    for(let j=0;j<web;j++) {
-      const f=j/web;
-      centres[j].lerpVectors(base,control,f).lerp(point.lerpVectors(control,centres[web],f),f);
-      widths[j]*=j===0?.34:j===1?.986:1.035;
+    for(let pass=0;pass<6;pass++){
+      centres.length=pads.length=widths.length=0;
+      for(let j=0;j<n;j++) {
+        // Keep the terminal pad rounded. Three short cross sections wrap
+        // the nail rather than tapering along the entire distal bone.
+        const tail=j-n+4;
+        const k=tail<0 ? .864*j/(n-4) : [.864,.925,.978,1][tail];
+        const v=thumb?-.64-k*arc:.06+k*arc;
+        const fan=thumb?0:[.362,.041,-.085,-.324][finger];
+        const h=thumb?height-.81+1.04*sin(k*2.1):height+.084*sin(k*PI)+fan*k;
+        const wt=thickness*(1.12-.27*k)*(tail<0?1:[1,.938,.59,.048][tail]);
+        const r=radius(h)+Math.max(wt,.872*thickness);
+        const tangent=id===8?-.5*(radius(h+.01)-radius(h-.01))/.01:0;
+        const pad=vec(side*cos(v),-sin(v),tangent).normalize();
+        const c=vec(side*cos(v)*radius(h),-sin(v)*radius(h),h).addScaledVector(pad,r-radius(h));
+        if(thumb)c.lerp(vec(side*(R+.82*size),4.51*size,1.37*size),1-ease(k,0,.49));
+        else c.lerp(vec(side*(R+.88*size),.65*size,(1.5-finger)*1.79*size),1-ease(k,0,.34));
+        centres.push(c.add(centre));
+        pads.push(pad);
+        widths.push(wt);
+      }
+      // The first ring is open and must start inside the palm.
+      // Tuck the finger roots under the metacarpals, then guide the
+      // proximal bone into the fixed pads without folding back on itself.
+      const base=vec(x-side*.315*size,y-size*(thumb?3.86:5.07),
+        z+size*(thumb?1.08:(1.5-finger)*1.21));
+      const web=thumb?Math.round(n*.31):Math.round(n*.25);
+      const control=centres[web].clone().lerp(centres[web+1],-.52*web);
+      if(thumb)control.z+=size*.331;
+      else {
+        control.x+=side*size*(.289-.049*finger);
+        control.z+=size*[.19,.12,-.034,-.061][finger];
+      }
+      for(let j=0;j<web;j++) {
+        const f=j/web;
+        centres[j].lerpVectors(base,control,f).lerp(point.lerpVectors(control,centres[web],f),f);
+        widths[j]*=j===0?.34:j===1?.986:1.035;
+      }
+      // The sewn cellar grip replaces the root. Fit it once in servePalms
+      // after welding, leaving the first two sections tangent to the web.
+      if(thumb||form?.sewn)break;
+      const reach=centres.slice(1).reduce((sum,c,j)=>sum+c.distanceTo(centres[j]),0);
+      if(finger===1)middle=reach;
+      const error=middle*freeLength[finger]-reach;
+      if(Math.abs(error)<.002)break;
+      arc+=error/(radius(height)+thickness);
     }
     for(let j=0;j<n;j++){
       const t=j/(n-1);

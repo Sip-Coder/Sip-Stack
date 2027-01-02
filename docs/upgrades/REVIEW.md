@@ -1,5 +1,7 @@
 # Upgrades character review
 
+[Campus and Village knuckles](review/p3-campus.md)
+
 [Hero fingers](review/p3-heroes.md)
 
 [Equip • Visible finger lengths](review/p3-equip.md)

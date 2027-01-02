@@ -1,4 +1,4 @@
-import {workHand} from './campus-work-hand.js';
+import {workHand,workPhase} from './campus-work-hand.js';
 import * as T from 'three';
 import {cuticles} from './campus-hands.js';
 const {sin,cos,exp,PI}=Math;
@@ -148,7 +148,7 @@ function clasp(mesh,actor,s) {
   const point=()=>new T.Vector3(), p=point(),q=point(),n=point();
   const bell=x=>exp(-x*x);
   const joint=point(),axis=point(),across=point(),up=point();
-  const {at,ring,web:joins,height,paint,rows,rim,edge}=workHand(actor,hand,fore,10);
+  const {at,ring,web:joins,height,paint,rows,rim,edge,fitReach}=workHand(actor,hand,fore,10);
   for(let f=0;f<5;f++){
     const thumb=f===4;
     const y=26.4-17.6*f,r=[8.45,8.64,8.15,7.3,10.42][f];
@@ -158,7 +158,7 @@ function clasp(mesh,actor,s) {
       [147,19,-33],[140,22,-34],[132,25,-34],[125,28,-34],[119,30,-33],
       [114,31,-32],[110,32,-31.9],[106,33,-31.7],[102,34,-31.8],[99,34,-32],[97,34,-32]
     ]:height.map((h,k)=>{
-      const x=T.MathUtils.lerp(148,tip,(h-86)/74);
+      const x=T.MathUtils.lerp(148,tip,workPhase(f,k,(h-86)/74));
       const z=[27,30.5,33,34.6,35.7,36.1,36.2,35.6,34.3,33,31.5,30.8,29.8,29.7,30.2,30.5][k]-(f===3?1.2*ease(k,7,11):0);
       return [x,y+[3.1,1,-1.3,-3.1][f]*ease(k,0,14),z];
     });
@@ -182,6 +182,7 @@ function clasp(mesh,actor,s) {
     at[i].set(j===2?146:148,17.6*(1-f),[34,27,20][j-1]);
     paint(i,at[i].y,86,2-j);
   }
+  fitReach(true);
   const end=point().set(148,0,27), palm=[];
   for(let k=0;k<17;k++)for(const [j,i] of rows[k].entries()){
     const t=(k-2)/15,a=PI*(2*j/rows[k].length-.5),u=sin(a),d=cos(a);

@@ -2,7 +2,7 @@
 // hand's own bind frame (mm), where +Y is along the shaft, +X is toward
 // the back of the hand and +Z travels from the wrist to the knuckles.
 import {Vector3,MathUtils,Quaternion} from 'three';
-import {workHand} from './campus-work-hand.js';
+import {workHand,workPhase} from './campus-work-hand.js';
 import {cuticles} from './campus-hands.js';
 
 const {PI,cos,sin,max,hypot}=Math;
@@ -63,7 +63,7 @@ function profile(actor,r,width) {
 }
 
 function wrap(actor,mesh,hand,fore,r,anchors,custom) {
-  const {at,ring,web,height,paint,rows,rim,edge}=workHand(actor,hand,fore,14);
+  const {at,ring,web,height,paint,rows,rim,edge,fitReach}=workHand(actor,hand,fore,14);
   const width=mesh.man?1.1:1;
   const length=75*width;
   const fit=custom||profile(actor,r,width),{drop}=fit;
@@ -76,6 +76,7 @@ function wrap(actor,mesh,hand,fore,r,anchors,custom) {
       const t=(height[k]-86)/74;
       const size=breadth*[1.07,1.02,.994,.975,.99,1.035,.975,.94,.91,.965,.92,.89,.876,.817,.63,.32][k];
       const theta=(thumb?-1.54:0)+sweep*t;
+      const offset=sweep*(workPhase(f,k,t)-t);
       const h=thumb?width*(23.2+21.8*ease(t,0,.91)):
         y+width*([1.6,.57,-.9,-2][f]*sin(PI*t)-2.7*t);
       // On a narrow stem the middle joints arch away from the
@@ -86,7 +87,9 @@ function wrap(actor,mesh,hand,fore,r,anchors,custom) {
       for(const [j,i] of ring(f,k).entries()){
         const a=2*PI*j/9,d=cos(a),u=sin(a);
         const dist=ray+size*d;
-        at[i].set(dist*cos(theta),h-drop+u*size*(thumb?-1:1),dist*sin(theta));
+        // Arc the dorsal knuckle while preserving the palmar support.
+        const angle=theta+offset*ease(d,0,1);
+        at[i].set(dist*cos(angle),h-drop+u*size*(thumb?-1:1),dist*sin(angle));
         paint(i,(thumb?53:y/width)+u*8.4*size/breadth,height[k],d,k===5||k===9?1:0);
       }
     }
@@ -130,6 +133,7 @@ function wrap(actor,mesh,hand,fore,r,anchors,custom) {
     for(const i of nodes.keys())at[i].copy(next[n++]);
   }
 
+  fitReach();
   const [cx,cy,cz]=hand.center;
   const side=hand.side, pads=[];
   const {V}=mesh;

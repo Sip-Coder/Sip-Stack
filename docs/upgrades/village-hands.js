@@ -1,3 +1,4 @@
+import {setback,freeLength} from './hand-proportions.js';
 import {joinPalm} from './village-palms.js';
 import * as T from 'three';
 
@@ -56,7 +57,46 @@ function finish(mesh,details) {
   };
 }
 
-export function sculptHands(worker) {
+// Refit in bind space, then translate each inverse by that joint's
+// cumulative displacement (the DIP and MCP no longer move together).
+function arc(worker,side,digits,p,skinIndex,loaded) {
+  const {rig,tiers}=worker,{bind,bones}=rig;
+  const skeletons=new Set([worker.skeleton,rig.skeleton,...tiers.flat().map(m=>m.skeleton)]);
+  const moved=new Set();
+  const length=([,mid,end])=>-bones[mid].position.y-1.72*bones[end].position.y;
+  const middle=length(side.fingers[1]);
+  const shifts=side.fingers.slice(0,4).map((chain,d)=>{
+    const base=bones[chain[0]],origin=bind[chain[0]].y;
+    // Keep the index and little pads long enough to support a loaded shaft.
+    // Restore the part buried by the sloping web in the straight bind.
+    const reach=loaded?[.899,1,.94,.739][d]:freeLength[d]+[.029,0,.013,.064][d];
+    const scale=middle*reach/length(chain);
+    const depth=.0824-(.0824+middle)*setback[d];
+    const dy=loaded?0:-depth-base.position.y;
+    let shift=0;
+    for(const id of chain){
+      const bone=bones[id],delta=bone===base?dy:bone.position.y*(scale-1);
+      bone.position.y+=delta;
+      shift+=delta;
+      bind[id].y+=shift;
+      for(const skeleton of skeletons){
+        const slot=skeleton?.bones.indexOf(bone)??-1;
+        if(slot<0)continue;
+        const inverse=skeleton.boneInverses[slot];
+        if(moved.has(inverse))continue;
+        inverse.multiply(new T.Matrix4().makeTranslation(0,-shift,0));
+        moved.add(inverse);
+      }
+    }
+    return {dy,scale,origin};
+  });
+  for(let i=0;i<p.count;i++){
+    const fit=shifts[digits.get(skinIndex.getX(i))];
+    if(fit)p.setY(i,fit.origin+fit.dy+(p.getY(i)-fit.origin)*fit.scale);
+  }
+}
+
+export function sculptHands(worker,name) {
   const mesh=worker.tiers[0][0],geo=mesh.geometry;
   const {skinIndex,skinWeight,position:p,uv,tissue,color}=geo.attributes;
   const {sides,bind}=worker.rig;
@@ -135,7 +175,12 @@ export function sculptHands(worker) {
       color.setXYZ(i,color.getX(i)*(1+warm),color.getY(i)*(1-warm*.57),color.getZ(i)*(1-warm*.4));
       details.set([r*1000*sn*(thumb&&opposed?-1:1),row,r*1000*cs,2],4*i);
     }
-    joinPalm(geo,side,wrist,palm,roots,thumbLoops);
+    // Keep closed constraints on their calibrated sockets. The opposite
+    // hand still receives the arc for gestures.
+    const loaded=opposed||worker.motion?.tread||name==="oarsman"||name==="porter"||
+      (worker.harvest&&side===sides[0]);
+    arc(worker,side,digits,p,skinIndex,loaded);
+    joinPalm(geo,side,wrist,palm,roots,thumbLoops,loaded);
     for(const ring of palm)for(const i of ring) {
       details.set([1000*s*(p.getX(i)-wrist.x),1000*(wrist.y-p.getY(i)),
         1000*(p.getZ(i)-wrist.z),1],4*i);

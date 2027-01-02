@@ -36,7 +36,7 @@ function buttons(tool) {
 function path(d) {
   const thumb=d===4, pinch=thumb||d===0;
   const side=thumb?1:-1;
-  const r=[8.2,8.25,7.8,6.8,9.8][d];
+  const r=[8.2,8.15,7.7,6.7,9.8][d];
   const x=side*(6.5+r+.07);
   const controls=thumb?[[0,45,7],[10,32,17],[19,13,27],[22,-7,28],[x,-23,height]]:
     pinch?[[-7,17,22],[-13,3,28],[-18,-8,31],[-18,-17,28],[x,-23,height]]:
@@ -56,6 +56,7 @@ function path(d) {
 export function pinch(mesh,actor,tool) {
   cuticles(actor);
   const hand=mesh.groups.find(g=>g.name==='Hand R');
+  hand.pinch=true;
   const fore=mesh.groups.find(g=>g.name==='Forearm R');
   const {color,stitch}=actor.body.geometry.attributes;
   const {V:bind}=mesh,base=V(...hand.center);

@@ -153,7 +153,7 @@ function performance(root,row,paired=false) {
     root.userData.upgradeAction='Pick from the vine and drop into the basket';
   }
   tailorVillage(worker,row);
-  sculptHands(worker);
+  sculptHands(worker,name);
   // Finish topology-sensitive glove and palm work in the authored bind first.
   fitVillageProportions(worker);
   const articulate=freeFingers(worker,name);

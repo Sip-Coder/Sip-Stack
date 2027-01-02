@@ -1,6 +1,7 @@
 // The long bottle grip and the shorter tasting grip use different grids.
 // Continue each from a posed palm ring into the first moving finger strip.
 // The thumb and contact rings stay on their fitted vessel paths.
+import {freeLength} from './hand-proportions.js';
 import {Vector3,Quaternion,MathUtils} from 'three';
 const {sin,cos,atan2,PI,hypot}=Math;
 const {lerp,smoothstep}=MathUtils;
@@ -15,6 +16,7 @@ function fitPalm(mesh,actor,arm) {
   const {side,obj,centre,radius=side<0?.0385:.036}=arm;
   const {indices,positions:P,normals:N}=actor.rig;
   const hand=mesh.groups.find(g=>g.wrist&&g.side===side),first=hand.vert;
+  hand.sewn=true;
   const bottle=hand.to/3-first===1157;
   const n=bottle?23:11,w=bottle?9:8,length=bottle?144:96;
   const digits=first+19*n,base=first+8*n;
@@ -123,6 +125,41 @@ function fitPalm(mesh,actor,arm) {
       }
     }
   }
+  // Enzo's cellar handles have a fixed radius. Welding their web moves
+  // the first ring relative to the shaft. Recover the lost reach along
+  // the cylinder without translating the paired seam or lifting a pad.
+  function fitHandle(){
+    const rows=length/w;
+    axis.set(0,1,0).applyQuaternion(obj.quaternion);
+    let middle;
+    for(const f of [1,0,2,3]){
+      const start=digits+f*length;
+      for(let pass=0;pass<4;pass++){
+        let reach=0;
+        for(let k=0;k<rows;k++){
+          A.setScalar(0);
+          for(let j=0;j<w;j++)A.add(B.fromArray(P,3*(start+k*w+j)));
+          A.divideScalar(w);
+          if(k)reach+=A.distanceTo(C);
+          C.copy(A);
+        }
+        if(f===1)middle=reach;
+        const error=middle*freeLength[f]-reach;
+        if(Math.abs(error)<.00008)break;
+        for(let k=2;k<rows;k++){
+          // Turn the three close cap rings together. A fixed increment
+          // per ring can reverse the final, very short interval.
+          const amount=Math.min(1,(k-1)/(rows-5));
+          rotation.setFromAxisAngle(axis,-side*amount*error/(radius+.008*size));
+          for(let j=0;j<w;j++){
+            const i=3*(start+k*w+j);
+            A.fromArray(P,i).sub(origin).applyQuaternion(rotation).add(origin).toArray(P,i);
+            A.fromArray(N,i).applyQuaternion(rotation).toArray(N,i);
+          }
+        }
+      }
+    }
+  }
   return ()=>{
     settle();
     if(centre)origin.copy(centre);
@@ -143,6 +180,7 @@ function fitPalm(mesh,actor,arm) {
       save(A.set(side*dist*cos(angle),.001*size*h,dist*sin(angle)),k);
     }
     for(const [a,b] of pairs)A.fromArray(P,a*3).toArray(P,b*3);
+    if(!centre)fitHandle();
     for(const {k,t,u} of stations){
       sample(A,edge,u);sample(B,rim,u);
       const a=atan2(A.z,A.x*side),b=atan2(B.z,B.x*side);
