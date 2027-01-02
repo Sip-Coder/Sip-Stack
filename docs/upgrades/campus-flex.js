@@ -50,6 +50,17 @@ export function campusFlex(body,group,count,man,museum){
         a.lerp(v,lift).toArray(p.array,3*(j*36+i));
       }
     }
+    // Spread an unusually long segment over the adjacent two rows.
+    // Keep both socket rings fixed, even in the protraction study.
+    for(let j=1;j<15;j++)for(let i=0;i<36;i++){
+      const k=j*36+i;
+      a.fromBufferAttribute(p,k-36);
+      b.fromBufferAttribute(p,k+36);
+      c.fromBufferAttribute(p,k);
+      const longest=Math.max(a.distanceTo(c),b.distanceTo(c));
+      const gain=T.MathUtils.smoothstep(longest,.025,.038);
+      c.lerp(a.lerp(b,.5),gain*.55).toArray(p.array,3*k);
+    }
     p.needsUpdate=true;
     mesh.geometry.computeVertexNormals();
     const n=mesh.geometry.attributes.normal;

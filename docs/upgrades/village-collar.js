@@ -1,3 +1,4 @@
+import {solveNeck} from './neck-flex.js';
 import * as T from 'three';
 
 const {sin,cos,abs,PI,max}=Math;
@@ -188,4 +189,34 @@ export function fittedCollar(worker,accent) {
       `);
   };
   return stud;
+}
+// Share the authored look across the lower neck, atlas and head. Preserve
+// the skull transform, including angles outside the normal working range.
+export function villageChain({bones,neck,neck2,head}){
+  const links=[bones[neck],bones[neck2],bones[head]];
+  const original=links.map(b=>b.quaternion.clone()),position=links[2].position.clone();
+  const point=new T.Vector3(),total=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ');
+  let posed=false;
+  function reset(){
+    if(!posed)return;
+    links.forEach((b,i)=>b.quaternion.copy(original[i]));
+    links[2].position.copy(position);
+    posed=false;
+  }
+  function pose(){
+    const [base,atlas,skull]=links;
+    links.forEach((b,i)=>original[i].copy(b.quaternion));
+    position.copy(skull.position);
+    point.copy(position).applyQuaternion(atlas.quaternion).add(atlas.position).applyQuaternion(base.quaternion);
+    total.copy(base.quaternion).multiply(atlas.quaternion).multiply(skull.quaternion);
+    angles.setFromQuaternion(total);
+    const [,lower,upper]=solveNeck(angles.y,angles.x,angles.z,point.z/.20).frames;
+    base.quaternion.copy(lower.rotation);
+    atlas.quaternion.copy(lower.rotation).invert().multiply(upper.rotation);
+    skull.quaternion.copy(upper.rotation).invert().multiply(total);
+    skull.position.copy(point).applyQuaternion(lower.rotation.invert()).sub(atlas.position)
+      .applyQuaternion(total.copy(atlas.quaternion).invert());
+    posed=true;
+  }
+  return {pose,reset};
 }

@@ -7,6 +7,7 @@ import {explorerHands} from './hero-hands.js';
 import {easeHand} from './hero-watch.js';
 import {explorerFace} from './explorer-face.js';
 import {gesture,openPalm} from './hero-performance.js';
+import {settleCervicalNormals} from './hero-shoulder.js';
 import {heroTailoring} from './hero-tailoring.js';
 import {breath, followGaze, idleWeight, lifeGain} from './hero-life.js';
 
@@ -28,6 +29,7 @@ export function heroStudy(rig) {
     };
   }
   else {
+    settleCervicalNormals(rig);
     explorerFace(rig);
     rest=explorerHands(rig);
     rig.head.position.y += roma ? .007 : .005;
