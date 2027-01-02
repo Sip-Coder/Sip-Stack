@@ -1,3 +1,4 @@
+import {roots,backLocks} from './hair-roots.js';
 // Adapted from #204. Ranges are scalar offsets, all fits run once in bind space.
 function readPoint(buf, i, out) {
   out[0] = buf[i];
@@ -39,19 +40,19 @@ function centreOf(center) {
 // below the lowest brim ripple so triangles crossing the hem tuck in too.
 function section(kind) {
   switch(kind) {
-    case 'toque': return [2.05,6.85,7.9,10,17];
-    case 'straw': return [2.05,7.05,9.35,10.8,13.1];
+    case 'toque': return [1.65,5.95,6.9,10,17];
+    case 'straw': return [1.65,6.65,9.35,10.8,13.1];
     case 'village': return [0,8.1,9.8,2,7.4];
     case 'binding': return [-1.4,5.7,6.6,3,10];
     case 'equip': return [0,7.9,9.6,3,10];
-    default: return [2.25,7.9,9.95,5.6,12.95];
+    default: return [2.25,7.2,8.9,5.6,12.95];
   }
 }
 
 function tuck(pos,hair,center,unit,kind,tier) {
   const {cx,cy,cz}=centreOf(center);
   const [hem,width,depth,shoulder,top]=section(kind);
-  const inset=tier==='low'?.12:.16;
+  const inset=tier==='low'?(kind==='straw'?.48:.12):.16;
   const p=[];
   let compressed=0,covered=0;
   for(let i=hair.from;i<hair.to;i+=3) {
@@ -118,6 +119,9 @@ export function fitEquipHair(root,tier) {
   const hair={from:start*3,to:end*3},hat={from:end*3,binding:!!root.getObjectByName('Cap binding')};
   const {min,max}=sampleBounds(p.array,hair.from,hair.to);
   const center=[(min[0]+max[0])/2,Math.min(.156,p.getY(end)),(min[2]+max[2])/2];
+  const face=root.getObjectByName("Facial contours").geometry.attributes;
+  roots(face.color,root.geometry.attributes.color,start,82,i=>[face.position.getX(i),face.position.getY(i),face.position.getZ(i)],0,face.position.count,.084);
+  backLocks(root.skeleton.bones[head],root.geometry.attributes.color,start,.089,.111,-.004,()=>hat.binding?.151:.155,.054);
   openEquipCrown(root,end);
   applyHatHair(root,{hair,hat,tier,skull:{center,unit:.01}});
   // Small temple panels can follow the clothing blocks in this export.

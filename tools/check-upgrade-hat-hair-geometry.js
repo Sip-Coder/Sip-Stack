@@ -4,7 +4,7 @@
 async tier=>{
   const T=await import('three');
   const {hairTier}=await import('../upgrades/hair-fibre.js');
-  if(hairTier()!==tier)throw Error('wrong pointer tier');
+  if(hairTier()!==(tier==='mid'?'high':tier))throw Error('wrong pointer tier');
   const V=T.Vector3,box=()=>new T.Box3(),ray=new T.Ray(),hit=new V();
   const axes=['x','y','z'];
   function tree(tris){
@@ -109,6 +109,8 @@ async tier=>{
       const fibres=body.getObjectByName('Swept fibres');
       if(fibres)collect(fibres,all);
     }
+    const back=root.getObjectByName('Brim locks');
+    if(back)collect(back,all);
     if(hat.length<20)throw Error('missing crown '+id);
     const bvh=tree(hat),bounds=bvh.bounds,center=bounds.getCenter(new V());
     // Every section is open below its brim. Above it, test from an
@@ -140,10 +142,11 @@ async tier=>{
     return {vertices,edges,triangles:hat.length,outside,crossings,example};
   }
   window.checkFit=(root,id)=>{
-    for(const t of [0,.67]){
+    for(const t of [0,.67,.75,1.5]){
       root.userData.animate(t,0);
       root.updateMatrixWorld(true);
       const result=inspect(root,id);
+      root.traverse(o=>{if(o.userData.uncoveredCount)result.uncovered=o.userData.uncoveredCount;});
       console.log(JSON.stringify({tier,id,t,...result}));
     }
   };

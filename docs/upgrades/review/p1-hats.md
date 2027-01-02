@@ -2,6 +2,14 @@
 
 [Review PDF](p1-hats.pdf) · [Posed test output](p1-hats-check.txt) · [Draft #432](https://github.com/Sip-Coder/Sip-Stack/pull/432)
 
+## Rear comparisons
+
+Each pair shows the same camera at e9a4bfc on the left and the updated groom on the right. Set 1 starts with Uni. Set 2 includes Equip and Academy.
+
+[Desktop 1](p1-rear-desktop-1.webp) · [Desktop 2](p1-rear-desktop-2.webp) · [Tablet 1](p1-rear-tablet-1.webp) · [Tablet 2](p1-rear-tablet-2.webp) · [Phone 1](p1-rear-phone-1.webp) · [Phone 2](p1-rear-phone-2.webp)
+
+The studio first builds the uncovered Hair group using the same identity and no hat. It transfers that group into the studio copy before grooming and fitting. The full group keeps 3,368 vertices for Tomas, 5,498 for Max and 11,542 for Jo. Separate short rear locks overlap the long groom beneath the band. The rear scalp carries matching root pigment. The probe checks the rear locks alongside the original shell and swept fibres. The mid URL uses the desktop hair budget because the fibre renderer has only high and low budgets.
+
 ## Close-ups
 
 [Tomas · rear crown](p1-fibres/uni-46-desktop-zoom.webp) · [Max · left](p1-fibres/uni-61-desktop-zoom.webp) · [Max · right](p1-fibres/uni-61-desktop-opposite.webp) · [Jo · temple](p1-fibres/uni-77-desktop-zoom.webp) · [Ben · under brim](p1-fibres/uni-5-desktop-zoom.webp)
@@ -10,7 +18,7 @@
 
 Read across each row, then down. The six views show front, three-quarter, profile, rear, underside and a close-up. Tomas shows the back of the straw crown, Max the opposite side of his cap and Jo her temple. The other close-ups look under the brim.
 
-The browser renders at 1440×900 on desktop, 768×1024 on tablet and 390×844 on phone. Each file is one six-camera canvas at that resolution. Desktop and tablet use high tier, phone uses low. The separate close-ups fill the desktop canvas. The capture uses the Upgrade II studio surface and checks for the compiled fibre shader. It isolates the wearer at time zero, cropping at the jaw for workers and extended necks, under fixed review lighting. These are model inspections, not screenshots of the page layout.
+The browser renders at 1440×900 on desktop, 768×1024 on tablet and 390×844 on phone. Each file is one six-camera canvas at that resolution. Desktop and tablet use high tier, phone uses low. The separate close-ups fill the desktop canvas. The capture uses the Upgrade II studio surface and checks for the compiled fibre shader. It isolates the wearer at time zero, cropping at the jaw for workers and extended necks, under fixed review lighting. They show the models in isolation.
 
 ## Campus
 
@@ -72,13 +80,15 @@ Sip Equip | Packing operator | [desktop](p1-fibres/shots-4-desktop.webp) · [tab
 
 The main build already compresses hair above the brim. The first posed pass still found edges crossing the straw brim on Flora, Tomas and Academy ID 56. The straw tuck now begins lower and further inward. The toque and packing cap have their own clearances. The Village and Equip adapters open export closure faces that ran through the head. The visible band and outer brim stay in place. The Village adapter also updates strand directions after fitting.
 
-The test reads mesh ranges from the construction hook and builds a triangle index from posed vertices in head space. Above the lowest brim point it checks the segment from the crown axis to each hair vertex for an intervening wall. It tests groom edges against the triangles separately, including edges starting below the brim. This assumes a crown open below with radial sections around its axis. Samples at 0 and 0.67 seconds cover the plates plus a second grower shot. The measurements cover these poses only.
+The test reads mesh ranges from the construction hook and builds a triangle index from posed vertices in head space. Above the lowest brim point it checks the segment from the crown axis to each hair vertex for an intervening wall. It tests groom edges against the triangles separately, including edges starting below the brim. This assumes a crown open below with radial sections around its axis. Samples at 0, 0.67, 0.75 and 1.5 seconds cover the plates plus a second grower shot. The measurements cover these poses only.
 
 ```text
 high Hummin hair fibres 0
-high poses 174 vertices=1879772 edges=3750296 outside=0 crossings=0
+high poses 348 vertices=4900476 edges=10739876 outside=0 crossings=0
 low Hummin hair fibres 0
-low poses 174 vertices=1523124 edges=3106978 outside=0 crossings=0
+low poses 348 vertices=4151772 edges=9397676 outside=0 crossings=0
+mid Hummin hair fibres 0
+mid poses 348 vertices=4900476 edges=10739876 outside=0 crossings=0
 ```
 
 Serve docs on localhost and run these commands from the repository root with Python Playwright and Chromium.

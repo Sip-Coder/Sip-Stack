@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
 parser.add_argument("url", help="Server rooted at docs/")
+parser.add_argument("--tier", choices=["high","mid","low"], help="Run one viewport for diagnosis")
 args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[1]
@@ -45,6 +46,8 @@ PROBE = """async ({ids, prefix}) => {
     });
     if (!body) throw Error(image + ' has no groom');
     if(!body.userData.hatHair?.covered)throw Error(image+" missed hat fit");
+    const source=body.userData.uncoveredCount,group=body.userData.audit.hair;
+    if(!source||source!==(group.to-group.from)/3)throw Error(image+" incomplete groom");
     const p = body.geometry.attributes.position, locks = body.geometry.attributes.locks;
     const hairAt = i => Math.abs(locks.getZ(i)) > 0.05;
     const v = new T.Vector3();
@@ -156,7 +159,7 @@ with sync_playwright() as pw:
             results.append(json.loads(message.text))
             print(message.text, flush=True)
 
-    for tier in ("high", "low"):
+    for tier in ([args.tier] if args.tier else ("high", "low", "mid")):
         mobile = tier == "low"
         page = browser.new_page(
             viewport=dict(width=390, height=844) if mobile else dict(width=1440, height=900),
@@ -176,7 +179,7 @@ with sync_playwright() as pw:
             if data["fibres"] > 27398:
                 raise SystemExit(f"hair budget {data['fibres']}")
         samples = [r for r in results if r["tier"] == tier]
-        assert len({(r["id"], r["t"]) for r in samples}) == 2*(2*len(HATS)+7)
+        assert len({(r["id"], r["t"]) for r in samples}) == 4*(2*len(HATS)+7)
         print(tier, "poses", len(samples),
               *(f"{key}={sum(r[key] for r in samples)}"
                 for key in ("vertices", "edges", "outside", "crossings")), flush=True)

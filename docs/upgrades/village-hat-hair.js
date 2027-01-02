@@ -1,3 +1,4 @@
+import {roots,backLocks} from './hair-roots.js';
 import * as T from 'three';
 import {applyHatHair} from './hat-hair.js';
 import {hairTier,ribbonTangents} from './hair-fibre.js';
@@ -34,7 +35,7 @@ function hatProxy(root) {
   const v = new T.Vector3();
   for (let i = 0; i < pos.count; i++) {
     if (pos.getY(i) < 1.70) continue;
-    if (Math.hypot(pos.getX(i), pos.getZ(i)) < .115) continue;
+    if (tissue.getX(i)!==1) continue;
     body.getVertexPosition(i, v);
     v.applyMatrix4(body.matrixWorld);
     head.worldToLocal(v);
@@ -61,9 +62,12 @@ export function applyVillageHatHair(root, tier = hairTier()) {
   const proxy = hatProxy(root);
   if (!proxy) return {applied: false, reason: 'no hat'};
   const hair = root.getObjectByName('Swept hair');
+  const face=root.getObjectByName("Face skin").geometry.attributes;
+  roots(face.color,hair.geometry.attributes.color,193*5,193,i=>[face.position.getX(i),face.position.getY(i),face.position.getZ(i)],0,face.position.count,.104);
   const before = hair.geometry.attributes.position.array.slice();
   proxy.mesh.geometry.computeBoundingBox();
   const box=proxy.mesh.geometry.boundingBox;
+  backLocks(proxy.head,hair.geometry.attributes.color,193*5,.086,.101,-.004,()=>box.min.y-.002,.055);
   const center=[0,box.min.y,-.007];
   const result=applyHatHair(root,{hair,hat:proxy.mesh,tier,skull:{center,unit:.01}});
   // Compression changes the comb lines after portrait construction.

@@ -83,7 +83,7 @@ if(row.tab==='Village'){
  });
 }
 const cols=detail?1:w>h?3:2,rows=detail?1:6/cols,ww=Math.floor(w/cols),hh=Math.floor(h/rows);
-const special=detail==="opposite"?[1,0,0]:row.name==='Tomas'?[.18,.35,-1]:row.name==='Max'?[-1,0,0]:row.name==='Jo'?[1,0,.12]:[.87,-.68,.65];
+const special=detail==="opposite"?[1,0,0]:row.name==='Tomas'?[.18,.35,-1]:row.name==='Max'?[-1,0,0]:row.name==='Jo'?[1,0,.12]:[.54,-1.35,.83];
 const vectors=[[0,0,1],[.86,.05,1],[1,0,0],[0,0,-1],[.48,-.78,1],special];
 const scale=row.tab==='Village'?root.getObjectByName('Swept hair').getWorldScale(new V()).y:1;
 renderer.setScissorTest(true);
@@ -91,7 +91,7 @@ for(let k=detail?5:0;k<6;k++){
  const span=(k===5?.088:mesh?.userData.hatHair.kind==='toque'?.228:.19)*scale,x=span*Math.max(1,ww/hh),y=span*Math.max(1,hh/ww);
  const camera=new T.OrthographicCamera(-x,x,y,-y,.01,5);
  const focus=target.clone();
- if(k===5)focus.add(new V(0,row.name==='Tomas'?.045:-.018,row.name==='Tomas'?-.055:.015).multiplyScalar(scale).applyQuaternion(q));
+ if(k===5)focus.add(new V(0,row.name==='Tomas'?.045:.006,row.name==='Tomas'?-.055:.015).multiplyScalar(scale).applyQuaternion(q));
  camera.position.copy(focus).add(new V(...vectors[k]).applyQuaternion(q).normalize().multiplyScalar(2));camera.up.copy(up);camera.lookAt(focus);
  const left=k%cols*ww,bot=detail?0:h-(1+Math.floor(k/cols))*hh;
  renderer.setViewport(left,bot,ww,hh);renderer.setScissor(left,bot,ww,hh);

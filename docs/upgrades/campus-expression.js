@@ -1,3 +1,4 @@
+import {roots,backLocks} from './hair-roots.js';
 import {applyHatHair} from './hat-hair.js';
 import {hairTier} from './hair-fibre.js';
 // Both campus editions have the same high-resolution facial patches. These
@@ -391,12 +392,25 @@ export function expression(m,actor,id) {
       locks.push({...patch,beard:true});
     }
   }
+  const cut=groom(m,actor,locks);
   if(spec.hat) {
     const hair=m.groups.find(g=>g.name==='Hair');
     const hat=m.groups.find(g=>/^(Work cap|Sun hat|Newsboy cap)$/.test(g.name))||actor.hat;
     applyHatHair(m,{hair,hat,tier:hairTier(),host:actor});
+    const ink=actor.body.geometry.attributes.color;
+    roots(ink,ink,hair.from/3+108,108,i=>[V[3*i],V[3*i+1]-head,V[3*i+2]+1.9],0,parts[0].to/3,-2.6,100);
+    if(spec.hat==="straw"||spec.hat==="toque"){
+      // Follow the actual mouth of each straw hat, including the
+      // shallower Academy ripples. The toque has a tilted flat band.
+      const hem=a=>{
+        if(hat.isMesh)return head*.01+.024-.004*Math.sin(a);
+        const n=Math.max(m.indices[hat.start+1],m.indices[hat.start+2])-hat.from/3;
+        const column=Math.round(n*(.5-a/(2*PI)));
+        return .01*V[hat.from+column*3+1]-.008;
+      };
+      backLocks(actor.body.getObjectByName('Ear folds'),ink,hair.from/3+108,.085,.11,-.019,hem,.061);
+    }
   }
-  const cut=groom(m,actor,locks);
   const hair=looseHair(m,actor,id);
   const rest=V.slice(0,parts.at(-1).to);
   const lids=indices.map(i=>eyelids(parts,i,rest,V));
