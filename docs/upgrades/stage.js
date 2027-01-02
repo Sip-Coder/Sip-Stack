@@ -147,13 +147,22 @@ export function createStage(host, onState) {
     if (quality.occlusion) develop = kit.createDevelop(renderer);
   }).catch(error => console.warn('Studio depth passes unavailable',error));
 
+  function findHumminExpression(node) {
+    let api = node?.userData?.humminExpression || null;
+    node?.traverse(child => {
+      if (!api && child.userData?.humminExpression) api = child.userData.humminExpression;
+    });
+    return api;
+  }
+
   function report() {
     if (!root) return;
     reportedZoom = camera.zoom;
     onState({
       playing, elapsed, angle, wrists:!!wristMesh, preset, moving:Boolean(root.userData.animate),
       action:settings.mode === 'original' ? action : second.userData.upgradeAction || action,
-      actions:root.userData.actions || null, zoom:camera.zoom, tool
+      actions:root.userData.actions || null, zoom:camera.zoom, tool,
+      humminExpression: findHumminExpression(second)
     });
   }
 
@@ -845,6 +854,7 @@ export function createStage(host, onState) {
 
   return {
     load,command,
+    humminExpression() { return findHumminExpression(second); },
     configure(next) {
       if (Object.keys(next).every(key => settings[key] === next[key])) return;
       const mode = settings.mode;
