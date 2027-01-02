@@ -2,30 +2,28 @@
 
 [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · [Packing operator](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-4)
 
-Main d463a77 already had a continuous web, separate nail beds, pressure-sensitive page contact and a moving trace. The Original export has nearly equal proximal segments. In the previous Upgrade the resting index and ring tips ended level at two seconds.
+The Original export retains its nearly equal proximal segments. Main d463a77 already connected the web, animated the trace and shaded the nails. Its loaded little finger could outmeasure the middle. The revised hands use the same proportions from the visible knuckle.
 
-Measure the visible span along the hand from the centre of the first exposed ring to the distal pole. In index, middle, ring and little order the previous resting ratios at two seconds were 0.924 / 1 / 0.924 / 0.693. At zero seconds both revised readers measure 0.889 / 1 / 0.942 / 0.724. The little knuckle sits 7.5% of hand length below the middle. The distal shaft retains 79% of base breadth.
+Each length sums the three joint spans between 12-point section centres. Order is index, middle, ring, little. At rest Reader B measures 0.885 / 1 / 0.940 / 0.718. Projected reach is 0.885 / 1 / 0.936 / 0.718. There is no tip allowance. The host, barista and glove are within 0.001 of 0.88 / 1 / 0.94 / 0.72 in the sample sweep. Their knuckle setback is 0.400 in.
 
-The index follows the line while the other fingers curl clear of the page. The thumb opens lower. The grip web follows the arc, but load-bearing pads keep the calibrated profile to protect contact. Host and barista holds are task poses. The packing glove stays on its crate grip and has no flat animation. Check the web and cuff in profile.
-
-Review Reader B at two seconds on both hands, the wine host at two and 8.6 seconds, the barista at two and 13 seconds and the glove at two seconds. The runner checks both reader meshes on a backward seek. The cup check covers 60 vessels across 8,880 frames.
+Curled views show the live trace, bottle, cup and crate poses at two seconds. Flat views are diagnostic extensions of those same meshes. Each section rotates into the wrist frame, preserving all three bone spans, the welded root and cross-section size. The thumb retains its task pose. These are review poses only. The packing operator never releases the crate in playback.
 
 Project-owned Upgrade meshes captured in Chromium. Each sheet pairs the main baseline above the revision from the same wrist camera. The columns turn from straight on through three-quarter and profile to the opposite face. These isolated views omit the surrounding set. The Original pane is unchanged.
 
-[Review PDF](p3-equip.pdf)
+[Test output](p3-equip-checks.txt) · [Review PDF](p3-equip.pdf)
 
-Barista-cup · [1440 × 900](p3-equip/Barista-cup-1440.jpg) · [768 × 1024](p3-equip/Barista-cup-768.jpg) · [390 × 844](p3-equip/Barista-cup-390.jpg)
+Barista-curled · [1440 × 900](p3-equip/Barista-curled-1440.jpg) · [768 × 1024](p3-equip/Barista-curled-768.jpg) · [390 × 844](p3-equip/Barista-curled-390.jpg)
 
-Barista-dial · [1440 × 900](p3-equip/Barista-dial-1440.jpg) · [768 × 1024](p3-equip/Barista-dial-768.jpg) · [390 × 844](p3-equip/Barista-dial-390.jpg)
+Barista-flat · [1440 × 900](p3-equip/Barista-flat-1440.jpg) · [768 × 1024](p3-equip/Barista-flat-768.jpg) · [390 × 844](p3-equip/Barista-flat-390.jpg)
 
-Glove-crate · [1440 × 900](p3-equip/Glove-crate-1440.jpg) · [768 × 1024](p3-equip/Glove-crate-768.jpg) · [390 × 844](p3-equip/Glove-crate-390.jpg)
+Glove-curled · [1440 × 900](p3-equip/Glove-curled-1440.jpg) · [768 × 1024](p3-equip/Glove-curled-768.jpg) · [390 × 844](p3-equip/Glove-curled-390.jpg)
 
-Host-bottle · [1440 × 900](p3-equip/Host-bottle-1440.jpg) · [768 × 1024](p3-equip/Host-bottle-768.jpg) · [390 × 844](p3-equip/Host-bottle-390.jpg)
+Glove-flat · [1440 × 900](p3-equip/Glove-flat-1440.jpg) · [768 × 1024](p3-equip/Glove-flat-768.jpg) · [390 × 844](p3-equip/Glove-flat-390.jpg)
 
-Host-release · [1440 × 900](p3-equip/Host-release-1440.jpg) · [768 × 1024](p3-equip/Host-release-768.jpg) · [390 × 844](p3-equip/Host-release-390.jpg)
+Host-curled · [1440 × 900](p3-equip/Host-curled-1440.jpg) · [768 × 1024](p3-equip/Host-curled-768.jpg) · [390 × 844](p3-equip/Host-curled-390.jpg)
 
-Host-stem · [1440 × 900](p3-equip/Host-stem-1440.jpg) · [768 × 1024](p3-equip/Host-stem-768.jpg) · [390 × 844](p3-equip/Host-stem-390.jpg)
+Host-flat · [1440 × 900](p3-equip/Host-flat-1440.jpg) · [768 × 1024](p3-equip/Host-flat-768.jpg) · [390 × 844](p3-equip/Host-flat-390.jpg)
 
-Reader-rest · [1440 × 900](p3-equip/Reader-rest-1440.jpg) · [768 × 1024](p3-equip/Reader-rest-768.jpg) · [390 × 844](p3-equip/Reader-rest-390.jpg)
+Reader-curled · [1440 × 900](p3-equip/Reader-curled-1440.jpg) · [768 × 1024](p3-equip/Reader-curled-768.jpg) · [390 × 844](p3-equip/Reader-curled-390.jpg)
 
-Reader-trace · [1440 × 900](p3-equip/Reader-trace-1440.jpg) · [768 × 1024](p3-equip/Reader-trace-768.jpg) · [390 × 844](p3-equip/Reader-trace-390.jpg)
+Reader-flat · [1440 × 900](p3-equip/Reader-flat-1440.jpg) · [768 × 1024](p3-equip/Reader-flat-768.jpg) · [390 × 844](p3-equip/Reader-flat-390.jpg)

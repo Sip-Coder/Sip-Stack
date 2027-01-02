@@ -75,6 +75,7 @@ export function padStudy(actor,sign) {
   if(!object)return null;
   return {
     pose:object.pose,
+    distance:object.distance,
     load:position=>1-smooth(object.distance(position),.0001,.0068)
   };
 }
