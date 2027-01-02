@@ -57,6 +57,7 @@ export function humminExpressions(rig) {
   const face = rig.humminFace;
   if (!face) return null;
   const neutral = expressionById('neutral');
+  const chestY = rig.chest.position.y;
   let mode = HUMMIN_LIVE;
   let from = cloneExpression(neutral);
   let to = cloneExpression(neutral);
@@ -99,6 +100,7 @@ export function humminExpressions(rig) {
     set(id, time = lastTime < 0 ? 0 : lastTime, snap = false) {
       if (id === HUMMIN_LIVE) {
         mode = HUMMIN_LIVE;
+        rig.chest.position.y = chestY;
         overlay = null;
         begin(neutral, time, snap ? 1 : neutral.transition.outMs);
         headTo = {pitch: 0, yaw: 0, roll: 0};
@@ -132,12 +134,13 @@ export function humminExpressions(rig) {
     },
     setCycle(on) { cycle = Boolean(on); holdUntil = lastTime + 1; },
     update(frame, t) {
-      if (t <= lastTime) {
-
-        current = cloneExpression(mode === HUMMIN_LIVE ? neutral : expressionById(mode));
-        from = cloneExpression(current);
-        to = cloneExpression(current);
-        started = t;
+      if (t < lastTime) {
+        // A new action restarts the controller clock. Keep the elapsed
+        // blend, head delay and remaining hold on the same timeline.
+        const shift = t - lastTime;
+        started += shift;
+        headStarted += shift;
+        if (cycle) holdUntil += shift;
       }
       const dt = lastTime < 0 ? 1 / 60 : Math.max(0.0001, t - lastTime);
       lastTime = t;
@@ -153,7 +156,10 @@ export function humminExpressions(rig) {
         begin(mode === HUMMIN_LIVE ? neutral : expressionById(mode), t);
       }
 
-      if (cycle && mode !== HUMMIN_LIVE && holdUntil && t >= holdUntil) api.next(t);
+      if (cycle && mode !== HUMMIN_LIVE && t + 1e-9 >= holdUntil) {
+        api.next(t);
+        api.onCycle?.(mode);
+      }
 
       const u = easeNamed(easing, (t - started) / duration);
       if (u < 1) current = blendExpressions(from, to, u); else current = to;
@@ -185,6 +191,8 @@ export function humminExpressions(rig) {
       }
     },
     pose(frame) {
+      // The controller resets rotations each tick, but leaves translations intact.
+      rig.chest.position.y = chestY;
       const rest = mode === HUMMIN_LIVE && overlay !== 'rollSpiral';
       if (rest) return;
       const moving = frame.speed > 0.2 || frame.state === 'jump' || frame.state === 'roll';

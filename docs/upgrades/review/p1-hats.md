@@ -2,7 +2,13 @@
 
 [Review PDF](p1-hats.pdf) · [Posed test output](p1-hats-check.txt) · [Draft #432](https://github.com/Sip-Coder/Sip-Stack/pull/432)
 
-## Round 4 · Worker hairlines
+## Round 4b · Current worker fit
+
+[Rear and rear three-quarter plates for all five workers](p1-worker-round4b.md) · [Silhouette and wrist checks](p1-worker-round4b.txt)
+
+Cloud 05’s ea4d62f replaces the earlier open strips with 17 rounded locks and 17 separate strands per worker. The groom is built before hat compression. The silhouette check includes the underlying hair and counts the spaces between the free tips. All five workers have 34 closed components each. Cloud 07 verified the integrated branch through main e505ebe, including the left wrist during Emote and Sequence.
+
+## Round 4 · Previous worker hairlines
 
 [Desktop comparison](p1-locks-desktop.webp) · [Tablet comparison](p1-locks-tablet.webp) · [Phone comparison](p1-locks-phone.webp) · [Worker checks and Hummin left socket](p1-worker-locks.txt)
 
@@ -90,11 +96,11 @@ The test reads mesh ranges from the construction hook and builds a triangle inde
 
 ```text
 high Hummin hair fibres 0
-high poses 348 vertices=4915596 edges=10768196 outside=0 crossings=0
+high poses 348 vertices=4953696 edges=10901036 outside=0 crossings=0
 low Hummin hair fibres 0
-low poses 348 vertices=4166892 edges=9425996 outside=0 crossings=0
+low poses 348 vertices=4204992 edges=9558836 outside=0 crossings=0
 mid Hummin hair fibres 0
-mid poses 348 vertices=4915596 edges=10768196 outside=0 crossings=0
+mid poses 348 vertices=4953696 edges=10901036 outside=0 crossings=0
 ```
 
 Serve docs on localhost and run these commands from the repository root with Python Playwright and Chromium.
