@@ -28,17 +28,18 @@ export function easeHand(hand) {
   const mesh=hand.getObjectByName('Left hand');
   const p=mesh.geometry.attributes.position.clone();
   const ramp=T.MathUtils.smoothstep;
+  const v=new T.Vector3();
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const thumb=ramp(z,.017,.020)*(1-ramp(-y,.060,.067));
     const finger=ramp(z,-.029,.013);
-    const dx=x+.006,dy=y+.047-.006*(1-finger);
-    const w=ramp(-dy,-.006,.012)*(1-thumb);
-    const angle=w*(.245+.233*finger);
+    const f=T.MathUtils.clamp(Math.round(1-z/.0125),0,3);
+    // Extend only partway from the curled scan. No overshoot on the
+    // terminal hinge when the index leads the wrist check.
+    const w=(1-thumb)*(.62+.38*finger);
+    mesh.userData.hinges(v.set(x,y,z),f,-.255*w,-.18*w);
     const opening=thumb*ramp(-y,.022,.053);
-    p.setXYZ(i,x+dx*(Math.cos(angle)-1)-dy*Math.sin(angle)+.0026*opening,
-      y+dy*(Math.cos(angle)-1)+dx*Math.sin(angle),
-      z+.0021*opening+.07*w*z);
+    p.setXYZ(i,v.x+.0026*opening,v.y,v.z+.0021*opening+.07*w*z*ramp(-y,.045,.062));
   }
   const pose=staggerFingers(mesh,p,.035,.31,.665,.925);
   return (frame,grip)=>{

@@ -1,5 +1,7 @@
 # Upgrades character review
 
+[Hero fingers](review/p3-heroes.md)
+
 [Equip • Visible finger lengths](review/p3-equip.md)
 
 [Open the studio](https://sip-coder.github.io/Sip-Stack/#upgrades) · [Compare faces and hands in motion](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html) · [Run the checks](README.md#checks)

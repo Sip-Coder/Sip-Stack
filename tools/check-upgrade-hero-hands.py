@@ -90,6 +90,39 @@ with sync_playwright() as pw:
         };
       }
 
+      // Sweep the posed triangles from the tips towards the wrist.
+      // Nails identify the components. The skin supplies both endpoints.
+      function visibleReach(mesh,adj,beds,left,check) {
+        mesh.morphTargetInfluences.fill(0);
+        if(!left)mesh.morphTargetInfluences.splice(0,5,0,1,0,1,1);
+        const points=adj.map((_,i)=>mesh.getVertexPosition(i,new T.Vector3()));
+        const ids=beds.map(b=>b.reduce((a,i)=>points[i].y<points[a].y?i:a))
+          .sort((i,j)=>points[i].z-points[j].z).slice(0,4).reverse();
+        const parent=adj.map(()=>-1),web=[],tips=[];
+        function find(i){while(parent[i]!==i)i=parent[i];return i}
+        for(const i of adj.map((_,i)=>i).sort((i,j)=>points[i].y-points[j].y)){
+          parent[i]=i;
+          for(const j of adj[i])if(parent[j]>=0){
+            const a=find(i),b=find(j);
+            if(points[a].y<points[b].y)parent[b]=a;else parent[a]=b;
+          }
+          // A fold ends where the two distal islands first join.
+          for(let d=0;d<3;d++){
+            const a=ids[d],b=ids[d+1];
+            if(!web[d]&&parent[a]>=0&&parent[b]>=0&&find(a)===find(b))web[d]=-points[i].y;
+          }
+          for(const [d,k] of ids.entries())if(parent[k]>=0&&!web[d]&&!web[d-1])tips[d]=-points[find(k)].y;
+        }
+        const lengths=tips.map((t,d)=>t-((web[d]??web[d-1])+(web[d-1]??web[d]))/2);
+        const ratios=lengths.map(v=>v/lengths[1]);
+        check(web.length===3 && ratios.length===4 && ratios.every((x,i)=>
+          Math.abs(x-[.88,1,.94,.72][i])<=.02),'web-to-tip ratios '+ratios);
+        const wrist=points.reduce((y,v)=>Math.max(y,v.y),0);
+        const arc=((web[0]+web[1])/2-web[2])/(tips[1]+wrist);
+        check(arc>=.07 && arc<=.08,'visible arc '+arc+' wrist '+wrist);
+        return {web,tips,ratios,arc};
+      }
+
       function gesture(actor,mesh,beds,check,roma) {
         // In wrist space the nails run from little finger to thumb along +Z.
         // Follow a distal vertex on each nail, independent of the morph layout.
@@ -161,7 +194,20 @@ with sync_playwright() as pw:
             }
             check(!crossing(mesh),'self-intersection at '+w);
           }
-          report[label]={shapes:weights.length};
+          report[label]={shapes:weights.length,...visibleReach(mesh,adj,beds,left,check)};
+          if(!left){
+            mesh.morphTargetInfluences.splice(0,5,0,1,0,1,1);
+            const pads=beds.map(bed=>{
+              const points=bed.map(i=>mesh.getVertexPosition(i,new T.Vector3()));
+              return {z:points.reduce((sum,v)=>sum+v.z,0)/points.length,
+                      reach:Math.max(...points.map(v=>-v.y))};
+            }).sort((a,b)=>a.z-b.z);
+            const reach=pads.slice(0,4).map(v=>v.reach);
+            const [little,ring,middle,index]=reach;
+            check(middle-ring>.003 && ring-index>.001 && index-little>.005,
+              "closed nail heights "+reach);
+            report[label].curl=reach;
+          }
           if(left)report[label].gesture=gesture(actor,mesh,beds,check,row.name==='Roma');
         }
         dispose(actor);

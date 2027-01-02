@@ -1,5 +1,7 @@
 # Upgrades
 
+[Hero fingers](review/p3-heroes.md) · [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma)
+
 [Equip • Visible finger lengths](review/p3-equip.md) · [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · [Packing operator](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-4)
 
 Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `upgrades/` on a local server rooted at `docs/`. The library covers all 576 appearances in [People](../people/README.md). The original thumbnails identify the entries. Opening an entry creates its working version on demand.
