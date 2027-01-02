@@ -117,7 +117,9 @@ export function grip(m,actor,id,side,object,form) {
         centres[j].lerpVectors(base,control,f).lerp(point.lerpVectors(control,centres[web],f),f);
         widths[j]*=j===0?.34:j===1?.986:1.035;
       }
-      if(thumb)break;
+      // The sewn cellar grip replaces the root. Fit it once in servePalms
+      // after welding, leaving the first two sections tangent to the web.
+      if(thumb||form?.sewn)break;
       const reach=centres.slice(1).reduce((sum,c,j)=>sum+c.distanceTo(centres[j]),0);
       if(finger===1)middle=reach;
       const error=middle*freeLength[finger]-reach;
