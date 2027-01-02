@@ -328,6 +328,10 @@ Socket positions do not reveal every fingertip intersection. A smooth motion cur
 
 [Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
 
+[Hummin · Mechanical hands](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-hands.md) · [PDF](review/hummin-hands.pdf)
+
+[Hummin · Hummin bow wrist attachment](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-wrist.md) · [PDF](review/hummin-wrist.pdf)
+
 [Codex P2 · 2A - Cheek and jaw profiles](review/p2-mandible.md) · [PDF](review/p2-mandible.pdf)
 
 [Hero Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Hero Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · [Guest A](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · [Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · [Fern](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-12) · [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13)
