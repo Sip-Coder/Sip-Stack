@@ -1,3 +1,4 @@
+import {humminRobotHands} from './hummin-hands.js';
 import {servoHands} from './servo-hands.js';
 import {explorerHands} from './hero-hands.js';
 import {easeHand} from './hero-watch.js';
@@ -16,13 +17,14 @@ export function heroStudy(rig) {
   let rest;
   if (robot) {
     const contact=servoHands(rig);
+    const hands=rig.humminWristL ? humminRobotHands(rig) : null;
     // Placeholder hand stays on the wrist socket at rest. During the bow the
     // longer forearm would drive that hand through the grape bib, so ease it
     // back along the socket without changing the hand mesh.
     rig.gloveContact=frame=>{
       contact(frame);
       rig.handR.position.z=0;
-      if(frame.emote<0) return;
+      if(frame.emote<0) return hands?.(frame);
       // Placeholder hand stays on the socket. The longer forearm and the
       // refit pockets would otherwise drive the glove through the apron.
       // These offsets keep the sampled hold inside the 1.25 mm window.
@@ -45,6 +47,7 @@ export function heroStudy(rig) {
         }
       }
       rig.handR.position.z=z;
+      hands?.(frame);
     };
   }
   else {
