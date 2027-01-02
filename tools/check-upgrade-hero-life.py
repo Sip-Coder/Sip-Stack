@@ -16,6 +16,7 @@ def run(page, reduced):
       const {createController, FIXED_DT: dt} = await import('../characters/motion.js');
       const {setModelDetail} = await import('../characters/model-tier.js');
       const {heroStudy} = await import('../upgrades/hero.js');
+      const {fitHumminAnatomy} = await import('../upgrades/hero-anatomy.js');
       const {breath, weightShift} = await import('../upgrades/hero-life.js');
       const report = {}, blinks = [];
       for (const [i, name] of [[0,'sippy'],[1,'roma'],[2,'hummin']]) {
@@ -24,6 +25,7 @@ def run(page, reduced):
         rig.studio = true;
         const pose = build(rig);
         setModelDetail(rig.root, 'high');
+        if (name === 'hummin') fitHumminAnatomy(rig);
         const ctrl = createController(rig);
         await rig.loadSecondary();
         const enhance = heroStudy(rig);
@@ -199,6 +201,7 @@ def run(page, reduced):
         rig.studio = true;
         const pose = build(rig);
         setModelDetail(rig.root, 'high');
+        if (name === 'hummin') fitHumminAnatomy(rig);
         const ctrl = createController(rig);
         await rig.loadSecondary();
         const enhance = heroStudy(rig);
