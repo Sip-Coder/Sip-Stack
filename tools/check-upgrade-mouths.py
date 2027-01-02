@@ -13,6 +13,17 @@ with sync_playwright() as pw:
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" and "shader" in msg.text.lower() else None)
     page.goto(args.url.rstrip("/") + "/people/")
     page.wait_for_selector("article")
+    # Tour performers supply no campus spec to the shared lining builder.
+    page.evaluate("""async()=>{
+      const {revision}=await import('../upgrades/revision.js');
+      const {dispose}=await import('./models.js');
+      const actor=cast.find(row=>row.image.endsWith('/tours-astra01.webp'));
+      const root=await revision(actor,new AbortController().signal);
+      try{
+        root.userData.animate(.25,1/60);
+        if(!root.getObjectByName('Mouth lining'))throw Error('Missing tour lining');
+      }finally{dispose(root)}
+    }""")
     for index in (0, 1, 307, 27):
         result = page.evaluate("""async index=>{
           const T=await import('three'), V=T.Vector3;
@@ -91,7 +102,7 @@ with sync_playwright() as pw:
           const pixel=v=>Math.round((v+1)*192);
           const linear=c=>c<=10?c/3294.6:Math.pow((c/255+.055)/1.055,2.4);
           let min=1,samples=0,bright=0;
-          const bands=[[],[],[],[]];
+          const bands=[[],[],[],[],[]];
           for(let i=Math.ceil(n*.25);i<n*.75;i++){
             const a=world(i,0).project(camera),b=world(i,rows-1).project(camera);
             for(let j=1;j<=19;j++){
@@ -99,6 +110,7 @@ with sync_playwright() as pw:
               const k=4*(pixel(p.x)+384*pixel(p.y));
               const l=(.2126*linear(data[k])+.7152*linear(data[k+1])+.0722*linear(data[k+2]));
               if(Math.abs(i-mid)<=2){
+                if(j===1)bands[4].push(l);
                 if(j===2||j===3)bands[0].push(l);
                 if(j===6||j===7)bands[1].push(l);
                 if(j===11||j===12)bands[2].push(l);
@@ -113,7 +125,7 @@ with sync_playwright() as pw:
           r.dispose();r.forceContextLoss();surface.dispose();dispose(root);
           const upper=Math.max(...bands[3]),lowerPeak=Math.max(...bands[0]);
           const [lower,tongue,recess]=bands.map(values=>values.sort((a,b)=>a-b)[values.length>>1]);
-          return {index,peak,time,checked,min,samples,bright,lower,tongue,recess,upper,lowerPeak};
+          return {index,peak,time,checked,min,samples,bright,lower,tongue,recess,upper,lowerPeak,lipEdge:Math.max(...bands[4])};
         }""", index)
         print(result, flush=True)
         assert not errors, errors
@@ -125,5 +137,7 @@ with sync_playwright() as pw:
         if index in (0, 1):
             assert result["lower"] > result["tongue"] + .15, result
         if index == 27:
+            # Bottom 5% should show the occluded lining, without a gum strip.
+            assert result["lipEdge"] < .09, result
             assert max(result["lower"],result["lowerPeak"],result["upper"]) < .20, result
     browser.close()
