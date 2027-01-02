@@ -1,9 +1,10 @@
+import {setback} from './hand-proportions.js';
 import * as T from 'three';
 
 // Carry the actual skin from the palm to the flexing digits. Each pair
 // shares three vertices at the web. Keep the original grip and nail rings
 // distal to the web, including independently hinged tea-service fingers.
-export function knuckleWeb({shell,hand,sign,start,faces,updates,colors,skin,carrying}) {
+export function knuckleWeb({shell,hand,sign,start,faces,updates,colors,skin,carrying,fitGrip}) {
   const ring=(f,j)=>start+144*f+(12+sign*j)%12;
   const rim=[],web=[],points=[];
   // Millimetres in the wrist frame. Increasing Z points toward the
@@ -16,7 +17,10 @@ export function knuckleWeb({shell,hand,sign,start,faces,updates,colors,skin,carr
       const width=seam ? 8.5*Math.sign(z) : 9.6*z;
       const middle=Math.abs(j)===3;
       const lift=seam ? (middle ? 0 : 8.9*Math.sign(x)) : x*(x<0?12.5:13);
-      const reach=80.3-1.55*x+(carrying?2.1*(1-x):0);
+      // Carry the arc across both coincident sides of each web.
+      const digit=3-f;
+      const arc=seam?(setback[digit]+setback[digit-Math.sign(z)])*.5:setback[digit];
+      const reach=(carrying?85.5:83)-(fitGrip?158:125)*arc-1.55*x+(carrying?2.1*(1-x):0);
       const p=new T.Vector3((lift+1)*sign,56-reach,17*(f-1.5)+width).multiplyScalar(.001);
       // Round the surface at the root, easing into the moving strip.
       const guide=new T.Vector3(sign*x,-.22,seam?0:.57*z).normalize();

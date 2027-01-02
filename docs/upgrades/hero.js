@@ -1,4 +1,6 @@
 import {trainers} from './feet-shoes.js';
+import {settleRoll,rollArms} from './hero-roll.js';
+import {humminRobotHands} from './hummin-hands.js';
 import {servoHands} from './servo-hands.js';
 import {explorerHands} from './hero-hands.js';
 import {easeHand} from './hero-watch.js';
@@ -17,35 +19,10 @@ export function heroStudy(rig) {
   let rest;
   if (robot) {
     const contact=servoHands(rig);
-    // Placeholder hand stays on the wrist socket at rest. During the bow the
-    // longer forearm would drive that hand through the grape bib, so ease it
-    // back along the socket without changing the hand mesh.
+    const hands=rig.humminWristL ? humminRobotHands(rig) : null;
     rig.gloveContact=frame=>{
       contact(frame);
-      rig.handR.position.z=0;
-      if(frame.emote<0) return;
-      // Placeholder hand stays on the socket. The longer forearm and the
-      // refit pockets would otherwise drive the glove through the apron.
-      // These offsets keep the sampled hold inside the 1.25 mm window.
-      const keys=[
-        [0.35,0],[0.389,0.004],[0.421,-0.0288],[0.429,-0.0336],[0.437,-0.0376],
-        [0.444,-0.0398],[0.46,-0.0435],[0.50,-0.0463],[0.56,-0.0463],[0.62,-0.0452],
-        [0.643,-0.0438],[0.66,-0.0416],[0.667,-0.0394],[0.675,-0.0375],
-        [0.683,-0.0341],[0.69,-0.0312],[0.706,-0.0251],[0.714,-0.0232],
-        [0.722,-0.0176],[0.73,-0.0102],[0.738,-.0015],[0.75,0],
-      ];
-      const u=frame.emote;
-      let z=0;
-      if(u<=keys[0][0]) z=keys[0][1];
-      else if(u>=keys[keys.length-1][0]) z=keys[keys.length-1][1];
-      else for(let i=1;i<keys.length;i++){
-        if(u<=keys[i][0]){
-          const t=(u-keys[i-1][0])/(keys[i][0]-keys[i-1][0]);
-          z=keys[i-1][1]+(keys[i][1]-keys[i-1][1])*t;
-          break;
-        }
-      }
-      rig.handR.position.z=z;
+      hands?.(frame);
     };
   }
   else {
@@ -62,7 +39,9 @@ export function heroStudy(rig) {
   const {sin,cos,PI} = Math;
   const lifeId=robot?3:roma?2:1;
   rig.studioIdle=(frame,sway)=>idleWeight(frame,sway,null,rig,lifeId,robot);
+  const blendArms=robot?null:rollArms(rig);
   return (frame,t) => {
+    const phase=!robot && frame.state==='roll'?settleRoll(rig,roma):null;
     if (rest) {
       const grip=rest(frame,t);
       fingers(frame,grip);
@@ -81,7 +60,7 @@ export function heroStudy(rig) {
       rig.watchFocus?.(0);
       rig.settleCollar?.(rig.head.rotation.x);
     }
-    if (frame.state === 'roll') return; // preserve the tuck and ground hull
+    if (frame.state === 'roll') return blendArms?.(phase);
     const run = Math.min(1,frame.speed / 3.6);
     const moving = Math.min(1,frame.speed / 1.25);
     const free = frame.emote < 0 ? 1 : 1 - Math.sin(frame.emote * Math.PI) ** 2;
@@ -149,6 +128,7 @@ export function heroStudy(rig) {
       hand.rotation.x += .084*moving*s*sin(p-.61);
     }
     gesture(rig,frame);
+    blendArms?.(null);
   };
 }
 
