@@ -15,10 +15,19 @@ PY_SUITE = """
 import sys, unittest
 suite = unittest.defaultTestLoader.discover('.')
 result = unittest.TextTestRunner().run(suite)
+print(f"tests={result.testsRun} failed={len(result.failures)} errors={len(result.errors)} skipped={len(result.skipped)}", flush=True)
 strict = sys.argv[1] == 'True'
 incomplete = result.skipped or result.expectedFailures or not result.testsRun
 sys.exit(1 if not result.wasSuccessful() or (strict and incomplete) else 0)
 """
+
+
+def run_suite(label, command, **kwargs):
+    try:
+        return subprocess.run(command, timeout=180, **kwargs)
+    except subprocess.TimeoutExpired:
+        print(f"{label}: timed out after 180 seconds", flush=True)
+        return subprocess.CompletedProcess(command, 124, stdout="")
 
 
 def main(strict):
@@ -36,13 +45,13 @@ def main(strict):
         failed.extend(sorted(DEPARTMENTS - covered))
     for suite in suites:
         print(suite.relative_to(ROOT), flush=True)
-        result = subprocess.run([sys.executable, "-B", "-c", PY_SUITE, str(strict)],
-                                cwd=suite, env={**os.environ, "PWD": str(suite)}, timeout=180)
+        result = run_suite(suite.name, [sys.executable, "-B", "-c", PY_SUITE, str(strict)],
+                                cwd=suite, env={**os.environ, "PWD": str(suite)})
         if result.returncode:
             failed.append(str(suite.relative_to(ROOT)))
     if nodes:
-        result = subprocess.run(["node", "--test", "--test-reporter=tap", *nodes], cwd=ROOT,
-                                env={**os.environ, "PWD": str(ROOT)}, timeout=180,
+        result = run_suite("Node", ["node", "--test", "--test-reporter=tap", *nodes], cwd=ROOT,
+                                env={**os.environ, "PWD": str(ROOT)},
                                 stdout=subprocess.PIPE, text=True)
         print(result.stdout, end="")
         lines = result.stdout.splitlines()

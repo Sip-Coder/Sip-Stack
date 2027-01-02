@@ -1,9 +1,11 @@
+import {fitCylinder} from './campus-work-hand.js';
 import {MathUtils} from 'three';
 
 // A cylinder in the rig runs along palm Z. Restore contact over the
 // entire grip, preserving the radius of the label and the basket handle.
 export function pads(mesh,side,r) {
   const g=mesh.groups.find(g=>g.wrist&&g.side===side);
+  fitCylinder(mesh.V,g);
   const [x,y]=g.center,points=[];
   for(let i=g.from;i<g.to;i+=3) {
     const a=mesh.V[i]-x,b=mesh.V[i+1]-y;

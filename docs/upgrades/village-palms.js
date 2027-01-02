@@ -1,7 +1,7 @@
 // Join the four finger roots to the palm on the high-detail Village skin.
 // The original loft caps the palm and each digit separately. Reuse the
 // same vertex IDs to keep the existing skin and expression morphs aligned.
-export function joinPalm(geo,side,origin,palm,roots,thumbLoops) {
+export function joinPalm(geo,side,origin,palm,roots,thumbLoops,loaded) {
   const {position:p,skinWeight:weight,skinIndex:bone}=geo.attributes;
   const {s,hand,fingers}=side;
   const ring=palm[0].length;
@@ -85,7 +85,7 @@ export function joinPalm(geo,side,origin,palm,roots,thumbLoops) {
     const crest=Math.cos((z-.04)*Math.PI*2/.023);
     const start=palm[4][j];
     const x=.013*Math.sign(sn)*Math.abs(sn)**.58*(1+.12*crest);
-    const y=.079-.004*(digit/3)**2-.0017*(1-crest)+(back?-.001:.001);
+    const y=.079-(loaded?.004:.012)*(digit/3)**2-.0017*(1-crest)+(back?-.001:.001);
     for(let k=0;k<4;k++){
       const v=palm[k][j],mix=1-k/4;
       p.setXYZ(v,p.getX(start)*(1-mix)+(origin.x+x)*mix,

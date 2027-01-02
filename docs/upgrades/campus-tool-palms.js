@@ -65,7 +65,7 @@ function profile(actor,r,width) {
 }
 
 function wrap(actor,mesh,hand,fore,r,anchors,custom) {
-  const {at,ring,web,height,paint,rows,rim,edge}=workHand(actor,hand,fore,14);
+  const {at,ring,web,height,paint,rows,rim,edge,fitReach}=workHand(actor,hand,fore,14);
   const width=mesh.man?1.1:1;
   const length=75*width;
   const fit=custom||profile(actor,r,width),{drop}=fit;
@@ -141,6 +141,7 @@ function wrap(actor,mesh,hand,fore,r,anchors,custom) {
     for(const i of nodes.keys())at[i].copy(next[n++]);
   }
 
+  fitReach();
   const [cx,cy,cz]=hand.center;
   const side=hand.side, pads=[];
   const {V}=mesh;

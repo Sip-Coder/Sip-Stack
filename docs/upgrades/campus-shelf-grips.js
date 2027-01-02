@@ -10,7 +10,7 @@ export function shelfGrip(mesh,actor,item) {
   cuticles(actor);
   const hand=mesh.groups.find(g=>g.name==='Hand R');
   const fore=mesh.groups.find(g=>g.name==='Forearm R');
-  const {at,ring,web,height,paint,rows,rim,edge}=workHand(actor,hand,fore,9);
+  const {at,ring,web,height,paint,rows,rim,edge,fitReach}=workHand(actor,hand,fore,9);
   const width=mesh.man?1.1:1;
   const r=item.getObjectByName('Bottle label').geometry.parameters.radiusTop*1000;
   const drop=14*width;
@@ -67,6 +67,7 @@ export function shelfGrip(mesh,actor,item) {
     paint(i,x,86*t,d);
   }
 
+  fitReach();
   // Blend the wider thumb mound into the web once in the bind pose.
   // Leave the distal pad and its opposing fingers on their fitted arc.
   const {indices}=actor.rig;

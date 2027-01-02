@@ -148,7 +148,7 @@ function clasp(mesh,actor,s) {
   const point=()=>new T.Vector3(), p=point(),q=point(),n=point();
   const bell=x=>exp(-x*x);
   const joint=point(),axis=point(),across=point(),up=point();
-  const {at,ring,web:joins,height,paint,rows,rim,edge}=workHand(actor,hand,fore,10);
+  const {at,ring,web:joins,height,paint,rows,rim,edge,fitReach}=workHand(actor,hand,fore,10);
   for(let f=0;f<5;f++){
     const thumb=f===4;
     const y=26.4-17.6*f,r=[8.45,8.64,8.15,7.3,10.42][f];
@@ -182,6 +182,7 @@ function clasp(mesh,actor,s) {
     at[i].set(j===2?146:148,17.6*(1-f),[34,27,20][j-1]);
     paint(i,at[i].y,86,2-j);
   }
+  fitReach(true);
   const end=point().set(148,0,27), palm=[];
   for(let k=0;k<17;k++)for(const [j,i] of rows[k].entries()){
     const t=(k-2)/15,a=PI*(2*j/rows[k].length-.5),u=sin(a),d=cos(a);

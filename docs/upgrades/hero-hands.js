@@ -11,6 +11,17 @@ const thumbDepth=[65,85,100,94,74];
 const thumbWidths=[40,78,95,90,68,54,48,47,45];
 const waveWidths=[45,90,123,118,79,60,50,47,45];
 
+// Scan calibration in donor units. Web is the distal edge of the
+// adjacent interdigital folds. Projection is the wrist-axis component
+// per unit of donor path, including the rounded pad, at open L / curled R.
+// Measured once from the welded skin to avoid rebuilding it during play.
+const calibration=new Map([
+  [sippy.L,{web:[540, 540, 540, 494],projection:[0.7303, 0.732, 0.8215, 0.9367],rim:.009}],
+  [sippy.R,{web:[531, 531, 516, 460],projection:[0.6506, 0.7219, 0.6712, 0.5701],rim:.046}],
+  [roma.L,{web:[561, 567, 567, 494],projection:[1.0003, 1.0221, 1.0185, 0.9902],rim:.009}],
+  [roma.R,{web:[561, 561, 549, 489],projection:[0.6323, 0.692, 0.6573, 0.5442],rim:.056}],
+]);
+
 // The last donor slices pass through the fingertip dome. Using those narrow
 // slices as full sections leaves a point after isosurface sampling. Round the
 // pad and move its centre back by the added cap depth to retain fingertip reach.
@@ -19,13 +30,25 @@ function sections(hand,wave,rest=false) {
     Math.hypot(...row.slice(0,3).map((x,j)=>x-rows[i][j])),0);
   const middle=length(hand.digits[2]);
   const mcp=hand.digits[2][0][1];
+  const {web,projection,rim}=calibration.get(hand);
+  const span=middle*projection[1]-mcp;
+  const exposed=span-web[1];
+  const knuckles=hand.knuckles.map(([z],i)=>[z,mcp-38+span*[setback[3],rim,0,.002][i]]);
   const digits=hand.digits.map((rows,digit)=>{
     const thumb=digit===0;
     const center=new T.Vector3().fromArray(rows[0]);
     let last=center.clone();
-    const scale=thumb?1:middle*freeLength[digit-1]/length(rows);
-    if(!thumb)center.y=mcp+(middle-mcp)*setback[digit-1];
-    else center.y+=13;
+    let scale=1;
+    if(thumb)center.y+=13;
+    else {
+      const f=digit-1;
+      center.y=mcp+span*setback[f];
+      if(rest)center.z=[125,0,-125,-249][f];
+      else if(wave && digit===4)center.z=-228;
+      // Include the buried part only after scaling the exposed reach.
+      const buried=web[f]+center.y;
+      scale=(buried+exposed*freeLength[f])/(projection[f]*length(rows));
+    }
     return rows.map((row,i)=>{
       const next=new T.Vector3().fromArray(row);
       const leg=next.clone().sub(last);
@@ -65,7 +88,7 @@ function sections(hand,wave,rest=false) {
       return [...at.toArray(),T.MathUtils.lerp(depth,profile,.66),T.MathUtils.lerp(width,profile,.66)];
     });
   });
-  return {...hand,digits};
+  return {...hand,knuckles,digits};
 }
 
 // Relax the coarse tetrahedral sampling ridges. Freeze the fitted wrist

@@ -91,9 +91,11 @@ const fingers=[
   [8.95,121,148,1.6],[27,116,139,5.4]
 ].map(([x,pip,dip,spread],i)=>{
   const f=3-i, web=97-169*setback[f];
-  // Recover projected reach lost to the relaxed little finger curl.
-  const allowance=[.78,.34,0,0][i];
-  return [x,web,pip,dip,web+72*freeLength[f]+allowance,8.85*pipBreadth[f],spread];
+  // Allocate the free length to the whole sloping ray. Lateral
+  // spread and the fall to the page consume part of that length.
+  const drop=[5.5,6,5,5.2][i];
+  const reach=Math.sqrt((72.5*freeLength[f])**2-spread**2-drop**2);
+  return [x,web,pip,dip,web+reach,8.85*pipBreadth[f],spread];
 });
 const radii=[1.15,1,.978,1.025,.945,.884,.926,.823,tipRadius,.724,.482,0];
 const thumb=[
@@ -138,16 +140,28 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
         const bend=sin(PI*u)*[-.32,.12,-.13,.86][f];
         const lateral=x+u*spread+bend+width*side;
         const settle=[6.15,2.78,1.53,2.52][f]*smoothstep(i,2,8);
-        const depth=rise+height-settle+top*radius*(top>0?.92:.97);
+        // The short digit descends from the web. Avoid an extra
+        // crest above the PIP followed by a steep dive to the paper.
+        const center=f===0&&i<8 ? -1.9-5.88*(y-web)/(stops[8]-web)+
+          1.15*sin(PI*(y-web)/(stops[8]-web)) : rise+height-settle;
+        const depth=center+top*radius*(top>0?.92:.97);
         vertex(ring(f,i,j),lateral,y-(i===10?1.02*side*side:0),depth,1-.065*(1-u)*side**2-((i===4||i===7)?.048*max(0,-top):0));
       }
     }
   }
   for(let f=0;f<3;f++)for(let j=2;j<=4;j++){
     const a=ring(f,0,j), b=ring(f+1,0,12-j);
-    points[a].set(18*(f-1),[89,95,95][f]+(j===3?2:0),[10,2,-7][j-2]);
+    points[a].set(18*(f-1),[86.5,95.8,95.5][f]+(j===3?2:0),[10,2,-7][j-2]);
     points[b].copy(points[a]);
     weld.push([a,b]);
+  }
+  // Shared sectors sit between adjacent knuckles. Balance the
+  // remaining rim so its centroid and the dorsal/palmar midpoint agree.
+  for(const [f,[,web]] of fingers.entries()){
+    const rim=[1,5,7,11].map(j=>points[ring(f,0,j)]);
+    let delta=0;
+    for(let j=0;j<12;j++)delta+=web-points[ring(f,0,j)].y;
+    for(const p of rim)p.y+=delta/rim.length;
   }
   for(const [i,[x,y,z,w,h,theta]] of thumb.entries())for(let j=0;j<sections;j++){
     const angle=j*PI/6+.76*smoothstep(i,1,6);
@@ -238,7 +252,7 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
     // the segment lengths and the supporting pads on the page.
     const flex=points.map(()=>new T.Vector3());
     for(let f=0;f<4;f++){
-      const high=[7.4,8,7.2,1.7][f];
+      const high=[5.5,8,7.2,1.7][f];
       const center=i=>points[ring(f,i,0)].clone().lerp(points[ring(f,i,6)],.5);
       let retreat=0;
       for(const [lo,hi,z0,z1] of [[0,3,0,high],[3,6,high,.66*high],[6,8,.66*high,.43*high],[8,11,.43*high,.35*high]]){
@@ -258,10 +272,10 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
     for(let f=0;f<3;f++){
       const center=i=>points[ring(f,i,0)].clone().lerp(points[ring(f,i,6)],.5);
       const pivots=[center(0),center(3),center(6),center(11)];
-      const rise=[.30,.36,.41][f],mid=[-.364,-.245,-.20][f];
+      const rise=[.24,.36,.41][f],mid=[-.26,-.245,-.20][f];
       // Bend the last joint in the same sense as the middle joint.
       // Close the fan gradually from the little finger towards the index.
-      const axes=[rise,mid,[-.74,-.484,-.434][f]];
+      const axes=[rise,mid,[-.47,-.484,-.434][f]];
       const turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),[-.084,-.039,-.014][f]);
       const offset=new T.Vector3();
       for(let h=0;h<3;h++) {
@@ -288,16 +302,34 @@ export function readingHand({hand,sign,skin,colors,faces,updates,start}) {
       const angle=i%12*PI/6+(i>=576?.76:0);
       return pulp[Math.floor(i%144/12)]*smoothstep(-cos(angle),.28,.96);
     });
+    // Linear interpolation between flexed poses shortens the bones.
+    // Restore each span along its own direction, carrying its offset
+    // into the next hinge. Leave the tracing pad on its page trajectory.
+    const correction=Array.from({length:36},()=>new T.Vector3());
+    const spans=[];
+    for(let f=0;f<3;f++)for(const [a,b] of [[0,3],[3,6],[6,11]]){
+      const delta=field=>field[ring(f,b,0)].clone().add(field[ring(f,b,6)])
+        .sub(field[ring(f,a,0)]).sub(field[ring(f,a,6)]).multiplyScalar(.5);
+      spans.push({f,a,b,rest:delta(points),motion:delta(folded)});
+    }
     const curls=[];
     updates.push((buffer,normals,pressure)=>{
       const {lead,lift,cycle,pads}=hand.userData.reading;
       const scale=.001*hand.scale.y;
       for(let f=0;f<4;f++)curls[f]=lead?
         (f===3?.17:.79+.19*cos(cycle*4-.4*f)):.28+.15*sin(cycle+.4*f);
+      if(lead)for(const {f,a,b,rest,motion} of spans){
+        w.copy(rest).addScaledVector(motion,curls[f]);
+        w.multiplyScalar(rest.length()/w.length()-1);
+        for(let k=a+1;k<=b;k++)
+          correction[12*f+k].copy(correction[12*f+a]).addScaledVector(w,(k-a)/(b-a));
+      }
       for(let i=0;i<points.length;i++){
         const f=Math.floor(i/144);
         const curl=lead&&f<3;
-        const {x,y}=u.copy(points[i]).addScaledVector(curl?folded[i]:flex[i],curls[f]||0);
+        u.copy(points[i]).addScaledVector(curl?folded[i]:flex[i],curls[f]||0);
+        if(curl)u.add(correction[Math.floor(i/12)]);
+        const {x,y}=u;
         const offset=vertices[i];
         const z=u.z+(curl?.85*smoothstep(Math.floor(i%144/12),3,9):0)+(f===3?lift*6*smoothstep(Math.floor(i%144/12),1,10):0);
         v.set(sign*z,56-y,x).multiplyScalar(scale)

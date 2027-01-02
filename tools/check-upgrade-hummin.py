@@ -19,12 +19,14 @@ with sync_playwright() as pw:
           const {createController,FIXED_DT:dt}=await import('../characters/motion.js')
           const {setModelDetail}=await import('../characters/model-tier.js')
           const {heroStudy}=await import('../upgrades/hero.js')
+          const {fitHumminAnatomy}=await import('../upgrades/hero-anatomy.js')
           const name='hummin'
           const rig=createActor(name,1.85)
           const build=await loadAvatar(name,'high')
           rig.studio=true
           const pose=build(rig)
           setModelDetail(rig.root,'high')
+          fitHumminAnatomy(rig)
           const ctrl=createController(rig)
           await rig.loadSecondary()
           const enhance=heroStudy(rig)
@@ -43,9 +45,42 @@ with sync_playwright() as pw:
            return frame
           }
 
+          // Verify the axial envelope before treating the stem as a cylinder.
+          function checkGrip(){
+            const api=rig.root.userData.humminHands;
+            api.setPose('glass');
+            rig.root.updateMatrixWorld(true);
+            const hand=rig.root.getObjectByName('Hummin robot hand R');
+            const glass=hand.getObjectByName('Hummin review wine glass');
+            const inv=glass.matrixWorld.clone().invert(), zero=new T.Vector3();
+            const tri=new T.Triangle(), point=new T.Vector3();
+            let min=Infinity, extent=0;
+            for(const child of hand.children){
+              if(child===glass)continue;
+              let gap=Infinity;
+              child.traverse(o=>{
+                if(!o.isMesh)return;
+                const m=inv.clone().multiply(o.matrixWorld);
+                const g=o.geometry, index=g.index, pos=g.attributes.position;
+                for(let i=0;i<(index?.count??pos.count);){
+                  for(const v of [tri.a,tri.b,tri.c]){
+                    v.fromBufferAttribute(pos,index?index.getX(i):i).applyMatrix4(m);
+                    extent=Math.max(extent,Math.abs(v.y)/rig.height);
+                    v.y=0;i++;
+                  }
+                  if(tri.getArea()>1e-16)gap=Math.min(gap,tri.closestPointToPoint(zero,point).length()/rig.height-.003);
+                }
+              });
+              min=Math.min(min,gap);
+            }
+            api.setPose('curl');
+            if(!(extent<.056 && min>=0 && min<.002))throw Error(JSON.stringify({extent,min}));
+            return {extent,min};
+          }
+          const grip=checkGrip();
           const surfaces=rig.garments.surfaces;
           const bib=surfaces.bib[0].parent;
-          const glove=surfaces.handR;
+          const glove=[]; rig.root.getObjectByName('humminHandMountR').traverseVisible(o=>{if(o.isMesh)glove.push(o)});
           const read=(m)=>m.geometry.attributes.position;
           const worn=[];
           bib.traverse(n=>{if(n.isMesh&&n.visible) worn.push(n)});
@@ -115,12 +150,20 @@ with sync_playwright() as pw:
           function check(sequence){
             ctrl.reset(0,0);
             const travel=[0,0,0,0,0];
+            let handGap=0,mountGap=0,samples=0;
             let min=Infinity,max=0,contact=0,drift=0,compression=0;
             const badge=bib.getObjectByName('Embroidered grape bib');
             const start=badge.position.z;
             for(let f=0;f<(sequence?810:150);f++){
               const frame=step(f,sequence);
               if(frame.emote<0)continue;
+              const socket=rig.humminWristR;
+              const wrist=socket.getWorldPosition(new T.Vector3());
+              const hand=rig.handR.getWorldPosition(new T.Vector3());
+              const mount=rig.root.getObjectByName('humminHandMountR').getWorldPosition(new T.Vector3());
+              handGap=Math.max(handGap,wrist.distanceTo(hand));
+              mountGap=Math.max(mountGap,wrist.distanceTo(mount));
+              samples++;
               for(const part of plates){
                 const {attr,a,b,origin,side,finger,joint,length}=part;
                 first.fromBufferAttribute(attr,a);
@@ -139,11 +182,13 @@ with sync_playwright() as pw:
                 compression=Math.max(compression,(start-badge.position.z)*1000);
               }
             }
+            if(!(samples>=125 && handGap<1e-7 && mountGap<1e-7))
+              throw Error('detached wrist '+JSON.stringify({sequence,samples,handGap,mountGap}));
             if(contact<30||min<0||max>1.25||compression<1||badge.position.z!==start)
               throw Error('bow '+JSON.stringify({sequence,min,max,contact,compression}));
             if(Math.min(...travel)<2||drift>1e-6)throw Error('hinges '+JSON.stringify({travel,drift}));
-            return {sequence,min,max,contact,compression,travel,drift};
+            return {sequence,samples,handGap,mountGap,min,max,contact,compression,travel,drift};
           }
-          return [check(false),check(true)];
+          return [grip,check(false),check(true)];
         }"""))
     browser.close()

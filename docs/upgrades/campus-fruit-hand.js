@@ -3,6 +3,7 @@
 // Local coordinates (cm) are height on the fruit, distance along the
 // palm and depth toward the back of the hand.
 import {Vector3, MathUtils} from 'three';
+import {freeLength} from './hand-proportions.js';
 import {fitHand} from './campus-fingers.js';
 
 const {sin,cos,PI,exp,max,hypot}=Math;
@@ -42,22 +43,34 @@ export function fruitHand(m,actor,hand,centre,radius) {
   const roots=[.98,-.82,-2.53,-4.07];
   const distal=[1.53,1.74,1.69,1.52];
   const station=[0,.14,.29,.375,.45,.595,.69,.761,.82,.897,.961,1];
-  for(let f=0;f<4;f++) {
+  let middle;
+  for(const f of [1,0,2,3]) {
     const r=[.824,.855,.793,.675][f]*size;
     const startAngle=[.124,.16,.085,-.021][f];
     const start=vec(roots[f]*size+1.88*(size-1),[.64,.83,.39,-.22][f],
       [5.28,5.41,4.95,4.36][f]+1.28*(size-1));
     const offset=start.sub(at(level[f],startAngle,r+.03));
     const centres=[],pads=[];
-    for (let k=0;k<12;k++) {
-      // Offset the hinge stations independently, keeping both ends fixed.
-      const t=station[k]+[.009,-.008,.004,.022][f]*sin(PI*station[k]),blend=ease(t,0,.6);
-      const a=lerp(startAngle,distal[f]+(size-1)*.82,t);
-      const h=level[f]+[.104,.018,-.05,-.093][f]*t;
-      const c=at(h,a,r*(1.009-.292*t)+.021+.14*bell((k-3)/1.24));
-      c.addScaledVector(offset,1-blend);
-      centres.push(c);
-      pads.push(normal(h,a));
+    // Refit after wrapping. Changing the angle along the peel keeps
+    // the same radial contact on the smaller latitudes near the stem.
+    let end=distal[f]+(size-1)*.82;
+    for(let pass=0;pass<6;pass++){
+      centres.length=pads.length=0;
+      for (let k=0;k<12;k++) {
+        // Offset the hinge stations independently, keeping both ends fixed.
+        const t=station[k]+[.009,-.008,.004,.022][f]*sin(PI*station[k]),blend=ease(t,0,.6);
+        const a=lerp(startAngle,end,t);
+        const h=level[f]+[.104,.018,-.05,-.093][f]*t;
+        const c=at(h,a,r*(1.009-.292*t)+.021+.14*bell((k-3)/1.24));
+        c.addScaledVector(offset,1-blend);
+        centres.push(c);
+        pads.push(normal(h,a));
+      }
+      const reach=centres.slice(1).reduce((sum,c,j)=>sum+c.distanceTo(centres[j]),0);
+      if(f===1)middle=reach;
+      const error=middle*freeLength[f]-reach;
+      if(Math.abs(error)<.002)break;
+      end+=error/(radius(level[f])+r);
     }
     for (let k=0;k<12;k++) {
       // Leave a fleshy pad while flattening the back at the nail.
