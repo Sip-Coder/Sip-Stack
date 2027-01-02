@@ -1,3 +1,4 @@
+import {oralBounce,lining as oralShader} from './studio-mouths.js';
 // Only the studio copy. Dimensions are centimetres until the head is posed.
 import * as T from 'three';
 import {lowerCheek} from './campus-features.js';
@@ -106,6 +107,17 @@ export function mouth(actor,lower,upper) {
   geo.setAttribute('color',color.setUsage(T.DynamicDrawUsage));
   geo.setIndex(triangles);
   const cavity=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  cavity.material.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec2 mouthUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      mouthUV=vec2(mod(float(gl_VertexID),41.)/20.-1.,1.-floor(float(gl_VertexID)/41.)*.25);`);
+    shader.fragmentShader=oralShader+'varying vec2 mouthUV;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>',`
+        #include <color_fragment>
+        diffuseColor.rgb=oralLining(diffuseColor.rgb,mouthUV.x,mouthUV.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.069,.064),smoothstep(.89,1.,mouthUV.y));`);
+    oralBounce(shader,'true');
+  };
   cavity.name='Mouth lining';
   cavity.frustumCulled=false;
   actor.body.add(cavity);

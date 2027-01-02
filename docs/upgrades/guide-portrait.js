@@ -1,3 +1,4 @@
+import {oralBounce,lipFinish,lining} from './studio-mouths.js';
 import {fitMandible} from './mandible.js';
 import * as T from 'three';
 import {guideHand} from './guide-hand.js';
@@ -47,8 +48,11 @@ function prepare(node,region,shaderCode,uniforms) {
     const varying='varying vec3 estateUV, estatePoint;\n';
     shader.vertexShader=varying+'attribute vec3 guideCoord;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\nestateUV=guideCoord; estatePoint=position*1000.;');
-    shader.fragmentShader=varying+'uniform vec4 guideLook; uniform float irisScale, pupilScale;\n'+
+    shader.fragmentShader=lining+varying+'uniform vec4 guideLook; uniform float irisScale, pupilScale;\n'+
       shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+shaderCode);
+    if(shaderCode===skinLight)oralBounce(shader,'estateUV.z>=5. && estateUV.z<=7.');
+    if(shaderCode===skinLight)lipFinish(shader,
+      'estateUV.z==3. || estateUV.z==4. ? vec3(estateUV.x*2.-1.,estateUV.z==3.?estateUV.y:1.-estateUV.y,estateUV.z-3.) : vec3(-1.)');
   };
 }
 
@@ -117,7 +121,7 @@ const skinLight=/* glsl */`
     float shade=.94-.31*pow(1.-uv.y,2.)-.23*smoothstep(19.,51.,x)-.115*gap;
     diffuseColor.rgb*=vec3(.94,.926,.897)*shade;
   } else if(estateUV.z==6. || estateUV.z==7.) {
-    diffuseColor.rgb*=mix(.54,1.16,1.-abs(2.*uv.x-1.));
+    diffuseColor.rgb=oralLining(diffuseColor.rgb,2.*uv.x-1.,estateUV.z==7.?.22:.55);
   }
 `;
 

@@ -1,3 +1,4 @@
+import {lipRelief} from './studio-mouths.js';
 import {fitMandible} from './mandible.js';
 import {profile} from './explorer-profile.js';
 import {nares,lineMouth} from './explorer-mouth.js';
@@ -28,6 +29,7 @@ function sculpt(base,roma,pose) {
     const chin=bell(x,.024)*bell(y-.016,.010);
     const pad=bell(x,.022)*bell(y-.031,.0095);
     let relief=(roma?.0046:.00385)*chin+(.00065+.0018*round)*pad;
+    relief+=.00035*(bell(abs(x)-.004,.0027)-bell(x,.0028))*bell(y-(roma?.042:.038),.005);
     if(roma)relief+=.00118*bell(abs(x)-.008,.004)*bell(y-.049,.005)
       -.00432*bell(x,.0105)*bell(y-.0515,.0091);
     p.setXYZ(i,x+x*.02*cheek,y-z*angle+.0015*cheek,
@@ -120,20 +122,30 @@ export function jawStudy(face,roma) {
     const m=piece.geometry;
     const shapes=[m.attributes.position,...m.morphAttributes.position];
     for(const [j,p] of shapes.entries())for(let i=0;i<p.count;i++){
+      const patch=roma?Math.floor(i/210):k;
+      const cols=roma?35:33;
+      if(patch===1){
+        // The original enamel extended below the sealed outer corners.
+        // Clip each key to the corresponding column before morph blending.
+        const aperture=lips[0].geometry;
+        const edge=j?aperture.morphAttributes.position[j-1]:aperture.attributes.position;
+        const column=i%cols,top=column+(roma?175:66);
+        const y=T.MathUtils.clamp(p.getY(i),edge.getY(column),edge.getY(top));
+        p.setXY(i,edge.getX(column),y);
+      }
       const x=p.getX(i),y=p.getY(i);
       const z=heights[j](x,y);
       if(!z)continue;
       // Opening, tooth strip, lower lip and cupid's bow share their
       // contact edges. Fade the outside of each vermilion into the cheek.
-      const patch=roma?Math.floor(i/210):k;
-      const cols=roma?35:33;
       const u=i%cols*2/(cols-1)-1;
       const t=roma?Math.floor(i%210/cols)/5:Math.floor(i/cols)/6;
       const lower=roma?patch===2:patch===3;
       const v=lower?t:1-t;
       const relief=patch===0?.00041:patch===1?.00063:
         -.00029+.00113*v+sin(PI*v)*(lower?.00140:.00110)*(1-u*u);
-      p.setZ(i,z+relief);
+      if(patch>=2)p.setY(i,y+lipRelief(u,v,!lower));
+      p.setZ(i,z+relief+(patch>=2?lipRelief(u,v,!lower):0));
     }
     register(m,shapes);
     lineMouth(piece,roma,k);

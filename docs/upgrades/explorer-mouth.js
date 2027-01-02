@@ -1,3 +1,4 @@
+import {oralBounce,lipFinish,lining} from './studio-mouths.js';
 import * as T from 'three';
 
 // Keep the nose a single curved silhouette in profile. Place an inset
@@ -49,7 +50,7 @@ export function lineMouth(m,roma,piece) {
   material.onBeforeCompile=shader=>{
     shader.vertexShader='attribute vec3 oral; varying vec4 vOral;\n'+shader.vertexShader.replace(
       '#include <morphtarget_vertex>','#include <morphtarget_vertex>\nvOral=vec4(oral,transformed.x*1000.);');
-    shader.fragmentShader='varying vec4 vOral;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader=lining+'varying vec4 vOral;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',`#include <color_fragment>
         float arc=abs(vOral.x), v=vOral.y, x=abs(vOral.w);
         float edge=smoothstep(.42,1.,arc);
@@ -57,6 +58,7 @@ export function lineMouth(m,roma,piece) {
           // Occlusion between the cheeks and the receding tongue.
           float tongue=(1.-smoothstep(.04,.35,v+.44*arc*arc))*smoothstep(.0,.12,v);
           diffuseColor.rgb=mix(vec3(.039,.005,.007),vec3(.17,.035,.035),tongue)*(1.-.43*edge);
+          diffuseColor.rgb=oralLining(diffuseColor.rgb,arc,v);
         }else if(vOral.z<1.5){
           float aa=clamp(fwidth(x)*.7,.04,1.75);
           float gap=min(min(x,abs(x-8.25)),min(abs(x-14.7),abs(x-20.)));
@@ -65,7 +67,8 @@ export function lineMouth(m,roma,piece) {
           float cut=clamp(.15*bevel+.039*edge,.0,.23);
           float rim=smoothstep(cut-.04,cut+.08,v);
           float bright=(1.-.16*bevel-.18*enamel)*(1.-.48*edge-.26*v*v);
-          diffuseColor.rgb=mix(vec3(.067,.021,.015),vec3(.79,.703,.58)*bright,rim);
+          diffuseColor.rgb=mix(vec3(.22,.061,.062),vec3(.79,.703,.58)*bright,rim);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.35,.11,.11),smoothstep(.86,1.,v));
         }else{
           float h=vOral.z<2.5?v:1.-v;
           float a=11.*vOral.w+.74*sin(2.*vOral.w+3.2*h);
@@ -73,5 +76,7 @@ export function lineMouth(m,roma,piece) {
           diffuseColor.rgb*=1.-.22*edge-.17*h*h+.055*fine;
           diffuseColor.rgb+=vec3(.036,.012,.009)*sin(h*3.14159)*(1.-edge);
         }`);
+    oralBounce(shader,'vOral.z<1.5');
+    lipFinish(shader,'vOral.z<1.5 ? vec3(-1.) : vec3(vOral.x,vOral.z<2.5?1.-v:v,vOral.z<2.5?1.:0.)');
   };
 }

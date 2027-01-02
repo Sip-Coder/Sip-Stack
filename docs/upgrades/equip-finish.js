@@ -1,3 +1,4 @@
+import {equipLips} from './studio-mouths.js';
 import {groomHair} from './equip-hair.js';
 import {microSurface, grainUniform, relief, scatter} from './micro-surface.js';
 import * as T from 'three';
@@ -415,6 +416,7 @@ export async function createEquipFinish(root, row, signal) {
   const lips=root.getObjectByName('Lip contours');
   const baseSkin=face.material;
   const complexion=upgrade(baseSkin,uniforms,false,true);
+  const vermilion=equipLips(upgrade(baseSkin,uniforms,false,true));
   const drape=geometry.hasAttribute('restPosition');
   const materials = material.map(base => upgrade(base, uniforms,drape));
   return {
@@ -425,7 +427,8 @@ export async function createEquipFinish(root, row, signal) {
       uniforms.uDetail.value = detail;
       uniforms.uSheen.value = sheen;
       root.material = materials;
-      lips.material = lids.material = face.material = complexion;
+      lips.material = vermilion;
+      lids.material = face.material = complexion;
       hands.material = palms.material;
       if (hair) {
         hair.visible=detail>.01;
@@ -444,6 +447,7 @@ export async function createEquipFinish(root, row, signal) {
       hands.material = originalHands;
       palms.dispose();
       complexion.dispose();
+      vermilion.dispose();
       if (hair) {
         hair.removeFromParent();
         hair.geometry.dispose();
