@@ -1,5 +1,7 @@
 # Upgrades character review
 
+[Codex P1 Equip neck](review/p1-equip.md) · [PDF](review/p1-equip.pdf)
+
 [Codex P1 hat fit](review/p1-hats.md) · [PDF](review/p1-hats.pdf)
 
 [Equip • Visible finger lengths](review/p3-equip.md)

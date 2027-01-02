@@ -1,3 +1,4 @@
+import {equipNeck} from './equip-neck.js';
 import {fitStaff} from './equip-proportions.js';
 import {shoulderFit} from './equip-shoulder.js';
 import {aisleWalk, aisleTrousers} from './equip-aisle.js';
@@ -205,12 +206,18 @@ export function upgradeStaff(root, row) {
   const localReach=new T.Vector3(), chestInverse=new T.Quaternion();
   const scent=twoHands && aroma;
   const expression = expressionStudy(root,face,sides,held,id,scent);
+  // All staff share one source mesh. Use the common 15–18 degree
+  // overlap unless a fitted profile has been supplied.
+  const profile=root.userData.neckProfile??(id===36?'female':id===4?'male':'standard');
+  const flex=equipNeck(root,chest,head,profile);
+  const delayed=new T.Quaternion();
+  const lagSeconds=.11;
   const fingers=fingerMotion(root,sides,id,cup);
   const tap=action==='Work the flight taps';
   const fineService=id===18 || id===25 || id===38;
   const digits=handStudy(root,sides,fingers,grower || fineService);
   const seat = seated && tableContact(root,sides,id,digits);
-  root.userData.animate = time => {
+  const perform = (time,preview=false) => {
     // Everything is rebuilt from one sample. No previous frame is needed
     // for a paused pose, a jump around the loop, or a split comparison.
     animate(time);
@@ -462,6 +469,20 @@ export function upgradeStaff(root, row) {
     trousers?.();
     digits();
     expression(time,inhale);
+    if(preview){
+      delayed.copy(chest.quaternion).invert().multiply(head.quaternion);
+      return;
+    }
+    if(flex){
+      const shrug=T.MathUtils.clamp(.5*(left.position.y+right.position.y)-chest.position.y-.32*scale,0,.16);
+      flex(delayed,.04*shrug,.06*inhale);
+    }
+  };
+  root.userData.animate=time=>{
+    const lagTime=((time-lagSeconds)%duration+duration)%duration;
+    if(flex)perform(lagTime,true);
+    perform(time);
+    root.userData.neckTiming={time,lagTime,lagSeconds};
   };
   root.userData.animate(0);
   root.updateMatrixWorld(true);
