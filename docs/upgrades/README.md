@@ -329,3 +329,5 @@ Socket positions do not reveal every fingertip intersection. A smooth motion cur
 [Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
 
 [Hummin · Mechanical hands](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-hands.md) · [PDF](review/hummin-hands.pdf)
+
+[Hummin · Hummin bow wrist attachment](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-wrist.md) · [PDF](review/hummin-wrist.pdf)

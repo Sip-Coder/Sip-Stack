@@ -234,9 +234,60 @@ function fitMount(mount, socket) {
   mount.scale.setScalar(1 / (scale.x || 1));
 }
 
-// Chest-normal clearance in millimetres, sampled at the controller's
-// fixed beats 45–103 over the embroidered badge in both playback modes.
-const BIB_LIFT = [0, 0, 1, 4, 7.08, 9.33, 10.39, 10.36, 9.04, 8.65, 7.94, 7.19, 6.5, 6.38, 6.65, 6.78, 6.82, 6.56, 6.16, 6.2, 6.35, 6.37, 6.31, 6.3, 6.28, 6.24, 6.26, 6.38, 6.48, 6.61, 6.66, 6.68, 6.59, 6.55, 6.5, 6.47, 6.22, 6.29, 5.74, 6.64, 7.2, 8.3, 8.37, 7.9, 7.14, 5.92, 5.32, 4.07, 3.04, 0.45, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+// The bow is keyed in the chest frame. Keep the hand and its mount
+// exactly on the pin. Only the shoulder, elbow and wrist angles change.
+function bowReach(rig, mount) {
+  const {upperArmR:arm,forearmR:fore,humminWristR:socket,handR:hand}=rig;
+  const upper=fore.position.length(), lower=socket.position.length();
+  const elbow=new T.Vector3(), goal=new T.Vector3(), axis=new T.Vector3();
+  const bend=new T.Vector3(), next=new T.Vector3(), direction=new T.Vector3();
+  const orientation=new T.Quaternion(), turn=new T.Quaternion();
+  return (depth,lift)=>{
+    orientation.multiplyQuaternions(arm.quaternion,fore.quaternion);
+    elbow.copy(fore.position).applyQuaternion(arm.quaternion);
+    goal.copy(socket.position);
+    goal.z+=depth;
+    goal.applyQuaternion(orientation).add(elbow);
+    goal.z+=lift;
+    axis.copy(goal).normalize();
+    const reach=T.MathUtils.clamp(goal.length(),Math.abs(upper-lower)+1e-6,upper+lower-1e-6);
+    // Law of cosines with the current elbow as pole. Hold the existing
+    // palm orientation as the forearm follows the new wrist target.
+    const along=(reach*reach+upper*upper-lower*lower)/(2*reach);
+    bend.copy(elbow).addScaledVector(axis,-elbow.dot(axis));
+    if(bend.lengthSq()<1e-12)return;
+    bend.normalize();
+    next.copy(axis).multiplyScalar(along).addScaledVector(bend,Math.sqrt(Math.max(0,upper*upper-along*along)));
+    turn.setFromUnitVectors(elbow.normalize(),direction.copy(next).normalize());
+    arm.quaternion.premultiply(turn);
+    direction.copy(axis).multiplyScalar(reach).sub(next).normalize()
+      .applyQuaternion(turn.copy(arm.quaternion).invert());
+    turn.setFromUnitVectors(bend.copy(socket.position).normalize().applyQuaternion(fore.quaternion),direction);
+    fore.quaternion.premultiply(turn);
+    turn.multiplyQuaternions(arm.quaternion,fore.quaternion).invert().multiply(orientation);
+    hand.quaternion.premultiply(turn);
+    mount.quaternion.premultiply(turn);
+  };
+}
+
+// Rig units × 1000, indexed by the controller's fixed Emote tick.
+// Each wrist target combines forearm-local reach with a chest-normal
+// correction for the thickness of the stitched grape and pocket.
+// These values steer the two-bone solver, never a hand transform.
+const BOW_START=45;
+const BOW_TARGET=[
+  [0.733,0], [1.547,0], [2.361,1], [3.175,4], [3.989,7.08],
+  [-4.021,9.33], [-12.156,10.39], [-20.291,10.36], [-28.426,9.04], [-33.343,8.65],
+  [-37.354,7.94], [-39.903,7.19], [-41.738,6.5], [-43.522,6.38], [-44.078,6.65],
+  [-44.633,6.78], [-45.189,6.82], [-45.744,6.56], [-46.3,6.16], [-46.3,6.2],
+  [-46.3,6.35], [-46.3,6.37], [-46.3,6.31], [-46.3,6.3], [-46.3,6.28],
+  [-46.3,6.24], [-46.236,6.26], [-46.09,6.38], [-45.945,6.48], [-45.799,6.61],
+  [-45.654,6.66], [-45.508,6.68], [-45.363,6.59], [-45.217,6.55], [-44.775,6.5],
+  [-44.292,6.47], [-43.809,6.22], [-42.791,6.29], [-41.764,5.74], [-39.505,6.64],
+  [-37.594,7.2], [-34.296,8.3], [-31.018,8.37], [-27.993,7.9], [-25.017,7.14],
+  [-23.0,5.92], [-17.394,5.32], [-10.027,4.07], [-1.488,3.04], [-0.496,0.45],
+];
+
 export function humminRobotHands(rig) {
   hideLegacyHands(rig);
   const H = rig.height;
@@ -263,6 +314,7 @@ export function humminRobotHands(rig) {
     hands[side] = { socket, mount, hand };
     applyPose(hand, pose);
   }
+  const reach=bowReach(rig,hands.R.mount);
   rig.humminHands = {
     pose,
     setPose(next) {
@@ -281,15 +333,9 @@ export function humminRobotHands(rig) {
       const sign=side==='L'?1:-1;
       const amount=1-open;
       mount.rotation.set(0,-sign*.94*amount,sign*.16*amount);
-      if(side==='R'){
-        mount.position.set(0,0,rig.handR.position.z);
-        const lift=BIB_LIFT[Math.round(126*u)-45];
-        if(lift && pose==='curl'){
-          const local=hands.R.socket.matrixWorld.clone().invert().multiply(rig.chest.matrixWorld);
-          mount.position.add(new T.Vector3(0,0,lift/1000).applyMatrix3(new T.Matrix3().setFromMatrix4(local)));
-        }
-      }
       applyPose(hand,pose,side==='L'?open:open*.35);
     }
+    const target=BOW_TARGET[Math.round(126*u)-BOW_START];
+    if(target)reach(target[0]/1000,target[1]/1000);
   };
 }

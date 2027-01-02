@@ -1,5 +1,7 @@
 # Mechanical hands
 
+[Bow hold wrist comparison and contact measurements](hummin-wrist.md)
+
 Compared with 5A (5928bc1). Main already animates glove servos. These remain the bib driver, with visible rigid plates on both wrist sockets. Flat palm width is 8.5% of height, depth 4.2%, wrist to middle tip 11.7%. The thumb starts below the knuckles at 40 degrees. The resting hands clear the trousers in the front view.
 The old glove has no separate glass or flat pose. Close views show its resting shape at the same camera angles. The new glass grip clears the stem by 0.065 in at its nearest triangle. The hand stays between the bowl and foot. The bow holds within 0.038 in of the bib for 32 ticks in both playback modes. The initial plate fit penetrated by 0.39 in.
 Source: project WebGL models and procedural geometry adapted from #199. Use ?handPose=flat, curl or glass before the studio hash for inspection.

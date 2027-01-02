@@ -150,12 +150,20 @@ with sync_playwright() as pw:
           function check(sequence){
             ctrl.reset(0,0);
             const travel=[0,0,0,0,0];
+            let handGap=0,mountGap=0,samples=0;
             let min=Infinity,max=0,contact=0,drift=0,compression=0;
             const badge=bib.getObjectByName('Embroidered grape bib');
             const start=badge.position.z;
             for(let f=0;f<(sequence?810:150);f++){
               const frame=step(f,sequence);
               if(frame.emote<0)continue;
+              const socket=rig.humminWristR;
+              const wrist=socket.getWorldPosition(new T.Vector3());
+              const hand=rig.handR.getWorldPosition(new T.Vector3());
+              const mount=rig.root.getObjectByName('humminHandMountR').getWorldPosition(new T.Vector3());
+              handGap=Math.max(handGap,wrist.distanceTo(hand));
+              mountGap=Math.max(mountGap,wrist.distanceTo(mount));
+              samples++;
               for(const part of plates){
                 const {attr,a,b,origin,side,finger,joint,length}=part;
                 first.fromBufferAttribute(attr,a);
@@ -174,10 +182,12 @@ with sync_playwright() as pw:
                 compression=Math.max(compression,(start-badge.position.z)*1000);
               }
             }
+            if(!(samples>=125 && handGap<1e-7 && mountGap<1e-7))
+              throw Error('detached wrist '+JSON.stringify({sequence,samples,handGap,mountGap}));
             if(contact<30||min<0||max>1.25||compression<1||badge.position.z!==start)
               throw Error('bow '+JSON.stringify({sequence,min,max,contact,compression}));
             if(Math.min(...travel)<2||drift>1e-6)throw Error('hinges '+JSON.stringify({travel,drift}));
-            return {sequence,min,max,contact,compression,travel,drift};
+            return {sequence,samples,handGap,mountGap,min,max,contact,compression,travel,drift};
           }
           return [grip,check(false),check(true)];
         }"""))
