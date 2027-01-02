@@ -8,6 +8,8 @@
 
 The library contains **396 human appearances, 2 robot appearances, 66 animals and 112 sculptures**. The same person can appear in different scenes. The measurements below come from the human studies, with separate checks for the guides. The reference is the left pane. The right pane contains the working performance.
 
+[Body proportions and measured comparisons](review/body-proportions.md) · [View PDF](review/body-proportions.pdf)
+
 ## Faces, gestures and contact
 
 [Play the matched comparisons](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html#blinks). The earlier images show the previous right-hand performance. People provides the unchanged reference in the studio.
@@ -181,6 +183,8 @@ The render check loads all 576 pairs, samples transforms and geometry and verifi
 The Village Cooper now follows the staves and the Oarsman leans into the stroke. The hands still lack visible pad compression, and the boat moves without water resistance. The aisle walks still have hard transitions at the hips and elbows. On the faces, watch for angular ears, hair that stays a stylized mass even with stronger strand grooves, and limited cheek and lip movement.
 
 [Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
+
+[Hummin · Hummin’s 33 expressions](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-expressions.md) · [PDF](review/hummin-expressions.pdf)
 
 [Motion · Rolls and object handoffs](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Review](review/hero-roll.md) · [PDF](review/hero-roll.pdf)
 [Hummin · Mechanical hands](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-hands.md) · [PDF](review/hummin-hands.pdf)
