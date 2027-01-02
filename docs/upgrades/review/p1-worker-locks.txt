@@ -1,0 +1,70 @@
+Round 4  /  Worker rear locks  /  Chromium + Playwright
+Focused EXTRA cases from tools/check-upgrade-hat-hair.py using the unmodified posed triangle inspector. Times in seconds.
+high 20 poses {'vertices': 352204, 'edges': 791588, 'outside': 0, 'crossings': 0}
+mid 20 poses {'vertices': 352204, 'edges': 791588, 'outside': 0, 'crossings': 0}
+low 20 poses {'vertices': 267892, 'edges': 634664, 'outside': 0, 'crossings': 0}
+
+Left socket through Emote, sampled after the pose step in check-upgrade-hummin.py. Max world-space distance from humminWristL to handL, humminHandMountL and visible Hummin robot hand L respectively.
+Emote 126 samples 0 0 0
+Sequence 126 samples 0 0 0
+
+{"tier":"high","id":"cast-harvester","t":0,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-harvester","t":0.67,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-harvester","t":0.75,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-harvester","t":1.5,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-cellar-worker","t":0,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-cellar-worker","t":0.67,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-cellar-worker","t":0.75,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-cellar-worker","t":1.5,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-oarsman","t":0,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-oarsman","t":0.67,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-oarsman","t":0.75,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-oarsman","t":1.5,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-pier-hand","t":0,"vertices":21304,"edges":47830,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-pier-hand","t":0.67,"vertices":21304,"edges":47830,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-pier-hand","t":0.75,"vertices":21304,"edges":47830,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"high","id":"cast-pier-hand","t":1.5,"vertices":21304,"edges":47830,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"high","id":"shots-4","t":0,"vertices":2835,"edges":6577,"triangles":458,"outside":0,"crossings":0}
+{"tier":"high","id":"shots-4","t":0.67,"vertices":2835,"edges":6577,"triangles":458,"outside":0,"crossings":0}
+{"tier":"high","id":"shots-4","t":0.75,"vertices":2835,"edges":6577,"triangles":458,"outside":0,"crossings":0}
+{"tier":"high","id":"shots-4","t":1.5,"vertices":2835,"edges":6577,"triangles":458,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-harvester","t":0,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-harvester","t":0.67,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-harvester","t":0.75,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-harvester","t":1.5,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-cellar-worker","t":0,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-cellar-worker","t":0.67,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-cellar-worker","t":0.75,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-cellar-worker","t":1.5,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-oarsman","t":0,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-oarsman","t":0.67,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-oarsman","t":0.75,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-oarsman","t":1.5,"vertices":16112,"edges":38154,"triangles":553,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-pier-hand","t":0,"vertices":16112,"edges":38154,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-pier-hand","t":0.67,"vertices":16112,"edges":38154,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-pier-hand","t":0.75,"vertices":16112,"edges":38154,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"low","id":"cast-pier-hand","t":1.5,"vertices":16112,"edges":38154,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"low","id":"shots-4","t":0,"vertices":2525,"edges":6050,"triangles":458,"outside":0,"crossings":0}
+{"tier":"low","id":"shots-4","t":0.67,"vertices":2525,"edges":6050,"triangles":458,"outside":0,"crossings":0}
+{"tier":"low","id":"shots-4","t":0.75,"vertices":2525,"edges":6050,"triangles":458,"outside":0,"crossings":0}
+{"tier":"low","id":"shots-4","t":1.5,"vertices":2525,"edges":6050,"triangles":458,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-harvester","t":0,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-harvester","t":0.67,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-harvester","t":0.75,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-harvester","t":1.5,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-cellar-worker","t":0,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-cellar-worker","t":0.67,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-cellar-worker","t":0.75,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-cellar-worker","t":1.5,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-oarsman","t":0,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-oarsman","t":0.67,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-oarsman","t":0.75,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-oarsman","t":1.5,"vertices":21304,"edges":47830,"triangles":553,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-pier-hand","t":0,"vertices":21304,"edges":47830,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-pier-hand","t":0.67,"vertices":21304,"edges":47830,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-pier-hand","t":0.75,"vertices":21304,"edges":47830,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"mid","id":"cast-pier-hand","t":1.5,"vertices":21304,"edges":47830,"triangles":5712,"outside":0,"crossings":0}
+{"tier":"mid","id":"shots-4","t":0,"vertices":2835,"edges":6577,"triangles":458,"outside":0,"crossings":0}
+{"tier":"mid","id":"shots-4","t":0.67,"vertices":2835,"edges":6577,"triangles":458,"outside":0,"crossings":0}
+{"tier":"mid","id":"shots-4","t":0.75,"vertices":2835,"edges":6577,"triangles":458,"outside":0,"crossings":0}
+{"tier":"mid","id":"shots-4","t":1.5,"vertices":2835,"edges":6577,"triangles":458,"outside":0,"crossings":0}
