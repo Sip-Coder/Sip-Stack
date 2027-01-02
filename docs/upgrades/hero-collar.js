@@ -40,7 +40,9 @@ export function collar(rig) {
     const wave=.001*cos(3*a+.4)*sin(3*v)+.0009*cos(2*a+v)*(1-v);
     const roll=.0018*sin(PI*v)+wave+lip-.0023*inner;
     const floor=shoulder-(roma?.028:.014)*front-.016*rear+.003-.006*notch;
-    const top=shoulder+.033-.002*front-.002*notch;
+    // Open the folded front under Roma’s chin. Keep the rear seam and cords seated.
+    const scoop=roma?.015*T.MathUtils.smoothstep(z,-.35,.96):0;
+    const top=shoulder+.033-.002*front-.002*notch-scoop;
     const arch=.011*x*x*sin(PI*v);
     const y=floor+(top-floor)*v+arch;
     const w=(roma?.115-.068*v:.051-.01*v)+roll;

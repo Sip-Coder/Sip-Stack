@@ -1,0 +1,48 @@
+Codex P3 3A | Hive review round 1
+Base ba35bea9a21705a66330c6c640ee984854cd8719
+Local docs root, Playwright and CHROME=/usr/bin/chromium
+Raw runner values below use native test units. Ratios have no units.
+
+Baseline failures, final error lines
+playwright._impl._errors.Error: Page.evaluate: Error: {"staff":125,"gloved":132,"plates":590,"minCover":0.0009546368485826246}
+playwright._impl._errors.Error: Page.evaluate: Error: little contour 0.7533899809484742
+
+$ CHROME=/usr/bin/chromium python tools/check-upgrade-palms.py http://127.0.0.1:8511
+{'staff': 125, 'gloved': 132, 'plates': 590, 'roots': 10000, 'webs': 17712, 'minCover': 0.0062822614238321655, 'maxNailGap': 0.0007400565148405171}
+exit 0
+
+$ CHROME=/usr/bin/chromium python tools/check-upgrade-equip-hands.py http://127.0.0.1:8511
+shots-36 0.773/0.964/1.000/0.880; shots-1 0.773/0.964/1.000/0.880; shots-25 0.773/0.964/1.000/0.880; shots-38 0.773/0.964/1.000/0.880; visible 33 0.885/1.000/0.936/0.718; visible 36 0.885/1.000/0.936/0.718; segments 36/0 0.883/1.000/0.940/0.713; reader contour 0.718; segments 36/1 0.885/1.000/0.940/0.718; worst 36 0.0067 arc 0.499 in; segments 1/0 0.880/1.000/0.940/0.720; segments 1/1 0.881/1.000/0.941/0.720; worst 1 0.0009 arc 0.400 in; segments 25/0 0.880/1.000/0.940/0.720; segments 25/1 0.880/1.000/0.940/0.720; worst 25 0.0006 arc 0.400 in; segments 4/0 0.881/1.000/0.940/0.721; segments 4/1 0.880/1.000/0.941/0.721; worst 4 0.0009 arc 0.400 in
+exit 0
+
+$ CHROME=/usr/bin/chromium python tools/check-upgrade-reading-hands.py http://127.0.0.1:8511
+{'33': {'span': 0.06194338362642024, 'clearance': 0.0009382401492734775, 'straightest': 0.0740382068760303, 'peak': 0.1927514287858348}, '36': {'span': 0.06194341273995757, 'clearance': 0.0009382844229665459, 'straightest': 0.0740379066845126, 'peak': 0.1927525031264748}, 'frames': 854, 'wrist': 26.067722576574873, 'trackingWrist': 20.054501628496766, 'minimum': 0.8056700229644775, 'highestSupport': 0.8056700229644775, 'highestLift': 0.004005249118804954, 'maxTipStep': 0.01143716747288737, 'meanOffset': 0.005865641678450756, 'edgeGap': 0.004134948825836204, 'minStagger': 0.030282240360823914, 'minThumb': 0.05849997307452933}
+exit 0
+
+$ CHROME=/usr/bin/chromium python tools/check-upgrade-reading-pads.py http://127.0.0.1:8511
+{'33': {'frames': 427, 'minArea': 48.11506564283974, 'maxArea': 48.11554417827324, 'maxGap': 0.004005253314971924, 'releases': 4, 'maxStep': 0.4970370978116989}, '36': {'frames': 427, 'minArea': 37.388822117900844, 'maxArea': 37.38923534446492, 'maxGap': 0.003500699996948242, 'releases': 4, 'maxStep': 0.4724958837032318}}
+exit 0
+
+$ CHROME=/usr/bin/chromium python tools/check-upgrade-equip-touch.py http://127.0.0.1:8511
+{'1': {'frames': 822, 'touch': 498, 'free': 164, 'tipStep': 0.009081686429692194, 'stem': 0.00011802082236143235, 'body': 9.958150832932444e-05}, '7': {'frames': 84, 'touch': 0, 'free': 84, 'tipStep': 0.0009510468801464519}, '18': {'frames': 822, 'touch': 494, 'free': 174, 'tipStep': 0.01002282447911267, 'bottle': 4.205346521207742e-06, 'glass': 0.00018713511881964656}, '25': {'frames': 1321, 'touch': 787, 'free': 156, 'tipStep': 0.009459109837562202, 'dial': 0.0001787257194519054, 'left': 0.00011808714583790014, 'right': 3.94144345714359e-05}, '26': {'frames': 295, 'touch': 295, 'free': 0, 'tipStep': 0.00010289561278777187}, '38': {'frames': 745, 'touch': 174, 'free': 127, 'tipStep': 0.007918213037572591, 'left': 1.519023083008681e-05, 'right': 1.5187461025516213e-05}, '116': {'frames': 295, 'touch': 295, 'free': 0, 'tipStep': 0.00010330151026616258}}
+exit 0
+
+$ CHROME=/usr/bin/chromium python tools/check-upgrade-carry.py http://127.0.0.1:8511
+{'crate': 24, 'tray': 6, 'frames': 2024, 'bob': [0.024340635582116965, 0.016197403981734193], 'floor': 0.000529927814287498, 'tilt': 0, 'step': 0.0033422823431851142, 'drift': 0, 'nearest': [0.00011827943143499428, 0.00020511540581522394, 0.00011981103006099454, 0.00019841041522228667, 0.00017691807093756298], 'gap': [0.00011987682418144151, 0.00020717374167373778, 0.00012207147245348916, 0.0001999095599528218, 0.00018266001239987222], 'wall': 0.00604995737912617, 'bracket': 0.006316911151814257, 'palm': 0.0009229840767160068, 'nail': 0.0036171691231366}
+exit 0
+
+$ CHROME=/usr/bin/chromium python tools/check-upgrade-equip-service.py http://127.0.0.1:8511
+{'18': {'frames': 823, 'wrist': 25.188157134225815, 'lateral': 19.499064405051534, 'reach': 0.09680248493568104, 'tipStep': 0.01002282447911267, 'contact': 6, 'gap': 0, 'flow': 146, 'miss': 0}, '25': {'frames': 1322, 'wrist': 23.808787357011973, 'lateral': 23.773308808067632, 'reach': 0.0933898758034256, 'tipStep': 0.009459109837562202, 'contact': 7, 'gap': 0.0005140099525451636, 'flow': 200, 'miss': 0}, '38': {'frames': 746, 'wrist': 26.47724310334085, 'lateral': 26.446131932322903, 'reach': 0.0895503280446205, 'tipStep': 0.007918213037572591, 'contact': 6, 'gap': 0, 'flow': 265, 'miss': 1.8477439578390431e-09, 'volumeError': 0.5809324881721797, 'tiltError': 9.540860276914531e-06}}
+exit 0
+
+$ CHROME=/usr/bin/chromium python tools/check-upgrade-equip-wrists.py http://127.0.0.1:8511
+{'workers': 61, 'arms': 18178, 'bend': 36.46507691323602, 'lateral': 33.37201027106265, 'rate': 4.673857578410033, 'segmentError': 4.920258062434079e-16, 'elbowRoom': 0.26081873069809614, 'elbowStep': 0.03381376187711363, 'counterBend': 39.04217997544682}
+exit 0
+
+$ CHROME=/usr/bin/chromium python tools/check-upgrade-cups.py http://127.0.0.1:8511
+{'cups': 60, 'handles': 27, 'supported': 30, 'frames': 8880, 'minGap': 0.07271766662597656, 'maxGap': 0.6277862236324259, 'minFree': 0.12438154978342908, 'maxWrist': 36.46507691323602, 'elbowStep': 0.010264322105767774, 'tipStep': 0.012586733490961613}
+exit 0
+
+$ CHROME=/usr/bin/chromium python tools/check-upgrade-tools.py http://127.0.0.1:8511
+{'tools': 32, 'frames': 9440, 'minGap': -5.235061103943048e-05, 'maxGap': 0.00045490198190705974, 'maxWrist': 36.46507691323602, 'maxStep': 0.0001114306638569609}
+exit 0

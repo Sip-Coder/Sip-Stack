@@ -50,7 +50,7 @@ def run(worker_input, dest, port):
             start = time.monotonic()
             job = client.submit(graph)
             outputs = client.wait(job, interval=.1)
-            files = client.retrieve(outputs, folder)
+            files = client.retrieve(outputs, folder, expect_image=True)
             if len(files) != 1:
                 raise ValueError("Expected one output")
             with Image.open(src) as a, Image.open(folder / files[0]["file"]) as b:

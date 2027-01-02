@@ -1,3 +1,4 @@
+import {fitReach} from './equip-reach.js';
 import {pipBreadth} from './hand-proportions.js';
 import {knuckleWeb} from './equip-knuckles.js';
 import {readingHand} from './equip-reading-hand.js';
@@ -34,6 +35,7 @@ export function handStudy(actor,sides,fingers,rolled) {
   const palms=[],nails=[];
   const reading=actor.userData.action==='Follow a line of text';
   const carrying=actor.userData.action.startsWith('Carry');
+  const fitGrip=carrying||['Pour wine by the stem','Steam milk and pour latte art'].includes(actor.userData.action);
   const slots=[];
   let pressure;
   function tube(profile,paint,shape,fan=false,heel=null,touch=null) {
@@ -193,7 +195,8 @@ export function handStudy(actor,sides,fingers,rolled) {
     palms.push(()=>{
       const shell=palmShell();
       if(extend)extend(shell);
-      else knuckleWeb({shell,hand,sign,start,faces,updates,colors,skin,carrying});
+      else knuckleWeb({shell,hand,sign,start,faces,updates,colors,skin,carrying,fitGrip});
+      if(fitGrip)updates.push(fitReach(start,touch,hand));
       return shell;
     });
     if(!glove) nails.push(()=>nailStudy({start,skin,colors,faces,updates,reading,sign}));

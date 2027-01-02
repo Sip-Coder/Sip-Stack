@@ -3,7 +3,9 @@ import {model, dispose} from '../people/models.js';
 // Only the selected experiment owns a second rig. No saved pose, joint
 // transform or garment buffer is borrowed from the reference on the left.
 export async function revision(row, signal) {
-  const root = await model(row, signal, true);
+  const root = row.tab === 'Heroes' && row.image === 'portraits/cast-hummin.webp'
+    ? await (await import('./hero-revision.js')).humminRevision(signal)
+    : await model(row, signal, true);
   try {
     signal.throwIfAborted();
     if (row.kind === 'Sculpture') {
@@ -22,6 +24,8 @@ export async function revision(row, signal) {
       }
     } else if (row.tab === 'Astra' && /\/tours-(sippy|roma)\.webp$/.test(row.image)) {
       (await import('./guide-portrait.js')).guidePortrait(root,row);
+    } else if (row.tab === 'Astra' && row.image.endsWith('/tours-astra01.webp')) {
+      (await import('./picker-handoff.js')).pickerHandoff(root);
     } else if (row.tab === 'Astra' && row.name === 'Hummin') {
       (await import('./guide-servo.js')).guideServo(root);
     } else if (row.tab === 'ISG') {
