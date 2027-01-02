@@ -48,6 +48,8 @@ The chain samples the authored pose at a wrapped time 110 ms before the displaye
 - Reader B used 46.00 ms to update and 295.00 ms for the whole frame.
 - Coffee barista used 76.20 ms to update and 332.60 ms for the whole frame.
 
+[Second run](p1-sockets/phone-repeat.txt) with two Mesa threads and fewer concurrent tasks measured 236.20, 175.70 and 195.20 ms per frame respectively. The large variation reflects shared CPU contention.
+
 ## Reproduction
 
 Serve the main and candidate docs trees on separate local ports. Run tools/check-upgrade-neck.py with the candidate URL and --device desktop, tablet or phone. Use --frame-cost for the separate phone probe. Run tools/check-upgrade-neck-base.py with both URLs and an output path. The [People pixel sheet](p1-base-pixels.webp) shows main c120bde, the candidate and absolute difference from top to bottom. The 1440×900 initial People view had zero changed pixels. All captures use project-owned models.

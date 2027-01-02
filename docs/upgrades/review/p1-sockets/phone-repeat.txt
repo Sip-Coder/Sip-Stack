@@ -1,0 +1,4 @@
+390x844 low tier | median update ms | median synchronized frame ms
+Packing operator | 61.70 | 236.20
+Reader B | 40.80 | 175.70
+Coffee barista | 31.80 | 195.20
