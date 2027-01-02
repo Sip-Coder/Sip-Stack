@@ -31,7 +31,7 @@ controls are tested separately.
 | [Receiving grower](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-3) | Shoulder span / stature | 20.63% | 22.86% |
 | [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) | Shoulder span / stature | 21.52% | 22.16% |
 
-Pia and Fern gain 0.69 and 0.64 in of neck length in their bind geometry.
+Pia and Fern gain 0.69 and 0.63 in of neck length in their bind geometry.
 The Village spans are local to the unscaled rig. Absolute dimensions vary
 with each character's scene scale. The shoulder measurements for Equip
 use actual posed joint centres divided by the same recorded standing
