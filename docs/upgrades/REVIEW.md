@@ -190,3 +190,5 @@ The Village Cooper now follows the staves and the Oarsman leans into the stroke.
 [Hummin · Hummin bow wrist attachment](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-wrist.md) · [PDF](review/hummin-wrist.pdf)
 
 [Codex P2 · 2A - Cheek and jaw profiles](review/p2-mandible.md) · [PDF](review/p2-mandible.pdf)
+
+[Codex P2 · 2B - Moving lip margins and enamel](review/p2-mouths.md) · [PDF](review/p2-mouths.pdf)

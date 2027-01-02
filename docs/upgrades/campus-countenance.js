@@ -1,3 +1,4 @@
+import {oralBounce,lining as oralShader} from './studio-mouths.js';
 // Only the studio copy. Dimensions are centimetres until the head is posed.
 import * as T from 'three';
 import {lowerCheek} from './campus-features.js';
@@ -106,6 +107,33 @@ export function mouth(actor,lower,upper) {
   geo.setAttribute('color',color.setUsage(T.DynamicDrawUsage));
   geo.setIndex(triangles);
   const cavity=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  // The enamel row follows the changing reveal. Track physical height
+  // through the gap instead of stretching the tongue across a whole row.
+  const oralHeight=new T.BufferAttribute(new Float32Array(n*rows),1).setUsage(T.DynamicDrawUsage);
+  geo.setAttribute('oralHeight',oralHeight);
+  // Tour actors supply a body and rig only. On the stall chef the
+  // lower lip covers the incisors and gum throughout normal speech.
+  const shaded=actor.spec?.identity?.name==='Stall chef';
+  cavity.material.onBeforeCompile=shader=>{
+    shader.uniforms.dentalShade={value:shaded?1:0};
+    shader.vertexShader='attribute float oralHeight; varying vec2 mouthUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      mouthUV=vec2(mod(float(gl_VertexID),41.)/20.-1.,oralHeight);`);
+    shader.fragmentShader=oralShader+'uniform float dentalShade; varying vec2 mouthUV;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>',`
+        #include <color_fragment>
+        float crown=smoothstep(.10,.36,diffuseColor.g);
+        diffuseColor.rgb=oralLining(diffuseColor.rgb,mouthUV.x,mouthUV.y,.55*(1.-dentalShade));
+        // Shallow contact shadows at the central and lateral incisor
+        // boundaries. Fade them out before they become subpixel lines.
+        float x=abs(mouthUV.x);
+        float tooth=min(x,abs(x-.32));
+        float edge=1.-smoothstep(.003,.046,tooth);
+        edge*=1.-smoothstep(.025,.10,fwidth(x));
+        diffuseColor.rgb*=1.-(.69+.19*edge)*crown*dentalShade;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.069,.064),smoothstep(.89,1.,mouthUV.y));`);
+    oralBounce(shader,'true');
+  };
   cavity.name='Mouth lining';
   cavity.frustumCulled=false;
   actor.body.add(cavity);
@@ -132,12 +160,13 @@ export function mouth(actor,lower,upper) {
       level[3]=reveal+.092;
       for(let j=0;j<rows;j++){
         v.lerpVectors(a,b,level[j]).addScaledVector(normal,-setback[j]*weight);
+        oralHeight.setX(j*n+i,1-level[j]);
         p.setXYZ(j*n+i,v.x,v.y,v.z);
         const c=pigment[j]*enamel,red=flesh[j]*tongue;
         color.setXYZ(j*n+i,.047+c+red,.009+.91*c+.28*red,.012+.79*c+.35*red);
       }
     }
-    p.needsUpdate=color.needsUpdate=true;
+    oralHeight.needsUpdate=p.needsUpdate=color.needsUpdate=true;
   };
 }
 

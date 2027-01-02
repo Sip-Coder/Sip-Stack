@@ -1,3 +1,4 @@
+import {oralBounce,lining as oralShader} from './studio-mouths.js';
 import {fitHeadwear} from './equip-visor.js';
 import {fitLips} from './equip-lips.js';
 import {socketSkin} from './equip-lids.js';
@@ -361,18 +362,21 @@ function oralCavity(head,cheeks,lips,p,w) {
     shader.uniforms.dentalWidth=width;
     shader.vertexShader='varying vec2 dental;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\ndental=uv;');
-    shader.fragmentShader='varying vec2 dental;uniform float dentalWidth;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader=oralShader+'varying vec2 dental;uniform float dentalWidth;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',`
         #include <color_fragment>
+        diffuseColor.rgb=oralLining(diffuseColor.rgb,dental.x/6.,.25*dental.y+.23*smoothstep(1.,2.,dental.y),.86);
         float x=abs(dental.x)*dentalWidth;
         float edge=smoothstep(2.2,5.6,x);
         float divider=min(x,min(abs(x-2.09),abs(x-3.83)));
         float soft=fwidth(x);
         float line=(1.-smoothstep(.015,.13+soft,divider))*(1.-smoothstep(.11,.5,soft));
         float incisor=smoothstep(2.1,3.,dental.y);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.038,.006,.009),edge*incisor);
-        diffuseColor.rgb*=1.-incisor*(.38*line+.34*smoothstep(3.5,4.,dental.y));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.024,.033),edge*incisor);
+        diffuseColor.rgb*=1.-incisor*(.38*line+.19*smoothstep(3.5,4.,dental.y));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.105,.094),smoothstep(3.81,4.,dental.y)*(1.-edge));
       `);
+    oralBounce(shader,'true');
   };
   mouth.name='Speech aperture';
   mouth.frustumCulled=false;

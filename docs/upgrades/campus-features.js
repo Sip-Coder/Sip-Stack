@@ -1,3 +1,4 @@
+import {lipFinish} from './studio-mouths.js';
 // Close-range adjustments for the working and welcoming portraits. Apply
 // the same rest-space warp to the skin, attached details and facial hair.
 // Dimensions here are centimetres in the actor's original head frame.
@@ -150,6 +151,7 @@ export function stain(material,size) {
   material.customProgramCacheKey=()=>key+'-features';
   material.onBeforeCompile=(shader,renderer)=>{
     prior(shader,renderer);
+    lipFinish(shader,'campusLock.z<-.1 && campusLock.z>=-.75 ? vec3(2.*campusLock.x-1.,campusLock.y,campusLock.z<-.31?1.:0.) : vec3(-1.)');
     shader.uniforms.campusCountenance={value:tension};
     shader.uniforms.campusProportions={value:size};
     shader.fragmentShader='uniform vec4 campusCountenance; uniform vec3 campusProportions;\n'+shader.fragmentShader
@@ -185,7 +187,7 @@ export function stain(material,size) {
           float fine=1.-smoothstep(.45,2.2,fwidth(band));
           float crease=pow(.5+.5*cos(band),5.);
           float contact=1.-smoothstep(0.,.245,p.y);
-          diffuseColor.rgb*=vec3(1.025,1.082,1.084)*(.94+.09*p.y-.19*edge-.15*fine*crease-.38*contact);
+          diffuseColor.rgb*=vec3(1.04,.95,.96)*(.94+.09*p.y-.19*edge-.15*fine*crease-.38*contact);
           lipFilm=(zone<-.31?1.:.36)*exp(-21.*(p.y-.42)*(p.y-.42))*(1.-edge)*(.92-.3*fine*crease);
         } else if(zone>.35 && zone<.37) {
           float u=campusLock.x;

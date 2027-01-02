@@ -1,3 +1,4 @@
+import {lipRelief} from './studio-mouths.js';
 import * as T from 'three';
 import {faceAt} from './equip-lids.js';
 
@@ -106,6 +107,12 @@ export function fitLips(root,head,cheeks,lips,speaking) {
       }
       for(let k=0;k<rows;k++) {
         const q=points[k];
+        if(k>4&&k<10&&k!==7&&k!==8){
+          const relief=lipRelief((col-6)/6,k<7?(k-4)/3:.5,k>8);
+          q.z+=relief;
+          if(k===9)q.y+=relief;
+        }
+        if(k>10&&k<14)q.z+=.00036*Math.sin(Math.PI*(k-10)/4)*(Math.abs(col-6)===1?1:col===6?-1:0);
         pos.setXYZ(col*rows+k,q.x,q.y,q.z);
       }
     }
