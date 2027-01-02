@@ -41,7 +41,7 @@ export function heroStudy(rig) {
   const lifeId=robot?3:roma?2:1;
   rig.studioIdle=(frame,sway)=>idleWeight(frame,sway,null,rig,lifeId,robot);
   const blendArms=robot?null:rollArms(rig);
-  return (frame,t) => {
+  const perform = (frame,t) => {
     const phase=!robot && frame.state==='roll'?settleRoll(rig,roma):null;
     if (rest) {
       const grip=rest(frame,t);
@@ -130,6 +130,11 @@ export function heroStudy(rig) {
     }
     gesture(rig,frame);
     blendArms?.(null);
+  };
+  if(robot)return perform;
+  return (frame,t)=>{
+    perform(frame,t);
+    rig.driveNeck();
   };
 }
 
