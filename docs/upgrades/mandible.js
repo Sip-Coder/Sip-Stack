@@ -59,3 +59,38 @@ export function fitMandible(v,family) {
   v.z-=smooth((z-10)/28)*((family==='equip'?.12:.65)*taper*cheek*bell((x-44)/19)+.32*scale*fold*outer);
   return v;
 }
+
+// Blend a short, rounded turn into the broad cheek fit. The profile
+// ordinate is measured after the chin and hood clearances are applied.
+// z points toward the chin. Keep the crest lateral to the throat.
+export function turnJaw(v,family,jo=false){
+  const [lip,,,scale]=profiles[family];
+  const y=(v.y-lip)/scale,z=v.z/scale,x=Math.abs(v.x)/scale;
+  if(y>=-4||z>51||z< -37)return;
+  const campus=family==='campus',hero=family==='sippy'||family==='roma';
+  const seat=campus?(jo?5:3):hero?5:6.5;
+  const d=z-seat;
+  const gate=smooth((-y-4)/(campus?23:hero?10:16))*smooth((z+37)/24)*(1-smooth((z-26)/25));
+  // Difference between long and short arcs. Their slopes converge
+  // away from the corner, leaving the chin and ear seats unchanged.
+  const bend=Math.hypot(d,1.6)-Math.hypot(d,10);
+  const lateral=smooth((x-9)/20);
+  let shift;
+  if(campus){
+    // Continue the lower line into the chin instead of leaving a second
+    // convex lobe where the final two campus rings meet the neck.
+    shift=(jo?.67*bend:.87*bend+2)-2.7*bell((z-22)/12);
+  }
+  else if(hero){
+    const sippy=family==='sippy';
+    shift=.86*bend+5.1-(sippy?8.7:3.25)*bell((z-16)/9)
+      +1.8*bell((z+3)/15)-(sippy?2.1:2.5)*bell((z-29)/10);
+  }
+  else shift=1.05*bend+4.7-5*bell((z-19)/11)
+    +(family==='guide'?1.2:2.1)*bell((z+3)/15)-1.4*bell((z-29)/10);
+  // Shorten the transition along the guide and Hero ramus without
+  // adding more downward displacement under the chin.
+  if(!campus)v.z-=scale*gate*.49*d*bell(d/11);
+  v.y+=scale*gate*shift;
+  v.x+=Math.sign(v.x)*scale*gate*lateral*(campus?(jo?3.5:2):3.4)*bell(d/10);
+}

@@ -1,5 +1,5 @@
 import {lipRelief} from './studio-mouths.js';
-import {fitMandible} from './mandible.js';
+import {fitMandible,turnJaw} from './mandible.js';
 import {profile} from './explorer-profile.js';
 import {nares,lineMouth} from './explorer-mouth.js';
 import * as T from 'three';
@@ -107,6 +107,7 @@ export function jawStudy(face,roma) {
     const clearance=roma?0:5.6*(1-ramp(point.y,9,27))*
       (1-ramp(point.z,9,38))*ramp(point.z,-41,-19);
     point.y+=lift+clearance;
+    turnJaw(point,roma?'roma':'sippy');
     rest.setXYZ(i,point.x*.001,point.y*.001,point.z*.001);
   }
   const forms=Array.from({length:lips[0].morphTargetInfluences.length+1},(_,j)=>sculpt(rest,roma,j-1));
