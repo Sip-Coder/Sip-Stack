@@ -114,7 +114,9 @@ function mobile(m,actor,prop) {
       const length=line.slice(1).reduce((sum,p,k)=>sum+hypot(p[0]-line[k][0],
         p[1]-line[k][1],p[2]-line[k][2]),0);
       if(f===1)middle=length;
-      for(let k=8;k<16;k++)line[k][0]+=(middle*freeLength[f]-length)*(k-7)/8;
+      // The palm rim covers the first 19 mm of the rail wrap.
+      const cover=19;
+      for(let k=8;k<16;k++)line[k][0]+=(cover+(middle-cover)*freeLength[f]-length)*(k-7)/8;
     }
     let arc=0;
     const width=thumb?1.16:f===3?.82:1;

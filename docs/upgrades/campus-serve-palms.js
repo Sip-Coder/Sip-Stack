@@ -16,6 +16,7 @@ function fitPalm(mesh,actor,arm) {
   const {side,obj,centre,radius=side<0?.0385:.036}=arm;
   const {indices,positions:P,normals:N}=actor.rig;
   const hand=mesh.groups.find(g=>g.wrist&&g.side===side),first=hand.vert;
+  hand.sewn=true;
   const bottle=hand.to/3-first===1157;
   const n=bottle?23:11,w=bottle?9:8,length=bottle?144:96;
   const digits=first+19*n,base=first+8*n;

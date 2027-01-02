@@ -48,9 +48,18 @@ with sync_playwright() as pw:
           const surface=fingers.slice(0,4).map(([base],d)=>actor.rig.bind[base].y-
             Math.min(...points[side][d].map(i=>a.position.getY(i))));
           check(surface.every((x,d)=>Math.abs(x-lengths[d])<1e-6),'pad vs chain '+surface);
-          const ratios=surface.map(v=>v/surface[1]);
+          // The bridge joins sectors 4..8 to 2..10 (wrapping through zero).
+          // Read the two facing root vertices from the actual joined skin.
+          const roots=points[side].slice(0,4).map(ids=>ids.filter(i=>
+            a.handDetail.getW(i)===2 && a.handDetail.getY(i)===6));
+          check(roots.every(r=>r.length===12),'web topology');
+          const web=roots.slice(1).map((r,i)=>(a.position.getY(roots[i][6])+a.position.getY(r[0]))/2);
+          const visible=surface.map((v,d)=>v-actor.rig.bind[fingers[d][0]].y+
+            ((web[d]??web[2])+(web[d-1]??web[0]))/2);
+          const ratios=visible.map(v=>v/visible[1]);
           const arc=(depth[1]-depth[3])/(depth[1]+lengths[1]);
           check(ratios.every((x,i)=>Math.abs(x-[.88,1,.94,.72][i])<.02),'finger reach '+ratios);
+          if(constrained)check(surface.every((v,d)=>Math.abs(v/surface[1]-[.899,1,.94,.739][d])<1e-5),'loaded reach');
           if(constrained)check(depth.every(y=>Math.abs(y-.081)<1e-6),'loaded socket '+depth);
           else check(arc>=.07 && arc<=.08 && Math.abs(depth[1]-.0824)<1e-6 &&
             depth[1]>depth[0] && depth[0]>depth[2] && depth[2]>depth[3],'MCP arc '+depth);
