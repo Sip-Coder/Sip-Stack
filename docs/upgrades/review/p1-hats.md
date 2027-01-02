@@ -2,6 +2,12 @@
 
 [Review PDF](p1-hats.pdf) · [Posed test output](p1-hats-check.txt) · [Draft #432](https://github.com/Sip-Coder/Sip-Stack/pull/432)
 
+## Round 4 · Worker hairlines
+
+[Desktop comparison](p1-locks-desktop.webp) · [Tablet comparison](p1-locks-tablet.webp) · [Phone comparison](p1-locks-phone.webp) · [Worker checks and Hummin left socket](p1-worker-locks.txt)
+
+The left column shows 4ebbf4e. Cloud 05 supplied the right column and fit in 1e00fd1. Cloud 07 integrated the change with main 870e563 and reran the full mesh test. Each of the four Village workers and the packing operator gets 29 separately tapered locks on the uncovered head before compression. The packing cap has extra samples just under its folded band. The original campus and grower grooms stay in place.
+
 ## Rear comparisons
 
 Each pair shows the same camera at e9a4bfc on the left and the updated groom on the right. Set 1 starts with Uni. Set 2 includes Equip and Academy.
@@ -84,11 +90,11 @@ The test reads mesh ranges from the construction hook and builds a triangle inde
 
 ```text
 high Hummin hair fibres 0
-high poses 348 vertices=4900476 edges=10739876 outside=0 crossings=0
+high poses 348 vertices=4915596 edges=10768196 outside=0 crossings=0
 low Hummin hair fibres 0
-low poses 348 vertices=4151772 edges=9397676 outside=0 crossings=0
+low poses 348 vertices=4166892 edges=9425996 outside=0 crossings=0
 mid Hummin hair fibres 0
-mid poses 348 vertices=4900476 edges=10739876 outside=0 crossings=0
+mid poses 348 vertices=4915596 edges=10768196 outside=0 crossings=0
 ```
 
 Serve docs on localhost and run these commands from the repository root with Python Playwright and Chromium.
