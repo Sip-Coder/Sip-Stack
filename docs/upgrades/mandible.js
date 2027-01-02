@@ -18,7 +18,28 @@ const bell=x=>Math.exp(-x*x);
 export function fitMandible(v,family) {
   const [lip,corner,hinge,scale,drop,taper]=profiles[family];
   const x=Math.abs(v.x)/scale,y=(v.y-lip)/scale,z=(v.z-hinge)/scale;
-  if(y>=26 || x<12)return v;
+  if(y>=26)return v;
+  if(family==='campus'){
+    // Campus control rings converge at the underside. Bend the whole
+    // section together so adjacent rows cannot shear past one another.
+    const lower=1-smooth((y+26)/24);
+    v.y+=lower*(2.5*smooth((11-z)/27)-.75*bell((z-9)/12));
+  }else if(family!=='equip'){
+    // The lowest point in profile is often medial to the jaw. Carry
+    // the ascending ramus across the underside, then roll the tissue
+    // inward below the external oblique line. Leave the chin pad alone.
+    const hero=family==='sippy'||family==='roma';
+    const level=(v.y-corner)/scale;
+    const base=1-smooth((level+1)/24);
+    const back=smooth((11-z)/31)*(1-smooth((-z-32)/31));
+    const pad=(1-smooth((x-9)/23))*bell((z-7)/24);
+    const slope=hero?.04:.12;
+    const rim=level+slope*z-.455*(5-z+Math.hypot(5-z,2));
+    const roll=(1-smooth((rim+10)/14))*smooth((x-8)/22)*bell((z-4)/35);
+    v.y+=scale*base*((hero?5:8)*back+(hero?1.2:5)*pad-(hero?1.8:3)*bell((z-6)/9)*smooth((x-12)/16));
+    v.x-=Math.sign(v.x)*scale*3.5*roll;
+  }
+  if(x<12)return v;
   const outer=smooth((x-12)/20);
   // Preserve chin projection. A short rounded elbow blends a shallow
   // anterior slope into the steeper posterior one below the ear.

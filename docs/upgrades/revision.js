@@ -24,6 +24,8 @@ export async function revision(row, signal) {
       }
     } else if (row.tab === 'Astra' && /\/tours-(sippy|roma)\.webp$/.test(row.image)) {
       (await import('./guide-portrait.js')).guidePortrait(root,row);
+    } else if (row.tab === 'Astra' && row.image.endsWith('/tours-astra01.webp')) {
+      (await import('./picker-handoff.js')).pickerHandoff(root);
     } else if (row.tab === 'Astra' && row.name === 'Hummin') {
       (await import('./guide-servo.js')).guideServo(root);
     } else if (row.tab === 'ISG') {
