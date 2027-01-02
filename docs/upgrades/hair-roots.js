@@ -66,35 +66,54 @@ export function backLocks(parent,ink,start,rx,rz,cz,hem,length) {
 // Full rear groom in head space. Each arched lock has its own edges,
 // comb direction and free tip. No triangles bridge adjacent tips.
 export function workerLocks(parent,ink,start,packing=false) {
-  const rows=14,cols=5,locks=29,p=[],color=[],index=[],along=[];
-  const {sin,cos}=Math, smooth=T.MathUtils.smoothstep;
-  // Vary the part with the existing hair pigment, consistently across tiers.
+  const rows=14,cols=8,locks=17,p=[],color=[],index=[],along=[];
+  const {sin,cos,PI}=Math, smooth=T.MathUtils.smoothstep;
+  // Let the part, sweep and stagger vary with the original pigment.
   const phase=ink.getX(start)*23+ink.getY(start)*13;
-  for(let i=0;i<locks;i++){
-    const a=(i-14)*.097+.012*sin(7*i);
-    const side=smooth(Math.abs(a),.42,1.4);
-    const end=(packing ? .057 : .071)+.041*side+(packing ? .004 : .006)*sin(i*2.3+phase)+.003*cos(i*4.7);
-    const k=start+i%17;
+  const tape=[.154,.155,.16,.17,.19,.217];
+  for(let bundle=0;bundle<2*locks;bundle++){
+    // A small offset companion splits away from each main lock,
+    // following its comb without sharing triangles across the part.
+    const i=bundle%locks,split=bundle>=locks;
+    const a=(i-8)*.166+.019*sin(5*i);
+    const side=smooth(Math.abs(a),.38,1.5);
+    const wave=sin(2.63*i+phase);
+    const end=(packing ? .056 : .059)+.021*side+.010*wave+.005*cos(1.3*i)
+      +(split ? .009*cos(i*4)+.004 : 0);
+    const k=start+i;
     for(let j=0;j<=rows;j++){
-      // Densely sample the turn under the packing cap's folded tape.
-      const y=packing ? (j<=8 ? end+(.151-end)*j/8 : [.154,.155,.16,.17,.19,.217][j-9])
+      const y=packing ? (j<=8 ? end+(.151-end)*j/8 : tape[j-9])
         : end+(.217-end)*j/rows;
       const t=(y-end)/(.217-end);
-      const sweep=a*(1-.14*(1-t)**2)+.16*sin(3*a+5*t+phase)*(1-t)+.042*cos(5*i)*(1-t)**2;
-      const width=(.082+.014*cos(3*i))*(.09+.91*smooth(t,0,packing ? .105 : .26));
-      const arc=1-.22*(1-smooth(y,.065,.135))-.48*smooth(y,.145,.242);
-      // Round the cap silhouette and sweep the tips around the neck.
-      const radius=packing ? arc+.045*(1-smooth(y,.08,.125))-.17*(1-smooth(y,.054,.074))-.10*smooth(y,.127,.154) : arc;
+      const arc=1-.20*(1-smooth(y,.05,.128))-.46*smooth(y,.129,.244);
+      const radius=packing ? arc-.025*smooth(y,.133,.154) : arc;
+      const sweep=a*(1-.12*(1-t)**2)+.10*sin(2*a+6*t+phase)*(1-t)
+        +.125*cos(4*i+phase)*(1-t)**3
+        +(.045+.058*sin(i*1.8))*(1-smooth(t,0,.23))
+        +side*Math.sign(a)*(.11*smooth(y,.12,.157)-.06*sin(t*8))
+        +(split ? .062+.042*sin(5*i+7*t) : 0);
+      // Closed oval sections give each lock a rounded flank and a
+      // separate tip. Stagger the ends below the overlapping roots.
+      const taper=.07+.93*smooth(t,0,.28+.065*wave)**(.43+.12*cos(2*i));
+      const width=(.091+.016*cos(3*i))*taper*(split ? .37 : 1);
+      const offset=.004*wave+.001*sin(PI*t)-.003*side+.004*side*cos(4*i+phase)-.003*smooth(y,.132,.153)
+        +(split ? .004 : 0)-.005*(1-smooth(t,0,.24));
       for(let c=0;c<cols;c++){
-        const u=2*c/(cols-1)-1,b=sweep+width*u;
-        const depth=.004*(1-u*u)+.002*cos(4*i+3*t)-.004*side;
+        const angle=2*PI*c/cols;
+        const b=sweep+width*sin(angle);
+        const depth=offset+(split ? .003 : .008)*taper*cos(angle);
         const v=p.length/3;
-        p.push(((packing ? .087 : .09)*radius+depth)*sin(b),y+.003*u*u*(1-smooth(t,0,.4)),
-          -.004-((packing ? .116 : .112)*radius+depth)*cos(b));
-        const f=.78+.09*cos(i*3.1)+.12*cos(7*u+3*t)-.07*u*u;
+        p.push(((packing ? .086 : .091)*radius+depth)*sin(b),y,
+          -.004-((packing ? .113 : .111)*radius+depth)*cos(b));
+        const f=.64+.21*cos(angle)+.12*cos(3*i)+.11*sin(5*angle+3*t);
         color.push(f*ink.getX(k),f*ink.getY(k),f*ink.getZ(k));
         along.push(1-t);
-        if(j<rows&&c<cols-1)index.push(v,v+cols,v+1,v+1,v+cols,v+cols+1);
+        const next=v-c+(c+1)%cols;
+        if(j<rows)index.push(v,v+cols,next,next,v+cols,next+cols);
+        if(c>0&&c<cols-1){
+          if(j===0)index.push(v-c,v,next);
+          if(j===rows)index.push(v-c,next,v);
+        }
       }
     }
   }
