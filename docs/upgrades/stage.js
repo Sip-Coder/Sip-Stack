@@ -188,7 +188,12 @@ export function createStage(host, onState) {
     visitor.sample(elapsed, settings.mode, track, pixel);
   }
 
+  // The key and floor cameras are fixed in stage space. A paused
+  // orbit changes only the colour camera. Never reuse a map across poses,
+  // material edits, actor loads or context restoration.
+  let mapsValid = false;
   function pose(dt, select) {
+    mapsValid = false;
     pivot.matrix.identity();
     pivot.updateMatrixWorld(true);
     try {
@@ -266,7 +271,9 @@ export function createStage(host, onState) {
         // shadows from translucent glass, highlights and helper sprites.
         if (!quality.msaa || renderer.shadowMap.enabled) second.traverseVisible(cast);
       }
-      if (grounded && contact) contact.render();
+      const reuse = studio && mapsValid && ['Heroes','Uni','Sip Academy','Sip Equip','Village'].includes(row.tab);
+      renderer.shadowMap.autoUpdate = !reuse;
+      if (grounded && contact && !reuse) contact.render();
       // Offscreen targets reset the pane viewport. Put it back before
       // the colour pass, or Split would paint one half across the other.
       renderer.setViewport(x,0,width,height);
@@ -280,8 +287,10 @@ export function createStage(host, onState) {
         renderer.setScissor(x,0,width,height);
         develop.present(camera,offset.radius);
       } else renderer.render(scene,camera);
+      if (studio) mapsValid = true;
     } finally {
       renderer.setRenderTarget(null);
+      renderer.shadowMap.autoUpdate = true;
       // Return the second actor to its own working materials between draws.
       if (upgraded) surface.restore();
     }
@@ -765,6 +774,7 @@ export function createStage(host, onState) {
   }, options);
   canvas.addEventListener('webglcontextrestored',() => {
     // The filtered rooms lived only on the lost context.
+    mapsValid = false;
     illuminate.restore();
     develop?.release();
     requestDraw();
@@ -810,7 +820,7 @@ export function createStage(host, onState) {
       let optimize;
       if(entry.tab==='Heroes')optimize=(await import('./hero-batches.js')).batchHero;
       else if(['Uni','Sip Academy','Sip Equip','Village'].includes(entry.tab))
-        optimize=(await import('./scene-optimize.js')).optimizeScene;
+        optimize=(await import('./scene-optimize.js')).batchProps;
       signal.throwIfAborted();
       finish = await createSurface(version,entry,signal);
       signal.throwIfAborted();
@@ -820,6 +830,7 @@ export function createStage(host, onState) {
       row = entry;
       // Derive the shared camera from the untouched reference bounds.
       // Axis-aligned boxes of combined meshes can overestimate a tilted limb.
+      mapsValid = false;
       fit();
       checkReference=optimize?.(object,{tier});
       checkStudy=optimize?.(version,{tier,finish});
@@ -862,6 +873,7 @@ export function createStage(host, onState) {
     configure(next) {
       if (Object.keys(next).every(key => settings[key] === next[key])) return;
       const mode = settings.mode;
+      mapsValid = false;
       settings = {...settings,...next};
       if (settings.mode !== mode) {
         resize();

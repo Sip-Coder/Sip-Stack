@@ -34,17 +34,26 @@ function combine(nodes) {
   return geometry && new T.Mesh(geometry,material);
 }
 
-export function optimizeScene(root,{tier,live=new Set(),share=true,finish}={}){
+// Crew members carry fine, separately posed tools. Baking those transforms
+// into vertex buffers can move a silhouette sample. Only coalesce existing
+// instance buffers here, leaving the body and its attached props intact.
+export function batchProps(root,options){
+  return optimizeScene(root,{...options,instancesOnly:true,share:false});
+}
+
+export function optimizeScene(root,{tier,live=new Set(),share=true,finish,instancesOnly=false}={}){
   const groups=new Map(),pool=new Map(),guards=[];
   if(!['low','mid','high'].includes(tier))throw Error('Unknown lighting tier');
   root.updateWorldMatrix(true,true);
   root.traverseVisible(n=>{
+    if(instancesOnly && !n.isInstancedMesh)return;
     if(!n.parent||!n.isMesh||n.isSkinnedMesh||n.children.length||n.morphTargetInfluences?.length||
        n.instanceColor||n.morphTexture||n.matrix.determinant()<=0)return;
-    for(let p=n;p;p=p.parent)if(hands.has(p.name)||live.has(p.name))return;
+    for(let p=n;p;p=p.parent)if(hands.has(p.name)||live.has(p.name)||p.userData.palms||p.userData.digits||
+      /hand|glove|palm|wrist|finger|digit|knuckle|thumb|grip/i.test(p.name))return;
     const g=n.geometry,m=n.material,a=g.attributes;
     if(Array.isArray(m)||m.transparent||!m.visible||m.isShaderMaterial||!a.position||
-       a.skinIndex||a.finishMask||a.fabricMask||a.handMap||a.handGrain||
+       a.skinIndex||a.finishMask||a.fabricMask||a.handDetail||a.handMap||a.handGrain||
        g.drawRange.start||Number.isFinite(g.drawRange.count)||
        Object.values(a).some(v=>v.isInterleavedBufferAttribute||v.usage!==T.StaticDrawUsage))return;
     const attrs=Object.keys(a).sort().map(k=>[k,a[k].itemSize,a[k].normalized,a[k].array.constructor.name]);
@@ -64,7 +73,8 @@ export function optimizeScene(root,{tier,live=new Set(),share=true,finish}={}){
     for(const key of ['castShadow','receiveShadow','customDepthMaterial','renderOrder'])batch[key]=first[key];
     first.parent.add(batch);
     const sources=nodes.map(n=>{
-      const state={n,matrix:n.matrix.clone(),mask:n.layers.mask,g:n.geometry,material:n.material,
+      const state={n,matrix:n.matrix.clone(),
+        position:n.position.clone(),rotation:n.quaternion.clone(),scale:n.scale.clone(),mask:n.layers.mask,g:n.geometry,material:n.material,
         v:n.geometry.attributes.position.version,iv:n.instanceMatrix?.version,count:n.count};
       n.layers.disableAll();
       return state;
@@ -74,9 +84,11 @@ export function optimizeScene(root,{tier,live=new Set(),share=true,finish}={}){
     guards.push(()=>{
       for(const s of sources){
         const n=s.n;
-        if(n.matrixAutoUpdate)n.updateMatrix();
+        const fixed=n.matrixAutoUpdate
+          ? n.position.equals(s.position)&&n.quaternion.equals(s.rotation)&&n.scale.equals(s.scale)
+          : n.matrix.equals(s.matrix);
         if(n.visible && n.parent===batch.parent && n.material===s.material && n.geometry===s.g && n.geometry.attributes.position.version===s.v &&
-           n.instanceMatrix?.version===s.iv && n.count===s.count && n.matrix.equals(s.matrix))continue;
+           n.instanceMatrix?.version===s.iv && n.count===s.count && fixed)continue;
         for(const item of sources)item.n.layers.mask=item.mask;
         batch.visible=false;
         return false;

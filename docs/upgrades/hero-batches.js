@@ -1,6 +1,6 @@
 import {optimizeScene} from './scene-optimize.js';
 
-const live=new Set(['roma authored hair','sippy authored hair','sippy-face-sculpt','roma-face-sculpt','Upper eyelashes','Lower eyelashes',
+const live=new Set(['footL','footR','forearmL','forearmR','roma authored hair','sippy authored hair','sippy-face-sculpt','roma-face-sculpt','Upper eyelashes','Lower eyelashes',
   'Brow strands','Eyelids','Eye','Eyes','Face','Lids','Left eye','Right eye','Left eyelid',
   'Right eyelid','Roma eye iris -1','Roma eye iris 1','Roma eye -1','Roma eye 1',
   'Roma closed eyelid -1','Roma closed eyelid 1','Roma face and band','Service receiver','Nasal wing -1','Nasal wing 1','Hairline and lower lashes']);
