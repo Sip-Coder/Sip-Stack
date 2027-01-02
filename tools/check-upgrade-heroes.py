@@ -52,6 +52,8 @@ with sync_playwright() as pw:
           const check=(ok,label)=>{if(!ok) throw Error(name+' '+label)}
 
           const world=n=>n.getWorldPosition(new T.Vector3())
+          const mount=rig.root.getObjectByName('humminHandMountR')
+          if(name==='hummin')check(mount && rig.humminWristR,'missing right wrist or hand mount')
           for(const mode of ['Emote','Walk','Run']){
            ctrl.reset(0,0)
            const planted=[]
@@ -62,6 +64,11 @@ with sync_playwright() as pw:
             for(const side of ['L','R']) {
               const arm=rig['upperArm'+side],fore=rig['forearm'+side],wrist=rig['humminWrist'+side]||rig['hand'+side]
               drift=Math.max(drift,Math.abs(local(arm).distanceTo(local(fore))-fore.position.length()),Math.abs(local(fore).distanceTo(local(wrist))-wrist.position.length()))
+            }
+            if(name==='hummin'){
+              const pin=world(rig.humminWristR)
+              check(pin.distanceTo(world(rig.handR))<1e-7,mode+' detached hand at '+f)
+              check(pin.distanceTo(world(mount))<1e-7,mode+' detached hand mount at '+f)
             }
             if(f>8)for(const c of ctrl.contacts){
               if(c.planted) {
