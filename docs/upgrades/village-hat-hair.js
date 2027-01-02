@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {applyHatHair} from './hat-hair.js';
-import {hairTier} from './hair-fibre.js';
+import {hairTier,ribbonTangents} from './hair-fibre.js';
 
 // Village straw and caps are profile rows inside the worker mesh, not a
 // named hat object. The helper's Object3D path needs a hat mesh in the
@@ -14,6 +14,22 @@ function hatProxy(root) {
   if (!hair || !head || !body) return null;
   root.updateMatrixWorld(true);
   const pos = body.geometry.attributes.position;
+  // The worker exporter closes both ends of every revolved profile.
+  // Open just the fan across the hat entrance. Keep the folded brim,
+  // outside wall and roof, with the original vertex order and weights.
+  const {tissue}=body.geometry.attributes;
+  const rim=[];
+  for(let i=0;i<pos.count;i++)if(tissue.getX(i)===1&&pos.getY(i)>1.70)rim.push(i);
+  if(rim.length&&rim.length%8===0){
+    const start=rim[0],end=start+rim.length/8,indices=body.geometry.index.array;
+    const keep=[];
+    for(let j=0;j<indices.length;j+=3){
+      const a=indices[j],b=indices[j+1],c=indices[j+2];
+      if(a===start&&b===c+1&&c>start&&b<end)continue;
+      keep.push(a,b,c);
+    }
+    body.geometry.setIndex(keep);
+  }
   const local = [];
   const v = new T.Vector3();
   for (let i = 0; i < pos.count; i++) {
@@ -50,6 +66,33 @@ export function applyVillageHatHair(root, tier = hairTier()) {
   const box=proxy.mesh.geometry.boundingBox;
   const center=[0,box.min.y,-.007];
   const result=applyHatHair(root,{hair,hat:proxy.mesh,tier,skull:{center,unit:.01}});
+  // Compression changes the comb lines after portrait construction.
+  // Differentiate along the original UV rows, including the crown.
+  const {position,uv,strandTangent}=hair.geometry.attributes;
+  let stride=1;
+  while(stride<position.count&&uv.getY(stride)===uv.getY(0))stride++;
+  const tangent=new T.Vector3(),prior=new T.Vector3();
+  for(let i=0;i<position.count;i++){
+    const prev=i<stride?i:i-stride,next=i+stride<position.count?i+stride:i;
+    tangent.fromBufferAttribute(position,next).sub(prior.fromBufferAttribute(position,prev)).normalize();
+    strandTangent.setXYZ(i,tangent.x,tangent.y,tangent.z);
+  }
+  strandTangent.needsUpdate=true;
+  const wisps=hair.parent.getObjectByName('Hair wisps');
+  if(wisps){
+    // Keep the first strip pair buried as its neighbouring shell bends
+    // under the binding. Taper the offset to zero along the first fifth.
+    const {position:p,strandRoot}=wisps.geometry.attributes;
+    const inside=new T.Vector3(0,.127,0),point=inside.clone();
+    for(let i=0;i<p.count;i++){
+      const weight=Math.max(0,1-5*strandRoot.getX(i));
+      if(!weight)continue;
+      point.fromBufferAttribute(p,i).lerp(inside,.010*weight);
+      p.setXYZ(i,point.x,point.y,point.z);
+    }
+    p.needsUpdate=true;
+    ribbonTangents(wisps.geometry);
+  }
   const moved = before.some((v, i) => v !== hair.geometry.attributes.position.array[i]);
   if (proxy.owned) {
     proxy.head.remove(proxy.mesh);

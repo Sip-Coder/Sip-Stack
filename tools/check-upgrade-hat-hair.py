@@ -1,6 +1,7 @@
 """Check studio hat hair on Uni, Sip Academy, Heroes and a phone viewport."""
 import argparse
 import os
+import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -88,32 +89,24 @@ PROBE = """async ({ids, prefix}) => {
       const f = hit.face;
       if (!(hairAt(f.a) || hairAt(f.b) || hairAt(f.c))) throw Error(image + ' gap under the toque');
     }
+    window.checkFit(actor,prefix+id);
     dispose(actor);
   }
   return {count: ids.length, fibres};
 }"""
 
-# Observe the bind buffer before posing. Keep the outer clearance limits
-# independent of the inset used by the fitter and test every covered point.
-AUDIT = """
-  const [bottom,rx,rz,curveStart,tip]=({
-    toque:[3.7,8.8,10.1,10,17],straw:[2.3,7.35,9.55,10.8,13.1],
-    village:[0,8.1,9.8,2,7.4],equip:[0,7.9,9.6,3,10]
-  })[kind]||[2.25,7.9,9.95,5.6,12.95];
-  for(let j=hair.from;j<hair.to;j+=3) {
-    const h=(pos[j+1]-cy)/unit;
-    if(h<bottom)continue;
-    const radius=Math.hypot((pos[j]-cx)/unit/rx,(pos[j+2]-cz)/unit/rz,
-                            Math.max(0,h-curveStart)/(tip-curveStart));
-    if(!(radius<1))throw Error(kind+' outside binding at vertex '+j/3+' radius '+radius);
-  }
-"""
+# The page hook exposes group offsets, never the fitter’s section table.
+# Inspect the served module so the instrumented build matches the viewer.
+geometry = Path(__file__).with_name("check-upgrade-hat-hair-geometry.js").read_text()
 
 
 def audit(route):
-    marker = "return {covered,compressed};"
-    assert helper.count(marker) == 1
-    route.fulfill(body=helper.replace(marker, AUDIT + marker), content_type="application/javascript")
+    response = route.fetch()
+    source = response.text()
+    marker = "return result;"
+    assert source.count(marker) == 1
+    capture = "(host?.body||actor).userData.audit={hat,hair};"
+    route.fulfill(response=response, body=source.replace(marker, capture + marker))
 
 
 EXTRA = """async () => {
@@ -125,6 +118,8 @@ EXTRA = """async () => {
     const signal=new AbortController().signal,root=await revision(row,signal);
     const surface=await createSurface(root,row,signal);
     if(!root.userData.hatHair?.covered)throw Error(id+' has no covered hair');
+    surface.apply({});
+    window.checkFit(root,id);
     surface.dispose?.();
     dispose(root);
   }
@@ -133,17 +128,7 @@ EXTRA = """async () => {
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME"), args=["--enable-unsafe-swiftshader"])
     errors = []
-    page = browser.new_page(reduced_motion="reduce")
-    page.on("pageerror", lambda error: errors.append(str(error)))
-    page.route("**/hat-hair.js", audit)
-    page.goto(args.url.rstrip("/") + "/people/")
-    page.wait_for_selector("article")
-    uni = page.evaluate(PROBE, {"ids": HATS, "prefix": "uni-"})
-    academy = page.evaluate(PROBE, {"ids": HATS, "prefix": "pedia_uni-"})
-    if uni["fibres"] > 27398 or academy["fibres"] > 27398:
-        raise SystemExit(f"hair budget {uni['fibres']} {academy['fibres']}")
-
-    heroes = page.evaluate("""async () => {
+    HEROES = """async () => {
       const {revision} = await import('../upgrades/revision.js');
       const {dispose} = await import('./models.js');
       const names = [];
@@ -154,26 +139,50 @@ with sync_playwright() as pw:
         actor.userData.animate?.(0);
         let hair = 0;
         actor.traverse(n => {
-          if (n.isMesh && /hair|groom|fibre|fiber/i.test(n.name || '')) hair += n.geometry?.attributes?.position?.count || 0;
+          if (n.isMesh && (n.geometry?.attributes?.strandTangent || /hair|groom|fibre|fiber/i.test(n.name || ''))) hair += n.geometry?.attributes?.position?.count || 0;
         });
         if (heroName === 'Hummin' && hair) throw Error('Hummin grew hair');
         if (heroName !== 'Hummin' && !hair) throw Error(heroName + ' lost hair');
-        names.push(heroName);
+        names.push([heroName,hair]);
         dispose(actor);
       }
       return names;
-    }""")
+    }"""
 
-    phone = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, reduced_motion="reduce")
-    phone.on("pageerror", lambda error: errors.append(str(error)))
-    phone.route("**/hat-hair.js", audit)
-    phone.goto(args.url.rstrip("/") + "/people/")
-    phone.wait_for_selector("article")
-    mobile = phone.evaluate(PROBE, {"ids": HATS, "prefix": "uni-"})
-    phone.evaluate(PROBE, {"ids": HATS, "prefix": "pedia_uni-"})
-    for device in (page, phone):
-        device.evaluate(EXTRA)
+    results = []
+
+    def record(message):
+        if message.type == "log" and message.text.startswith('{"tier":'):
+            results.append(json.loads(message.text))
+            print(message.text, flush=True)
+
+    for tier in ("high", "low"):
+        mobile = tier == "low"
+        page = browser.new_page(
+            viewport=dict(width=390, height=844) if mobile else dict(width=1440, height=900),
+            has_touch=mobile, is_mobile=mobile, reduced_motion="reduce")
+        page.add_init_script("Object.defineProperty(navigator,'deviceMemory',{value:8})")
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", record)
+        page.route("**/hat-hair.js", audit)
+        page.goto(args.url.rstrip("/") + "/people/?tier=" + tier)
+        page.wait_for_selector("article")
+        page.evaluate(geometry, tier)
+        heroes = page.evaluate(HEROES)
+        print(tier, "Hummin hair fibres", dict(heroes)["Hummin"], flush=True)
+        page.evaluate(EXTRA)
+        for prefix in ("uni-", "pedia_uni-"):
+            data = page.evaluate(PROBE, {"ids": HATS, "prefix": prefix})
+            if data["fibres"] > 27398:
+                raise SystemExit(f"hair budget {data['fibres']}")
+        samples = [r for r in results if r["tier"] == tier]
+        assert len({(r["id"], r["t"]) for r in samples}) == 2*(2*len(HATS)+7)
+        print(tier, "poses", len(samples),
+              *(f"{key}={sum(r[key] for r in samples)}"
+                for key in ("vertices", "edges", "outside", "crossings")), flush=True)
+        page.close()
+    browser.close()
     if errors:
         raise SystemExit("page errors: " + "; ".join(errors))
-    print(f"hat hair: {uni['count']} Uni, {academy['count']} Sip Academy, mobile {mobile['count']}, fibres {uni['fibres']}, heroes {', '.join(heroes)}")
-    browser.close()
+    if any(r["outside"] or r["crossings"] for r in results):
+        raise SystemExit("Posed hair outside hat or crossing hat triangles")
