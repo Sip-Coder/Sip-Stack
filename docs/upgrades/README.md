@@ -330,6 +330,8 @@ Socket positions do not reveal every fingertip intersection. A smooth motion cur
 
 [Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
 
+[Hummin · Hummin’s 33 expressions](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-expressions.md) · [PDF](review/hummin-expressions.pdf)
+
 [Motion · Rolls and object handoffs](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Review](review/hero-roll.md) · [PDF](review/hero-roll.pdf)
 
 [Roll and collar · Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · [Picker release](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra01) · [Host pour](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1)
