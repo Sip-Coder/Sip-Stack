@@ -1,3 +1,4 @@
+import {tourShoes} from './feet-shoes.js';
 import {fitCampusBind} from './campus-proportions.js';
 import {wristBlend} from './joint-blend.js';
 // Second performances for the campus cast. The original tool paths and
@@ -109,6 +110,7 @@ export function campusStudy(id,member,spec) {
     }
     if (!face) {
       actor.body.userData.proportionFit=fitCampusBind(mesh);
+      tourShoes(actor.body,mesh);
       face=expression(mesh,actor,id);
       if(strolling) {
         const fit=walkingFit(mesh,actor);

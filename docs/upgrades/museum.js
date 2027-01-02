@@ -1,3 +1,4 @@
+import {tourShoes} from './feet-shoes.js';
 import {wristBlend} from './joint-blend.js';
 import {scarfMotion} from './museum-scarf.js';
 import {museumPack} from './museum-pack.js';
@@ -128,6 +129,7 @@ export function museumStudy(mesh) {
   spec.studioPose=(m,t,walk,cycle,action)=>{
     if(!emote) {
       tailor(mesh,m);
+      tourShoes(mesh,m);
       scarf=scarfMotion(m);
       if(spec.pack)pack=museumPack(mesh,m);
       if(reader)fit=collar(m);

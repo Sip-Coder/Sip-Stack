@@ -3,8 +3,8 @@ import {model, dispose} from '../people/models.js';
 // Only the selected experiment owns a second rig. No saved pose, joint
 // transform or garment buffer is borrowed from the reference on the left.
 export async function revision(row, signal) {
-  const root = row.tab === 'Heroes' && row.image === 'portraits/cast-hummin.webp'
-    ? await (await import('./hero-revision.js')).humminRevision(signal)
+  const root = row.tab === 'Heroes'
+    ? await (await import('./hero-revision.js')).heroRevision(row.name.toLowerCase(),signal)
     : await model(row, signal, true);
   try {
     signal.throwIfAborted();
@@ -34,6 +34,9 @@ export async function revision(row, signal) {
       (await import('./village.js')).villageStudy(root, row);
     }
     signal.throwIfAborted();
+    if (row.tab === 'Astra' && /tours-astra(0[1-9]|10)\.webp$/.test(row.image))
+      (await import('./feet-shoes.js')).estateShoes(root);
+    if (['ISG','Uni','Sip Academy'].includes(row.tab)) (await import('./feet-shoes.js')).finishShoes(root);
     return root;
   } catch (error) {
     dispose(root);

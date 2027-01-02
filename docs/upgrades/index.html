@@ -98,6 +98,18 @@
           <label>Surface sheen <output for="sheen"></output><input type="range" min="0" max="2" step=".05" id="sheen" aria-label="Surface sheen"></label>
         </div>
       </div>
+      <fieldset id="hummin-expr" hidden>
+        <legend>Hummin expression</legend>
+        <div class="expr-row">
+          <button type="button" id="expr-prev" aria-label="Previous expression">Prev</button>
+          <select id="expr-pick" aria-label="Hummin expression"></select>
+          <button type="button" id="expr-next" aria-label="Next expression">Next</button>
+        </div>
+        <div class="expr-row">
+          <button type="button" id="expr-live">Live idle</button>
+          <button type="button" id="expr-cycle" aria-pressed="false">Cycle</button>
+        </div>
+      </fieldset>
       <fieldset id="focus"><legend>Camera focus</legend>
         <div class="switch">
           <button data-do="body" data-icon="body">Full</button>

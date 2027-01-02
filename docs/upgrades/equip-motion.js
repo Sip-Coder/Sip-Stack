@@ -1,3 +1,4 @@
+import {staffShoes} from './feet-shoes.js';
 import {fitStaff} from './equip-proportions.js';
 import {shoulderFit} from './equip-shoulder.js';
 import {aisleWalk, aisleTrousers} from './equip-aisle.js';
@@ -464,6 +465,10 @@ export function upgradeStaff(root, row) {
     expression(time,inhale);
   };
   root.userData.animate(0);
+  const roll=staffShoes(root);
+  const pose=root.userData.animate;
+  root.userData.animate=time=>{pose(time);roll()};
+  roll();
   root.updateMatrixWorld(true);
   return root;
 }

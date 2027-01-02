@@ -18,6 +18,7 @@ Upgrade II and follow that joint. Play to check the grip over time.
 ## Review links
 
 [Body proportions](review/body-proportions.md) · [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · [Fern](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · [Cellar worker](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cellar-worker) · [Stair walker](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-stair-walker) · [Oarsman](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-oarsman) · [Cantina host](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) · [Grower](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-3) · [Barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25)
+[Footwear](review/feet-shoes.md) · [Mei](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-17) · [Academy](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-17) · [Visitor 01](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg01) · [Tasting guest](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-7) · [Porter](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-porter) · [Path walker](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra04) · [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma)
 
 - [Mira](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-31) · Watch the right thumb open in the wave. [Compare two waves](review/campus-fingers.md) or [see the Village gestures](review/village-fingers.md).
 - [Aline](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-47) · Choose **Face**. During a stroke, watch her glance up from the paddle and return to the mash.
@@ -331,6 +332,8 @@ Use the results to compare a pose with its earlier version on the same rig. Each
 Socket positions do not reveal every fingertip intersection. A smooth motion curve can also hide an implausible pose. Review the actual geometry from more than one angle before accepting a grip.
 
 [Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
+
+[Hummin · Hummin’s 33 expressions](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-expressions.md) · [PDF](review/hummin-expressions.pdf)
 
 [Motion · Rolls and object handoffs](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Review](review/hero-roll.md) · [PDF](review/hero-roll.pdf)
 
