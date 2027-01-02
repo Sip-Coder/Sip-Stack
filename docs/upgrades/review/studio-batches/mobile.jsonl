@@ -1,0 +1,4 @@
+{"width": 390, "mode": "upgrade", "stored": null, "tier": "low", "size": [558, 557]}
+{"width": 390, "mode": "split", "stored": "split", "tier": "low", "size": [558, 557]}
+{"width": 390, "mode": "original", "stored": "original", "tier": "low", "size": [558, 557]}
+{"phone_tablet_desktop": ["low", "mid", "high"]}
