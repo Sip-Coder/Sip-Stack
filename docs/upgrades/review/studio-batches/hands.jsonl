@@ -1,0 +1,3 @@
+[{"actor": "uni-0", "name": "Stall chef", "attributes": ["position", "normal", "stitch", "dye", "color", "locks", "shaft", "labRest"], "vertices": 27379, "skinned": false, "usage": 35048, "before": 1, "after": 1}]
+[{"actor": "shots-1", "name": "Fingertips", "attributes": ["pressure", "normal", "position", "color", "handMap", "handGrain"], "vertices": 3036, "skinned": false, "usage": 35048, "before": 1, "after": 1}]
+[{"actor": "cast-porter", "name": "Worker LOD 0", "attributes": ["position", "color", "uv", "tissue", "blinkMask", "skinWeight", "skinIndex", "normal", "handDetail"], "vertices": 11676, "skinned": true, "usage": 35044, "before": 1, "after": 1}]

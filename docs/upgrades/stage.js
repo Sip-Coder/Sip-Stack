@@ -197,7 +197,12 @@ export function createStage(host, onState) {
     visitor.sample(elapsed, settings.mode, track, pixel);
   }
 
+  // The key and floor cameras are fixed in stage space. A paused
+  // orbit changes only the colour camera. Never reuse a map across poses,
+  // material edits, actor loads or context restoration.
+  let mapsValid = false;
   function pose(dt, select) {
+    mapsValid = false;
     pivot.matrix.identity();
     pivot.updateMatrixWorld(true);
     try {
@@ -254,7 +259,9 @@ export function createStage(host, onState) {
     node.castShadow = node.receiveShadow = true;
   }
 
+  let checkReference,checkStudy;
   function renderPass(x, upgraded) {
+    (upgraded?checkStudy:checkReference)?.();
     root.visible = !upgraded;
     second.visible = upgraded;
     const light = upgraded && Object.hasOwn(lights,settings.light) ? settings.light : 'gallery';
@@ -273,7 +280,9 @@ export function createStage(host, onState) {
         // shadows from translucent glass, highlights and helper sprites.
         if (!quality.msaa || renderer.shadowMap.enabled) second.traverseVisible(cast);
       }
-      if (grounded && contact) contact.render();
+      const reuse = studio && mapsValid && ['Heroes','Uni','Sip Academy','Sip Equip','Village'].includes(row.tab);
+      renderer.shadowMap.autoUpdate = !reuse;
+      if (grounded && contact && !reuse) contact.render();
       // Offscreen targets reset the pane viewport. Put it back before
       // the colour pass, or Split would paint one half across the other.
       renderer.setViewport(x,0,width,height);
@@ -287,8 +296,10 @@ export function createStage(host, onState) {
         renderer.setScissor(x,0,width,height);
         develop.present(camera,offset.radius);
       } else renderer.render(scene,camera);
+      if (studio) mapsValid = true;
     } finally {
       renderer.setRenderTarget(null);
+      renderer.shadowMap.autoUpdate = true;
       // Return the second actor to its own working materials between draws.
       if (upgraded) surface.restore();
     }
@@ -375,7 +386,8 @@ export function createStage(host, onState) {
   function resize() {
     const parts = settings.mode === 'split' ? 2 : 1;
     const css = Math.max(1,host.clientWidth*host.clientHeight);
-    const density = Math.min(devicePixelRatio,quality.dpr,Math.sqrt(quality.pixels/css));
+    const budget=Math.min(quality.pixels,matchMedia('(max-width:600px)').matches?520000:1450000);
+    const density = Math.min(devicePixelRatio,quality.dpr,Math.sqrt(budget/css));
     width = Math.round(host.clientWidth*density/parts);
     height = Math.round(host.clientHeight*density);
     if (!width || !height) return;
@@ -771,6 +783,7 @@ export function createStage(host, onState) {
   }, options);
   canvas.addEventListener('webglcontextrestored',() => {
     // The filtered rooms lived only on the lost context.
+    mapsValid = false;
     illuminate.restore();
     develop?.release();
     requestDraw();
@@ -785,6 +798,7 @@ export function createStage(host, onState) {
     pointers.clear();
     if (root) {
       pivot.remove(root,second);
+      checkReference=checkStudy=null;
       surface.dispose();
       dispose(root);
       dispose(second);
@@ -812,13 +826,24 @@ export function createStage(host, onState) {
       signal.throwIfAborted();
       // Restrict fitting to revision(). The reference must retain the
       // same mesh and animation as a fresh People load.
+      let optimize;
+      if(entry.tab==='Heroes')optimize=(await import('./hero-batches.js')).batchHero;
+      else if(['Uni','Sip Academy','Sip Equip','Village'].includes(entry.tab))
+        optimize=(await import('./scene-optimize.js')).batchProps;
+      signal.throwIfAborted();
       finish = await createSurface(version,entry,signal);
       signal.throwIfAborted();
       root = object;
       second = version;
       surface = finish;
       row = entry;
+      // Derive the shared camera from the untouched reference bounds.
+      // Axis-aligned boxes of combined meshes can overestimate a tilted limb.
+      mapsValid = false;
       fit();
+      checkReference=optimize?.(object,{tier});
+      checkStudy=optimize?.(version,{tier,finish});
+      finish.prepareBatches?.();
       if (row.tab === 'ISG') visitor = visitorFrame(root, second, tier === 'low');
       pivot.add(root,second);
       elapsed = 0;
@@ -858,6 +883,7 @@ export function createStage(host, onState) {
     configure(next) {
       if (Object.keys(next).every(key => settings[key] === next[key])) return;
       const mode = settings.mode;
+      mapsValid = false;
       settings = {...settings,...next};
       if (settings.mode !== mode) {
         resize();
