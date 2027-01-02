@@ -235,27 +235,34 @@ function eyes(node,roma) {
 // cheek. Linear interpolation in space cuts the lip corners into that arc.
 // Intersect the moving latitude rings and the actual diagonal of their
 // covering triangle to keep the mouth just outside the head at every blend.
-function cheekDepth(p,x,y) {
-  const stride=60*6;
-  let lo=0,hi=55;
-  while(hi-lo>1) {
-    const j=(lo+hi)>>1;
-    if(y>=p.getY(stride*j))lo=j;
-    else hi=j;
+export function cheekDepth(p) {
+  // The lower rings are no longer planar. Bin actual projected triangles
+  // by height once per pose, then take the frontmost hit in each column.
+  const bands=new Map();
+  for(let i=0;i<56*360;i+=3){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const a=p.getX(i+1)-x,b=p.getY(i+1)-y,c=p.getX(i+2)-x,d=p.getY(i+2)-y;
+    const det=a*d-b*c;
+    if(!det||Math.min(y,y+b,y+d)>-.01||Math.max(z,p.getZ(i+1),p.getZ(i+2))<0)continue;
+    const hit={x,y,z,a,b,c,d,det,dz:p.getZ(i+1)-z,ez:p.getZ(i+2)-z,
+      left:x+Math.min(0,a,c),right:x+Math.max(0,a,c)};
+    const last=Math.floor(Math.max(y,y+b,y+d)*200);
+    for(let row=Math.floor(Math.min(y,y+b,y+d)*200);row<=last;row++){
+      if(!bands.has(row))bands.set(row,[]);
+      bands.get(row).push(hit);
+    }
   }
-  const row=lo*stride;
-  const v=(y-p.getY(row))/(p.getY(row+2)-p.getY(row));
-  lo=0;hi=46;
-  while(hi-lo>1) {
-    const j=(lo+hi)>>1,k=row+6*j;
-    if(x>=p.getX(k)*(1-v)+p.getX(k+5)*v)lo=j;
-    else hi=j;
-  }
-  const i=row+6*lo;
-  const mid=p.getX(i)*(1-v)+p.getX(i+2)*v;
-  const z=p.getZ(i)*(1-v)+p.getZ(i+2)*v;
-  const k=x>mid?i:i+4;
-  return z+(x-mid)*(p.getZ(k+1)-p.getZ(k))/(p.getX(k+1)-p.getX(k));
+  return (x,y)=>{
+    let depth=-Infinity;
+    for(const h of bands.get(Math.floor(y*200))||[]){
+      if(x<h.left||x>h.right)continue;
+      const dx=x-h.x,dy=y-h.y;
+      const u=(dx*h.d-dy*h.c)/h.det,v=(dy*h.a-dx*h.b)/h.det;
+      if(u>=-1e-6&&v>=-1e-6&&u+v<=1.000001)
+        depth=Math.max(depth,h.z+u*h.dz+v*h.ez);
+    }
+    return depth;
+  };
 }
 
 function smile(node,roma) {
@@ -315,13 +322,14 @@ function smile(node,roma) {
     }
     normal.needsUpdate=true;
   }
-  let pose,next,mix,previousLift;
+  let pose,next,mix,previousLift,depth;
   return t=>{
     const state=node.userData;
     const changed=pose!==state.pose||mix!==state.mix||next!==state.next;
     if(changed) {
       pose=state.pose;mix=state.mix;next=state.next;
       fit();
+      depth=cheekDepth(p);
       source.set(p.array.subarray(3*lip,3*n));
       for(let k=face;k<lip;k++)if(uv.getZ(k)===8)astraSurface.setX(k,0);
       astraSurface.array.fill(4,teeth,dark);
@@ -339,7 +347,7 @@ function smile(node,roma) {
       const pad=4*u*(1-u);
       const weight=kind===4?1:kind===6?.67*v:kind===7?.67+.33*v:0;
       const y=source[3*(k-lip)+1]+lift*weight*pad;
-      const z=cheekDepth(p,p.getX(k),y);
+      const z=depth(p.getX(k),y);
       const fade=kind===3?v:kind===4?1-v:0;
       const margin=.00042-.00057*fade**3;
       p.setXYZ(k,p.getX(k),y,Math.max(z+margin,source[3*(k-lip)+2]));
