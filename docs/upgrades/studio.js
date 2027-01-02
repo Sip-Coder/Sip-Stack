@@ -134,7 +134,46 @@ $('export').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href),1000);
 };
 
-function report({playing,moving,action,actions,zoom,tool,angle,elapsed,wrists,preset}) {
+function fillExpressions(api) {
+  const box = $('hummin-expr');
+  const pick = $('expr-pick');
+  box.hidden = !api;
+  if (!api) return;
+  if (pick.options.length !== api.ids.length + 1) {
+    pick.replaceChildren(new Option('Live idle', 'live'), ...api.ids.map(id => new Option(api.labels[id] || id, id)));
+  }
+  api.onCycle = id => { pick.value = id; };
+  pick.value = api.mode;
+  $('expr-cycle').setAttribute('aria-pressed', String(api.cycle));
+}
+function humminApi() { return stage?.humminExpression?.(); }
+function settleExpression() {
+  if (one('[data-do=toggle]')?.getAttribute('aria-label') === 'Play') stage?.command('step');
+}
+function paused() {
+  return one('[data-do=toggle]')?.getAttribute('aria-label') === 'Play';
+}
+function chooseExpression(id) {
+  const api = humminApi();
+  if (!api) return;
+  api.set(id, undefined, paused());
+  settleExpression();
+  fillExpressions(api);
+}
+$('expr-pick').onchange = () => chooseExpression($('expr-pick').value);
+$('expr-prev').onclick = () => { const api = humminApi(); api?.prev(); if (api && paused()) api.set(api.mode, undefined, true); settleExpression(); fillExpressions(humminApi()); };
+$('expr-next').onclick = () => { const api = humminApi(); api?.next(); if (api && paused()) api.set(api.mode, undefined, true); settleExpression(); fillExpressions(humminApi()); };
+$('expr-live').onclick = () => chooseExpression('live');
+$('expr-cycle').onclick = () => {
+  const api = humminApi();
+  if (!api) return;
+  api.setCycle(!api.cycle);
+  if(api.cycle && paused()) stage.command("toggle");
+  if (api.cycle && api.mode === 'live') api.next();
+  fillExpressions(api);
+};
+
+function report({playing,moving,action,actions,zoom,tool,angle,elapsed,wrists,preset,humminExpression}) {
   $('wrists').hidden=!wrists;
   for(const button of all('#wrists button'))
     button.setAttribute('aria-pressed',String(button.dataset.do===preset));
@@ -150,6 +189,7 @@ function report({playing,moving,action,actions,zoom,tool,angle,elapsed,wrists,pr
   $('activity').textContent = actions ? '' : action;
   $('activity').hidden = Boolean(actions);
   $('action').hidden = !actions;
+  fillExpressions(humminExpression);
   if (actions) {
     if (!$('action').options.length) $('action').replaceChildren(...actions.map(a => new Option(a,a)));
     $('action').value = action;
@@ -197,6 +237,7 @@ async function openStudy(row, intro = false) {
   current = row;
   study = {...defaults, memo:'',review:'',...saved.get(row.key)};
   title(row);
+  fillExpressions(null);
   configure();
   status();
   markCurrent();

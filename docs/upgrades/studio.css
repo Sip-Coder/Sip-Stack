@@ -243,3 +243,8 @@ textarea {display:block;width:100%;margin:.45rem 0 .8rem;font-size:1rem;resize:v
     position:sticky;top:.5rem;align-self:start;
   }
 }
+#hummin-expr {border-top:1px solid var(--line);padding:.95rem 0}
+#hummin-expr legend {margin-bottom:.55rem}
+.expr-row {display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.4rem}
+.expr-row select {flex:1;min-width:8rem}
+.expr-row button {flex:none}
