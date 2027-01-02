@@ -1,5 +1,7 @@
 # Upgrades character review
 
+[Equip • Visible finger lengths](review/p3-equip.md)
+
 [Open the studio](https://sip-coder.github.io/Sip-Stack/#upgrades) · [Compare faces and hands in motion](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html) · [Run the checks](README.md#checks)
 
 The library contains **396 human appearances, 2 robot appearances, 66 animals and 112 sculptures**. The same person can appear in different scenes. The measurements below come from the human studies, with separate checks for the guides. The reference is the left pane. The right pane contains the working performance.
@@ -179,3 +181,8 @@ The Village Cooper now follows the staves and the Oarsman leans into the stroke.
 [Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
 
 [Studio · Studio performance](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Review](review/studio-batches.md) · [PDF](review/studio-batches.pdf)
+
+[Motion · Rolls and object handoffs](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Review](review/hero-roll.md) · [PDF](review/hero-roll.pdf)
+[Hummin · Mechanical hands](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-hands.md) · [PDF](review/hummin-hands.pdf)
+
+[Hummin · Hummin bow wrist attachment](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-wrist.md) · [PDF](review/hummin-wrist.pdf)

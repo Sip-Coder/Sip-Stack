@@ -74,8 +74,8 @@ class AuditTests(unittest.TestCase):
         self.clip["frames"] = self.frames[:3]
         with self.assertRaisesRegex(ValueError, "replay"):
             audit(self.clip)
-        self.clip["limits"]["upper_mm"] = 1
-        with self.assertRaisesRegex(ValueError, "upper"):
+        del self.frames[1]["cover"]
+        with self.assertRaisesRegex(ValueError, "lower|upper"):
             audit(self.clip)
 
     def test_invalid_input(self):
@@ -85,3 +85,27 @@ class AuditTests(unittest.TestCase):
         self.frames[1]["seam"] = [[[0, 0, 0], [1, 0, 0]]]
         with self.assertRaises(ValueError):
             measure(self.frames[1])
+
+
+class LeaningNeck(unittest.TestCase):
+    def fixture(self):
+        # Taper from the collar towards the skull with forward travel.
+        angle = np.arange(24)*np.pi/12
+        axis = np.array([0., .15, .04])
+        side = np.array([0., -axis[2], axis[1]])/np.linalg.norm(axis)
+        rings = [u*axis + (.062-.017*u)*np.array([1.,0.,0.])*np.sin(angle[:,None])
+                 + (.058-.014*u)*side*np.cos(angle[:,None]) for u in np.linspace(0,1,9)]
+        return dict(actor="Lean", units="m", frames=[dict(t=0, rings=rings, anchors=[[0]*3, axis],
+                                             cover=np.full((2,24),.016))],
+                    limits=dict(width_mm=80, advance_mm=15, bend_deg=20, anchor_mm=.01))
+
+    def test_taper_cover_and_twist(self):
+        clip = self.fixture()
+        self.assertEqual(audit(clip)["failed"], [])
+        frame = clip["frames"][0]
+        frame["cover"][1,0] = .014
+        self.assertEqual(audit(clip)["failed"], ["upper_mm"])
+        frame["rings"][4] = np.roll(frame["rings"][4], 2, axis=0)
+        result = audit(clip)
+        self.assertIn("twist_deg", result["failed"])
+        self.assertGreater(result["worst"]["twist_deg"]["value"], 25)

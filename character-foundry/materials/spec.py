@@ -7,6 +7,8 @@ CATALOG = json.loads((ROOT / "catalog.json").read_text())
 SURFACES = CATALOG["surfaces"]
 TIERS = CATALOG["tiers"]
 MAPS = {"base": "sRGB", "normal": "linear", "orm": "linear", "height": "linear"}
+# Height is a 16-bit bake intermediate. The runtime samples the derived normal.
+RESIDENT_MAPS = MAPS.keys() - {"height"}
 
 
 def require(condition, message):
@@ -52,7 +54,7 @@ def audit(catalog):
         capacity = config["maxSets"]
         require(all(len(set(slots.values())) <= capacity
                     for slots in catalog["benchmarks"].values()), tier + " slots")
-        require(3 * resident(n) * capacity <= config["limitMiB"] * 2**20,
+        require(len(RESIDENT_MAPS) * resident(n) * capacity <= config["limitMiB"] * 2**20,
                 tier + " texture memory")
 
 
@@ -60,4 +62,4 @@ if __name__ == "__main__":
     audit(CATALOG)
     for tier, cfg in TIERS.items():
         print(tier, cfg["size"], "px per edge,", cfg["maxSets"], "sets,",
-              3 * resident(cfg["size"]) * cfg["maxSets"], "bytes RGBA8 with mips")
+              len(RESIDENT_MAPS) * resident(cfg["size"]) * cfg["maxSets"], "bytes RGBA8 with mips")

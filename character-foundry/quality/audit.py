@@ -211,7 +211,7 @@ def write_report(data, out):
     compact = json.loads(raw)
     for card in compact["cards"]:
         for frame in card["evidence"].get("frames", {}).values():
-            frame.pop("png")
+            frame.pop("png", None)
     (out / "report.json").write_text(json.dumps(compact, ensure_ascii=False))
     html = (HERE / "dashboard.html").read_text().replace("/*REPORT*/null", raw.replace("<", r"\u003c"))
     (out / "index.html").write_text(html)
