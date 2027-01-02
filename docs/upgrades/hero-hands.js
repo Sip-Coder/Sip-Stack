@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {restingHand, restDirection} from './hero-rest.js';
+import {freeLength,setback,pipBreadth,tipRadius} from './hand-proportions.js';
+import {restingHand, restDirection,hingeField} from './hero-rest.js';
 import {buildExplorerHands} from '../characters/human-hands.js';
 import {handProfiles as roma} from '../characters/roma-hand-data.js';
 import {handProfiles as sippy} from '../characters/sippy-hand-data.js';
@@ -14,10 +15,17 @@ const waveWidths=[45,90,123,118,79,60,50,47,45];
 // slices as full sections leaves a point after isosurface sampling. Round the
 // pad and move its centre back by the added cap depth to retain fingertip reach.
 function sections(hand,wave,rest=false) {
+  const length=rows=>rows.slice(1).reduce((n,row,i)=>n+
+    Math.hypot(...row.slice(0,3).map((x,j)=>x-rows[i][j])),0);
+  const middle=length(hand.digits[2]);
+  const mcp=hand.digits[2][0][1];
   const digits=hand.digits.map((rows,digit)=>{
     const thumb=digit===0;
     const center=new T.Vector3().fromArray(rows[0]);
     let last=center.clone();
+    const scale=thumb?1:middle*freeLength[digit-1]/length(rows);
+    if(!thumb)center.y=mcp+(middle-mcp)*setback[digit-1];
+    else center.y+=13;
     return rows.map((row,i)=>{
       const next=new T.Vector3().fromArray(row);
       const leg=next.clone().sub(last);
@@ -31,11 +39,12 @@ function sections(hand,wave,rest=false) {
         direction.set(-.44-.26*bend,-.51-.31*bend,.82-i*.036-.17*bend);
       } else if(wave) direction.set(-.04-.038*i,-1,.14*(2.5-digit));
       const end=i===rows.length-1;
-      const radius=thumb ? 45 : digit===4 ? 32 : 37;
+      const base=48*pipBreadth[digit-1];
+      const radius=thumb?45:base*tipRadius;
       const depth=Math.max(row[3],thumb && i<5 ? (wave ? thumbDepth[i] : 68) : radius);
       const width=Math.max(row[4],thumb ? (wave ? waveWidths : thumbWidths)[i] : radius);
       const extra=end ? Math.min(depth,width)-Math.min(row[3],row[4]) : 0;
-      center.addScaledVector(direction.normalize(),leg.length()-extra);
+      center.addScaledVector(direction.normalize(),leg.length()*scale-extra);
       const at=center.clone();
       // The bent scan placed the roots on the palm side of the web.
       // Re-seat the extended fingers between the back and the palm.
@@ -43,10 +52,17 @@ function sections(hand,wave,rest=false) {
       if(!wave) {
         // The curled scans converge at the fingertips. Preserve their
         // bend but separate the axes beyond the web to prevent bridges.
-        const target=rest && !thumb ? 268-132*digit : 250-124*digit;
+        const target=thumb?250:[134,0,-127,-267][digit-1]*(rest?1:.96);
         at.z=T.MathUtils.lerp(at.z,target,T.MathUtils.smoothstep(i,0,4));
       }
-      return [...at.toArray(),depth,width];
+      if(thumb) {
+        const fan=T.MathUtils.smoothstep(i,0,6);
+        at.z+=14*fan;
+        if(wave)at.x-=12*fan*fan;
+        return [...at.toArray(),depth,width];
+      }
+      const profile=base*[1,.99,.955,.945,1,.88,.92,.84,tipRadius][i];
+      return [...at.toArray(),T.MathUtils.lerp(depth,profile,.66),T.MathUtils.lerp(width,profile,.66)];
     });
   });
   return {...hand,digits};
@@ -265,6 +281,7 @@ export function explorerHands(rig) {
     nails(g,hands[side],side);
     mesh.geometry=mesh.userData.highGeometry=mesh.userData.mobileGeometry=g;
     mesh.material.onBeforeCompile=finish;
+    mesh.userData.hinges=hingeField(hands[side],side);
   }
   return restingHand(rig.handR.getObjectByName('Right hand'),hands.R,profile===roma);
 }

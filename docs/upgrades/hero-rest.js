@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {distalBend} from './hand-proportions.js';
 import {drift,lifeGain} from './hero-life.js';
 
 const {smoothstep:ramp}=T.MathUtils;
@@ -19,6 +20,28 @@ function bend(v,pivot,angle) {
   const x=v.x-pivot.x,y=v.y-pivot.y;
   v.x=pivot.x+x*cos(angle)-y*sin(angle);
   v.y=pivot.y+x*sin(angle)+y*cos(angle);
+}
+
+// Each bind section supplies its own longitudinal axis. The wrist's
+// palmar normal fixes the bend plane even when the segment points across
+// the hand. Rotate distal-first so proximal motion carries the whole chain.
+export function hingeField(hand,side) {
+  const normal=new T.Vector3(side==='R'?1:-1,0,0);
+  const paths=hand.digits.slice(1).map(rows=>rows.map(r=>new T.Vector3().fromArray(r).multiplyScalar(.0001)));
+  const joints=paths.map(path=>[0,4,6].map(i=>{
+    const tangent=path[i+1].clone().sub(path[Math.max(0,i-1)]).normalize();
+    const axis=tangent.clone().cross(normal).normalize();
+    return {pivot:path[i],axis,tangent};
+  }));
+  const q=new T.Vector3();
+  return (v,f,mcp,pip,dip=pip*distalBend[f])=>{
+    const path=joints[f];
+    for(let i=2;i>=0;i--){
+      const {pivot,axis,tangent}=path[i];
+      const weight=ramp(q.subVectors(v,pivot).dot(tangent),i?-.004:-.007,i?.005:.009);
+      if(weight)v.copy(q.applyAxisAngle(axis,weight*(i===0?mcp:i===1?pip:dip))).add(pivot);
+    }
+  };
 }
 
 function flex(mesh,hand) {
@@ -45,13 +68,9 @@ function flex(mesh,hand) {
       } else {
         const u=T.MathUtils.clamp(1+(indexZ-z)/spacing,1,4);
         const digit=Math.round(u);
-        const path=paths[digit];
-        const base=path[0],mid=path[4],tip=path[6];
         const w=a*(1-thumb)*(group===0?1-ramp(u,2,3):ramp(u,2,3));
-        const along=(joint)=>ramp(joint.y-y,-.004,.005);
-        bend(v,tip,.14*w*along(tip));
-        bend(v,mid,.34*w*along(mid));
-        bend(v,base,.27*w*ramp(base.y-y,-.007,.009));
+        const pip=[.38,.26,.25,.31][digit-1];
+        mesh.userData.hinges(v,digit-1,[.31,.21,.19,.255][digit-1]*w,pip*w);
       }
       q.setXYZ(i,v.x,v.y,v.z);
     }

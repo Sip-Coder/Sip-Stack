@@ -162,6 +162,19 @@ with sync_playwright() as pw:
             check(!crossing(mesh),'self-intersection at '+w);
           }
           report[label]={shapes:weights.length};
+          if(!left){
+            mesh.morphTargetInfluences.splice(0,5,0,1,0,1,1);
+            const pads=beds.map(bed=>{
+              const points=bed.map(i=>mesh.getVertexPosition(i,new T.Vector3()));
+              return {z:points.reduce((sum,v)=>sum+v.z,0)/points.length,
+                      reach:Math.max(...points.map(v=>-v.y))};
+            }).sort((a,b)=>a.z-b.z);
+            const reach=pads.slice(0,4).map(v=>v.reach);
+            const [little,ring,middle,index]=reach;
+            check(middle-ring>.003 && ring-index>.001 && index-little>.005,
+              "closed nail heights "+reach);
+            report[label].curl=reach;
+          }
           if(left)report[label].gesture=gesture(actor,mesh,beds,check,row.name==='Roma');
         }
         dispose(actor);

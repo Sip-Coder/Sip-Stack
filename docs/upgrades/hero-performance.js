@@ -75,18 +75,17 @@ export function gesture(rig,frame) {
 // Curl towards the palm while at rest, then unfurl in the greeting.
 export function openPalm(mesh) {
   const {position}=mesh.geometry.attributes;
-  const posed=position.clone();
+  const posed=position.clone(),v=new T.Vector3();
   for(let k=0;k<position.count;k++) {
     const x=position.getX(k),y=position.getY(k),z=position.getZ(k);
     const thumb=ramp(z,.018,.042)*(1-ramp(-y,.052,.068));
-    const dx=x+.007,dy=y+.052-.009*ramp(-z,.002,.021);
-    const flex=-.57*ramp(-dy,-.004,.047)*(1-thumb);
-    posed.setXYZ(k,x+dx*(cos(flex)-1)-dy*sin(flex)-thumb*.009,
-      y+dx*sin(flex)+dy*(cos(flex)-1)-thumb*.008,z-thumb*.014);
+    const f=T.MathUtils.clamp(Math.round(1-z/.013),0,3);
+    mesh.userData.hinges(v.set(x,y,z),f,.21*(1-thumb),.255*(1-thumb));
+    posed.setXYZ(k,v.x-thumb*.009,v.y-thumb*.008,v.z-thumb*.014);
   }
   const pose=staggerFingers(mesh,posed,.102,.313,.697,.927);
   return (frame,grip)=>{
     const u=frame.emote;
-    pose(u,.54+.46*grip,.09-.055*sin(PI*u*8.8-.45)*(1-.4*ramp(u,.43,.7)));
+    pose(u,.54+.46*grip,T.MathUtils.clamp(.09-.055*sin(PI*u*8.8-.45)*(1-.4*ramp(u,.43,.7)),0,1));
   };
 }
