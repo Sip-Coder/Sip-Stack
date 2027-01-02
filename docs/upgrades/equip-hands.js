@@ -1,3 +1,5 @@
+import {fitReach} from './equip-reach.js';
+import {pipBreadth} from './hand-proportions.js';
 import {knuckleWeb} from './equip-knuckles.js';
 import {readingHand} from './equip-reading-hand.js';
 import {padStudy} from './equip-touch.js';
@@ -10,14 +12,12 @@ import * as T from 'three';
 // so a tight fist does not expose the cut between the two phalanges.
 const radial=12;
 const finger=[.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0];
-// Each finger keeps the same taper. The little finger is the thinner tube.
-// PIP and DIP stay a little fuller than the shafts so the joints still read.
-const fingerGirthProfile=[
-  [.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0],
-  [.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0],
-  [.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0],
-  [.94,1.07,1,.96,.94,.86,.93,.83,.82,.65,.36,0]
-];
+// Keep the bearing pad and its contact calibration. Vary the proximal
+// sections independently, with a shallow waist on either side of each joint.
+const fingerGirthProfile=fingerGirth.map((radius,f)=>{
+  const girth=.008*pipBreadth[3-f]/radius;
+  return finger.map((r,i)=>i<5?r*girth*(i===2?1.035:i===3?.973:1):r);
+});
 // Redistribute exposed skin around fixed grip contacts. The tip is
 // rounder in profile, broad across the pad and narrower at the nail.
 const taper=[0,0,0,0,0,0,0,.027,.045,.068,.04,0];
@@ -35,6 +35,7 @@ export function handStudy(actor,sides,fingers,rolled) {
   const palms=[],nails=[];
   const reading=actor.userData.action==='Follow a line of text';
   const carrying=actor.userData.action.startsWith('Carry');
+  const fitGrip=carrying||['Pour wine by the stem','Steam milk and pour latte art'].includes(actor.userData.action);
   const slots=[];
   let pressure;
   function tube(profile,paint,shape,fan=false,heel=null,touch=null) {
@@ -141,7 +142,7 @@ export function handStudy(actor,sides,fingers,rolled) {
       const bend=center(base,false,m), middle=center(base,true,m), end=center(base+2*m,true,m);
       const size=big ? .0106 : fingerGirth[f];
       const paint=i=>skin.clone().multiplyScalar([.96,1,1.02,.94,.99,.91,.97,.91,.95,.97,.97,.96][i]);
-      tube(big ? thumbShape : fingerGirthProfile[f],paint,(p,n,seat,bridges)=>{
+      tube(big ? thumbShape : touch ? finger : fingerGirthProfile[f],paint,(p,n,seat,bridges)=>{
         local(p[0].copy(root),big?joint:hand);
         local(p[2].copy(bend),joint);
         local(p[6].copy(middle),joint);
@@ -194,7 +195,8 @@ export function handStudy(actor,sides,fingers,rolled) {
     palms.push(()=>{
       const shell=palmShell();
       if(extend)extend(shell);
-      else knuckleWeb({shell,hand,sign,start,faces,updates,colors,skin,carrying});
+      else knuckleWeb({shell,hand,sign,start,faces,updates,colors,skin,carrying,fitGrip});
+      if(fitGrip)updates.push(fitReach(start,touch,hand));
       return shell;
     });
     if(!glove) nails.push(()=>nailStudy({start,skin,colors,faces,updates,reading,sign}));
