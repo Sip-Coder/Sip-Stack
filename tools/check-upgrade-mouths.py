@@ -91,7 +91,7 @@ with sync_playwright() as pw:
           const pixel=v=>Math.round((v+1)*192);
           const linear=c=>c<=10?c/3294.6:Math.pow((c/255+.055)/1.055,2.4);
           let min=1,samples=0,bright=0;
-          const bands=[[],[],[]];
+          const bands=[[],[],[],[]];
           for(let i=Math.ceil(n*.25);i<n*.75;i++){
             const a=world(i,0).project(camera),b=world(i,rows-1).project(camera);
             for(let j=1;j<=19;j++){
@@ -102,6 +102,8 @@ with sync_playwright() as pw:
                 if(j===2||j===3)bands[0].push(l);
                 if(j===6||j===7)bands[1].push(l);
                 if(j===11||j===12)bands[2].push(l);
+                // Sample the full upper band above the recess.
+                if(j>=13&&j<=18)bands[3].push(l);
               }
               min=Math.min(min,l);
               if(l>.63)bright++;
@@ -109,8 +111,9 @@ with sync_playwright() as pw:
             }
           }
           r.dispose();r.forceContextLoss();surface.dispose();dispose(root);
+          const upper=Math.max(...bands[3]),lowerPeak=Math.max(...bands[0]);
           const [lower,tongue,recess]=bands.map(values=>values.sort((a,b)=>a-b)[values.length>>1]);
-          return {index,peak,time,checked,min,samples,bright,lower,tongue,recess};
+          return {index,peak,time,checked,min,samples,bright,lower,tongue,recess,upper,lowerPeak};
         }""", index)
         print(result, flush=True)
         assert not errors, errors
@@ -122,5 +125,5 @@ with sync_playwright() as pw:
         if index in (0, 1):
             assert result["lower"] > result["tongue"] + .15, result
         if index == 27:
-            assert result["lower"] < .20, result
+            assert max(result["lower"],result["lowerPeak"],result["upper"]) < .20, result
     browser.close()

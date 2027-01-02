@@ -111,14 +111,20 @@ export function mouth(actor,lower,upper) {
   // through the gap instead of stretching the tongue across a whole row.
   const oralHeight=new T.BufferAttribute(new Float32Array(n*rows),1).setUsage(T.DynamicDrawUsage);
   geo.setAttribute('oralHeight',oralHeight);
+  // The stall chef's moustache shades the incisors. Keep the original
+  // crown mask, but reduce both reveals without dimming the tongue.
+  const shaded=actor.spec.identity.name==='Stall chef';
   cavity.material.onBeforeCompile=shader=>{
+    shader.uniforms.dentalShade={value:shaded?1:0};
     shader.vertexShader='attribute float oralHeight; varying vec2 mouthUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       mouthUV=vec2(mod(float(gl_VertexID),41.)/20.-1.,oralHeight);`);
-    shader.fragmentShader=oralShader+'varying vec2 mouthUV;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader=oralShader+'uniform float dentalShade; varying vec2 mouthUV;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',`
         #include <color_fragment>
-        diffuseColor.rgb=oralLining(diffuseColor.rgb,mouthUV.x,mouthUV.y,.55);
+        float crown=smoothstep(.10,.36,diffuseColor.g);
+        diffuseColor.rgb=oralLining(diffuseColor.rgb,mouthUV.x,mouthUV.y,.55-.19*dentalShade);
+        diffuseColor.rgb*=1.-.69*crown*dentalShade;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.069,.064),smoothstep(.89,1.,mouthUV.y));`);
     oralBounce(shader,'true');
   };
