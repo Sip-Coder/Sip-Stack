@@ -63,3 +63,7 @@ Run `python core/gate.py path/to/manifest.json`. Experiments, unknown rights, mi
 [Operations, pricing assumptions and production roadmap](OPERATIONS.md)
 
 [Live Pia hand registration and Visitor 03 gait evidence](core/evidence/)
+
+## Process and asset boundary
+
+Keep ComfyUI (GPL-3.0) outside the repository. Run it as a separate local process and exchange reviewed graphs and licensed media over its HTTP API. Check the licenses of models and custom nodes independently. The material height field is bake-only. The three resident textures are base colour, normal and ORM. Roma uses the catalogue’s gold wool surface on her jacket.

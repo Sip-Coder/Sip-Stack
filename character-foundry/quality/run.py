@@ -7,7 +7,7 @@ import sys
 import time
 
 from audit import HERE, build, write_report
-from source import revision
+from source import revision as source_revision
 
 
 def release_blockers(report):
@@ -34,7 +34,7 @@ def main():
         parser.error("Cannot compare renders in inventory-only mode")
     out = args.out.resolve()
     out.mkdir(parents=True)
-    sha = revision()
+    sha = source_revision()
     log = {}
 
     def stage(name, script, *params):
@@ -58,7 +58,7 @@ def main():
         stage("contacts", "trace.py", out/"contacts")
         stage("emulation", "capture.py", "--profile", 120, out/"profile", 0, 63, 466)
         stage("sources", "lineage.py", out/"lineage.json")
-        revision(sha)
+        source_revision(sha)
         report = build(sha, scan=out/"capture", gallery=out/"capture", profile=out/"profile",
                        gate=out/"production", evidence=[out/"views", out/"contacts"], source_map=True)
     report["stages"] = log

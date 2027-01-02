@@ -40,7 +40,19 @@ def section_metrics(rings):
     widths = np.ptp(projections, axis=1).min(axis=1)
     if np.any(widths < 1e-9):
         raise ValueError("collapsed section")
+    # Transport each radial vector through the minimal bend before
+    # measuring twist. This avoids counting a lean as axial rotation.
+    radial = rings - centres[:, None]
+    normal = axis[:, None]
+    radial = unit(radial - (radial*normal).sum(-1, keepdims=True)*normal)
+    cross = np.cross(normal[:-1], normal[1:])
+    denom = 1 + (normal[:-1]*normal[1:]).sum(-1, keepdims=True)
+    if np.any(denom < 1e-8):
+        raise ValueError("reversed section axis")
+    step = np.cross(cross, radial[:-1])
+    carried = radial[:-1] + step + np.cross(cross, step)/denom
     return {
+        "twist_deg": degrees(carried, radial[1:]).max(),
         "width_mm": 1000 * widths.min(),
         "bend_deg": degrees(edges[:-1], edges[1:]).max(),
         "advance_mm": 1000 * (edges * unit(np.diff(centres, axis=0))[:, None]).sum(-1).min(),
@@ -73,7 +85,7 @@ MINIMUM = {"width_mm", "advance_mm", "lower_mm", "upper_mm"}
 def audit(clip):
     if clip["units"] != "m" or not clip["frames"]:
         raise ValueError("expected a nonempty clip in metres")
-    limits = clip["limits"]
+    limits = dict(lower_mm=15, upper_mm=15, twist_deg=20) | clip["limits"]
     if not {"width_mm", "advance_mm", "anchor_mm", "bend_deg"} <= limits.keys():
         raise ValueError("missing core limits")
     if not all(type(v) in (int, float) and np.isfinite(v) and v >= 0 for v in limits.values()):
