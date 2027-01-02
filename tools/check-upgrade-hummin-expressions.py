@@ -111,6 +111,8 @@ with sync_playwright() as pw:
       hummin.traverse(n => { if (!api && n.userData.humminExpression) api = n.userData.humminExpression; });
       if (!api) throw Error('missing expression api');
       if (api.ids.join() !== HUMMIN_EXPRESSION_IDS.join()) throw Error('id mismatch');
+      const chest = hummin.getObjectByName('chest');
+      const chestY = chest.position.y;
       const rings = [];
       const others = [];
       hummin.traverse(n => {
@@ -152,8 +154,29 @@ with sync_playwright() as pw:
         frames.push(renderer.domElement.toDataURL().split(',')[1]);
       }
       renderer.dispose();
+      // Stationary cues lift or lower the fitted chest once. Reapplying
+      // the cue must not accumulate translation across fixed ticks.
+      const {FIXED_DT} = await import('../characters/motion.js');
+      const {selectAction, animate} = hummin.userData;
+      const cues = ['excited', 'laugh', 'amused', 'hopeful', 'awed', 'sad', 'bored', 'sleep'];
+      selectAction('Idle');
+      for (const id of cues) {
+        api.set(id, undefined, true);
+        animate(0, FIXED_DT);
+        const heldY = chest.position.y;
+        if (!(Math.abs(heldY - chestY) > 1e-9)) throw Error(id + ' missing chest cue');
+        for (let tick = 2; tick <= 180; tick++) {
+          animate(0, FIXED_DT);
+          if (!(Math.abs(chest.position.y - heldY) <= 1e-9))
+            throw Error(id + ' chest drift at tick ' + tick);
+        }
+        api.live();
+        animate(0, FIXED_DT);
+        if (!(Math.abs(chest.position.y - chestY) <= 1e-9))
+          throw Error(id + ' Live chest offset ' + (chest.position.y - chestY));
+      }
       dispose(hummin);
-      return {frames,rings: rings.length, leftoverCyan: others.length, ids: api.ids.length};
+      return {frames, stationaryCues: cues.length, rings: rings.length, leftoverCyan: others.length, ids: api.ids.length};
     }""")
     assert not errors, errors
     import base64
