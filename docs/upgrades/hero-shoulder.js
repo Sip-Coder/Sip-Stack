@@ -1,3 +1,4 @@
+import {solveNeck} from './neck-flex.js';
 import * as T from 'three';
 import {shell} from '../characters/sippy-tailoring.js';
 
@@ -229,18 +230,35 @@ export function fitShoulder(rig) {
     g.computeVertexNormals();
   }
   fit(torso,true);
-  // Expand the short head/chest blend over the cervical stations. The
-  // blended head transform already contains the studio head lift.
+  // A separate cervical driver can follow a fraction of the head turn
+  // without changing the parent frame used by the face and accessories.
   const {position,skinWeight,skinIndex}=torso.geometry.attributes;
-  const head=torso.skeleton.bones.indexOf(rig.head);
+  const {bones,boneInverses}=torso.skeleton;
+  const head=bones.indexOf(rig.head),chestId=bones.indexOf(rig.chest);
+  const joint=new T.Bone();
+  joint.name='Cervical joint';
+  rig.chest.add(joint);
+  joint.position.copy(rig.head.position).y-=.03;
+  const inverse=new T.Matrix4().makeTranslation(-joint.position.x,-joint.position.y,-joint.position.z)
+    .multiply(boneInverses[chestId]);
+  torso.skeleton=new T.Skeleton([...bones,joint],[...boneInverses,inverse]);
   const base=rig.anatomy.joints.head.y-.046;
   for(let i=0;i<position.count;i++){
-    if(skinIndex.getX(i)!==head || position.getY(i)<base)continue;
+    if(position.getY(i)<base)continue;
     const t=ease(position.getY(i),base,base+.048);
-    const weight=.8*t;
-    skinWeight.setXY(i,weight,1-weight);
+    const tip=ease(t,.45,1);
+    skinIndex.setXYZW(i,chestId,bones.length,head,0);
+    skinWeight.setXYZW(i,(1-t)*(1-tip),t*(1-tip),tip,0);
   }
-  skinWeight.needsUpdate=true;
+  torso.normalizeSkinWeights();
+  skinWeight.needsUpdate=skinIndex.needsUpdate=true;
+  const angles=new T.Euler(0,0,0,'YXZ');
+  rig.driveNeck=()=>{
+    angles.setFromQuaternion(rig.head.quaternion);
+    const drive=solveNeck(angles.y,angles.x,angles.z,rig.head.position.z-joint.position.z);
+    joint.quaternion.copy(drive.frames[2].rotation);
+  };
+  torso.userData.driveNeck=rig.driveNeck;
   fit(rig.root.getObjectByName('Ribbed shirt collar'),true);
   for (const side of [-1,1]) cap(rig,side);
   const roma=rig.name==='roma';

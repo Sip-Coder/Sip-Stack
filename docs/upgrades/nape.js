@@ -60,7 +60,7 @@ export function estateNape(head,pigment,man) {
     base.setFromMatrixPosition(local);
     tilt.setFromRotationMatrix(local).normalize();
     angles.setFromQuaternion(chain.copy(tilt).invert());
-    const drive=solveNeck(angles.y,angles.x,angles.z);
+    const drive=solveNeck(angles.y,angles.x,angles.z,T.MathUtils.clamp((end.z-base.z)/.2,-.15,.15));
     // A shallow curve through the back of the upper cervical spine.
     // Keep the first rings coaxial with the collar through deep nods.
     through.set(0,.073,-.004).applyMatrix4(local);

@@ -63,13 +63,14 @@ function throat(worker) {
     const radius=(female?.047:.051)+.012*base+.0048*tendon+.003*rise;
     const width=radius+.011*back*rise-.009*tuck;
     const depth=radius+.019*back*rise-.011*tuck;
-    const zz=.003+z*depth+(female?.002:.004)*larynx-.014*(1-v)**2;
+    const forward=-.015+.024*v+.004*sin(PI*v);
+    const zz=forward+z*depth+(female?.002:.004)*larynx;
     p.setXYZ(i,width*x,y,zz);
-    const shade=.975-.22*rise-.11*back-.12*base-.062*tendon+.04*larynx;
+    const shade=1-.065*rise-.025*back-.035*base-.021*tendon+.023*larynx;
     color.setXYZ(i,skin.r*shade,skin.g*shade,skin.b*shade);
     const lift=smoothstep(y,1.479,1.544);
     const fixed=smoothstep(y,1.511,1.562);
-    const foot=1-smoothstep(y,1.484,1.521);
+    const foot=.72*(1-smoothstep(y,1.484,1.521));
     ids.setXYZW(i,chest,neck,neck2,head);
     weights.setXYZW(i,foot,(1-foot)*(1-lift),(1-foot)*lift*(1-fixed),(1-foot)*lift*fixed);
   }
@@ -81,14 +82,20 @@ function throat(worker) {
   // Match the source patch winding, with a duplicate UV station on
   // the upper sheet. Share rest points, normals and all four influences
   // at the junction so dual-quaternion skinning cannot pull it apart.
+  const radial=new T.Vector3();
   for(let col=0;col<cols;col++){
     const angle=2*PI*col/cols,src=col;
     for(let j=0;j<3;j++){
       const i=first+j*cols+src,t=j/3;
-      attrs.position.setXYZ(i,sin(angle)*lerp(.068,.056,t),lerp(1.445,1.483,t),
-        -.011+cos(angle)*lerp(.058,.054,t));
+      const x=sin(angle),z=cos(angle),side=x*x;
+      const ridge=.002*bell((Math.acos(z)-.46-.42*t)/.27);
+      attrs.position.setXYZ(i,x*(lerp(.068,.056,t)+ridge),
+        lerp(1.433,1.483,t)-.009*side*(1-t),lerp(-.010,-.008,t)+z*(lerp(.050,.052,t)+ridge));
+      radial.set(x,.28*side,z).normalize();
+      attrs.normal.setXYZ(i,radial.x,radial.y,radial.z);
+      attrs.color.setXYZ(i,skin.r*.96,skin.g*.96,skin.b*.96);
       attrs.skinIndex.setXYZW(i,chest,neck,neck2,head);
-      attrs.skinWeight.setXYZW(i,1,0,0,0);
+      attrs.skinWeight.setXYZW(i,1-.28*t,.28*t,0,0);
     }
   }
   const link=(i,k)=>{

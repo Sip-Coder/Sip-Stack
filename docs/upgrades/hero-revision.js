@@ -37,6 +37,7 @@ export async function humminRevision(signal) {
     const frame = ctrl.step(FIXED_DT, input);
     if (refine) refine(frame, ticks * FIXED_DT);
     pose(frame);
+    rig.driveNeck?.();
     ctrl.finishPose();
     ticks++;
   }

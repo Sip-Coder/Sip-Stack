@@ -1,5 +1,7 @@
 """Exercise the four-frame chain and render 4x studio geometry probes."""
 import argparse
+import subprocess
+import sys
 import base64
 import os
 from pathlib import Path
@@ -10,7 +12,18 @@ parser = argparse.ArgumentParser()
 parser.add_argument('url')
 parser.add_argument('--output',type=Path,default=Path('neck-review'))
 parser.add_argument('--geometry-only',action='store_true')
+mode=parser.add_mutually_exclusive_group()
+mode.add_argument('--families-only',action='store_true')
+mode.add_argument('--equip-only',action='store_true')
 args=parser.parse_args()
+
+def families():
+    subprocess.run([sys.executable,str(Path(__file__).with_name('check-upgrade-neck-families.py')),
+                    args.url,'--output',str(args.output/'families')],check=True)
+
+if args.families_only:
+    families()
+    raise SystemExit
 args.output.mkdir(parents=True,exist_ok=True)
 probe="""async ({id,render})=>{
  const T=await import('three'),{revision}=await import('../upgrades/revision.js');
@@ -197,3 +210,6 @@ with sync_playwright() as pw:
     browser.close()
     if failures:
         raise SystemExit('Check '+', '.join(failures))
+
+if not args.equip_only and not args.geometry_only:
+    families()
