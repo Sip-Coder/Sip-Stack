@@ -10,9 +10,10 @@ const {lerp,smoothstep}=MathUtils;
 const bell=x=>exp(-x*x);
 const vec=()=>new Vector3();
 const ring=(f,k,j)=>209+96*f+8*k+(j+8)%8;
+// Restore the proximal span taken up by the welded web and rounded cap.
 // Across, web, proximal joint, distal joint, fingertip, radius, rest curl.
 const fingers=freeLength.map((length,f)=>{
-  const web=91-Math.round(147*setback[f]),reach=69*length;
+  const web=91-Math.round(147*setback[f]),reach=69*length+[.6,0,.3,1.9][f];
   return [[26.4,8.8,-8.8,-26.4][f],web,web+.38*reach,web+.71*reach,
     web+reach,[8.28,8.61,8.22,7.22][f],[.68,.82,.94,1.05][f]];
 });

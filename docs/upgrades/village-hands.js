@@ -68,7 +68,9 @@ function arc(worker,side,digits,p,skinIndex,loaded) {
   const shifts=side.fingers.slice(0,4).map((chain,d)=>{
     const base=bones[chain[0]],origin=bind[chain[0]].y;
     // Keep the index and little pads long enough to support a loaded shaft.
-    const scale=middle*(loaded?[.899,1,.94,.739][d]:freeLength[d])/length(chain);
+    // Restore the part buried by the sloping web in the straight bind.
+    const reach=loaded?[.899,1,.94,.739][d]:freeLength[d]+[.029,0,.013,.064][d];
+    const scale=middle*reach/length(chain);
     const depth=.0824-(.0824+middle)*setback[d];
     const dy=loaded?0:-depth-base.position.y;
     let shift=0;

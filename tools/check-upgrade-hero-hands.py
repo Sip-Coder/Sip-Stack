@@ -113,11 +113,14 @@ with sync_playwright() as pw:
           }
           for(const [d,k] of ids.entries())if(parent[k]>=0&&!web[d]&&!web[d-1])tips[d]=-points[find(k)].y;
         }
-        const lengths=tips.map((t,d)=>t-Math.max(web[d]||0,web[d-1]||0));
+        const lengths=tips.map((t,d)=>t-((web[d]??web[d-1])+(web[d-1]??web[d]))/2);
         const ratios=lengths.map(v=>v/lengths[1]);
         check(web.length===3 && ratios.length===4 && ratios.every((x,i)=>
           Math.abs(x-[.88,1,.94,.72][i])<=.02),'web-to-tip ratios '+ratios);
-        return ratios;
+        const wrist=points.reduce((y,v)=>Math.max(y,v.y),0);
+        const arc=((web[0]+web[1])/2-web[2])/(tips[1]+wrist);
+        check(arc>=.07 && arc<=.08,'visible arc '+arc+' wrist '+wrist);
+        return {web,tips,ratios,arc};
       }
 
       function gesture(actor,mesh,beds,check,roma) {
@@ -191,7 +194,7 @@ with sync_playwright() as pw:
             }
             check(!crossing(mesh),'self-intersection at '+w);
           }
-          report[label]={shapes:weights.length,ratios:visibleReach(mesh,adj,beds,left,check)};
+          report[label]={shapes:weights.length,...visibleReach(mesh,adj,beds,left,check)};
           if(!left){
             mesh.morphTargetInfluences.splice(0,5,0,1,0,1,1);
             const pads=beds.map(bed=>{

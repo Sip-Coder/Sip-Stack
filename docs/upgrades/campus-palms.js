@@ -1,4 +1,4 @@
-import {fitCylinder} from './campus-work-hand.js';
+import {fitCylinder,workReach} from './campus-work-hand.js';
 import {MathUtils} from 'three';
 
 // A cylinder in the rig runs along palm Z. Restore contact over the
@@ -30,8 +30,13 @@ export function pointAt(mesh,actor,weight,height=1.0131,rest) {
   const elbow=mesh.groups.find(g=>g.name==='Forearm R');
   const prev=actor.afterPose, p=actor.rig.positions;
   const original=V.slice(from,to);
+  // Fit the digit arcs before solving the index-to-page contact.
+  g.indexContact=true;
+  const reach=workReach([g],actor.body.geometry);
+  g.fittedReach=true;
   actor.afterPose=()=>{
     prev();
+    reach();
     let tip=Infinity;
     for(let i=from+1;i<from+96*3;i+=3)tip=Math.min(tip,p[i]);
     let shift=(height+.00004-tip)*weight();

@@ -43,35 +43,49 @@ with sync_playwright() as pw:
             for(const g of rig.groups){
               if(!g.name.startsWith('Hand'))continue;
               const work=g.to-g.from===3*1157;
-              const resting=(id===5||id===8)?g.side===1:id===6?g.side===-1:
-                [38,39,41,44,49,56,62].includes(id);
-              if(work || (resting && g.to-g.from===3*681))hands.push({g,pos,work});
+              if(work || g.to-g.from===3*681)hands.push({g,pos,work,mesh});
             }
           });
           count+=hands.length;
           for(const t of times){
             if(!hands.length)break;
             root.userData.animate(t);
-            for(const {g,pos,work} of hands){
+            for(const {g,pos,work,mesh} of hands){
               const n=work?9:8,m=work?16:12;
-              const lengths=[];
-              const center=new Vector3(),prev=new Vector3(),v=new Vector3();
-              for(let d=0;d<4;d++){
-                let reach=0;
-                for(let k=0;k<m;k++){
-                  center.setScalar(0);
-                  const start=g.vert+(work?437:209)+(m*d+k)*n;
-                  for(let j=0;j<n;j++)center.add(v.fromBufferAttribute(pos,start+j));
-                  center.divideScalar(n);
-                  if(k)reach+=center.distanceTo(prev);
-                  prev.copy(center);
+              const baseVertex=g.vert+(work?437:209);
+              const vertex=i=>new Vector3().fromBufferAttribute(pos,i);
+              const seam=mesh.geometry.attributes.stitch.getW(baseVertex+n);
+              const welded=seam<-10000 || g.sewn;
+              // Free and tool meshes alias the three facing vertices.
+              // Ignore the spare slots, which the renderer never draws.
+              const paths=Array.from({length:4},(_,d)=>Array.from({length:m},(_,k)=>{
+                const center=new Vector3();
+                for(let j=0;j<n;j++){
+                  const shared=seam<-10000 && !k && d && j>=1 && j<=3;
+                  center.add(vertex(baseVertex+(shared?m*(d-1)*n+n-j:(m*d+k)*n+j)));
                 }
-                lengths.push(reach);
-              }
+                return center.divideScalar(n);
+              }));
+              const avg=(a,b)=>a.clone().lerp(b,.5);
+              const web=paths.slice(1).map((right,d)=>{
+                const left=paths[d],start=avg(left[0],right[0]);
+                const tangent=avg(left[2],right[2]).sub(start).normalize();
+                if(welded){
+                  const root=baseVertex+m*d*n;
+                  const j=g.sewn && g.side<0?1:n-3;
+                  const join=vertex(root+j+1);
+                  return join.sub(start).dot(tangent);
+                }
+                const rim=Array.from({length:work?23:11},(_,j)=>vertex(baseVertex-1-j));
+                rim.sort((a,b)=>a.distanceToSquared(start)-b.distanceToSquared(start));
+                return Math.max(0,avg(rim[0],rim[1]).sub(start).dot(tangent));
+              });
+              const lengths=paths.map((path,d)=>path.slice(1).reduce((sum,v,k)=>
+                sum+v.distanceTo(path[k]),0)-((web[d]??web[2])+(web[d-1]??web[0]))/2);
               const ratios=lengths.map(x=>x/lengths[1]);
               const error=Math.max(...ratios.map((x,d)=>Math.abs(x-[.88,1,.94,.72][d])));
               worst=Math.max(worst,error);
-              const detail=[base,id,row.name,g.name,t,...ratios.map(x=>x.toFixed(4))].join(' ');
+              const detail=[base,id,row.name,g.name,t,work,seam,web.map(v=>Math.round(v*1000)),...ratios.map(x=>x.toFixed(4))].join(' ');
               if(!(error<=.02)){failures.push(detail);console.log('FAIL '+detail);}
               else if(t===2.24)console.log(detail);
             }
@@ -79,7 +93,7 @@ with sync_playwright() as pw:
           dispose(root);
         }
         console.log('Campus '+base+' hands '+count+' max error '+worst);
-        if(count!==102)throw Error('Unexpected Campus grip count '+count);
+        if(count!==231)throw Error('Unexpected Campus hand count '+count);
       }
       if(failures.length)throw Error('Visible finger lengths '+failures.length+' failures, first '+failures[0]);
     }""")
