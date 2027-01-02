@@ -1,3 +1,4 @@
+import {fitVillageProportions} from './village-proportions.js';
 import {carryWalk} from './village-walk.js';
 import {terraceMotion,harborPose} from './village-harbor.js';
 import * as T from 'three';
@@ -153,6 +154,8 @@ function performance(root,row,paired=false) {
   }
   tailorVillage(worker,row);
   sculptHands(worker,name);
+  // Finish topology-sensitive glove and palm work in the authored bind first.
+  fitVillageProportions(worker);
   const articulate=freeFingers(worker,name);
   const animateFace=portrait(worker,row,paired);
   const animateWine=worker.wine && levelWine(worker.wine);
