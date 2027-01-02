@@ -2,12 +2,12 @@
 // the jaw and the start of its ascending branch, not a common head shape.
 // The guided tour stores a larger local head than the other three rigs.
 const profiles={
-  sippy:[30,12,0,1,1.1,1.4],
-  roma:[33,14,0,1,1.3,1.6],
-  guide:[-94,-145,0,2,2.7,2.7],
-  guideRoma:[-85,-122,0,2,7.4,3.4],
+  sippy:[30,12,0,1,6.3,1.9],
+  roma:[33,14,0,1,6.5,2.0],
+  guide:[-94,-145,0,2,13,3.4],
+  guideRoma:[-85,-122,0,2,12,3.8],
   equip:[73,51,0,1,8.3,1.85],
-  campus:[-64,-90,-7,1,3.4,.77]
+  campus:[-64,-90,-7,1,5.2,.8]
 };
 const smooth=x=>{
   const t=Math.min(1,Math.max(0,x));
@@ -24,6 +24,14 @@ export function fitMandible(v,family) {
   // anterior slope into the steeper posterior one below the ear.
   const under=outer*(1-smooth((y+14)/14))*(1-smooth((v.y-corner-6*scale)/(34*scale)));
   v.y+=under*drop*(1.12*smooth((-z-5)/25)-bell(z/17));
+  // Shape the edge outside the throat. Carry the angle toward the
+  // ear while lifting the middle of the underside clear of the neck.
+  if(family!=='equip'){
+    const edge=(family==="campus"?.72:1)*smooth((x-17)/16)*(1-smooth((y+15)/14));
+    const turn=bell((z-4)/15);
+    v.y+=scale*edge*(3.6*bell((z-26)/15)-3.1*turn);
+    v.x-=Math.sign(v.x)*scale*edge*1.45*bell((z-17)/26);
+  }
   const cheek=(family==='campus'?1-smooth((z-15)/23):1)*(family==='equip'?smooth((x-36)/22):outer)*bell((y-2)/20)*(1-smooth((y-8)/18));
   v.x-=Math.sign(v.x)*taper*cheek*smooth((z+29)/36);
   const fold=bell((x-24+.37*y)/12)*bell((y-6)/14);

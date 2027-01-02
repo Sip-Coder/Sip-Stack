@@ -1,5 +1,7 @@
 # Upgrades character review
 
+[Equip • Visible finger lengths](review/p3-equip.md)
+
 [Open the studio](https://sip-coder.github.io/Sip-Stack/#upgrades) · [Compare faces and hands in motion](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html) · [Run the checks](README.md#checks)
 
 The library contains **396 human appearances, 2 robot appearances, 66 animals and 112 sculptures**. The same person can appear in different scenes. The measurements below come from the human studies, with separate checks for the guides. The reference is the left pane. The right pane contains the working performance.
