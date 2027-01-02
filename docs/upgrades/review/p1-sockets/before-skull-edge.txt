@@ -1,0 +1,5 @@
+actor | twist deg | normal deg | step in | minimum diameter in | slope deg | replay | gaps | RGB step | lean | width/head | depth/head | lag ms | lower in | row14 in | row15 in | status
+Packing operator | 5.6 | 27.3878 | 0.71 | 4.0873 | 26.2634 | 0 | 0 | 0.0317 | 13.419 | 0.5206 | 0.5348 | 110.0 | 0.7345 | -inf | -inf | FAIL
+Reader B | 5.6 | 20.6284 | 0.7043 | 3.5931 | 25.6433 | 0 | 0 | 0.0317 | 16.1259 | 0.4604 | 0.4713 | 110.0 | 0.7097 | -0.8725 | -0.0625 | FAIL
+Coffee barista | 5.6 | 22.5423 | 0.7061 | 4.0873 | 26.6395 | 0 | 0 | 0.0317 | 14.752 | 0.5206 | 0.5348 | 110.0 | 0.7747 | -inf | -inf | FAIL
+Check Packing operator, Reader B, Coffee barista
