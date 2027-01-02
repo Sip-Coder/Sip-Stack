@@ -37,6 +37,21 @@ with sync_playwright() as pw:
           check(d===5 || nail===45,'Detached nail surface');
           return vertices;
         }));
+        if(row.name==='Cantina guest')for(const {fingers} of sides){
+          const depth=fingers.slice(0,4).map(([id])=>-bones[id].position.y);
+          check(Math.abs(depth[1]-.0824)<1e-6 && Math.abs(depth[3]-.0808)<1e-6 &&
+            depth[1]>depth[2] && depth[2]>depth[0] && depth[0]>depth[3],'MCP arc '+depth);
+          for(const skeleton of new Set([actor.skeleton,actor.rig.skeleton,
+            ...actor.tiers.flat().map(m=>m.skeleton)])){
+            if(!skeleton)continue;
+            for(const id of fingers.slice(0,4).flat()){
+              const slot=skeleton.bones.indexOf(bones[id]);
+              if(slot<0)continue;
+              const origin=actor.rig.bind[id].clone().applyMatrix4(skeleton.boneInverses[slot]);
+              check(origin.length()<1e-6,'Stale tier inverse '+id);
+            }
+          }
+        }
         const stair=actor.motion?.tread;
         const cooper=row.name==='Cooper';
         const probe=new T.Raycaster(),last=[new T.Quaternion(),new T.Quaternion()];

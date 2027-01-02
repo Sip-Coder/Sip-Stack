@@ -1,3 +1,4 @@
+import {setback} from './hand-proportions.js';
 import {joinPalm} from './village-palms.js';
 import * as T from 'three';
 
@@ -56,7 +57,38 @@ function finish(mesh,details) {
   };
 }
 
-export function sculptHands(worker) {
+// The cantina index already clears the glass by very little. Keep its
+// bind, and compress the other offsets for the short Village palm.
+function arc(worker,side,digits,p,skinIndex) {
+  const {rig,tiers}=worker,{bind,bones}=rig;
+  const skeletons=new Set([worker.skeleton,rig.skeleton,...tiers.flat().map(m=>m.skeleton)]);
+  const moved=new Set();
+  const shifts=side.fingers.slice(0,4).map(([base,...rest],d)=>{
+    if(!d)return 0;
+    const dy=-.0824+.0016*setback[d]/setback[3]-bones[base].position.y;
+    bones[base].position.y+=dy;
+    for(const id of [base,...rest]){
+      bind[id].y+=dy;
+      for(const skeleton of skeletons){
+        // Compact tiers remap indices and can share the inverse itself.
+        const index=skeleton?.bones.indexOf(bones[id])??-1;
+        if(index<0)continue;
+        const inverse=skeleton.boneInverses[index];
+        if(moved.has(inverse))continue;
+        inverse.multiply(new T.Matrix4().makeTranslation(0,-dy,0));
+        moved.add(inverse);
+      }
+    }
+    return dy;
+  });
+  // Translate the refitted nails with the complete digit in bind space.
+  for(let i=0;i<p.count;i++){
+    const dy=shifts[digits.get(skinIndex.getX(i))];
+    if(dy)p.setY(i,p.getY(i)+dy);
+  }
+}
+
+export function sculptHands(worker,name) {
   const mesh=worker.tiers[0][0],geo=mesh.geometry;
   const {skinIndex,skinWeight,position:p,uv,tissue,color}=geo.attributes;
   const {sides,bind}=worker.rig;
@@ -135,6 +167,11 @@ export function sculptHands(worker) {
       color.setXYZ(i,color.getX(i)*(1+warm),color.getY(i)*(1-warm*.57),color.getZ(i)*(1-warm*.4));
       details.set([r*1000*sn*(thumb&&opposed?-1:1),row,r*1000*cs,2],4*i);
     }
+    // Keep closed constraints on their calibrated sockets. The opposite
+    // hand still receives the arc for gestures.
+    const loaded=opposed||worker.motion?.tread||name==="oarsman"||name==="porter"||
+      (worker.harvest&&side===sides[0]);
+    if(!loaded)arc(worker,side,digits,p,skinIndex);
     joinPalm(geo,side,wrist,palm,roots,thumbLoops);
     for(const ring of palm)for(const i of ring) {
       details.set([1000*s*(p.getX(i)-wrist.x),1000*(wrist.y-p.getY(i)),

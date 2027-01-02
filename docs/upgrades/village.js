@@ -152,7 +152,7 @@ function performance(root,row,paired=false) {
     root.userData.upgradeAction='Pick from the vine and drop into the basket';
   }
   tailorVillage(worker,row);
-  sculptHands(worker);
+  sculptHands(worker,name);
   const articulate=freeFingers(worker,name);
   const animateFace=portrait(worker,row,paired);
   const animateWine=worker.wine && levelWine(worker.wine);

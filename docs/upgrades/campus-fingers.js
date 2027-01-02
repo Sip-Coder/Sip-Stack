@@ -2,6 +2,7 @@
 // frame follows the posed wrist. X points to the thumb, Y to the fingers,
 // Z through the back. All local dimensions are in mm before actor scaling.
 import {Vector3,MathUtils} from 'three';
+import {freeLength,setback} from './hand-proportions.js';
 import {cuticles} from './campus-hands.js';
 
 const {sin,cos,PI,max,exp}=Math;
@@ -10,12 +11,11 @@ const bell=x=>exp(-x*x);
 const vec=()=>new Vector3();
 const ring=(f,k,j)=>209+96*f+8*k+(j+8)%8;
 // Across, web, proximal joint, distal joint, fingertip, radius, rest curl.
-const fingers=[
-  [ 26.4,88,111,131,151,8.28,.68],
-  [  8.8,91,117,140,160,8.61,.82],
-  [ -8.8,88,113,134,153,8.22,.94],
-  [-26.4,80, 99,115,131,7.22,1.05]
-];
+const fingers=freeLength.map((length,f)=>{
+  const web=91-Math.round(147*setback[f]),reach=69*length;
+  return [[26.4,8.8,-8.8,-26.4][f],web,web+.38*reach,web+.71*reach,
+    web+reach,[8.28,8.61,8.22,7.22][f],[.68,.82,.94,1.05][f]];
+});
 const breadth=[1.12,1.01,.98,1.027,.976,.885,.912,.89,.86,.795,.61,.285];
 // Centre, reach, depth, radius, tangent. The thumb sits in opposition,
 // with its nail turned away from the nail plane of the four fingers.

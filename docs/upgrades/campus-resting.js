@@ -1,3 +1,4 @@
+import {freeLength} from './hand-proportions.js';
 // The three students share the studio arm solver. Their tools move with
 // the posed palm, including through a direct seek or reverse playback.
 import * as T from 'three';
@@ -71,7 +72,7 @@ export function grip(m,actor,id,side,object,form) {
     const thumb=finger===4,n=thumb&&!form?.bottle?11:rows;
     const start=first+finger*columns*rows*3;
     const thickness=size*[.865,.88,.816,.724,1.058][finger];
-    const length=size*[7.7,8.16,7.51,5.85,6.69][finger];
+    const length=size*(thumb?6.69:8.16*freeLength[finger]);
     const height=thumb?2.13:(1.5-finger)*1.721*size;
     const arc=Math.min(thumb?2.51:2.56,length/(radius(height)+thickness));
     const centres=[],pads=[],widths=[];

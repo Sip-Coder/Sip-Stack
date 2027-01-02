@@ -1,8 +1,15 @@
+import {setback} from './hand-proportions.js';
 import {Vector3,Color} from 'three';
 
 // Shared topology of the 23 × 19 palm and five 9 × 16 digit slots in
 // the campus work rig. Fit in mm, with the four fingers ordered index
 // to little and the thumb exiting through a task-specific palm sector.
+// Compress the arc around the shaft. Leave the welded wall and the
+// distal contact unchanged. The little root stays inside the web.
+export function workPhase(f,k,t) {
+  return f===4?t:t-.55*setback[f]*Math.max(0,1-k/6)**2;
+}
+
 export function workHand(actor, hand, fore, sector) {
   const {geometry}=actor.body;
   const {color,stitch}=geometry.attributes;
