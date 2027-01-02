@@ -27,6 +27,7 @@ export function heroStudy(rig) {
   else {
     explorerFace(rig);
     rest=explorerHands(rig);
+    rig.root.userData.bindHolds=build=>build(rig);
     rig.head.position.y += roma ? .007 : .005;
     rig.root.userData.yoke = rig.chest.matrixWorld;
     rig.head.traverse(node => { node.userData.aboveCollar = true; });
@@ -127,6 +128,7 @@ export function heroStudy(rig) {
     }
     gesture(rig,frame);
     blendArms?.(null);
+    rig.idleHold?.();
   };
 }
 

@@ -8,7 +8,10 @@ export async function revision(row, signal) {
     : await model(row, signal, true);
   try {
     signal.throwIfAborted();
-    if (row.kind === 'Sculpture') {
+    if (row.tab === 'Heroes' && root.children[0].userData.bindHolds) {
+      const {attachHeroHolds}=await import('./grip-hero.js');
+      attachHeroHolds(root);
+    } else if (row.kind === 'Sculpture') {
       (await import('./carving.js')).carving(root,row);
     } else if (row.kind === 'Wildlife') {
       (await import('./wildlife.js')).naturalMotion(root, row);

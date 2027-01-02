@@ -306,6 +306,7 @@ export function explorerHands(rig) {
     mesh.geometry=mesh.userData.highGeometry=mesh.userData.mobileGeometry=g;
     mesh.material.onBeforeCompile=finish;
     mesh.userData.hinges=hingeField(hands[side],side);
+    mesh.userData.sections=hands[side].digits;
   }
   return restingHand(rig.handR.getObjectByName('Right hand'),hands.R,profile===roma);
 }

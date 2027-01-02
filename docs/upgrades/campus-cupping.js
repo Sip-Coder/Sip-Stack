@@ -264,6 +264,7 @@ function contents(glass,id,i) {
 }
 
 export function cupping(actor,id) {
+  if(id===wine)actor.studioGrip='wine-glass-stem';
   const {label,sealed}=stops[id], r=sealed?.0163:.0056;
   actor.obj.parent.userData.upgradeAction=label;
   const fill=actor.glasses.map((glass,i)=>{

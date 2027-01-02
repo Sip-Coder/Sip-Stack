@@ -1,5 +1,7 @@
 # Upgrades character review
 
+[Human grip studies](review/p3-grips.md)
+
 [Campus and Village knuckles](review/p3-campus.md)
 
 [Hero fingers](review/p3-heroes.md)
