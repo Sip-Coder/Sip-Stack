@@ -1,0 +1,9 @@
+subject | samples | model width/depth
+Uni Aline | 36 | 1.088
+ISG Visitor 07 | 36 | 0.984
+Sip Academy Aline | 36 | 1.088
+Astra Grape picker | 36 | 0.911
+Village Harvester | 28 | 1.069
+Village Cellar worker | 28 | 1.019
+Heroes Sippy | 28 | 0.586
+Heroes Roma | 56 | 0.669

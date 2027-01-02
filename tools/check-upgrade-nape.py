@@ -83,10 +83,31 @@ with sync_playwright() as pw:
             const size=3*(end+count-start), rest=p.array.slice(3*start,3*start+size);
             const restNormals=n.array.slice(3*start,3*start+size);
             const prev=rest.slice();
+            const surface=!estate&&head.getObjectByName('Flexible neck');
+            if(!estate&&surface?.geometry.attributes.position.count!==16*36)
+              throw Error('Missing live cervical surface '+i);
+            const live=surface&&surface.geometry.attributes;
+            const liveRest=live&&live.position.array.slice();
+            const liveNormals=live&&live.normal.array.slice();
             const sample=(t,checkStep)=>{
               root.userData.animate(t);
               data.frames++;
               socket();
+              if(live){
+                for(let k=0;k<36;k++){
+                  const last=15*36+k;
+                  a.fromBufferAttribute(live.position,last);
+                  data.margin=min(data.margin,radius-top.distanceTo(a));
+                  for(let j=k;j<=last;j+=36){
+                    a.fromBufferAttribute(live.position,j);
+                    b.fromBufferAttribute(live.position,j-k+(k+18)%36);
+                    const r=a.distanceTo(b)*.5;
+                    data.thickness=min(data.thickness,r);
+                    if(!Number.isFinite(r)||!(c.fromBufferAttribute(live.normal,j).length()>.99))
+                      throw Error('Broken live ring '+[i,t,j]);
+                  }
+                }
+              }
               for(let j=start;j<=end;j+=count) {
                 center.set(0,0,0);
                 for(let k=0;k<count;k++)center.add(pt.fromBufferAttribute(p,j+k));
@@ -171,7 +192,7 @@ with sync_playwright() as pw:
               {
                 const ray=new T.Ray(),hit=pt.clone(),weights=pt.clone();
                 const normals=head.geometry.attributes.normal;
-                const seamAngle=k=>{
+                const seamAngle=(k,p,n,start,end,count)=>{
                   for(let j=end-count+k;j>=start;j-=count){
                     ray.origin.fromBufferAttribute(p,j);
                     ray.direction.fromBufferAttribute(p,j+count).sub(ray.origin);
@@ -195,10 +216,14 @@ with sync_playwright() as pw:
                   throw Error('Open jaw seam '+[i,peak,k]);
                 };
                 for(let k=0;k<count;k++){
-                  const angle=seamAngle(k);
+                  const angle=seamAngle(k,p,n,start,end,count);
                   // Astra's anterior columns enter the chin inside the collar.
                   // Require contact there, score the exposed half ear to ear.
                   if(!estate||k>=count/4&&k<=3*count/4)data.seamDeg=max(data.seamDeg??0,angle);
+                }
+                if(live)for(let k=0;k<36;k++){
+                  const angle=seamAngle(k,live.position,live.normal,0,15*36,36);
+                  data.seamDeg=max(data.seamDeg,angle);
                 }
                 if(!(data.seamDeg<(tour||estate?40:70)))throw Error(report()+' at '+peak+' s');
               }
@@ -259,6 +284,10 @@ with sync_playwright() as pw:
             for(let k=0;k<size;k++){
               data.replay=max(data.replay,abs(rest[k]-p.array[k+3*start]));
               data.normalReplay=max(data.normalReplay,abs(restNormals[k]-n.array[k+3*start]));
+            }
+            if(live)for(let k=0;k<liveRest.length;k++){
+              data.replay=max(data.replay,abs(liveRest[k]-live.position.array[k]));
+              data.normalReplay=max(data.normalReplay,abs(liveNormals[k]-live.normal.array[k]));
             }
             if(!(data.margin>.01&&data.thickness>.035&&data.alignment>.34&&data.anchor<.00001
               &&data.replay<1e-6&&data.normalReplay<1e-6))

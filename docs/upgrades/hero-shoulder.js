@@ -1,3 +1,4 @@
+import {solveNeck} from './neck-flex.js';
 import * as T from 'three';
 import {shell} from '../characters/sippy-tailoring.js';
 
@@ -213,6 +214,9 @@ export function fitShoulder(rig) {
       const x=p.getX(i)-(torsoSpace?chest.x:0);
       const y=p.getY(i)-(torsoSpace?chest.y:0);
       const z=p.getZ(i)-(torsoSpace?chest.z:0);
+      // The last torso stations belong to the neck. They need the
+      // whole cross-section for the head turn, even below a raised arm.
+      if(mesh===torso && p.getY(i)>=rig.anatomy.joints.head.y-.046)continue;
       const arm=ease(abs(x),.036,.111);
       const narrowing=ease(y,.036,.144)*(1-ease(y,.192,.222));
       const crown=ease(y,.134,.197);
@@ -226,6 +230,35 @@ export function fitShoulder(rig) {
     g.computeVertexNormals();
   }
   fit(torso,true);
+  // A separate cervical driver can follow a fraction of the head turn
+  // without changing the parent frame used by the face and accessories.
+  const {position,skinWeight,skinIndex}=torso.geometry.attributes;
+  const {bones,boneInverses}=torso.skeleton;
+  const head=bones.indexOf(rig.head),chestId=bones.indexOf(rig.chest);
+  const joint=new T.Bone();
+  joint.name='Cervical joint';
+  rig.chest.add(joint);
+  joint.position.copy(rig.head.position).y-=.03;
+  const inverse=new T.Matrix4().makeTranslation(-joint.position.x,-joint.position.y,-joint.position.z)
+    .multiply(boneInverses[chestId]);
+  torso.skeleton=new T.Skeleton([...bones,joint],[...boneInverses,inverse]);
+  const base=rig.anatomy.joints.head.y-.046;
+  for(let i=0;i<position.count;i++){
+    if(position.getY(i)<base)continue;
+    const t=ease(position.getY(i),base,base+.048);
+    const tip=ease(t,.45,1);
+    skinIndex.setXYZW(i,chestId,bones.length,head,0);
+    skinWeight.setXYZW(i,(1-t)*(1-tip),t*(1-tip),tip,0);
+  }
+  torso.normalizeSkinWeights();
+  skinWeight.needsUpdate=skinIndex.needsUpdate=true;
+  const angles=new T.Euler(0,0,0,'YXZ');
+  rig.driveNeck=()=>{
+    angles.setFromQuaternion(rig.head.quaternion);
+    const drive=solveNeck(angles.y,angles.x,angles.z,rig.head.position.z-joint.position.z);
+    joint.quaternion.copy(drive.frames[2].rotation);
+  };
+  torso.userData.driveNeck=rig.driveNeck;
   fit(rig.root.getObjectByName('Ribbed shirt collar'),true);
   for (const side of [-1,1]) cap(rig,side);
   const roma=rig.name==='roma';
@@ -295,4 +328,26 @@ function tuckPoint(p,i,offset,weight,inset=0) {
   const factor=1-weight*under;
   p.setXYZ(i,offset.x+(p.getX(i)-offset.x)*(1-pull)*factor,p.getY(i)-.014*under,
     offset.z+((p.getZ(i)-offset.z)*(1-pull)+back)*factor);
+}
+
+// Run after Roma's belt pass recomputes the full skin normals.
+export function settleCervicalNormals(rig){
+  const torso=rig.root.getObjectByName('Subcutaneous torso and neck');
+  const {position}=torso.geometry.attributes;
+  const base=rig.anatomy.joints.head.y-.046;
+  // Average only across the cervical skin. Shoulder and clothing
+  // boundaries have intentionally distinct shading.
+  const {normal}=torso.geometry.attributes,ix=torso.geometry.index.array;
+  const field=new Map(),v=new T.Vector3();
+  for(let i=0;i<normal.count;i++)if(position.getY(i)>=base)
+    field.set(i,new T.Vector3().fromBufferAttribute(normal,i).multiplyScalar(4));
+  for(let i=0;i<ix.length;i++){
+    const a=ix[i],b=ix[i%3===2?i-2:i+1];
+    if(field.has(a)&&field.has(b))field.get(a).add(v.fromBufferAttribute(normal,b));
+  }
+  for(const [i,dir] of field){
+    dir.normalize();
+    normal.setXYZ(i,dir.x,dir.y,dir.z);
+  }
+  normal.needsUpdate=true;
 }

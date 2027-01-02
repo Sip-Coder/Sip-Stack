@@ -1,3 +1,4 @@
+import {solveNeck} from './neck-flex.js';
 import * as T from 'three';
 
 const {sin,cos,abs,PI,max}=Math;
@@ -8,8 +9,8 @@ const {lerp,smoothstep}=T.MathUtils;
 function yoke(body,chest) {
   const {position:p,tissue,skinIndex:ids,skinWeight:w}=body.attributes;
   const neck=tissue.array.indexOf(0);
-  // Locate the low-resolution throat and neckband between yoke and skull.
-  // Omit its triangles on this study only. Preserve every joint/vertex ID.
+  // The original four skin rings form the base of the new throat.
+  // Remove only the covered cap and the superseded cloth neckband.
   const first=tissue.array.indexOf(1,neck),end=tissue.array.indexOf(0,first);
   const keep=[],triangles=[];
   const verts=Array.from({length:neck},(_,i)=>new T.Vector3().fromBufferAttribute(p,i));
@@ -26,7 +27,9 @@ function yoke(body,chest) {
   const ix=body.index.array;
   for(let j=0;j<ix.length;j+=3) {
     const a=ix[j],b=ix[j+1],c=ix[j+2];
-    if(a>=neck&&a<end)continue;
+    if(a>=first&&a<end)continue;
+    const top=first-(first-neck)/4;
+    if(a>=top&&a<first&&b>=top&&c>=top)continue;
     keep.push(a,b,c);
     if(a<neck&&b<neck&&c<neck&&p.getY(a)>1.34)triangles.push([verts[a],verts[b],verts[c]]);
   }
@@ -40,31 +43,35 @@ function yoke(body,chest) {
 function throat(worker) {
   const {chest,neck,neck2,head,portrait:{skin,female}}=worker.rig;
   const body=worker.tiers[0][0];
-  const geo=new T.PlaneGeometry(1,1,64,20);
+  const attrs=body.geometry.attributes;
+  const first=attrs.tissue.array.indexOf(0),limit=attrs.tissue.array.indexOf(1,first);
+  const cols=(limit-first)/4;
+  const geo=new T.PlaneGeometry(1,1,cols,16);
   const {position:p,uv}=geo.attributes;
   const color=new T.Float32BufferAttribute(new Float32Array(p.count*3),3);
   const ids=new T.Uint16BufferAttribute(new Uint16Array(p.count*4),4);
   const weights=new T.Float32BufferAttribute(new Float32Array(p.count*4),4);
   const bell=x=>Math.exp(-x*x);
   for(let i=0;i<p.count;i++) {
-    const a=2*PI*(.5-uv.getX(i)),x=sin(a),z=cos(a),v=1-uv.getY(i);
+    const a=-2*PI*uv.getX(i),x=sin(a),z=cos(a),v=.22+.78*(1-uv.getY(i));
     const back=smoothstep(-z,-.25,.86);
     const y=lerp(1.457,1.573+.041*back,v);
     const tuck=smoothstep(y,1.535,1.572+.039*back);
     const rise=smoothstep(y,1.48,1.571);
     const base=1-smoothstep(y,1.46,1.53);
-    const tendon=bell((abs(a)-.49-rise*1.02)/.215)*sin(PI*v);
-    const larynx=bell(a/.39)*bell((y-1.514)/.012);
+    const tendon=bell((Math.acos(z)-.49-rise*1.02)/.215)*sin(PI*v);
+    const larynx=bell(Math.acos(z)/.39)*bell((y-1.514)/.012);
     const radius=(female?.047:.051)+.012*base+.0048*tendon+.003*rise;
     const width=radius+.011*back*rise-.009*tuck;
     const depth=radius+.019*back*rise-.011*tuck;
-    const zz=.003+z*depth+(female?.002:.004)*larynx;
+    const forward=-.015+.024*v+.004*sin(PI*v);
+    const zz=forward+z*depth+(female?.002:.004)*larynx;
     p.setXYZ(i,width*x,y,zz);
-    const shade=.975-.22*rise-.11*back-.12*base-.062*tendon+.04*larynx;
+    const shade=1-.065*rise-.025*back-.035*base-.021*tendon+.023*larynx;
     color.setXYZ(i,skin.r*shade,skin.g*shade,skin.b*shade);
     const lift=smoothstep(y,1.479,1.544);
     const fixed=smoothstep(y,1.511,1.562);
-    const foot=1-smoothstep(y,1.484,1.521);
+    const foot=.72*(1-smoothstep(y,1.484,1.521));
     ids.setXYZW(i,chest,neck,neck2,head);
     weights.setXYZW(i,foot,(1-foot)*(1-lift),(1-foot)*lift*(1-fixed),(1-foot)*lift*fixed);
   }
@@ -73,6 +80,32 @@ function throat(worker) {
   geo.setAttribute('skinWeight',weights);
   geo.setAttribute('tissue',new T.Float32BufferAttribute(new Float32Array(p.count),1));
   geo.computeVertexNormals();
+  // Match the source patch winding, with a duplicate UV station on
+  // the upper sheet. Share rest points, normals and all four influences
+  // at the junction so dual-quaternion skinning cannot pull it apart.
+  const radial=new T.Vector3();
+  for(let col=0;col<cols;col++){
+    const angle=2*PI*col/cols,src=col;
+    for(let j=0;j<3;j++){
+      const i=first+j*cols+src,t=j/3;
+      const x=sin(angle),z=cos(angle),side=x*x;
+      const ridge=.002*bell((Math.acos(z)-.46-.42*t)/.27);
+      attrs.position.setXYZ(i,x*(lerp(.068,.056,t)+ridge),
+        lerp(1.433,1.483,t)-.009*side*(1-t),lerp(-.010,-.008,t)+z*(lerp(.050,.052,t)+ridge));
+      radial.set(x,.28*side,z).normalize();
+      attrs.normal.setXYZ(i,radial.x,radial.y,radial.z);
+      attrs.color.setXYZ(i,skin.r*.96,skin.g*.96,skin.b*.96);
+      attrs.skinIndex.setXYZW(i,chest,neck,neck2,head);
+      attrs.skinWeight.setXYZW(i,1-.28*t,.28*t,0,0);
+    }
+  }
+  const link=(i,k)=>{
+    for(const field of ['position','normal','color','skinIndex','skinWeight']){
+      attrs[field].copyAt(i,geo.attributes[field],k);
+      attrs[field].needsUpdate=true;
+    }
+  };
+  for(let k=0;k<cols;k++)link(first+3*cols+(cols-k)%cols,k);
   const mesh=new T.SkinnedMesh(geo,body.material);
   mesh.name='Throat skin';
   mesh.frustumCulled=false;
@@ -156,4 +189,34 @@ export function fittedCollar(worker,accent) {
       `);
   };
   return stud;
+}
+// Share the authored look across the lower neck, atlas and head. Preserve
+// the skull transform, including angles outside the normal working range.
+export function villageChain({bones,neck,neck2,head}){
+  const links=[bones[neck],bones[neck2],bones[head]];
+  const original=links.map(b=>b.quaternion.clone()),position=links[2].position.clone();
+  const point=new T.Vector3(),total=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ');
+  let posed=false;
+  function reset(){
+    if(!posed)return;
+    links.forEach((b,i)=>b.quaternion.copy(original[i]));
+    links[2].position.copy(position);
+    posed=false;
+  }
+  function pose(){
+    const [base,atlas,skull]=links;
+    links.forEach((b,i)=>original[i].copy(b.quaternion));
+    position.copy(skull.position);
+    point.copy(position).applyQuaternion(atlas.quaternion).add(atlas.position).applyQuaternion(base.quaternion);
+    total.copy(base.quaternion).multiply(atlas.quaternion).multiply(skull.quaternion);
+    angles.setFromQuaternion(total);
+    const [,lower,upper]=solveNeck(angles.y,angles.x,angles.z,point.z/.20).frames;
+    base.quaternion.copy(lower.rotation);
+    atlas.quaternion.copy(lower.rotation).invert().multiply(upper.rotation);
+    skull.quaternion.copy(upper.rotation).invert().multiply(total);
+    skull.position.copy(point).applyQuaternion(lower.rotation.invert()).sub(atlas.position)
+      .applyQuaternion(total.copy(atlas.quaternion).invert());
+    posed=true;
+  }
+  return {pose,reset};
 }

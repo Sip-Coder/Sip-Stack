@@ -1,3 +1,4 @@
+import {villageChain} from './village-collar.js';
 import {applyVillageHatHair} from './village-hat-hair.js';
 import {fitVillageProportions} from './village-proportions.js';
 import {carryWalk} from './village-walk.js';
@@ -171,11 +172,13 @@ function performance(root,row,paired=false) {
   const harbor=name==='terrace-taster'||name==='pier-hand';
   const motion=worker.rake ? punchDown(worker) : harbor&&worker.wine ?
     terraceMotion(worker,root.userData.animate) : root.userData.animate;
+  const chain=villageChain(rig);
   if(worker.rake) root.userData.upgradeAction='Punch down the floating grape skins';
   root.userData.animate=t=>{
     // Linger at either end of the stave sweep. Move the sockets, wrists
     // and pads on the same clock, leaving breathing and blinks independent.
     const sweep=inspect ? t+.42*Math.sin(2*(1.34*t+.35))/2.68 : t;
+    chain.reset();
     motion(sweep);
     if(inspect) inspect(sweep);
     if(carrier) {
@@ -185,6 +188,7 @@ function performance(root,row,paired=false) {
     }
     articulate?.(t);
     if(!paired) animateFace(t);
+    chain.pose();
     animateWine?.();
   };
   fieldWatch(rig);

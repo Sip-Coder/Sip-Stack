@@ -7,6 +7,7 @@ import {explorerHands} from './hero-hands.js';
 import {easeHand} from './hero-watch.js';
 import {explorerFace} from './explorer-face.js';
 import {gesture,openPalm} from './hero-performance.js';
+import {settleCervicalNormals} from './hero-shoulder.js';
 import {heroTailoring} from './hero-tailoring.js';
 import {breath, followGaze, idleWeight, lifeGain} from './hero-life.js';
 
@@ -28,6 +29,7 @@ export function heroStudy(rig) {
     };
   }
   else {
+    settleCervicalNormals(rig);
     explorerFace(rig);
     rest=explorerHands(rig);
     rig.head.position.y += roma ? .007 : .005;
@@ -41,7 +43,7 @@ export function heroStudy(rig) {
   const lifeId=robot?3:roma?2:1;
   rig.studioIdle=(frame,sway)=>idleWeight(frame,sway,null,rig,lifeId,robot);
   const blendArms=robot?null:rollArms(rig);
-  return (frame,t) => {
+  const perform = (frame,t) => {
     const phase=!robot && frame.state==='roll'?settleRoll(rig,roma):null;
     if (rest) {
       const grip=rest(frame,t);
@@ -130,6 +132,11 @@ export function heroStudy(rig) {
     }
     gesture(rig,frame);
     blendArms?.(null);
+  };
+  if(robot)return perform;
+  return (frame,t)=>{
+    perform(frame,t);
+    rig.driveNeck();
   };
 }
 
