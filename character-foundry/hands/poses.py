@@ -19,7 +19,7 @@ LAYOUT = {
 PROPS = {
     "pinch": dict(shape="sphere", center=(-23, 39, 47), radius=7),
     "fruit": dict(shape="sphere", center=(0, 13, 48), radius=36),
-    "glass": dict(shape="cylinder", center=(0, 27, 36), radius=4, axis=(1, 0, 0), length=128),
+    "glass": dict(shape="cylinder", center=(0, 40, 44), radius=4, axis=(1, 0, 0), length=128),
     "cylinder": dict(shape="cylinder", center=(0, 18, 25), radius=14, axis=(1, 0, 0), length=140),
 }
 # Heading in the palm plane followed by three relative flexions.
@@ -44,12 +44,14 @@ ANGLES = {
         [-0.014, 9.09, 49.694, 32.417],
         [1.027, 6.319, 40.986, 28.31],
     ],
+    # Lift the stem between thumb, index and middle pads. The two
+    # trailing fingers keep their relaxed flexion, clear of the shaft.
     "glass": [
-        [10.95, 20.767, 59.905, 34.693],
-        [0.0, 7.687, 71.717, 52.144],
-        [0.0, 12.064, 80.589, 56.153],
-        [0.0, 13.975, 73.175, 52.345],
-        [0.0, 26.652, 82.904, 55.536],
+        [2.962, 39.59, 31.6, 16.367],
+        [-0.042, 7.98, 51.121, 39.189],
+        [6.109, 5.157, 62.532, 47.774],
+        [4, 3, 52, 36],
+        [10, 13, 60, 34],
     ],
     "cylinder": [
         [16.604, 7.769, 67.0, 69.368],
