@@ -30,10 +30,11 @@ def contours(page):
         const row=cast[i], root=await revision(row,new AbortController().signal);
         try{
           const uni=row.tab==='Uni',guide=row.tab==='Astra';
-          const g=(uni?root.getObjectByName('Mouth lining').parent:
+          const face=(uni?root.getObjectByName('Mouth lining').parent:
             guide?root.getObjectByName('Guide expression'):i===0?root.getObjectByName('sippy-face-sculpt'):
             i===1?root.getObjectsByProperty('name','Roma face and band').find(o=>o.material.metalness<.1):
-            root.getObjectByName('Facial contours')).geometry;
+            root.getObjectByName('Facial contours'));
+          const g=face.geometry;
           const m=uni?heads.get(g.attributes.position.array)():null;
           const p=uni?m.V:g.attributes.position.array;
           const tris=uni?m.indices:guide?null:g.index.array;
@@ -69,17 +70,91 @@ def contours(page):
           const arm=guide?56:28, corner=uni?-7:0;
           const rear=height(corner-arm),angle=height(corner),front=height(corner+arm);
           const degrees=180-(Math.atan2(rear-angle,arm)+Math.atan2(front-angle,arm))*180/Math.PI;
-          // Posterior rise is a jaw-side step proxy. Neck skin and hair
-          // visibility still need a separate profile inspection.
-          result.push({i,name:row.name,width,degrees,rise:rear-angle});
+          root.updateMatrixWorld(true);
+          const T=await import('three'),point=new T.Vector3();
+          const frame=(i>200?face.skeleton.bones[face.parent.userData.equipPanels.y]:face).matrixWorld.clone().invert();
+          const jawY=vertices.reduce((y,v)=>Math.min(y,v[1]),Infinity);
+          const jawZ=vertices.reduce((z,v)=>v[1]<jawY+(guide?22:9)?Math.max(z,v[2]):z,-Infinity);
+          const neckY=jawY-(guide?10:4);
+          let neckZ=-Infinity;
+          // Compare the chin edge and the actual front of the neck
+          // immediately below it in the same head-local profile.
+          function intersect(a,b){
+            const t=(neckY-a[1])/(b[1]-a[1]);
+            if(!(t>=0&&t<=1)||Math.abs(a[0]+t*(b[0]-a[0]))>16)return;
+            const z=a[2]+t*(b[2]-a[2]);
+            // Ignore tools and raised hands beyond the facial envelope.
+            if(z<(guide?180:110))neckZ=Math.max(neckZ,z);
+          }
+          if(uni){
+            const index=m.groups.findIndex(g=>g.name==='Neck');
+            for(let j=m.groups[index].start;j<m.groups[index+1].start;j++){
+              intersect(xyz(m.indices[j]),xyz(m.indices[j%3===2?j-2:j+1]));
+            }
+          }else root.traverse(n=>{
+            if(!n.isMesh||n===face)return;
+            if(i<2&&n.name!=='Subcutaneous torso and neck')return;
+            if(guide&&n.name)return;
+            if(i>200&&n!==face.parent)return;
+            const geo=n.geometry,attr=geo.attributes.position;
+            const points=[],matrix=frame.clone().multiply(n.matrixWorld);
+
+            for(let j=0;j<attr.count;j++){
+              n.getVertexPosition(j,point).applyMatrix4(matrix).multiplyScalar(1000);
+              points.push(point.toArray());
+            }
+            const end=Math.min(geo.drawRange.count,geo.index?.count||attr.count);
+            for(let j=0;j<end;j++){
+              const k=j%3===2?j-2:j+1;
+              const a=points[geo.index?geo.index.getX(j):j],b=points[geo.index?geo.index.getX(k):k];
+              intersect(a,b);
+            }
+          });
+          const step=jawZ-neckZ;
+          result.push({i,name:row.name,width,degrees,step});
+          if(guide){
+            root.userData.animate(2.45,1/60);
+            const {cheekDepth}=await import('../upgrades/guide-portrait.js');
+            const pos=g.attributes.position,lookup=cheekDepth(pos);
+            let maxError=0,bad=0;
+            for(let k=g.drawRange.count-1320;k<g.drawRange.count;k++){
+              const x=pos.getX(k),y=pos.getY(k);
+              let depth=-Infinity;
+              for(let j=0;j<56*360;j+=3){
+                const ax=pos.getX(j),ay=pos.getY(j);
+                const bx=pos.getX(j+1)-ax,by=pos.getY(j+1)-ay;
+                const cx=pos.getX(j+2)-ax,cy=pos.getY(j+2)-ay;
+                const d=bx*cy-by*cx;
+                if(!d)continue;
+                const b=((x-ax)*cy-(y-ay)*cx)/d,c=((y-ay)*bx-(x-ax)*by)/d;
+                if(b>=-1e-6&&c>=-1e-6&&b+c<=1.000001)
+                  depth=Math.max(depth,(1-b-c)*pos.getZ(j)+b*pos.getZ(j+1)+c*pos.getZ(j+2));
+              }
+              const err=Math.abs(lookup(x,y)-depth)*1000;
+              maxError=Math.max(maxError,err);
+              if(err>1)bad++;
+            }
+            if(!(maxError<.001)||bad)throw Error('Lip contact '+[i,maxError,bad]);
+          }
         }finally{dispose(root)}
       }
       return result;
     }""")
 
-# Full mouth-level spans on 65fa60d in local millimetres, rounded up.
-BASE = {0:94.02,1:97.74,3:258.03,4:250.08,274:126.61,307:128.48,
-        308:128.06,27:125.61,33:109.79,39:113.46,40:102.57}
+# Exact triangle spans from the unmodified studio, in local millimetres.
+BASE = {
+    0: 94.00646350233727,
+    1: 97.73096030246646,
+    3: 258.01762619434726,
+    4: 250.0686453301274,
+    274: 126.603978236162,
+    307: 128.4704230333997,
+    308: 128.0502023513592,
+    27: 125.60424403929979,
+    33: 109.78470166814188,
+    39: 113.45072826974277,
+    40: 102.557163974379,
+}
 
 parser = argparse.ArgumentParser()
 parser.add_argument('url')
@@ -166,7 +241,7 @@ with sync_playwright() as pw:
     assert {m["i"] for m in measurements} == set(BASE)
     for m in measurements:
         print(m)
-        assert 0 < m["width"] <= BASE[m["i"]], m
+        assert 0 < m["width"] < BASE[m["i"]], m
         assert 100 < m["degrees"] < 160, m
-        assert m["rise"] > 12, m
+        assert 10 < m["step"] < 110, m
     browser.close()

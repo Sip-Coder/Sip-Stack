@@ -97,7 +97,16 @@ export function jawStudy(face,roma) {
       const r=color.getX(i),green=color.getY(i),b=color.getZ(i);
       color.setXYZ(i,r,green+fade*Math.max(0,r-green),b+fade*Math.max(0,r-b)*.6);
     }
+    // The centre of the underside is visible below the lateral jaw on
+    // the Hero heads. Seat this pad above the hood without moving the neck.
+    const lift=(roma?4.6:7.4)*(1-ramp(point.y,8,27))*
+      (1-ramp(point.z,14,46))*ramp(point.z,-46,-18);
     fitMandible(point,roma?'roma':'sippy');
+    // The raised hood crosses the projected ramus on Sippy. Keep the
+    // external angle above that line, tapering to zero before the chin.
+    const clearance=roma?0:5.6*(1-ramp(point.y,9,27))*
+      (1-ramp(point.z,9,38))*ramp(point.z,-41,-19);
+    point.y+=lift+clearance;
     rest.setXYZ(i,point.x*.001,point.y*.001,point.z*.001);
   }
   const forms=Array.from({length:lips[0].morphTargetInfluences.length+1},(_,j)=>sculpt(rest,roma,j-1));

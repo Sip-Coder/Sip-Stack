@@ -1,5 +1,7 @@
 # Upgrades
 
+[Equip • Visible finger lengths](review/p3-equip.md) · [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · [Packing operator](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-4)
+
 Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `upgrades/` on a local server rooted at `docs/`. The library covers all 576 appearances in [People](../people/README.md). The original thumbnails identify the entries. Opening an entry creates its working version on demand.
 
 [Read the character review and measurements](REVIEW.md)
@@ -328,6 +330,9 @@ Socket positions do not reveal every fingertip intersection. A smooth motion cur
 
 [Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
 
+[Motion · Rolls and object handoffs](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Review](review/hero-roll.md) · [PDF](review/hero-roll.pdf)
+
+[Roll and collar · Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · [Picker release](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra01) · [Host pour](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1)
 [Hummin · Mechanical hands](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-hands.md) · [PDF](review/hummin-hands.pdf)
 
 [Hummin · Hummin bow wrist attachment](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-wrist.md) · [PDF](review/hummin-wrist.pdf)

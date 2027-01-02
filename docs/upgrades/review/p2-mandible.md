@@ -1,16 +1,16 @@
 # Codex P2 · 2A - Cheek and jaw profiles
 
-[Review PDF](p2-mandible.pdf) · 65fa60d on the left, proposed study on the right.
+[Review PDF](p2-mandible.pdf) · f2cbc48 on the left, proposed study on the right.
 
-Main already seats the lips through speech and gives both Heroes a defined angle. The largest remaining issue was the straight underside on Equip. The projected angle reached 180 degrees on both guests. Astra Roma measured 173 degrees and the four Uni samples ranged from 165 to 169.
+The left panels show f2cbc48. The right panels include the merged collar and roll work from #445. A lower central pad hid the lateral angle in the clothed views. The new fit lifts the rear underside and rolls the surface inward below the jaw. Sippy has extra clearance above the hood. Neither the hood nor the neck rig was edited.
 
-The shared studio adjustment preserves the high cheek, tapers below it and blends into a rounded corner under the ear. The fold is a shallow surface change. No hollow is painted. Equip retains its original vertex layout. Guest B's beard follows the same contour. Existing speech and smile drivers remain in charge.
+The lateral section measures 143.21 degrees on Hero Sippy, 131.34 on Astra Sippy, 144.01 on Chef Leo and 140.64 on Jo. All eleven sections stay below 160 degrees. The shortest horizontal step measures 1.08 inches in local model units. These geometry checks do not establish visibility through clothing.
 
-The check slices the lateral skin at three depths and measures the bend in the projected lower envelope. All eleven samples measure 140.25 to 157.95 degrees and narrow at mouth height relative to the baseline. Posterior rise exceeds 0.47 inches in local model coordinates. This is a soft tissue proxy, not a bone measurement or a test of neck clearance.
+The hair-free cut views keep the neck in frame, including Jo at 40, 65 and 90 degrees. Opposite 48 isolates Roma from the other side. Regular clothed views retain the original hair. The corner is subtle on campus. More aggressive fits compressed the underside triangles too far and were rejected.
 
-Inspect Jo at 40 degrees and Roma from the opposite side at 48 degrees with the camera low. Hair still obscures the true side view. Guest A retains a faint crease beside the nose. I see no open seam there. Guest B still has a dense beard rim, addressed separately. The effect on Hero profiles is deliberately subtle.
+The final campus fit passes 3,638,558 triangle comparisons with a minimum normal dot of 0.734 and area ratio of 0.398. Equip uses the post-fit normals below the cheek. Astra now accumulates the full warped facial grid before normalizing. The separate ear fitting is outside this change.
 
-All three quality tiers loaded in a separate smoke check. The campus cheek sweep covered 210 appearances and 2,440 poses without drift. Cloud 10 should review the edge in motion, particularly at the beard and neck. Cloud 07 should use the approved jaw for ear seating. No ear or neck transforms changed.
+All images are project renders. Unchanged clothed baseline views were reused from the previous review. Check the silhouette in the full-size images and the transfer to the neck before approving.
 
 ## Matched renders
 
@@ -21,18 +21,26 @@ All images are original local renders of project-owned studio copies. Each side 
 | [Hero Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · 0° | [desktop](p2-mandible/0-desktop-0.webp) | [tablet](p2-mandible/0-tablet-0.webp) | [phone](p2-mandible/0-phone-0.webp) |
 | [Hero Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · 40° | [desktop](p2-mandible/0-desktop-40.webp) | [tablet](p2-mandible/0-tablet-40.webp) | [phone](p2-mandible/0-phone-40.webp) |
 | [Hero Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · 90° | [desktop](p2-mandible/0-desktop-90.webp) | [tablet](p2-mandible/0-tablet-90.webp) | [phone](p2-mandible/0-phone-90.webp) |
+| [Hero Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Cut 65° | [desktop](p2-mandible/0-desktop-cut65.webp) | [tablet](p2-mandible/0-tablet-cut65.webp) | [phone](p2-mandible/0-phone-cut65.webp) |
+| [Hero Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · Cut 90° | [desktop](p2-mandible/0-desktop-cut90.webp) | [tablet](p2-mandible/0-tablet-cut90.webp) | [phone](p2-mandible/0-phone-cut90.webp) |
 | [Hero Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · 0° | [desktop](p2-mandible/1-desktop-0.webp) | [tablet](p2-mandible/1-tablet-0.webp) | [phone](p2-mandible/1-phone-0.webp) |
 | [Hero Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · 40° | [desktop](p2-mandible/1-desktop-40.webp) | [tablet](p2-mandible/1-tablet-40.webp) | [phone](p2-mandible/1-phone-40.webp) |
 | [Hero Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · 68° | [desktop](p2-mandible/1-desktop-68.webp) | [tablet](p2-mandible/1-tablet-68.webp) | [phone](p2-mandible/1-phone-68.webp) |
 | [Hero Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · 90° | [desktop](p2-mandible/1-desktop-90.webp) | [tablet](p2-mandible/1-tablet-90.webp) | [phone](p2-mandible/1-phone-90.webp) |
+| [Hero Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Cut 65° | [desktop](p2-mandible/1-desktop-cut65.webp) | [tablet](p2-mandible/1-tablet-cut65.webp) | [phone](p2-mandible/1-phone-cut65.webp) |
+| [Hero Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Cut 90° | [desktop](p2-mandible/1-desktop-cut90.webp) | [tablet](p2-mandible/1-tablet-cut90.webp) | [phone](p2-mandible/1-phone-cut90.webp) |
 | [Hero Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · Opposite 48° | [desktop](p2-mandible/1-desktop-other48.webp) | [tablet](p2-mandible/1-tablet-other48.webp) | [phone](p2-mandible/1-phone-other48.webp) |
 | [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · 0° | [desktop](p2-mandible/3-desktop-0.webp) | [tablet](p2-mandible/3-tablet-0.webp) | [phone](p2-mandible/3-phone-0.webp) |
 | [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · 40° | [desktop](p2-mandible/3-desktop-40.webp) | [tablet](p2-mandible/3-tablet-40.webp) | [phone](p2-mandible/3-phone-40.webp) |
 | [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · 90° | [desktop](p2-mandible/3-desktop-90.webp) | [tablet](p2-mandible/3-tablet-90.webp) | [phone](p2-mandible/3-phone-90.webp) |
+| [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · Cut 65° | [desktop](p2-mandible/3-desktop-cut65.webp) | [tablet](p2-mandible/3-tablet-cut65.webp) | [phone](p2-mandible/3-phone-cut65.webp) |
+| [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · Cut 90° | [desktop](p2-mandible/3-desktop-cut90.webp) | [tablet](p2-mandible/3-tablet-cut90.webp) | [phone](p2-mandible/3-phone-cut90.webp) |
 | [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · 0° | [desktop](p2-mandible/4-desktop-0.webp) | [tablet](p2-mandible/4-tablet-0.webp) | [phone](p2-mandible/4-phone-0.webp) |
 | [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · 40° | [desktop](p2-mandible/4-desktop-40.webp) | [tablet](p2-mandible/4-tablet-40.webp) | [phone](p2-mandible/4-phone-40.webp) |
 | [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · 68° | [desktop](p2-mandible/4-desktop-68.webp) | [tablet](p2-mandible/4-tablet-68.webp) | [phone](p2-mandible/4-phone-68.webp) |
 | [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · 90° | [desktop](p2-mandible/4-desktop-90.webp) | [tablet](p2-mandible/4-tablet-90.webp) | [phone](p2-mandible/4-phone-90.webp) |
+| [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · Cut 65° | [desktop](p2-mandible/4-desktop-cut65.webp) | [tablet](p2-mandible/4-tablet-cut65.webp) | [phone](p2-mandible/4-phone-cut65.webp) |
+| [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · Cut 90° | [desktop](p2-mandible/4-desktop-cut90.webp) | [tablet](p2-mandible/4-tablet-cut90.webp) | [phone](p2-mandible/4-phone-cut90.webp) |
 | [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · Opposite 48° | [desktop](p2-mandible/4-desktop-other48.webp) | [tablet](p2-mandible/4-tablet-other48.webp) | [phone](p2-mandible/4-phone-other48.webp) |
 | [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · 0° | [desktop](p2-mandible/274-desktop-0.webp) | [tablet](p2-mandible/274-tablet-0.webp) | [phone](p2-mandible/274-phone-0.webp) |
 | [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · 40° | [desktop](p2-mandible/274-desktop-40.webp) | [tablet](p2-mandible/274-tablet-40.webp) | [phone](p2-mandible/274-phone-40.webp) |
@@ -46,6 +54,8 @@ All images are original local renders of project-owned studio copies. Each side 
 | [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · 0° | [desktop](p2-mandible/27-desktop-0.webp) | [tablet](p2-mandible/27-tablet-0.webp) | [phone](p2-mandible/27-phone-0.webp) |
 | [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · 40° | [desktop](p2-mandible/27-desktop-40.webp) | [tablet](p2-mandible/27-tablet-40.webp) | [phone](p2-mandible/27-phone-40.webp) |
 | [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · 90° | [desktop](p2-mandible/27-desktop-90.webp) | [tablet](p2-mandible/27-tablet-90.webp) | [phone](p2-mandible/27-phone-90.webp) |
+| [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · Cut 65° | [desktop](p2-mandible/27-desktop-cut65.webp) | [tablet](p2-mandible/27-tablet-cut65.webp) | [phone](p2-mandible/27-phone-cut65.webp) |
+| [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · Cut 90° | [desktop](p2-mandible/27-desktop-cut90.webp) | [tablet](p2-mandible/27-tablet-cut90.webp) | [phone](p2-mandible/27-phone-cut90.webp) |
 | [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · 0° | [desktop](p2-mandible/33-desktop-0.webp) | [tablet](p2-mandible/33-tablet-0.webp) | [phone](p2-mandible/33-phone-0.webp) |
 | [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · 40° | [desktop](p2-mandible/33-desktop-40.webp) | [tablet](p2-mandible/33-tablet-40.webp) | [phone](p2-mandible/33-phone-40.webp) |
 | [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · 90° | [desktop](p2-mandible/33-desktop-90.webp) | [tablet](p2-mandible/33-tablet-90.webp) | [phone](p2-mandible/33-phone-90.webp) |
@@ -55,3 +65,6 @@ All images are original local renders of project-owned studio copies. Each side 
 | [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · 0° | [desktop](p2-mandible/40-desktop-0.webp) | [tablet](p2-mandible/40-tablet-0.webp) | [phone](p2-mandible/40-phone-0.webp) |
 | [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · 40° | [desktop](p2-mandible/40-desktop-40.webp) | [tablet](p2-mandible/40-tablet-40.webp) | [phone](p2-mandible/40-phone-40.webp) |
 | [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · 90° | [desktop](p2-mandible/40-desktop-90.webp) | [tablet](p2-mandible/40-tablet-90.webp) | [phone](p2-mandible/40-phone-90.webp) |
+| [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · Cut 40° | [desktop](p2-mandible/40-desktop-cut40.webp) | [tablet](p2-mandible/40-tablet-cut40.webp) | [phone](p2-mandible/40-phone-cut40.webp) |
+| [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · Cut 65° | [desktop](p2-mandible/40-desktop-cut65.webp) | [tablet](p2-mandible/40-tablet-cut65.webp) | [phone](p2-mandible/40-phone-cut65.webp) |
+| [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13) · Cut 90° | [desktop](p2-mandible/40-desktop-cut90.webp) | [tablet](p2-mandible/40-tablet-cut90.webp) | [phone](p2-mandible/40-phone-cut90.webp) |

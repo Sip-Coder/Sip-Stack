@@ -1,16 +1,16 @@
 # Codex P2 · 2B - Moving lip margins and enamel
 
-[Review PDF](p2-mouths.pdf) · 7b4f3e1 on the left, proposed study on the right.
+[Review PDF](p2-mouths.pdf) · 5ba9251 on the left, proposed study on the right.
 
-The studio already had upper enamel and a moving mouth lining. Retain the authored speech and smile controls. The jaw and cheek fit stays fixed. The mouth pass adds rose pigment, a narrow light rim, fine roughness lines and a wetter centre to the lower lip. Equip receives its tint after the studio finish.
+These panels compare the reviewed #448 head 5ba9251 on the left with the corrected stack on the right. Both sides use studio materials. Sippy and Roma use a timed silent articulation of "Sip slowly" at 0.75 seconds. This review driver blends their existing lip, teeth and skin shapes on Idle. It is not an audio track or an Emote capture. Guest A and Chef Leo use their existing speech.
 
-Hero and Equip geometry gains shallow upper-lip relief and paired philtrum columns. Sippy's enamel originally passed about 0.036 inches below one sealed corner. Clipping each key to the opening keeps both Hero enamel strips inside the moving margin.
+The upper recess has a darker gradient. A wider tongue rises toward a softly lit ridge. Central lower incisors have warm enamel and a narrow gum strip. The lower row fades well before the corners. These are details on the moving lining. The teeth do not have separate rigid bodies.
 
-A shaded tongue, gum line and restrained lower enamel follow the existing lining. Lower teeth and tongue are surface detail on that lining, without independent tooth or tongue meshes. The guide and campus variants retain their original lip geometry.
+Guest A uses the Equip shader. Its border feathers inward so tint does not end on a triangle edge. Chef Leo uses the campus lining. Its vertical coordinates now follow the physical opening instead of uniform row numbers. Shade under the moustache reduces both enamel bands. In the central sample the upper peak fell from 40.5 to 13.5 percent and the lower peak is 13.8 percent. Both must stay below 20 percent.
 
-The Chromium test sweeps 11.8 seconds and renders each largest sampled aperture with the studio surface applied. Of 1,140 interior samples across four actors, the lowest relative luminance is 7.68 percent after linearising sRGB. The check covers the middle half of the opening. It checks 309 Hero enamel points at peak and 3,738 moving lining points on Guest A and Chef Leo.
+At the largest sampled aperture, median linear luminance at the back is 6.2 percent for Sippy, 6.6 for Roma, 6.1 for Guest A and 5.9 for Chef Leo. Tongue medians are 15 to 19 percent. Chef Leo's lower enamel measures 11.8 percent. The regression checks four central bands plus 1,140 samples across the middle half of the four openings.
 
-The Heroes use Emote, their available open-mouth action. Guest A and Chef Leo are speaking. Full and detail views use fixed lighting. Guest A uses the studio finish, while Heroes and Chef Leo show the isolated builders. The visual checks do not cover every phoneme. Review the mouth corners under other lighting before approval.
+Review the corners during the rounded vowel and Chef Leo's lip under the moustache. These measurements cover one lighting setup and do not certify every expression.
 
 ## Matched renders
 
