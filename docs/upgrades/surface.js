@@ -392,6 +392,8 @@ export async function createSurface(root, row, signal) {
     for (const [node, pair] of bindings) node.material=pair.original;
   }
   return {
+    batchVariant(node){ return bindings.get(node)?.improved?.uuid; },
+    prepareBatches(){ root.traverse(prepare); },
     apply({detail=1, sheen=1, palette='original'}) {
       uniforms.labResponse.value.set(detail,sheen);
       if (palettes[palette]) uniforms.labDye.value.copy(palettes[palette]);

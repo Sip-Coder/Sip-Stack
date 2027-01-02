@@ -26,7 +26,12 @@ for (const entry of collection) {
     } catch { /* Skip only the malformed record. */ }
   }
 }
-const view = {speed:1, mode:'split'};
+const modeKey=prefix+'view';
+const view={speed:1,mode:matchMedia('(max-width:600px)').matches?'upgrade':'split'};
+try {
+  const mode=localStorage.getItem(modeKey);
+  if(['original','upgrade','split'].includes(mode))view.mode=mode;
+} catch { /* Storage is optional. */ }
 let current, study, stage, revision = 0;
 let matches = collection, limit = 48;
 const viewport = one('.viewport');
@@ -84,7 +89,10 @@ for (const group of all('[data-setting]')) {
     const button = event.target.closest('button');
     if (!button) return;
     const key = group.dataset.setting;
-    if (key === 'mode') view.mode = button.value;
+    if (key === 'mode') {
+      view.mode=button.value;
+      try { localStorage.setItem(modeKey,view.mode); } catch { /* Session only. */ }
+    }
     else if (key === 'review') { study.review = button.value; save(); }
     else { adjust(key,button.value); render(); return; }
     configure();

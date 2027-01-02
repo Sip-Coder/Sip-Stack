@@ -245,7 +245,9 @@ export function createStage(host, onState) {
     node.castShadow = node.receiveShadow = true;
   }
 
+  let checkReference,checkStudy;
   function renderPass(x, upgraded) {
+    (upgraded?checkStudy:checkReference)?.();
     root.visible = !upgraded;
     second.visible = upgraded;
     const light = upgraded && Object.hasOwn(lights,settings.light) ? settings.light : 'gallery';
@@ -366,7 +368,8 @@ export function createStage(host, onState) {
   function resize() {
     const parts = settings.mode === 'split' ? 2 : 1;
     const css = Math.max(1,host.clientWidth*host.clientHeight);
-    const density = Math.min(devicePixelRatio,quality.dpr,Math.sqrt(quality.pixels/css));
+    const budget=Math.min(quality.pixels,matchMedia('(max-width:600px)').matches?520000:1450000);
+    const density = Math.min(devicePixelRatio,quality.dpr,Math.sqrt(budget/css));
     width = Math.round(host.clientWidth*density/parts);
     height = Math.round(host.clientHeight*density);
     if (!width || !height) return;
@@ -776,6 +779,7 @@ export function createStage(host, onState) {
     pointers.clear();
     if (root) {
       pivot.remove(root,second);
+      checkReference=checkStudy=null;
       surface.dispose();
       dispose(root);
       dispose(second);
@@ -803,13 +807,23 @@ export function createStage(host, onState) {
       signal.throwIfAborted();
       // Restrict fitting to revision(). The reference must retain the
       // same mesh and animation as a fresh People load.
+      let optimize;
+      if(entry.tab==='Heroes')optimize=(await import('./hero-batches.js')).batchHero;
+      else if(['Uni','Sip Academy','Sip Equip','Village'].includes(entry.tab))
+        optimize=(await import('./scene-optimize.js')).optimizeScene;
+      signal.throwIfAborted();
       finish = await createSurface(version,entry,signal);
       signal.throwIfAborted();
       root = object;
       second = version;
       surface = finish;
       row = entry;
+      // Derive the shared camera from the untouched reference bounds.
+      // Axis-aligned boxes of combined meshes can overestimate a tilted limb.
       fit();
+      checkReference=optimize?.(object,{tier});
+      checkStudy=optimize?.(version,{tier,finish});
+      finish.prepareBatches?.();
       if (row.tab === 'ISG') visitor = visitorFrame(root, second, tier === 'low');
       pivot.add(root,second);
       elapsed = 0;
