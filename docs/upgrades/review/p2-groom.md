@@ -1,16 +1,16 @@
-# Codex P2 · 2C - Beard edges and brow growth
+# Codex P2 · 2C - Beard coverage and brow fibres
 
-[Review PDF](p2-groom.pdf) · 12a2079 on the left, proposed study on the right.
+[Review PDF](p2-groom.pdf) · e9b6272 on the left, proposed study on the right.
 
-Main already has growth fibres for Astra and ISG, and campus has separate brow grooming. This pass leaves those families intact. It targets the hard Equip eyebrow ribbons and the irregular cutout on Guest B.
+Guest B and the espresso barista are shown against e9b6272. Each pair of brows now uses 1,024 tapered fibres. The roots and middle arch are wider. The tips still taper toward the temples.
 
-The beard keeps a continuous interior. The shader fades to approximately one-third coverage at the boundary, with a narrower band at the lip. A tapered overlap joins the moustache into the beard. Short guard hairs use triangle coordinates on the moving cheeks. Highlights use the existing hair colour.
+At 0.2 seconds on the previous branch, 73 of 413 strand bases were farther than 0.039 inches from the nearest posed beard triangle. The worst gap across four sampled times was 2.04 inches. A rigid corner of a mixed-weight triangle could supply a zero bone ID where the interpolated root needed the jaw bone.
 
-The barista and Guest B each have 648 tapered brow hairs. Each root follows the four nearest guide points on the existing brow grid. Growth rises near the nose and lies flatter at the outer arch. The original vertex order remains intact.
+The new sampler excludes the transparent lip and cheek margins. Roots follow their own triangle after skinning. The regression checks the midpoint of every strand base, the growth mask and the head and jaw transforms. It evaluates the shader correction numerically. The 13 samples include a return to the first pose.
 
-The motion test samples 13 poses, including a return to the first pose. Both brows and all 413 cheek hairs moved with zero measured replay drift in bind space. The longest brow strand measured under 0.26 inches. The longest cheek hair measured 0.15 inches.
+Guest B has 5,207 short hairs. The regression counts 421 at the lip, 1,734 at the chin, 2,066 along the jaw and 986 higher on the cheek. The largest calculated contact error was below 0.000004 inches. Replay drift was zero.
 
-Compare the 20 degree raised view under the fringe and the beard in profile. The short fibres are triangles, so the finest tips can soften at phone size. The interior remains a shaded shell. Check density against hair colour before approval.
+The beard still uses a shaded interior. Inspect the short silhouette hairs against the collar and the softened angle under the ear, particularly on the phone. These are renders of project assets with procedurally generated fibres.
 
 ## Matched renders
 

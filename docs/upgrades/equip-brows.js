@@ -24,16 +24,17 @@ export function combBrows(root,first,headIndex){
       tones.push(tint.r,tint.g,tint.b);
       bones.push(headIndex,0,0,0);weights.push(1,0,0,0);
     };
-    for(let k=0;k<324;k++){
-      const u=.017+.97*Math.pow(k/324,1.25);
+    for(let k=0;k<512;k++){
+      const u=.017+.97*Math.pow(k/512,1.32);
       const seed=Math.abs(Math.sin((k+start)*12.9898)*43758.5453)%1;
       const v=.03+seed*(.67+.22*u);
       const slope=.30-.27*u+.095*Math.cos(17*k);
       const length=.042+.036*u+.014*Math.cos(k*2);
       const gain=.84+.47*Math.sin(k*3.1)**2;
       anchor(u,v,gain);
-      anchor(u-.004,v+.086,gain*.95);
-      anchor(u+length,v+slope,gain*1.42);
+      const fullness=1-T.MathUtils.smoothstep(u,.48,.94);
+      anchor(u-.004-.004*fullness,v+.095+.058*fullness,gain*.95);
+      anchor(u+length,v+slope,gain*1.26);
     }
   }
   for(let k=0;k<index.count;k+=3){
