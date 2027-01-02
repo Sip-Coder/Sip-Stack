@@ -82,9 +82,9 @@ const pigment = /* glsl */`
   clothRelief += fitted * vPanel.y * (.42 * piping * stitch - .24 * shadow);
 
   // The face mask excludes tools, glasses and flesh-coloured garment trim.
-  float cheek = 1. - smoothstep(.009,.044,length(vec2(side-.048, y-.097)));
+  float cheek = 1. - smoothstep(.005,.027,length(vec2(side-.047, y-.105)));
   float warmthMask = skin * vPanel.w * smoothstep(.021,.064,vRest.z);
-  diffuseColor.rgb *= vec3(1.) + uDetail * warmthMask * cheek * vec3(.09,-.065,-.041);
+  diffuseColor.rgb *= vec3(1.) + uDetail * warmthMask * cheek * vec3(.044,-.023,-.017);
 
   // Under-eye tissue, the fold under the lower lip and the recess at
   // either side of the nose retain a little occlusion under broad light.
@@ -99,7 +99,7 @@ const pigment = /* glsl */`
   float labial=exp(-.047*creaseX*creaseX-.004*pow(abs(cheekUV.y-82.),2.));
   float philtrum=exp(-.062*cheekUV.x*cheekUV.x-.03*pow(abs(cheekUV.y-80.),2.));
   vec3 contour=vec3(.14,.2,.18)*socket+vec3(.079,.101,.095)*tear
-    +vec3(.16,.21,.2)*subLip+vec3(.079,.133,.11)*labial+vec3(.09,.14,.14)*philtrum;
+    +vec3(.16,.21,.2)*subLip+vec3(.032,.051,.041)*labial+vec3(.09,.14,.14)*philtrum;
   diffuseColor.rgb *= 1.-uDetail*warmthMask*contour;
 
   // Strand direction follows the sculpted hair sections and changes with

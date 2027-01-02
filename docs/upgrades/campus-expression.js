@@ -1,5 +1,6 @@
 // Both campus editions have the same high-resolution facial patches. These
 // edits happen before skinning in the selected studio copy's own cm frame.
+import {fitMandible,turnJaw} from './mandible.js';
 import {ears} from './campus-ear.js';
 import {flexNape,trimNape} from './nape.js';
 import {articulation} from './campus-speech.js';
@@ -42,7 +43,7 @@ function patches(m,name='Portrait') {
 // Soften the sharp tip and the step under the lower lip in the authored
 // profile. Work in the identity's unscaled facial coordinates so the
 // nostrils, lips and facial hair all follow the underlying skin.
-function profile({V,N,head,man,spec},base,end) {
+function profile({V,N,head,man,spec},base,end,id) {
   const {width,length,drop,bridge,nose,bulb,chin}=spec.identity;
   // The rings under the cheekbone also form the back of the skull.
   // Let the jaw climb towards the ear instead of carrying the full
@@ -72,6 +73,16 @@ function profile({V,N,head,man,spec},base,end) {
     const columella=bell(x/.6)*bell((y+3.89+drop)/.63);
     V[i+2]+=gate*(.18*columella+.31*fold-(.22+.46*chin)*point-
       (man?.64:.57)*nose*tip-(man?.54:.31)*bridge*root);
+  }
+  const point=new T.Vector3();
+  for(let i=base.from;i<end;i+=3){
+    point.set(10*V[i],10*(V[i+1]-head),10*V[i+2]);
+    if(point.y>=-38)continue;
+    fitMandible(point,'campus');
+    if(id===0||id===13)turnJaw(point,'campus',id===13);
+    V[i]=point.x*.1;
+    V[i+1]=head+point.y*.1;
+    V[i+2]=point.z*.1;
   }
   easeJaw(V,base,end);
   // Rebuild the surface normals on the wrapped facial grid. The features
@@ -377,7 +388,7 @@ export function expression(m,actor,id) {
   contours(m,actor,parts,indices);
   sculpt(m,actor,parts,indices);
   cartilage(m,parts.at(-1).to);
-  profile(m,parts[0],parts.at(-1).to);
+  profile(m,parts[0],parts.at(-1).to,id);
   trimNape(m);
   const locks=patches(m,'Hair');
   const earpieces=ears(m,actor,parts,indices,locks);
@@ -387,6 +398,15 @@ export function expression(m,actor,id) {
     const {width,rows}=patch;
     if((width===4&&(rows===9||rows===12))||(width===8&&rows===14)||(width===49&&rows===15)) {
       locks.push({...patch,beard:true});
+    }
+  }
+  // Sweep Jo's bob behind the jaw before the comb builds its strands.
+  if(id===13){
+    const hair=m.groups.find(g=>g.name==='Hair');
+    for(let i=hair.from;i<hair.to;i+=3){
+      const drop=ease((head-V[i+1]+1)/8);
+      const forward=ease((V[i+2]+8)/12);
+      V[i+2]-=drop*forward*6.8;
     }
   }
   const cut=groom(m,actor,locks);

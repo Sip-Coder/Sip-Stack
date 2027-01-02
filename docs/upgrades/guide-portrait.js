@@ -1,3 +1,4 @@
+import {fitMandible,turnJaw} from './mandible.js';
 import * as T from 'three';
 import {guideHand} from './guide-hand.js';
 import {guideHair} from './guide-hair.js';
@@ -91,11 +92,11 @@ const skinLight=/* glsl */`
   if(estateUV.z==1.) {
     float arch=exp(-pow(abs(x-61.)/43.,2.));
     float socket=arch*exp(-pow(abs(y-6.)/27.,2.));
-    float flush=exp(-pow(abs(x-78.)/47.,2.)-pow(abs(y+53.)/25.,2.));
+    float flush=exp(-pow(abs(x-79.)/37.,2.)-pow(abs(y+46.)/21.,2.));
     float philtrum=exp(-pow(x/8.,2.)-pow(abs(y+74.)/8.,2.));
     float under=exp(-pow(x/42.,2.)-pow(abs(y+114.)/9.,2.));
     diffuseColor.rgb*=vec3(.987,.981,.956)*(1.-.13*socket-.082*philtrum-.076*under);
-    diffuseColor.gb*=1.-.077*flush;
+    diffuseColor.gb*=1.-.039*flush;
   } else if(estateUV.z==2.) {
     float stroke=314.*uv.x+2.1*sin(127.*uv.x)+uv.y*(1.+17.*uv.x);
     float fine=cos(stroke)*(1.-smoothstep(.58,3.6,fwidth(stroke)));
@@ -234,27 +235,34 @@ function eyes(node,roma) {
 // cheek. Linear interpolation in space cuts the lip corners into that arc.
 // Intersect the moving latitude rings and the actual diagonal of their
 // covering triangle to keep the mouth just outside the head at every blend.
-function cheekDepth(p,x,y) {
-  const stride=60*6;
-  let lo=0,hi=55;
-  while(hi-lo>1) {
-    const j=(lo+hi)>>1;
-    if(y>=p.getY(stride*j))lo=j;
-    else hi=j;
+export function cheekDepth(p) {
+  // The lower rings are no longer planar. Bin actual projected triangles
+  // by height once per pose, then take the frontmost hit in each column.
+  const bands=new Map();
+  for(let i=0;i<56*360;i+=3){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const a=p.getX(i+1)-x,b=p.getY(i+1)-y,c=p.getX(i+2)-x,d=p.getY(i+2)-y;
+    const det=a*d-b*c;
+    if(!det||Math.min(y,y+b,y+d)>-.01||Math.max(z,p.getZ(i+1),p.getZ(i+2))<0)continue;
+    const hit={x,y,z,a,b,c,d,det,dz:p.getZ(i+1)-z,ez:p.getZ(i+2)-z,
+      left:x+Math.min(0,a,c),right:x+Math.max(0,a,c)};
+    const last=Math.floor(Math.max(y,y+b,y+d)*200);
+    for(let row=Math.floor(Math.min(y,y+b,y+d)*200);row<=last;row++){
+      if(!bands.has(row))bands.set(row,[]);
+      bands.get(row).push(hit);
+    }
   }
-  const row=lo*stride;
-  const v=(y-p.getY(row))/(p.getY(row+2)-p.getY(row));
-  lo=0;hi=46;
-  while(hi-lo>1) {
-    const j=(lo+hi)>>1,k=row+6*j;
-    if(x>=p.getX(k)*(1-v)+p.getX(k+5)*v)lo=j;
-    else hi=j;
-  }
-  const i=row+6*lo;
-  const mid=p.getX(i)*(1-v)+p.getX(i+2)*v;
-  const z=p.getZ(i)*(1-v)+p.getZ(i+2)*v;
-  const k=x>mid?i:i+4;
-  return z+(x-mid)*(p.getZ(k+1)-p.getZ(k))/(p.getX(k+1)-p.getX(k));
+  return (x,y)=>{
+    let depth=-Infinity;
+    for(const h of bands.get(Math.floor(y*200))||[]){
+      if(x<h.left||x>h.right)continue;
+      const dx=x-h.x,dy=y-h.y;
+      const u=(dx*h.d-dy*h.c)/h.det,v=(dy*h.a-dx*h.b)/h.det;
+      if(u>=-1e-6&&v>=-1e-6&&u+v<=1.000001)
+        depth=Math.max(depth,h.z+u*h.dz+v*h.ez);
+    }
+    return depth;
+  };
 }
 
 function smile(node,roma) {
@@ -281,12 +289,47 @@ function smile(node,roma) {
   // The adapter caches stationary keys. Reapply the lower-lip motion
   // from the unmodified blend each frame, including when seeking back.
   const source=new Float32Array(3*(n-lip));
-  let pose,next,mix,previousLift;
+  const point=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+  // Each shared grid corner occurs in several unindexed triangles.
+  // Accumulate their oriented area vectors before writing normals.
+  const groups=new Map(),shared=[];
+  for(let k=0;k<face;k++){
+    const key=point.fromBufferAttribute(p,k).toArray().join(',');
+    if(!groups.has(key))groups.set(key,new T.Vector3());
+    shared.push(groups.get(key));
+  }
+  function fit(){
+    for(const v of groups.values())v.setScalar(0);
+    for(let k=0;k<face;k++){
+      point.fromBufferAttribute(p,k).multiplyScalar(1000);
+      fitMandible(point,roma?'guideRoma':'guide');
+      turnJaw(point,roma?'guideRoma':'guide');
+      p.setXYZ(k,point.x*.001,point.y*.001,point.z*.001);
+    }
+    const normal=g.attributes.normal;
+    for(let k=0;k<face;k+=3){
+      a.fromBufferAttribute(p,k);
+      b.fromBufferAttribute(p,k+1).sub(a);
+      c.fromBufferAttribute(p,k+2).sub(a);
+      b.cross(c);
+      if(b.dot(a.fromBufferAttribute(normal,k))<0)b.negate();
+      for(let j=k;j<k+3;j++)shared[j].add(b);
+    }
+    for(const v of groups.values())v.normalize();
+    for(let k=0;k<face;k++){
+      const v=shared[k];
+      if(v.lengthSq()>.5)normal.setXYZ(k,v.x,v.y,v.z);
+    }
+    normal.needsUpdate=true;
+  }
+  let pose,next,mix,previousLift,depth;
   return t=>{
     const state=node.userData;
     const changed=pose!==state.pose||mix!==state.mix||next!==state.next;
     if(changed) {
       pose=state.pose;mix=state.mix;next=state.next;
+      fit();
+      depth=cheekDepth(p);
       source.set(p.array.subarray(3*lip,3*n));
       for(let k=face;k<lip;k++)if(uv.getZ(k)===8)astraSurface.setX(k,0);
       astraSurface.array.fill(4,teeth,dark);
@@ -304,7 +347,7 @@ function smile(node,roma) {
       const pad=4*u*(1-u);
       const weight=kind===4?1:kind===6?.67*v:kind===7?.67+.33*v:0;
       const y=source[3*(k-lip)+1]+lift*weight*pad;
-      const z=cheekDepth(p,p.getX(k),y);
+      const z=depth(p.getX(k),y);
       const fade=kind===3?v:kind===4?1-v:0;
       const margin=.00042-.00057*fade**3;
       p.setXYZ(k,p.getX(k),y,Math.max(z+margin,source[3*(k-lip)+2]));

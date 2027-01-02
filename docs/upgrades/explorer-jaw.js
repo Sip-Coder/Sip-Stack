@@ -1,3 +1,4 @@
+import {fitMandible,turnJaw} from './mandible.js';
 import {profile} from './explorer-profile.js';
 import {nares,lineMouth} from './explorer-mouth.js';
 import * as T from 'three';
@@ -83,7 +84,31 @@ export function jawStudy(face,roma) {
     m=>m.morphTargetInfluences?.length===5&&[99,231].includes(m.geometry.attributes.position.count));
   const g=skin.geometry;
   if(roma)smoothBridge(g);
-  const forms=Array.from({length:lips[0].morphTargetInfluences.length+1},(_,j)=>sculpt(g.attributes.position,roma,j-1));
+  const rest=g.attributes.position.clone(),point=new T.Vector3();
+  for(let i=0;i<rest.count;i++){
+    point.fromBufferAttribute(rest,i).multiplyScalar(1000);
+    // Relax the existing cheek pigment without painting a dark hollow.
+    // Limit the edit to the front skin, away from brow and band trim.
+    const color=g.attributes.color;
+    if(color && point.z>28 && point.y<75){
+      const fade=.21*bell(abs(point.x)-37,19)*bell(point.y-49,15);
+      const r=color.getX(i),green=color.getY(i),b=color.getZ(i);
+      color.setXYZ(i,r,green+fade*Math.max(0,r-green),b+fade*Math.max(0,r-b)*.6);
+    }
+    // The centre of the underside is visible below the lateral jaw on
+    // the Hero heads. Seat this pad above the hood without moving the neck.
+    const lift=(roma?4.6:7.4)*(1-ramp(point.y,8,27))*
+      (1-ramp(point.z,14,46))*ramp(point.z,-46,-18);
+    fitMandible(point,roma?'roma':'sippy');
+    // The raised hood crosses the projected ramus on Sippy. Keep the
+    // external angle above that line, tapering to zero before the chin.
+    const clearance=roma?0:5.6*(1-ramp(point.y,9,27))*
+      (1-ramp(point.z,9,38))*ramp(point.z,-41,-19);
+    point.y+=lift+clearance;
+    turnJaw(point,roma?'roma':'sippy');
+    rest.setXYZ(i,point.x*.001,point.y*.001,point.z*.001);
+  }
+  const forms=Array.from({length:lips[0].morphTargetInfluences.length+1},(_,j)=>sculpt(rest,roma,j-1));
   // The nostril threads share Roma's skin batch. Seat them against
   // the rounded shell alone, excluding the trim from the depth lookup.
   const shell=roma?72*46*6*4:g.index.count;
