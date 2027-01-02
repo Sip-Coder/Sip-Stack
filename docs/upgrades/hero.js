@@ -1,3 +1,4 @@
+import {settleRoll,rollArms} from './hero-roll.js';
 import {humminRobotHands} from './hummin-hands.js';
 import {servoHands} from './servo-hands.js';
 import {explorerHands} from './hero-hands.js';
@@ -36,7 +37,9 @@ export function heroStudy(rig) {
   const {sin,cos,PI} = Math;
   const lifeId=robot?3:roma?2:1;
   rig.studioIdle=(frame,sway)=>idleWeight(frame,sway,null,rig,lifeId,robot);
+  const blendArms=robot?null:rollArms(rig);
   return (frame,t) => {
+    const phase=!robot && frame.state==='roll'?settleRoll(rig,roma):null;
     if (rest) {
       const grip=rest(frame,t);
       fingers(frame,grip);
@@ -55,7 +58,7 @@ export function heroStudy(rig) {
       rig.watchFocus?.(0);
       rig.settleCollar?.(rig.head.rotation.x);
     }
-    if (frame.state === 'roll') return; // preserve the tuck and ground hull
+    if (frame.state === 'roll') return blendArms?.(phase);
     const run = Math.min(1,frame.speed / 3.6);
     const moving = Math.min(1,frame.speed / 1.25);
     const free = frame.emote < 0 ? 1 : 1 - Math.sin(frame.emote * Math.PI) ** 2;
@@ -123,6 +126,7 @@ export function heroStudy(rig) {
       hand.rotation.x += .084*moving*s*sin(p-.61);
     }
     gesture(rig,frame);
+    blendArms?.(null);
   };
 }
 
