@@ -35,12 +35,27 @@ def complete_mp4(data):
     return {b"ftyp", b"moov", b"mdat"} <= found
 
 
-def matches_type(actual, expected):
+def has_signature(data, mime):
+    if mime == "image/png":
+        return (data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+                and data.endswith(b"\x00\x00\x00\x00IEND\xaeB\x60\x82"))
+    if mime == "image/jpeg":
+        return data.startswith(b"\xff\xd8\xff") and data.endswith(b"\xff\xd9")
+    if mime == "image/gif":
+        return data[:6] in (b"GIF87a", b"GIF89a") and data.endswith(b";")
+    if mime == "image/webp":
+        return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    return mime == "video/mp4" and complete_mp4(data)
+
+
+def matches_type(actual, expected, data=None):
     aliases = {"image/jpeg": {"image/jpg", "image/pjpeg"},
                "image/png": {"image/x-png"},
                "video/mp4": {"application/mp4", "video/x-m4v"}}
-    return actual.lower().split(";")[0].strip() in (
-        {expected, "application/octet-stream"} | aliases.get(expected, set()))
+    actual = actual.lower().split(";")[0].strip()
+    if actual == "application/octet-stream":
+        return data is not None and has_signature(data, expected)
+    return actual == expected or actual in aliases.get(expected, set())
 
 
 def check_graph(graph):
@@ -67,7 +82,7 @@ class Client:
                 raw = response.read(limit + 1)
                 if len(raw) > limit or not raw:
                     raise ComfyError("Oversize or empty response")
-                if binary and not matches_type(response.headers.get_content_type(), binary):
+                if binary and not matches_type(response.headers.get_content_type(), binary, raw):
                     raise ComfyError(f"Expected {binary}")
                 return raw if binary else json.loads(raw)
         except error.HTTPError as exc:
@@ -125,12 +140,7 @@ class Client:
                 raise ComfyError("Unsupported format")
             query = parse.urlencode({k: img.get(k, "") for k in ("filename", "subfolder", "type")})
             data = self._get("/view?" + query, binary=mime)
-            valid = {".mp4": complete_mp4(data) if suffix == ".mp4" else False,
-                     ".gif": data[:6] in (b"GIF87a", b"GIF89a") and data.endswith(b";"),
-                     ".png": data.startswith(b"\x89PNG\r\n\x1a\n") and data[-8:-4] == b"IEND",
-                     ".webp": data[:4] == b"RIFF" and data[8:12] == b"WEBP",
-                     ".jpg": data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9")}
-            if not valid.get(suffix, valid[".jpg"]):
+            if not has_signature(data, mime):
                 raise ComfyError("Media signature mismatch")
             target = directory / f"asset-{i:03}{suffix}"
             target.write_bytes(data)

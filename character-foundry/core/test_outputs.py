@@ -26,3 +26,28 @@ class OutputTests(TestCase):
                     client.retrieve({1:{"text":[value,"{}"]}}, Path(d)/"bad")
             with self.assertRaises(ComfyError):
                 client.retrieve({1:{"text":["{}"]}}, Path(d)/"bad", expect_image=True)
+
+    def test_binary_image_signatures(self):
+        from io import BytesIO
+        from PIL import Image
+
+        payloads = {}
+        for kind in ("png", "jpeg"):
+            buf = BytesIO()
+            Image.new("RGB", (2, 2)).save(buf, kind)
+            payloads[kind] = buf.getvalue()
+        generic = "application/octet-stream"
+        for kind, data in payloads.items():
+            mime = "image/" + kind
+            self.assertFalse(matches_type(generic, mime))
+            self.assertTrue(matches_type(generic, mime, data))
+            with patch("comfy.request.urlopen") as urlopen:
+                response = urlopen.return_value.__enter__.return_value
+                response.headers.get_content_type.return_value = generic
+                response.read.return_value = data
+                self.assertEqual(Client()._get("/view", binary=mime), data)
+                for bad in (b"<html>", data[1:], data[:-1],
+                            payloads["jpeg" if kind == "png" else "png"]):
+                    response.read.return_value = bad
+                    with self.assertRaises(ComfyError):
+                        Client()._get("/view", binary=mime)
