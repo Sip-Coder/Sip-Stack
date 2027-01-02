@@ -1,5 +1,7 @@
 # Upgrades
 
+Equip cervical study · [Packing operator](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-4) · [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · [Coffee barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-28)
+
 Hat fit studies · [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · [Academy Ben](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-5) · [Harvester](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-harvester) · [Packing operator](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-4)
 
 Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `upgrades/` on a local server rooted at `docs/`. The library covers all 576 appearances in [People](../people/README.md). The original thumbnails identify the entries. Opening an entry creates its working version on demand.

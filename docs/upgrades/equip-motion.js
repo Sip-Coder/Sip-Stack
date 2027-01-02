@@ -1,3 +1,4 @@
+import {equipNeck} from './equip-neck.js';
 import {shoulderFit} from './equip-shoulder.js';
 import {aisleWalk, aisleTrousers} from './equip-aisle.js';
 import {walkingCoat} from './equip-lab-coat.js';
@@ -203,6 +204,7 @@ export function upgradeStaff(root, row) {
   const localReach=new T.Vector3(), chestInverse=new T.Quaternion();
   const scent=twoHands && aroma;
   const expression = expressionStudy(root,face,sides,held,id,scent);
+  const flex=equipNeck(root,chest,head);
   const fingers=fingerMotion(root,sides,id,cup);
   const tap=action==='Work the flight taps';
   const fineService=id===18 || id===25 || id===38;
@@ -457,6 +459,7 @@ export function upgradeStaff(root, row) {
     trousers?.();
     digits();
     expression(time,inhale);
+    flex?.();
   };
   root.userData.animate(0);
   root.updateMatrixWorld(true);
