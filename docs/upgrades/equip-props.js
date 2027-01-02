@@ -154,6 +154,49 @@ export function serviceSetting(root, action, seated, waist, sides) {
       }
     }
     assembly(root,'Service counter',(b,r)=>table(b,r,y,.549,.292,.661));
+    if(action==='Pour wine by the stem'){
+      const [,,,wine,jet,splash]=root.skeleton.bones;
+      // The exported reset scales the wine about the FOOT of the glass.
+      // Isolate its contiguous triangles so the same envelope can fade
+      // the contents in place without fading the glass or counter.
+      const g=root.geometry, group=g.groups[0], end=group.start+group.count;
+      const liquid=i=>g.attributes.skinIndex.getX(g.index.getX(i))===3;
+      let start=group.start;
+      while(start<end && !liquid(start))start++;
+      let stop=start;
+      while(stop<end && liquid(stop))stop++;
+      if(start===end || start%3 || stop%3)throw Error('Missing wine surface');
+      const material=root.material[group.materialIndex].clone();
+      material.transparent=true;
+      material.depthWrite=false;
+      const slot=root.material.push(material)-1;
+      group.count=start-group.start;
+      const contents={start,count:stop-start,materialIndex:group.materialIndex};
+      g.groups.splice(1,0,contents);
+      g.addGroup(stop,end-stop,group.materialIndex);
+      // The clip also animates the liquid vertices independently of the
+      // bone. Sample the settled glass once, even on a first seek to reset.
+      const position=g.attributes.position;
+      const vertices=new Set(g.index.array.subarray(start,stop));
+      root.userData.animate(8.5);
+      const settled=Array.from(vertices,i=>[i,new T.Vector3().fromBufferAttribute(position,i)]);
+      root.userData.animate(0);
+      return time=>{
+        // Retain the original opaque draw and fill animation until reset.
+        const reset=time>=8.5 && wine.scale.x<1;
+        contents.materialIndex=reset?slot:group.materialIndex;
+        if(reset){
+          for(const [i,v] of settled)position.setXYZ(i,v.x,v.y,v.z);
+          position.needsUpdate=true;
+          root.material[slot].opacity=wine.scale.x;
+          wine.scale.setScalar(1);
+        }
+        // The stream grows down from the lip. Wait for its endpoint to
+        // reach the surface, including the last frames of shutoff.
+        const depth=splash.position.y-(jet.position.y-jet.scale.y);
+        splash.scale.multiplyScalar(T.MathUtils.smoothstep(depth,0,.00045));
+      };
+    }
     if(action==='Pour a tasting flight')return tastingLevel(root);
   }
 }
