@@ -31,7 +31,10 @@ export function dressHair(a,base,full){
   m.groups=base.groups.map(g=>{
     if(g===h)return {...g,to:g.to+3*dv,end:g.end+di};
     if(g.from<h.to)return g;
-    return {...g,from:g.from+3*dv,to:g.to+3*dv,vert:g.vert+dv,start:g.start+di,end:g.end+di};
+    // Digit boundaries are absolute component offsets in the same buffer.
+    const digits={};
+    for(const key of ["fingers","thumb"])if(g[key]!=null)digits[key]=g[key]+3*dv;
+    return {...g,...digits,from:g.from+3*dv,to:g.to+3*dv,vert:g.vert+dv,start:g.start+di,end:g.end+di};
   });
   const geo=a.body.geometry,old=a.rig.positions,support=a.support;
   const rig=TourPeople.fromMesh(m);
