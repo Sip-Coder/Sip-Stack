@@ -37,3 +37,5 @@ All images are WebGL renders of the project model. Preset and picker code adapte
 ![Wistful, Hopeful, Grateful and Content](hummin-expressions/four.png)
 
 [One-second holds through all 33 looks](hummin-expressions/cycle.mp4)
+
+[48 px visor grid](hummin-expressions/phone.png) in the same order as all.png. Focused has level lids and a short mouth. Its cyan mask overlap with Annoyed fell from 53.8% to 27.1%. Bored and Content remain at 33.3%. The original cycle video predates this correction.

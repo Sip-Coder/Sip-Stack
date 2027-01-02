@@ -87,6 +87,7 @@ def check_source():
 
 parser = argparse.ArgumentParser()
 parser.add_argument('url', nargs='?', help='Server rooted at docs/')
+parser.add_argument('--sheet', action='store_true', help='Regenerate the labelled studio sheets')
 args = parser.parse_args()
 presets = check_source()
 if not args.url:
@@ -127,10 +128,64 @@ with sync_playwright() as pw:
       hummin.userData.animate(0.4, 1/60);
       const face = [];
       hummin.traverse(n => { if (n.userData?.humminExpression) face.push(n); });
+      const T=await import('three');
+      const scene=new T.Scene(), renderer=new T.WebGLRenderer({antialias:true});
+      renderer.setSize(300,240);
+      scene.background=new T.Color(0xd5dfe7);
+      const sun=new T.DirectionalLight(0xfff5db,2);
+      sun.position.set(-1,3,3);
+      scene.add(hummin,sun,new T.HemisphereLight(0xffffff,0xeddac3,1.8));
+      let visor;
+      hummin.traverse(m=>{if(m.material?.userData.blueprintId==='visor')visor=m});
+      const frames=[];
+      for(const id of api.ids){
+        api.set(id,0,true);
+        hummin.userData.animate(.1,1/60);
+        hummin.updateMatrixWorld(true);
+        const bounds=new T.Box3().setFromObject(visor,true);
+        const centre=bounds.getCenter(new T.Vector3());
+        const w=bounds.getSize(new T.Vector3()).x*.84;
+        const camera=new T.OrthographicCamera(-w,w,w*.8,-w*.8,.01,5);
+        camera.position.copy(centre);camera.position.z+=2;
+        camera.lookAt(centre);
+        renderer.render(scene,camera);
+        frames.push(renderer.domElement.toDataURL().split(',')[1]);
+      }
+      renderer.dispose();
       dispose(hummin);
-      return {rings: rings.length, leftoverCyan: others.length, ids: api.ids.length};
+      return {frames,rings: rings.length, leftoverCyan: others.length, ids: api.ids.length};
     }""")
     assert not errors, errors
+    import base64
+    import io
+    from PIL import Image, ImageDraw
+    masks = []
+    sheet = Image.new('RGB', (900, 858), '#142132')
+    draw = ImageDraw.Draw(sheet)
+    phone = Image.new("RGB", (288, 228), "#142132")
+    for i, frame in enumerate(result.pop('frames')):
+        im = Image.open(io.BytesIO(base64.b64decode(frame))).convert('RGB')
+        x, y = i % 6 * 150, i // 6 * 143
+        sheet.paste(im.resize((149, 120), Image.Resampling.LANCZOS), (x, y))
+        draw.text((x+7, y+123), IDS[i].capitalize(), fill='white')
+        small = im.resize((48, 38), Image.Resampling.LANCZOS)
+        phone.paste(small, (i%6*48, i//6*38))
+        masks.append({k for k,(r,g,b) in enumerate(map(small.getpixel, ((x,y) for y in range(38) for x in range(48))))
+                      if min(g,b)-r > 38 and min(g,b)>85 and 8<k%48<39 and 9<k//48<29})
+    if args.sheet:
+        folder = ROOT / 'docs/upgrades/review/hummin-expressions'
+        sheet.save(folder / 'all.png')
+        phone.save(folder / 'phone.png')
+    scores = sorted((len(a & b)/len(a | b),IDS[i],IDS[j])
+                    for i,a in enumerate(masks) for j,b in enumerate(masks[:i]))
+    assert all(masks), 'Empty glow mask'
+    assert scores[-1][0] < .75, scores[-1]
+    # Flat, short mouths supply little contrast. Require more separation
+    # for the reported pair than for unrelated expressions.
+    for score, left, right in scores:
+        if (left, right) in [('annoyed','focused'), ('content','bored')]:
+            print(left, right, score)
+            assert score < .48, (left, right, score)
     print(result)
     browser.close()
 print('Hummin expression checks passed.')
