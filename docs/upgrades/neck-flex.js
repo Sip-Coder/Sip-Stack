@@ -33,14 +33,14 @@ export function neckFrame(out,pose,t) {
 export function neckPoint(out,t,a,width,depth,man,pose) {
   const x=Math.sin(a),z=Math.cos(a),u=Math.acos(z);
   const band=Math.sin(Math.PI*t)**2;
-  const flare=1-smoothstep(t,0,.32),jaw=smoothstep(t,.64,.95);
+  const flare=1-smoothstep(t,.05,.47),jaw=smoothstep(t,.64,.95);
   const {yaw,pitch,roll}=pose;
   const scm=(man?.0028:.0016)*bell((u-.32-1.55*t)/.27)*(1-.65*x*yaw);
   const throat=bell(u/.37)*(man?.003:.0008)*bell((t-.59)/.12);
   const fold=.0015*Math.max(0,z*pitch)*Math.cos(t*32)*bell((t-.48)/.22);
   const ridge=band*(scm+throat+fold+.0015*x*roll-.001*Math.max(0,-pitch*z));
-  out.set(x*(width*(1+.22*flare+.06*jaw)+ridge),
-    -.008*z*jaw+.002*x*roll*band,z*(depth*(1+.07*flare+.04*jaw)+ridge));
+  out.set(x*(width*(1+(man?.38:.32)*flare+.05*jaw-.135*smoothstep(t,.76,1))+ridge),
+    -.008*z*jaw+.002*x*roll*band-.016*flare*(1-z),z*(depth*(1-.18*flare+.04*jaw-.105*smoothstep(t,.75,1))+ridge));
   return out;
 }
 
@@ -66,17 +66,22 @@ export function flexLoft(parent,man,width,depth,tint,rows=16) {
     for(let j=0;j<rows;j++) {
       const t=j/(rows-1);
       c.lerpVectors(base,top,t);
-      c.y+=shrug*(1-t);
+      c.y+=shrug*(1-smoothstep(t,.1,.58));
       // The endpoints are measured sockets. Add only the residual of the
       // chain translation relative to their straight interpolation.
       const u=t*3,k=Math.min(2,Math.floor(u)),frames=drive.frames;
       const reach=T.MathUtils.lerp(frames[k].forward,frames[k+1].forward,u-k);
       c.z+=.20*(reach-T.MathUtils.lerp(frames[0].forward,frames[3].forward,t))
-        -.004*Math.sin(t*Math.PI);
+        +.004*Math.sin(t*Math.PI);
       neckFrame(q,drive,t);
       for(let i=0;i<n;i++) {
         neckPoint(v,t,i*2*Math.PI/n,width,depth,man,drive);
-        v.applyQuaternion(q).add(c);
+        // Pitch and tilt change the plane of the cut. Limit their
+        // displacement on the compressed side while keeping full yaw.
+        const vertical=v.y;
+        v.applyQuaternion(q);
+        v.y=vertical+.54*(v.y-vertical)+shrug*.35*Math.sin(i*2*Math.PI/n)**2*(1-t);
+        v.add(c);
         p.setXYZ(j*n+i,v.x,v.y,v.z);
       }
     }

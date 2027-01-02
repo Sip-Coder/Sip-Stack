@@ -6,6 +6,8 @@ Equip cervical study · [Packing operator](https://sip-coder.github.io/Sip-Stack
 
 Hat fit studies · [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · [Academy Ben](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-5) · [Harvester](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-harvester) · [Packing operator](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-4)
 
+[Equip • Visible finger lengths](review/p3-equip.md) · [Reader B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-36) · [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25) · [Packing operator](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-4)
+
 Start at [Upgrades](https://sip-coder.github.io/Sip-Stack/#upgrades) or open `upgrades/` on a local server rooted at `docs/`. The library covers all 576 appearances in [People](../people/README.md). The original thumbnails identify the entries. Opening an entry creates its working version on demand.
 
 [Read the character review and measurements](REVIEW.md)
@@ -331,3 +333,9 @@ Use the results to compare a pose with its earlier version on the same rig. Each
 | [Village](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-porter) | Swing and deviation of the wrist, hand sockets, and travel speed | Check both crate handles at direction changes. Inspect the Harvester's palm from below. |
 
 Socket positions do not reveal every fingertip intersection. A smooth motion curve can also hide an implausible pose. Review the actual geometry from more than one angle before accepting a grip.
+
+[Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
+
+[Hummin · Mechanical hands](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-hands.md) · [PDF](review/hummin-hands.pdf)
+
+[Hummin · Hummin bow wrist attachment](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-wrist.md) · [PDF](review/hummin-wrist.pdf)

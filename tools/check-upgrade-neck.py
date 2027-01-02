@@ -41,27 +41,51 @@ probe="""async ({id,render})=>{
  const chest=neck.parent,head=root.skeleton.bones[root.userData.equipPanels.y];
  const {position:p,normal:n}=neck.geometry.attributes;
  const a=new V(),b=new V(),c=new V(),d=new V();
- const poses=[[0,0,0],[70,0,0],[-70,0,0],[0,45,0],[0,-45,0],[0,0,35],[0,0,-35]];
+ const poses=[[0,0,0],[70,0,0],[-70,0,0],[0,45,0],[0,-45,0],[0,0,35],[0,0,-35],[0,-55,0],[0,0,0,.15],[0,0,0,0,.008]];
  let gaps=0,twist=0,normal=0,step=0,minWidth=1,slope=0,replay=0;
+ const colors=neck.geometry.attributes.color;
+ let bottom=1,upper=1,line=0,lean=0,width=0,depth=0,lag=0;
  const scene=new T.Scene();
  scene.background=new T.Color(0x243545);
  scene.add(root,new T.HemisphereLight(0xffffff,0xab9183,1.6));
  const light=new T.DirectionalLight(0xffffff,2);
  scene.add(light);
- const camera=new T.OrthographicCamera(-.16,.16,.16,-.16,.82,1.25);
+ const camera=new T.OrthographicCamera(-.16,.16,.16,-.16,id===36?.82:.01,4);
  const size=96*4;
  const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d');
- sheet.width=3*size;sheet.height=poses.length*size;
+ sheet.width=4*size;sheet.height=poses.length*size;
  const renderer=render?(window.neckRenderer??=new T.WebGLRenderer({antialias:true})):null;
  renderer?.setSize(size,size);
  const sample=t=>{root.userData.animate(t);root.updateMatrixWorld(true);return p.array.slice()};
+ const trace=[];
+ for(let j=0;j<40;j++){
+   const t=j*root.userData.duration/40;
+   sample(t);
+   const prior=neck.userData.sockets.drive;
+   const {lagTime}=root.userData.neckTiming;
+   window.updateNeck();
+   const present=neck.userData.sockets.drive;
+   sample(lagTime);
+   window.updateNeck();
+   const error=prior.frames[3].rotation.angleTo(neck.userData.sockets.drive.frames[3].rotation);
+   if(error>1e-5)throw Error('lag replay mismatch '+error);
+   trace.push([t,present.yaw/rad,prior.yaw/rad,error/rad]);
+ }
  const rest=sample(0);
+ const timing=root.userData.neckTiming;
+ lag=1000*(root.userData.duration-timing.lagTime);
+ const delayed=neck.userData.sockets.drive;
+ sample(timing.lagTime);
+ window.updateNeck();
+ const actual=neck.userData.sockets.drive;
+ if(delayed.frames[3].rotation.angleTo(actual.frames[3].rotation)>1e-5)
+    throw Error('lag does not match replayed skull frame');
  for(const time of [.5,1,.5,0,0]){
    const now=sample(time);
    if(!time)for(let k=0;k<rest.length;k++)replay=Math.max(replay,Math.abs(rest[k]-now[k]));
  }
  for(const [j,angles] of poses.entries()){
-   const drive=solveNeck(...angles.map(x=>x*rad));
+   const drive=solveNeck(...angles.map((x,i)=>i<3?x*rad:x));
    const q=new Q(),prev=new Q();
    for(let k=0;k<16;k++){
      neckFrame(q,drive,k/15);
@@ -79,12 +103,28 @@ probe="""async ({id,render})=>{
      bone.position.sub(atlas).applyQuaternion(delta).add(atlas);
      bone.quaternion.premultiply(delta);
    }
-   window.updateNeck();
+   const reach=angles[3]||0,shrug=angles[4]||0;
+   for(const bone of root.skeleton.bones.slice(first,first+4))
+     bone.position.add(a.set(0,0,reach*.20).applyQuaternion(chest.quaternion));
+   window.updateNeck(null,shrug,reach);
    root.updateMatrixWorld(true);
+   const center=h=>new V().fromBufferAttribute(p,36*h).lerp(b.fromBufferAttribute(p,36*h+18),.5);
+   const axis=center(15).sub(center(0));
+   if(!j){
+     lean=Math.atan2(axis.z,axis.y)/rad;
+     width=a.fromBufferAttribute(p,261).distanceTo(b.fromBufferAttribute(p,279))/.213;
+     depth=a.fromBufferAttribute(p,252).distanceTo(b.fromBufferAttribute(p,270))/.213;
+   }
+   for(let k=0;k<72;k++)bottom=Math.min(bottom,(.486-p.getY(k))*chest.scale.y);
+   for(let k=p.count-72;k<p.count;k++){
+     const pt=head.worldToLocal(neck.localToWorld(a.fromBufferAttribute(p,k)));
+     upper=Math.min(upper,pt.y*head.scale.y);
+   }
    for(let i=0;i<p.count;i++){
      const r=Math.floor(i/36);
      if(r===7)minWidth=Math.min(minWidth,a.fromBufferAttribute(p,i).distanceTo(b.fromBufferAttribute(p,252+(i+18)%36)));
      if(!r)continue;
+     line=Math.max(line,a.fromBufferAttribute(colors,i).distanceTo(b.fromBufferAttribute(colors,i-36)));
      step=Math.max(step,a.fromBufferAttribute(p,i).distanceTo(b.fromBufferAttribute(p,i-36)));
      if(r<15){
        c.fromBufferAttribute(p,i+36).sub(a);
@@ -93,30 +133,37 @@ probe="""async ({id,render})=>{
      normal=Math.max(normal,a.fromBufferAttribute(n,i).angleTo(b.fromBufferAttribute(n,i-36))/rad);
    }
    if(!render)continue;
-   const target=neck.localToWorld(d.fromBufferAttribute(p,252).lerp(a.fromBufferAttribute(p,270),.5));
+   const target=neck.localToWorld(d.set(0,.52,.006));
    const frame=chest.getWorldQuaternion(q);
-   for(const [k,dir] of [[0,0,1],[1,0,0],[0,0,-1]].entries()){
+   for(const [k,dir] of [[0,0,1],[1,0,0],[0,0,-1],[.78,0,1]].entries()){
      camera.position.copy(target).add(a.set(...dir).applyQuaternion(frame));
      camera.up.set(0,1,0).applyQuaternion(frame);
      camera.lookAt(target);
      light.position.copy(camera.position).add(b.set(.3,.4,0));
      renderer.render(scene,camera);
      ctx.drawImage(renderer.domElement,k*size,j*size);
-     // Follow the projected centreline through the two sockets. A hole
-     // shows the clear colour even if every individual ring is smooth.
+     // Project all columns, then sweep the interior of each chord
+     // and the spaces between rings. Leave only the AA boundary out.
      const bg=[36,53,69];
      const pixels=ctx.getImageData(k*size,j*size,size,size).data;
-     for(let h=0;h<16;h++){
-       a.fromBufferAttribute(p,36*h).lerp(b.fromBufferAttribute(p,36*h+18),.5);
-       neck.localToWorld(a).project(camera);
-       const offset=4*(Math.floor((1-a.y)*size/2)*size+Math.floor((1+a.x)*size/2));
-       if(bg.every((v,i)=>Math.abs(pixels[offset+i]-v)<=1))gaps++;
+     for(let h=0;h<=60;h++){
+       const row=Math.min(14,Math.floor(h/4)),points=[];
+       for(let i=0;i<36;i++){
+         const v=new V().fromBufferAttribute(p,row*36+i).lerp(b.fromBufferAttribute(p,row*36+i+36),h/4-row);
+         points.push(neck.localToWorld(v).project(camera));
+       }
+       points.sort((x,y)=>x.x-y.x);
+       for(let l=1;l<60;l++){
+         a.lerpVectors(points[0],points[35],l/60);
+         const offset=4*(Math.floor((1-a.y)*size/2)*size+Math.floor((1+a.x)*size/2));
+         if(bg.every((v,i)=>Math.abs(pixels[offset+i]-v)<=1))gaps++;
+       }
      }
    }
  }
  const url=render?sheet.toDataURL('image/webp',.9).split(',')[1]:null;
  dispose(root);
- return {name:row.name,twist,normal,step:step/.0254,minWidth:minWidth/.0254,slope,replay,gaps,url};
+ return {name:row.name,trace,twist,normal,step:step/.0254,minWidth:minWidth/.0254,slope,replay,gaps,line,lean,width,depth,lag,bottom:bottom/.0254,upper:upper/.0254,url};
 }"""
 
 with sync_playwright() as pw:
@@ -130,14 +177,20 @@ with sync_playwright() as pw:
     page.goto(args.url.rstrip('/')+'/people/')
     page.wait_for_selector('article')
     failures=[]
-    print('actor | twist deg | normal deg | step in | minimum diameter in | slope deg | replay | gaps | status')
+    print('actor | twist deg | normal deg | step in | minimum diameter in | slope deg | replay | gaps | RGB step | lean | width/head | depth/head | lag ms | lower in | upper in | status')
     for ident in [4,36,28]:
         result=page.evaluate(probe,dict(id=ident,render=not args.geometry_only))
         if data:=result.pop('url'):
             (args.output/f'{ident}.webp').write_bytes(base64.b64decode(data))
         name=result.pop('name')
-        passed=(result['twist']<20 and result['normal']<50 and result['step']<.95
-                and result['minWidth']>3.4 and result['slope']<55 and result['replay']<1e-6 and not result['gaps'])
+        with (args.output/f'{ident}-timing.csv').open('w') as stream:
+            print('seconds,head_yaw_deg,delayed_input_yaw_deg,replay_error_deg',file=stream)
+            for values in result.pop('trace'):
+                print(*(round(v,6) for v in values),sep=',',file=stream)
+        passed=(result['twist']<20 and result['normal']<35 and result['step']<.82
+                and result['minWidth']>3.4 and result['slope']<42 and result['replay']<1e-6 and not result['gaps']
+                and result['line']<.12 and (15<=result['lean']<=22 if ident==36 else 12<=result['lean']<=18) and (.42<=result['width']<=.48 if ident==36 else .50<=result['width']<=.55)
+                and 80<=result['lag']<=150 and min(result['bottom'],result['upper'])>=.015/.0254)
         print(name,*[round(v,4) for v in result.values()],'PASS' if passed else 'FAIL',sep=' | ',flush=True)
         if not passed:
             failures.append(name)
