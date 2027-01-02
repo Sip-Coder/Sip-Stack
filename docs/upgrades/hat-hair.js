@@ -1,4 +1,4 @@
-import {roots,backLocks} from './hair-roots.js';
+import {roots,backLocks,workerLocks} from './hair-roots.js';
 // Adapted from #204. Ranges are scalar offsets, all fits run once in bind space.
 function readPoint(buf, i, out) {
   out[0] = buf[i];
@@ -76,7 +76,7 @@ function tuck(pos,hair,center,unit,kind,tier) {
 }
 
 // applyHatHair(actor, { hat, hair, tier, skull })
-export function applyHatHair(actor,{hat,hair,tier='high',skull,host}={}) {
+export function applyHatHair(actor,{hat,hair,tier='high',skull,host,locks}={}) {
   if(actor.name==='hummin')return {applied:false,reason:'hummin'};
   if(!hat||!hair)return {applied:false,reason:'no hat'};
   const attr=actor.geometry?.attributes.position;
@@ -100,6 +100,11 @@ export function applyHatHair(actor,{hat,hair,tier='high',skull,host}={}) {
       mesh.geometry.computeVertexNormals();
     });
   }
+  // Seat the rear roots at the binding's 156 mm folded edge. The
+  // forehead inset would otherwise start the turn too far down the nape.
+  if(locks)locks(kind==='binding'
+    ? (pos,range)=>tuck(pos,range,[0,.169,-.006],unit,'binding',tier)
+    : fit);
   const result={applied:true,kind,tier,covered,compressed};
   (host?.body||actor).userData.hatHair=result;
   return result;
@@ -121,9 +126,11 @@ export function fitEquipHair(root,tier) {
   const center=[(min[0]+max[0])/2,Math.min(.156,p.getY(end)),(min[2]+max[2])/2];
   const face=root.getObjectByName("Facial contours").geometry.attributes;
   roots(face.color,root.geometry.attributes.color,start,82,i=>[face.position.getX(i),face.position.getY(i),face.position.getZ(i)],0,face.position.count,.084);
-  backLocks(root.skeleton.bones[head],root.geometry.attributes.color,start,.089,.111,-.004,()=>hat.binding?.151:.155,.054);
+  const parent=root.skeleton.bones[head],ink=root.geometry.attributes.color;
+  const locks=hat.binding ? workerLocks(parent,ink,start,true) : null;
+  if(!locks)backLocks(parent,ink,start,.089,.111,-.004,()=>.155,.054);
   openEquipCrown(root,end);
-  applyHatHair(root,{hair,hat,tier,skull:{center,unit:.01}});
+  applyHatHair(root,{hair,hat,tier,locks,skull:{center,unit:.01}});
   // Small temple panels can follow the clothing blocks in this export.
   // They share the head joint and comb mask but not the crown range.
   if(hat.binding)for(let i=end;i<p.count;i++){
