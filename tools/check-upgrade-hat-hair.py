@@ -38,7 +38,7 @@ PROBE = """async ({ids, prefix}) => {
     actor.updateMatrixWorld(true);
     let body = null, toque = null, swept = null;
     actor.traverse(n => {
-      if (n.isMesh && n.geometry?.attributes?.locks) body = n;
+      if (n.isMesh && n.geometry?.attributes?.locks && n.userData.hatHair) body = n;
       if (n.isMesh && n.geometry?.type === 'LatheGeometry' && n.geometry.attributes.position.count === 935) toque = n;
       if (n.name === 'Swept fibres') swept = n;
     });
