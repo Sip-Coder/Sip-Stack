@@ -6,6 +6,8 @@ The library contains **396 human appearances, 2 robot appearances, 66 animals an
 
 [Body proportions and measured comparisons](review/body-proportions.md) · [View PDF](review/body-proportions.pdf)
 
+[Footwear and toe contact](review/feet-shoes.md) · [View PDF](review/feet-shoes.pdf)
+
 ## Faces, gestures and contact
 
 [Play the matched comparisons](https://sip-coder.github.io/Sip-Stack/upgrades/review/faces-and-hands.html#blinks). The earlier images show the previous right-hand performance. People provides the unchanged reference in the studio.

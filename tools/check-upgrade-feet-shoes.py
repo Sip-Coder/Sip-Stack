@@ -57,6 +57,7 @@ with sync_playwright() as pw:
               z0=Math.min(z0,p[i+2]);z1=Math.max(z1,p[i+2])
               low=Math.min(low,p[i+1])
             }
+            if(!(low>=-1e-5))throw Error("floor penetration")
             ratio=Math.max(ratio,(z1-z0)/stature)
             function sole(a,b){
               let floor=Infinity
@@ -73,10 +74,42 @@ with sync_playwright() as pw:
         console.log(JSON.stringify({id,ratio,maxLift,contact}))
         if(shoes.length!==2 || !(ratio>.135 && ratio<.17 && maxLift>.025 && contact<.004))throw Error(id)
         if(!body)throw Error('missing flex')
+        actor.userData.animate(start+1.52*period,.01)
         const before=p.slice()
         body.userData.rollShoes()
         if(before.some((v,i)=>!allowed[i]&&v!==p[i]))throw Error('outside shoe group')
         dispose(actor)
       }
+      // The near walker's moving packet also contains leather accessories.
+      // Check both boot rings independently of the studio selector.
+      const T=await import('three'),rubber=new T.Color(0x281f1b)
+      const row=cast.find(r=>r.image.endsWith('/tours-astra04.webp'))
+      const walker=await revision(row,new AbortController().signal)
+      let repeat
+      for(const time of [.32,.9,.32]){
+        walker.userData.animate(time)
+        const contacts=[]
+        for(const node of walker.children)if(node.isMesh && node.visible){
+          const {position:p,color,astraSurface}=node.geometry.attributes
+          if(!astraSurface)continue
+          const ids=[]
+          for(let i=0;i<Math.min(p.count,node.geometry.drawRange.count);i++){
+            if(Math.abs(color.getX(i)-rubber.r)<1e-6 && Math.abs(color.getY(i)-rubber.g)<1e-6 &&
+               Math.abs(color.getZ(i)-rubber.b)<1e-6)ids.push(i)
+          }
+          if(ids.length!==288)continue
+          for(const i of [ids[0],ids[144]]){
+            const lift=p.getY(i+48)-p.getY(i)
+            if(lift>.05)contacts.push(Math.abs(p.getY(i+18)-p.getY(i)))
+          }
+        }
+        console.log(JSON.stringify({time,contacts}))
+        if(contacts.length!==1||contacts[0]>.0001)throw Error('estate toe-off')
+        if(time===.32){
+          if(repeat!=null&&Math.abs(repeat-contacts[0])>1e-7)throw Error('estate seek')
+          repeat=contacts[0]
+        }
+      }
+      dispose(walker)
     }""")
     browser.close()
