@@ -180,6 +180,8 @@ The Village Cooper now follows the staves and the Oarsman leans into the stroke.
 
 [Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
 
+[Hummin · Hummin’s 33 expressions](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-expressions.md) · [PDF](review/hummin-expressions.pdf)
+
 [Motion · Rolls and object handoffs](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Review](review/hero-roll.md) · [PDF](review/hero-roll.pdf)
 [Hummin · Mechanical hands](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-hands.md) · [PDF](review/hummin-hands.pdf)
 
