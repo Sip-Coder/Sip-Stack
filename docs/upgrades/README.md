@@ -331,3 +331,6 @@ Socket positions do not reveal every fingertip intersection. A smooth motion cur
 [Motion · Rolls and object handoffs](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Review](review/hero-roll.md) · [PDF](review/hero-roll.pdf)
 
 [Roll and collar · Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · [Picker release](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-astra01) · [Host pour](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1)
+[Hummin · Mechanical hands](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-hands.md) · [PDF](review/hummin-hands.pdf)
+
+[Hummin · Hummin bow wrist attachment](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-wrist.md) · [PDF](review/hummin-wrist.pdf)
