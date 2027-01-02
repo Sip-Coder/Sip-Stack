@@ -360,10 +360,13 @@ export function upgradeStaff(root, row) {
           .multiplyScalar(-.261*arm[1].scale.y).add(wrist).sub(shoulder);
         const error=delta.length()/arm[0].scale.y-.311;
         delta.normalize().multiplyScalar(.022*scale*Math.tanh(error/.08));
-        // The high pour has little room under the back of the sleeve.
-        // Limit downward and backward travel as the elbow folds in.
-        delta.y=Math.max(-.010*scale,delta.y);
-        delta.z=Math.max(-.012*scale,delta.z);
+        // Let the fitted shoulder settle back at counter height. As the
+        // wrist rises above it, reserve room behind the raised sleeve.
+        const lift=T.MathUtils.smoothstep((wrist.y-shoulder.y)/scale,.08,.18);
+        // At the top of the pour let the elbow track the palm instead.
+        arm[1].position.addScaledVector(ray.copy(down).applyQuaternion(hand.quaternion),-.065*lift*scale);
+        delta.y=Math.max((-.010+.008*lift)*scale,delta.y);
+        delta.z=Math.max((-.012+.008*lift)*scale,delta.z);
         shoulder.add(delta);
       }
       if(sign>0 && useTool) arm[1].position.x+=.018*scale;
