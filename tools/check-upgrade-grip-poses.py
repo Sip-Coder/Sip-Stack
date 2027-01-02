@@ -219,6 +219,33 @@ if args.url:
             dispose(root);
           }
           const {TourPeople}=await import('../campus/people.js?v=carry1');
+          // Match #440 on the loaded tool strips. A welded first ring
+          // shares three vertices with its neighbour. Follow the curved
+          // centreline to the pad and subtract the mean adjacent web depth.
+          function visibleReach(local,aliased,hand){
+            const finger=(d,k,j)=>local(437+144*d+9*k+j);
+            const paths=Array.from({length:4},(_,d)=>Array.from({length:16},(_,k)=>{
+              const centre=new T.Vector3();
+              for(let j=0;j<9;j++){
+                const shared=aliased&&!k&&d&&j>=1&&j<=3;
+                centre.add(shared?finger(d-1,k,9-j):finger(d,k,j));
+              }
+              return centre.divideScalar(9);
+            }));
+            const webs=paths.slice(1).map((right,d)=>{
+              const midpoint=k=>paths[d][k].clone().lerp(right[k],.5);
+              const start=midpoint(0),axis=midpoint(2).sub(start).normalize();
+              if(aliased||hand.sewn)
+                return finger(d,0,hand.sewn&&hand.side<0?2:7).sub(start).dot(axis);
+              // Separate strips meet the palm at its two nearest rim vertices.
+              const rim=Array.from({length:23},(_,j)=>local(436-j));
+              rim.sort((a,b)=>a.distanceToSquared(start)-b.distanceToSquared(start));
+              return Math.max(0,rim[0].lerp(rim[1],.5).sub(start).dot(axis));
+            });
+            const lengths=paths.map((path,d)=>path.slice(1).reduce((sum,v,k)=>
+              sum+v.distanceTo(path[k]),0)-((webs[d]??webs[2])+(webs[d-1]??webs[0]))/2);
+            return lengths.map(x=>x/lengths[1]);
+          }
           const rigs=new WeakMap();
           for(const key of ['createCrew','createVisitor','fromMesh']){
             const build=TourPeople[key];
@@ -271,6 +298,14 @@ if args.url:
                 const radial=t=>t.clone().setY(0).normalize();
                 const angle=radial(tips[0]).angleTo(radial(tips[4]))*180/Math.PI;
                 const check=(ok,why)=>{if(!ok)throw Error(key+' frame '+k+' '+why)};
+                const aliased=body.geometry.attributes.stitch.getW(hand.vert+446)<-10000;
+                const ratios=visibleReach(local,aliased,hand);
+                const error=Math.max(...ratios.map((r,d)=>Math.abs(r-[.88,1,.94,.72][d])));
+                check(error<=.02,'mean-web ratios '+ratios);
+                if(stats.maxRatioError===undefined||error>stats.maxRatioError){
+                  stats.maxRatioError=error;
+                  stats.worstRatios=ratios;
+                }
                 stats.opposition=Math.min(stats.opposition,angle);
                 check(Math.max(...stats.distalMM)<.5,'distal gap mm '+stats.distalMM);
                 check(stats.penetrationMM<.1,'penetration mm '+stats.penetrationMM);

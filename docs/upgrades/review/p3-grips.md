@@ -1,6 +1,47 @@
 # Human grip studies
 
-## Hive round 3
+## Hive round 4b
+
+[Hero close-ups](p3-grips/round4b-heroes.jpg) · [Campus close-ups](p3-grips/round4b-campus.jpg)
+
+Integrated #440 at `0be83dde5310d1295b108992f20c271a7f74ba2b`, including
+#436 at `aa8a4001cae277cc31866f300d4fb8ef4e8980c7`. The previous wine
+pose penetrated the recalibrated hand by 3.48 mm. All four hero fits
+now use the updated sections. No sampled penetration remained.
+
+Lengths start at the mean of the two adjacent webs, using the sole
+adjacent web for the outer digits. Middle is 1. Targets are 0.88,
+0.94 and 0.72 with a tolerance of 0.02 each. For heroes, run
+`check-upgrade-hero-hands.py` for #436's welded skin sweep in the
+open left and flexed right reference poses. The Idle columns measure
+contact separately, since a hook shortens the wrist-axis projection.
+
+| Idle hold | Index | Ring | Little | Arc | Largest required distal gap |
+|---|---:|---:|---:|---:|---:|
+| Sippy left pen | .8800 | .9443 | .7232 | 7.72% | 0.382 mm |
+| Sippy right stem | .8800 | .9392 | .7176 | 7.76% | 0.357 mm |
+| Roma left bottle | .8814 | .9413 | .7200 | 7.23% | 0.343 mm |
+| Roma right mug | .8827 | .9424 | .7207 | 7.02% | 0.342 mm |
+
+Gap bounds round up. The pen web was within 0.37 mm. Stem ring and
+little MCP/PIP angles measured 60°/58° and 64°/55°. Bottle MCP measured
+60.6–73.3° and PIP 72.8–84.6°, with all four middle phalanges within
+0.44 mm. The mug index passed through the handle at 80.1° PIP with
+the thumb on top.
+
+`check-upgrade-grip-poses.py` follows the loaded Campus strips to their
+pads at 25 forward and 25 reverse samples in each school. Each row
+shows the sample with greatest absolute ratio error and a gap bound
+across the run. Noor's two hands agree to four decimals.
+
+| Loaded hold | Index | Ring | Little | Largest distal gap |
+|---|---:|---:|---:|---:|
+| Noor A and B, both schools | .8815 | .9391 | .7198 | 0.330 mm |
+| Leo spoon, both schools | .8841 | .9396 | .7196 | 0.260 mm |
+| Tess phone, Uni | .8722 | .9530 | .7364 | 0.338 mm |
+| Tess phone, Sip Academy | .8722 | .9530 | .7362 | 0.338 mm |
+
+## Hive round 3 archive
 
 Select Idle on Sippy or Roma. Walk, Emote and Sequence release the props.
 The wrist remains attached. These studies use the corrected hero proportions
