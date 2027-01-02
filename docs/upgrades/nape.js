@@ -175,7 +175,6 @@ export function flexNape(mesh,m,skullFrame) {
       temp.set(x*((man?.051:.045)+r),0,z*((man?.054:.049)+r-.007*nape)+larynx)
         .applyQuaternion(roll).add(mid).toArray(p,i-stride);
     }
-    surface(low,high,base,skull);
     for(let j=anchor;j<=end;j+=stride)for(let k=0;k<stride;k+=3){
       const i=j+k;
       a.fromArray(p,j+(k+3)%stride).sub(b.fromArray(p,j+(k+stride-3)%stride));
@@ -187,6 +186,7 @@ export function flexNape(mesh,m,skullFrame) {
       if(m.spec?.museum&&j>anchor)a.addScaledVector(c.normalize(),j===end?-.72:-.40).normalize();
       a.toArray(n,i);
     }
+    surface(low,high,base,skull);
   };
 }
 

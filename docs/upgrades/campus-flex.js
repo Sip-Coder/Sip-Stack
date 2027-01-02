@@ -21,9 +21,19 @@ export function campusFlex(body,group,count,man,museum) {
   const {position:p}=mesh.geometry.attributes;
   const a=point(),b=point(),c=point(),d=point(),v=point(),w=point(),axis=point();
   const angle=new T.Euler(0,0,0,'YXZ'),relative=new T.Quaternion(),turn=relative.clone();
-  const linear=turn.clone(),up=point();
-  const column=(out,j,k,f)=>out.fromBufferAttribute(position,at(j,k))
-    .lerp(w.fromBufferAttribute(position,at(j,k+1)),f);
+  const linear=turn.clone();
+  const before=point(),after=point(),tangent=point();
+  // A linear split repeats the original panel corners in the light.
+  // Wrap the cubic at the back so the first column has both neighbours.
+  function column(out,j,k,f) {
+    out.fromBufferAttribute(position,at(j,k));
+    w.fromBufferAttribute(position,at(j,k+1));
+    before.fromBufferAttribute(position,at(j,k+count-1));
+    after.fromBufferAttribute(position,at(j,k+2)).sub(out);
+    tangent.subVectors(w,before);
+    out.lerp(w,f*f*(3-2*f)).addScaledVector(tangent,.5*f*(1-f)**2)
+      .addScaledVector(after,-.5*f*f*(1-f));
+  }
   return (low,high,base,skull)=>{
     relative.copy(low).invert().multiply(high);
     angle.setFromQuaternion(relative);
@@ -53,14 +63,18 @@ export function campusFlex(body,group,count,man,museum) {
     }
     p.needsUpdate=true;
     mesh.geometry.computeVertexNormals();
-    if(museum){
-      const n=mesh.geometry.attributes.normal;
-      up.subVectors(skull,base).normalize();
-      for(let i=0;i<p.count;i++){
-        const t=T.MathUtils.smoothstep(Math.floor(i/36),9,15);
-        v.fromBufferAttribute(n,i).addScaledVector(up,-.72*t).normalize();
-        n.setXYZ(i,v.x,v.y,v.z);
-      }
+    // The source has a calibrated under-jaw normal field. Transport
+    // that field onto the new rings, retaining local curvature without
+    // introducing a second highlight down the side of the neck.
+    const source=geometry.attributes.normal,n=mesh.geometry.attributes.normal;
+    for(let i=0;i<p.count;i++){
+      const y=Math.floor(i/36)*(levels-1)/15,j=Math.floor(y);
+      const u=i%36*count/36,k=Math.floor(u),s=u-k;
+      a.fromBufferAttribute(source,at(j,k)).lerp(b.fromBufferAttribute(source,at(j,k+1)),s);
+      c.fromBufferAttribute(source,at(j+1,k)).lerp(d.fromBufferAttribute(source,at(j+1,k+1)),s);
+      a.lerp(c,y-j).normalize();
+      v.fromBufferAttribute(n,i).lerp(a,museum?.86:.55).normalize();
+      n.setXYZ(i,v.x,v.y,v.z);
     }
   };
 }
