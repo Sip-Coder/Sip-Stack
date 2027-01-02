@@ -1,3 +1,4 @@
+import {fitStaff} from './equip-proportions.js';
 import {shoulderFit} from './equip-shoulder.js';
 import {aisleWalk, aisleTrousers} from './equip-aisle.js';
 import {walkingCoat} from './equip-lab-coat.js';
@@ -129,7 +130,7 @@ function tableContact(root,sides,id,digits) {
 function fitSatchel(root) {
   const {skinIndex, position, normal} = root.geometry.attributes;
   const waist = root.userData.equipPanels.x;
-  const factor = .423;
+  const factor = .383;
   const n = new T.Vector3();
   let fitted = false;
   for (let i=0; i<position.count; i++) {
@@ -147,8 +148,9 @@ function fitSatchel(root) {
 
 export function upgradeStaff(root, row) {
   fitEquipHands(root);
-  const {animate, action, duration} = root.userData;
+  const {action, duration} = root.userData;
   const {torso, face, sides} = staffRig(root);
+  const animate = root.userData.animate = fitStaff(root,row);
   const [hips, chest] = torso;
   const [head] = face;
   const sample = action === 'Inspect a sample';
@@ -325,7 +327,7 @@ export function upgradeStaff(root, row) {
         }
         // Let the hands follow the shoulder arc, trailing the stride.
         delta.copy(shoulder).sub(arm[0].position);
-        delta.x += sign * (satchel && sign<0 ? .024 : .001);
+        delta.x += sign * (satchel && sign<0 ? .032 : .001);
         delta.y += .006;
         delta.z += .024 * sign * step;
         for (const part of grip) part.position.add(delta);

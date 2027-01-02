@@ -15,6 +15,8 @@ Upgrade II and follow that joint. Play to check the grip over time.
 
 ## Review links
 
+[Body proportions](review/body-proportions.md) · [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · [Fern](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-academy/pedia_uni-12) · [Cellar worker](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cellar-worker) · [Stair walker](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-stair-walker) · [Oarsman](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-oarsman) · [Cantina host](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-taster) · [Grower](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-3) · [Barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25)
+
 - [Mira](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-31) · Watch the right thumb open in the wave. [Compare two waves](review/campus-fingers.md) or [see the Village gestures](review/village-fingers.md).
 - [Aline](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-47) · Choose **Face**. During a stroke, watch her glance up from the paddle and return to the mash.
 - [Visitor 01](https://sip-coder.github.io/Sip-Stack/#upgrades/isg/tours-isg01) · Watch the free sleeve pass the satchel. Rotate behind the other shoulder to check where the reader looks on the page.
