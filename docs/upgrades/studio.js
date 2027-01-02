@@ -142,6 +142,7 @@ function fillExpressions(api) {
   if (pick.options.length !== api.ids.length + 1) {
     pick.replaceChildren(new Option('Live idle', 'live'), ...api.ids.map(id => new Option(api.labels[id] || id, id)));
   }
+  api.onCycle = id => { pick.value = id; };
   pick.value = api.mode;
   $('expr-cycle').setAttribute('aria-pressed', String(api.cycle));
 }
