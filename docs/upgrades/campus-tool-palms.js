@@ -1,3 +1,4 @@
+import {campusGripPass} from './grip-campus.js';
 // Oppose round handles and sample vessels with the thumb pad. Use the
 // hand's own bind frame (mm), where +Y is along the shaft, +X is toward
 // the back of the hand and +Z travels from the wrist to the knuckles.
@@ -46,6 +47,7 @@ function turnSamples(actor,anchors,fill) {
 // to tip. The spoon and paddle retain their existing wrap and pressure.
 function profile(actor,r,width) {
   const wide=width>1;
+  if(actor.studioGrip)return campusGripPass(actor.studioGrip,width);
   if(!actor.samples&&!actor.glasses)return {
     drop:0,under:1.27,pad:.259,thumb:.139,
     angle:[2.69,2.82,2.64,2.16].map(a=>a+(18-r)*.088),arch:[0,0,0,0]

@@ -246,6 +246,7 @@ export function kitchen(actor,id) {
     const fill=actor.samples.map(sample);
     return kitchenStudy(compare(actor),1.8,actor,i=>fill[i]());
   }
+  if(id===0)actor.studioGrip='spoon-stir';
   return id===0?kitchenStudy(greeting(actor),1.5,actor):kitchenStudy(stir(actor),1.8,actor);
 }
 

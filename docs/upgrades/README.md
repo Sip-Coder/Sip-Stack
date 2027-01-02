@@ -1,5 +1,7 @@
 # Upgrades
 
+[Human grip studies](review/p3-grips.md) · [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · [Noor](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-40) · [Cupping](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-43) · [Tess](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-73) · [Stockroom](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-74) · [Émile](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-86)
+
 [Campus and Village knuckles](review/p3-campus.md) · [Mira](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-31) · [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · [Cantina guest](https://sip-coder.github.io/Sip-Stack/#upgrades/village/cast-cantina-guest)
 
 [Hero fingers](review/p3-heroes.md) · [Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma)
