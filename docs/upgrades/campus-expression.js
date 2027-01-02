@@ -1,5 +1,6 @@
 // Both campus editions have the same high-resolution facial patches. These
 // edits happen before skinning in the selected studio copy's own cm frame.
+import {fitMandible} from './mandible.js';
 import {ears} from './campus-ear.js';
 import {flexNape,trimNape} from './nape.js';
 import {articulation} from './campus-speech.js';
@@ -72,6 +73,15 @@ function profile({V,N,head,man,spec},base,end) {
     const columella=bell(x/.6)*bell((y+3.89+drop)/.63);
     V[i+2]+=gate*(.18*columella+.31*fold-(.22+.46*chin)*point-
       (man?.64:.57)*nose*tip-(man?.54:.31)*bridge*root);
+  }
+  const point=new T.Vector3();
+  for(let i=base.from;i<end;i+=3){
+    point.set(10*V[i],10*(V[i+1]-head),10*V[i+2]);
+    if(point.y>=-38)continue;
+    fitMandible(point,'campus');
+    V[i]=point.x*.1;
+    V[i+1]=head+point.y*.1;
+    V[i+2]=point.z*.1;
   }
   easeJaw(V,base,end);
   // Rebuild the surface normals on the wrapped facial grid. The features

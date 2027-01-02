@@ -1,3 +1,4 @@
+import {fitMandible} from './mandible.js';
 import {shapeNose} from './equip-nose.js';
 import * as T from 'three';
 
@@ -82,7 +83,7 @@ export function portraitSkin(root,head,first,features) {
     const front=smoothstep(z,.025,.075);
     const jawline=bell((y-.046)/.026)*smoothstep(z,-.01,.035);
     const chinPad=bell((y-.033)/.015)*bell(x/.025)*front;
-    const apple=bell((x-.047)/.021)*bell((y-.101)/.014)*front;
+    const apple=bell((x-.047)/.021)*bell((y-.105)/.012)*front;
     const nose=bell((y-.107)/.011)*bell(x/.012)*front;
     // Carry the alar cartilage below the nose tip. The bridge and
     // nostril rim formerly met at one flat triangle beside each cheek.
@@ -91,14 +92,14 @@ export function portraitSkin(root,head,first,features) {
     const columella=bell(x/.004)*bell((y-.094)/.004)*front;
     const cushion=bell((x-.031)/.017)*bell((y-.119)/.0066)*front;
     const temple=bell((x-.061)/.019)*bell((y-.136)/.022)*front;
-    const hollow=bell((x-.042)/.012)*bell((y-.072)/.022)*front;
     v.x*=1+(.034+.024*jaw)*jawline+.016*apple+.041*nose+.046*wing;
     v.z+=.0029*apple+.0018*chinPad+.0012*bridge*nose+.0022*wing-.00098*alarFold
-      +.0013*columella+.00103*cushion-.0018*temple-.0016*hollow;
+      +.0013*columella+.00103*cushion-.0018*temple-.0016*bell((x-.042)/.012)*bell((y-.072)/.022)*front;
     v.y-=.0019*chinPad+.0011*columella;
-    c.multiplyScalar(1-.106*alarFold-.044*hollow-.054*temple);
-    c.x*=1+.049*wing+.047*apple;
-    c.y*=1-.053*wing-.025*apple;
+    fitMandible(v.multiplyScalar(1000),'equip').multiplyScalar(.001);
+    c.multiplyScalar(1-.106*alarFold-.054*temple);
+    c.x*=1+.049*wing+.021*apple;
+    c.y*=1-.053*wing-.009*apple;
 
     direction.normalize();
     normals.push(direction.x,direction.y,direction.z);

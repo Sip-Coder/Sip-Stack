@@ -1,3 +1,4 @@
+import {fitMandible} from './mandible.js';
 import * as T from 'three';
 import {guideHand} from './guide-hand.js';
 import {guideHair} from './guide-hair.js';
@@ -91,11 +92,11 @@ const skinLight=/* glsl */`
   if(estateUV.z==1.) {
     float arch=exp(-pow(abs(x-61.)/43.,2.));
     float socket=arch*exp(-pow(abs(y-6.)/27.,2.));
-    float flush=exp(-pow(abs(x-78.)/47.,2.)-pow(abs(y+53.)/25.,2.));
+    float flush=exp(-pow(abs(x-79.)/37.,2.)-pow(abs(y+46.)/21.,2.));
     float philtrum=exp(-pow(x/8.,2.)-pow(abs(y+74.)/8.,2.));
     float under=exp(-pow(x/42.,2.)-pow(abs(y+114.)/9.,2.));
     diffuseColor.rgb*=vec3(.987,.981,.956)*(1.-.13*socket-.082*philtrum-.076*under);
-    diffuseColor.gb*=1.-.077*flush;
+    diffuseColor.gb*=1.-.039*flush;
   } else if(estateUV.z==2.) {
     float stroke=314.*uv.x+2.1*sin(127.*uv.x)+uv.y*(1.+17.*uv.x);
     float fine=cos(stroke)*(1.-smoothstep(.58,3.6,fwidth(stroke)));
@@ -281,12 +282,46 @@ function smile(node,roma) {
   // The adapter caches stationary keys. Reapply the lower-lip motion
   // from the unmodified blend each frame, including when seeking back.
   const source=new Float32Array(3*(n-lip));
+  const point=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+  // Each shared grid corner occurs in several unindexed triangles.
+  // Accumulate their oriented area vectors before writing normals.
+  const groups=new Map(),shared=[];
+  for(let k=0;k<face;k++){
+    const key=point.fromBufferAttribute(p,k).toArray().join(',');
+    if(!groups.has(key))groups.set(key,new T.Vector3());
+    shared.push(groups.get(key));
+  }
+  function fit(){
+    for(const v of groups.values())v.setScalar(0);
+    for(let k=0;k<face;k++){
+      point.fromBufferAttribute(p,k).multiplyScalar(1000);
+      fitMandible(point,roma?'guideRoma':'guide');
+      p.setXYZ(k,point.x*.001,point.y*.001,point.z*.001);
+    }
+    const normal=g.attributes.normal;
+    for(let k=0;k<face;k+=3){
+      if(p.getY(k)>-.035)continue;
+      a.fromBufferAttribute(p,k);
+      b.fromBufferAttribute(p,k+1).sub(a);
+      c.fromBufferAttribute(p,k+2).sub(a);
+      b.cross(c);
+      if(b.dot(a.fromBufferAttribute(normal,k))<0)b.negate();
+      for(let j=k;j<k+3;j++)shared[j].add(b);
+    }
+    for(const v of groups.values())v.normalize();
+    for(let k=0;k<face;k++){
+      const v=shared[k];
+      if(p.getY(k)<-.055&&v.lengthSq()>.5)normal.setXYZ(k,v.x,v.y,v.z);
+    }
+    normal.needsUpdate=true;
+  }
   let pose,next,mix,previousLift;
   return t=>{
     const state=node.userData;
     const changed=pose!==state.pose||mix!==state.mix||next!==state.next;
     if(changed) {
       pose=state.pose;mix=state.mix;next=state.next;
+      fit();
       source.set(p.array.subarray(3*lip,3*n));
       for(let k=face;k<lip;k++)if(uv.getZ(k)===8)astraSurface.setX(k,0);
       astraSurface.array.fill(4,teeth,dark);

@@ -1,3 +1,4 @@
+import {fitMandible} from './mandible.js';
 import * as T from 'three';
 
 // Wrap the grooming around the actual jaw, including its speech motion.
@@ -29,11 +30,12 @@ export function groomJaw(root, headIndex, first) {
     vertex.fromBufferAttribute(p,i);
     roots.push(...vertex.toArray());
     const chin=1-T.MathUtils.smoothstep(vertex.y,.031,.067);
-    const length=.0016+.0057*chin;
+    fitMandible(vertex.multiplyScalar(1000),'equip').multiplyScalar(.001);
+    const length=.0022+.0024*chin+.0016*T.MathUtils.smoothstep(Math.abs(vertex.z),.018,.044)*chin;
     growth.fromBufferAttribute(normal,i).normalize();
     normals.push(...growth.toArray());
     vertex.addScaledVector(growth,length);
-    vertex.y-=.0013*chin;
+    vertex.y-=.0004*chin;
     pos.push(...vertex.toArray());
     joints.push(j.getX(i),j.getY(i),0,0);
     weights.push(w.getX(i),w.getY(i),0,0);

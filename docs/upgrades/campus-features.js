@@ -48,7 +48,7 @@ export function contours(m,actor,parts,eyes) {
       -.238*wing+.087*nose+.076*under-(.044+.076*mature)*fold-.097*brow);
     if(i>=parts[0].to) continue;
     const philtrum=bell((a-.44)/.21)*bell((y+4.94)/.69);
-    const tint=front*(.21*cheek+.13*lid-.13*orbit+.085*under-.106*fold+.054*philtrum);
+    const tint=front*(.21*cheek+.13*lid-.13*orbit+.085*under-.04*fold+.054*philtrum);
     color[i]*=1+tint*.59;
     color[i+1]*=1+tint;
     color[i+2]*=1+1.11*tint;
@@ -194,10 +194,10 @@ export function stain(material,size) {
           diffuseColor.rgb*=1.11+detail*(.32*cos(stroke)+.16*cos(stroke*1.61));
         } else if(zone>.19&&zone<.21) {
           vec2 cm=12.*campusLock.xy;
-          vec2 cheek=vec2((abs(cm.x)-4.2)*.56,(cm.y+2.17)*.77);
+          vec2 cheek=vec2((abs(cm.x)-4.2)*.69,(cm.y+2.01)*.81);
           float ridge=exp(-dot(cheek,cheek));
           vec2 bridge=cm*vec2(.74,.32)+vec2(0.,.76);
-          skinFilm=.37*ridge+.58*exp(-dot(bridge,bridge));
+          skinFilm=.24*ridge+.58*exp(-dot(bridge,bridge));
           // Negative space inside the nostril follows each identity's
           // actual bridge drop and alar width. Keep it under the tip.
           float age=campusProportions.z;

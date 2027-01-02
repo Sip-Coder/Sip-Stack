@@ -1,0 +1,32 @@
+// Local millimetres. Anchors are the corner of the mouth, the angle of
+// the jaw and the start of its ascending branch, not a common head shape.
+// The guided tour stores a larger local head than the other three rigs.
+const profiles={
+  sippy:[30,12,0,1,1.1,1.4],
+  roma:[33,14,0,1,1.3,1.6],
+  guide:[-94,-145,0,2,2.7,2.7],
+  guideRoma:[-85,-122,0,2,7.4,3.4],
+  equip:[73,51,0,1,8.3,1.85],
+  campus:[-64,-90,-7,1,3.4,.77]
+};
+const smooth=x=>{
+  const t=Math.min(1,Math.max(0,x));
+  return t*t*(3-2*t);
+};
+const bell=x=>Math.exp(-x*x);
+
+export function fitMandible(v,family) {
+  const [lip,corner,hinge,scale,drop,taper]=profiles[family];
+  const x=Math.abs(v.x)/scale,y=(v.y-lip)/scale,z=(v.z-hinge)/scale;
+  if(y>=26 || x<12)return v;
+  const outer=smooth((x-12)/20);
+  // Preserve chin projection. A short rounded elbow blends a shallow
+  // anterior slope into the steeper posterior one below the ear.
+  const under=outer*(1-smooth((y+14)/14))*(1-smooth((v.y-corner-6*scale)/(34*scale)));
+  v.y+=under*drop*(1.12*smooth((-z-5)/25)-bell(z/17));
+  const cheek=(family==='campus'?1-smooth((z-15)/23):1)*(family==='equip'?smooth((x-36)/22):outer)*bell((y-2)/20)*(1-smooth((y-8)/18));
+  v.x-=Math.sign(v.x)*taper*cheek*smooth((z+29)/36);
+  const fold=bell((x-24+.37*y)/12)*bell((y-6)/14);
+  v.z-=smooth((z-10)/28)*((family==='equip'?.12:.65)*taper*cheek*bell((x-44)/19)+.32*scale*fold*outer);
+  return v;
+}
