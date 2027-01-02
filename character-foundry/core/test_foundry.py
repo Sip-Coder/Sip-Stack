@@ -15,6 +15,9 @@ class Foundry(unittest.TestCase):
         self.client._get.return_value = b"\0\0\0\x18ftypisom" + bytes(12)
         out = {"1": {"images": [{"type": "input", "filename": "input.mp4"}]},
                "4": {"images": [{"type": "output", "filename": "../clip.mp4"}]}}
+        with self.assertRaises(ComfyError):
+            self.client.retrieve(out, self.root / "truncated")
+        self.client._get.return_value += bytes.fromhex("000000096d6f6f7600000000096d64617400")
         result = self.client.retrieve(out, self.root / "new")
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["node"], "4")

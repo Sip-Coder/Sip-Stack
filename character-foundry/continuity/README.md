@@ -23,7 +23,7 @@ Use the JSON emitted by `reference.py` as an editable example. A clip has `actor
 - `t` in seconds. Repeat a timestamp to test pause or reverse seek. Mark an ordinary forward interval with `step: true`. Keep the same time origin and sample order across passes.
 - `rings` as [row][column][XYZ] positions from shoulder to skull. Use at least three rows and six columns. Order each approximately convex section around its perimeter, with no duplicate closing vertex. Corresponding columns must follow the same skin strip. Keep the vertex ordering stable. Export after deformation in one coordinate system.
 - `anchors` as two XYZ targets in that system, for the mean of the first and last rows respectively. Obtain targets independently from the collar and skull frames with calibrated rest offsets. Reusing measured centres as targets hides drift.
-- Optional `cover` as two rows of signed distances in metres, lower then upper, one per column. Measure actual boundary intersections independently. Positive means buried. A missing intersection needs investigation. Never encode it as an arbitrary large number.
+- Required for audit, `cover` as two rows of signed distances in metres, lower then upper, one per column. Measure actual boundary intersections independently. Positive means buried. A missing intersection needs investigation. Never encode it as an arbitrary large number.
 - Optional `seam` as pairs of nonzero normals in the same space at the same physical crossing. Interpolate triangle normals by barycentric coordinates. Annotate which angles were screened for deliberate hard edges.
 
 ### Interpreting limits
@@ -34,7 +34,8 @@ Use the JSON emitted by `reference.py` as an editable example. A clip has `actor
 | width_mm | minimum | Smallest projected caliper width across the rings |
 | advance_mm | minimum | Signed longitudinal progress of a column along the local centreline |
 | bend_deg | maximum | Turn between adjacent longitudinal edges |
-| lower_mm, upper_mm | minimum | Supplied signed cover samples |
+| lower_mm, upper_mm | minimum | Signed end cover, default 0.6 in |
+| twist_deg | maximum | Rotation about the transported local axis between neighbouring rings, default 20 degrees |
 | seam_deg | maximum | Angle between paired normals |
 | speed_m_s | maximum | Peak point speed across marked forward steps, including any root travel |
 | replay_mm | maximum | Largest per-vertex drift on repeated times, including nonzero times |

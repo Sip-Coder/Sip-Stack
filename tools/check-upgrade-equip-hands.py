@@ -126,6 +126,57 @@ with sync_playwright() as pw:
           }
         } finally {dispose(actor);}
       }
+      // Measure the three physical segments on both sides, including
+      // the web sectors and the loaded pads. A projected pole can be
+      // made to pass by extending only the cap on a curled finger.
+      for(const id of [36,1,25,4]){
+        const row=cast.find(r=>r.image.endsWith('/shots-'+id+'.webp'));
+        const root=await revision(row,new AbortController().signal);
+        try {
+          const actor=root.userData.duetSide?root.children.find(c=>c.userData.staffImage===row.image):root;
+          const mesh=actor.getObjectByName('Fingertips'),src=mesh.geometry.attributes.position;
+          let worst=0,minimum=1;
+          for(const t of [2,0,.12,.25,.45,.6,.73,.9,1,2]){
+            root.userData.animate(t===2?t:t*root.userData.duration);
+            for(const [s,[start]] of mesh.userData.digits.entries()){
+              const hand=actor.skeleton.bones[actor.userData.equipPanels.getComponent(s+2)+3];
+              const inv=hand.quaternion.clone().invert();
+              const v=new T.Vector3();
+              function center(f,k){
+                const p=new T.Vector3();
+                for(let j=0;j<12;j++)p.add(v.fromBufferAttribute(src,start+144*f+12*k+j));
+                return p.divideScalar(12).sub(hand.position).applyQuaternion(inv).divide(hand.scale);
+              }
+              // Opposite skin samples also catch an extended crown or
+              // a kink hidden by the average of the shared web sectors.
+              if(id===36&&s===1){
+                const contour=[3,2,1,0].map(f=>{
+                  const stations=Array.from({length:12},(_,k)=>{
+                    const i=start+144*f+12*k;
+                    return new T.Vector3().fromBufferAttribute(src,i)
+                      .lerp(v.fromBufferAttribute(src,i+6),.5);
+                  });
+                  return stations.slice(1).reduce((d,p,k)=>d+p.distanceTo(stations[k]),0);
+                });
+                const little=contour[3]/contour[1];
+                if(Math.abs(little-.72)>.012)throw Error('little contour '+little);
+                if(t===0)report.push('reader contour '+little.toFixed(3));
+              }
+              const paths=[3,2,1,0].map(f=>[0,3,6,11].map(k=>center(f,k)));
+              const lengths=paths.map(([a,b,c,d])=>a.distanceTo(b)+b.distanceTo(c)+c.distanceTo(d));
+              const ratios=lengths.map(n=>n/lengths[1]);
+              const [index,middle,ring,little]=paths.map(p=>-p[0].y);
+              if(!(middle>index&&index>ring&&ring>little))
+                throw Error('knuckle order '+id+' '+[index,middle,ring,little]);
+              minimum=Math.min(minimum,middle-little);
+              worst=Math.max(worst,...ratios.map((r,i)=>Math.abs(r-[.88,1,.94,.72][i])));
+              if(t===0)report.push('segments '+id+'/'+s+' '+ratios.map(n=>n.toFixed(3)).join('/'));
+            }
+          }
+          report.push('worst '+id+' '+worst.toFixed(4)+' arc '+(minimum/.0254).toFixed(3)+' in');
+          if(minimum<.010||worst>.014)throw Error(report.join('; '));
+        } finally {dispose(root);}
+      }
       return report.join('; ');
     }"""))
     browser.close()
