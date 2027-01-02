@@ -27,11 +27,21 @@ export function settleRoll(rig,guide){
   for(const node of [rig.chest,rig.head,rig.thighL,rig.thighR,rig.shinL,rig.shinR,
     rig.footL,rig.footR,rig.upperArmL,rig.upperArmR,rig.forearmL,rig.forearmR])
     node.rotation.x*=ratio;
-  // Carry the relaxed forearm bend through the first contact. Release
-  // this extra flex before the hand takes load on the floor.
-  const entry=Math.max(0,1-u/.21)**2;
-  rig.forearmR.rotation.x-=(guide?.43:.17)*entry;
-  rig.forearmL.rotation.x-=(guide?.17:.35)*entry;
-  rig.upperArmR.rotation.z-=(guide?.07:.03)*entry;
-  rig.upperArmL.rotation.z+=(guide?.03:.07)*entry;
+  return u;
+}
+
+// Preserve the actual relaxed pose at entry. Both studio modes replay
+// from an idle or locomotion tick, including after a seek. Never feed a
+// blended tick back into the reference pose.
+export function rollArms(rig){
+  const arms=[rig.upperArmL,rig.upperArmR,rig.forearmL,rig.forearmR];
+  const rest=arms.map(node=>node.quaternion.clone());
+  return u=>{
+    if(u===null){
+      arms.forEach((node,i)=>rest[i].copy(node.quaternion));
+    }else if(u<.18){
+      const t=u/.18;
+      arms.forEach((node,i)=>node.quaternion.slerp(rest[i],1-t*t*(3-2*t)));
+    }
+  };
 }

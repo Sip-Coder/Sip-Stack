@@ -35,6 +35,31 @@ with sync_playwright() as pw:
   out[name]=rows
  }
  return out}""")
+ boundary=p.evaluate("""async()=>{
+ const T=await import('three'),{revision}=await import('../upgrades/revision.js')
+ const actor=key=>revision(cast.find(r=>r.image.endsWith('/'+key+'.webp')),new AbortController().signal)
+ // selectAction steps tick zero. Measure the two intervals bracketing
+ // the trigger on the actual studio track, after posing and floor solve.
+ const out={}
+ for(const id of ['sippy','roma']){
+   const h=await actor('cast-'+id)
+   const joints=['upperArmL','upperArmR','forearmL','forearmR'].map(n=>h.getObjectByName(n))
+   for(const [mode,tick] of [['Roll',5],['Sequence',506]]){
+     h.userData.selectAction(mode)
+     const q=[tick-1,1,1].map(n=>{
+       h.userData.animate(0,n/60+1e-9)
+       h.updateMatrixWorld(true)
+       return joints.map(j=>j.getWorldQuaternion(new T.Quaternion()))
+     })
+     out[id+mode]=q.slice(1).map((row,i)=>
+       row.map((r,j)=>r.angleTo(q[i][j])*180/Math.PI))
+   }
+ }
+ return out}""")
+ for mode,(entry,following) in boundary.items():
+    print(mode,'world degrees (upper L/R, forearm L/R)',
+          [round(x,2) for x in entry],[round(x,2) for x in following])
+    assert max(entry)<3 and max(following)<7,(mode,entry,following)
  b.close()
 
 for name,rows in samples.items():

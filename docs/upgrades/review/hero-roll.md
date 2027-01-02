@@ -7,6 +7,38 @@ Source: project WebGL models only. Main d463a77 and 65fa60d have identical relea
 
 [PDF](hero-roll.pdf)
 
+## Hive round 2b · entry and release
+
+Each marked clip pairs current main `66ae7aa` on the left with 5F on the right. These are project-owned WebGL renders. Playback is at one tenth speed from 60 Hz samples, except for the idle camera orbit. Orange marks the review frame. The original profile clips below document the earlier timing pass.
+
+### Roll entry
+
+The earlier 5F version replaced the relaxed pose with fixed bends. The revised version saves the last non-roll upper-arm and forearm rotations on each side and blends them into the tuck over the first 18% of retimed phase. It never resamples a blended pose as its reference. Both modes step from their reset pose. Duration remains 0.62 s.
+
+The table shows the largest world quaternion change in degrees across the four joints. The two numbers in each column cover the last standing tick to the trigger and the trigger to the next tick. The numerical baseline is the previous PR head `365def2`. The **clips** compare against main as requested.
+
+| Performer and action | Trigger tick | Previous 5F | Revised 5F |
+|---|---:|---:|---:|
+| [Sippy Sequence](hero-roll/sippySequence.mp4) | 506 | 4.77 / 12.08 | 2.74 / 6.24 |
+| [Sippy Roll](hero-roll/sippyRoll.mp4) | 5 | 4.78 / 12.08 | 2.79 / 6.24 |
+| [Roma Sequence](hero-roll/romaSequence.mp4) | 506 | 9.10 / 9.43 | 1.88 / 6.36 |
+| [Roma Roll](hero-roll/romaRoll.mp4) | 5 | 9.03 / 9.43 | 1.82 / 6.36 |
+
+### Wine service
+
+* [Counter, 8.50–9.00 s](hero-roll/counter.mp4). The coaster stays fixed. On main the wine falls through the stem. From 8.50 to 9.00 s its width drops from 3.13 to 0.76 inches and its base drops from 3.78 to 1.57 inches above the glass foot. The export animates both the bone and individual vertices. During reset the revised wine retains the settled shape and fades inside the bowl. The delivery check measures the skinned width and base through 9.30 s, then seeks back.
+* [Stem close-up, 7.30–7.80 s](hero-roll/pinky.mp4). The hand opens as it sets down the glass. In `equip-grips.js`, pressure on the glass side releases at 7.440 s plus 0.014 s per finger. The little finger (index 3) starts at 7.482 s and finishes at 7.757 s. At 7.500 s it is 0.018 s into that deliberate release. The paired views retain the same grip timing.
+* Main sampled every 0.001 s shows stream and splash beginning to grow at 0.650 s. The splash scale first exceeds 0.001 at 0.651 s. At 0.897 s the stream endpoint first reaches the moving surface. The measured lead is about 0.247 s. The 0.80 s mark in the earlier clip is a sample **time**, not a lead of 0.80 s. The revised splash is first visible at 0.90 s in the 100 Hz delivery check.
+
+### Reproduction views
+
+* [Sippy in the main lineup](hero-roll/lineup.webp) and [low front-to-rear trouser orbit](hero-roll/seat.mp4). The cloth remains joined at the seat in this pose.
+* [Sippy head, 2.05–2.35 s](hero-roll/head.mp4) shows the Sequence stride through the reported turn.
+* [Porter ankle, 7.15–7.45 s](hero-roll/porter.mp4) shows the overlapping boots separating in profile.
+* [Aline, 9.35–9.65 s](hero-roll/aline.mp4) shows the torso and paddle together during the bend.
+
+These four views do not reproduce an opening or an abrupt break at the marked frames. No changes were made to these motions or seams.
+
 ## Desktop · 1440 × 900
 
 | Camera | Before | After |
@@ -81,7 +113,7 @@ The orange border marks the reported sample. For the rolls the clips use the 30 
 | Grape picker | 2.66 s, basket and replacement sprig | [Release](hero-roll/picker.mp4) |
 | Tasting host | 0.80 s, empty air below the stream | [Impact](hero-roll/pour.mp4) |
 
-The picker is a looping demonstration. At the reset the two separate clusters fade in place over half a second. No path carries the previous fruit back to the vine. The drop itself already rolls onto the floor of the lug. The existing picker test measured the supporting berry within rounding error of the board. The Pour wine by the stem clip showed an early splash of about 0.2 s. The body of wine scales down with the glass at reset. I could not distinguish a separate shrinking counter spill from this observation. Finger release already staggers from 7.44 s. No change to grip timing.
+The picker is a looping demonstration. At the reset the two separate clusters fade in place over half a second. No path carries the previous fruit back to the vine. The drop itself already rolls onto the floor of the lug. The existing picker test measured the supporting berry within rounding error of the board.
 
 ## Other reports
 
