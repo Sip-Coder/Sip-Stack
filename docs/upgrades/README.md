@@ -335,3 +335,7 @@ Socket positions do not reveal every fingertip intersection. A smooth motion cur
 [Codex P2 · 2B - Moving lip margins and enamel](review/p2-mouths.md) · [PDF](review/p2-mouths.pdf)
 
 [Hero Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Hero Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · [Guest A](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0)
+
+[Codex P2 · 2C - Beard edges and brow growth](review/p2-groom.md) · [PDF](review/p2-groom.pdf)
+
+[Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · [Espresso barista](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-25)
