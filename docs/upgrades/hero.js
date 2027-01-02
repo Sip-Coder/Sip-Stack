@@ -1,3 +1,4 @@
+import {trainers} from './feet-shoes.js';
 import {servoHands} from './servo-hands.js';
 import {explorerHands} from './hero-hands.js';
 import {easeHand} from './hero-watch.js';
@@ -16,6 +17,7 @@ export function heroStudy(rig) {
   let rest;
   if (robot) rig.gloveContact=servoHands(rig);
   else {
+    trainers(rig);
     explorerFace(rig);
     rest=explorerHands(rig);
     rig.head.position.y += roma ? .007 : .005;

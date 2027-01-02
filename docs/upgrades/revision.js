@@ -22,6 +22,8 @@ export async function revision(row, signal) {
       }
     } else if (row.tab === 'Astra' && /\/tours-(sippy|roma)\.webp$/.test(row.image)) {
       (await import('./guide-portrait.js')).guidePortrait(root,row);
+    } else if (row.tab==='Astra' && /tours-astra(0[1-9]|10)\.webp$/.test(row.image)) {
+      (await import('./feet-shoes.js')).estateShoes(root);
     } else if (row.tab === 'Astra' && row.name === 'Hummin') {
       (await import('./guide-servo.js')).guideServo(root);
     } else if (row.tab === 'ISG') {
@@ -30,6 +32,7 @@ export async function revision(row, signal) {
       (await import('./village.js')).villageStudy(root, row);
     }
     signal.throwIfAborted();
+    if (['ISG','Uni','Sip Academy'].includes(row.tab)) (await import('./feet-shoes.js')).finishShoes(root);
     return root;
   } catch (error) {
     dispose(root);
