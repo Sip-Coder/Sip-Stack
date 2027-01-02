@@ -327,3 +327,7 @@ Use the results to compare a pose with its earlier version on the same rig. Each
 Socket positions do not reveal every fingertip intersection. A smooth motion curve can also hide an implausible pose. Review the actual geometry from more than one angle before accepting a grip.
 
 [Hummin · Hummin body and receivers](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-hummin) · [Review](review/hummin-anatomy.md) · [PDF](review/hummin-anatomy.pdf)
+
+[Codex P2 · 2A - Cheek and jaw profiles](review/p2-mandible.md) · [PDF](review/p2-mandible.pdf)
+
+[Hero Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-sippy) · [Hero Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/heroes/cast-roma) · [Astra Sippy](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-sippy) · [Astra Roma](https://sip-coder.github.io/Sip-Stack/#upgrades/astra/tours-roma) · [Tasting host](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-1) · [Guest A](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-34) · [Guest B](https://sip-coder.github.io/Sip-Stack/#upgrades/sip-equip/shots-35) · [Chef Leo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-0) · [Pia](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-6) · [Fern](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-12) · [Jo](https://sip-coder.github.io/Sip-Stack/#upgrades/uni/uni-13)
