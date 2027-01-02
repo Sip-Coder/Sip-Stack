@@ -1,0 +1,20 @@
+high {"id":"cast-harvester","count":34,"open":0,"gaps":11,"depthMM":19.1}
+high {"id":"cast-cellar-worker","count":34,"open":0,"gaps":11,"depthMM":25}
+high {"id":"cast-oarsman","count":34,"open":0,"gaps":5,"depthMM":23}
+high {"id":"cast-pier-hand","count":34,"open":0,"gaps":10,"depthMM":18.5}
+high {"id":"shots-4","count":34,"open":0,"gaps":7,"depthMM":17.9}
+mid {"id":"cast-harvester","count":34,"open":0,"gaps":11,"depthMM":19.1}
+mid {"id":"cast-cellar-worker","count":34,"open":0,"gaps":11,"depthMM":25}
+mid {"id":"cast-oarsman","count":34,"open":0,"gaps":5,"depthMM":23}
+mid {"id":"cast-pier-hand","count":34,"open":0,"gaps":10,"depthMM":18.5}
+mid {"id":"shots-4","count":34,"open":0,"gaps":7,"depthMM":17.9}
+low {"id":"cast-harvester","count":34,"open":0,"gaps":11,"depthMM":19.1}
+low {"id":"cast-cellar-worker","count":34,"open":0,"gaps":12,"depthMM":25}
+low {"id":"cast-oarsman","count":34,"open":0,"gaps":7,"depthMM":23}
+low {"id":"cast-pier-hand","count":34,"open":0,"gaps":10,"depthMM":18.8}
+low {"id":"shots-4","count":34,"open":0,"gaps":7,"depthMM":17.9}
+
+Local check-upgrade-hummin.py extension after #450
+Maximum world distance between humminWristL and handL, humminHandMountL or the visible left root
+Emote 126 samples 0
+Sequence 126 samples 0
