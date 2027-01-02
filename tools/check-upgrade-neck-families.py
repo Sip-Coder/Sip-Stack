@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 parser = argparse.ArgumentParser()
 parser.add_argument('url')
 parser.add_argument('indices', type=int, nargs='*')
+parser.add_argument('--ratios-only',action='store_true')
 parser.add_argument('--output', type=Path, default=Path('neck-families'))
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
@@ -223,6 +224,34 @@ probe = """async id=>{
   return {actor:row.tab+' '+row.name,holes,error,weighted,retention,movement,seam,step,line,edge,
     ratio:widths[0]/widths[1],ms:times.sort((a,b)=>a-b)[3],url:sheet.toDataURL('image/webp',.90).split(',')[1]};
 }"""
+measure = """async id=>{
+  const T=await import('three'),{revision}=await import('../upgrades/revision.js');
+  const {dispose}=await import('./models.js');
+  const row=cast[id],root=await revision(row,new AbortController().signal);
+  root.userData.animate(0,0);
+  root.updateMatrixWorld(true);
+  const hero=root.getObjectByName('Subcutaneous torso and neck');
+  const village=root.getObjectByName('Throat skin');
+  const mesh=hero||village||root.getObjectByName('Flexible neck')||root.getObjectByName('Cervical bridge');
+  const g=mesh.geometry,{position,skinIndex,skinWeight}=g.attributes;
+  const stride=village?g.parameters.widthSegments+1:36;
+  const joint=hero?.skeleton.bones.findIndex(b=>b.name==='Cervical joint');
+  const mid=Math.floor(position.count/stride/2)*stride;
+  const points=[];
+  for(let i=0;i<position.count;i++){
+    if(hero){
+      let weight=0;
+      for(let k=0;k<4;k++)if(skinIndex.getComponent(i,k)===joint)weight+=skinWeight.getComponent(i,k);
+      if(weight<.35)continue;
+    }else if(i<mid||i>=mid+stride)continue;
+    points.push(mesh.getVertexPosition(i,new T.Vector3()));
+  }
+  const box=new T.Box3().setFromPoints(points),size=box.getSize(new T.Vector3());
+  if(!points.length||!(size.x>0&&size.z>0))throw Error('missing midsection '+id);
+  dispose(root);
+  return [row.tab+' '+row.name,points.length,(size.x/size.z).toFixed(3)];
+}"""
+
 with sync_playwright() as pw:
     flags = ['--enable-unsafe-swiftshader']
     native = os.getenv('NECK_GL') == '1'
@@ -230,7 +259,10 @@ with sync_playwright() as pw:
         flags.extend(['--use-angle=gl','--use-gl=angle','--ignore-gpu-blocklist','--disable-dev-shm-usage'])
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME'),args=flags,headless=not native)
     failed = []
-    print('device id actor | gaps | rest front/profile | min/rest | weighted | max sum error | median ms | live deg | normal deg | step in | stripe RGB | longest edge in | result')
+    if args.ratios_only:
+        print('subject | samples | model width/depth')
+    else:
+        print('device id actor | gaps | rest front/profile | min/rest | weighted | max sum error | median ms | live deg | normal deg | step in | stripe RGB | longest edge in | result')
     for tag,w,h,tier in [('desktop',1440,900,'high'),('tablet',768,1024,'high'),('phone',390,844,'low')]:
         page = browser.new_page(reduced_motion='reduce', viewport=dict(width=w,height=h),
                                 is_mobile=tag=='phone',has_touch=tag!='desktop')
@@ -238,6 +270,9 @@ with sync_playwright() as pw:
         page.goto(args.url.rstrip('/') + '/people/?tier='+tier)
         page.wait_for_selector('article')
         for index in args.indices or [74, 138, 215, 17, 6, 9, 0, 1]:
+            if args.ratios_only:
+                print(*page.evaluate(measure,index),sep=' | ',flush=True)
+                continue
             r = page.evaluate(probe, index)
             (args.output / f'{tag}-{index}.webp').write_bytes(base64.b64decode(r['url']))
             passed = (not r['holes'] and r['retention'] >= .55 and r['line'] < 32
@@ -249,6 +284,8 @@ with sync_playwright() as pw:
             if not passed:
                 failed.append((tag,index))
         page.close()
+        if args.ratios_only:
+            break
     browser.close()
     if failed:
         raise SystemExit(f'Inspect {failed}')

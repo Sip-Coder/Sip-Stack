@@ -1,40 +1,41 @@
-https://github.com/Sip-Coder/Sip-Stack/actions/runs/53233204405/job/164850971938
-171fa8c48f41085e45e8729a592f04c307ed2435
+Round 2 evidence head
+https://github.com/Sip-Coder/Sip-Stack/actions/runs/53234714430/job/164855830023
+4505c4083a39faf5773c8ac820191035fb4d4964
 python tools/character-gate.py
 
 reviews {'status': 'pass', 'seconds': 0.06}
-face-contour {'status': 'pass', 'seconds': 28.78}
-wrist-blend {'status': 'pass', 'seconds': 31.81}
+face-contour {'status': 'pass', 'seconds': 27.04}
+wrist-blend {'status': 'pass', 'seconds': 29.76}
 wrist-fit {'status': 'pass', 'seconds': 2.63}
-nape {'status': 'pass', 'seconds': 62.35}
-visitors {'status': 'pass', 'seconds': 36.8}
-visitor-stride {'status': 'pass', 'seconds': 50.72}
-visitor-clearance {'status': 'pass', 'seconds': 14.1}
-campus-grasp {'status': 'pass', 'seconds': 11.45}
-campus-grading {'status': 'pass', 'seconds': 15.61}
-campus-grip-material {'status': 'pass', 'seconds': 13.56}
-neckwear {'status': 'pass', 'seconds': 9.8}
+nape {'status': 'pass', 'seconds': 59.95}
+visitors {'status': 'pass', 'seconds': 35.41}
+visitor-stride {'status': 'pass', 'seconds': 46.38}
+visitor-clearance {'status': 'pass', 'seconds': 13.6}
+campus-grasp {'status': 'pass', 'seconds': 11.3}
+campus-grading {'status': 'pass', 'seconds': 14.76}
+campus-grip-material {'status': 'pass', 'seconds': 13.12}
+neckwear {'status': 'pass', 'seconds': 9.81}
 fibre-motion {'status': 'pass', 'seconds': 0.62}
-anatomy {'status': 'pass', 'seconds': 9.81}
-hero-continuity {'status': 'pass', 'seconds': 10.09}
-hero-hands {'status': 'pass', 'seconds': 4.08}
+anatomy {'status': 'pass', 'seconds': 9.76}
+hero-continuity {'status': 'pass', 'seconds': 9.99}
+hero-hands {'status': 'pass', 'seconds': 3.83}
 servo {'status': 'pass', 'seconds': 1.57}
-guide-portrait {'status': 'pass', 'seconds': 3.52}
-equip-continuity {'status': 'pass', 'seconds': 9.14}
-equip-cradle {'status': 'pass', 'seconds': 16.41}
-village-oars {'status': 'pass', 'seconds': 1.42}
-village-walk {'status': 'pass', 'seconds': 7.73}
-astra-hands {'status': 'pass', 'seconds': 3.17}
-astra-press {'status': 'pass', 'seconds': 1.82}
-wildlife-perch {'status': 'pass', 'seconds': 4.68}
-wildlife-waterfowl {'status': 'pass', 'seconds': 2.52}
-campus-herd {'status': 'pass', 'seconds': 3.07}
-campus-pours {'status': 'pass', 'seconds': 12.05}
-campus-crates {'status': 'pass', 'seconds': 8.44}
-freight-roll {'status': 'pass', 'seconds': 3.83}
-museum-pack {'status': 'pass', 'seconds': 8.7}
-village-listening {'status': 'pass', 'seconds': 2.47}
-village-vat {'status': 'pass', 'seconds': 3.63}
-astra-picker {'status': 'pass', 'seconds': 1.97}
+guide-portrait {'status': 'pass', 'seconds': 3.43}
+equip-continuity {'status': 'pass', 'seconds': 8.84}
+equip-cradle {'status': 'pass', 'seconds': 15.46}
+village-oars {'status': 'pass', 'seconds': 1.37}
+village-walk {'status': 'pass', 'seconds': 7.44}
+astra-hands {'status': 'pass', 'seconds': 3.07}
+astra-press {'status': 'pass', 'seconds': 1.77}
+wildlife-perch {'status': 'pass', 'seconds': 4.38}
+wildlife-waterfowl {'status': 'pass', 'seconds': 2.37}
+campus-herd {'status': 'pass', 'seconds': 2.92}
+campus-pours {'status': 'pass', 'seconds': 11.55}
+campus-crates {'status': 'pass', 'seconds': 7.99}
+freight-roll {'status': 'pass', 'seconds': 3.78}
+museum-pack {'status': 'pass', 'seconds': 8.89}
+village-listening {'status': 'pass', 'seconds': 2.32}
+village-vat {'status': 'pass', 'seconds': 3.57}
+astra-picker {'status': 'pass', 'seconds': 2.07}
 Checked 576 pairs in total
-actors {'status': 'pass', 'seconds': 357.48}
+actors {'status': 'pass', 'seconds': 346.32}

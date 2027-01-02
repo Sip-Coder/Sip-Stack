@@ -1,25 +1,25 @@
-device id actor | gaps | rest front/profile | min/rest | weighted | max sum error | median ms | result
-desktop 74 Uni Aline | 0 | 1.053 | 0.85 | 0 | 0 | 620.1 | PASS
-desktop 138 ISG Visitor 07 | 0 | 1.288 | 0.836 | 0 | 0 | 417.2 | PASS
-desktop 215 Sip Academy Aline | 0 | 1.053 | 0.85 | 0 | 0 | 263.3 | PASS
-desktop 17 Astra Grape picker | 0 | 0.944 | 0.925 | 0 | 0 | 378.5 | PASS
-desktop 6 Village Harvester | 0 | 0.951 | 0.846 | 0 | 0 | 385.2 | PASS
-desktop 9 Village Cellar worker | 0 | 0.975 | 0.872 | 0 | 0 | 494.5 | PASS
-desktop 0 Heroes Sippy | 0 | 1.011 | 0.99 | 197 | 2.98e-08 | 526.4 | PASS
-desktop 1 Heroes Roma | 0 | 1 | 0.792 | 197 | 2.98e-08 | 557 | PASS
-tablet 74 Uni Aline | 0 | 1.053 | 0.85 | 0 | 0 | 406.1 | PASS
-tablet 138 ISG Visitor 07 | 0 | 1.288 | 0.836 | 0 | 0 | 389.4 | PASS
-tablet 215 Sip Academy Aline | 0 | 1.053 | 0.85 | 0 | 0 | 251.5 | PASS
-tablet 17 Astra Grape picker | 0 | 0.944 | 0.925 | 0 | 0 | 562.4 | PASS
-tablet 6 Village Harvester | 0 | 0.951 | 0.846 | 0 | 0 | 372.4 | PASS
-tablet 9 Village Cellar worker | 0 | 0.975 | 0.872 | 0 | 0 | 287.8 | PASS
-tablet 0 Heroes Sippy | 0 | 1.011 | 0.99 | 197 | 2.98e-08 | 415.1 | PASS
-tablet 1 Heroes Roma | 0 | 1 | 0.792 | 197 | 2.98e-08 | 334.2 | PASS
-phone 74 Uni Aline | 0 | 1.053 | 0.85 | 0 | 0 | 208.1 | PASS
-phone 138 ISG Visitor 07 | 0 | 1.288 | 0.836 | 0 | 0 | 223.1 | PASS
-phone 215 Sip Academy Aline | 0 | 1.053 | 0.85 | 0 | 0 | 183.6 | PASS
-phone 17 Astra Grape picker | 0 | 0.944 | 0.925 | 0 | 0 | 333.4 | PASS
-phone 6 Village Harvester | 0 | 0.951 | 0.846 | 0 | 0 | 248.5 | PASS
-phone 9 Village Cellar worker | 0 | 0.975 | 0.872 | 0 | 0 | 252.9 | PASS
-phone 0 Heroes Sippy | 0 | 1.011 | 0.99 | 197 | 2.98e-08 | 285.3 | PASS
-phone 1 Heroes Roma | 0 | 1 | 0.792 | 197 | 2.98e-08 | 307 | PASS
+device id actor | gaps | rest front/profile | min/rest | weighted | max sum error | median ms | live deg | normal deg | step in | stripe RGB | longest edge in | result
+desktop 74 Uni Aline | 0 | 1.091 | 0.833 | 0 | 0 | 299.3 | 0 | 38.68 | 1.217 | 2.33 | 1.217 | PASS
+desktop 138 ISG Visitor 07 | 0 | 1.288 | 0.836 | 0 | 0 | 466.5 | 0 | 36.55 | 1.228 | 12 | 1.228 | PASS
+desktop 215 Sip Academy Aline | 0 | 1.091 | 0.833 | 0 | 0 | 280.4 | 0 | 38.83 | 1.217 | 6 | 1.217 | PASS
+desktop 17 Astra Grape picker | 0 | 0.944 | 0.925 | 0 | 0 | 296.8 | 0 | 34.04 | 0.613 | 17.33 | 0.613 | PASS
+desktop 6 Village Harvester | 0 | 0.9 | 0.725 | 0 | 0 | 243.5 | 0 | 14.77 | 0.562 | 4 | 0.562 | PASS
+desktop 9 Village Cellar worker | 0 | 1.026 | 0.763 | 0 | 0 | 252.3 | 0 | 14.77 | 0.562 | 12.33 | 0.562 | PASS
+desktop 0 Heroes Sippy | 0 | 1.011 | 0.99 | 197 | 2.98e-08 | 410.1 | 1.35 | 59.5 | 1.075 | 0 | 1.701 | PASS
+desktop 1 Heroes Roma | 0 | 1 | 0.792 | 197 | 2.98e-08 | 265 | 5.07 | 71.63 | 0.901 | 0 | 1.496 | PASS
+tablet 74 Uni Aline | 0 | 1.091 | 0.833 | 0 | 0 | 373.4 | 0 | 38.68 | 1.217 | 4.67 | 1.217 | PASS
+tablet 138 ISG Visitor 07 | 0 | 1.288 | 0.836 | 0 | 0 | 272.6 | 0 | 36.55 | 1.228 | 12 | 1.228 | PASS
+tablet 215 Sip Academy Aline | 0 | 1.091 | 0.833 | 0 | 0 | 230.6 | 0 | 38.83 | 1.217 | 6 | 1.217 | PASS
+tablet 17 Astra Grape picker | 0 | 0.944 | 0.925 | 0 | 0 | 199.4 | 0 | 34.04 | 0.613 | 17.33 | 0.613 | PASS
+tablet 6 Village Harvester | 0 | 0.9 | 0.725 | 0 | 0 | 254.8 | 0 | 14.77 | 0.562 | 4 | 0.562 | PASS
+tablet 9 Village Cellar worker | 0 | 1.026 | 0.763 | 0 | 0 | 238.4 | 0 | 14.77 | 0.562 | 12.33 | 0.562 | PASS
+tablet 0 Heroes Sippy | 0 | 1.011 | 0.99 | 197 | 2.98e-08 | 198 | 1.35 | 59.5 | 1.075 | 0 | 1.701 | PASS
+tablet 1 Heroes Roma | 0 | 1 | 0.792 | 197 | 2.98e-08 | 351 | 5.07 | 71.63 | 0.901 | 0.33 | 1.496 | PASS
+phone 74 Uni Aline | 0 | 1.091 | 0.833 | 0 | 0 | 221.9 | 0 | 38.68 | 1.217 | 4.67 | 1.217 | PASS
+phone 138 ISG Visitor 07 | 0 | 1.288 | 0.836 | 0 | 0 | 288.4 | 0 | 36.55 | 1.228 | 12 | 1.228 | PASS
+phone 215 Sip Academy Aline | 0 | 1.091 | 0.833 | 0 | 0 | 240.9 | 0 | 38.83 | 1.217 | 6 | 1.217 | PASS
+phone 17 Astra Grape picker | 0 | 0.944 | 0.925 | 0 | 0 | 196.6 | 0 | 34.04 | 0.613 | 17.33 | 0.613 | PASS
+phone 6 Village Harvester | 0 | 0.9 | 0.725 | 0 | 0 | 244.9 | 0 | 14.77 | 0.562 | 4 | 0.562 | PASS
+phone 9 Village Cellar worker | 0 | 1.026 | 0.763 | 0 | 0 | 374.3 | 0 | 14.77 | 0.562 | 12.33 | 0.562 | PASS
+phone 0 Heroes Sippy | 0 | 1.011 | 0.99 | 197 | 2.98e-08 | 260.5 | 1.35 | 59.5 | 1.075 | 0 | 1.701 | PASS
+phone 1 Heroes Roma | 0 | 1 | 0.792 | 197 | 2.98e-08 | 238.9 | 5.07 | 71.63 | 0.901 | 0.33 | 1.496 | PASS

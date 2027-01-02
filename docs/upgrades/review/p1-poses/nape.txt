@@ -10,4 +10,4 @@ Astra {'count': 10, 'frames': 165, 'margin': 0.02682455660513723, 'thickness': 0
 Uni {'count': 105, 'frames': 1908, 'margin': 0.013473262859903419, 'thickness': 0.037905138441611544, 'alignment': 0.6025581237112789, 'step': 0.005970041501270775, 'anchor': 0, 'replay': 0, 'normalReplay': 0, 'bendDeg': 18.85720841055085, 'midRadius': 0.04273440593417561, 'seamDeg': 67.4153869414931}
 ISG {'count': 36, 'frames': 1293, 'margin': 0.020669624232769412, 'thickness': 0.03790514373727959, 'alignment': 0.6683977050550856, 'step': 0.0023327360117386727, 'anchor': 0, 'replay': 0, 'normalReplay': 0, 'bendDeg': 19.55471000043057, 'midRadius': 0.0428473940008828, 'seamDeg': 37.95876233928366, 'cover': 0.011667796712112113, 'normalStepDeg': 0.8948530944484306}
 Sip Academy {'count': 105, 'frames': 1908, 'margin': 0.013087992528803341, 'thickness': 0.03790513526904363, 'alignment': 0.6025787344377276, 'step': 0.005970060486348603, 'anchor': 0, 'replay': 0, 'normalReplay': 0, 'bendDeg': 18.85238520080094, 'midRadius': 0.042734405613278764, 'seamDeg': 64.11087262442598}
-nape {'status': 'pass', 'seconds': 62.35}
+nape {'status': 'pass', 'seconds': 59.95}
