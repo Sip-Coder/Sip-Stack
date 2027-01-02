@@ -48,7 +48,7 @@ probe="""async ({id,render})=>{
  scene.add(root,new T.HemisphereLight(0xffffff,0xab9183,1.6));
  const light=new T.DirectionalLight(0xffffff,2);
  scene.add(light);
- const camera=new T.OrthographicCamera(-.16,.16,.16,-.16,.82,1.25);
+ const camera=new T.OrthographicCamera(-.16,.16,.16,-.16,id===36?.82:.01,4);
  const size=96*4;
  const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d');
  sheet.width=3*size;sheet.height=poses.length*size;
