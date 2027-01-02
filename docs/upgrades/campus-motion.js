@@ -1,3 +1,4 @@
+import {fitCampusBind} from './campus-proportions.js';
 import {wristBlend} from './joint-blend.js';
 // Second performances for the campus cast. The original tool paths and
 // recordings are the constraints: move the shoulders first, then solve both
@@ -107,6 +108,7 @@ export function campusStudy(id,member,spec) {
       tailoring = fitCostume(mesh,actor,id,pedestrian);
     }
     if (!face) {
+      actor.body.userData.proportionFit=fitCampusBind(mesh);
       face=expression(mesh,actor,id);
       if(strolling) {
         const fit=walkingFit(mesh,actor);
