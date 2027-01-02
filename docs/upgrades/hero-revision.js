@@ -1,3 +1,5 @@
+import {humminDisplay} from './hummin-display.js';
+import {humminExpressions} from './hummin-face.js';
 import * as T from 'three';
 import {fitHumminAnatomy, settleHumminScarf} from './hero-anatomy.js';
 
@@ -22,6 +24,8 @@ export async function humminRevision(signal) {
   settleHumminScarf(rig);
   const refine = (await import('./hero.js')).heroStudy(rig);
   const track = new T.Group();
+  rig.humminFace=humminDisplay(rig);
+  const api=track.userData.humminExpression=humminExpressions(rig);
   track.add(rig.root);
   const actions = ['Sequence', 'Walk', 'Run', 'Jump', 'Roll', 'Emote', 'Idle'];
   const input = {x:0, z:0, run:false, jump:false, roll:false, emote:false};
@@ -36,6 +40,7 @@ export async function humminRevision(signal) {
     input.emote = cycle ? beat === 635 : mode === 'Emote' && ticks % 150 === 5;
     const frame = ctrl.step(FIXED_DT, input);
     if (refine) refine(frame, ticks * FIXED_DT);
+    api.update(frame,ticks*FIXED_DT);
     pose(frame);
     ctrl.finishPose();
     ticks++;
