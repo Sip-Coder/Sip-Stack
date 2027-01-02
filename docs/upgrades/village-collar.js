@@ -8,8 +8,8 @@ const {lerp,smoothstep}=T.MathUtils;
 function yoke(body,chest) {
   const {position:p,tissue,skinIndex:ids,skinWeight:w}=body.attributes;
   const neck=tissue.array.indexOf(0);
-  // Locate the low-resolution throat and neckband between yoke and skull.
-  // Omit its triangles on this study only. Preserve every joint/vertex ID.
+  // The original four skin rings form the base of the new throat.
+  // Remove only the covered cap and the superseded cloth neckband.
   const first=tissue.array.indexOf(1,neck),end=tissue.array.indexOf(0,first);
   const keep=[],triangles=[];
   const verts=Array.from({length:neck},(_,i)=>new T.Vector3().fromBufferAttribute(p,i));
@@ -26,7 +26,9 @@ function yoke(body,chest) {
   const ix=body.index.array;
   for(let j=0;j<ix.length;j+=3) {
     const a=ix[j],b=ix[j+1],c=ix[j+2];
-    if(a>=neck&&a<end)continue;
+    if(a>=first&&a<end)continue;
+    const top=first-(first-neck)/4;
+    if(a>=top&&a<first&&b>=top&&c>=top)continue;
     keep.push(a,b,c);
     if(a<neck&&b<neck&&c<neck&&p.getY(a)>1.34)triangles.push([verts[a],verts[b],verts[c]]);
   }
@@ -40,25 +42,28 @@ function yoke(body,chest) {
 function throat(worker) {
   const {chest,neck,neck2,head,portrait:{skin,female}}=worker.rig;
   const body=worker.tiers[0][0];
-  const geo=new T.PlaneGeometry(1,1,64,20);
+  const attrs=body.geometry.attributes;
+  const first=attrs.tissue.array.indexOf(0),limit=attrs.tissue.array.indexOf(1,first);
+  const cols=(limit-first)/4;
+  const geo=new T.PlaneGeometry(1,1,cols,16);
   const {position:p,uv}=geo.attributes;
   const color=new T.Float32BufferAttribute(new Float32Array(p.count*3),3);
   const ids=new T.Uint16BufferAttribute(new Uint16Array(p.count*4),4);
   const weights=new T.Float32BufferAttribute(new Float32Array(p.count*4),4);
   const bell=x=>Math.exp(-x*x);
   for(let i=0;i<p.count;i++) {
-    const a=2*PI*(.5-uv.getX(i)),x=sin(a),z=cos(a),v=1-uv.getY(i);
+    const a=-2*PI*uv.getX(i),x=sin(a),z=cos(a),v=.22+.78*(1-uv.getY(i));
     const back=smoothstep(-z,-.25,.86);
     const y=lerp(1.457,1.573+.041*back,v);
     const tuck=smoothstep(y,1.535,1.572+.039*back);
     const rise=smoothstep(y,1.48,1.571);
     const base=1-smoothstep(y,1.46,1.53);
-    const tendon=bell((abs(a)-.49-rise*1.02)/.215)*sin(PI*v);
-    const larynx=bell(a/.39)*bell((y-1.514)/.012);
+    const tendon=bell((Math.acos(z)-.49-rise*1.02)/.215)*sin(PI*v);
+    const larynx=bell(Math.acos(z)/.39)*bell((y-1.514)/.012);
     const radius=(female?.047:.051)+.012*base+.0048*tendon+.003*rise;
     const width=radius+.011*back*rise-.009*tuck;
     const depth=radius+.019*back*rise-.011*tuck;
-    const zz=.003+z*depth+(female?.002:.004)*larynx;
+    const zz=.003+z*depth+(female?.002:.004)*larynx-.014*(1-v)**2;
     p.setXYZ(i,width*x,y,zz);
     const shade=.975-.22*rise-.11*back-.12*base-.062*tendon+.04*larynx;
     color.setXYZ(i,skin.r*shade,skin.g*shade,skin.b*shade);
@@ -73,6 +78,26 @@ function throat(worker) {
   geo.setAttribute('skinWeight',weights);
   geo.setAttribute('tissue',new T.Float32BufferAttribute(new Float32Array(p.count),1));
   geo.computeVertexNormals();
+  // Match the source patch winding, with a duplicate UV station on
+  // the upper sheet. Share rest points, normals and all four influences
+  // at the junction so dual-quaternion skinning cannot pull it apart.
+  for(let col=0;col<cols;col++){
+    const angle=2*PI*col/cols,src=col;
+    for(let j=0;j<3;j++){
+      const i=first+j*cols+src,t=j/3;
+      attrs.position.setXYZ(i,sin(angle)*lerp(.068,.056,t),lerp(1.445,1.483,t),
+        -.011+cos(angle)*lerp(.058,.054,t));
+      attrs.skinIndex.setXYZW(i,chest,neck,neck2,head);
+      attrs.skinWeight.setXYZW(i,1,0,0,0);
+    }
+  }
+  const link=(i,k)=>{
+    for(const field of ['position','normal','color','skinIndex','skinWeight']){
+      attrs[field].copyAt(i,geo.attributes[field],k);
+      attrs[field].needsUpdate=true;
+    }
+  };
+  for(let k=0;k<cols;k++)link(first+3*cols+(cols-k)%cols,k);
   const mesh=new T.SkinnedMesh(geo,body.material);
   mesh.name='Throat skin';
   mesh.frustumCulled=false;

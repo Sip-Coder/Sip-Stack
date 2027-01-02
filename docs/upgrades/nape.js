@@ -1,3 +1,5 @@
+import {flexLoft,neckFrame,solveNeck} from './neck-flex.js';
+import {campusFlex} from './campus-flex.js';
 // The head and torso solve independently. Join the actual moving sockets,
 // not a point inferred from a gaze target (the eyes often lead the nod).
 import * as T from 'three';
@@ -11,41 +13,33 @@ const bell=x=>exp(-x*x);
 // lower edge and bury the opposite edge inside the occipital bone.
 export function estateNape(head,pigment,man) {
   const rows=14, count=36, size=(rows+1)*count;
-  const geo=new T.BufferGeometry();
-  const position=new T.BufferAttribute(new Float32Array(size*3),3).setUsage(T.DynamicDrawUsage);
-  const color=new T.BufferAttribute(new Float32Array(size*3),3);
-  const index=[],profile=[],tone=new T.Color(pigment);
+  const profile=[],tone=new T.Color(pigment),tint=tone.clone();
   const jawBlend=Array.from({length:rows+1},(_,j)=>ease(j/rows,.18,.48));
-  for(let j=0;j<=rows;j++){
-    const t=j/rows, flare=1-ease(t,0,.35), taper=ease(t,.55,1);
+  // Reuse the shared topology and chain. The estate has a separately
+  // calibrated shirt socket, vertex colour falloff and skull-space normals.
+  const {mesh}=flexLoft(head,man,.051,.055,(t,u0)=>{
+    const j=Math.round(t*rows),flare=1-ease(t,0,.35),taper=ease(t,.55,1);
     const width=(man?.051:.045)+.012*flare-.009*taper;
     const depth=(man?.055:.051)+.009*flare-.01*taper;
-    for(let i=0;i<count;i++){
-      const k=j*count+i, r=j*count+(i+1)%count;
-      if(j<rows)index.push(k,r,k+count,r,r+count,k+count);
-      // The two sternomastoids fan out behind the ears from the
-      // sternum. Keep the hollow between them distinct from the larynx.
-      const a=2*PI*i/count, x=sin(a), z=cos(a), u=Math.min(a,2*PI-a);
-      const line=(u-.23-2.08*t)/.248;
-      const band=bell((t-.45)/.39)*ease(t,0,.17);
-      const ridge=band*(.0031*bell(line)-.0019*bell(line-1.64));
-      const throat=(man?.0034:.0015)*bell((t-.33)/.105)*bell(u/.294);
-      const back=.004*ease(t,0,.17)*bell((t-.53)/.29)*bell((u-PI)/.92);
-      profile.push([(width+ridge)*x,(depth+ridge+back)*z+throat]);
-      // Ease the baked shadow where the normals now turn under the jaw.
-      const shadow=.93+.13*jawBlend[j]-.23*bell((t-.45)/.41)*ease(z,-.63,.78)
-        -.115*bell((u-PI)/.89)*t-.18*bell((t-.148)/.12)+ridge*19;
-      color.setXYZ(k,tone.r*shadow,tone.g*shadow,tone.b*shadow);
-    }
-  }
-  geo.setIndex(index);
-  geo.setAttribute('position',position);
-  geo.setAttribute('color',color);
+    // The two sternomastoids fan out behind the ears from the
+    // sternum. Keep the hollow between them distinct from the larynx.
+    const a=2*PI*u0, x=sin(a), z=cos(a), u=Math.min(a,2*PI-a);
+    const line=(u-.23-2.08*t)/.248;
+    const band=bell((t-.45)/.39)*ease(t,0,.17);
+    const ridge=band*(.0031*bell(line)-.0019*bell(line-1.64));
+    const throat=(man?.0034:.0015)*bell((t-.33)/.105)*bell(u/.294);
+    const back=.004*ease(t,0,.17)*bell((t-.53)/.29)*bell((u-PI)/.92);
+    profile.push([(width+ridge)*x,(depth+ridge+back)*z+throat]);
+    // Ease the baked shadow where the normals now turn under the jaw.
+    const shadow=.93+.13*jawBlend[j]-.23*bell((t-.45)/.41)*ease(z,-.63,.78)
+      -.115*bell((u-PI)/.89)*t-.18*bell((t-.148)/.12)+ridge*19;
+    return tint.copy(tone).multiplyScalar(shadow);
+  },rows+1);
+  const geo=mesh.geometry,position=geo.attributes.position;
   geo.setAttribute('astraSurface',new T.BufferAttribute(new Float32Array(size),1));
-  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.72}));
+  mesh.material.roughness=.72;
   mesh.name='Cervical bridge';
-  mesh.frustumCulled=false;
-  head.add(mesh);
+  const angles=new T.Euler(0,0,0,'YXZ'),chain=new T.Quaternion();
   const frame=new T.Matrix4(), local=new T.Matrix4();
   const base=vec(),x=vec(),y=vec(),z=vec(),pt=vec(),c=vec(),through=vec();
   const tilt=new T.Quaternion(),rot=new T.Quaternion(),straight=new T.Quaternion();
@@ -64,14 +58,18 @@ export function estateNape(head,pigment,man) {
     if(!mesh.visible)return;
     local.copy(head.matrix).invert().multiply(body).multiply(frame);
     base.setFromMatrixPosition(local);
-    tilt.setFromRotationMatrix(local);
+    tilt.setFromRotationMatrix(local).normalize();
+    angles.setFromQuaternion(chain.copy(tilt).invert());
+    const drive=solveNeck(angles.y,angles.x,angles.z);
     // A shallow curve through the back of the upper cervical spine.
     // Keep the first rings coaxial with the collar through deep nods.
     through.set(0,.073,-.004).applyMatrix4(local);
     for(let j=0;j<=rows;j++){
       const t=j/rows;
       c.copy(base).multiplyScalar((1-t)**2).addScaledVector(through,2*t*(1-t)).addScaledVector(end,t*t);
-      rot.slerpQuaternions(tilt,straight,ease(t,.08,.96));
+      const phase=ease(t,.08,.96);
+      neckFrame(chain,drive,phase).premultiply(tilt);
+      rot.slerpQuaternions(tilt,straight,phase).slerp(chain,.6*sin(PI*t));
       for(let i=0;i<count;i++){
         const k=j*count+i,[sx,sz]=profile[k];
         pt.set(sx,0,sz).applyQuaternion(rot).add(c).toArray(position.array,3*k);
@@ -133,6 +131,7 @@ export function flexNape(mesh,m,skullFrame) {
     }
   }
   color.needsUpdate=true;
+  const surface=campusFlex(mesh,neck,count,man,m.spec?.museum);
   return ()=>{
     base.set(0,0,0);
     for(let k=0;k<stride;k+=3)base.add(temp.fromArray(p,anchor+k));
@@ -176,6 +175,7 @@ export function flexNape(mesh,m,skullFrame) {
       temp.set(x*((man?.051:.045)+r),0,z*((man?.054:.049)+r-.007*nape)+larynx)
         .applyQuaternion(roll).add(mid).toArray(p,i-stride);
     }
+    surface(low,high,base,skull);
     for(let j=anchor;j<=end;j+=stride)for(let k=0;k<stride;k+=3){
       const i=j+k;
       a.fromArray(p,j+(k+3)%stride).sub(b.fromArray(p,j+(k+stride-3)%stride));

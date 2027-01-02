@@ -213,6 +213,9 @@ export function fitShoulder(rig) {
       const x=p.getX(i)-(torsoSpace?chest.x:0);
       const y=p.getY(i)-(torsoSpace?chest.y:0);
       const z=p.getZ(i)-(torsoSpace?chest.z:0);
+      // The last torso stations belong to the neck. They need the
+      // whole cross-section for the head turn, even below a raised arm.
+      if(mesh===torso && p.getY(i)>=rig.anatomy.joints.head.y-.046)continue;
       const arm=ease(abs(x),.036,.111);
       const narrowing=ease(y,.036,.144)*(1-ease(y,.192,.222));
       const crown=ease(y,.134,.197);
@@ -226,6 +229,18 @@ export function fitShoulder(rig) {
     g.computeVertexNormals();
   }
   fit(torso,true);
+  // Expand the short head/chest blend over the cervical stations. The
+  // blended head transform already contains the studio head lift.
+  const {position,skinWeight,skinIndex}=torso.geometry.attributes;
+  const head=torso.skeleton.bones.indexOf(rig.head);
+  const base=rig.anatomy.joints.head.y-.046;
+  for(let i=0;i<position.count;i++){
+    if(skinIndex.getX(i)!==head || position.getY(i)<base)continue;
+    const t=ease(position.getY(i),base,base+.048);
+    const weight=.8*t;
+    skinWeight.setXY(i,weight,1-weight);
+  }
+  skinWeight.needsUpdate=true;
   fit(rig.root.getObjectByName('Ribbed shirt collar'),true);
   for (const side of [-1,1]) cap(rig,side);
   const roma=rig.name==='roma';

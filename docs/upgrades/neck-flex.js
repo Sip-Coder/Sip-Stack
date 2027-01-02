@@ -44,8 +44,8 @@ export function neckPoint(out,t,a,width,depth,man,pose) {
   return out;
 }
 
-export function flexLoft(parent,man,width,depth,tint) {
-  const rows=16,n=36,geo=new T.BufferGeometry(),indices=[];
+export function flexLoft(parent,man,width,depth,tint,rows=16) {
+  const n=36,geo=new T.BufferGeometry(),indices=[];
   const p=new T.BufferAttribute(new Float32Array(rows*n*3),3).setUsage(T.DynamicDrawUsage);
   const col=new T.BufferAttribute(new Float32Array(rows*n*3),3);
   for(let j=0;j<rows;j++)for(let i=0;i<n;i++) {
